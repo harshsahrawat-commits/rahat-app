@@ -1,0 +1,34 @@
+-- Retire self-provisioning (F32).
+--
+-- WHAT THIS REMOVES. `public.handle_new_user()` and the `on_auth_user_created`
+-- trigger it hung on `auth.users`. Together they gave EVERY newly-inserted auth
+-- user a tenant of their own: a `schools` row named 'My school' with a slug
+-- built from the user id, plus a `staff` row with role 'principal'.
+--
+-- WHY IT GOES. That flow was TESTING-ERA scaffolding — it mirrored "sign up and
+-- you have your own workspace" so the product could be exercised before schools
+-- existed as a real onboarding path. It is not the product (founder ruling,
+-- 2026-08-06). Rahat is INVITE-ONLY: accounts are created by the school or by
+-- Rahat, never self-made, and no account provisions itself a tenant. Every
+-- account is born through a controlled path that does its own explicit
+-- provisioning — `createParentAccount` for a parent today; school and staff
+-- onboarding is the Rahat team's manual act until a staff-invite flow exists.
+-- So an auth-user insert must provision NOTHING.
+--
+-- THE DEFECT IT CLOSES (F32, found in the parent-model slice-2b review). The
+-- trigger fires on every insert into `auth.users`, which includes the one
+-- `inviteUserByEmail` makes when the school invites a PARENT. Each invited
+-- parent was therefore silently handed a 'My school' tenant and a principal
+-- staff row in it — a role Rahat never intends a parent to hold anywhere. The
+-- blast was entirely ahead of us: the trigger is live in production but no real
+-- parent has been invited yet. The RLS suite had been masking the behaviour by
+-- disabling the trigger while it built fixtures; that hack is gone too, and the
+-- suite now asserts the rule directly.
+--
+-- NO DATA CHANGES HERE. Production carries a handful of testing-era 'My school'
+-- tenants created by this trigger. Removing them is founder-run cleanup on his
+-- explicit go-ahead, done separately — a migration must never delete tenant
+-- rows.
+
+drop trigger if exists on_auth_user_created on auth.users;
+drop function if exists public.handle_new_user();

@@ -1,0 +1,144 @@
+# CI for every pull request and every commit on main. Two jobs run in parallel.
+#
+# Quality gates — typecheck, lint, test, build:
+#   - typecheck    → TypeScript errors (missing fields, wrong types, stale imports)
+#   - lint         → ESLint violations (unused imports, hooks rules, etc.)
+#   - test         → Unit + integration test regressions (vitest, mocked Supabase)
+#   - build        → Next.js production build (route conflicts, server-only leaks,
+#                    any failure that wouldn't surface in dev)
+#
+# RLS integration — replays the real migrations onto a real Postgres and proves
+#   row-level security isolates one school's data from another's (and scopes what
+#   each role and division can see). Catches policy regressions the
+#   mocked-Supabase unit tests structurally cannot.
+#
+# What CI still does NOT catch (deliberately):
+#   - Logic bugs without a test
+#   - Production-only env / deploy issues
+#
+# A future GitHub remote must configure branch protection separately.
+# This local repository does not inherit the original remote's ruleset.
+# Preserve the check names "Quality gates" and "RLS integration" when doing so.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  # Allow manually re-running from the Actions tab if a flake ever happens.
+  workflow_dispatch:
+
+# Cancel an in-progress run when a new commit lands on the same ref. PR pushes
+# would otherwise queue and waste minutes verifying superseded commits.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Minimum-required permissions. Each token in CI gets `contents: read` only.
+# If we ever add jobs that comment on PRs or push back to the repo, we'd grant
+# narrower extra scopes per-job rather than widen this default.
+permissions:
+  contents: read
+
+jobs:
+  quality-gates:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Placeholder env values for `next build`. The runtime env vars
+    # (NEXT_PUBLIC_SUPABASE_URL, ...) aren't actually exercised at build time
+    # today — the Supabase clients read them when a request arrives, not when
+    # the code compiles. We provide harmless dummies anyway so a future change
+    # that adds module-load validation (e.g. a Zod schema runtime check) won't
+    # silently start failing CI for env reasons.
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-publishable-key
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Belt-and-suspenders: refuse to run if any action in any workflow file
+      # uses a floating tag (@vN, @main, etc.) instead of a 40-char SHA pin.
+      # Catches accidental reverts to the failure mode from PR #73 — v6.0.0
+      # silently broke our CI overnight when @v6 floated to it. Dependabot
+      # understands SHA + comment pins and updates them in tandem.
+      - name: Enforce SHA-pinned actions
+        run: |
+          unpinned=$(grep -nE '^[[:space:]]*uses:[[:space:]]+[^[:space:]]+/[^[:space:]]+@' .github/workflows/*.yml | grep -vE '@[a-f0-9]{40}' || true)
+          if [ -n "$unpinned" ]; then
+            echo "::error::The following GitHub Actions are not SHA-pinned. Replace each '@vN' / '@main' / etc. with a 40-char commit SHA plus a '# vX.Y.Z' comment."
+            echo "$unpinned"
+            exit 1
+          fi
+          echo "All actions in .github/workflows/ are SHA-pinned."
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          # Pinned to 22 to match Vercel's current default. package.json's
+          # `engines` field declares `node: ">=22"`, so this pin sits exactly on
+          # the floor the repository already requires.
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        # `npm ci` over `npm install`: refuses to mutate package-lock.json,
+        # ~2x faster on cache miss, deterministic across runs.
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  rls-integration:
+    name: RLS integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # A throwaway Postgres for the row-level-security suite. postgres:16 matches
+    # the local Docker image used in development; the suite applies an auth shim
+    # plus the real migrations, then asserts cross-tenant isolation.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      RLS_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: RLS integration tests
+        run: npm run test:rls

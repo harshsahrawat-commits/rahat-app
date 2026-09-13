@@ -1,0 +1,171 @@
+/**
+ * Minimal mock of the Supabase JS client for unit-testing server actions.
+ *
+ * What it does:
+ *   - Stubs `auth.getUser()` with a configurable user (or null = "not signed in").
+ *   - Stubs `from(table)` with a chainable proxy that records every method call
+ *     (so tests can assert exactly what was passed to insert / upsert / select).
+ *   - Resolves the awaited chain with a configured `{ data, error }` keyed by
+ *     `${table}.${operation}` where operation is the first of
+ *     insert / select / update / upsert / delete invoked in the chain.
+ *
+ * What it does NOT do:
+ *   - Enforce RLS — cross-school (and division) isolation is proven by the
+ *     real-Postgres integration suite (`supabase/rls.integration.test.ts`).
+ *     Mocks can't catch RLS holes.
+ *   - Validate column types or constraints — that's real schema's job.
+ *   - Resolve onConflict semantics — real upsert behavior is the DB's job.
+ *
+ * Use this for: catching regressions in auth gates, input validation, field
+ * mapping (assert what fields land in insert/upsert), error message bubbling,
+ * and revalidatePath calls.
+ *
+ * Tests configure a response per `${table}.${operation}` key. If a key is
+ * missing, the chain resolves to `{ data: null, error: null }`.
+ *
+ * Example:
+ *
+ *   const supabase = createMockSupabase({
+ *     user: { id: "teacher-1" },
+ *     responses: {
+ *       "students.select": { data: [{ id: "s1" }], error: null },
+ *       "attendance.upsert": { error: null },
+ *     },
+ *   });
+ *   mockedCreateClient.mockResolvedValue(supabase as never);
+ *   // … run the action, then …
+ *   expect(supabase.callsFor("attendance")).toContainEqual(
+ *     expect.objectContaining({ method: "upsert" }),
+ *   );
+ */
+
+export type MockResult = { data?: unknown; error?: unknown };
+export type MockResponseValue =
+  | MockResult
+  | ((chain: CallRecord[]) => MockResult);
+export type MockResponses = Record<string, MockResponseValue>;
+
+export type CallRecord = {
+  table: string;
+  method: string;
+  args: unknown[];
+};
+
+export type MockSupabase = {
+  auth: {
+    getUser: () => Promise<{
+      data: { user: { id: string } | null };
+      error: null;
+    }>;
+  };
+  from: (table: string) => unknown;
+  /** Postgres function call. Records under table key `rpc.<fn>` and resolves
+   * from the response configured at the same key. No chaining — callers await
+   * it directly (matches how our code calls .rpc()). */
+  rpc: (fn: string, args?: unknown) => Promise<{ data: unknown; error: unknown }>;
+  /** Every recorded method call across all tables, in insertion order. */
+  calls: CallRecord[];
+  /** Helper: every call against a specific table, in insertion order. */
+  callsFor: (table: string) => CallRecord[];
+};
+
+const TERMINAL_OPS = new Set([
+  "insert",
+  "select",
+  "update",
+  "upsert",
+  "delete",
+]);
+
+export function createMockSupabase(
+  opts: {
+    user?: { id: string } | null;
+    responses?: MockResponses;
+  } = {},
+): MockSupabase {
+  const calls: CallRecord[] = [];
+
+  function makeBuilder(table: string): unknown {
+    let operation: string | null = null;
+    const chain: CallRecord[] = [];
+
+    // We return the same proxy from every method call so the chain shares
+    // state (operation + chain log) — `new Proxy({}, handler)` per call would
+    // create a fresh state per link, breaking the lookup. The handler closure
+    // captures `proxy` before it's assigned (chicken-and-egg with const).
+    // eslint-disable-next-line prefer-const
+    let proxy: unknown;
+
+    const handler: ProxyHandler<object> = {
+      get(_target, prop) {
+        if (typeof prop !== "string") return undefined;
+
+        // Promise resolution — Supabase builders are themselves thenables, so
+        // `await query` triggers .then. Resolve with the configured response.
+        if (prop === "then") {
+          return (
+            onFulfilled?: (v: MockResult) => unknown,
+            onRejected?: (e: unknown) => unknown,
+          ) => {
+            const key = `${table}.${operation ?? "select"}`;
+            const responseOrFn = opts.responses?.[key];
+            const baseResult: MockResult =
+              typeof responseOrFn === "function"
+                ? responseOrFn(chain)
+                : (responseOrFn ?? { data: null, error: null });
+            // Normalize so `data` and `error` are always present.
+            const normalized = {
+              data: baseResult.data ?? null,
+              error: baseResult.error ?? null,
+            };
+            return Promise.resolve(normalized).then(onFulfilled, onRejected);
+          };
+        }
+
+        // Don't trap .catch / .finally — let them surface as undefined; await
+        // semantics only need .then. Anything else not on the chain is also
+        // undefined and won't be called.
+        if (prop === "catch" || prop === "finally") {
+          return undefined;
+        }
+
+        // Method call: log it, set operation if it's the first terminal op.
+        return (...args: unknown[]) => {
+          if (TERMINAL_OPS.has(prop) && operation === null) {
+            operation = prop;
+          }
+          const record: CallRecord = { table, method: prop, args };
+          chain.push(record);
+          calls.push(record);
+          return proxy;
+        };
+      },
+    };
+
+    proxy = new Proxy({}, handler);
+    return proxy;
+  }
+
+  return {
+    auth: {
+      getUser: async () => ({
+        data: { user: opts.user ?? null },
+        error: null,
+      }),
+    },
+    from: (table: string) => makeBuilder(table),
+    rpc: async (fn: string, args?: unknown) => {
+      const key = `rpc.${fn}`;
+      const record: CallRecord = { table: key, method: "rpc", args: [args] };
+      calls.push(record);
+      const responseOrFn = opts.responses?.[key];
+      const result: MockResult =
+        typeof responseOrFn === "function"
+          ? responseOrFn([record])
+          : (responseOrFn ?? { data: null, error: null });
+      return { data: result.data ?? null, error: result.error ?? null };
+    },
+    calls,
+    callsFor: (table: string) => calls.filter((c) => c.table === table),
+  };
+}

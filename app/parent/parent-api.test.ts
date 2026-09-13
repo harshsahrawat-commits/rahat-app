@@ -1,0 +1,169 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  UNREACHABLE,
+  confirmChild,
+  denyInvitation,
+  fetchChild,
+  fetchChildren,
+  fetchPending,
+} from "./parent-api";
+
+/**
+ * The parent screens' only data path. Every rule proven here is a rule the
+ * screens themselves are not allowed to re-decide:
+ *
+ *   - the endpoint each action talks to, and the body it sends;
+ *   - cookies on every request, and a cached answer on none — one family's
+ *     register must never be served from a stale response;
+ *   - the endpoint's own microcopy reaching the parent unrewritten. Those
+ *     messages were written once, on the routes, and a second copy here would
+ *     be free to drift from the one that actually ships.
+ */
+
+const originalFetch = globalThis.fetch;
+let calls: Array<{ url: string; init: RequestInit }>;
+
+/** Answer every request with one JSON body and status. */
+function respond(body: unknown, status = 200) {
+  const fake = vi.fn((url: string, init: RequestInit = {}) => {
+    calls.push({ url, init });
+    return Promise.resolve(
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  });
+  globalThis.fetch = fake as unknown as typeof fetch;
+  return fake;
+}
+
+function lastInit(): RequestInit {
+  return calls.at(-1)!.init;
+}
+
+beforeEach(() => {
+  calls = [];
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
+
+describe("every request", () => {
+  it("carries the session cookie and refuses a cached answer", async () => {
+    respond({ ok: true, pending: [] });
+    await fetchPending();
+
+    expect(lastInit().credentials).toBe("same-origin");
+    expect(lastInit().cache).toBe("no-store");
+  });
+
+  it("hands back the endpoint's own words on a refusal", async () => {
+    respond({ ok: false, error: "Too many at once. Wait a moment." }, 429);
+    expect(await fetchPending()).toEqual({
+      ok: false,
+      error: "Too many at once. Wait a moment.",
+    });
+  });
+
+  it("stays calm when the network does not answer at all", async () => {
+    globalThis.fetch = vi.fn(() => Promise.reject(new Error("offline"))) as never;
+    expect(await fetchPending()).toEqual({ ok: false, error: UNREACHABLE });
+  });
+
+  it("stays calm when the answer is not JSON", async () => {
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(new Response("<html>502</html>", { status: 502 })),
+    ) as never;
+    expect(await fetchPending()).toEqual({ ok: false, error: UNREACHABLE });
+  });
+});
+
+describe("reading the family", () => {
+  it("asks /api/parent/pending for what is waiting", async () => {
+    const row = {
+      schoolId: "s1",
+      schoolName: "Sunrise Public School",
+      studentId: "c1",
+      studentFullName: "Aarav Sharma",
+      classLabel: "Class 5 · A",
+    };
+    respond({ ok: true, pending: [row] });
+
+    expect(await fetchPending()).toEqual({ ok: true, value: [row] });
+    expect(calls[0]!.url).toBe("/api/parent/pending");
+  });
+
+  it("asks /api/parent/children for the switcher", async () => {
+    respond({ ok: true, children: [] });
+    expect(await fetchChildren()).toEqual({ ok: true, value: [] });
+    expect(calls[0]!.url).toBe("/api/parent/children");
+  });
+
+  it("asks /api/parent/children/<id> for one child's record", async () => {
+    const child = { id: "c1", fullName: "Aarav Sharma" };
+    respond({ ok: true, child });
+
+    expect(await fetchChild("c1")).toEqual({ ok: true, value: child });
+    expect(calls[0]!.url).toBe("/api/parent/children/c1");
+  });
+
+  it("escapes an id rather than pasting it into the path", async () => {
+    respond({ ok: true, child: {} });
+    await fetchChild("../pending");
+    expect(calls[0]!.url).toBe("/api/parent/children/..%2Fpending");
+  });
+});
+
+describe("the parent's yes", () => {
+  it("posts the school and the child to the confirm endpoint", async () => {
+    respond({ ok: true });
+
+    expect(await confirmChild("s1", "c1")).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/pending/confirm");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual({
+      schoolId: "s1",
+      studentId: "c1",
+    });
+  });
+
+  it("hands back the endpoint's refusal unchanged", async () => {
+    respond({ ok: false, error: "That child isn't waiting for your confirmation." }, 404);
+    expect(await confirmChild("s1", "c1")).toEqual({
+      ok: false,
+      error: "That child isn't waiting for your confirmation.",
+    });
+  });
+});
+
+describe("the parent's no", () => {
+  it("posts the school — a no kills the whole invitation there, not one child", async () => {
+    const MESSAGE = "The school has been told. Nothing about this family is visible to you.";
+    respond({ ok: true, message: MESSAGE });
+
+    expect(await denyInvitation("s1")).toEqual({ ok: true, value: MESSAGE });
+    expect(calls[0]!.url).toBe("/api/parent/pending/deny");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ schoolId: "s1" });
+  });
+
+  it("names no child in the request — there is nothing per-child about a no", async () => {
+    respond({ ok: true, message: "ok" });
+    await denyInvitation("s1");
+    expect(JSON.parse(String(lastInit().body))).not.toHaveProperty("studentId");
+  });
+
+  it("does not claim the school was told when the write failed", async () => {
+    // The one thing the deny endpoint is never quiet about. Reporting success
+    // here would be a lie the parent acts on.
+    respond({ ok: false, error: "Couldn't save that right now. Try again in a moment." }, 502);
+    expect(await denyInvitation("s1")).toEqual({
+      ok: false,
+      error: "Couldn't save that right now. Try again in a moment.",
+    });
+  });
+});

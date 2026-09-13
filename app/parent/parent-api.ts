@@ -1,0 +1,126 @@
+import type { ChildRecord, ChildRow, Loaded, PendingRow } from "./parent-view";
+
+/**
+ * The parent surface's ONLY data path.
+ *
+ * API-first is a constraint on this slice, not a style: the five
+ * /api/parent/* endpoints are the contract the Android app will reuse, and a
+ * screen that reaches past them into Postgres forks that contract on day one —
+ * invisibly, until the two surfaces disagree about what a parent may see. So
+ * nothing under app/parent/ imports a Supabase client or names a table, and
+ * `parent-view.test.ts` scans the directory to keep it that way.
+ *
+ * These functions run in the browser (they are imported only by client
+ * components), which is what makes the cookie the session: `credentials:
+ * "same-origin"` sends it, `cache: "no-store"` stops one family's register
+ * being served to the next person on a shared phone, and relative paths keep
+ * both properties true without an origin to configure.
+ *
+ * REFUSALS TRAVEL UNREWRITTEN. Every endpoint already answers in calm
+ * microcopy that was weighed for what it may and may not reveal — a 404 that
+ * must not admit a child exists, a denial that must not become an oracle. This
+ * module passes those words through and adds none of its own, except for the
+ * one case an endpoint cannot answer: it never replied at all.
+ */
+
+/** The only sentence this module writes, for the only case no endpoint can. */
+export const UNREACHABLE = "Couldn't reach Rahat. Check your connection and try again.";
+
+type Envelope = { ok?: unknown; error?: unknown } & Record<string, unknown>;
+
+/**
+ * One request, one answer. Anything that is not a JSON envelope saying `ok` —
+ * an HTML error page from an edge proxy, a dropped connection, a body that
+ * never parses — is the same answer to a parent: it didn't work, try again.
+ */
+async function request<T>(
+  path: string,
+  pick: (body: Envelope) => T,
+  init: RequestInit = {},
+): Promise<Loaded<T>> {
+  let body: Envelope;
+  try {
+    const response = await fetch(path, {
+      ...init,
+      // A family's register is private and must never come from a cache — not
+      // the browser's, not a proxy's. The endpoints send `private, no-store`;
+      // this is the same rule stated from the other end.
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+    body = (await response.json()) as Envelope;
+  } catch (e) {
+    console.error(`[parent] ${path} failed:`, e);
+    return { ok: false, error: UNREACHABLE };
+  }
+
+  if (body?.ok !== true) {
+    return {
+      ok: false,
+      error: typeof body?.error === "string" ? body.error : UNREACHABLE,
+    };
+  }
+
+  return { ok: true, value: pick(body) };
+}
+
+/** POST with a JSON body. Same-origin, so the middleware's origin guard passes. */
+function post(payload: unknown): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  };
+}
+
+/** Everything waiting for this parent's answer, across every school. */
+export function fetchPending(): Promise<Loaded<PendingRow[]>> {
+  return request("/api/parent/pending", (b) => (b.pending ?? []) as PendingRow[]);
+}
+
+/** Every child this parent has already confirmed, across every school. */
+export function fetchChildren(): Promise<Loaded<ChildRow[]>> {
+  return request("/api/parent/children", (b) => (b.children ?? []) as ChildRow[]);
+}
+
+/** One child's identity record. 404s for anyone else's child and for an id
+ *  that never existed, identically — that is the endpoint's design. */
+export function fetchChild(studentId: string): Promise<Loaded<ChildRecord>> {
+  // Encoded, not interpolated: an id arrives from a list, but a path built by
+  // concatenation is one bad value away from addressing a different endpoint.
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}`,
+    (b) => b.child as ChildRecord,
+  );
+}
+
+/** The parent's yes, for one child. */
+export function confirmChild(
+  schoolId: string,
+  studentId: string,
+): Promise<Loaded<null>> {
+  return request(
+    "/api/parent/pending/confirm",
+    () => null,
+    post({ schoolId, studentId }),
+  );
+}
+
+/**
+ * The parent's no, for one SCHOOL.
+ *
+ * Not one child: the person answering is saying "this is not my family", which
+ * cannot be true of one sibling and false of another (founder ruling,
+ * 2026-08-05). The endpoint stamps every link of this parent's guardian row at
+ * that school and stops at the school boundary.
+ *
+ * Resolves with the endpoint's own message, which the terminal screen shows
+ * verbatim.
+ */
+export function denyInvitation(schoolId: string): Promise<Loaded<string>> {
+  return request(
+    "/api/parent/pending/deny",
+    (b) => String(b.message ?? ""),
+    post({ schoolId }),
+  );
+}

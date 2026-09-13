@@ -1,0 +1,424 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  MISSING_VALUE,
+  deniedScreen,
+  groupChildren,
+  groupPending,
+  homeModel,
+  identityFields,
+  pendingCard,
+  type ChildRow,
+  type Loaded,
+  type PendingRow,
+} from "./parent-view";
+import { PARENT_COPY } from "./copy";
+
+/**
+ * The parent surface has no component tests because it cannot: this repo's
+ * vitest has no JSX transform (tsconfig keeps Next's `jsx: "preserve"` and no
+ * react plugin is configured), so importing a `.tsx` file containing JSX fails
+ * at parse time. Adding a transform means adding a dependency, which this slice
+ * does not do.
+ *
+ * So every rule the screens are answerable for lives in this module as a plain
+ * function, and the components are forbidden from deciding anything the
+ * functions could have decided. The source scan at the bottom of this file is
+ * what holds that line for the one rule a function cannot enforce on its own.
+ */
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+const SCHOOL_A = { schoolId: "school-a", schoolName: "Sunrise Public School" };
+const SCHOOL_B = { schoolId: "school-b", schoolName: "Gyan Bharti Vidyalaya" };
+
+function pendingRow(over: Partial<PendingRow> = {}): PendingRow {
+  return {
+    ...SCHOOL_A,
+    studentId: "child-1",
+    studentFullName: "Aarav Sharma",
+    classLabel: "Class 5 · A",
+    ...over,
+  };
+}
+
+function childRow(over: Partial<ChildRow> = {}): ChildRow {
+  return {
+    id: "child-1",
+    fullName: "Aarav Sharma",
+    schoolId: SCHOOL_A.schoolId,
+    schoolName: SCHOOL_A.schoolName,
+    classLabel: "Class 5 · A",
+    identityConfirmed: true,
+    identityConfirmedAt: "2026-08-01T00:00:00Z",
+    ...over,
+  };
+}
+
+// ── The rule this whole surface exists to keep ───────────────────────────────
+// A child's DATE OF BIRTH appears at NO stage before the parent confirms
+// (founder ruling, 2026-08-05). It is identity-fraud sensitive and adds nothing
+// to a parent recognising their own child, and a misdirected invitation is a
+// stranger reading the screen. `/api/parent/pending` holds it back today — the
+// guard below is for the day a payload widens and nobody remembers why.
+describe("the pre-confirmation card — what a stranger may read", () => {
+  const LEAKY = {
+    ...pendingRow(),
+    // Fields the endpoint does not return. If one ever arrives, it must die here.
+    dateOfBirth: "2014-03-09",
+    fatherName: "Rakesh Sharma",
+    admissionNo: "ADM-2019-0142",
+  } as unknown as PendingRow;
+
+  it("renders exactly three fields and no others", () => {
+    expect(Object.keys(pendingCard(LEAKY)).sort()).toEqual([
+      "classLabel",
+      "fullName",
+      "studentId",
+    ]);
+  });
+
+  it("carries no date of birth, whatever the payload holds", () => {
+    const serialised = JSON.stringify(pendingCard(LEAKY));
+    expect(serialised).not.toContain("2014-03-09");
+    expect(serialised.toLowerCase()).not.toContain("dateofbirth");
+  });
+
+  it("carries no other personal detail either", () => {
+    const serialised = JSON.stringify(pendingCard(LEAKY));
+    expect(serialised).not.toContain("Rakesh Sharma");
+    expect(serialised).not.toContain("ADM-2019-0142");
+  });
+
+  it("keeps the whole grouped payload clean, not just one card", () => {
+    expect(JSON.stringify(groupPending([LEAKY]))).not.toContain("2014-03-09");
+  });
+
+  it("renders the name alone when a child is between enrolments", () => {
+    expect(pendingCard(pendingRow({ classLabel: null }))).toEqual({
+      studentId: "child-1",
+      fullName: "Aarav Sharma",
+      classLabel: null,
+    });
+  });
+});
+
+describe("grouping pending invitations by school", () => {
+  it("keeps one school's children together", () => {
+    const groups = groupPending([
+      pendingRow({ studentId: "c1", studentFullName: "Aarav Sharma" }),
+      pendingRow({ studentId: "c2", studentFullName: "Diya Sharma" }),
+    ]);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.schoolName).toBe(SCHOOL_A.schoolName);
+    expect(groups[0]!.children.map((c) => c.fullName)).toEqual([
+      "Aarav Sharma",
+      "Diya Sharma",
+    ]);
+  });
+
+  it("keeps two schools apart, in the order they arrived", () => {
+    const groups = groupPending([
+      pendingRow({ ...SCHOOL_B, studentId: "c3" }),
+      pendingRow({ studentId: "c1" }),
+      pendingRow({ ...SCHOOL_B, studentId: "c4" }),
+    ]);
+
+    expect(groups.map((g) => g.schoolId)).toEqual(["school-b", "school-a"]);
+    expect(groups[0]!.children).toHaveLength(2);
+  });
+});
+
+describe("the home state machine", () => {
+  const noPending: Loaded<PendingRow[]> = { ok: true, value: [] };
+  const noChildren: Loaded<ChildRow[]> = { ok: true, value: [] };
+
+  it("puts a pending confirmation ahead of everything else", () => {
+    // Nothing about the family shows next to the confirmation — the parent has
+    // not yet said this family is theirs.
+    const model = homeModel(
+      { ok: true, value: [pendingRow()] },
+      { ok: true, value: [childRow({ id: "other" })] },
+    );
+
+    expect(model.kind).toBe("confirm");
+    if (model.kind !== "confirm") throw new Error("unreachable");
+    expect(model.school.schoolId).toBe(SCHOOL_A.schoolId);
+    expect(JSON.stringify(model)).not.toContain("other");
+  });
+
+  it("takes one school at a time when several are waiting", () => {
+    const model = homeModel(
+      { ok: true, value: [pendingRow({ ...SCHOOL_B }), pendingRow()] },
+      noChildren,
+    );
+
+    expect(model.kind).toBe("confirm");
+    if (model.kind !== "confirm") throw new Error("unreachable");
+    expect(model.school.schoolId).toBe(SCHOOL_B.schoolId);
+  });
+
+  it("shows the children once nothing is pending", () => {
+    const model = homeModel(noPending, { ok: true, value: [childRow()] });
+
+    expect(model.kind).toBe("children");
+    if (model.kind !== "children") throw new Error("unreachable");
+    expect(model.total).toBe(1);
+    expect(model.groups[0]!.children[0]!.fullName).toBe("Aarav Sharma");
+  });
+
+  it("falls to the calm empty state when both lists are empty", () => {
+    expect(homeModel(noPending, noChildren)).toEqual({ kind: "empty" });
+  });
+
+  it("reports the pending endpoint's own words when it fails", () => {
+    const model = homeModel(
+      { ok: false, error: "Couldn't load right now. Try again in a moment." },
+      noChildren,
+    );
+
+    expect(model).toEqual({
+      kind: "failed",
+      message: "Couldn't load right now. Try again in a moment.",
+    });
+  });
+
+  it("reports the children endpoint's own words when it fails", () => {
+    const model = homeModel(noPending, { ok: false, error: "Sign in again." });
+    expect(model).toEqual({ kind: "failed", message: "Sign in again." });
+  });
+
+  it("never shows a family when a read failed — a failure is not an empty list", () => {
+    // The trap: treating "couldn't load" as "no children" and rendering the
+    // empty state, which tells a parent their child is not on the register.
+    const model = homeModel(noPending, { ok: false, error: "Sign in again." });
+    expect(model.kind).not.toBe("empty");
+    expect(model.kind).not.toBe("children");
+  });
+});
+
+describe("grouping confirmed children by school", () => {
+  it("groups a two-school family under each school name", () => {
+    const groups = groupChildren([
+      childRow({ id: "c1" }),
+      childRow({
+        id: "c2",
+        schoolId: SCHOOL_B.schoolId,
+        schoolName: SCHOOL_B.schoolName,
+      }),
+    ]);
+
+    expect(groups.map((g) => g.schoolName)).toEqual([
+      SCHOOL_A.schoolName,
+      SCHOOL_B.schoolName,
+    ]);
+  });
+
+  it("leaves the label off rather than inventing one when the school is unknown", () => {
+    const groups = groupChildren([childRow({ schoolName: null })]);
+    expect(groups[0]!.schoolName).toBeNull();
+  });
+});
+
+describe("the identity card", () => {
+  const child = {
+    id: "child-1",
+    schoolId: SCHOOL_A.schoolId,
+    fullName: "Aarav Sharma",
+    dateOfBirth: "2014-03-09",
+    fatherName: "Rakesh Sharma",
+    motherName: "Priya Sharma",
+    admissionNo: "ADM-2019-0142",
+    identityConfirmed: true,
+    identityConfirmedAt: "2026-08-01T00:00:00Z",
+  };
+
+  it("shows everything the single-child endpoint returns, in a fixed order", () => {
+    // Post-confirmation, one parent's confirmation covers all personal details
+    // (ruling 2026-08-03) — the DOB belongs here and nowhere earlier.
+    expect(identityFields(child, SCHOOL_A.schoolName).map((f) => f.label)).toEqual([
+      "Date of birth",
+      "Father's name",
+      "Mother's name",
+      "Admission number",
+      "School",
+    ]);
+  });
+
+  it("writes the date of birth the way an Indian parent reads it", () => {
+    // Through lib/dates.formatDate — the same helper the staff surface uses, so
+    // a family and its school never read the same date two different ways.
+    const dob = identityFields(child, null).find((f) => f.label === "Date of birth");
+    expect(dob!.value).toBe("9 Mar 2014");
+  });
+
+  it("says a field is not recorded rather than showing a blank", () => {
+    const fields = identityFields(
+      { ...child, dateOfBirth: null, fatherName: null, admissionNo: null },
+      null,
+    );
+    const value = (label: string) => fields.find((f) => f.label === label)!.value;
+
+    expect(value("Date of birth")).toBe(MISSING_VALUE);
+    expect(value("Father's name")).toBe(MISSING_VALUE);
+    expect(value("Admission number")).toBe(MISSING_VALUE);
+    expect(value("School")).toBe(MISSING_VALUE);
+  });
+});
+
+describe("the screen a denial ends on", () => {
+  it("shows the endpoint's own message, unchanged", () => {
+    const message = "The school has been told. Nothing about this family is visible to you.";
+    expect(deniedScreen(message).message).toBe(message);
+  });
+
+  it("offers one way off it, and that way is out", () => {
+    // A denial ends the session. Nothing on this screen returns to the family.
+    const screen = deniedScreen("anything");
+    expect(screen.action.kind).toBe("sign-out");
+    expect(Object.keys(screen)).toEqual(["message", "action"]);
+  });
+});
+
+// ── Voice, as an acceptance criterion rather than a review note ──────────────
+describe("the microcopy", () => {
+  const strings = Object.values(PARENT_COPY).flatMap(function collect(
+    value: unknown,
+  ): string[] {
+    if (typeof value === "string") return [value];
+    if (typeof value === "object" && value !== null) {
+      return Object.values(value).flatMap(collect);
+    }
+    return [];
+  });
+
+  it("covers the whole surface", () => {
+    expect(strings.length).toBeGreaterThan(15);
+  });
+
+  it("carries no exclamation marks", () => {
+    expect(strings.filter((s) => s.includes("!"))).toEqual([]);
+  });
+
+  it("carries no emoji", () => {
+    expect(strings.filter((s) => /\p{Extended_Pictographic}/u.test(s))).toEqual([]);
+  });
+
+  it("says the two things the rulings fix word for word", () => {
+    expect(strings).toContain(
+      "This sign-in isn't linked to a child yet. Ask your school's office.",
+    );
+    expect(strings).toContain(
+      "This tells the school the invitation reached the wrong address. You won't see anything about this family.",
+    );
+  });
+});
+
+// ── The line a function cannot hold on its own ───────────────────────────────
+// `pendingCard` decides what a pre-confirmation card carries, but only if the
+// components actually go through it. This scan is what stops a future edit
+// reaching past the model and reading the raw row.
+describe("the confirmation flow's source", () => {
+  const CONFIRMATION_FILES = ["ConfirmationFlow.tsx", "DeniedScreen.tsx"];
+
+  /**
+   * Comments stripped first. These files EXPLAIN the birth-date rule at length,
+   * and a guard that forces you to delete the reason it exists is a guard
+   * somebody eventually deletes instead. Only executable source is scanned.
+   * (Naive: a string literal containing "//" would be truncated. Neither file
+   * has one, and the failure mode is a false pass on the truncated tail, which
+   * the reviewer's eyes cover.)
+   */
+  function code(file: string): string {
+    return readFileSync(path.join(HERE, file), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+  }
+
+  it("never names a date of birth, in any spelling", () => {
+    for (const file of CONFIRMATION_FILES) {
+      expect(
+        /date[_ ]?of[_ ]?birth|dateOfBirth|\bdob\b/i.test(code(file)),
+        file,
+      ).toBe(false);
+    }
+  });
+
+  it("ends the denial by signing the parent out", () => {
+    const source = readFileSync(path.join(HERE, "DeniedScreen.tsx"), "utf8");
+    expect(source).toContain('from "@/app/actions/auth"');
+    expect(source).toContain("signOut");
+  });
+});
+
+// ── API-first, enforced rather than reviewed ─────────────────────────────────
+// The five /api/parent/* endpoints are the contract Android will reuse. A page
+// that reaches past them into Postgres forks that contract on day one, and the
+// fork is invisible until the two surfaces disagree about what a parent may
+// see. So the rule is checked here rather than remembered in review.
+//
+// ONE EXCEPTION, NAMED: app/parent/layout.tsx re-fetches the auth user, the
+// same belt-and-braces check the staff layout does, so a component downstream
+// can assume a session exists. That is an AUTH read, not a data read — it
+// touches no domain table and answers no question about a family. The two
+// cases below split exactly along that line: nothing anywhere may read the
+// database, and only the layout may hold a Supabase client at all.
+describe("the parent surface's data path", () => {
+  function sourcesUnder(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return sourcesUnder(full);
+      return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+        ? [full]
+        : [];
+    });
+  }
+
+  const files = sourcesUnder(HERE);
+
+  it("has files to check", () => {
+    expect(files.length).toBeGreaterThan(5);
+  });
+
+  it("never queries the database, anywhere, including the layout", () => {
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      expect(/\.from\(|\.rpc\(/.test(source), `${file} queries the database`).toBe(
+        false,
+      );
+    }
+  });
+
+  it("never names a table or an RPC the endpoints own", () => {
+    const owned = [
+      "students",
+      "guardians",
+      "student_guardians",
+      "enrollments",
+      "parent_pending_confirmations",
+      "parent_children_display",
+      "parent_confirm_child",
+      "parent_deny_links",
+    ];
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      for (const name of owned) {
+        expect(source.includes(`"${name}"`), `${file} names ${name}`).toBe(false);
+      }
+    }
+  });
+
+  it("holds a Supabase client in exactly one file, and only for the session", () => {
+    const holders = files
+      .filter((file) => /@\/lib\/supabase|@supabase\//.test(readFileSync(file, "utf8")))
+      .map((file) => path.basename(file));
+
+    expect(holders).toEqual(["layout.tsx"]);
+    expect(readFileSync(path.join(HERE, "layout.tsx"), "utf8")).toContain(
+      "auth.getUser()",
+    );
+  });
+});

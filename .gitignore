@@ -1,0 +1,36 @@
+# Dependencies and generated output
+/node_modules/
+/.next/
+/out/
+/build/
+/dist/
+/coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Credentials and local service links
+.env*
+!.env.example
+*.pem
+*.key
+.vercel/
+supabase/.temp/
+
+# Machine-local development tools
+.claude/
+.codex/
+.mcp.json
+.gbrain-source
+.gstack/
+CLAUDE.md
+AGENTS.md
+.githooks/
+docs-scratch/
+
+# Local fixtures and miscellaneous files
+ID_card_forms/
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*

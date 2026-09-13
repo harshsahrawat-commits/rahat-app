@@ -1,0 +1,107 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { fetchChildren, fetchPending } from "./parent-api";
+import { homeModel, type HomeModel } from "./parent-view";
+import { PARENT_COPY } from "./copy";
+import ConfirmationFlow from "./ConfirmationFlow";
+import ChildrenView from "./ChildrenView";
+
+/**
+ * The parent's home — a state machine over two endpoint calls.
+ *
+ * WHICH SCREEN is decided by `homeModel` in parent-view.ts, not here. This
+ * component fetches, holds, and renders; it does not choose. That is what makes
+ * the ordering rules testable at all in a repo whose vitest cannot import a
+ * component, and the rule that matters — a pending confirmation renders alone,
+ * a failed read is never an empty family — is proven there.
+ *
+ * A REFRESH DOES NOT BLANK THE SCREEN. The previous model stays mounted while
+ * the two reads run again, because unmounting the confirmation flow between
+ * siblings would reset it to stage one and ask a parent who just confirmed one
+ * child whether this is really their school.
+ */
+export default function ParentHome() {
+  const [model, setModel] = useState<HomeModel | null>(null);
+
+  const refresh = useCallback(async () => {
+    const [pending, children] = await Promise.all([fetchPending(), fetchChildren()]);
+    setModel(homeModel(pending, children));
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  if (model === null) {
+    return (
+      <Shell>
+        <p role="status" aria-live="polite" className="text-muted text-[17px]">
+          {PARENT_COPY.loading}
+        </p>
+      </Shell>
+    );
+  }
+
+  if (model.kind === "failed") {
+    return (
+      <Shell>
+        <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+          {PARENT_COPY.failed.heading}
+        </h1>
+        {/* The endpoint's own words, unrewritten. */}
+        <p className="mt-4 text-muted text-[17px] leading-[1.6]">{model.message}</p>
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          className="mt-8 inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[44px] px-5 text-[16px]"
+        >
+          {PARENT_COPY.failed.retry}
+        </button>
+      </Shell>
+    );
+  }
+
+  if (model.kind === "confirm") {
+    return (
+      <Shell>
+        {/* Keyed by school: moving to the next school starts its own flow from
+            stage one, while confirming a sibling leaves the current one where
+            the parent left it. */}
+        <ConfirmationFlow
+          key={model.school.schoolId}
+          school={model.school}
+          onConfirmed={refresh}
+        />
+      </Shell>
+    );
+  }
+
+  if (model.kind === "children") {
+    return (
+      <Shell>
+        <ChildrenView groups={model.groups} total={model.total} />
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell>
+      <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+        {PARENT_COPY.empty.heading}
+      </h1>
+      <p className="mt-4 text-muted text-[17px] leading-[1.6]">
+        {PARENT_COPY.empty.body}
+      </p>
+    </Shell>
+  );
+}
+
+/** Parents are on phones. One narrow column, generous touch targets. */
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="px-5 sm:px-8 py-12 sm:py-16">
+      <div className="max-w-[720px] mx-auto">{children}</div>
+    </section>
+  );
+}

@@ -1,0 +1,60 @@
+name: Supabase keep-alive
+
+# Supabase free-tier projects auto-pause after ~7 days of perceived
+# inactivity. Lesson from 2026-07-17: the auth health endpoint is NOT
+# enough — the project paused despite daily green health pings, because
+# the health check never touches the database. This workflow now runs a
+# real database query: a Storage object-list on the private documents
+# bucket. The anon role holds no table grants (by design), but Storage
+# list is RLS-filtered rather than denied — it executes a genuine query
+# against storage.objects and returns HTTP 200 with an empty list.
+# Verified live 2026-07-19.
+#
+# If the query fails, the job fails AND opens a GitHub issue (deduped)
+# so the failure is actually seen — the July pause went unnoticed for
+# two days because nobody watches raw workflow results.
+
+on:
+  schedule:
+    - cron: "37 5 * * *" # daily at 05:37 UTC
+  workflow_dispatch: {}
+
+permissions:
+  issues: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Real database query via Storage list
+        run: |
+          code=$(curl -s -o /tmp/body --max-time 30 -w "%{http_code}" \
+            -X POST "https://buyjohsdepphcghazcdj.supabase.co/storage/v1/object/list/documents" \
+            -H "apikey: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"prefix":"","limit":1}')
+          echo "Storage list responded: HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "Response body:"
+            cat /tmp/body
+            echo "::error::Supabase keep-alive failed (HTTP $code) — the project may be paused, or the SUPABASE_PUBLISHABLE_KEY secret may be missing or wrong."
+            exit 1
+          fi
+          echo "Keep-alive query OK — database is active."
+
+      - name: Open an issue so the failure is seen
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open_count=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "Supabase keep-alive failing in:title" --json number --jq 'length')
+          if [ "$open_count" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "Supabase keep-alive failing — project may be paused" \
+              --body "The daily keep-alive database query failed. If consecutive runs fail, the Supabase project has likely auto-paused — resume it from the dashboard, then close this issue. Failing run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          else
+            echo "An open keep-alive issue already exists — not filing a duplicate."
+          fi
