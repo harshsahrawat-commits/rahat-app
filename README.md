@@ -1,57 +1,55 @@
 # Rahat
 
-A local review copy of Rahat's Next.js application. The marketing website and
-school/parent product share this codebase. This copy has no remote or deployment
-link; production continues to use the original repository.
+The marketing website and school/parent application share this Next.js repository.
 
-## Local setup
+## Setup
 
-Use Node 22 (see `.nvmrc`) and run `npm ci`. Dependencies retain their original
-locked versions for a comparable baseline. Six development dependencies used only
-by removed asset builders remain pending a separate dependency-cleanup decision.
+Use Node 22 (`.nvmrc`). Install the locked dependencies with `npm ci`.
+Create an ignored `.env.local` using `.env.example` for variable names and configure
+a development backend before testing sign-in, uploads, or data changes. Actual
+credentials and local service links are not included. Vercel supplies its platform
+environment variables when running there; local document processing needs separate
+Google authentication appropriate to the development environment.
 
-For local configuration, create an ignored `.env.local` using `.env.example` as
-the list of variables. No production credentials have been copied. Configure a
-development backend before exercising sign-in, uploads, or write operations.
+Run `npm run dev` for development, or `npm run build` followed by `npm start`.
+Marketing starts at `/`; application routes include `/[school]` and `/parent`.
 
-Run `npm run dev` for development. Run `npm run build` and then `npm start` to
-inspect a production build locally. The landing page is `/`; legal pages are
-`/privacy` and `/terms`; product routes include `/[school]`, `/parent`, and `/api`.
+## Manual checks
 
-## Verification
+- `npm run typecheck`
+- `npm run lint`
+- `npm test`
+- `npm run migrations:checksums -- --check`
+- `npm run build`
 
-- `npm run typecheck`: TypeScript checks.
-- `npm run lint`: existing Next.js lint checks.
-- `npm test`: existing unit tests, source guards, and model-free evaluations.
-- `npm run migrations:checksums -- --check`: verify the 33 migration checksums.
-- `npm run test:rls`: database isolation tests, only against a disposable database.
-- `npm run test:voice`: explicitly opted-in paid model tests; do not run by default.
+Database tests use `npm run test:rls` with `RLS_TEST_DATABASE_URL` set to a disposable
+PostgreSQL database. They drop the `auth`, `storage`, and `public` schemas. Never
+use a production database or one containing valuable data. Without this variable,
+the database suite is skipped in the default test run.
 
-The database suite skips without `RLS_TEST_DATABASE_URL` and DROPS the `auth`,
-`storage`, and `public` schemas when it runs. Never point it at production. The
-live model suite skips unless `SKIP_LLM=0` and an API key are provided. A passing
-default test run does not imply those skipped suites ran.
+`npm run test:voice` opts into paid model calls and requires an API key. Normal
+tests skip these calls unless explicitly enabled. Existing tests are evidence to
+review alongside intended requirements; a passing run does not establish that
+every feature is correct or complete.
 
-## Review boundaries
+The retained GitHub CI workflow runs the code checks and a separate disposable
+database test job. Its database image is PostgreSQL 16. Required PR checks must be
+configured on any future GitHub remote. There is no scheduled keep-alive workflow.
 
-All original application, component, library, and test files are preserved,
-including unconnected parent-account actions and apparently unused components.
-Tests are review material, not the authority for intended product behavior.
-Runtime source, SQL migrations, public assets, and the dependency lockfile are
-unchanged by extraction. Legacy agent/memory tooling, research, planning material,
-scratch files, caches, service-link state, and real-document fixtures are excluded.
+## Website asset sources
 
-The migration manifest and validation report are stored outside this repository.
-Keep independent reviewers' initial assessments separate before comparing them.
+The original logo is in `brand/Rahat_final_logo.png`. Favicon and social-preview
+inputs and previews are in `scripts/og-source/`. The existing manual builders are
+`scripts/build-favicons.js`, `scripts/build-og-image.js`, and
+`scripts/compare-favicons.js`. Running them writes image files; they are not run by
+installation, development, testing, or build commands. The committed `public/`
+assets remain the original application assets.
 
-## External configuration
+## Database and deployment configuration
 
-Database migrations do not run as part of a web build. Storage policies and Auth
-email templates are applied separately in Supabase. No deployment, database apply,
-memory-system setup, or background-service changes were performed for this copy.
-The existing CI database image is PostgreSQL 16; production was observed on 17.
-Validate both before changing that CI baseline.
+Migrations and checksums are under `supabase/`; Auth email templates and Storage
+policy SQL are retained there as well. A web build does not apply these to Supabase.
+The repository retains `vercel.json` and the existing build configuration.
 
-## License
-
-See `LICENSE` for the existing proprietary license and `SECURITY.md` for reporting.
+See `LICENSE` for the existing license. Review reports are stored outside this
+repository.
