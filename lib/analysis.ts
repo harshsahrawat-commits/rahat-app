@@ -82,14 +82,22 @@ export function bucketize(
 }
 
 /**
+ * The pass mark, as a percentage of max marks (Indian school convention). One
+ * constant on purpose: the distribution chart and the "Students below 40%" list
+ * sit on the same page and must never disagree about who is below it.
+ */
+export const PASS_MARK_PCT = 40;
+
+/**
  * Identifies students performing below a threshold percentage of max marks.
- * Default threshold: 40% (Indian school passing convention). Returns the
- * student IDs sorted by ascending score (the most-at-risk first).
+ * Default threshold: PASS_MARK_PCT. A student EXACTLY at the threshold has
+ * passed and is not returned. Returns the student IDs sorted by ascending
+ * score (the most-at-risk first).
  */
 export function studentsBelowThreshold(
   marks: Array<{ student_id: string; obtained_marks: number }>,
   maxMarks: number,
-  thresholdPct: number = 40,
+  thresholdPct: number = PASS_MARK_PCT,
 ): string[] {
   if (maxMarks <= 0) return [];
   const cutoff = (maxMarks * thresholdPct) / 100;
@@ -97,6 +105,35 @@ export function studentsBelowThreshold(
     .filter((m) => m.obtained_marks < cutoff)
     .sort((a, b) => a.obtained_marks - b.obtained_marks)
     .map((m) => m.student_id);
+}
+
+/**
+ * Whether EVERY mark that can land in this bucket is below the pass mark: the
+ * bucket's top edge (exclusive, see bucketize) is at or under the cutoff. Same
+ * cutoff arithmetic as studentsBelowThreshold, so a bar is flagged exactly when
+ * all of its students are on that list. A bucket that STRADDLES the pass mark
+ * is not flagged — it holds students who passed. With bucketize's default of 5
+ * buckets the edges fall on 20/40/60/80%, so 40% is always an edge and no
+ * bucket straddles it.
+ */
+export function bucketIsBelowPassMark(
+  bucket: Bucket,
+  maxMarks: number,
+  thresholdPct: number = PASS_MARK_PCT,
+): boolean {
+  if (maxMarks <= 0) return false;
+  return bucket.to <= (maxMarks * thresholdPct) / 100;
+}
+
+/** How many graded students sit in buckets that are below the pass mark. */
+export function countBelowPassMark(
+  buckets: Bucket[],
+  maxMarks: number,
+  thresholdPct: number = PASS_MARK_PCT,
+): number {
+  return buckets
+    .filter((b) => bucketIsBelowPassMark(b, maxMarks, thresholdPct))
+    .reduce((sum, b) => sum + b.count, 0);
 }
 
 /**

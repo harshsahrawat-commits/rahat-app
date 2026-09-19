@@ -8,6 +8,9 @@ import {
   computeStats,
   bucketize,
   studentsBelowThreshold,
+  bucketIsBelowPassMark,
+  countBelowPassMark,
+  PASS_MARK_PCT,
   pct,
   type Bucket,
 } from "@/lib/analysis";
@@ -318,12 +321,19 @@ function StatCard({
   );
 }
 
+// The two bar shades, named once so the legend swatches can never drift from
+// the bars they explain. Deliberately far apart: a teacher has to tell them
+// apart at a glance, and empty buckets are a third, paler shade (bg-border).
+const BELOW_BAR = "bg-text/70";
+const PASSING_BAR = "bg-text/25";
+
 function DistributionChart({ buckets }: { buckets: Bucket[] }) {
   // Tallest bucket determines the visual scale. min=1 so an all-empty chart
   // doesn't divide by zero and so a single-student class still draws *something*.
   const max = Math.max(1, ...buckets.map((b) => b.count));
   const totalStudents = buckets.reduce((sum, b) => sum + b.count, 0);
   const maxMarks = buckets[buckets.length - 1]?.to ?? 0;
+  const belowCount = countBelowPassMark(buckets, maxMarks);
 
   return (
     <div className="mt-3 bg-bg border border-border rounded-md p-5">
@@ -335,8 +345,7 @@ function DistributionChart({ buckets }: { buckets: Bucket[] }) {
       >
         {buckets.map((b, i) => {
           const heightPct = (b.count / max) * 100;
-          // Bucket is "failing" if its top edge is at or below the 40% line.
-          const isFailingBucket = maxMarks > 0 && b.to <= maxMarks * 0.4;
+          const isBelow = bucketIsBelowPassMark(b, maxMarks);
           return (
             <div
               key={i}
@@ -353,9 +362,9 @@ function DistributionChart({ buckets }: { buckets: Bucket[] }) {
                 className={`w-full rounded-t-sm ${
                   b.count === 0
                     ? "bg-border"
-                    : isFailingBucket
-                      ? "bg-text/55"
-                      : "bg-text/30"
+                    : isBelow
+                      ? BELOW_BAR
+                      : PASSING_BAR
                 }`}
                 style={{
                   height: `${Math.max(2, heightPct)}%`,
@@ -363,7 +372,9 @@ function DistributionChart({ buckets }: { buckets: Bucket[] }) {
                 }}
                 aria-label={`${b.count} ${
                   b.count === 1 ? "student" : "students"
-                } between ${formatNum(b.from)} and ${formatNum(b.to)} marks`}
+                } between ${formatNum(b.from)} and ${formatNum(b.to)} marks${
+                  isBelow ? `, below the ${PASS_MARK_PCT}% pass mark` : ""
+                }`}
               />
             </div>
           );
@@ -391,12 +402,37 @@ function DistributionChart({ buckets }: { buckets: Bucket[] }) {
           );
         })}
       </div>
-      <p className="mt-4 text-muted text-[12px]">
-        Darker bars are below the 40% pass mark.
-        {totalStudents > 0
-          ? ` ${totalStudents} ${totalStudents === 1 ? "student" : "students"} graded.`
-          : ""}
-      </p>
+      {/* The legend never says "darker": that is relative, and when nobody is
+          below the pass mark there is no darker bar to compare against — the
+          passing bars became the darkest thing on the chart and read as failing.
+          Swatches show the actual shade; with nobody below, we just say so. */}
+      {totalStudents > 0 ? (
+        <div className="mt-4 text-muted text-[12px] flex flex-wrap items-center gap-x-4 gap-y-1">
+          {belowCount > 0 ? (
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-2.5 w-2.5 rounded-[2px] ${BELOW_BAR}`}
+                />
+                Below the {PASS_MARK_PCT}% pass mark
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-2.5 w-2.5 rounded-[2px] ${PASSING_BAR}`}
+                />
+                {PASS_MARK_PCT}% and above
+              </span>
+            </>
+          ) : (
+            <span>No one is below the {PASS_MARK_PCT}% pass mark.</span>
+          )}
+          <span>
+            {totalStudents} {totalStudents === 1 ? "student" : "students"} graded.
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

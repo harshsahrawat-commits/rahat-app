@@ -3,6 +3,9 @@ import {
   computeStats,
   bucketize,
   studentsBelowThreshold,
+  bucketIsBelowPassMark,
+  countBelowPassMark,
+  PASS_MARK_PCT,
   pct,
 } from "./analysis";
 
@@ -121,5 +124,122 @@ describe("pct", () => {
 
   it("returns 0 for degenerate inputs", () => {
     expect(pct(20, 0)).toBe(0);
+  });
+});
+
+// The analysis page shows the same fact twice: the distribution chart shades
+// the bars that are below the pass mark, and the list underneath names the
+// students below it. They once contradicted each other on screen (a caption
+// about "darker bars" pointing at two passing bars), so the rule lives here and
+// these tests pin the two views to one answer.
+describe("pass mark: the chart and the below-40% list never disagree", () => {
+  const MAX = 50; // 40% of 50 is exactly 20
+
+  // Which bar a single student lands in, and whether that bar is shaded "below".
+  function barIsShadedBelow(score: number, maxMarks: number = MAX): boolean {
+    const bucket = bucketize([score], maxMarks).find((b) => b.count === 1);
+    if (!bucket) throw new Error(`score ${score} landed in no bucket`);
+    return bucketIsBelowPassMark(bucket, maxMarks);
+  }
+
+  function isOnBelowList(score: number, maxMarks: number = MAX): boolean {
+    return (
+      studentsBelowThreshold(
+        [{ student_id: "s", obtained_marks: score }],
+        maxMarks,
+      ).length === 1
+    );
+  }
+
+  it("the pass mark is 40%", () => {
+    expect(PASS_MARK_PCT).toBe(40);
+  });
+
+  it("a student EXACTLY at 40% has passed: passing bar, not on the list", () => {
+    expect(barIsShadedBelow(20)).toBe(false);
+    expect(isOnBelowList(20)).toBe(false);
+  });
+
+  it("a student just below 40% is below: shaded bar, on the list", () => {
+    for (const score of [19, 19.5, 19.99]) {
+      expect(barIsShadedBelow(score)).toBe(true);
+      expect(isOnBelowList(score)).toBe(true);
+    }
+  });
+
+  it("a student just above 40% has passed: passing bar, not on the list", () => {
+    for (const score of [20.01, 20.5, 21]) {
+      expect(barIsShadedBelow(score)).toBe(false);
+      expect(isOnBelowList(score)).toBe(false);
+    }
+  });
+
+  it("shades exactly the two bars under the 40% edge", () => {
+    const flags = bucketize([], MAX).map((b) => bucketIsBelowPassMark(b, MAX));
+    expect(flags).toEqual([true, true, false, false, false]);
+  });
+
+  it("the reported case — 35, 37 and 48 out of 50 — shades nobody as below", () => {
+    const scores = [35, 37, 48];
+    const buckets = bucketize(scores, MAX);
+    const shadedAndPopulated = buckets.filter(
+      (b) => b.count > 0 && bucketIsBelowPassMark(b, MAX),
+    );
+    expect(shadedAndPopulated).toEqual([]);
+    expect(countBelowPassMark(buckets, MAX)).toBe(0);
+    expect(
+      studentsBelowThreshold(
+        scores.map((s, i) => ({ student_id: `s${i}`, obtained_marks: s })),
+        MAX,
+      ),
+    ).toEqual([]);
+  });
+
+  it("counts the students in shaded bars, and matches the list's length", () => {
+    const scores = [5, 19.5, 20, 35, 50]; // two below, one exactly at, two above
+    const buckets = bucketize(scores, MAX);
+    expect(countBelowPassMark(buckets, MAX)).toBe(2);
+    expect(
+      studentsBelowThreshold(
+        scores.map((s, i) => ({ student_id: `s${i}`, obtained_marks: s })),
+        MAX,
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("INVARIANT: for every half-mark, the bar is shaded iff the student is listed", () => {
+    for (const maxMarks of [10, 20, 25, 30, 40, 50, 75, 80, 100]) {
+      for (let score = 0; score <= maxMarks; score += 0.5) {
+        expect(
+          barIsShadedBelow(score, maxMarks),
+          `${score}/${maxMarks}: chart and list disagree`,
+        ).toBe(isOnBelowList(score, maxMarks));
+      }
+    }
+  });
+
+  it("never shades a bar that straddles the pass mark (it holds students who passed)", () => {
+    // 4 buckets over 100 puts 40% INSIDE the 25–50 bucket.
+    const buckets = bucketize([], 100, 4);
+    expect(buckets.map((b) => bucketIsBelowPassMark(b, 100))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("with the default 5 buckets, no bar straddles the pass mark", () => {
+    for (const maxMarks of [10, 25, 50, 80, 100]) {
+      const cutoff = (maxMarks * PASS_MARK_PCT) / 100;
+      for (const b of bucketize([], maxMarks)) {
+        expect(b.from < cutoff && b.to > cutoff).toBe(false);
+      }
+    }
+  });
+
+  it("is safe on degenerate input", () => {
+    expect(bucketIsBelowPassMark({ from: 0, to: 0, count: 0 }, 0)).toBe(false);
+    expect(countBelowPassMark([], 0)).toBe(0);
   });
 });
