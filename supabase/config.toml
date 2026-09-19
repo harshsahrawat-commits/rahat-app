@@ -67,7 +67,12 @@ schema_paths = []
 enabled = true
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-sql_paths = ["./seed.sql"]
+# Rahat: the storage file runs first. It is not seed DATA — it is the documents
+# bucket + storage.objects policies, which are applied out-of-band on hosted and
+# so exist in no migration. Replaying the same file here keeps one source of
+# truth (see supabase/storage/README.md). Remove it from this list when it is
+# promoted to a real migration.
+sql_paths = ["./storage/documents_bucket.sql", "./seed.sql"]
 
 [db.network_restrictions]
 # Enable management of network restrictions.

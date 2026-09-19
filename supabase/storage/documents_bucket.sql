@@ -13,6 +13,19 @@
 --   (supabase/rls.integration.test.ts), and supabase/storage.policy.test.ts
 --   guards its shape on every CI run.
 --
+-- CORRECTION, 19 September 2026 — the premise above is wrong, at least locally.
+--   storage.objects IS owned by supabase_storage_admin, but the `postgres` role
+--   can still manage policies on it: Supabase's supautils.policy_grants setting
+--   lists storage.objects and storage.buckets under "postgres". Verified on the
+--   local stack (postgres image 17.6.1.167) by replaying this file verbatim as
+--   the non-superuser `postgres` role. Hosted is NOT yet verified — run
+--   `show supautils.policy_grants;` in the dashboard SQL editor to confirm.
+--   So this file CAN be a migration. Promoting it is a PENDING, SUPERVISED
+--   change (the next `db push` would run it against production) and has not
+--   been done. Until then: hosted = still applied by hand, as described above;
+--   local = replayed on every `supabase start` / `db reset` through
+--   [db.seed].sql_paths in supabase/config.toml. See supabase/storage/README.md.
+--
 -- PATH CONVENTION
 --   every object lives at   {school_id}/{document_id}/original.<ext>
 --   so the FIRST folder segment IS the owning school. Isolation rule: "you may
