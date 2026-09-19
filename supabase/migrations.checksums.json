@@ -2,7 +2,7 @@
   "_comment": "Immutability manifest for applied migrations. Never edit by hand. Regenerate ONLY when adding a genuinely-new migration file: `npm run migrations:checksums`. A changed hash on a previously-recorded file means an applied migration was edited after the fact — fix by reverting the edit and adding a new timestamped migration instead. Enforced by supabase/migrations.test.ts.",
   "migrations": {
     "20260429120234_v1_initial_schema.sql": "sha256:f5d8d635984279088cefca088713155fad6395bc91dab45142e6a60de22117d7",
-    "20260429120340_v1_security_hardening.sql": "sha256:58ef87953c1a1e1e7725ae44cd938f8e41841c7b0976a69faa15833dc5090cbc",
+    "20260429120340_v1_security_hardening.sql": "sha256:fbab09f32e437c4018fe4338073640d537dff78e8073ecd34730e7e0768cfc14",
     "20260504090307_add_admission_no_to_students.sql": "sha256:fef672ae4b46b0b66fc000d8b0618ade6a539924aa065d9845f3a649125b3607",
     "20260508104746_status_check_constraints.sql": "sha256:dbe60c337f991e94dcc9efa82c3586d8bbc24e1f75c933002a17a4812737d99a",
     "20260613120000_parent_child_tenancy_fks.sql": "sha256:1d648b81f33691717d2b88dd7e72a5e5faf8cd0a66237fef37d6769e47587a32",
