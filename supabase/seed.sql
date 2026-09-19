@@ -1,4 +1,5 @@
--- Local development seed — the minimum needed to sign in and reach the staff app.
+-- Local development seed — enough to sign in, reach the staff app, and see
+-- division scoping and the analysis page working.
 --
 -- Runs after the migrations on `supabase start` (first boot) and on
 -- `supabase db reset`, against the LOCAL Docker stack only. `supabase db push`
@@ -16,13 +17,26 @@
 --
 -- HOW TO SIGN IN LOCALLY
 --   1. `npm run dev`, open http://localhost:3000/sign-in
---   2. enter   principal@dev-school.test
+--   2. enter   principal@dev-school.test   (sees everything)
+--        or   teacher@dev-school.test     (assigned to Class 4-A only)
 --   3. open Mailpit at http://127.0.0.1:54324 and click the link in the email
 --   4. you land on http://localhost:3000/dev-school
 --
--- The user has NO password on purpose: the app signs in by magic link only. And
--- `.test` is a reserved TLD that can never receive mail, so outside this stack
--- (where Mailpit catches everything) nobody could sign in as this account.
+-- The users have NO password on purpose: the app signs in by magic link only.
+-- And `.test` is a reserved TLD that can never receive mail, so outside this
+-- stack (where Mailpit catches everything) nobody could sign in as them.
+--
+-- WHAT THE DATA IS FOR. Division scoping needs a contrast to be visible, so there
+-- is one PRIMARY class (4-A, three students) and one SECONDARY class (8-A, two
+-- students). The teacher is assigned to 4-A only, which places them in the
+-- primary division. Classes and students are readable school-wide by design, so
+-- the teacher sees both classes and all five students — but marks are
+-- division-scoped: the teacher reads 6 of the 8 marks rows (8-A's two are
+-- hidden) while the principal reads all 8. Class 4-A has two
+-- assessments chosen for the analysis page — one where nobody is below the 40%
+-- pass mark (35, 37, 48 of 50) and one with a student below it, one exactly on
+-- it and one above (12, 20, 45 of 50).
+-- Every person's name ends in "Test". None of it describes a real person or school.
 --
 -- What never belongs in this file: schema (that is a migration) or real data
 -- about a real school, teacher, parent or child.
@@ -30,9 +44,28 @@
 -- One DO block, so the tripwire and the inserts succeed or fail as a unit.
 do $$
 declare
-  dev_user_id   constant uuid := 'de000000-0000-4000-8000-000000000001';
   dev_school_id constant uuid := 'de000000-0000-4000-8000-0000000000a1';
-  dev_email     constant text := 'principal@dev-school.test';
+
+  principal_user_id constant uuid := 'de000000-0000-4000-8000-000000000001';
+  principal_email   constant text := 'principal@dev-school.test';
+  teacher_user_id   constant uuid := 'de000000-0000-4000-8000-000000000002';
+  teacher_email     constant text := 'teacher@dev-school.test';
+  teacher_staff_id  constant uuid := 'de000000-0000-4000-8000-0000000000b2';
+
+  class_4a constant uuid := 'de000000-0000-4000-8000-0000000000c1'; -- primary
+  class_8a constant uuid := 'de000000-0000-4000-8000-0000000000c2'; -- secondary
+
+  stu_1 constant uuid := 'de000000-0000-4000-8000-0000000000d1'; -- 4-A
+  stu_2 constant uuid := 'de000000-0000-4000-8000-0000000000d2'; -- 4-A
+  stu_3 constant uuid := 'de000000-0000-4000-8000-0000000000d3'; -- 4-A
+  stu_4 constant uuid := 'de000000-0000-4000-8000-0000000000d4'; -- 8-A
+  stu_5 constant uuid := 'de000000-0000-4000-8000-0000000000d5'; -- 8-A
+
+  asm_clear constant uuid := 'de000000-0000-4000-8000-0000000000e1'; -- 4-A, nobody below 40%
+  asm_mixed constant uuid := 'de000000-0000-4000-8000-0000000000e2'; -- 4-A, below / exactly at / above
+  asm_8a    constant uuid := 'de000000-0000-4000-8000-0000000000e3'; -- 8-A
+
+  u record;
 begin
   -- TRIPWIRE. A freshly reset local database has no schools and no users. Any
   -- other database — above all the hosted project — is not ours to seed.
@@ -42,40 +75,90 @@ begin
       'It is only for a freshly reset LOCAL stack (supabase db reset).';
   end if;
 
-  -- 1. The auth user. The four token columns must be '' rather than NULL:
+  -- 1. The auth users. The four token columns must be '' rather than NULL:
   --    GoTrue scans them into Go strings and errors on NULL.
-  insert into auth.users (
-    instance_id, id, aud, role, email, email_confirmed_at,
-    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
-    confirmation_token, recovery_token, email_change_token_new, email_change
-  ) values (
-    '00000000-0000-0000-0000-000000000000', dev_user_id,
-    'authenticated', 'authenticated', dev_email, now(),
-    '{"provider":"email","providers":["email"]}', '{}', now(), now(),
-    '', '', '', ''
-  );
+  for u in
+    select * from (values
+      (principal_user_id, principal_email),
+      (teacher_user_id,   teacher_email)
+    ) as t(id, email)
+  loop
+    insert into auth.users (
+      instance_id, id, aud, role, email, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change_token_new, email_change
+    ) values (
+      '00000000-0000-0000-0000-000000000000', u.id,
+      'authenticated', 'authenticated', u.email, now(),
+      '{"provider":"email","providers":["email"]}', '{}', now(), now(),
+      '', '', '', ''
+    );
 
-  insert into auth.identities (
-    id, user_id, provider, provider_id, identity_data,
-    last_sign_in_at, created_at, updated_at
-  ) values (
-    gen_random_uuid(), dev_user_id, 'email', dev_user_id::text,
-    jsonb_build_object(
-      'sub', dev_user_id::text,
-      'email', dev_email,
-      'email_verified', true,
-      'phone_verified', false
-    ),
-    now(), now(), now()
-  );
+    insert into auth.identities (
+      id, user_id, provider, provider_id, identity_data,
+      last_sign_in_at, created_at, updated_at
+    ) values (
+      gen_random_uuid(), u.id, 'email', u.id::text,
+      jsonb_build_object(
+        'sub', u.id::text,
+        'email', u.email,
+        'email_verified', true,
+        'phone_verified', false
+      ),
+      now(), now(), now()
+    );
+  end loop;
 
   -- 2. The school. The slug is the first URL segment: /dev-school
   insert into public.schools (id, slug, name)
   values (dev_school_id, 'dev-school', 'Dev School (local only)');
 
-  -- 3. The membership. Principal, so every surface is reachable. onboarded_at is
-  --    left NULL so the first visit shows the onboarding tour, as a new user sees it.
-  insert into public.staff (school_id, user_id, role, full_name, email)
-  values (dev_school_id, dev_user_id, 'principal', 'Dev Principal', dev_email);
+  -- 3. The memberships. onboarded_at is left NULL so a first visit shows the
+  --    onboarding tour, as a new user sees it.
+  insert into public.staff (id, school_id, user_id, role, full_name, email) values
+    (gen_random_uuid(), dev_school_id, principal_user_id, 'principal', 'Priya Principal Test', principal_email),
+    (teacher_staff_id,  dev_school_id, teacher_user_id,   'teacher',   'Tarun Teacher Test',   teacher_email);
+
+  -- 4. Two classes in different divisions. derive_division(): grades 6-12 are
+  --    secondary, everything else primary.
+  insert into public.classes (id, school_id, name, section, grade, division, subject, academic_year) values
+    (class_4a, dev_school_id, 'Class 4', 'A', 4, 'primary',   'Mathematics', '2026-27'),
+    (class_8a, dev_school_id, 'Class 8', 'A', 8, 'secondary', 'Science',     '2026-27');
+
+  -- 5. The teacher is assigned to the PRIMARY class only. That assignment is
+  --    what places them in the primary division (public.in_division).
+  insert into public.class_assignments (school_id, staff_id, class_id)
+  values (dev_school_id, teacher_staff_id, class_4a);
+
+  -- 6. Students, and their enrollments (position is the roster order).
+  insert into public.students (id, school_id, division, full_name, admission_no) values
+    (stu_1, dev_school_id, 'primary',   'Aarav Test', 'DEV-001'),
+    (stu_2, dev_school_id, 'primary',   'Diya Test',  'DEV-002'),
+    (stu_3, dev_school_id, 'primary',   'Kabir Test', 'DEV-003'),
+    (stu_4, dev_school_id, 'secondary', 'Meera Test', 'DEV-004'),
+    (stu_5, dev_school_id, 'secondary', 'Rohan Test', 'DEV-005');
+
+  insert into public.enrollments (school_id, student_id, class_id, division, roll_no, position) values
+    (dev_school_id, stu_1, class_4a, 'primary',   '1', 1),
+    (dev_school_id, stu_2, class_4a, 'primary',   '2', 2),
+    (dev_school_id, stu_3, class_4a, 'primary',   '3', 3),
+    (dev_school_id, stu_4, class_8a, 'secondary', '1', 1),
+    (dev_school_id, stu_5, class_8a, 'secondary', '2', 2);
+
+  -- 7. Assessments and marks. 40% of 50 is 20.
+  insert into public.assessments (id, school_id, class_id, name, max_marks, conducted_on) values
+    (asm_clear, dev_school_id, class_4a, 'Sample test 1 — nobody below 40%',      50, current_date - 14),
+    (asm_mixed, dev_school_id, class_4a, 'Sample test 2 — below, exactly at, above', 50, current_date - 7),
+    (asm_8a,    dev_school_id, class_8a, 'Sample test (secondary)',               50, current_date - 7);
+
+  insert into public.marks (school_id, assessment_id, student_id, division, obtained_marks, status) values
+    (dev_school_id, asm_clear, stu_1, 'primary',   35, 'submitted'),
+    (dev_school_id, asm_clear, stu_2, 'primary',   37, 'submitted'),
+    (dev_school_id, asm_clear, stu_3, 'primary',   48, 'submitted'),
+    (dev_school_id, asm_mixed, stu_1, 'primary',   12, 'submitted'), -- below the pass mark
+    (dev_school_id, asm_mixed, stu_2, 'primary',   20, 'submitted'), -- exactly 40%: passed
+    (dev_school_id, asm_mixed, stu_3, 'primary',   45, 'submitted'),
+    (dev_school_id, asm_8a,    stu_4, 'secondary', 41, 'submitted'),
+    (dev_school_id, asm_8a,    stu_5, 'secondary', 29, 'submitted');
 end
 $$;
