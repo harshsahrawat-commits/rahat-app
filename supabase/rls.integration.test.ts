@@ -12,6 +12,10 @@
 //
 // Self-skips when RLS_TEST_DATABASE_URL is unset, so `npm test` stays green
 // with no database. `npm run test:rls` and the dedicated CI job set it.
+//
+// DESTRUCTIVE: applySchema() drops the auth, storage and public schemas. The
+// suite refuses to run unless the database host is localhost or 127.0.0.1, and
+// refuses the local Supabase stack's own database — see assertLocalDatabase().
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -148,6 +152,35 @@ type Seeded = {
 let client: Client;
 let s: Seeded;
 
+// SAFETY GUARD. applySchema() DROPS the auth, storage and public schemas, so
+// this suite may only ever see a disposable local Postgres — pointed at the
+// hosted project it would destroy production. We check the host pg itself
+// resolved (client.host), not a re-parse of the URL: pg honours a `?host=`
+// query parameter, so a URL can read "localhost" and still connect elsewhere.
+//
+// Loopback alone is not enough: the local Supabase stack's Postgres is on
+// 127.0.0.1 too ([db].port in supabase/config.toml), and dropping ITS auth and
+// storage schemas breaks the stack until it is rebuilt. That port is refused.
+const LOCAL_DB_HOSTS = ["localhost", "127.0.0.1"];
+const LOCAL_SUPABASE_DB_PORT = 54322;
+
+function assertLocalDatabase(c: Client): void {
+  if (!LOCAL_DB_HOSTS.includes(c.host)) {
+    throw new Error(
+      `REFUSING TO RUN: RLS_TEST_DATABASE_URL points at host "${c.host}". This ` +
+        `suite drops the auth, storage and public schemas, so it only runs ` +
+        `against a disposable Postgres on localhost or 127.0.0.1.`,
+    );
+  }
+  if (c.port === LOCAL_SUPABASE_DB_PORT) {
+    throw new Error(
+      `REFUSING TO RUN: RLS_TEST_DATABASE_URL points at port ${c.port}, the local ` +
+        `Supabase stack's database. This suite would drop its auth, storage and ` +
+        `public schemas. Use a throwaway Postgres on another port instead.`,
+    );
+  }
+}
+
 function one<T extends QueryResultRow>(result: QueryResult<T>): T {
   const row = result.rows[0];
   if (!row) throw new Error("expected a row, got none");
@@ -194,6 +227,8 @@ grant select on storage.buckets to authenticated;
 `;
 
 async function applySchema(): Promise<void> {
+  assertLocalDatabase(client);
+
   // Hermetic: every run starts from an empty database (matches the wiped,
   // clean-slate prod the cutover re-pours onto).
   await client.query("drop schema if exists auth cascade");
@@ -674,6 +709,7 @@ async function visibleIds(userId: string, table: string): Promise<string[]> {
 rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   beforeAll(async () => {
     client = new Client({ connectionString: DB_URL });
+    assertLocalDatabase(client); // before connect(): a remote host is never contacted
     await client.connect();
     await applySchema();
     s = await seedAll();
