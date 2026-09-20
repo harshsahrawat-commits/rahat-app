@@ -16,9 +16,10 @@
 #   - Logic bugs without a test
 #   - Production-only env / deploy issues
 #
-# A future GitHub remote must configure branch protection separately.
-# This local repository does not inherit the original remote's ruleset.
-# Preserve the check names "Quality gates" and "RLS integration" when doing so.
+# `main` is protected by the ruleset recorded in .github/rulesets/main.json, which
+# requires the two jobs below by NAME. Renaming "Quality gates" or
+# "RLS integration" without updating that ruleset leaves every PR waiting on a
+# check that will never report.
 
 name: CI
 
