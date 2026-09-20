@@ -24,3 +24,80 @@ export function safeNext(raw: string | null | undefined, fallback = "/app"): str
   if (/\s/.test(raw)) return fallback;
   return raw;
 }
+
+/** A host that can never be ours: a `next` that resolves off it is not in-app. */
+const PARSE_BASE = "http://rahat.invalid";
+
+function parseInApp(next: string): URL | null {
+  try {
+    const url = new URL(next, PARSE_BASE);
+    return url.origin === PARSE_BASE ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Where a signed-in person lands, given the address that was remembered for
+ * them (`next`) and their own school's slug (null for a parent).
+ *
+ * safeNext() only proves `next` is on our origin. It says nothing about whether
+ * the address EXISTS or is THEIRS, and every top-level path is read as a school
+ * (`/login` is "the school called login"), so an honoured junk `next` turned a
+ * successful sign-in into "Page not found". The rule: go there only if it is
+ * beneath the person's own school or the parent surface; otherwise go home.
+ * A typo and another school's address are treated alike on purpose, so the
+ * answer never reveals whether some other school exists.
+ *
+ * The address is normalised the way a browser will normalise it BEFORE it is
+ * checked: `/my-school/%2e%2e/other-school` resolves to `/other-school`, which a
+ * check on the raw string would wave through. The normalised form is what is
+ * returned, which also keeps a non-ASCII `next` from reaching a Location header
+ * unencoded. The slug is matched case-insensitively and rebuilt with its real
+ * spelling; only the person's own slug is ever substituted.
+ *
+ * Home is derived here, never passed in, and is never /app or /sign-in, so no
+ * caller can build a redirect loop out of this.
+ */
+export function destinationFor(
+  raw: string | null | undefined,
+  schoolSlug: string | null,
+): string {
+  const home = schoolSlug ? `/${schoolSlug}` : "/parent";
+
+  const next = safeNext(raw, "");
+  if (!next || next.includes("\\")) return home;
+  const url = parseInApp(next);
+  if (!url) return home;
+
+  const path = url.pathname;
+  // An encoded slash or backslash in the PATH is a segment boundary in disguise.
+  // The query is left alone: `?day=2026%2F09` is nobody's business.
+  if (path.includes("//") || /%2f|%5c/i.test(path)) return home;
+
+  if (path === "/parent" || path.startsWith("/parent/")) return path + url.search;
+
+  if (schoolSlug) {
+    const segments = path.split("/");
+    if ((segments[1] ?? "").toLowerCase() === schoolSlug.toLowerCase()) {
+      segments[1] = schoolSlug;
+      return segments.join("/") + url.search;
+    }
+  }
+  return home;
+}
+
+/**
+ * Route a remembered address through /app, the one place that knows the
+ * person's school and applies destinationFor(). Used wherever someone BECOMES
+ * or IS signed in with a `next` in hand (the auth callback, and middleware
+ * moving a signed-in user off /sign-in), so neither needs a database lookup and
+ * the rule lives in one function. The encoding matches AuthForm's.
+ */
+export function viaEntry(raw: string | null | undefined): string {
+  const url = parseInApp(safeNext(raw));
+  if (!url) return "/app";
+  // Already the entry point (possibly carrying its own ?next): leave it be.
+  if (url.pathname === "/app") return url.pathname + url.search;
+  return `/app?next=${encodeURIComponent(url.pathname + url.search)}`;
+}

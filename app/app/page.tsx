@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { destinationFor } from "@/lib/redirects";
 import { currentSchool } from "@/lib/supabase/access";
 
 // /app is the stable entry point — sign-in, the auth callback, and the header
@@ -19,8 +20,21 @@ import { currentSchool } from "@/lib/supabase/access";
 //
 // In M1 every staff user belongs to exactly one school, so this always lands
 // directly. (Multi-school users — founder/support, post-M1 — will get a picker.)
-export default async function AppEntry() {
+//
+// A REMEMBERED ADDRESS. The auth callback and middleware hand over the address
+// a person was heading for as ?next. This is the one place that knows their
+// school, so it is the one place that decides whether to honour it:
+// destinationFor() goes there only when it is beneath their own school (or the
+// parent surface), and otherwise home. Honouring it blindly is how a sign-in
+// begun at /login ended on "Page not found".
+export default async function AppEntry({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  // A repeated ?next param arrives as an array — take the first string.
+  const next = Array.isArray(params.next) ? params.next[0] : params.next;
   const school = await currentSchool();
-  if (!school) redirect("/parent");
-  redirect(`/${school.slug}`);
+  redirect(destinationFor(next, school?.slug ?? null));
 }

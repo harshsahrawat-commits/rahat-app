@@ -43,16 +43,53 @@ describe("GET /auth/callback — magic-link code exchange", () => {
     expect(res.headers.get("location")).toBe("http://localhost/app");
   });
 
-  it("redirects to a safe in-app `next` after a successful exchange", async () => {
+  it("hands a remembered address to /app instead of going to it directly", async () => {
+    // The callback cannot tell whether an in-app address exists or belongs to
+    // this person; /app can. Going straight to `next` is how a sign-in begun at
+    // /login ended on "Page not found".
     const { client } = stubSupabase({ error: null });
     mockedCreateClient.mockResolvedValue(client as never);
 
     const res = await GET(
-      makeReq({ code: "valid-code", next: "/app/classes/c1" }),
+      makeReq({
+        code: "valid-code",
+        next: "/sunrise/classes/c1/attendance?day=2026-09-01",
+      }),
     );
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(
-      "http://localhost/app/classes/c1",
+      "http://localhost/app?next=%2Fsunrise%2Fclasses%2Fc1%2Fattendance%3Fday%3D2026-09-01",
+    );
+  });
+
+  it("routes a non-existent address the same way, never to the address itself", async () => {
+    const { client } = stubSupabase({ error: null });
+    mockedCreateClient.mockResolvedValue(client as never);
+
+    const res = await GET(makeReq({ code: "valid-code", next: "/login" }));
+    expect(res.headers.get("location")).toBe("http://localhost/app?next=%2Flogin");
+  });
+
+  it("carries the parent invite's /parent through the entry point", async () => {
+    const { client } = stubSupabase({ error: null });
+    mockedCreateClient.mockResolvedValue(client as never);
+
+    const res = await GET(makeReq({ code: "valid-code", next: "/parent" }));
+    expect(res.headers.get("location")).toBe("http://localhost/app?next=%2Fparent");
+  });
+
+  it("does not wrap /app in itself", async () => {
+    const { client } = stubSupabase({ error: null });
+    mockedCreateClient.mockResolvedValue(client as never);
+
+    const plain = await GET(makeReq({ code: "valid-code", next: "/app" }));
+    expect(plain.headers.get("location")).toBe("http://localhost/app");
+
+    const carrying = await GET(
+      makeReq({ code: "valid-code", next: "/app?next=%2Fsunrise" }),
+    );
+    expect(carrying.headers.get("location")).toBe(
+      "http://localhost/app?next=%2Fsunrise",
     );
   });
 
@@ -80,6 +117,29 @@ describe("GET /auth/callback — magic-link code exchange", () => {
       "http://localhost/sign-in?error=auth_failed",
     );
     expect(exchangeCodeForSession).toHaveBeenCalledWith("stale-code");
+  });
+
+  it("keeps the remembered address when the link fails, so the retry lands where it was headed", async () => {
+    // A link opened in a different browser has no PKCE verifier and fails.
+    const { client } = stubSupabase({ error: { message: "invalid or expired code" } });
+    mockedCreateClient.mockResolvedValue(client as never);
+
+    const res = await GET(
+      makeReq({ code: "stale-code", next: "/sunrise/classes/c1/attendance" }),
+    );
+    expect(res.headers.get("location")).toBe(
+      "http://localhost/sign-in?error=auth_failed&next=%2Fsunrise%2Fclasses%2Fc1%2Fattendance",
+    );
+  });
+
+  it("drops an off-origin `next` on the failure path too", async () => {
+    const { client } = stubSupabase({ error: { message: "invalid or expired code" } });
+    mockedCreateClient.mockResolvedValue(client as never);
+
+    const res = await GET(makeReq({ code: "stale-code", next: "https://evil.com" }));
+    expect(res.headers.get("location")).toBe(
+      "http://localhost/sign-in?error=auth_failed",
+    );
   });
 
   it("redirects to /sign-in?error=auth_failed when no code is present, without calling Supabase", async () => {

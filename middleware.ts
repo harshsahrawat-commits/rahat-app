@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/middleware";
+import { isUnderPath, updateSession } from "@/lib/supabase/middleware";
 import { crossSiteOrigin } from "@/lib/origin-guard";
 
 // The methods that can change something. A cross-site GET is not a write, and
@@ -9,7 +9,7 @@ const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /** The API surface, matched exactly: `/api` itself and anything beneath it —
  * never a page route that merely begins with those four letters. */
 function isApiPath(pathname: string): boolean {
-  return pathname === "/api" || pathname.startsWith("/api/");
+  return isUnderPath(pathname, "/api");
 }
 
 export async function middleware(request: NextRequest) {

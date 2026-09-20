@@ -1,5 +1,4 @@
 import { cache } from "react";
-import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -94,17 +93,6 @@ export const schoolBySlug = cache(
     return data ?? null;
   },
 );
-
-/**
- * Page/layout helper: resolve a [school] slug to its id or render 404. Used by
- * the product layout to turn a non-member / forged slug into notFound(), and by
- * pages to scope reads to the school in the URL.
- */
-export async function requireSchoolId(slug: string): Promise<string> {
-  const school = await schoolBySlug(slug);
-  if (!school) notFound();
-  return school.id;
-}
 
 /**
  * The signed-in user's active school as { id, slug } — used where an action or
