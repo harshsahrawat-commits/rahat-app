@@ -17,13 +17,16 @@ next-env.d.ts
 supabase/.temp/
 
 # Machine-local development tools
-.claude/
+# .claude/ is shared with collaborators (per the Claude Code docs); only the
+# machine-local parts of it are ignored.
+.claude/**/*.local.*
+.claude/agent-memory-local/
+.claude/worktrees/
+CLAUDE.local.md
 .codex/
 .mcp.json
 .gbrain-source
 .gstack/
-CLAUDE.md
-AGENTS.md
 .githooks/
 docs-scratch/
 
