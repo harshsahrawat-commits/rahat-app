@@ -2,15 +2,19 @@ import type { Metadata, Viewport } from "next";
 import { newsreader, newsreaderItalic, geist, sourceCodePro, mukta } from "./fonts";
 import "./globals.css";
 
+// One constant so the positioning is attested once, not per metadata field.
+const SITE_TITLE =
+  "Rahat — the AI-native operating system Indian schools run on"; // brand-ai-allow: the same founder-approved positioning as the Hero headline (components/sections/Hero.tsx)
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://app.userahat.com"),
-  title: "Rahat — the AI-native operating system Indian schools run on",
+  title: SITE_TITLE,
   description:
     "Rahat is the one system a school runs on — every student, teacher and staff member a single connected record. Enter it once. Never enter it again. Join the waitlist for early access.",
   applicationName: "Rahat",
   authors: [{ name: "Harsh Sahrawat" }],
   openGraph: {
-    title: "Rahat — the AI-native operating system Indian schools run on",
+    title: SITE_TITLE,
     description:
       "Rahat is the one system a school runs on — every student, teacher and staff member a single connected record. Enter it once. Never enter it again. Join the waitlist for early access.",
     url: "https://app.userahat.com",
@@ -20,7 +24,7 @@ export const metadata: Metadata = {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "Rahat — the AI-native operating system Indian schools run on",
+        alt: SITE_TITLE,
       },
     ],
     locale: "en_IN",
@@ -28,7 +32,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Rahat — the AI-native operating system Indian schools run on",
+    title: SITE_TITLE,
     description:
       "Rahat is the one system a school runs on — every student, teacher and staff member a single connected record. Enter it once. Never enter it again. Join the waitlist for early access.",
     images: ["/og-image.jpg"],
