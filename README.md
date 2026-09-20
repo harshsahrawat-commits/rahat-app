@@ -238,5 +238,19 @@ select archived_count, last_archived_time, failed_count from pg_stat_archiver;
 That shows changes are being shipped to Supabase's backup store. It does not show
 that a backup can be restored; only a rehearsal does.
 
+### Knowing when production is down
+
+`GET https://app.userahat.com/api/health` answers 200 with
+`{"ok":true,"checks":{"database":"ok","auth":"ok"}}` when Rahat is up **and** can
+reach Supabase, and 503 naming the failed half otherwise. It exists so that one
+outside uptime monitor can watch one address: `/sign-in` alone renders without
+touching Supabase, so it would stay green through a Supabase outage. Each check
+gives up after four seconds. The reason for a failure is logged (Vercel → Logs,
+search `[health]`), never returned. A healthy answer may be cached at the edge for
+30 seconds; a failing one never is. On a Preview it answers 503 `unconfigured`,
+because Previews hold no Supabase values by design.
+
+Nothing in the repository calls it. An outside monitor has to (#45).
+
 See `LICENSE` for the existing license. Review reports are stored outside this
 repository.
