@@ -1,7 +1,7 @@
 /**
  * Brand guard: every "AI" in customer-facing copy must be deliberate — marked.
  *
- * The rule (Harsh's ruling, 2026-07-25, echoed in CLAUDE.md): customer-facing
+ * The rule (Harsh's ruling, 2026-07-25): customer-facing
  * copy MAY say "AI" wherever the infrastructure genuinely backs the claim. The
  * test is truthfulness, not avoidance. What is never allowed is describing a
  * capability Rahat has not built.

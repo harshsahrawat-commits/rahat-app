@@ -116,7 +116,7 @@ function parentInviteRedirect(): string | null {
 // FIELD_LIMITS entry: that map is documented as caps for free-text fields
 // STORED in the database, and this value is never stored by this action — it is
 // handed to the auth admin API. The cap is still the primary defense (the
-// action layer's job, per the server-action skill), just scoped to its one use.
+// action layer's job), just scoped to its one use.
 const EMAIL_MAX = 254;
 
 /** How the parent is invited to their new sign-in. */
