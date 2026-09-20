@@ -166,5 +166,38 @@ denies both to Claude Code. It also makes every `supabase db push` and
 command as it is usually written. They are a second check, not a security
 boundary.
 
+### Deployments
+
+The Vercel project `rahat` is connected to this repository. A pull request branch
+builds a Preview; a merge to `main` builds Production, which serves
+`app.userahat.com`. A deploy never applies a migration (see above for that).
+
+Every environment variable is scoped to Production only. Preview and Development
+hold none:
+
+| Variable | Vercel type |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Config |
+| `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY` | Secret |
+| `GOOGLE_DOCAI_*` (seven) | Secret |
+
+So a Preview shows that a branch builds, and nothing more. It cannot reach the
+hosted database, and a page that needs Supabase fails on it. That is deliberate:
+until 20 September 2026 one set of values served both environments, so every
+Preview, including those built from Dependabot branches, held the secret key, which
+bypasses RLS. Never add a production value to Preview. Previews that work need a
+second Supabase project holding made-up data, with its own values scoped to Preview.
+
+A `NEXT_PUBLIC_` variable has to be of type Config: the prefix ships the value to
+the browser, and Vercel refuses to save a Secret under it. A saved Secret cannot be
+read back or converted, only deleted and created again. A change to a variable
+reaches the next build, not the deployments that already exist.
+
+Vercel Authentication covers every deployment except the custom domain, so a
+Preview URL opens only for a signed-in member of the Vercel team.
+
+To check the scoping again, `vercel env ls` lists names, types and environments
+without showing a value.
+
 See `LICENSE` for the existing license. Review reports are stored outside this
 repository.
