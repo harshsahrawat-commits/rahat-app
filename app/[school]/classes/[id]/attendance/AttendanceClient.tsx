@@ -7,7 +7,12 @@ import {
   markAllPresent,
   type AttendanceStatus,
 } from "@/app/actions/attendance";
-import { fillUnmarkedPresent, type Row } from "./attendance-bulk";
+import {
+  bulkButton,
+  bulkResultMessage,
+  fillUnmarkedPresent,
+  type Row,
+} from "./attendance-bulk";
 
 const STATUSES: ReadonlyArray<{
   value: AttendanceStatus;
@@ -35,6 +40,7 @@ export default function AttendanceClient({
   const [rows, setRows] = useState(initialRows);
   const [bulkPending, startBulkTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [bulkNote, setBulkNote] = useState<string | null>(null);
 
   function changeDate(nextDay: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -44,12 +50,16 @@ export default function AttendanceClient({
 
   function handleMarkAll() {
     setError(null);
+    setBulkNote(null);
     startBulkTransition(async () => {
       const r = await markAllPresent(classId, day);
       if (!r.ok) {
         setError(r.error);
         return;
       }
+      // Say what happened: the button fills the unmarked only, and a press
+      // that skips someone must not look like a press that did nothing.
+      setBulkNote(bulkResultMessage(r.count, rows.length));
       // Mirror the server exactly: only the still-unmarked students become
       // present; anyone already absent / on leave keeps their status. See
       // fillUnmarkedPresent for why overwriting every row would lie.
@@ -63,6 +73,7 @@ export default function AttendanceClient({
     return acc;
   }, {});
   const marked = Object.values(counts).reduce((a, b) => a + b, 0);
+  const bulk = bulkButton(rows);
 
   return (
     <div>
@@ -91,16 +102,22 @@ export default function AttendanceClient({
         <button
           type="button"
           onClick={handleMarkAll}
-          disabled={bulkPending}
+          disabled={bulkPending || bulk.disabled}
           className="inline-flex items-center justify-center bg-bg text-text border border-border font-medium rounded-md transition-colors duration-150 hover:border-muted/60 min-h-[40px] px-4 text-[14px] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {bulkPending ? "Marking…" : "Mark all present"}
+          {bulkPending ? "Marking…" : bulk.label}
         </button>
       </div>
 
       {error ? (
         <p role="alert" aria-live="polite" className="mt-3 text-[14px] text-primary">
           {error}
+        </p>
+      ) : null}
+
+      {bulkNote ? (
+        <p role="status" aria-live="polite" className="mt-3 text-[14px] text-muted">
+          {bulkNote}
         </p>
       ) : null}
 
@@ -111,11 +128,12 @@ export default function AttendanceClient({
             row={row}
             classId={classId}
             day={day}
-            onLocalUpdate={(status) =>
+            onLocalUpdate={(status) => {
+              setBulkNote(null);
               setRows((rs) =>
                 rs.map((r, idx) => (idx === i ? { ...r, status } : r)),
-              )
-            }
+              );
+            }}
           />
         ))}
       </ul>

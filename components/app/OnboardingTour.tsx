@@ -24,7 +24,7 @@ const STEPS: StepContent[] = [
   {
     index: 3,
     heading: "Mark attendance daily.",
-    body: 'Today\'s date is preset to IST. Tap P (present), AB (absent), L (approved leave), or ML (medical leave) beside each student. "Mark all present" covers the common case in a single tap.',
+    body: 'Today\'s date is preset to IST. Tap P (present), AB (absent), L (approved leave), or ML (medical leave) beside each student. Mark the absentees first, then "Mark the rest present" fills in everyone else in a single tap. It never changes a mark you have already made.',
   },
   {
     index: 4,
