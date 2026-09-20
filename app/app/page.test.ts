@@ -34,9 +34,9 @@ function isRedirect(e: unknown): e is RedirectSignal {
 }
 
 /** Run the page and report where it sent the user. */
-async function destination(): Promise<string> {
+async function destination(next?: string | string[]): Promise<string> {
   try {
-    await AppEntry();
+    await AppEntry({ searchParams: Promise.resolve(next === undefined ? {} : { next }) });
   } catch (e) {
     if (isRedirect(e)) return e.__redirect;
     throw e;
@@ -69,6 +69,52 @@ describe("/app — the entry fork", () => {
   it("redirects exactly once", async () => {
     mockCurrentSchool.mockResolvedValue(null);
     await destination();
+    expect(mockRedirect).toHaveBeenCalledTimes(1);
+  });
+});
+
+// destinationFor (lib/redirects) is deliberately NOT mocked: these prove the page
+// wires the real rule to the real school lookup. The rule's own edge cases are
+// in lib/redirects.test.ts.
+describe("/app — a remembered address", () => {
+  it("honours an address beneath the person's own school, query intact", async () => {
+    mockCurrentSchool.mockResolvedValue({ id: "school-1", slug: "sunrise" });
+    expect(await destination("/sunrise/classes/c1/attendance?day=2026-09-01")).toBe(
+      "/sunrise/classes/c1/attendance?day=2026-09-01",
+    );
+  });
+
+  it("sends /login, a typo, and another school's address home", async () => {
+    mockCurrentSchool.mockResolvedValue({ id: "school-1", slug: "sunrise" });
+    expect(await destination("/login")).toBe("/sunrise");
+    expect(await destination("/sunrse")).toBe("/sunrise");
+    expect(await destination("/moonrise/classes/c1")).toBe("/sunrise");
+  });
+
+  it("delivers an invited parent to /parent", async () => {
+    mockCurrentSchool.mockResolvedValue(null);
+    expect(await destination("/parent")).toBe("/parent");
+  });
+
+  it("sends a person with no school to /parent when a school address was remembered", async () => {
+    mockCurrentSchool.mockResolvedValue(null);
+    expect(await destination("/sunrise/classes/c1")).toBe("/parent");
+  });
+
+  it("ignores an outside website", async () => {
+    mockCurrentSchool.mockResolvedValue({ id: "school-1", slug: "sunrise" });
+    expect(await destination("https://evil.example.com")).toBe("/sunrise");
+    expect(await destination("//evil.example.com")).toBe("/sunrise");
+  });
+
+  it("takes the first value of a repeated ?next", async () => {
+    mockCurrentSchool.mockResolvedValue({ id: "school-1", slug: "sunrise" });
+    expect(await destination(["/sunrise/students", "/moonrise"])).toBe("/sunrise/students");
+  });
+
+  it("cannot be pointed back at itself: /app?next=/app goes home, in one redirect", async () => {
+    mockCurrentSchool.mockResolvedValue({ id: "school-1", slug: "sunrise" });
+    expect(await destination("/app?next=/app")).toBe("/sunrise");
     expect(mockRedirect).toHaveBeenCalledTimes(1);
   });
 });

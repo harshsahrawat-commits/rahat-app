@@ -1,7 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
-import { safeNext } from "@/lib/redirects";
+import { viaEntry } from "@/lib/redirects";
+
+/**
+ * Whether `pathname` is `prefix` itself or anything beneath it — never a path
+ * that merely begins with the same letters (`/authors` is not under `/auth`).
+ * The public list is how a page opts OUT of protection, so a loose match here
+ * would quietly make a future `/auth-settings` or `/api-keys` page public.
+ */
+export function isUnderPath(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
 
 /**
  * Refresh the Supabase session on every request and (optionally) redirect
@@ -46,7 +56,8 @@ export async function updateSession(request: NextRequest) {
   // isn't a known public surface is protected. Public = marketing pages, the
   // auth pages + callback, and /api (route handlers do their own auth and must
   // never be redirected to an HTML sign-in page). A signed-in user hitting a
-  // [school] slug they don't belong to is handled by the layout (404), not here.
+  // [school] slug they don't belong to is handled by the layout, which shows a
+  // not-found view; nothing here looks a school up.
   const path = request.nextUrl.pathname;
   const isPublic =
     path === "/" ||
@@ -54,8 +65,8 @@ export async function updateSession(request: NextRequest) {
     path === "/terms" ||
     path === "/sign-in" ||
     path === "/sign-up" ||
-    path.startsWith("/auth") ||
-    path.startsWith("/api");
+    isUnderPath(path, "/auth") ||
+    isUnderPath(path, "/api");
   const isProtected = !isPublic;
   const isAuthPage = path === "/sign-in" || path === "/sign-up";
 
@@ -69,12 +80,18 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // A signed-in teacher has no use for the sign-in or sign-up page. Honor a
-  // safe `next` if present (a deep link that landed here while already signed
-  // in) instead of always dumping them on /app. safeNext blocks open redirects.
+  // A signed-in teacher has no use for the sign-in or sign-up page. A `next`
+  // that arrived with them is handed to /app, which knows their school and
+  // decides whether to honour it (see destinationFor); going to it directly is
+  // how /sign-in?next=/login ended on "Page not found". No lookup happens here.
   if (isAuthPage && user) {
-    const dest = safeNext(request.nextUrl.searchParams.get("next"));
-    return NextResponse.redirect(new URL(dest, request.url));
+    const dest = viaEntry(request.nextUrl.searchParams.get("next"));
+    const redirectResponse = NextResponse.redirect(new URL(dest, request.url));
+    // getUser() may have rotated the session during this request. The new
+    // cookies were written to `response`; a fresh redirect response does not
+    // carry them, and dropping a rotated refresh token signs the person out.
+    response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    return redirectResponse;
   }
 
   return response;

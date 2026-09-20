@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { safeNext } from "./redirects";
+import { destinationFor, safeNext, viaEntry } from "./redirects";
 
 describe("safeNext", () => {
   it("returns the fallback for null / undefined / empty", () => {
@@ -69,5 +69,149 @@ describe("safeNext", () => {
   it("respects a custom fallback", () => {
     expect(safeNext(null, "/sign-in")).toBe("/sign-in");
     expect(safeNext("https://evil.com", "/sign-in")).toBe("/sign-in");
+  });
+});
+
+describe("destinationFor", () => {
+  it("honours an address beneath the person's own school, query intact", () => {
+    expect(destinationFor("/sunrise", "sunrise")).toBe("/sunrise");
+    expect(
+      destinationFor("/sunrise/classes/c1/attendance?day=2026-09-01", "sunrise"),
+    ).toBe("/sunrise/classes/c1/attendance?day=2026-09-01");
+  });
+
+  it("sends a non-existent or mistyped address home instead of to a 404", () => {
+    // The walkthrough bug: /login is read as "the school called login".
+    expect(destinationFor("/login", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/sunrse/classes/c1", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/app/classes/c1", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/", "sunrise")).toBe("/sunrise");
+  });
+
+  it("treats another school's address exactly like a typo", () => {
+    expect(destinationFor("/moonrise/classes/c1", "sunrise")).toBe("/sunrise");
+  });
+
+  it("goes home when nothing was remembered", () => {
+    expect(destinationFor(null, "sunrise")).toBe("/sunrise");
+    expect(destinationFor(undefined, null)).toBe("/parent");
+    expect(destinationFor("", "sunrise")).toBe("/sunrise");
+  });
+
+  it("allows the parent surface for a parent and for staff alike", () => {
+    expect(destinationFor("/parent", null)).toBe("/parent");
+    expect(destinationFor("/parent/children?x=1", null)).toBe("/parent/children?x=1");
+    expect(destinationFor("/parent", "sunrise")).toBe("/parent");
+  });
+
+  it("does not mistake a lookalike for the parent surface", () => {
+    expect(destinationFor("/parentx", null)).toBe("/parent");
+    expect(destinationFor("/parentx", "sunrise")).toBe("/sunrise");
+  });
+
+  it("sends a person with no school to /parent when a school address was remembered", () => {
+    expect(destinationFor("/sunrise/classes/c1", null)).toBe("/parent");
+  });
+
+  it("resolves dot segments before checking, so a path cannot climb out of the school", () => {
+    // A browser resolves these; a check on the raw string would pass them.
+    expect(destinationFor("/sunrise/../moonrise/x", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/sunrise/%2e%2e/moonrise/x", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/sunrise/%2E%2E/parent", "sunrise")).toBe("/parent");
+    expect(destinationFor("/sunrise/./classes", "sunrise")).toBe("/sunrise/classes");
+  });
+
+  it("rejects encoded or doubled slashes and backslashes in the path", () => {
+    expect(destinationFor("/sunrise/..%2fmoonrise", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/sunrise/..%5cmoonrise", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/sunrise//evil.example.com", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/sunrise\\..\\moonrise", "sunrise")).toBe("/sunrise");
+  });
+
+  it("leaves an encoded slash in the QUERY alone", () => {
+    expect(destinationFor("/sunrise/classes?from=a%2Fb", "sunrise")).toBe(
+      "/sunrise/classes?from=a%2Fb",
+    );
+  });
+
+  it("keeps the open-redirect guard", () => {
+    expect(destinationFor("https://evil.example.com", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("//evil.example.com", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/\\evil.example.com", "sunrise")).toBe("/sunrise");
+    expect(destinationFor("/sunrise\r\nSet-Cookie: x=1", "sunrise")).toBe("/sunrise");
+  });
+
+  it("forgives the slug's case and restores its real spelling", () => {
+    expect(destinationFor("/Sunrise/classes/c1", "sunrise")).toBe("/sunrise/classes/c1");
+  });
+
+  it("returns a percent-encoded address, safe for a Location header", () => {
+    expect(destinationFor("/sunrise/students?q=अनु", "sunrise")).toBe(
+      "/sunrise/students?q=%E0%A4%85%E0%A4%A8%E0%A5%81",
+    );
+  });
+
+  it("never returns /app or /sign-in, whatever was remembered (no loops)", () => {
+    for (const next of ["/app", "/app?next=/app", "/sign-in", "/sign-in?next=/app"]) {
+      expect(destinationFor(next, "sunrise")).toBe("/sunrise");
+      expect(destinationFor(next, null)).toBe("/parent");
+    }
+  });
+});
+
+describe("viaEntry", () => {
+  it("is /app when nothing, or nothing safe, was remembered", () => {
+    expect(viaEntry(null)).toBe("/app");
+    expect(viaEntry("https://evil.example.com")).toBe("/app");
+    expect(viaEntry("//evil.example.com")).toBe("/app");
+  });
+
+  it("leaves /app alone, with or without its own next", () => {
+    expect(viaEntry("/app")).toBe("/app");
+    expect(viaEntry("/app?next=%2Fsunrise")).toBe("/app?next=%2Fsunrise");
+  });
+
+  it("wraps any other address once, encoded the way AuthForm encodes it", () => {
+    expect(viaEntry("/login")).toBe("/app?next=%2Flogin");
+    expect(viaEntry("/sunrise/classes/c1/attendance?day=2026-09-01")).toBe(
+      "/app?next=%2Fsunrise%2Fclasses%2Fc1%2Fattendance%3Fday%3D2026-09-01",
+    );
+  });
+});
+
+describe("the whole sign-in round trip", () => {
+  /**
+   * Replays every hop an address makes, with the same encode/decode calls the
+   * real code uses, and asserts it comes back unchanged. This is what keeps a
+   * bookmarked or expired-tab address working (the must-not-regress case).
+   */
+  function roundTrip(requested: string, schoolSlug: string | null): string {
+    // 1. middleware: /sign-in?next=<path + search>
+    const signIn = new URL("http://localhost/sign-in");
+    signIn.searchParams.set("next", requested);
+    // 2. sign-in page reads it; AuthForm puts it in the emailed link
+    const remembered = new URL(signIn.toString()).searchParams.get("next")!;
+    const emailed = `http://localhost/auth/callback?next=${encodeURIComponent(remembered)}`;
+    // 3. callback reads it and routes through the entry point
+    const atCallback = new URL(emailed).searchParams.get("next");
+    const entry = new URL(viaEntry(atCallback), "http://localhost");
+    expect(entry.pathname).toBe("/app");
+    // 4. /app reads its own next and decides
+    return destinationFor(entry.searchParams.get("next"), schoolSlug);
+  }
+
+  it("returns a real address of the person's own school exactly", () => {
+    const wanted = "/sunrise/classes/c1/attendance?day=2026-09-01&tab=marks";
+    expect(roundTrip(wanted, "sunrise")).toBe(wanted);
+  });
+
+  it("ends at home for /login, another school, and a parent with a school address", () => {
+    expect(roundTrip("/login", "sunrise")).toBe("/sunrise");
+    expect(roundTrip("/moonrise/classes/c1", "sunrise")).toBe("/sunrise");
+    expect(roundTrip("/sunrise/classes/c1", null)).toBe("/parent");
+  });
+
+  it("still delivers a parent to /parent", () => {
+    expect(roundTrip("/parent", null)).toBe("/parent");
   });
 });

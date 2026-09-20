@@ -1,0 +1,50 @@
+// SOURCE SCAN, as app/sign-up/page.test.ts explains: vitest runs in node with no
+// JSX renderer, so a layout's output cannot be asserted here. What this guards
+// is a property of the SOURCE, and the source is where the regression would
+// come back: someone "tidies" the wrong-school branch into notFound().
+
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const stripComments = (src: string) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+
+const layout = stripComments(readFileSync(path.join(HERE, "layout.tsx"), "utf8"));
+const boundary = stripComments(readFileSync(path.join(HERE, "not-found.tsx"), "utf8"));
+
+describe("app/[school]/layout — a wrong school in the address", () => {
+  it("never raises notFound() from the layout", () => {
+    // A notFound() thrown from a layout with no Suspense above it makes Next
+    // answer with a bare, stylesheet-less error shell (vercel/next.js #62228).
+    expect(layout).not.toMatch(/\bnotFound\b/);
+    expect(layout).not.toMatch(/requireSchoolId/);
+  });
+
+  it("checks membership of the slug and shows the not-found view in its place", () => {
+    expect(layout).toMatch(/schoolBySlug\(school\)/);
+    expect(layout).toMatch(/<NotFoundView\b/);
+  });
+
+  it("decides before it asks for a role or draws the app header", () => {
+    // The app header links to /<slug>/students; it must never be built from a
+    // slug that is not this person's.
+    const check = layout.indexOf("if (!found)");
+    expect(check).toBeGreaterThan(-1);
+    expect(check).toBeLessThan(layout.indexOf("requireRole("));
+    expect(check).toBeLessThan(layout.indexOf("<AppHeader"));
+  });
+
+  it("keeps the product out of search engines, found or not", () => {
+    expect(layout).toMatch(/robots:\s*\{\s*index:\s*false,\s*follow:\s*false/);
+  });
+});
+
+describe("app/[school]/not-found — a missing page inside the school", () => {
+  it("shows the shared view and nothing else, so the app header above it stays", () => {
+    expect(boundary).toMatch(/<NotFoundView\b/);
+    expect(boundary).not.toMatch(/layout\/Header|layout\/Footer|NotFoundHeader|<main\b/);
+  });
+});

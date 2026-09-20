@@ -1,12 +1,25 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
+import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole, requireSchoolId } from "@/lib/supabase/access";
+import { requireRole, schoolBySlug } from "@/lib/supabase/access";
 
-export const metadata = {
-  title: "Rahat",
-  robots: { index: false, follow: false },
-};
+// The tab title follows what the layout shows. schoolBySlug() is cached per
+// request, so this shares the layout's one query. A page beneath may still set
+// its own title.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ school: string }>;
+}): Promise<Metadata> {
+  const { school } = await params;
+  const found = await schoolBySlug(school);
+  return {
+    title: found ? "Rahat" : "Page not found — Rahat",
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function SchoolLayout({
   children,
@@ -28,11 +41,35 @@ export default async function SchoolLayout({
     redirect("/sign-in");
   }
 
-  // Resolve + authorize the [school] slug. requireSchoolId() renders 404 when
-  // the user is not a member of this school (ADR 0007: a wrong school in the
-  // path returns nothing, never another tenant's data). RLS is the real wall;
-  // this turns a forged/typo slug into a clean not-found.
-  await requireSchoolId(school);
+  // The [school] in the address must be one this person belongs to. `schools`
+  // RLS is is_member(id), so a slug that is another school's, mistyped, or not a
+  // school at all (`/login`) comes back null, and the three are indistinguishable
+  // by design (ADR 0007: a wrong school in the path shows nothing, and does not
+  // reveal whether that school exists).
+  //
+  // The not-found view is RETURNED here, never raised with notFound(). A
+  // notFound() thrown from a layout with no Suspense above it escapes the server
+  // render, and Next answers with a bare `<html id="__next_error__">` shell that
+  // carries no stylesheet: the page paints as unstyled HTML (vercel/next.js
+  // #62228, open since 14.1; #98954 on 15.5; #98295 on 16, so upgrading does not
+  // help). A not-found.tsx cannot rescue it either: a boundary never catches its
+  // own segment's layout. The cost is an HTTP 200 on a page that is noindex.
+  //
+  // This is NOT what keeps data safe. Next builds the page beneath a layout
+  // whether or not the layout renders `children`, so that page still runs. Every
+  // page scopes its reads by the signed-in person's own school, and RLS enforces
+  // it; what goes unshown here is the person's own data, never another school's.
+  const found = await schoolBySlug(school);
+  if (!found) {
+    return (
+      <>
+        <NotFoundHeader />
+        <main id="main">
+          <NotFoundView actionLabel="Go to your Rahat home" />
+        </main>
+      </>
+    );
+  }
 
   // The Tasks link (the exceptions queue) is the clerk's desk — office and
   // principal see it; the page itself 404s for everyone else.
