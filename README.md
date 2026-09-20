@@ -199,5 +199,44 @@ Preview URL opens only for a signed-in member of the Vercel team.
 To check the scoping again, `vercel env ls` lists names, types and environments
 without showing a value.
 
+### Backups and recovery
+
+Checked on 21 September 2026, in the Supabase dashboard (Database → Backups, Database
+→ Settings, Billing) and over the read-only connection. The hosted project is on the
+Pro plan, Micro compute.
+
+- **The database is backed up once a day**, at about 23:53 UTC, which is 05:23 in
+  India, and the last seven backups are kept. They are physical backups: they can be
+  restored, not downloaded. So the worst case is the loss of a whole school day
+  (#43).
+- **Point-in-time recovery is off.** It is a paid add-on that would replace the
+  daily backups.
+- **Uploaded files are in no backup.** Supabase's backups cover the database only,
+  so the `documents` bucket has no second copy (#42).
+- **Every backup lives inside the project.** Deleting the project deletes them.
+- **A restore can be rehearsed without touching production:** Backups → "Restore to
+  new project" creates a separate project from any of the seven. It copies the
+  database and the accounts, not uploaded files, Auth settings or API keys, and the
+  new project costs money while it exists. No restore has been tried yet (#7).
+- Restoring in place makes the project unavailable while it runs.
+
+Other settings read on the same day: "Enforce SSL on incoming connections" is off
+and the database accepts direct connections from any address (#44); the spend cap
+is on, which keeps the bill fixed but lets Supabase make the project unresponsive
+or read-only if the organisation exceeds its included quota (#45); there are no
+edge functions, scheduled jobs, database webhooks or `pg_net` calls, which matches
+the repository.
+
+To check the database side again without the dashboard, over the read-only
+connection:
+
+```sql
+-- archiving should be on, with no failures and a recent last_archived_time
+select archived_count, last_archived_time, failed_count from pg_stat_archiver;
+```
+
+That shows changes are being shipped to Supabase's backup store. It does not show
+that a backup can be restored; only a rehearsal does.
+
 See `LICENSE` for the existing license. Review reports are stored outside this
 repository.
