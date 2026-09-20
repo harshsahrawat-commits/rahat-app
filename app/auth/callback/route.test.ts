@@ -142,6 +142,51 @@ describe("GET /auth/callback — magic-link code exchange", () => {
     );
   });
 
+  it("says the link was used or expired when Supabase refuses it before issuing a code", async () => {
+    // What a second load of the same link looks like: Supabase redirects here
+    // with no `code` and its own reason on the address.
+    const res = await GET(
+      makeReq({
+        error: "access_denied",
+        error_code: "otp_expired",
+        error_description: "Email link is invalid or has expired",
+        next: "/sunrise",
+      }),
+    );
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(
+      "http://localhost/sign-in?error=link_expired&next=%2Fsunrise",
+    );
+    expect(mockedCreateClient).not.toHaveBeenCalled();
+  });
+
+  it("says the link was opened somewhere else when this browser holds no code verifier", async () => {
+    // A code was issued, so the link itself was fine; the exchange fails
+    // locally because the link was asked for in another browser context.
+    const { client } = stubSupabase({
+      error: {
+        message: "PKCE code verifier not found in storage.",
+        code: "pkce_code_verifier_not_found",
+      },
+    });
+    mockedCreateClient.mockResolvedValue(client as never);
+
+    const res = await GET(makeReq({ code: "fresh-code" }));
+    expect(res.headers.get("location")).toBe(
+      "http://localhost/sign-in?error=wrong_window",
+    );
+  });
+
+  it("never copies Supabase's words from the address onto the sign-in address", async () => {
+    // Anyone can craft a callback address; only our own fixed reasons travel on.
+    const res = await GET(
+      makeReq({ error_code: "<script>", error_description: "Call 555 to sign in" }),
+    );
+    expect(res.headers.get("location")).toBe(
+      "http://localhost/sign-in?error=auth_failed",
+    );
+  });
+
   it("redirects to /sign-in?error=auth_failed when no code is present, without calling Supabase", async () => {
     const res = await GET(makeReq({}));
     expect(res.status).toBe(307);
