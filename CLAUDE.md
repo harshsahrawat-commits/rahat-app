@@ -1,0 +1,62 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Setup, local sign-in and the detailed development and test recipes are in `README.md`; environment variables are in `.env.example`. Read the relevant section when a task needs it.
+
+## How a change moves
+
+High autonomy locally; stronger gates the closer a change gets to production.
+
+- **Local: build and iterate freely.** On a feature branch and the local Docker Supabase stack, create or change tables, columns, indexes, functions, policies, migrations, seed data and application code as the task needs, without asking first and without showing each edit for approval. Review happens at the PR.
+- **Git/CI: GitHub Flow.** Branch from `main`, work, run the checks below, push, open a PR. Merge only when both `Quality gates` and `RLS integration` are green. No feature work committed straight to `main`. CI runs only on PRs and on `main`, so a pushed branch with no PR has been verified by nothing.
+- **Production read: only over a connection that cannot write.** Inspect the hosted Supabase project whenever it helps, without asking, provided writes are blocked by the connection itself (a read-only database role, a read-only MCP mode). Being told not to write does not count. If the only connection available is able to write, ask before using it.
+- **Production write: promotion only, one approval, one exact commit.** Hosted is a promotion target, never a place to develop, experiment, debug by mutation, or find out whether a migration works. No ad-hoc schema changes outside version-controlled migrations, and never promote from an uncommitted or dirty working tree: a production operation always corresponds to a known commit. A migration may be applied only when all of these hold for one exact PR commit SHA, the promotion candidate: it contains the migration; the migration was verified locally; required checks are green for that SHA; the PR is mergeable and up to date with `main`; the migration is safe for the application currently deployed; and the user gives one explicit approval, naming that SHA and migration, immediately before the mutation. If it fails, stop and diagnose; attempt no destructive recovery on your own.
+- **The candidate is frozen from approval to merge.** No edits to the migration and no further commits in between. A new commit on the PR voids the approval: checks must pass again, compatibility is re-evaluated, and any further production mutation needs a fresh approval. If `main` changes before the candidate is merged, stop and reassess before continuing.
+- **Schema before code.** Production schema may temporarily be ahead of application code; application code must never be deployed ahead of schema it requires. For a change that needs a migration the order is: candidate SHA green → approval → apply that commit's migration → verify production read-only → merge the PR promptly while its head still matches the approved candidate SHA (`gh pr merge --match-head-commit <sha>`) → verify the deployment. A change with no migration simply merges on green.
+- **Backward-compatible migrations.** Because the migration lands before the code, it must not break the deployed app. Drops, renames, tightened constraints, and removing values or behaviour that production code still uses do not ship in the same release as the code change: use expand → migrate → contract across releases. If you cannot establish a safe order, stop and explain before touching production.
+- **Drift.** If the migration history, the expected schema, the local database and the hosted database disagree and you cannot establish why, stop before reconciling anything or touching production, and explain the discrepancy. Unexplained drift is neither intentional state nor a bug until someone knows which.
+- **Vercel is allowed.** Prefer Git-backed deployment (PR branch → Preview, `main` → Production) over manual production deploys. A deploy never applies migrations. Do not assume a Preview deployment is isolated from production data: check which Supabase project its environment points at before testing on one, and never let a Preview run against the production database with write-capable credentials.
+
+## Local stack
+
+- The app must run on port 3000. On any other port magic-link sign-in fails with no error, because the Auth redirect allow-list in `supabase/config.toml` names only `:3000`. Auth settings are read only when the stack starts: `supabase stop && supabase start`.
+- Sign in as the seeded `principal@dev-school.test` (sees everything) or `teacher@dev-school.test` (one class). The link arrives in Mailpit at http://127.0.0.1:54324.
+- `supabase db reset` rebuilds the local database from the migrations, the storage SQL and the seed.
+
+## Database
+
+- **Grants are explicit.** `auto_expose_new_tables = false` in `supabase/config.toml` matches hosted: a new table or function is unreachable by `anon`, `authenticated` and `service_role` until a migration grants it. The refusal is error 42501, and a caller that swallows errors turns it into a silently wrong answer. `service_role` bypasses RLS, so grant it the narrowest thing that works; see `20260920120000_service_role_reads_guardian_links.sql` (column-level).
+- **Finalized migrations are immutable.** A migration is final once it is on `main` or has been applied to production. Never modify one; fix forward with a new `YYYYMMDDHHMMSS_snake_case.sql`. A migration created in the current, unmerged change may be iterated on while it is developed and tested. `npm run migrations:checksums` records the new file in `supabase/migrations.checksums.json`; commit the manifest with the migration. Only the new file's entry may change: never regenerate to make an immutability failure on an older migration go away, because that failure means a finalized migration was edited.
+- **Every new table** enables RLS and gets coverage in `supabase/rls.integration.test.ts`; `npm test` fails otherwise.
+- **SQL style:** lowercase keywords; a header comment that says why the migration exists; `security definer` functions take `set search_path = ''`, then `revoke execute … from public, anon` and a grant to the one role that needs it.
+- The `events` ledger is append-only and stored documents are write-once, by design. Do not add update or delete paths.
+- `supabase/storage/documents_bucket.sql` is the one piece of schema that is not a migration: the local stack replays it through `[db.seed].sql_paths`, and hosted received it by hand. Read `supabase/storage/README.md` before changing or promoting it.
+- `supabase/seed.sql` is fake local data. Never pass `--include-seed` to `supabase db push`.
+
+## Tests and checks
+
+- Before pushing: `npm run typecheck`, `npm run lint`, `npm test`, `npm run migrations:checksums -- --check`, `npm run build`.
+- `npm test` alone skips the tenant-isolation suite, which runs only when `RLS_TEST_DATABASE_URL` is set. For any change under `supabase/`, run `npm run test:rls` against a throwaway Postgres (Docker recipe in `README.md`, "Manual checks"). The suite drops the `auth`, `storage` and `public` schemas, and refuses the local stack's own database on port 54322.
+- Tests sit beside their source as `*.test.ts`. The Vitest glob does not match `.test.tsx`, so such a file would silently never run.
+- One test: `npx vitest run path/to/file.test.ts -t "name"`.
+- `npm run test:voice` makes paid Anthropic API calls. Do not run it unless asked.
+
+## Application code
+
+- Server Component reads go through `readData()` / `readCount()` in `lib/supabase/read-guard.ts`, never `result.data ?? []`: a failed read must surface as an error, not render as an empty state.
+- Server actions re-fetch the user with `supabase.auth.getUser()` before acting, even though RLS would also refuse.
+- A standalone "AI" in the marketing site or teacher-visible UI must carry a `brand-ai-allow: <reason>` comment, or `npm test` fails (`lib/brand-ai-lint.ts`). The marker attests that Rahat really ships the capability; never describe one it has not built.
+- Claude model ids live only in `lib/ai-models.ts`. Check an id against Anthropic's docs before changing it; never invent one.
+- There is no formatter: match the surrounding code (double quotes, semicolons, 2-space indent). `react/no-unescaped-entities` is off on purpose, so write plain apostrophes in copy.
+- Every `uses:` in `.github/workflows/` must be pinned to a 40-character commit SHA; CI fails otherwise.
+- Commits: sentence-case imperative subject that states the effect; the body says why and what was verified.
+
+## Keeping this file true
+
+This file is current operating guidance, not history. When a rule here looks factually wrong, obsolete, redundant because it is now enforced elsewhere, incomplete, or in conflict with another canonical rule, do not silently work around or ignore it. Say which rule, what repository evidence contradicts it, what you recommend, and whether the change is factual maintenance or a change of policy.
+
+- **Factual maintenance** (a renamed command, a moved file, a changed test convention, an implementation that no longer exists): propose the smallest edit that makes the file accurate.
+- **Policy** (production read and write rules, approvals, Git/CI gates, branch and merge rules, migration safety, destructive operations, security boundaries, autonomy): never weaken, remove or materially reinterpret a rule on your own; ask the user. A rule being inconvenient for the current task is not evidence that it is obsolete.
+- Add only what is durable, non-obvious and likely to matter in future sessions. Temporary bugs, one-off incidents, backlog and transient infrastructure state belong in GitHub Issues, not here.
+- Change this file through the normal GitHub Flow, not casually during unrelated work.
