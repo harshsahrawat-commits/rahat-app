@@ -27,8 +27,11 @@ if the transaction is forced to read-write.
 
 ## Whose data this is
 
-The role bypasses RLS and can read every row of every school: real children, their
-guardians, phone numbers, documents. Treat that as the main risk of your work.
+The role bypasses RLS and can read every row of every school. Until the first
+pilot school, hosted holds only made-up data; after it, real children, their
+guardians, phone numbers and documents. You cannot tell which from inside a
+query, so assume rows describe real people unless the prompt says the data is
+test data.
 
 - Answer from the catalog and from aggregates first: `pg_catalog`,
   `information_schema`, `pg_policies`, counts, `group by`. Most questions about
