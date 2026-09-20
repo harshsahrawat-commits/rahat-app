@@ -109,8 +109,62 @@ user that cannot write), with only the `docs`, `database` and `debugging` tool
 groups. It holds no secret; sign in once with `claude /mcp` → `supabase` →
 Authenticate. `.claude/settings.json` denies the account-wide claude.ai Supabase
 connector in this repository, because that one is able to write. Changing the hosted
-database is a separate, approved step (see `CLAUDE.md`), never done through this
+database is a separate, approved step (see below), never done through this
 connection.
+
+Checked on 20 September 2026: queries arrive as the Postgres role
+`supabase_read_only_user`, which holds no write privilege on any table, cannot
+create objects in any schema and cannot execute any `security definer` function.
+To check again, run these through the connection. Both insert zero rows, so
+neither can change anything even if a refusal ever fails to come:
+
+```sql
+-- refused with 25006: cannot execute INSERT in a read-only transaction
+insert into public.waitlist select * from public.waitlist where false;
+
+-- refused with 42501: permission denied for table waitlist
+set transaction read write;
+insert into public.waitlist select * from public.waitlist where false;
+```
+
+The role bypasses RLS, so it reads every school's rows. The `production-explorer`
+subagent (`.claude/agents/production-explorer.md`) has these tools and nothing
+else, and its instructions say how to keep personal data out of what it reports.
+
+### Applying a migration to the hosted project
+
+Migrations reach hosted through the Supabase CLI, `supabase db push`, and through
+nothing else. The rules for when that may happen are in `CLAUDE.md` ("How a change
+moves"); this is the mechanism.
+
+Not through the MCP server's `apply_migration` tool: it sends only a name and the
+SQL, so hosted would record the migration under a version of its own choosing, and
+the hosted history would stop matching the file names here. Read-only mode
+withdraws that tool, and `.claude/settings.json` denies it in case the mode is ever
+dropped. Not through the dashboard SQL editor either, which records nothing.
+
+Once, by a person: `supabase login`, then
+`supabase link --project-ref buyjohsdepphcghazcdj`. The link lives in the
+git-ignored `supabase/.temp/`. From then on this machine holds a connection that is
+able to write, so it is used for a promotion and for nothing else. Reads keep going
+through the read-only connection above.
+
+For each promotion, from a clean checkout of the approved commit:
+
+1. `git status` is clean and `git rev-parse HEAD` is the approved SHA.
+2. `supabase db push --dry-run` lists exactly the approved migration. If it lists
+   anything else, or nothing, stop: the history and the repository disagree.
+3. `supabase db push`.
+4. Check the result over the read-only connection: the new version is in the
+   migration history, and the change itself is there.
+5. `gh pr merge --match-head-commit <sha>`.
+
+Never `supabase db reset --linked`, which erases the hosted database, and never
+`--include-seed`, which would load the fake local data; `.claude/settings.json`
+denies both to Claude Code. It also makes every `supabase db push` and
+`supabase migration repair` ask first, even in auto mode. Those rules match the
+command as it is usually written. They are a second check, not a security
+boundary.
 
 See `LICENSE` for the existing license. Review reports are stored outside this
 repository.

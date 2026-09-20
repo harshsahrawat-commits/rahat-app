@@ -3,6 +3,15 @@
     "CLAUDE_CODE_NEW_INIT": "1"
   },
   "permissions": {
-    "deny": ["mcp__claude_ai_Supabase"]
+    "deny": [
+      "mcp__claude_ai_Supabase",
+      "mcp__supabase__apply_migration",
+      "Bash(supabase db reset*--linked*)",
+      "Bash(supabase db push*--include-seed*)"
+    ],
+    "ask": [
+      "Bash(supabase db push*)",
+      "Bash(supabase migration repair*)"
+    ]
   }
 }
