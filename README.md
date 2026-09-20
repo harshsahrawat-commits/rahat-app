@@ -52,6 +52,21 @@ are read only at start).
 
 `supabase db reset` rebuilds the local database from the migrations and the seed.
 
+### Claude Code memory (Supermemory plugin)
+
+`.claude/settings.json` enables the Supermemory plugin for this project and names
+the marketplace it comes from (`supermemoryai/claude-supermemory`), so Claude Code
+offers to install it when you open and trust this folder. Each person uses their
+own key: create one at console.supermemory.ai and add
+`export SUPERMEMORY_CC_API_KEY="sm_..."` to your shell profile, then start Claude
+Code from a new terminal. With no key the plugin opens a browser sign-in instead.
+
+Know what it sends. With the key set, the plugin uploads the text of every turn
+(yours and Claude's) to Supermemory after each reply, and sends the start of each
+prompt as a search. So never paste a secret into a Claude Code conversation here.
+To stop the uploads while keeping recall, create `~/.supermemory-claude/settings.json`
+containing `{"signalExtraction": true, "signalKeywords": []}`.
+
 ## Manual checks
 
 - `npm run typecheck`
