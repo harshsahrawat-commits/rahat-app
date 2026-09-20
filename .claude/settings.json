@@ -13,5 +13,16 @@
       "Bash(supabase db push*)",
       "Bash(supabase migration repair*)"
     ]
+  },
+  "enabledPlugins": {
+    "supermemory@supermemory-plugins": true
+  },
+  "extraKnownMarketplaces": {
+    "supermemory-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "supermemoryai/claude-supermemory"
+      }
+    }
   }
 }
