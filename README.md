@@ -250,7 +250,14 @@ search `[health]`), never returned. A healthy answer may be cached at the edge f
 30 seconds; a failing one never is. On a Preview it answers 503 `unconfigured`,
 because Previews hold no Supabase values by design.
 
-Nothing in the repository calls it. An outside monitor has to (#45).
+Nothing in the repository calls it. An UptimeRobot monitor on the owner's account
+does (free plan: one check every five minutes, from North America) and emails the
+owner when the address goes down and again when it comes back. The alert was tested
+on 21 September 2026 by pointing the monitor at an address that does not exist: the
+"down" email arrived within the minute, and the "up" email after it was pointed
+back. Five minutes between checks means an outage can last that long before anyone
+is told. It does not watch sign-in failures or usage against the plan's quota
+(#45).
 
 See `LICENSE` for the existing license. Review reports are stored outside this
 repository.
