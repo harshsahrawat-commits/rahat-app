@@ -13,8 +13,10 @@ import { ALLOWLIST } from "./brand-ai-allowlist";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * Customer-facing surfaces: the marketing site and the product
- * UI. Everything else (server actions, lib internals, API/AI libs, docs, tests,
+ * Customer-facing surfaces: the marketing site, the product UI with its shared
+ * components, the parent surface, sign-in and sign-up, the legal pages, and the
+ * root layout (its metadata is the browser-tab title and the link preview).
+ * Everything else (server actions, lib internals, API/AI libs, docs, tests,
  * migrations) is out of scope — the rule governs claims a customer reads, so
  * internal code says "AI" freely and unmarked.
  *
@@ -29,12 +31,26 @@ const CUSTOMER_FACING_PATHSPECS = [
   "app/page.tsx",
   "components/sections/**",
   "components/layout/**",
-  // Product UI. The M1 re-pour moved it to app/[school]/**; app/app/ now holds
+  // Product UI. The M1 re-pour moved it to app/[school]/; app/app/ now holds
   // only the redirector. Both are scanned so a teacher-facing "AI" in either is caught.
   "app/app/**",
-  "app/[school]/**",
+  // `:(literal)` is load-bearing: in a git pathspec `[school]` is a character
+  // class (one of s, c, h, o, l), so "app/[school]/**" matches NO file and the
+  // whole product UI went unscanned while this test stayed green (issue #35).
+  // A literal pathspec matches the folder by name, as a leading directory.
+  ":(literal)app/[school]",
+  // Shared product components: the app header, tour, tables — teacher-visible.
+  "components/app/**",
   // The parent surface (slice 2b) — customer-facing in the most literal sense.
   "app/parent/**",
+  "app/sign-in/**",
+  "app/sign-up/**",
+  "app/privacy/**",
+  "app/terms/**",
+  "app/not-found.tsx",
+  "app/layout.tsx",
+  "components/auth/**",
+  "components/ui/**",
 ];
 
 /** Only TypeScript/TSX sources carry displayed copy worth scanning. */
@@ -45,24 +61,36 @@ const SOURCE_EXT_RE = /\.tsx?$/;
  * "AI" all over the place on purpose) and any future internal-only helper that
  * earns a `*.internal.ts` name. Markdown docs, the AI libs (lib/draft-*,
  * lib/roster-*, lib/evals) and app/api are out of scope simply by not being
- * listed in CUSTOMER_FACING_GLOBS.
+ * listed in CUSTOMER_FACING_PATHSPECS.
  */
 const EXCLUDE_RE = /\.test\.tsx?$|\.internal\.tsx?$/;
 
-function listCustomerFacingFiles(): string[] {
+/** The scannable tracked files one pathspec resolves to. */
+function listScannableFiles(pathspec: string): string[] {
   // `git ls-files` honors .gitignore and pathspecs; it's the same file universe
   // CI checks out. The pathspecs use git's glob semantics (** included).
-  const out = execFileSync(
-    "git",
-    ["ls-files", "--", ...CUSTOMER_FACING_PATHSPECS],
-    { cwd: REPO_ROOT, encoding: "utf8" },
-  );
+  const out = execFileSync("git", ["ls-files", "--", pathspec], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+  });
   return out
     .split("\n")
     .map((s) => s.trim())
     .filter(Boolean)
     .filter((f) => SOURCE_EXT_RE.test(f))
     .filter((f) => !EXCLUDE_RE.test(f));
+}
+
+/**
+ * Pathspecs that resolve to no scannable file. Checked per entry because a
+ * total-count floor cannot see one silent zero hiding behind the other entries.
+ */
+function unmatchedPathspecs(pathspecs: readonly string[]): string[] {
+  return pathspecs.filter((spec) => listScannableFiles(spec).length === 0);
+}
+
+function listCustomerFacingFiles(): string[] {
+  return [...new Set(CUSTOMER_FACING_PATHSPECS.flatMap(listScannableFiles))];
 }
 
 describe("findAiCopy — matcher correctness", () => {
@@ -169,6 +197,18 @@ describe("findAiCopy — matcher correctness", () => {
  * goes red. Marked mentions pass — the marker is what makes them deliberate.
  */
 describe("brand guard — every customer-facing 'AI' carries the marker", () => {
+  it("resolves every pathspec to at least one file", () => {
+    expect(unmatchedPathspecs(CUSTOMER_FACING_PATHSPECS)).toEqual([]);
+  });
+
+  it("would have caught the unescaped [school] pathspec", () => {
+    // The positive control for the guard above: the entry as it was written
+    // before issue #35 matches nothing, and the guard names it.
+    expect(unmatchedPathspecs(["app/page.tsx", "app/[school]/**"])).toEqual([
+      "app/[school]/**",
+    ]);
+  });
+
   it("scans every customer-facing file and finds zero unmarked mentions", () => {
     const files = listCustomerFacingFiles();
 

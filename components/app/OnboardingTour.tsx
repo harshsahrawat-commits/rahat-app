@@ -19,7 +19,7 @@ const STEPS: StepContent[] = [
   {
     index: 2,
     heading: "Add your students.",
-    body: "Type each name, or paste a list from anywhere. Rahat's AI pulls roll numbers and names out automatically — no formatting fuss. Edit or remove anyone later.",
+    body: "Type each name, or paste a list from anywhere. Rahat's AI pulls roll numbers and names out automatically — no formatting fuss. Edit or remove anyone later.", // brand-ai-allow: the import screen sends the pasted list to Claude through /api/parse-roster, which returns the roll numbers and names
   },
   {
     index: 3,
