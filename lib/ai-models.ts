@@ -5,7 +5,7 @@
  * test silently on the old id.
  *
  * Never invent a model id here — verify against the claude-api skill /
- * Anthropic docs before changing a value (see .claude/rules/ai-features.md).
+ * Anthropic docs before changing a value.
  */
 
 /**

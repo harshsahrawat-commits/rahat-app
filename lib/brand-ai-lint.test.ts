@@ -13,7 +13,7 @@ import { ALLOWLIST } from "./brand-ai-allowlist";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * Customer-facing surfaces, per CLAUDE.md: the marketing site and the product
+ * Customer-facing surfaces: the marketing site and the product
  * UI. Everything else (server actions, lib internals, API/AI libs, docs, tests,
  * migrations) is out of scope — the rule governs claims a customer reads, so
  * internal code says "AI" freely and unmarked.

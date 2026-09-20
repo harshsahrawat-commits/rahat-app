@@ -103,7 +103,7 @@ export async function archiveClass(
   const supabase = await createClient();
 
   // Belt-and-suspenders auth — RLS would catch an unauthenticated call too,
-  // but state.md's convention is to re-fetch the user inside every action.
+  // but the convention here is to re-fetch the user inside every action.
   const {
     data: { user },
   } = await supabase.auth.getUser();

@@ -3,8 +3,8 @@
 // Error boundary for the whole /app product subtree. When a Server Component
 // read throws a genuine query failure (surfaced by lib/supabase/read-guard),
 // this renders a calm "couldn't load" state with a retry — NOT the page's
-// empty state. The third read state — failed (state.md gotcha #18). The app
-// header (rendered by the layout above this boundary) stays in place.
+// empty state. This is the third read state — failed. The app header
+// (rendered by the layout above this boundary) stays in place.
 import { useEffect } from "react";
 
 export default function AppError({

@@ -2,7 +2,7 @@
  * Read-failure guards for Server Component data fetches.
  *
  * The product pages must distinguish three states for every read, never
- * collapsing them (state.md gotcha #18 / "Loading and failure states"):
+ * collapsing them:
  *   - loading  → handled by app/[school]/loading.tsx (Suspense fallback)
  *   - failed   → a genuine query error; should surface a "couldn't load" state
  *   - empty    → the query succeeded with no rows; show the empty state

@@ -59,7 +59,9 @@ export async function resolveDocument(documentId: string): Promise<ResolveDocume
   // State machine: resolution enriches a 'staged' draft only.
   //  - pending/extracted → no typed fields yet; nothing to resolve against.
   //  - committed/rejected → the pipeline (or the clerk) has concluded; a calm
-  //    no-op. ('reviewed' is dead vocabulary — state.md gotcha #23.)
+  //    no-op. ('reviewed' is dead vocabulary: the check constraint in
+  //    20260629120000_documents_evidence.sql still allows it, but nothing
+  //    writes it.)
   if (doc.extraction_status === "pending" || doc.extraction_status === "extracted") {
     return { ok: false, reason: "not-ready" };
   }

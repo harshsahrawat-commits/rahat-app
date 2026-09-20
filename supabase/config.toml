@@ -21,7 +21,8 @@ max_rows = 1000
 # without explicit GRANTs, matching the cloud default. Set to `false` to require explicit GRANTs
 # instead. Left unset, a fresh project falls back to `true`.
 # Rahat: the hosted project runs in explicit-grants mode, so the local stack must too.
-# Otherwise code passes locally on grants that production never gave (2026-09-19 report, B1).
+# Otherwise code passes locally on grants that production never gave (found 2026-09-19 by
+# comparing local and hosted privileges).
 auto_expose_new_tables = false
 
 [api.tls]
