@@ -143,21 +143,38 @@ the hosted history would stop matching the file names here. Read-only mode
 withdraws that tool, and `.claude/settings.json` denies it in case the mode is ever
 dropped. Not through the dashboard SQL editor either, which records nothing.
 
-Once, by a person: `supabase login`, then
-`supabase link --project-ref buyjohsdepphcghazcdj`. The link lives in the
-git-ignored `supabase/.temp/`. From then on this machine holds a connection that is
-able to write, so it is used for a promotion and for nothing else. Reads keep going
-through the read-only connection above.
+By a person, in a real terminal window: `supabase login`, then
+`supabase link --project-ref buyjohsdepphcghazcdj`. Both fail where there is no
+terminal to talk to (Claude Code's `!` prefix, a script). The link lives in the
+git-ignored `supabase/.temp/` and holds no secret.
+
+**It is the login that makes this machine able to write**, not the database
+password. The CLI (2.117) asks for no password: it has Supabase mint a temporary
+database role, `cli_login_postgres`, a member of `postgres` that expires in about
+five minutes, and connects as that over TLS (so it works with "Enforce SSL" on). The
+login is the owner's whole Supabase account, which can do far more than push a
+migration. So log in for a promotion and `supabase logout` when it is done. Reads
+keep going through the read-only connection above.
 
 For each promotion, from a clean checkout of the approved commit:
 
-1. `git status` is clean and `git rev-parse HEAD` is the approved SHA.
-2. `supabase db push --dry-run` lists exactly the approved migration. If it lists
-   anything else, or nothing, stop: the history and the repository disagree.
-3. `supabase db push`.
-4. Check the result over the read-only connection: the new version is in the
-   migration history, and the change itself is there.
-5. `gh pr merge --match-head-commit <sha>`.
+1. `supabase login` (the owner, in a terminal window).
+2. `git status` is clean, `git rev-parse HEAD` is the approved SHA and equals
+   `origin/main` or the PR head.
+3. `supabase db push --dry-run` lists exactly the approved migration, with no seeds
+   and no roles. If it lists anything else, or nothing, stop: the history and the
+   repository disagree.
+4. Stop for the owner's one approval, naming the SHA and the migration. Check step
+   2 again after it.
+5. `supabase db push`.
+6. Check the result over the read-only connection: the new version is in
+   `supabase_migrations.schema_migrations` under the file's own name, and the
+   change itself is there. A second `supabase db push --dry-run` must answer
+   "Remote database is up to date." `GET /api/health` must still answer 200.
+7. `gh pr merge --match-head-commit <sha>`.
+8. `supabase logout` (the owner).
+
+First done on 21 September 2026 (#11).
 
 Never `supabase db reset --linked`, which erases the hosted database, and never
 `--include-seed`, which would load the fake local data; `.claude/settings.json`
