@@ -24,7 +24,6 @@ supabase/.temp/
 .claude/worktrees/
 CLAUDE.local.md
 .codex/
-.mcp.json
 .gbrain-source
 .gstack/
 .githooks/
