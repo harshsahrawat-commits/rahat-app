@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
+import { signInFailureMessage } from "@/lib/sign-in-failures";
 
 export const metadata: Metadata = {
   title: "Sign in — Rahat",
@@ -30,7 +31,7 @@ export default async function SignInPage({
           <AuthForm
             mode="sign-in"
             next={next}
-            initialError={error === "auth_failed" ? "That link didn't work. Try again." : null}
+            initialError={signInFailureMessage(error)}
           />
         </div>
       </div>

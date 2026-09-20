@@ -1,0 +1,49 @@
+/**
+ * Why a sign-in link failed, as far as the callback can tell. The value travels
+ * to /sign-in as `?error=` and picks the sentence the person reads.
+ *
+ * Every sentence ends the same way on purpose. Whatever went wrong, the link is
+ * spent (the first load uses it up even when that load fails), so trying it
+ * again can never work: the only way forward is a new link, opened where it was
+ * asked for. "Try again" did not say which of the two to try (issue #41).
+ */
+export const SIGN_IN_FAILURES = ["link_expired", "wrong_window", "auth_failed"] as const;
+
+export type SignInFailure = (typeof SIGN_IN_FAILURES)[number];
+
+const WHAT_TO_DO = "Ask for a new one below, and open it in this same window.";
+
+const MESSAGES: Record<SignInFailure, string> = {
+  link_expired: `That link has already been used or has expired. ${WHAT_TO_DO}`,
+  wrong_window: `That link was opened in a different window or device from the one that asked for it. ${WHAT_TO_DO}`,
+  auth_failed: `We couldn't sign you in with that link. ${WHAT_TO_DO}`,
+};
+
+/**
+ * The reason for a failed callback. `errorCode` is the `error_code` Supabase
+ * puts on the callback address when it refuses a link before issuing a code;
+ * `exchangeErrorCode` is the code of the error `exchangeCodeForSession`
+ * returned, when a code was issued but could not be exchanged.
+ */
+export function signInFailure({
+  errorCode,
+  exchangeErrorCode,
+}: {
+  errorCode?: string | null;
+  exchangeErrorCode?: string | null;
+}): SignInFailure {
+  // No PKCE verifier in this browser context: the link was asked for somewhere
+  // else (another device, another browser, a mail app's built-in browser, a
+  // separate private tab). Raised locally, before any network call.
+  if (exchangeErrorCode === "pkce_code_verifier_not_found") return "wrong_window";
+  // Supabase reports a spent link and an expired one with the same code.
+  if (errorCode === "otp_expired") return "link_expired";
+  return "auth_failed";
+}
+
+/** The sentence for `?error=`; null for no error or a value we never send. */
+export function signInFailureMessage(error: string | undefined): string | null {
+  return SIGN_IN_FAILURES.includes(error as SignInFailure)
+    ? MESSAGES[error as SignInFailure]
+    : null;
+}
