@@ -4265,6 +4265,86 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     expect(fn.rows).toEqual([]);
   });
 
+  // ── functions: nothing full-power is open to everyone ───────────────────────
+  // Postgres grants EXECUTE on every new function to PUBLIC. For a `security
+  // definer` function that default is a hole: it runs with its OWNER's rights,
+  // so one migration that forgets `revoke execute ... from public, anon` hands
+  // every caller, the unauthenticated `anon` included, a function that reads or
+  // writes past RLS. Nothing breaks when that happens, so nothing would notice.
+  // It would also undo the read-only production connection, whose role may
+  // switch its transaction to read-write and is safe only because it can
+  // execute none of these (#10, #25). CLAUDE.md states the convention; this is
+  // what enforces it.
+  describe("function privileges — nothing full-power is open to everyone", () => {
+    const OPEN_TO_EVERYONE = `
+      select p.oid::regprocedure::text as fn, p.prosecdef as full_power
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public'
+         and (has_function_privilege('public', p.oid, 'execute')
+              or has_function_privilege('anon', p.oid, 'execute'))
+       order by 1`;
+
+    // Trigger functions that still carry the PUBLIC default. They are security
+    // INVOKER and can only be fired by a trigger (calling one directly errors),
+    // so they are harmless, and closing them takes a migration (#46). Listed so
+    // the rule below has no silent exceptions: a NEW name here needs a reason.
+    //
+    // rls_auto_enable() (the dashboard-made function, stubbed by AUTH_SHIM) is
+    // deliberately NOT listed: 20260429120340 revokes it, so if it ever appears
+    // in the result that revoke has regressed.
+    const KNOWN_HARMLESS = ["consents_block_delete()", "events_block_mutation()"];
+
+    async function openToEveryone(): Promise<{ fn: string; full_power: boolean }[]> {
+      const r = await client.query<{ fn: string; full_power: boolean }>(OPEN_TO_EVERYONE);
+      return r.rows;
+    }
+
+    it("no security definer function can be executed by PUBLIC or anon", async () => {
+      const offenders = (await openToEveryone()).filter((f) => f.full_power).map((f) => f.fn);
+      expect(offenders).toEqual([]);
+    });
+
+    it("no other function is open to everyone either, beyond the listed trigger functions", async () => {
+      const open = (await openToEveryone()).filter((f) => !f.full_power).map((f) => f.fn);
+      expect(open.sort()).toEqual([...KNOWN_HARMLESS].sort());
+    });
+
+    it("the check catches the mistake it exists for (self-test)", async () => {
+      // A detector that cannot fail proves nothing. Make the exact mistake, a
+      // security definer function with no revoke, and require that it is seen.
+      await client.query("begin");
+      try {
+        await client.query(`
+          create function public.forgot_the_revoke() returns int
+            language sql security definer set search_path = '' as $$ select 1 $$`);
+        const offenders = (await openToEveryone()).filter((f) => f.full_power).map((f) => f.fn);
+        expect(offenders).toEqual(["forgot_the_revoke()"]);
+
+        // And that the documented fix is what clears it.
+        await client.query("revoke execute on function public.forgot_the_revoke() from public, anon");
+        expect((await openToEveryone()).filter((f) => f.full_power)).toEqual([]);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("a revoke from PUBLIC alone is not enough when anon was granted by name", async () => {
+      await client.query("begin");
+      try {
+        await client.query(`
+          create function public.granted_to_anon() returns int
+            language sql security definer set search_path = '' as $$ select 1 $$`);
+        await client.query("revoke execute on function public.granted_to_anon() from public");
+        await client.query("grant execute on function public.granted_to_anon() to anon");
+        const offenders = (await openToEveryone()).filter((f) => f.full_power).map((f) => f.fn);
+        expect(offenders).toEqual(["granted_to_anon()"]);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+  });
+
   // ── waitlist: a public, non-tenant lead table, locked DOWN ──────────────────
   // Unlike every other table the waitlist has no school_id — it captures
   // anonymous marketing-site signups before anyone has an account. The public
