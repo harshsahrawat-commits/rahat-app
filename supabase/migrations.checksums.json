@@ -33,6 +33,7 @@
     "20260805150000_guardians_user_id_privileged.sql": "sha256:343cb39489fede7a55d5c8d65a7507532e80b8b9ceaa100ea711890362566383",
     "20260805160000_guardian_login_link_privileged.sql": "sha256:e52ad4e3ac70d2b4cfb1f59e04a1ce26062c725a7a6d8aa247df23da37aeb9d9",
     "20260806120000_parent_confirmation_gate.sql": "sha256:5256dacc95b0edba5850caca3e9298500294af255256a4e9cff45050560151af",
-    "20260806130000_retire_self_provisioning.sql": "sha256:5ea109830a60e284b5ab48ac109b8ad9b3eb44306f527dcd38dcd7985703cd0f"
+    "20260806130000_retire_self_provisioning.sql": "sha256:5ea109830a60e284b5ab48ac109b8ad9b3eb44306f527dcd38dcd7985703cd0f",
+    "20260920120000_service_role_reads_guardian_links.sql": "sha256:2841e89bec1a281d94100b1801e8e4ef44b88cf3b5b6d51be779283c0d65d634"
   }
 }
