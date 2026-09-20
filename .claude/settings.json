@@ -1,5 +1,8 @@
 {
   "env": {
     "CLAUDE_CODE_NEW_INIT": "1"
+  },
+  "permissions": {
+    "deny": ["mcp__claude_ai_Supabase"]
   }
 }

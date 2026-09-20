@@ -101,5 +101,16 @@ Migrations and checksums are under `supabase/`; Auth email templates and Storage
 policy SQL are retained there as well. A web build does not apply these to Supabase.
 The repository retains `vercel.json` and the existing build configuration.
 
+### Looking at the hosted project
+
+`.mcp.json` gives Claude Code one route to the hosted Supabase project: Supabase's
+MCP server, scoped to that project, in read-only mode (queries run as a database
+user that cannot write), with only the `docs`, `database` and `debugging` tool
+groups. It holds no secret; sign in once with `claude /mcp` → `supabase` →
+Authenticate. `.claude/settings.json` denies the account-wide claude.ai Supabase
+connector in this repository, because that one is able to write. Changing the hosted
+database is a separate, approved step (see `CLAUDE.md`), never done through this
+connection.
+
 See `LICENSE` for the existing license. Review reports are stored outside this
 repository.
