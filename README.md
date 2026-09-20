@@ -65,7 +65,7 @@ PostgreSQL database. They drop the `auth`, `storage`, and `public` schemas, so t
 suite refuses any host other than `localhost`/`127.0.0.1`, and refuses port 54322
 (the local Supabase stack's own database). A throwaway container works:
 
-    docker run --rm -d --name rahat-rls -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:16
+    docker run --rm -d --name rahat-rls -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:17
     RLS_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres npm run test:rls
     docker stop rahat-rls
 
@@ -77,7 +77,8 @@ review alongside intended requirements; a passing run does not establish that
 every feature is correct or complete.
 
 The retained GitHub CI workflow runs the code checks and a separate disposable
-database test job. Its database image is PostgreSQL 16. Required PR checks must be
+database test job. Its database image is PostgreSQL 17, the same major version as
+the local stack and the hosted project. Required PR checks must be
 configured on any future GitHub remote. There is no scheduled keep-alive workflow.
 
 ## Website asset sources

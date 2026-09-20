@@ -108,12 +108,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
-    # A throwaway Postgres for the row-level-security suite. postgres:16 matches
-    # the local Docker image used in development; the suite applies an auth shim
-    # plus the real migrations, then asserts cross-tenant isolation.
+    # A throwaway Postgres for the row-level-security suite. postgres:17 matches
+    # the major version of the local stack (`major_version` in
+    # supabase/config.toml) and of the hosted project; keep all three together.
+    # The suite applies an auth shim plus the real migrations, then asserts
+    # cross-tenant isolation.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
         ports:
