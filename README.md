@@ -78,8 +78,13 @@ every feature is correct or complete.
 
 The retained GitHub CI workflow runs the code checks and a separate disposable
 database test job. Its database image is PostgreSQL 17, the same major version as
-the local stack and the hosted project. Required PR checks must be
-configured on any future GitHub remote. There is no scheduled keep-alive workflow.
+the local stack and the hosted project. There is no scheduled keep-alive workflow.
+
+`main` is protected on GitHub by the ruleset recorded in
+`.github/rulesets/main.json`: changes arrive only through a pull request that is
+up to date with `main` and has both checks green, and `main` can be neither
+force-pushed nor deleted. The file is the record, not the switch: a change to it
+takes effect only when the ruleset on GitHub is updated to match.
 
 ## Website asset sources
 
