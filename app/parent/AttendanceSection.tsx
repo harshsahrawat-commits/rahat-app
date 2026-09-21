@@ -1,0 +1,258 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { fetchAttendance } from "./parent-api";
+import {
+  MONTHS_SHOWN_FIRST,
+  attendanceView,
+  type ChildAttendance,
+  type RegisterCell,
+  type RegisterMonth,
+} from "./attendance-view";
+import type { Loaded } from "./parent-view";
+import { PARENT_COPY } from "./copy";
+
+const COPY = PARENT_COPY.attendance;
+
+const WEEKDAYS = [
+  COPY.weekdays.mon,
+  COPY.weekdays.tue,
+  COPY.weekdays.wed,
+  COPY.weekdays.thu,
+  COPY.weekdays.fri,
+  COPY.weekdays.sat,
+  COPY.weekdays.sun,
+];
+
+/**
+ * One child's attendance, drawn as the class register: a calendar per month
+ * with a mark against each day.
+ *
+ * WHAT IT SHOWS is decided in attendance-view.ts. This component fetches, holds
+ * the chosen year, and draws.
+ *
+ * THE MARKS DIFFER BY SHAPE, NOT ONLY BY COLOUR: a day in school is a quiet
+ * filled square, an absence is a solid one, a leave is an outline, and a day
+ * nobody marked is bare. Every cell also says itself in words, and the list of
+ * recent absences underneath repeats the part that matters as plain text.
+ *
+ * CHANGING THE YEAR DOES NOT BLANK THE SECTION. The register already on screen
+ * stays until the new one arrives, the same rule the home keeps on a refresh.
+ */
+export default function AttendanceSection({ studentId }: { studentId: string }) {
+  const [year, setYear] = useState<string | null>(null);
+  const [result, setResult] = useState<Loaded<ChildAttendance> | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void fetchAttendance(studentId, year).then((next) => {
+      if (live) setResult(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [studentId, year]);
+
+  return (
+    <section aria-labelledby="attendance-heading">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <h2
+          id="attendance-heading"
+          className="font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight"
+        >
+          {COPY.heading}
+        </h2>
+
+        {result?.ok && result.value.years.length > 1 ? (
+          <label className="flex items-center gap-3 text-muted text-[14px]">
+            {COPY.year}
+            <select
+              value={result.value.year ?? ""}
+              onChange={(event) => {
+                setShowAll(false);
+                setYear(event.target.value);
+              }}
+              className="bg-bg border border-border rounded-md text-text text-[15px] min-h-[44px] px-3 cursor-pointer"
+            >
+              {result.value.years.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+      </div>
+
+      {result === null ? (
+        <p role="status" aria-live="polite" className="mt-5 text-muted text-[16px]">
+          {PARENT_COPY.loading}
+        </p>
+      ) : !result.ok ? (
+        // The endpoint's own words, unrewritten.
+        <p className="mt-5 text-muted text-[16px] leading-[1.6]">{result.error}</p>
+      ) : (
+        <Register attendance={result.value} showAll={showAll} onShowAll={() => setShowAll(true)} />
+      )}
+    </section>
+  );
+}
+
+function Register({
+  attendance,
+  showAll,
+  onShowAll,
+}: {
+  attendance: ChildAttendance;
+  showAll: boolean;
+  onShowAll: () => void;
+}) {
+  const view = attendanceView(attendance.days);
+
+  if (view.kind === "none") {
+    return <p className="mt-5 text-muted text-[16px] leading-[1.6] max-w-[52ch]">{COPY.none}</p>;
+  }
+
+  const months = showAll ? view.months : view.months.slice(0, MONTHS_SHOWN_FIRST);
+  const hidden = view.months.length - months.length;
+
+  return (
+    <div>
+      <p className="mt-4 font-heading text-text text-[21px] sm:text-[24px] leading-[1.3] tabular-nums">
+        {view.marked === 1
+          ? view.present === 1
+            ? COPY.onlyDayMarked
+            : COPY.onlyDayMissed
+          : `${COPY.inSchoolOn} ${view.present} ${COPY.ofThe} ${view.marked} ${COPY.daysMarked}`}
+      </p>
+
+      {view.away.length > 0 ? (
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[15px]">
+          {view.away.map((entry) => (
+            <div key={entry.label} className="flex items-baseline gap-2">
+              <dt className="text-muted">{entry.label}</dt>
+              <dd className="text-text tabular-nums">{entry.count}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      <Key />
+
+      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-10">
+        {months.map((month) => (
+          <Month key={month.key} month={month} />
+        ))}
+      </div>
+
+      {hidden > 0 ? (
+        <button
+          type="button"
+          onClick={onShowAll}
+          className="mt-8 text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[15px] cursor-pointer min-h-[44px]"
+        >
+          {COPY.earlier}
+        </button>
+      ) : null}
+
+      <h3 className="mt-10 text-muted text-[14px]">{COPY.recent}</h3>
+      {view.recentAbsences.length === 0 ? (
+        <p className="mt-3 text-muted text-[15px]">{COPY.noAbsences}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border border-y border-border">
+          {view.recentAbsences.map((absence) => (
+            <li key={absence.date} className="flex items-baseline justify-between gap-6 py-3">
+              <span className="text-text text-[15px] tabular-nums">{absence.day}</span>
+              <span className="text-muted text-[14px]">{absence.reason}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** What each mark means, drawn with the marks themselves. */
+function Key() {
+  const entries: Array<{ label: string; mark: string }> = [
+    { label: COPY.status.present, mark: MARK.present },
+    { label: COPY.status.absent, mark: MARK.absent },
+    { label: COPY.onLeave, mark: MARK.leave },
+  ];
+  return (
+    <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-muted text-[13px]" aria-hidden="true">
+      {entries.map((entry) => (
+        <li key={entry.label} className="flex items-center gap-2">
+          <span className={`inline-block w-4 h-4 rounded-[4px] ${entry.mark}`} />
+          {entry.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const MARK = {
+  present: "bg-surface border border-border",
+  absent: "bg-primary border border-primary",
+  leave: "border-2 border-primary",
+} as const;
+
+function cellClass(cell: RegisterCell): string {
+  if (cell.status === "present") return `${MARK.present} text-text`;
+  if (cell.status === "absent") return `${MARK.absent} text-white font-medium`;
+  if (cell.status === null) return "text-muted/60";
+  return `${MARK.leave} text-primary font-medium`;
+}
+
+function Month({ month }: { month: RegisterMonth }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="font-heading font-semibold text-text text-[17px]">{month.label}</h3>
+        <p className="text-muted text-[13px] tabular-nums">
+          {month.present} {COPY.of} {month.marked} {COPY.daysInSchool}
+        </p>
+      </div>
+
+      <table className="mt-3 w-full table-fixed border-separate border-spacing-[3px]">
+        <caption className="sr-only">{month.label}</caption>
+        <thead>
+          <tr>
+            {WEEKDAYS.map((weekday, index) => (
+              <th
+                key={index}
+                scope="col"
+                className="pb-1 text-muted text-[12px] font-normal text-center"
+              >
+                {weekday}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {month.weeks.map((week, index) => (
+            <tr key={index}>
+              {week.map((cell, column) =>
+                cell === null ? (
+                  <td key={column} />
+                ) : (
+                  // The label sits on the cell, which is what a screen reader
+                  // walking the table lands on; a bare span's label is ignored.
+                  <td key={column} aria-label={cell.spoken} className="p-0">
+                    <span
+                      title={cell.spoken}
+                      className={`flex items-center justify-center aspect-square rounded-[6px] text-[13px] tabular-nums ${cellClass(cell)}`}
+                    >
+                      {cell.dayOfMonth}
+                    </span>
+                  </td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

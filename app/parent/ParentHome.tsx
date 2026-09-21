@@ -5,7 +5,7 @@ import { fetchChildren, fetchPending } from "./parent-api";
 import { homeModel, type HomeModel } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 import ConfirmationFlow from "./ConfirmationFlow";
-import ChildrenView from "./ChildrenView";
+import FamilyHome from "./FamilyHome";
 
 /**
  * The parent's home — a state machine over two endpoint calls.
@@ -80,7 +80,7 @@ export default function ParentHome() {
   if (model.kind === "children") {
     return (
       <Shell>
-        <ChildrenView groups={model.groups} total={model.total} />
+        <FamilyHome groups={model.groups} total={model.total} />
       </Shell>
     );
   }

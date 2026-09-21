@@ -12,7 +12,7 @@ import ParentHome from "./ParentHome";
  *
  * Consequence worth stating: the family's details arrive after the first paint,
  * so the island owns a loading state. That is the honest trade for keeping the
- * five endpoints the single contract that Android will reuse unchanged.
+ * endpoints the single contract that Android will reuse unchanged.
  */
 export default function ParentPage() {
   return <ParentHome />;

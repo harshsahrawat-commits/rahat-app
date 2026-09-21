@@ -10,7 +10,7 @@
  * word in that test: the empty state, and what a denial costs. They are not
  * paraphrasable.
  *
- * WHAT IS DELIBERATELY NOT HERE: anything the five /api/parent/* endpoints
+ * WHAT IS DELIBERATELY NOT HERE: anything the /api/parent/* endpoints
  * already say. A refusal, a rate limit and a couldn't-load are written once, on
  * the route, and travel to the parent unrewritten — a second copy here would be
  * free to drift from the one that actually ships.
@@ -63,7 +63,54 @@ export const PARENT_COPY = {
   family: {
     heading: "Your children",
     back: "All children",
+    /** The way out of a child's page that would not open. */
+    home: "Go to your children",
+    /** Names the row of links between brothers and sisters, for a screen reader. */
+    switcher: "Your children",
+    details: "Details",
     correction:
       "Something wrong here? Your school can fix it — corrections from this screen come in a later update.",
+  },
+
+  /**
+   * The register. Sentences that carry a number are split at the seam and
+   * joined in JSX: "In school on 46 of the 50 days marked."
+   */
+  attendance: {
+    heading: "Attendance",
+    none: "Nothing marked yet. Attendance shows here as soon as the teacher marks it.",
+    inSchoolOn: "In school on",
+    ofThe: "of the",
+    daysMarked: "days marked.",
+    /** When exactly one day has been marked, so the sentence still reads right. */
+    onlyDayMarked: "In school on the one day marked.",
+    onlyDayMissed: "Not in school on the one day marked.",
+    /** Beside each month: "18 of 20 days in school". */
+    of: "of",
+    daysInSchool: "days in school",
+    year: "School year",
+    earlier: "Show earlier months",
+    /** The register's key. Both kinds of leave share one mark; the list names which. */
+    onLeave: "On leave",
+    recent: "Recent absences",
+    noAbsences: "No absences marked.",
+    /** What a mark in the register means. Also the words a screen reader hears. */
+    status: {
+      present: "In school",
+      absent: "Absent",
+      approvedLeave: "Approved leave",
+      medicalLeave: "Medical leave",
+      unmarked: "Not marked",
+    },
+    /** Column heads of the register, Monday first, as a school week runs. */
+    weekdays: {
+      mon: "Mo",
+      tue: "Tu",
+      wed: "We",
+      thu: "Th",
+      fri: "Fr",
+      sat: "Sa",
+      sun: "Su",
+    },
   },
 } as const;

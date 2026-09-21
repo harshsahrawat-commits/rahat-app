@@ -14,7 +14,7 @@ import { PARENT_COPY } from "./copy";
  */
 
 // ── What the endpoints return ────────────────────────────────────────────────
-// Mirrors of the five /api/parent/* response shapes. Deliberately hand-written
+// Mirrors of the /api/parent/* response shapes. Deliberately hand-written
 // rather than derived from the database types: these screens consume the HTTP
 // contract, which is what Android will consume too, not the table.
 
@@ -209,6 +209,38 @@ export function homeModel(
   }
 
   return { kind: "empty" };
+}
+
+// ── The gate in front of every family page ───────────────────────────────────
+
+export type GateDecision =
+  | { kind: "home" }
+  | { kind: "failed"; message: string }
+  | { kind: "family"; groups: ChildGroup[]; total: number };
+
+/**
+ * What a page UNDER the home (a child's page, and later notices) does with the
+ * same two reads.
+ *
+ * It renders only for a family the parent has already said is theirs. Anything
+ * else goes back to the home, which is the one place that knows what to do
+ * about it: a pending confirmation must render ALONE (homeModel, rule 2), so a
+ * link straight to a child's page must not become a way round the question; and
+ * a sign-in with no children has nothing here to look at. A failed read stays
+ * where it is and says so — sending a dropped connection to the home would only
+ * fail there instead.
+ */
+export function gateDecision(model: HomeModel): GateDecision {
+  if (model.kind === "failed") return { kind: "failed", message: model.message };
+  if (model.kind === "children") {
+    return { kind: "family", groups: model.groups, total: model.total };
+  }
+  return { kind: "home" };
+}
+
+/** Where a child's page lives. Encoded for the same reason parent-api encodes. */
+export function childPath(studentId: string): string {
+  return `/parent/children/${encodeURIComponent(studentId)}`;
 }
 
 // ── The end of a denial ──────────────────────────────────────────────────────

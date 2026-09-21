@@ -2667,6 +2667,193 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       });
     });
 
+    // ── parents' dashboard: parent_child_attendance(stu) ──────────────────────
+    // The first thing a parent reads beyond their child's identity. `attendance`
+    // gates on is_member() and stays closed to a parent (the scope-limit test
+    // above still asserts zero rows); this definer function is the one door,
+    // it opens on is_guardian_of() and nothing else, and it never carries
+    // attendance.notes, which is the teacher's note about the child.
+    describe("parent_child_attendance — a parent reads their own child's register", () => {
+      type AttendanceRow = {
+        day: string;
+        status: string;
+        class_label: string;
+        section: string | null;
+        subject: string;
+        grade: number | null;
+        academic_year: string;
+      };
+
+      const SQL =
+        "select day::text, status, class_label, section, subject, grade, academic_year from public.parent_child_attendance($1)";
+
+      const attendanceFor = async (userId: string, studentId: string) =>
+        (await asUser(userId, (c) => c.query<AttendanceRow>(SQL, [studentId]))).rows;
+
+      it("returns the caller's own child's rows, with the class they were marked in", async () => {
+        expect(await attendanceFor(GPAR, s.stuPriA)).toEqual([
+          {
+            day: "2026-05-01",
+            status: "present",
+            class_label: "Class 3A",
+            section: null,
+            subject: "Math",
+            grade: 3,
+            academic_year: "2026-27",
+          },
+        ]);
+      });
+
+      it("returns exactly seven columns, and none of them is the teacher's note", async () => {
+        // The note is planted by the owner connection, on the very row the
+        // parent is about to read. It must not come back under any name.
+        await client.query("begin");
+        try {
+          await client.query(
+            "update attendance set notes = 'STAFF-ONLY-NOTE' where id = $1",
+            [s.attPriA],
+          );
+          await client.query("set local role authenticated");
+          await client.query("select set_config('request.jwt.claims', $1, true)", [
+            JSON.stringify({ sub: GPAR, role: "authenticated" }),
+          ]);
+          const res = await client.query(
+            "select * from public.parent_child_attendance($1)",
+            [s.stuPriA],
+          );
+          expect(res.fields.map((f) => f.name)).toEqual([
+            "day",
+            "status",
+            "class_label",
+            "section",
+            "subject",
+            "grade",
+            "academic_year",
+          ]);
+          expect(res.rows).toHaveLength(1);
+          expect(JSON.stringify(res.rows)).not.toContain("STAFF-ONLY-NOTE");
+        } finally {
+          await client.query("rollback");
+        }
+      });
+
+      it("gives nothing for another family's child in the same school and division", async () => {
+        // stuPriB has an attendance row of its own; GPAR guards stuPriA only.
+        expect(await attendanceFor(GPAR, s.stuPriB)).toEqual([]);
+      });
+
+      it("gives nothing for a child in another school", async () => {
+        expect(await attendanceFor(GPAR, s.stuS2)).toEqual([]);
+      });
+
+      it("gives a two-school parent each of their children, and only through that child's id", async () => {
+        const inSchoolOne = await attendanceFor(GPAR2, s.stuPriB);
+        const inSchoolTwo = await attendanceFor(GPAR2, s.stuS2);
+        expect(inSchoolOne.map((r) => r.day)).toEqual(["2026-05-01"]);
+        expect(inSchoolTwo.map((r) => r.day)).toEqual(["2026-05-01"]);
+        expect(await attendanceFor(GPAR2, s.stuPriA)).toEqual([]);
+      });
+
+      it("gives a linked-but-unconfirmed parent nothing: the session is worth nothing until the yes", async () => {
+        // stuSec has an attendance row and GPAR3 has a link to stuSec. What is
+        // missing is the parent's confirmation, and is_guardian_of carries it.
+        expect(await attendanceFor(GPAR3, s.stuSec)).toEqual([]);
+      });
+
+      it("closes again when a parent who said yes then says no", async () => {
+        await client.query("begin");
+        try {
+          await client.query("set local role authenticated");
+          await client.query("select set_config('request.jwt.claims', $1, true)", [
+            JSON.stringify({ sub: GPAR, role: "authenticated" }),
+          ]);
+          expect((await client.query(SQL, [s.stuPriA])).rows).toHaveLength(1);
+
+          const denied = await client.query<{ ok: boolean }>(
+            "select public.parent_deny_links($1) as ok",
+            [S1],
+          );
+          expect(one(denied).ok).toBe(true);
+
+          expect((await client.query(SQL, [s.stuPriA])).rows).toEqual([]);
+        } finally {
+          await client.query("rollback");
+        }
+      });
+
+      it("drops an archived child, exactly as the children endpoints do", async () => {
+        await client.query("begin");
+        try {
+          await client.query(
+            "update students set archived_at = now() where id = $1",
+            [s.stuPriA],
+          );
+          await client.query("set local role authenticated");
+          await client.query("select set_config('request.jwt.claims', $1, true)", [
+            JSON.stringify({ sub: GPAR, role: "authenticated" }),
+          ]);
+          expect((await client.query(SQL, [s.stuPriA])).rows).toEqual([]);
+        } finally {
+          await client.query("rollback");
+        }
+      });
+
+      it("keeps last year's attendance when last year's class is archived", async () => {
+        // A finished year's class is archived; the child's record of that year
+        // is still theirs.
+        await client.query("begin");
+        try {
+          await client.query("update classes set archived_at = now() where id = $1", [
+            s.clsPriA,
+          ]);
+          await client.query("set local role authenticated");
+          await client.query("select set_config('request.jwt.claims', $1, true)", [
+            JSON.stringify({ sub: GPAR, role: "authenticated" }),
+          ]);
+          expect((await client.query(SQL, [s.stuPriA])).rows).toHaveLength(1);
+        } finally {
+          await client.query("rollback");
+        }
+      });
+
+      it("gives staff nothing, whatever their role: it answers guardians only", async () => {
+        // Definer means it crosses is_member() deliberately; it is the
+        // self-scoping to auth.uid() that keeps it honest. A principal reads
+        // attendance through the table, under the staff policy, not through this.
+        for (const uid of [P1, OFF, TPRI, PAR, P2] as const) {
+          expect(await attendanceFor(uid, s.stuPriA), `user ${uid}`).toEqual([]);
+        }
+      });
+
+      it("gives an authenticated connection with no JWT nothing", async () => {
+        await client.query("begin");
+        try {
+          await client.query("set local role authenticated");
+          expect((await client.query(SQL, [s.stuPriA])).rows).toEqual([]);
+        } finally {
+          await client.query("rollback");
+        }
+      });
+
+      it("cannot be executed by anon at all", async () => {
+        await client.query("begin");
+        try {
+          await client.query("set local role anon");
+          await expect(client.query(SQL, [s.stuPriA])).rejects.toThrow(
+            /permission denied/i,
+          );
+        } finally {
+          await client.query("rollback");
+        }
+      });
+
+      it("leaves the attendance table itself closed to the parent", async () => {
+        // The function is the door; the table has not moved. This is the
+        // additive promise, stated next to the thing that could have broken it.
+        expect(await visibleIds(GPAR, "attendance")).toEqual([]);
+      });
+    });
+
     // ── slice 1d: auth_account_exists — the account-existence lookup ──────────
     // The question the invite flow has to ask BEFORE it invites: does this
     // address already have a Rahat sign-in? Getting it wrong links a stranger's

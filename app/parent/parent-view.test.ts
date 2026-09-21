@@ -4,7 +4,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   MISSING_VALUE,
+  childPath,
   deniedScreen,
+  gateDecision,
   groupChildren,
   groupPending,
   homeModel,
@@ -200,6 +202,57 @@ describe("the home state machine", () => {
   });
 });
 
+// ── The gate in front of a child's page ──────────────────────────────────────
+// A child's page has its own address now, so it can be opened directly. The
+// home's rules must survive that: a pending confirmation renders alone, and a
+// link to a child is not a way round it.
+describe("the family gate", () => {
+  const noPending: Loaded<PendingRow[]> = { ok: true, value: [] };
+  const noChildren: Loaded<ChildRow[]> = { ok: true, value: [] };
+
+  it("opens for a family the parent has confirmed, and hands the list on", () => {
+    const decision = gateDecision(homeModel(noPending, { ok: true, value: [childRow()] }));
+
+    expect(decision.kind).toBe("family");
+    if (decision.kind !== "family") throw new Error("unreachable");
+    expect(decision.total).toBe(1);
+    expect(decision.groups[0]!.children[0]!.id).toBe("child-1");
+  });
+
+  it("sends a pending confirmation back to the home, even beside confirmed children", () => {
+    // The deep link is to a child who IS confirmed; a sibling at another school
+    // is still waiting. The question comes first, as it does on the home.
+    const decision = gateDecision(
+      homeModel(
+        { ok: true, value: [pendingRow({ ...SCHOOL_B, studentId: "child-2" })] },
+        { ok: true, value: [childRow()] },
+      ),
+    );
+
+    expect(decision).toEqual({ kind: "home" });
+  });
+
+  it("sends a sign-in with no children back to the home", () => {
+    expect(gateDecision(homeModel(noPending, noChildren))).toEqual({ kind: "home" });
+  });
+
+  it("stays put on a failed read and says so in the endpoint's words", () => {
+    // Going home would only fail there instead, one screen further from where
+    // the parent was trying to get to.
+    const decision = gateDecision(
+      homeModel(noPending, { ok: false, error: "Sign in again." }),
+    );
+    expect(decision).toEqual({ kind: "failed", message: "Sign in again." });
+  });
+
+  it("builds a child's address without trusting the id's characters", () => {
+    expect(childPath("11111111-2222-3333-4444-555555555555")).toBe(
+      "/parent/children/11111111-2222-3333-4444-555555555555",
+    );
+    expect(childPath("../pending/deny")).toBe("/parent/children/..%2Fpending%2Fdeny");
+  });
+});
+
 describe("grouping confirmed children by school", () => {
   it("groups a two-school family under each school name", () => {
     const groups = groupChildren([
@@ -355,7 +408,7 @@ describe("the confirmation flow's source", () => {
 });
 
 // ── API-first, enforced rather than reviewed ─────────────────────────────────
-// The five /api/parent/* endpoints are the contract Android will reuse. A page
+// The /api/parent/* endpoints are the contract Android will reuse. A page
 // that reaches past them into Postgres forks that contract on day one, and the
 // fork is invisible until the two surfaces disagree about what a parent may
 // see. So the rule is checked here rather than remembered in review.
@@ -398,6 +451,9 @@ describe("the parent surface's data path", () => {
       "guardians",
       "student_guardians",
       "enrollments",
+      "attendance",
+      "classes",
+      "parent_child_attendance",
       "parent_pending_confirmations",
       "parent_children_display",
       "parent_confirm_child",
