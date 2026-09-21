@@ -1,0 +1,948 @@
+# How Rahat understands a school
+
+> **Status, 22 September 2026.** This is the design Rahat is being rebuilt to,
+> in nine steps. This document is step 1; nothing else in it is built yet.
+> [Part 13](#13-built-now-and-later) lists the steps and what each one changes.
+> [Part 15](#15-the-transition) records how the app worked on 22 September 2026.
+>
+> **Reading guide.** Parts 1 and 2 give the whole idea. Part 3 is a glossary to
+> come back to. Parts 4 to 11 go through each piece of a school. Parts 12 to 15
+> are the summary, the plan, the hidden primary/secondary split and the move from
+> today's app. The appendix at the end is for engineers.
+
+## Contents
+
+1. [Why this exists](#1-why-this-exists)
+2. [The one idea](#2-the-one-idea)
+3. [The words we use](#3-the-words-we-use)
+4. [Five facts about a student](#4-five-facts-about-a-student)
+5. [Classes and Sections](#5-classes-and-sections)
+6. [Subjects and teaching groups](#6-subjects-and-teaching-groups)
+7. [Four facts about a teacher](#7-four-facts-about-a-teacher)
+8. [Time and events](#8-time-and-events)
+9. [Records: attendance, tests and marks](#9-records-attendance-tests-and-marks)
+10. [What the admin controls](#10-what-the-admin-controls)
+11. [Never hard-coded](#11-never-hard-coded)
+12. [The model in plain words](#12-the-model-in-plain-words)
+13. [Built now and later](#13-built-now-and-later)
+14. [The internal "division"](#14-the-internal-division)
+15. [The transition](#15-the-transition)
+16. [Sources](#16-sources)
+- [Appendix: names in the code](#appendix-names-in-the-code)
+
+---
+
+## 1. Why this exists
+
+Rahat began as a tool for one teacher, and what it calls a "class" is still that
+teacher's idea: "4-A Mathematics", one Section's one subject for one year. This
+document calls that an **old class**. Real schools do not work that way.
+
+**Capital letters matter.** In this document, Class and Section with capitals
+always mean the school's Class (a level, such as Class VIII) and Section (such
+as 8-B). They keep that meaning inside "co-class teacher" and the status
+"section changed". Today's one-subject "class" is always called an old class.
+
+A real school has **Classes** (Nursery, LKG, UKG, Class I to Class XII). Each
+Class is split into **Sections** (8-A, 8-B, 8-C). In each Section many subjects
+are taught by many teachers, and one of them is usually also the **Class
+teacher**, who looks after that Section as a group. The same child is in 7-B one
+year, 8-B the next and 9-A the year after. In Class XI, two children sitting
+side by side in 11-A may study quite different subjects.
+
+Nearly everything Rahat is building next depends on getting this right:
+
+- parents seeing results by subject, and a chart across years;
+- teachers' remarks about a child;
+- notices sent to chosen Classes or Sections;
+- the rule that a Class teacher sees their own Section's records;
+- the staff dashboard ("Class teacher of 8-B", "What you teach").
+
+Getting it wrong later would mean rebuilding on top of real schools' records.
+Today every record in Rahat is made up, so now is the cheapest moment to lay the
+foundation properly.
+
+This document is that foundation, written down. It comes from the owner's
+vocabulary note and from a research report on how Indian schools are organised
+(both listed in [part 16](#16-sources)). Every later step of the rebuild is
+checked against it. If the app and this document disagree, one of them is wrong,
+and we find out which before going further.
+
+## 2. The one idea
+
+**A school is a network that changes over time, not one tree.**
+
+"School → Class → Section → Student" is real. It is the backbone of a school's
+daily administration. But it is only one of several structures that overlap:
+
+- the subjects each child studies;
+- the groups children are actually taught in;
+- each teacher's post, teaching and duties;
+- the calendar: sessions, terms, days.
+
+Each of these changes on its own schedule. A child's Section usually changes
+every session. Their subjects can change in the middle of a session. A Class
+teacher can be replaced in November. Through all of it, the child is the same
+child and the teacher is the same teacher.
+
+Almost none of this is the same across India. Session dates, the names of the
+pre-primary Classes, how many children sit in a Section, how many Class teachers
+a Section has, how senior subjects are packaged: all of these differ by board,
+by state and by school. So Rahat's founding rule is:
+
+**Rahat adapts to the school.** Most school software is rigid, so the school
+bends to fit it and nobody is comfortable. Rahat records what *this* school does
+and assumes nothing national. The **admin**, a separate kind of staff account
+and the school's highest authority in Rahat, is the control centre where the
+school tells Rahat how it works.
+
+### Eleven principles
+
+Terms such as admission, teaching group, designation and PRT/TGT/PGT are
+explained in [part 3](#3-the-words-we-use).
+
+1. **Rahat adapts to the school.** The admin decides how the school works in
+   Rahat. Rahat does not decide for them.
+2. **A network over time, not one tree.** Sections, subjects, teaching groups,
+   staff duties and the calendar overlap. None of them is simply "inside" another.
+3. **Five facts about a student:** the person, their admission to the school,
+   their place in a session and Class, their Section, and their subjects and
+   teaching groups. They change at different times, so Rahat never mixes them up
+   ([part 4](#4-five-facts-about-a-student)).
+4. **Four facts about a teacher:** who they are, their designation, what they
+   teach, and their responsibilities
+   ([part 7](#7-four-facts-about-a-teacher)).
+5. **Moves are dated, never overwritten.** When a child's place, subjects or
+   admission change, or a teacher's teaching or responsibilities change, the old
+   fact gets an end date and a new one begins. The history stays true. Names,
+   settings, a designation and plain mistakes, such as a wrong mark, are simply
+   corrected.
+6. **Stream, combination, Section and teaching group are four different
+   things** ([part 6](#6-subjects-and-teaching-groups)).
+7. **Every variation is a setting or one of the school's own lists**, and the
+   admin owns both ([part 10](#10-what-the-admin-controls)).
+8. **Some things are never built into Rahat:** an April start, 40 children per
+   Section, one Class teacher per Section, three streams, any board's subject
+   scheme, PRT/TGT/PGT, the names of tests, the pass mark, a report-card format,
+   and "the next Class is this Class plus one"
+   ([part 11](#11-never-hard-coded)).
+9. **The school's words are the product's words**, starting with Class and
+   Section. If the school says Grade, Rahat says Grade.
+10. **In many schools, "Division" means Section.** So Rahat never uses that word
+    on screen for anything else ([part 14](#14-the-internal-division)).
+11. **Designed whole, built in slices.** The whole picture is on paper now.
+    Each piece is built only when it is needed, and it fits the picture when
+    it arrives ([part 13](#13-built-now-and-later)).
+
+## 3. The words we use
+
+These are the words Rahat uses on screen and in this document. For two of them
+the admin can switch Rahat to the school's own word: Class (to Grade or
+Standard) and Section (to Division) ([part 10](#10-what-the-admin-controls)).
+The other words in the first column are listed so everyone recognises them;
+Rahat keeps its own word for those.
+
+| The school says | It means | In Rahat |
+|---|---|---|
+| **Class** (also Grade, Standard, Std.) | A level of study that the school names and puts in order: Nursery, LKG, UKG, Class I … Class XII. It is a level, not a group of children. | **Class.** The school's own names, in the school's own order. The admin can call it Grade or Standard instead. |
+| **Section** (also Division) | The group of children in one Class who share a register for one session, such as 8-B. The Section is where the register and roll numbers, the Class teacher, daily attendance and notices live. | **Section**, shown as the school writes it (8-B or VIII-B). The admin can call it Division instead. |
+| **Academic session** (also session, academic year) | The school year, such as 2026-27. | **Academic session.** The admin sets its name and dates, and chooses which session is the current one. |
+| **Term** | A part of a session: Term I, Term II, or whatever the school uses. | **Term.** Names and dates come from the admin. |
+| **Admission** | A child's time at the school, from the day they are admitted until the day they leave. | **Admission**, with its dates, the Class the child was admitted into, the admission number, and, when the child leaves, the reason. |
+| **Class teacher** | The teacher responsible for one Section as a group: attendance, records, parents, discipline, report cards. | **Class teacher.** A responsibility with dates, not a job title. A Section can have more than one. |
+| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Co-class teacher.** Where two teachers look after a Section equally, both are Class teachers instead. |
+| **Subject teacher** | A teacher who teaches a subject to one or more groups of children. | **Subject teacher:** anyone who teaches a teaching group. |
+| **Teaching group** (also group, batch, set, block) | The children who are actually taught a subject together. Often that is a whole Section. Sometimes it is part of a Section, or children from several Sections. India has no single word for it. | **Teaching group.** For most subjects in most Classes it is simply "Mathematics for 8-B". |
+| **Subject** | English, Hindi, Mathematics, Physics, Accountancy … | **Subject**, from the school's own list. |
+| **Stream** (Science, Commerce, Humanities) | A name a school gives to a family of subject packages in Classes XI and XII. CBSE does not define streams; it sets subjects and the rules for combining them. | A label only. Each child's place in a Section has one label for their stream or combination, written as the school writes it. It never decides what a child studies. |
+| **Combination** (PCM, PCB, C1, C2 …) | A named package of subjects that a school offers. | Written in that same label. |
+| **Designation** (PRT, TGT, PGT, Assistant Teacher …) | A teacher's post. | **Designation**, from the school's own list. |
+| **Admission number, roll number, PEN, APAAR ID, board numbers** | The numbers that identify a child, each issued by someone different. | Each kept where it belongs: see "Numbers that identify a child" in [part 4](#4-five-facts-about-a-student). |
+| **Period** | One slot of teaching time in the school day. | Designed, not built yet ([part 13](#13-built-now-and-later)). |
+| **House, club** | Groups that run across Classes and Sections for sport, activities and pastoral care. | Designed, not built yet. |
+
+The capital-letter rule is explained in [part 1](#1-why-this-exists). Two kinds
+of word never reach the screen: Rahat's internal names (the names of tables and
+columns in the database), and Rahat's hidden primary/secondary split
+([part 14](#14-the-internal-division)).
+
+## 4. Five facts about a student
+
+Take one child, Aarav, through three sessions.
+
+| Session | Class | Section | Roll no. | What happened |
+|---|---|---|---|---|
+| 2025-26 | VII | 7-B | 12 | |
+| 2026-27 | VIII | 8-B | 14 | Promoted. |
+| 2027-28 | IX | 9-A | 3 | Promoted. His Section letter changed, and he chose Sanskrit as his second language. |
+
+These are **three places held by one child**, not three children. Rahat keeps
+five facts about him, because each changes at a different time:
+
+1. **The person.** Aarav: his name, date of birth and parents. This does not
+   change when he moves Section or Class. Rahat keeps **one record for each
+   child**. When a child is added, Rahat first looks for them among the school's
+   children, by admission number, or else by name and date of birth, and shows
+   any match before anything is saved. So the same child is not entered twice.
+2. **His admission to the school.** Admitted in April 2021 into Class III, with
+   the school's admission number. If he leaves, the admission ends with a date and
+   a reason. If he comes back later, that is a new admission, and the old one
+   stays on record with its dates. A child can be admitted before being placed in
+   a Section. Until then Rahat lists them as "Not placed in a Section".
+3. **His place in a session and Class.** Class VII in 2025-26, Class VIII in
+   2026-27.
+4. **His Section.** 7-B, then 8-B. If he moves from 8-B to 8-C in November, his
+   place in 8-B ends on the day before the move and his place in 8-C starts on
+   the day of the move. Both stay on record.
+5. **His subjects and teaching groups.** In Class VIII he studies what 8-B
+   studies, and Rahat fills that in by itself. In Class IX he chose Sanskrit, so
+   he is taught Sanskrit together with the children from 9-B and 9-C who also
+   chose it.
+
+Rahat stores facts 3 and 4 together, as "his place in 8-B for 2026-27", because
+the Section already tells you the Class and the session.
+
+### Numbers that identify a child
+
+A child collects several numbers, each issued by someone different and each
+identifying something different. Rahat keeps each one where it belongs.
+
+| Number | Issued by | Identifies | Where Rahat keeps it |
+|---|---|---|---|
+| PEN (Permanent Education Number) | UDISE+, the national school data system | The child, across schools | The child's identifiers |
+| APAAR ID | Ministry of Education | The child, across schools | The child's identifiers |
+| Admission number, SR number | The school | This admission to this school | The admission |
+| Roll number | The school | A place in one Section's register for one session | The place in the Section |
+| Board registration number | The board (CBSE, CISCE …) | The child as a candidate for a board course | The child's identifiers |
+| Exam roll number | The board | One sitting of one exam | Designed, not built yet |
+
+Today Rahat records the admission number, on the child, and a roll number, on
+each old class the child is in. The others each have a place in the design and
+arrive with the screens that need them.
+
+## 5. Classes and Sections
+
+### Classes
+
+A Class is a level of study that the school names and puts in order. Rahat does
+not know what "Class VIII" means beyond its place in that order.
+
+- The admin sets up the school's Classes. For our first kind of school, a
+  private CBSE school from Nursery to Class XII, the admin can add the usual
+  list in one click, "Nursery, LKG, UKG, I to XII", and then rename, reorder or
+  remove anything. A school that says "Balvatika 1" or "Pre-Nursery" types that
+  instead.
+- Each Class has a full name ("Class VIII") and a short name used in Section
+  labels ("VIII" or "8", as the school prefers).
+- Each Class also has a hidden level number: Class I is 1 and Class XII is 12,
+  and the pre-primary Classes sit below that. The usual list fills it in; for a
+  Class added by hand, the admin may give it or leave it blank. Rahat uses it
+  only for the hidden split in [part 14](#14-the-internal-division), where a
+  blank counts as primary. It is never used to work out a child's next Class.
+
+### Sections
+
+A Section belongs to **one Class and one session**. 8-B in 2026-27 and 8-B in
+2027-28 are two different Sections, even though they share a name, because they
+hold different children.
+
+- The school names its Sections: A, B, C, or 1, 2, 3, or Rose and Lily.
+- A Class with only one group of children still has one Section. Rahat creates
+  it without a name, so a small school does not have to invent an "A". It is
+  shown by the Class's name alone ("Class IV").
+- A Section can record its capacity. Rahat never refuses a child because a
+  Section is full.
+- Sections can be added in the middle of a session, and children moved between
+  them. Merging or closing a Section is not designed yet
+  ([part 13](#13-built-now-and-later)).
+- A Section's label is the Class's short name and the Section's name: IV-A in a
+  school that writes Classes in Roman numerals, 4-A in one that writes numbers.
+  The screens and the database build it by one rule, so it looks the same
+  everywhere. This document writes Section labels with numbers, as the owner's
+  vocabulary note does.
+
+### What a Section is for, and what it is not
+
+A Section is the child's **administrative home**: the register and roll
+numbers, the Class teacher, daily attendance and notices.
+
+A Section does **not** mean that its children:
+
+- study the same subjects (they usually do up to Class VIII, and often do not
+  from Class IX on);
+- sit in the same room all day;
+- have the same teacher for a subject;
+- are taught together in every period.
+
+## 6. Subjects and teaching groups
+
+### The school's subjects
+
+The admin keeps the school's own list of subjects; Rahat has no built-in list
+([part 11](#11-never-hard-coded)). For each session, the admin also says **which
+subjects are taught in each Class**, and how:
+
+- **taught to the whole Section**, as with Mathematics in Class IV; or
+- **chosen by each child**, from a named choice such as "Second language:
+  Hindi, Sanskrit or French" or "Elective".
+
+### Teaching groups
+
+A **teaching group** is the set of children who are actually taught a subject
+together. It has a subject, a session, the Section or Sections its children
+come from, and one or more teachers. Four examples show the range:
+
+1. **Mathematics for 8-B.** This is the everyday case: the whole Section and one
+   teacher. Rahat creates it by itself once the admin says Class VIII studies
+   Mathematics.
+2. **Sanskrit for Class IX.** The children in 9-A, 9-B and 9-C who chose
+   Sanskrit are taught together. One group draws from three Sections, and only
+   the children who chose Sanskrit belong to it.
+3. **Physics practical, batch 2 of 11-A.** The lab cannot hold the whole
+   Section, so 11-A's Physics practical runs as two batches. That means two
+   groups for the same subject, both drawn from one Section.
+4. **A remedial Mathematics group.** Chosen children from several Sections,
+   given extra lessons for a few weeks.
+
+### How whole-Section subjects fill themselves
+
+Once the admin marks a subject as taught to the whole Section, in any Class,
+Rahat does the rest. Take Class IV, which studies English, Hindi, Mathematics,
+EVS and more:
+
+- For each Section of Class IV, Rahat creates a teaching group for each of those
+  subjects: "English for 4-A", "Hindi for 4-A", and so on.
+- Every child placed in 4-A joins each of those groups.
+- When a child joins the Section, they join its groups. When they leave, their
+  memberships end on that date. Nothing is deleted.
+- Rahat never touches a child's own choices, or a subject the child has been
+  excused from.
+
+The same happens in Class XI for English, if the admin marks it as taught to the
+whole Section.
+
+### Subject choices
+
+Choices are most common from Class IX on, but a subject can be marked as chosen
+in any Class (a third language, for example, can start in Class V). For Classes
+IX to XII, each Section gets a **"Subject choices" grid**: one row for each child
+and one column for each named choice (second language, elective, additional
+subject). The Section's Class teacher or the admin fills it in. Below Class IX,
+children's choices can be entered once the grid is extended to that Class
+([open question 4](#open-questions-for-the-owner)).
+
+**What decides a child's subjects is the list of subjects recorded for that
+child**, session by session. It is not their stream and not their Section. A
+child's subjects are recorded even before a teaching group exists for them, and
+the group is added when the school sets it up. That keeps four things apart:
+
+- a **stream** ("Science") is a label a school may put on a family of
+  packages;
+- a **combination** ("C2", "PCM") is a named package of subjects;
+- a **Section** (11-A) is the child's administrative home;
+- a **teaching group** (Physics for 11-A and 11-B) is who is taught together.
+
+Two children in 11-A can have the same stream label and different subjects. A
+school that makes 11-A its PCM Section and a school that regroups children
+every period both fit, because Rahat records the subjects each child takes.
+
+## 7. Four facts about a teacher
+
+Take one teacher, Mrs Sharma.
+
+1. **Who she is.** One person with a staff account.
+2. **Her designation.** TGT, from the school's own list of posts. Another school
+   might say "Senior Teacher", or keep no such list.
+3. **What she teaches.** English for 8-A, 8-B and 8-C: three teaching groups,
+   from 1 April 2026.
+4. **Her responsibilities.** Class teacher of 8-B from 1 April 2026. Head of the
+   English department. Examination duty for the half-yearly exams.
+
+Each of these can change without touching the others. If she stops teaching
+8-C in December, that one teaching assignment ends. She is still a TGT and
+still Class teacher of 8-B.
+
+Separately, every staff account has an **account kind** that decides what the
+person can do in Rahat: admin, principal, teacher, office or counsellor. The
+account kind is about access. It is not a designation and not a
+responsibility.
+
+### Class teachers
+
+- Class teacher is a responsibility **for one Section, with dates**.
+- A Section may have a Class teacher and a co-class teacher, two equal Class
+  teachers, or, for a while, none. Rahat has **no "exactly one" rule**.
+- If the Class teacher changes mid-session, the old assignment ends and the new
+  one begins. Both stay on record, so Rahat can always say who was responsible
+  for 8-B on any date.
+- Only the admin assigns Class teachers. Every member of staff can see who they
+  are.
+
+### Subject teachers
+
+- One teacher can teach many groups and many subjects. A teacher of Classes I to
+  V might teach every subject to 3-A.
+- One group can have several teachers, for example one for theory and one for
+  the practical.
+- A teaching assignment has dates. When a teacher leaves mid-session, their
+  assignment ends and a successor's begins.
+
+### Other responsibilities
+
+Head of department, coordinator, examination duty and house duty all come from
+the school's own list, each with dates. Rahat only builds in the two
+responsibilities it needs to understand: Class teacher and co-class teacher.
+
+## 8. Time and events
+
+Because moves are dated (principle 5), Rahat can always answer "which Section
+was Aarav in on 3 September?", and a transfer certificate can later be written
+from what it already holds.
+
+| Event | What ends | What begins | What stays the same |
+|---|---|---|---|
+| **Joining** in the middle of a session | Nothing | An admission, and a place in a Section from the day he joins | Nothing yet: this is his first record |
+| **Promotion** at the end of a session | His place in 7-B, marked "promoted" | A place in a Class VIII Section in the next session | The child, the admission, and everything recorded in 7-B |
+| **Repeating a Class** | His place in 7-B, marked "repeated" | A place in a Class VII Section in the next session | The child, the admission, and everything recorded in 7-B |
+| **Moving Section** mid-session | His place in 8-B, marked "section changed", on a date | A place in 8-C from that date | Class, session, admission. His whole-Section subjects follow the new Section by themselves. |
+| **Changing a subject** (Hindi to Sanskrit) | His Hindi membership, on a date | A Sanskrit membership | His Section |
+| **Changing stream or combination** (Classes XI and XII) | The memberships of the subjects he drops | The memberships of his new subjects; the label on his place is updated | His Section |
+| **Leaving the school** | His place, marked "withdrawn", and his admission, with a date and a reason | Nothing | Everything recorded so far |
+| **Coming back** later | Nothing | A new admission and a new place | The old admission, with its dates and reason |
+| **Finishing the school's last Class** (Class XII here) | His last place, marked "completed" | Nothing | The whole history |
+| **Class teacher changes** | The old teacher's responsibility, on a date | The new teacher's | The Section |
+
+A child's current place is marked "active". Rahat never works out a child's next
+Class by adding one: when the school promotes children, it chooses each child's
+next Section. A year-end promotion screen is designed but not built yet
+([part 13](#13-built-now-and-later)).
+
+## 9. Records: attendance, tests and marks
+
+### Attendance
+
+- Attendance is taken **once a day for each Section**. There is one mark for each
+  child for each day.
+- A mark belongs to the Section the child was in **on that day**. If a child moves
+  from 8-B to 8-C, their old attendance stays with 8-B.
+- The research found no national rule on how often attendance is taken. Some
+  schools take it twice a day or every period. So when this is built, each mark
+  also records which part of the day it is for. At first that is always "the
+  whole day", and a school can later take it more often, even period by period,
+  without Rahat being rebuilt.
+
+### Tests
+
+- A test belongs to a **teaching group**, for example "Mathematics for 8-B, Unit
+  Test 1, out of 25, on 12 July".
+- A test can belong to a term, and can be one part of a subject's assessment:
+  theory, practical, internal assessment, project or oral. A school can add
+  others to that list.
+- Each test records whether it is scored in marks or in grades. Entering grades
+  arrives with grade scales, later; until then every test is scored in marks.
+- Test names are the school's own: Unit Test, PT-1, Half-Yearly, Pre-Board.
+
+### Marks
+
+- One mark for each child for each test: a number out of the test's maximum, or
+  "absent", as today.
+- **The pass mark is an admin setting.** Once step 6 is built, Rahat draws no pass
+  or fail line anywhere until the admin sets one. The demo school (step 8) will
+  use 33%.
+
+### Records are never lost when the structure changes
+
+A Class, Section or teaching group that has attendance or tests recorded under
+it cannot be deleted. It can be renamed, and children can be moved out of it;
+its records stay where they are.
+
+## 10. What the admin controls
+
+The admin is a **separate kind of account**. It is not a principal with extra
+powers, because what the admin does is different from what any other member of
+staff does. The admin is the school's control centre in Rahat.
+
+Until the access rule is rebuilt (issue #64), the admin can also see and do
+everything the principal, office and counsellor accounts can, so that no screen
+locks the admin out. Children's health information is the one exception: it
+stays with the principal and the counsellor until #64
+([open question 2](#open-questions-for-the-owner)).
+
+Rahat sorts how a school works into three kinds: settings the admin chooses, the
+school's own lists, and a few things Rahat sets the same for every school.
+
+**1. Settings.** Single choices for the whole school, each with a sensible
+default:
+
+- the word for Class (Class, Grade or Standard);
+- the word for Section (Section or Division);
+- the pass mark (none until set).
+
+More settings are added as they are needed.
+
+**2. The school's own lists.** Things the school names and orders itself:
+
+- academic sessions and their terms;
+- Classes, and each session's Sections;
+- subjects, and the subjects taught in each Class;
+- designations (PRT, TGT, PGT, or the school's own);
+- responsibilities beyond Class teacher (head of department, coordinator …);
+- extra parts of a subject's assessment beyond the basic ones.
+
+**3. The same in every school.** A small set of words Rahat needs in order to
+work:
+
+- the account kinds: admin, principal, teacher, office, counsellor;
+- the two responsibilities Rahat understands: Class teacher and co-class
+  teacher;
+- what happened to a child's place: active, section changed, promoted,
+  repeated, withdrawn, completed;
+- the basic attendance marks: present, absent, on approved leave, medical
+  leave.
+
+### Who does what
+
+| Task | Who |
+|---|---|
+| Set up sessions, Classes, Sections, subjects and settings | The admin |
+| Decide who teaches what, and assign Class teachers | The admin |
+| See the school's set-up, including who the Class teachers are | Every member of staff |
+| Add a child to a Section | The admin, the principal, the office, and the Section's own Class teacher |
+| Move a child to another Section | The admin, the principal and the office |
+| Record subject choices in Classes IX to XII | The Section's Class teacher and the admin |
+
+These are the rules of Rahat's screens from step 5. Underneath, until #64, the
+database still lets any teacher in the same half of the hidden primary/secondary
+split, and the counsellor, change a roster ([part 14](#14-the-internal-division)).
+
+### Protecting the admin account
+
+- Only an admin of a school can make another admin, or change or remove one.
+- No one can make themselves an admin.
+- The last admin of a school can never be removed.
+
+### How a school gets its first admin
+
+When a school joins, the Rahat team creates its first admin account. On the live
+system that is one careful, approved step. After that, only the school's own
+admins make admins.
+
+## 11. Never hard-coded
+
+Each of these is true in many schools and false in others. Rahat builds none of
+them in. Each lives somewhere the school controls.
+
+| Never assumed | Why it is not true everywhere | Where it lives instead |
+|---|---|---|
+| The session starts in April | CISCE, hill schools and state calendars differ. One school can even start different Classes on different days. | The session's dates, set by the admin. One set of dates covers the whole school; different start dates for different Classes are not designed yet. |
+| The pre-primary Classes are Nursery, LKG and UKG | Some schools say KG or Pre-Nursery. States are moving to Balvatika at different speeds. | The school's list of Classes |
+| The words "Class" and "Section" | Schools also say Grade or Standard, and Division | Two admin settings |
+| 40 children per Section | 40 is a CBSE reference point with exceptions, not a national rule | An optional capacity on each Section, never enforced |
+| One Class teacher per Section | Co-class teachers, shared duties and mid-session changes are all normal | Class-teacher responsibilities: any number, each with dates |
+| Three streams: Science, Commerce, Humanities | CBSE sets subjects and the rules for combining them, not streams. Schools package subjects very differently. | An optional label. The child's subjects decide. |
+| Any board's subject scheme | CBSE, CISCE and state boards differ, and schemes can change from one year to the next | The school's subjects and the subjects taught in each Class, per session |
+| PRT, TGT and PGT | Formal in some systems, such as Kendriya Vidyalayas, not everywhere | The school's list of designations |
+| Test names (Unit Test, PT, Half-Yearly) | Every school has its own assessment calendar | Typed by the teacher. Parts of assessment come from a list the school can extend. |
+| A pass mark | The research found no national pass mark. The only figure it cites is CISCE's: 33% in five subjects, including English, to move from Class IX to X. (Rahat's code today uses 40% and 33%; [part 15](#15-the-transition).) | One admin setting for the whole school. Nothing is shown until it is set. |
+| A minimum attendance (such as 75%) | CISCE ordinarily requires 75% in each year of Classes IX and X, with provision for exceptions; CBSE has its own rules; there is no national figure | A setting, added when a screen needs it |
+| A report-card format | India has none | Designed for later: the school's own template, filled from tests, terms, parts of assessment and attendance |
+| "The next Class is this Class plus one" | Children repeat, and whether a child in Classes I to VIII can be held back depends on the state. The school orders its own Classes. | Chosen for each child at promotion |
+| Attendance once a day | Some schools take it every period | Once a day at first. Each mark will record which part of the day it covers. |
+
+## 12. The model in plain words
+
+A **school** runs one **academic session** at a time, and each session is split
+into **terms**. The school has its own ordered list of **Classes**, and in each
+session each Class has one or more **Sections**.
+
+A **student** is one lasting person with one or more **admissions** to the
+school. In each session the student has a **place in a Section**, with dates and
+a roll number.
+
+The school keeps a list of **subjects**. For each session it says which
+**subjects are taught in each Class**, and which of them children choose. The
+children who are actually taught together form **teaching groups**, drawn from
+one Section or several. A child's **subject memberships** say which subjects
+they study each session and, once it is set, which teaching group teaches them.
+
+Each member of **staff** has an account kind, can have a **designation**, has
+**teaching assignments** to teaching groups, and can hold **responsibilities**
+such as Class teacher of a Section.
+
+**Attendance** is one mark per child per day, kept with their Section. **Tests**
+belong to a teaching group, and **marks** belong to a test and a child.
+**Settings** hold the school's choices. A **parent** is linked to their child,
+and sees the child's records through that link, not through a Section.
+
+| Thing | Belongs to | How many | When it changes |
+|---|---|---|---|
+| Student | The school | One record for each child | Details are corrected; the child stays the same |
+| Academic session | The school | Many over the years; the admin chooses the current one | Corrected: its dates are set by the admin |
+| Term | A session | As many as the school uses | Corrected: its dates are set by the admin |
+| Class | The school | The school's own list | Corrected: renamed or reordered |
+| Section | A Class, in one session | One or more for each Class in each session | Added mid-session; corrected when renamed |
+| Admission | A student, at the school | One open at a time. Coming back is a new admission. | Dated: ends when the child leaves |
+| Place in a Section | A student and a Section | One current place per session | Dated |
+| Subject | The school | The school's own list | Corrected, rarely |
+| Subject taught in a Class | A Class and a subject, in one session | Set each session | Set again each session |
+| Teaching group | A subject, in one session, drawing from one or more Sections | Many | Its members and teachers are dated |
+| Subject membership | A student and a subject, in one session, usually with a teaching group | Many for each child | Dated |
+| Teaching assignment | A teacher and a teaching group | A group can have several teachers | Dated |
+| Responsibility | A teacher, and a Section, Class or subject where it applies | Any number | Dated |
+| Attendance mark | A student, a Section and a day | One for each part of the day | Corrected |
+| Test | A teaching group, and a term where it applies | Many | Corrected |
+| Mark | A test and a student | One | Corrected |
+| Setting | The school | One value for each setting | Changed by the admin |
+
+**Dated** means the old entry ends and a new one begins, so the history stays.
+**Corrected** means the entry is simply fixed.
+
+## 13. Built now and later
+
+### The rebuild, step by step
+
+Each step is its own piece of work. The owner looks at each one before the next
+starts. When a step is finished, it updates this table and marks the lines of
+[part 15](#15-the-transition) that it has made untrue.
+
+| Step | What it builds | Changes the live database? | Status |
+|---|---|---|---|
+| 1 | This document | No | In review |
+| 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | Not started |
+| 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Not started |
+| 4 | Designations, Class teachers and other responsibilities, teaching groups, and a "Who teaches what" screen | Yes, with the owner's approval | Not started |
+| 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition). | Yes, with the owner's approval (possibly as two changes) | Not started |
+| 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. The pass-mark setting replaces both built-in pass marks (40% in results analysis, 33% in the remark drafter). Exports and the remark drafter use the Section and subjects. | No | Not started |
+| 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
+| 8 | A complete demo school on the local copy: CBSE, Nursery to Class XII, with two sessions of history (2025-26 and 2026-27). Putting it on the live system would be a separate, approved step. | No | Not started |
+| 9 | The first admin on the live system | Yes: one data change, with the owner's approval | Not started |
+
+The parents' dashboard work resumes after step 5.
+
+### Not part of this rebuild
+
+- **The access rule (#64):** which staff see which children's records. It keeps
+  today's primary/secondary split ([part 14](#14-the-internal-division)), fed by
+  the admin's set-up from step 5, and is a separate piece of work after this
+  rebuild.
+- **Inviting staff to sign in** from the admin area. Staff accounts are still
+  created by the Rahat team, as today.
+
+### Designed now, built later
+
+These are designed so that nothing built now has to be torn up to make room for
+them. Each one attaches to something already in the design. The appendix gives
+their intended shape.
+
+| Later | What it attaches to |
+|---|---|
+| **Timetable and periods** | A period joins a time slot, a teaching group (or a whole Section), a teacher and, where needed, a room |
+| **Substitution** | A replacement teacher for one period on one date; the timetable itself stays as planned |
+| **Rooms and labs** | A room is booked by a period, so the timetable can show where each lesson happens |
+| **Houses, clubs and teams** | Their own groups, with dated memberships that cross Classes and Sections |
+| **Wings, campuses and shifts within one school** | Labels on Classes, Sections and staff, with their own timings |
+| **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
+| **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
+| **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat already keeps |
+| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school |
+| **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
+| **Multigrade teaching** | A teaching group that draws from Sections of different Classes |
+| **Grade scales** | A school list. Tests already record whether they are scored in grades. |
+| **Report cards** | Tests, terms, parts of assessment and attendance, laid out by the school's own template |
+
+### Open questions for the owner
+
+**To confirm, each with the default the design follows until then:**
+
+1. **Two sign-ins for a principal who is also the admin.** This follows from the
+   owner's decision that the admin is a separate account: Rahat gives each
+   person one account kind in a school. To be acknowledged before step 2.
+2. **The admin and health information.** The approved default was "unchanged
+   until #64". The design therefore keeps children's health information with the
+   principal and the counsellor, and step 2 makes sure the admin's wider access
+   does not reach it. To be confirmed before step 2.
+3. **The word for Class.** When a school switches Class to Grade, "Class teacher"
+   stays "Class teacher", and a grade on a test result (A1, B2) is unaffected.
+   Default: yes.
+4. **Subject choices below Class IX.** The grid is planned for Classes IX to XII.
+   Default: IX to XII first; earlier Classes when a school needs it.
+
+**Not designed yet, and what happens until they are:**
+
+5. **A Class renamed between sessions**, such as UKG becoming Balvatika 3. Until
+   then, past sessions also show the new name.
+6. **Different start dates for different Classes** within one session. Until
+   then, one set of dates covers the whole school.
+7. **Merging or closing a Section** in the middle of a session. Until then,
+   children are moved out and the Section stays, empty.
+
+## 14. The internal "division"
+
+Inside Rahat there is an old, hidden split of children into two groups,
+**primary** and **secondary**, which the code calls a "division". Today it
+limits who can see and change each child's roster, attendance and marks, and who
+can change a child's details or their link to a parent:
+
+- A teacher linked to any old class marked primary can see and change the
+  roster, attendance and marks of every primary child in the school. She sees
+  none of the secondary children's unless she is also linked to a secondary old
+  class. Links to archived old classes count too.
+- The principal, the office and the counsellor can see and change them for every
+  child.
+
+Other things are not split this way. Every member of staff can see every child's
+name and personal details and the parents' contact details. Any member of staff
+can see and change any test (only the marks are split). Only the principal and
+the counsellor can see children's health information. This is not the rule the
+owner wants. That rule is issue #64.
+
+"Primary" and "secondary" here are Rahat's own labels, left over from the old
+app. They do not match what schools mean by the words: nationally, Classes VI to
+VIII are the Middle Stage (often called upper primary) and Classes IX to XII the
+Secondary Stage. The split stays only because today's access rule depends on it.
+
+It also causes a real problem. **In many schools "Division" is simply another
+word for Section**, so a screen that says "Division: primary" would confuse
+exactly the people Rahat is for. Therefore:
+
+- **It is never shown on screen.** Today it appears on three staff screens: the
+  student list, a student's page, and the tasks queue, which asks the principal
+  or the office to "pick a division", primary or secondary, for a child found in
+  an uploaded form. All three go in step 5.
+- **During the rebuild it is worked out by one rule**, from each Class's level
+  number. Classes I to V, all pre-primary Classes and any Class without a level
+  number are primary. Classes VI to XII are secondary. A child's split follows
+  their current place in a Section. A child who is not placed in any Section
+  keeps the split they have today. For a new child admitted without a Section,
+  step 5 sets the rule (for example, from the Class they were admitted into).
+- **Until #64, what a teacher sees still follows this split.** From step 5,
+  whether a teacher counts as primary or secondary comes from the admin's set-up
+  instead of from the old classes. A teacher who teaches any teaching group, or
+  is Class teacher or co-class teacher of any Section, in a primary Class sees
+  every primary child's roster, attendance and marks. Being Class teacher of 8-B
+  does not yet limit her to 8-B.
+- **It will be retired** when the access rule is rebuilt around Class teachers
+  and teaching groups (#64).
+
+## 15. The transition
+
+### What Rahat does today
+
+As checked in the code and on the live system on 22 September 2026:
+
+- **An old class is one Section's one subject.** Each old class has a name, a
+  subject, an optional number (labelled "Grade" on screen; only the app limits it
+  to 1 to 12), an optional Section written as free text, and a year written as
+  text, like "2026-27". Staff see its name, subject and year ("Class 4C",
+  "Mathematics · 2026-27"); parents see only its name. The number and the Section
+  are never shown. A Section taught Mathematics and Hindi needs two old classes,
+  whether one teacher teaches both subjects or two do.
+- **There is no academic session, Class, Section or Class teacher of its own.**
+  The year is only text written on each old class. Nursery, LKG and UKG have no
+  number, so Rahat cannot tell them apart or put them in order. On the live
+  system, one test school recorded "Class teacher" as an old class's subject,
+  because there was no other way to say it.
+- **Adding a child by hand, or importing a list of children into an old class,
+  always makes a new child**, even if that child is already on the school's list.
+  Only uploaded forms look for an existing child, by admission number. A child
+  who arrives from an uploaded form is placed in no old class at all.
+- **Nothing moves, promotes or withdraws a child, and no screen decides which
+  teacher teaches which old class.** The Rahat team links teachers to old classes
+  by hand. "Remove" on a roster hides the child from the whole school. It records
+  when, but not a leaving date or a reason, and "Restore" undoes it.
+- **Every member of staff sees every old class in the list, and can add or
+  archive (hide) any of them.** What is inside an old class is limited by the
+  hidden split ([part 14](#14-the-internal-division)).
+- **Records hang off the old class.** Attendance is one mark per child, per old
+  class, per day. Tests belong to an old class. Deleting an old class would
+  delete its attendance, tests and marks. The app has no delete button, but the
+  database would allow it.
+- **Two different pass marks are built in:** 40% on the results-analysis page
+  and 33% in the remark drafter.
+- **The session is assumed to start in April** when Rahat suggests the current
+  year.
+- **There is no admin, and no screen for managing staff.** The Rahat team adds
+  staff by hand. The database would still let a principal or an office member
+  change any staff member's account kind, including their own, through a direct
+  request.
+
+### How we get from here to there
+
+The rebuild uses **short maintenance windows**. The owner chose this for this
+rebuild only:
+
+- A step that changes the database (steps 2 to 5) may leave the live app broken
+  for the few minutes between the database change and the new version of the app
+  going live.
+- Everything else stays strict. Every database change is written as a numbered
+  file, rehearsed on a local copy first, and applied from one exact version of
+  the code, with the owner's approval naming that version and that change. It is
+  checked afterwards without changing anything.
+- Nothing is built only to keep the old app working alongside the new one.
+- This is a deliberate exception to the rule in `CLAUDE.md` that a database
+  change must never break the live app (its "Backward-compatible migrations"
+  rule), for this rebuild's steps only. The owner chose not to edit `CLAUDE.md`
+  for it; all other work follows `CLAUDE.md`.
+- The normal, stricter rules come back the moment a real school is using Rahat.
+
+**Step 5 is the riskiest step**, because it carries today's records across:
+
+- Each old class is matched to its Section by school, year, Class number and
+  Section (as written, tidied up). Several old classes, one per subject, can
+  share one Section.
+- Each old class's subject becomes a teaching group, except "Class teacher",
+  which becomes a Class-teacher responsibility.
+- Each child's place in an old class becomes a place in the Section, and tests
+  and marks follow. Roll numbers come across with the place.
+- An old class with no Class number (such as one named "Nursery") is listed for
+  someone to place. It is not guessed.
+- Where a child has several attendance marks for one day (one for each old
+  class), they become one mark, by the rule the parents' page already uses:
+  present in any old class counts as present; otherwise medical leave, then
+  approved leave, then absent. A mark with any other status is not dropped but
+  listed for someone to decide, and the notes of every folded mark are kept.
+- Where the same real child exists as two records, step 5 lists them for someone
+  to decide. It does not merge them by itself.
+- Children who are in no old class stay "Not placed in a Section" until someone
+  places them.
+- Before it touches the live system, it is rehearsed on a local copy shaped
+  exactly like the live data, plus cases the live data lacks: a child in two old
+  classes, an old class with no number, a blank and a missing Section, and two
+  schools. It is also run once against the live data as a read-only trial.
+- The staff pages move to Sections and teaching groups: a new home page ("Class
+  teacher of…", "What you teach"), and Section and teaching-group pages in place
+  of old-class pages. Exports and the remark drafter keep working.
+- The parents' pages work again as soon as the step's new version of the app is
+  live, and they show the same days and attendance marks as before. (The live
+  system has no parents yet.)
+
+The live data today is small and entirely made up: five test schools, two old
+classes, 23 children (three of them placed in an old class), six attendance
+marks, one test with three marks, five staff accounts (all principals) and no
+parents.
+
+## 16. Sources
+
+- **"Indian School Terms"**, the owner's vocabulary note (September 2026):
+  Class, Section, period, Class teacher and subject teacher.
+- **"Source of Truth for How Indian K–12 Schools Are Organized and Operated"**, a
+  research report commissioned by the owner (September 2026). It draws on the
+  primary sources below.
+
+Where this document states a fact about Indian schools, it comes from that
+report or from the owner's vocabulary note. We have not re-checked each primary
+source ourselves. The two documents are held by the owner; they are not in this
+repository.
+
+The main primary sources cited by the report:
+
+- UDISE+ (Department of School Education & Literacy): the national school data
+  system, <https://udiseplus.gov.in/>, and its 2025-26 reports,
+  <https://dashboard.udiseplus.gov.in/>.
+- APAAR (Ministry of Education): the student identifier and its link to the PEN.
+  <https://apaar.education.gov.in/>
+- NCERT, *National Curriculum Framework for School Education 2023*, May 2026
+  file: the curricular stages and multigrade teaching.
+  <https://ncert.nic.in/pdf/NCFSE2023_May2026.pdf>
+- CBSE, *Curriculum 2026-27*, <https://cbseacademic.nic.in/curriculum_2027.html>,
+  including the Senior Secondary scheme (Classes XI and XII as one two-year
+  course; subject rules),
+  <https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Curriculum_SecP2_2026-27.pdf>.
+- CBSE, *Affiliation Bye-Laws*: records, attendance, the principal's duties,
+  houses. <https://www.cbse.gov.in/cbsenew/aff-bye-laws.html>
+- CBSE, *Affiliation Bye-Laws (Branch School)-2025*, notification of 25 February
+  2025.
+  <https://www.cbse.gov.in/cbsenew/documents/Notification_AFF_Branch_School_25022025.pdf>
+- CBSE, Circular 06/2026 (number of Sections and built-up area).
+  <https://saras.cbse.gov.in/saras/Circulars/Circular06_2026639077258461431986.pdf>
+- CBSE, Circular 11/2025 (40 per Section, and exceptions).
+  <https://www.cbse.gov.in/cbsenew/documents/Circular_Exemption_School_Strength_23072025.pdf>
+- Ministry of Education (PIB), 23 December 2024: the change to the no-detention
+  policy for Classes V and VIII in schools under the central government and some
+  Union Territories (states and other UTs made their own choices), and the Class
+  teacher's role in it.
+  <https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2087535>
+- CISCE, *ICSE Year 2027 Regulations for Examination* (February 2025), read from
+  a copy hosted by a school: academic year, attendance, subject groups,
+  languages, promotion from Class IX to X.
+  <https://www.sfcjhs.org/img/NoticeBoard/ICSE_2027_Regulations.pdf>
+- Kendriya Vidyalaya Sangathan: PRT, TGT and PGT posts
+  (<https://kvsangathan.nic.in/en/updates/>), the powers and duties of school
+  heads (<https://kvsangathan.nic.in/en/powers-and-duties-of-officers-and-employees/>),
+  and transfers (<https://kvsangathan.nic.in/en/transfer-policy/>).
+- Directorate of Education, Delhi: morning, general and evening shifts
+  (<https://www.edudel.nic.in/upload/upload_2025_26/schoolbranch2_guidelinesforhosregardingadmissioninentrylevelclassesingovtSV_dt_26022026_104.pdf>
+  and
+  <https://www.edudel.nic.in/upload/upload_2025_26/Schoolbranch_OrganizationofAbhibhavakShikshakSamvaad_dt_14072026_313.pdf>),
+  the move from Nursery, LKG and UKG to Balvatika
+  (<https://www.edudel.nic.in/upload/upload_2025_26/976_dt_24102025.pdf>), and
+  the annual school calendar
+  (<https://www.edudel.nic.in/upload/upload_2025_26/260_dt_11042025.pdf>).
+- Two real schools' published documents, as working examples: Grace Academy,
+  Dehradun (<https://www.graceacademyindia.com/>, with its timetables, calendar,
+  transfer certificate and staff details) and Abhinav Bharati High School (Class
+  XI subject combinations,
+  <https://abhinavbharati.co.in/wp-content/uploads/2026/02/Download-Subject-Combinations.pdf>).
+
+---
+
+## Appendix: names in the code
+
+This appendix is for engineers, and the rest of the document does not depend on
+it. It lists the planned database names behind each word used above. Each step
+corrects this appendix if a name changes when it is built. None of these names
+ever appears on screen.
+
+Rules for every new table: row-level security on, grants written out
+explicitly, `unique (id, school_id)`, composite foreign keys that keep each row
+inside its school, and `on delete restrict` from structure tables (sessions,
+Classes, Sections, subjects, teaching groups) to record tables (attendance,
+assessments, marks). Structure tables (sessions, terms, Classes, Sections,
+subjects, subjects taught in a Class, teaching groups, settings) are read by
+`is_school_staff()` and written by `is_admin()`.
+
+| Word in this document | Planned name in the code | Step |
+|---|---|---|
+| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health`) kept out of the admin's reach until #64 unless the owner decides otherwise; the `staff_admin_guard` trigger (only an admin of that school, or a connection with no JWT, creates, changes or removes an admin; the last admin cannot be removed) | 2 |
+| Academic session | `academic_sessions`, and `schools.current_session_id` as a composite foreign key | 3 |
+| Term | `session_terms` | 3 |
+| Class | `class_levels`, with `standard_level smallint null` from −3 to 12 (zero and below is pre-primary; null counts as primary) | 3 |
+| Section | `sections`, one unnamed Section allowed per Class and session; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule | 3 |
+| Subject | `subjects` | 3 |
+| Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` | 3 |
+| Setting, and the words for Class and Section | `school_settings`; the registry in `lib/settings/registry.ts`; all Class and Section copy through `lib/terms.ts` | 3 |
+| Designation | `staff_designations`, `staff.designation_id` | 4 |
+| Responsibility, including Class teacher | `responsibility_assignments`; the global codes `class_teacher` and `co_class_teacher` require a Section | 4 |
+| Teaching group | `teaching_groups`, `teaching_group_sections` | 4 |
+| Teaching assignment | `teaching_assignments` | 4 |
+| How whole-Section subjects fill themselves | `sync_section_teaching(section)`, called by triggers; it never touches `chosen` or `exempt` rows and closes rows instead of deleting them | 4 and 5 |
+| Admission | `student_admissions`; the admission number moves here from `students.admission_no`. What happens to the `admission_no` rows in `identity_claims`, and how the uploaded-form matching is reused, is decided in step 5 | 5 |
+| Place in a Section | `enrollments`, rebuilt around `section_id`, with `status`, `valid_from`, `valid_to`, `roll_no`, `position` and `combination_label`; one current place per student per session | 5 |
+| Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, source `section_default` or `chosen`, status `active`, `exempt` or `dropped`) | 5 |
+| Attendance mark | `attendance`, keyed by `section_id`, with `slot` (default `'day'`) and a null `teaching_group_id` kept for period-wise attendance | 5 |
+| Test | `assessments`, keyed by `teaching_group_id`, with `term_id`, `component` and `grading` | 5 |
+| Placing and moving children | `admit_and_place_student`, `place_student`, `move_student`, `end_enrollment` | 5 |
+| Re-poured with the same signatures | `in_division()`, and the parent functions `parent_children_display()`, `parent_pending_confirmations()` and `parent_child_attendance(stu)` | 5 |
+| A Section's roster | the `class_roster` view, rebuilt around `section_id` (its old `class_id` column goes) | 5 |
+| The child's identifiers | `identity_claims` (exists today) | – |
+| The internal division | `derive_division()`, fed by `class_levels.standard_level`; `class_levels.division` and `sections.division` set by trigger; `students.division` follows the current place; retired by #64 | 3 to 5 |
+| Today's old class, removed | `classes`, `class_assignments` | 5 |
+
+### Designed later: intended shapes
+
+Sketches only. Each is confirmed or corrected when it is built.
+
+| Later | Intended shape |
+|---|---|
+| Timetable and periods | `periods` (school, session, name, start and end time, order); `lessons` (period, day, teaching group or Section, teacher, optional room, valid from and to) |
+| Substitution | `substitutions` (lesson, date, the substitute teacher) |
+| Rooms and labs | `rooms` (school, name, kind), referenced by lessons |
+| Houses, clubs and teams | `student_groups` (school, kind, name) with dated memberships; staff duties through `responsibility_assignments` |
+| Wings, campuses and shifts | School lists referenced from `class_levels`, `sections` and staff; a separately recognised school is its own `schools` row |
+| Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
+| Transfer certificates | Built from `student_admissions`, `enrollments`, `subject_enrollments` and `attendance`; the issued certificate is kept as a write-once document |
+| Promotion | A year-end screen that ends this session's places (`promoted` or `repeated`) and creates the next session's places, with each child's next Section chosen by the school |
+| Period-wise attendance | `attendance` rows with `slot` set to a period and `teaching_group_id` filled in |
+| Multigrade teaching | `teaching_group_sections` rows drawn from Sections of different Classes |
+| Grade scales | `grade_scales` and their bands (label, lowest and highest percentage); tests with `grading = 'grade'`, and a place on `marks` for the grade given |
+| Report cards | `report_templates` for each school, filled from tests, terms, parts of assessment and attendance |
