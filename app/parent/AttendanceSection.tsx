@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fetchAttendance } from "./parent-api";
 import {
-  MONTHS_SHOWN_FIRST,
   attendanceView,
+  monthsShownFirst,
   type ChildAttendance,
   type RegisterCell,
   type RegisterMonth,
 } from "./attendance-view";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
+import { PROSE } from "./page-frame";
 
 const COPY = PARENT_COPY.attendance;
 
@@ -110,11 +111,30 @@ function Register({
 }) {
   const view = attendanceView(attendance.days);
 
+  // How many months fit across, read from the grid itself rather than guessed
+  // from the window: the grid's width depends on the rail beside it. auto-fill
+  // lists every track it made room for, empty ones included, which is the
+  // number wanted. Measured before paint, so the first frame is already whole.
+  const grid = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(1);
+  useLayoutEffect(() => {
+    const element = grid.current;
+    if (!element) return;
+    const measure = () => {
+      const tracks = getComputedStyle(element).gridTemplateColumns.split(" ").filter(Boolean);
+      setColumns(Math.max(1, tracks.length));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [view.kind]);
+
   if (view.kind === "none") {
-    return <p className="mt-5 text-muted text-[16px] leading-[1.6] max-w-[52ch]">{COPY.none}</p>;
+    return <p className={`mt-5 text-muted text-[16px] leading-[1.6] ${PROSE}`}>{COPY.none}</p>;
   }
 
-  const months = showAll ? view.months : view.months.slice(0, MONTHS_SHOWN_FIRST);
+  const months = showAll ? view.months : view.months.slice(0, monthsShownFirst(columns));
   const hidden = view.months.length - months.length;
 
   return (
@@ -140,7 +160,13 @@ function Register({
 
       <Key />
 
-      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-10">
+      {/* As many months in a row as the screen has room for: one on a phone,
+          four on a wide monitor. auto-fill keeps every month the same width,
+          so a last row of one does not stretch across the page. */}
+      <div
+        ref={grid}
+        className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-x-10 gap-y-10"
+      >
         {months.map((month) => (
           <Month key={month.key} month={month} />
         ))}
@@ -160,7 +186,9 @@ function Register({
       {view.recentAbsences.length === 0 ? (
         <p className="mt-3 text-muted text-[15px]">{COPY.noAbsences}</p>
       ) : (
-        <ul className="mt-3 divide-y divide-border border-y border-border">
+        // A list of dates and reasons, not a table: held to a readable width so
+        // the date and its reason stay close enough to read as one line.
+        <ul className="mt-3 max-w-[640px] divide-y divide-border border-y border-border">
           {view.recentAbsences.map((absence) => (
             <li key={absence.date} className="flex items-baseline justify-between gap-6 py-3">
               <span className="text-text text-[15px] tabular-nums">{absence.day}</span>

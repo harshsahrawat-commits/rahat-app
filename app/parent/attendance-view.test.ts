@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/dates";
 import type { AttendanceDay } from "@/lib/parent/attendance";
 import {
   attendanceView,
+  monthsShownFirst,
   registerMonths,
   statusLabel,
   type RegisterCell,
@@ -133,6 +134,18 @@ describe("registerMonths", () => {
     expect(byDate.get("2026-09-03")!.spoken).toBe(
       `${formatDate("2026-09-03")}: Not marked`,
     );
+  });
+});
+
+describe("monthsShownFirst", () => {
+  it("opens whole rows only, so no month is stranded on a row of its own", () => {
+    expect(monthsShownFirst(4)).toBe(4); // a wide monitor: one full row
+    expect(monthsShownFirst(3)).toBe(3); // a laptop: one full row
+    expect(monthsShownFirst(2)).toBe(4); // a tablet: two rows of two
+  });
+
+  it("keeps a phone to three, where each month is a screen of scrolling", () => {
+    expect(monthsShownFirst(1)).toBe(3);
   });
 });
 
