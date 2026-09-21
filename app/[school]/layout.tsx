@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
+import { formatIndianMobile } from "@/lib/contact";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole, schoolBySlug } from "@/lib/supabase/access";
 
@@ -37,7 +38,12 @@ export default async function SchoolLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user || !user.email) {
+  // `!user` only. This used to refuse an account with no email as well, which
+  // sent it to /sign-in, from where the middleware sends a signed-in person
+  // straight back: a loop. Staff sign in by email today, but an account made
+  // from a phone number has none, and having no email is not a reason to be
+  // signed out. Whether this person belongs to this school is decided below.
+  if (!user) {
     redirect("/sign-in");
   }
 
@@ -77,7 +83,11 @@ export default async function SchoolLayout({
 
   return (
     <>
-      <AppHeader email={user.email} school={school} showTasks={showTasks} />
+      <AppHeader
+        email={user.email || (user.phone ? formatIndianMobile(user.phone) : "")}
+        school={school}
+        showTasks={showTasks}
+      />
       <main id="main">{children}</main>
     </>
   );

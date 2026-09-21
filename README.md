@@ -91,6 +91,43 @@ un-remembered. A phone app that sends a bearer token is not affected.
 To see it locally, sign in, then in the browser console move the marker back and
 reload: `document.cookie = "rahat-device=s." + (Math.floor(Date.now()/1000) - 13*3600) + "; path=/"`.
 
+### Parents' phone sign-in (built, switched off)
+
+School staff sign in with email. Parents will sign in with a **mobile number and a
+six-digit code**, because a school always has a parent's number and often has no
+email for them. Sending a code to a phone costs money and needs a provider, and
+none has been chosen (issue #60: prices, and the registration India requires for
+business SMS). So the whole path is built and tested, and **off on production**:
+`PHONE_SIGN_IN` is unset there and `/sign-in` does not mention it.
+
+To use it locally, for free: put `PHONE_SIGN_IN=on` in `.env.local`, restart the
+app, open `/sign-in`, choose **Parent**, enter `98000 00001`, then the code
+`123456`. You land on `/parent`, which shows Aarav Test. Nothing is sent:
+`supabase/config.toml` lists that number under `[auth.sms.test_otp]`, and
+`supabase/seed.sql` creates the parent (an auth user with a phone and no email, a
+guardian row, and a link the parent has already confirmed). Any other number is
+refused ("Couldn't find an account for that number"), exactly as an unknown email
+is: the page never lets anyone sign themselves up.
+
+How a real code will travel, when a provider exists: Supabase Auth makes the code
+and posts it to `app/api/auth/send-sms` (its "Send SMS" hook), which checks the
+request's signature (`lib/sms/webhook-signature.ts`; this check is the endpoint's
+only protection, because Auth calls it from outside) and hands the number and the
+code to the provider named by `SMS_PROVIDER` (`lib/sms/providers.ts`). Today the
+only providers are none (the endpoint answers 503 and sends nothing) and `log`
+(prints the code in the dev terminal; refused in production). A real one, such as
+MSG91 or WhatsApp, is one more entry in that file on the day an account exists:
+integration code that has never run against a real account is a guess. The recipe
+for trying the hook locally is in `supabase/config.toml` above `[auth.sms.twilio]`;
+that block holds placeholders, not credentials, and exists only because the CLI
+switches phone sign-in off unless one built-in provider is enabled.
+
+Before switching it on in production (all in #60): a provider and its adapter, the
+hook and `SEND_SMS_HOOK_SECRET` set together, public sign-ups off (#59) and a
+CAPTCHA on (#58) so nobody can make Rahat pay for messages, the hosted SMS code life
+raised from its 60-second default, and a way for a school to create a parent's
+account from a phone number (#3).
+
 `supabase db reset` rebuilds the local database from the migrations and the seed.
 
 ### Claude Code memory (Supermemory plugin)

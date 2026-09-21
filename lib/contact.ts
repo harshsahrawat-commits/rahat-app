@@ -36,3 +36,25 @@ export function canonicalizePhone(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   return digits.length > 10 ? digits.slice(-10) : digits;
 }
+
+/**
+ * An Indian mobile as Supabase Auth wants it for phone sign-in: E.164, "+91"
+ * and ten digits. Null for anything that is not one, so a typo is caught on the
+ * page and never reaches a provider that charges per message. The app's other
+ * canonical form, the bare ten digits above, is for storing and de-duplicating;
+ * this one is for signing in, and `formatIndianMobile` turns it back into
+ * something a person recognises.
+ */
+export function toE164India(raw: string): string | null {
+  const trimmed = raw.trim();
+  // A leading 0 is how a mobile is often written and dialled within India.
+  const candidate = /^0[6-9]/.test(trimmed) ? trimmed.slice(1) : trimmed;
+  if (!PHONE_REGEX.test(candidate)) return null;
+  return `+91${canonicalizePhone(candidate)}`;
+}
+
+/** "+919800000001" (or Auth's "919800000001") → "+91 98000 00001". Anything else is returned as it came. */
+export function formatIndianMobile(value: string): string {
+  const match = /^\+?91([6-9]\d{4})(\d{5})$/.exec(value);
+  return match ? `+91 ${match[1]} ${match[2]}` : value;
+}

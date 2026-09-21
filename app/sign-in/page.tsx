@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
+import { phoneSignInEnabled } from "@/lib/feature-flags";
 import { signInFailureMessage } from "@/lib/sign-in-failures";
 
 export const metadata: Metadata = {
@@ -24,7 +25,11 @@ export default async function SignInPage({
           Sign in to Rahat.
         </h1>
         <div className="mt-4">
-          <AuthForm next={next} initialError={signInFailureMessage(error)} />
+          <AuthForm
+            next={next}
+            initialError={signInFailureMessage(error)}
+            phoneSignIn={phoneSignInEnabled()}
+          />
         </div>
       </div>
     </main>

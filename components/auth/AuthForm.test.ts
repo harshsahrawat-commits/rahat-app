@@ -39,13 +39,15 @@ describe("the code field", () => {
 });
 
 describe("the two Supabase calls", () => {
-  it("never sign a stranger up", () => {
-    expect(code).toMatch(/shouldCreateUser:\s*false/);
-    expect(code).not.toMatch(/shouldCreateUser:\s*(true|mode)/);
+  it("never sign a stranger up, by email or by phone", () => {
+    expect(code).toMatch(/const shouldCreateUser = false;/);
+    expect(code.match(/signInWithOtp\(\{[^)]*shouldCreateUser/g)).toHaveLength(2);
+    expect(code).not.toMatch(/shouldCreateUser:\s*\w/);
   });
 
-  it("check the typed code as an email code", () => {
-    expect(code).toMatch(/verifyOtp\(\{[^}]*type:\s*"email"/);
+  it("check the typed code against the channel it was sent by", () => {
+    expect(code).toMatch(/verifyOtp\(\{ email: state\.identifier, token: code, type: "email" \}\)/);
+    expect(code).toMatch(/verifyOtp\(\{ phone: state\.identifier, token: code, type: "sms" \}\)/);
   });
 
   it("still say where a link should land, for emails sent before the hosted templates change", () => {
@@ -73,6 +75,22 @@ describe("Remember this device", () => {
   it("is one tick box, shown on both steps, described by its warning", () => {
     expect(code.match(/\{rememberBox\}/g)).toHaveLength(2);
     expect(code).toMatch(/type="checkbox"[\s\S]*aria-describedby="remember-hint"/);
+  });
+});
+
+describe("parents' phone sign-in", () => {
+  it("is offered only where the server says it is switched on, and is off unless told", () => {
+    expect(code).toMatch(/phoneSignIn = false/);
+    expect(code).toMatch(/\{phoneSignIn \? \(/);
+  });
+
+  it("asks for a mobile number with the right keyboard and autofill", () => {
+    expect(code).toMatch(/type=\{isPhone \? "tel" : "email"\}/);
+    expect(code).toMatch(/autoComplete=\{isPhone \? "tel-national" : "email"\}/);
+  });
+
+  it("never restores a pending phone code where phone sign-in is not offered", () => {
+    expect(code).toMatch(/pending\.channel === "email" \|\| phoneSignIn/);
   });
 });
 

@@ -22,6 +22,11 @@
 --   3. open Mailpit at http://127.0.0.1:54324, read the six-digit code, type it in
 --   4. you land on http://localhost:3000/dev-school
 --
+-- A PARENT signs in with a phone number instead (only when PHONE_SIGN_IN=on in
+-- .env.local): choose "Parent", enter 98000 00001, then the code 123456. Nothing
+-- is sent; the number and its code are fixed in supabase/config.toml. You land on
+-- /parent, which shows Aarav Test.
+--
 -- The users have NO password on purpose: the app signs in by emailed code only.
 -- And `.test` is a reserved TLD that can never receive mail, so outside this
 -- stack (where Mailpit catches everything) nobody could sign in as them.
@@ -51,6 +56,13 @@ declare
   teacher_user_id   constant uuid := 'de000000-0000-4000-8000-000000000002';
   teacher_email     constant text := 'teacher@dev-school.test';
   teacher_staff_id  constant uuid := 'de000000-0000-4000-8000-0000000000b2';
+
+  -- The parent signs in with a PHONE number, not an email. Auth stores a number
+  -- without its "+": this is +91 98000 00001, and supabase/config.toml lists it
+  -- under [auth.sms.test_otp] with the code 123456, so nothing is ever sent.
+  parent_user_id  constant uuid := 'de000000-0000-4000-8000-000000000003';
+  parent_phone    constant text := '919800000001';
+  parent_guardian constant uuid := 'de000000-0000-4000-8000-0000000000f1';
 
   class_4a constant uuid := 'de000000-0000-4000-8000-0000000000c1'; -- primary
   class_8a constant uuid := 'de000000-0000-4000-8000-0000000000c2'; -- secondary
@@ -109,6 +121,33 @@ begin
     );
   end loop;
 
+  -- 1b. The parent's auth user: a phone, no email. Same rule for the token
+  --     columns as above.
+  insert into auth.users (
+    instance_id, id, aud, role, phone, phone_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change
+  ) values (
+    '00000000-0000-0000-0000-000000000000', parent_user_id,
+    'authenticated', 'authenticated', parent_phone, now(),
+    '{"provider":"phone","providers":["phone"]}', '{}', now(), now(),
+    '', '', '', ''
+  );
+
+  insert into auth.identities (
+    id, user_id, provider, provider_id, identity_data,
+    last_sign_in_at, created_at, updated_at
+  ) values (
+    gen_random_uuid(), parent_user_id, 'phone', parent_user_id::text,
+    jsonb_build_object(
+      'sub', parent_user_id::text,
+      'phone', parent_phone,
+      'email_verified', false,
+      'phone_verified', true
+    ),
+    now(), now(), now()
+  );
+
   -- 2. The school. The slug is the first URL segment: /dev-school
   insert into public.schools (id, slug, name)
   values (dev_school_id, 'dev-school', 'Dev School (local only)');
@@ -144,6 +183,21 @@ begin
     (dev_school_id, stu_3, class_4a, 'primary',   '3', 3),
     (dev_school_id, stu_4, class_8a, 'secondary', '1', 1),
     (dev_school_id, stu_5, class_8a, 'secondary', '2', 2);
+
+  -- 6b. The parent of Aarav Test: a guardian row that signs in as the phone user
+  --     above, and a link the parent has ALREADY confirmed, so /parent shows the
+  --     child straight away. A school can never create a link already confirmed
+  --     (student_guardians_confirmation_gate); a seed can, because this
+  --     connection carries no sign-in at all, which is that trigger's one
+  --     exemption. confirmed_by must be the guardian's own user_id or the
+  --     confirmation does not count.
+  insert into public.guardians (id, school_id, full_name, phone, user_id)
+  values (parent_guardian, dev_school_id, 'Pooja Parent Test', '9800000001', parent_user_id);
+
+  insert into public.student_guardians
+    (school_id, student_id, guardian_id, division, relation, is_primary_contact, confirmed_at, confirmed_by)
+  values
+    (dev_school_id, stu_1, parent_guardian, 'primary', 'mother', true, now(), parent_user_id);
 
   -- 7. Assessments and marks. 40% of 50 is 20.
   insert into public.assessments (id, school_id, class_id, name, max_marks, conducted_on) values

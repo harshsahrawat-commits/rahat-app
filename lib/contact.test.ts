@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { classifyContact, canonicalizePhone } from "./contact";
+import { classifyContact, canonicalizePhone, formatIndianMobile, toE164India } from "./contact";
 
 describe("classifyContact", () => {
   describe("empty", () => {
@@ -88,5 +88,31 @@ describe("canonicalizePhone", () => {
   it("strips a leading country code, keeping the last 10 digits", () => {
     expect(canonicalizePhone("919812345678")).toBe("9812345678");
     expect(canonicalizePhone("+91 98123 45678")).toBe("9812345678");
+  });
+});
+
+describe("toE164India — the form phone sign-in needs", () => {
+  it("turns every way a parent writes their number into +91 and ten digits", () => {
+    for (const raw of ["9800000001", "98000 00001", "98000-00001", "+91 98000 00001", "+919800000001", "919800000001", "09800000001", "  9800000001 "]) {
+      expect(toE164India(raw), raw).toBe("+919800000001");
+    }
+  });
+
+  it("is null for anything that is not an Indian mobile, so a typo never reaches a provider", () => {
+    for (const raw of ["", "12345", "980000000", "98000000012", "5800000001", "+1 415 212 7777", "priya@school.in", "98000 0000a"]) {
+      expect(toE164India(raw), raw).toBeNull();
+    }
+  });
+});
+
+describe("formatIndianMobile", () => {
+  it("shows a number the way a person reads it, with or without the plus", () => {
+    expect(formatIndianMobile("+919800000001")).toBe("+91 98000 00001");
+    expect(formatIndianMobile("919800000001")).toBe("+91 98000 00001");
+  });
+
+  it("returns anything else as it came", () => {
+    expect(formatIndianMobile("priya@school.in")).toBe("priya@school.in");
+    expect(formatIndianMobile("+14152127777")).toBe("+14152127777");
   });
 });
