@@ -1,0 +1,70 @@
+// SOURCE SCAN, deliberately — see app/sign-up/page.test.ts. Vitest here has no
+// DOM, so the form cannot be rendered; what it says and decides is tested in
+// sign-in-flow.test.ts. What is left in the component is a handful of attributes
+// and two Supabase calls, each of which has broken sign-in somewhere before, and
+// each of which is a property of the source.
+
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+function stripComments(src: string): string {
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+}
+
+const code = stripComments(readFileSync(path.join(here, "AuthForm.tsx"), "utf8"));
+const codeField = code.slice(code.indexOf('id="code"'), code.indexOf("{errorLine}"));
+
+describe("the code field", () => {
+  it("is found", () => {
+    expect(codeField.length).toBeGreaterThan(100);
+  });
+
+  it("lets the phone's keyboard offer the code, on a number pad", () => {
+    expect(codeField).toMatch(/autoComplete="one-time-code"/);
+    expect(codeField).toMatch(/inputMode="numeric"/);
+  });
+
+  it("is text, never a number — a number field drops a leading zero", () => {
+    expect(codeField).toMatch(/type="text"/);
+    expect(code).not.toMatch(/type="number"/);
+  });
+
+  it("has no maxLength — the browser would cut a pasted '123 456' before it is cleaned", () => {
+    expect(code).not.toMatch(/maxLength/);
+  });
+});
+
+describe("the two Supabase calls", () => {
+  it("never sign a stranger up", () => {
+    expect(code).toMatch(/shouldCreateUser:\s*false/);
+    expect(code).not.toMatch(/shouldCreateUser:\s*(true|mode)/);
+  });
+
+  it("check the typed code as an email code", () => {
+    expect(code).toMatch(/verifyOtp\(\{[^}]*type:\s*"email"/);
+  });
+
+  it("still say where a link should land, for emails sent before the hosted templates change", () => {
+    expect(code).toMatch(/emailRedirectTo/);
+    expect(code).toMatch(/\/auth\/callback/);
+  });
+
+  it("hand the person to /app with a full navigation, so the server sees the new session", () => {
+    expect(code).toMatch(/window\.location\.assign\(viaEntry\(next\)\)/);
+  });
+});
+
+describe("what is gone", () => {
+  it("has no sign-up mode — accounts are made by the school", () => {
+    expect(code).not.toMatch(/"sign-up"/);
+    expect(code).not.toMatch(/\bmode\b/);
+  });
+
+  it("keeps its sentences in sign-in-flow.ts, where a test can read them", () => {
+    expect(code).not.toMatch(/sign-in link|Send sign-in link|Check your email/i);
+  });
+});

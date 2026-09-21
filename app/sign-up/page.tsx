@@ -34,8 +34,9 @@ export default async function SignUpPage({
         </h1>
         <p className="mt-4 text-muted text-[17px] leading-[1.55]">
           There is no public sign-up. Your school sets up accounts for its
-          parents, and the Rahat team sets up the school&rsquo;s own. You&rsquo;ll
-          get an email with a sign-in link when yours is ready.
+          parents, and the Rahat team sets up the school&rsquo;s own. When yours is
+          ready, sign in with the email your school has for you and we&rsquo;ll
+          send you a six-digit code.
         </p>
 
         <p className="mt-8 text-muted text-[15px]">

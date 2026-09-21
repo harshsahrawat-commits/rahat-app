@@ -167,11 +167,12 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# Rahat: the sign-in form sends emailRedirectTo = window.location.origin +
-# /auth/callback, and GoTrue SILENTLY rewrites an unlisted redirect to site_url —
-# so opening the app on http://localhost:3000 (what `next dev` prints) broke
-# magic-link sign-in with no error. Both loopback spellings are listed so either
-# works. `**` is a glob: any path and query under that origin.
+# Rahat: an emailed link (a parent invitation; sign-in itself now sends a code
+# and needs no redirect) comes back to window.location.origin + /auth/callback,
+# and GoTrue SILENTLY rewrites an unlisted redirect to site_url — so opening the
+# app on http://localhost:3000 (what `next dev` prints) broke the link with no
+# error. Both loopback spellings are listed so either works. `**` is a glob: any
+# path and query under that origin.
 additional_redirect_urls = ["http://localhost:3000/**", "http://127.0.0.1:3000/**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -243,7 +244,12 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# Rahat: ten minutes. The sign-in email carries a six-digit code the person types
+# into the page that asked for it, and the shorter a code lives the fewer guesses
+# it allows. components/auth/sign-in-flow.ts says "10 minutes" on screen and a test
+# holds the two together. An invitation link is checked against this same value,
+# so an emailed invitation also lasts ten minutes (issue #3).
+otp_expiry = 600
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -254,6 +260,21 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# Rahat: the two emails a sign-in request can produce. A confirmed account gets
+# "magic_link"; an account that exists but has never confirmed its address gets
+# "confirmation" instead, so BOTH carry the code ({{ .Token }}) and neither carries
+# a link. Wiring them here makes the local stack send exactly what is committed.
+# Hosted does not read this file: the owner pastes the same two files into the
+# dashboard (Authentication -> Emails). content_path is relative to the repository
+# root, not to this directory, and is read only when the stack starts.
+[auth.email.template.magic_link]
+subject = "Your Rahat sign-in code"
+content_path = "./supabase/email-templates/magic-link.html"
+
+[auth.email.template.confirmation]
+subject = "Welcome to Rahat: your sign-in code"
+content_path = "./supabase/email-templates/confirm-signup.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

@@ -67,7 +67,7 @@ import { tooLong } from "@/lib/text-input";
  * the reasoning is on that function.
  *
  * CHANNEL — an open decision, deliberately parameterised rather than assumed.
- * Staff sign in by email magic link, and that is what this slice implements: it
+ * Staff sign in by an emailed code, and email is what this slice implements: it
  * rides infrastructure that already exists and costs nothing per send. Phone
  * OTP is likely the better fit for the Indian market and is disabled on the
  * project today (it costs money per SMS). The founder's ruling says "email or

@@ -23,16 +23,8 @@ export default async function SignInPage({
         <h1 className="font-heading font-semibold text-text text-[36px] leading-[1.15] tracking-tight">
           Sign in to Rahat.
         </h1>
-        <p className="mt-4 text-muted text-[17px] leading-[1.55]">
-          We&rsquo;ll email you a sign-in link. Open it on the same device.
-        </p>
-
-        <div className="mt-10">
-          <AuthForm
-            mode="sign-in"
-            next={next}
-            initialError={signInFailureMessage(error)}
-          />
+        <div className="mt-4">
+          <AuthForm next={next} initialError={signInFailureMessage(error)} />
         </div>
       </div>
     </main>

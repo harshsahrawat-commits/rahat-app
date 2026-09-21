@@ -4,8 +4,13 @@ import { safeNext, viaEntry } from "@/lib/redirects";
 import { signInFailure } from "@/lib/sign-in-failures";
 
 /**
- * Magic-link callback. Supabase redirects here with a `code` query param;
+ * Emailed-link callback. Supabase redirects here with a `code` query param;
  * we exchange it for a session, then hand the remembered address to /app.
+ *
+ * Sign-in no longer comes through here: the email carries a six-digit code that
+ * is typed into /sign-in (components/auth/AuthForm.tsx). What still arrives is
+ * an invitation link (issue #3) and any sign-in email sent while the hosted
+ * template was still a link.
  *
  * The callback never goes to `next` itself. `safeNext()` stops an open
  * redirect (`?next=https://evil.com` would otherwise send a freshly
