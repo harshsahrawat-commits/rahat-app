@@ -1,0 +1,256 @@
+import { describe, expect, it } from "vitest";
+import {
+  CODE_LENGTH,
+  CODE_TTL_SECONDS,
+  RESEND_COOLDOWN_SECONDS,
+  SIGN_IN_COPY,
+  initialState,
+  isCompleteCode,
+  normaliseCode,
+  normaliseEmail,
+  parsePending,
+  reduce,
+  resendWaitSeconds,
+  resendWaitSentence,
+  sendErrorMessage,
+  serialisePending,
+  verifyErrorMessage,
+  type FlowState,
+} from "./sign-in-flow";
+
+const NOW = 1_800_000_000_000;
+
+describe("normaliseCode", () => {
+  it("keeps a leading zero — a code is text, never a number", () => {
+    expect(normaliseCode("012345")).toBe("012345");
+    expect(normaliseCode("000000")).toBe("000000");
+  });
+
+  it("accepts the shapes a code is pasted in", () => {
+    expect(normaliseCode("123 456")).toBe("123456");
+    expect(normaliseCode("123-456")).toBe("123456");
+    expect(normaliseCode(" 123456\n")).toBe("123456");
+    expect(normaliseCode("Your code is 123456")).toBe("123456");
+  });
+
+  it("caps at six digits instead of relying on the field's maxLength", () => {
+    expect(normaliseCode("1234567890")).toBe("123456");
+  });
+
+  it("reads digits typed on a Hindi or full-width keyboard", () => {
+    expect(normaliseCode("१२३४५६")).toBe("123456");
+    expect(normaliseCode("１２３４５６")).toBe("123456");
+  });
+
+  it("drops everything that is not a digit", () => {
+    expect(normaliseCode("abc")).toBe("");
+    expect(normaliseCode("")).toBe("");
+  });
+});
+
+describe("isCompleteCode", () => {
+  it("is true only for exactly six digits", () => {
+    expect(CODE_LENGTH).toBe(6);
+    expect(isCompleteCode("123456")).toBe(true);
+    expect(isCompleteCode("012345")).toBe(true);
+    expect(isCompleteCode("12345")).toBe(false);
+    expect(isCompleteCode("1234567")).toBe(false);
+    expect(isCompleteCode("12345a")).toBe(false);
+    expect(isCompleteCode("")).toBe(false);
+  });
+});
+
+describe("normaliseEmail", () => {
+  it("trims and lower-cases once, so asking and verifying use one spelling", () => {
+    expect(normaliseEmail("  Priya@School.IN ")).toBe("priya@school.in");
+  });
+
+  it("is null for anything that is not an email", () => {
+    expect(normaliseEmail("")).toBeNull();
+    expect(normaliseEmail("priya")).toBeNull();
+    expect(normaliseEmail("98765 43210")).toBeNull();
+    expect(normaliseEmail("a b@school.in")).toBeNull();
+  });
+});
+
+describe("resendWaitSeconds", () => {
+  it("counts down from the hosted one-email-a-minute limit to zero", () => {
+    expect(RESEND_COOLDOWN_SECONDS).toBe(60);
+    expect(resendWaitSeconds(NOW, NOW)).toBe(60);
+    expect(resendWaitSeconds(NOW, NOW + 500)).toBe(60);
+    expect(resendWaitSeconds(NOW, NOW + 15_000)).toBe(45);
+    expect(resendWaitSeconds(NOW, NOW + 59_001)).toBe(1);
+    expect(resendWaitSeconds(NOW, NOW + 60_000)).toBe(0);
+    expect(resendWaitSeconds(NOW, NOW + 600_000)).toBe(0);
+  });
+});
+
+describe("resendWaitSentence", () => {
+  it("counts in whole seconds and gets the singular right", () => {
+    expect(resendWaitSentence(45)).toBe("You can ask for a new code in 45 seconds.");
+    expect(resendWaitSentence(1)).toBe("You can ask for a new code in 1 second.");
+  });
+});
+
+describe("sendErrorMessage", () => {
+  it("says the account is unknown when Supabase refuses to sign a stranger up", () => {
+    expect(sendErrorMessage({ status: 422, code: "otp_disabled" })).toBe(SIGN_IN_COPY.unknownAccount);
+    expect(sendErrorMessage({ message: "Signups not allowed for otp" })).toBe(SIGN_IN_COPY.unknownAccount);
+  });
+
+  it("asks for patience on a rate limit, and checks that before anything else", () => {
+    expect(sendErrorMessage({ status: 429, code: "over_email_send_rate_limit" })).toBe(SIGN_IN_COPY.sendRateLimited);
+    expect(sendErrorMessage({ message: "email rate limit exceeded" })).toBe(SIGN_IN_COPY.sendRateLimited);
+  });
+
+  it("falls back to a calm sentence for anything else, including no network", () => {
+    expect(sendErrorMessage({})).toBe(SIGN_IN_COPY.sendFailed);
+    expect(sendErrorMessage({ status: 500 })).toBe(SIGN_IN_COPY.sendFailed);
+    expect(sendErrorMessage({ status: 0, message: "Failed to fetch" })).toBe(SIGN_IN_COPY.sendFailed);
+  });
+});
+
+describe("verifyErrorMessage", () => {
+  it("has one honest sentence for a wrong code and an expired one — Supabase cannot tell them apart", () => {
+    expect(verifyErrorMessage({ status: 403, code: "otp_expired" })).toBe(SIGN_IN_COPY.codeRejected);
+    expect(SIGN_IN_COPY.codeRejected).toMatch(/Check the digits/);
+    expect(SIGN_IN_COPY.codeRejected).toMatch(/newest email/);
+    expect(SIGN_IN_COPY.codeRejected).toMatch(/10 minutes/);
+  });
+
+  it("tells a person who has guessed too often to wait and start again", () => {
+    expect(verifyErrorMessage({ status: 429 })).toBe(SIGN_IN_COPY.verifyRateLimited);
+  });
+
+  it("does not blame the code when the check never reached Supabase", () => {
+    expect(verifyErrorMessage({ status: 0, message: "Failed to fetch" })).toBe(SIGN_IN_COPY.verifyFailed);
+    expect(verifyErrorMessage({})).toBe(SIGN_IN_COPY.verifyFailed);
+  });
+});
+
+describe("the pending code remembered across a reload", () => {
+  const pending = { email: "priya@school.in", sentAt: NOW };
+
+  it("round-trips", () => {
+    expect(parsePending(serialisePending(pending), NOW + 1000)).toEqual(pending);
+  });
+
+  it("is forgotten once the code it points at has expired", () => {
+    const raw = serialisePending(pending);
+    expect(parsePending(raw, NOW + CODE_TTL_SECONDS * 1000 - 1)).toEqual(pending);
+    expect(parsePending(raw, NOW + CODE_TTL_SECONDS * 1000)).toBeNull();
+  });
+
+  it("ignores anything unreadable or tampered with", () => {
+    expect(parsePending(null, NOW)).toBeNull();
+    expect(parsePending("", NOW)).toBeNull();
+    expect(parsePending("not json", NOW)).toBeNull();
+    expect(parsePending("null", NOW)).toBeNull();
+    expect(parsePending("[]", NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ email: "priya", sentAt: NOW }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ email: "Priya@School.in", sentAt: NOW }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ email: "priya@school.in", sentAt: "now" }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ email: "priya@school.in" }), NOW)).toBeNull();
+  });
+
+  it("ignores a time in the future", () => {
+    expect(parsePending(serialisePending({ ...pending, sentAt: NOW + 5000 }), NOW)).toBeNull();
+  });
+});
+
+describe("reduce", () => {
+  const onCodeStep: FlowState = {
+    ...initialState(null),
+    step: "code",
+    email: "priya@school.in",
+    sentAt: NOW,
+  };
+
+  it("starts on the email step, carrying any error the page was opened with", () => {
+    expect(initialState(null)).toMatchObject({ step: "email", email: "", code: "", busy: null, error: null });
+    expect(initialState("That link has expired.").error).toBe("That link has expired.");
+  });
+
+  it("moves to the code step when a code is sent, holding the address it went to", () => {
+    const sending = reduce({ ...initialState("old error"), email: " Priya@School.in " }, { type: "send_started" });
+    expect(sending).toMatchObject({ busy: "sending", error: null });
+    const sent = reduce(sending, { type: "code_sent", email: "priya@school.in", at: NOW });
+    expect(sent).toMatchObject({ step: "code", email: "priya@school.in", code: "", busy: null, error: null, sentAt: NOW });
+  });
+
+  it("stays on the email step with the sentence when asking fails", () => {
+    const failed = reduce(reduce(initialState(null), { type: "send_started" }), {
+      type: "failed",
+      message: SIGN_IN_COPY.unknownAccount,
+    });
+    expect(failed).toMatchObject({ step: "email", busy: null, error: SIGN_IN_COPY.unknownAccount });
+  });
+
+  it("normalises the code as it is typed and clears the last error", () => {
+    const typed = reduce({ ...onCodeStep, error: SIGN_IN_COPY.codeRejected }, { type: "code_changed", value: "123 45" });
+    expect(typed).toMatchObject({ code: "12345", error: null });
+  });
+
+  it("keeps the person on the code step, with what they typed, when the code is refused", () => {
+    const refused = reduce(reduce({ ...onCodeStep, code: "123456" }, { type: "verify_started" }), {
+      type: "failed",
+      message: SIGN_IN_COPY.codeRejected,
+    });
+    expect(refused).toMatchObject({ step: "code", code: "123456", busy: null, error: SIGN_IN_COPY.codeRejected });
+  });
+
+  it("empties the field on a new code, because the older code is dead", () => {
+    const resent = reduce(reduce({ ...onCodeStep, code: "123456" }, { type: "resend_started" }), {
+      type: "code_resent",
+      at: NOW + 70_000,
+    });
+    expect(resent).toMatchObject({ step: "code", code: "", busy: null, notice: SIGN_IN_COPY.resent, sentAt: NOW + 70_000 });
+  });
+
+  it("goes back to the email step with the address still there to correct", () => {
+    const back = reduce({ ...onCodeStep, code: "12", error: "x" }, { type: "different_email" });
+    expect(back).toEqual({ ...initialState(null), email: "priya@school.in" });
+  });
+
+  it("restores a pending code after a reload", () => {
+    const restored = reduce(initialState(null), { type: "restored", pending: { email: "priya@school.in", sentAt: NOW } });
+    expect(restored).toMatchObject({ step: "code", email: "priya@school.in", sentAt: NOW, code: "" });
+  });
+
+  it("never restores over an error the page was opened with, or over typing", () => {
+    const pending = { email: "priya@school.in", sentAt: NOW };
+    const withError = initialState("That link has expired.");
+    expect(reduce(withError, { type: "restored", pending })).toBe(withError);
+    const typing = { ...initialState(null), email: "t" };
+    expect(reduce(typing, { type: "restored", pending })).toBe(typing);
+    expect(reduce(onCodeStep, { type: "restored", pending })).toBe(onCodeStep);
+  });
+});
+
+// ── Voice, as an acceptance criterion rather than a review note ──────────────
+describe("the microcopy", () => {
+  const strings: string[] = Object.values(SIGN_IN_COPY);
+
+  it("covers the whole screen", () => {
+    expect(strings.length).toBeGreaterThan(20);
+  });
+
+  it("carries no exclamation marks and no emoji", () => {
+    expect(strings.filter((s) => s.includes("!"))).toEqual([]);
+    expect(strings.filter((s) => /\p{Extended_Pictographic}/u.test(s))).toEqual([]);
+  });
+
+  it("uses plain apostrophes", () => {
+    expect(strings.filter((s) => /[‘’“”]/.test(s))).toEqual([]);
+  });
+
+  it("never mentions a link — Rahat sends a code, and only a code", () => {
+    expect(strings.filter((s) => /\blinks?\b/i.test(s))).toEqual([]);
+  });
+
+  it("states the code's real lifetime", () => {
+    const minutes = `${CODE_TTL_SECONDS / 60} minutes`;
+    expect(SIGN_IN_COPY.codeHowLong).toContain(minutes);
+    expect(SIGN_IN_COPY.codeRejected).toContain(minutes);
+  });
+});

@@ -32,8 +32,8 @@ describe("signInFailureMessage — what the person reads", () => {
   it("has a sentence for every reason, and each says what to do next", () => {
     for (const failure of SIGN_IN_FAILURES) {
       const message = signInFailureMessage(failure);
-      expect(message, failure).toMatch(/Ask for a new one below/);
-      expect(message, failure).toMatch(/open it in this same window\.$/);
+      expect(message, failure).toMatch(/Enter your email and we'll send you/);
+      expect(message, failure).toMatch(/six-digit code to type here\.$/);
     }
   });
 
@@ -45,9 +45,10 @@ describe("signInFailureMessage — what the person reads", () => {
     );
   });
 
-  it("never tells the person to try the same link again", () => {
+  it("never tells the person to try the same link again, or to ask for another link", () => {
     for (const failure of SIGN_IN_FAILURES) {
       expect(signInFailureMessage(failure)).not.toMatch(/try again/i);
+      expect(signInFailureMessage(failure)).not.toMatch(/new (one|link)/i);
     }
   });
 

@@ -15,9 +15,9 @@ export async function signOut() {
     // scope: "local" signs out only this device. Rahat sessions are
     // persistent by design — a teacher on her own phone stays logged in —
     // so a routine "Sign out", typically on a shared school computer,
-    // must not also kill her phone session and force a magic-link
-    // re-login (heavier here than a password, and rate-limited until
-    // custom SMTP ships). "Sign out everywhere" would be a separate,
+    // must not also kill her phone session and force her to ask for a
+    // new emailed code there (heavier than a password, and limited to
+    // one email a minute). "Sign out everywhere" would be a separate,
     // explicit action if ever needed.
     await supabase.auth.signOut({ scope: "local" });
   } catch (err) {

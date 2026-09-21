@@ -16,7 +16,7 @@ const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
 // Resend's "Name <email>" from-field. Must be on a Resend-verified domain to
 // deliver. mail.userahat.com is already verified (it's the sender for Supabase
-// Auth magic links), so we reuse it here rather than the unverified apex
+// Auth sign-in emails), so we reuse it here rather than the unverified apex
 // userahat.com. Override via WAITLIST_FROM_EMAIL.
 const DEFAULT_FROM = "Rahat <no-reply@mail.userahat.com>";
 

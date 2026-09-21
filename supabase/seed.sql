@@ -10,7 +10,7 @@
 -- (20260806130000_retire_self_provisioning): signing up provisions nothing, so
 -- on a fresh local database a new sign-in has no school and lands on /parent.
 -- Reaching the staff app takes three things, all created here:
---   1. an auth user (+ its email identity) for the magic link to resolve to
+--   1. an auth user (+ its email identity) for the sign-in code to be sent to
 --   2. a school
 --   3. a staff row joining the two — lib/supabase/access.ts finds the school by
 --      staff.user_id = auth.uid()
@@ -19,10 +19,10 @@
 --   1. `npm run dev`, open http://localhost:3000/sign-in
 --   2. enter   principal@dev-school.test   (sees everything)
 --        or   teacher@dev-school.test     (assigned to Class 4-A only)
---   3. open Mailpit at http://127.0.0.1:54324 and click the link in the email
+--   3. open Mailpit at http://127.0.0.1:54324, read the six-digit code, type it in
 --   4. you land on http://localhost:3000/dev-school
 --
--- The users have NO password on purpose: the app signs in by magic link only.
+-- The users have NO password on purpose: the app signs in by emailed code only.
 -- And `.test` is a reserved TLD that can never receive mail, so outside this
 -- stack (where Mailpit catches everything) nobody could sign in as them.
 --

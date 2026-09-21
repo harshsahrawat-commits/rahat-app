@@ -36,19 +36,32 @@ Marketing starts at `/`; application routes include `/[school]` and `/parent`.
 
 ### Signing in locally
 
-Sign-in is by magic link only, and the app is invite-only, so the seed creates the
-accounts. Open http://localhost:3000/sign-in, enter `principal@dev-school.test`
-(sees everything) or `teacher@dev-school.test` (assigned to one primary class),
-then open Mailpit at http://127.0.0.1:54324 and click the link. You land on
-`/dev-school`. Local mail never leaves the machine.
+Sign-in is by a six-digit code sent by email, and the app is invite-only, so the
+seed creates the accounts. Open http://localhost:3000/sign-in, enter
+`principal@dev-school.test` (sees everything) or `teacher@dev-school.test`
+(assigned to one primary class), then open Mailpit at http://127.0.0.1:54324, read
+the code and type it into the page. You land on `/dev-school`. Local mail never
+leaves the machine. A code works for ten minutes, once, and asking for a new one
+cancels the one before it.
 
-The app must be on port 3000. The local Auth redirect allow-list
-(`additional_redirect_urls` in `supabase/config.toml`) names only
-`http://localhost:3000` and `http://127.0.0.1:3000`. If `next dev` falls back to
-3001 because 3000 is busy, Auth silently rewrites the link's destination and
-sign-in fails with no error message. Free port 3000, or add the origin to the
-allow-list and restart the stack (`supabase stop && supabase start`; Auth settings
-are read only at start).
+The email is one of two files in `supabase/email-templates/`: `magic-link.html`
+for an account that has confirmed its address, `confirm-signup.html` for one that
+has not. Both carry the code (`{{ .Token }}`) and no link, because a link and a
+code are the same one-time token and a mail scanner that opens the link would use
+the code up. `supabase/config.toml` wires both files into the local stack and sets
+the ten-minute life; they are read only when the stack starts
+(`supabase stop && supabase start`). The hosted project does not read that file:
+the same two files are pasted into the dashboard by hand (Authentication → Emails),
+and "Email OTP Expiration" is set to 600 seconds with a length of 6
+(Authentication → Sign In / Providers → Email).
+
+Run the app on port 3000. Signing in works on any port, but an emailed link that
+comes back through `/auth/callback`, such as a parent invitation, does not: the
+local Auth redirect allow-list (`additional_redirect_urls` in
+`supabase/config.toml`) names only `http://localhost:3000` and
+`http://127.0.0.1:3000`, and Auth silently rewrites any other destination with no
+error message. Free port 3000, or add the origin to the allow-list and restart the
+stack.
 
 `supabase db reset` rebuilds the local database from the migrations and the seed.
 
