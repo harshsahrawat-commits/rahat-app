@@ -186,7 +186,21 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-enable_signup = true
+# Rahat: OFF. Accounts are made by the school or by Rahat, never by the person
+# (invite-only, migration 20260806130000). The sign-in page already asks with
+# shouldCreateUser false, but that is a request option, not a rule: anyone holding
+# the publishable key (it is in the website, by design) can ask Auth directly with
+# create_user true, which makes an empty account and sends an email, or a paid
+# text message once phone sign-in is on (issue #59). This switch is the rule.
+# It does not affect invitations or the dashboard's "Add user", which use the
+# admin key. ONE CONSEQUENCE: Auth also refuses a sign-in code to an account that
+# exists but has never confirmed its address (it treats that request as finishing
+# a sign-up). So every account made by hand must be made CONFIRMED: tick "Auto
+# Confirm User" in the dashboard, or pass email_confirm / phone_confirm true.
+# Opening an invitation still confirms an invited account. The hosted project
+# must say the same: Authentication -> Sign In / Providers -> "Allow new users to
+# sign up" OFF.
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts

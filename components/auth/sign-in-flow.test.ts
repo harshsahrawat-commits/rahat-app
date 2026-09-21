@@ -102,6 +102,15 @@ describe("sendErrorMessage", () => {
     expect(sendErrorMessage({ message: "Signups not allowed for otp" })).toBe(SIGN_IN_COPY.email.unknownAccount);
   });
 
+  it("tells an account that exists but was never confirmed that it is not ready — not that it does not exist", () => {
+    // What Supabase answers once public sign-ups are off (issue #59). It also
+    // arrives as a 422, so it has to be recognised before the unknown-account rule.
+    const refused = { status: 422, code: "signup_disabled", message: "Signups not allowed for this instance" };
+    expect(sendErrorMessage(refused)).toBe(SIGN_IN_COPY.accountNotReady);
+    expect(sendErrorMessage(refused, "sms")).toBe(SIGN_IN_COPY.accountNotReady);
+    expect(SIGN_IN_COPY.accountNotReady).toMatch(/school's office/);
+  });
+
   it("asks for patience on a rate limit, and checks that before anything else", () => {
     expect(sendErrorMessage({ status: 429, code: "over_email_send_rate_limit" })).toBe(SIGN_IN_COPY.sendRateLimited);
     expect(sendErrorMessage({ message: "email rate limit exceeded" })).toBe(SIGN_IN_COPY.sendRateLimited);
