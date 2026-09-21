@@ -17,6 +17,7 @@ import {
   verifyErrorMessage,
   type FlowState,
 } from "./sign-in-flow";
+import { REMEMBER_DAYS } from "@/lib/supabase/session-cookies";
 
 const NOW = 1_800_000_000_000;
 
@@ -129,7 +130,7 @@ describe("verifyErrorMessage", () => {
 });
 
 describe("the pending code remembered across a reload", () => {
-  const pending = { email: "priya@school.in", sentAt: NOW };
+  const pending = { email: "priya@school.in", sentAt: NOW, remember: false };
 
   it("round-trips", () => {
     expect(parsePending(serialisePending(pending), NOW + 1000)).toEqual(pending);
@@ -151,6 +152,12 @@ describe("the pending code remembered across a reload", () => {
     expect(parsePending(JSON.stringify({ email: "Priya@School.in", sentAt: NOW }), NOW)).toBeNull();
     expect(parsePending(JSON.stringify({ email: "priya@school.in", sentAt: "now" }), NOW)).toBeNull();
     expect(parsePending(JSON.stringify({ email: "priya@school.in" }), NOW)).toBeNull();
+  });
+
+  it("carries the Remember this device choice, and reads anything but true as not remembered", () => {
+    expect(parsePending(serialisePending({ ...pending, remember: true }), NOW)?.remember).toBe(true);
+    expect(parsePending(JSON.stringify({ email: "priya@school.in", sentAt: NOW }), NOW)?.remember).toBe(false);
+    expect(parsePending(JSON.stringify({ email: "priya@school.in", sentAt: NOW, remember: "yes" }), NOW)?.remember).toBe(false);
   });
 
   it("ignores a time in the future", () => {
@@ -212,13 +219,28 @@ describe("reduce", () => {
     expect(back).toEqual({ ...initialState(null), email: "priya@school.in" });
   });
 
+  it("starts with Remember this device unticked, and keeps the choice through every step", () => {
+    expect(initialState(null).remember).toBe(false);
+    const ticked = reduce(initialState(null), { type: "remember_changed", value: true });
+    expect(ticked.remember).toBe(true);
+    const sent = reduce(ticked, { type: "code_sent", email: "priya@school.in", at: NOW });
+    expect(sent.remember).toBe(true);
+    expect(reduce(sent, { type: "code_resent", at: NOW + 70_000 }).remember).toBe(true);
+    expect(reduce(sent, { type: "failed", message: SIGN_IN_COPY.codeRejected }).remember).toBe(true);
+    expect(reduce(sent, { type: "different_email" }).remember).toBe(true);
+    expect(reduce(sent, { type: "remember_changed", value: false }).remember).toBe(false);
+  });
+
   it("restores a pending code after a reload", () => {
-    const restored = reduce(initialState(null), { type: "restored", pending: { email: "priya@school.in", sentAt: NOW } });
-    expect(restored).toMatchObject({ step: "code", email: "priya@school.in", sentAt: NOW, code: "" });
+    const restored = reduce(initialState(null), {
+      type: "restored",
+      pending: { email: "priya@school.in", sentAt: NOW, remember: true },
+    });
+    expect(restored).toMatchObject({ step: "code", email: "priya@school.in", sentAt: NOW, code: "", remember: true });
   });
 
   it("never restores over an error the page was opened with, or over typing", () => {
-    const pending = { email: "priya@school.in", sentAt: NOW };
+    const pending = { email: "priya@school.in", sentAt: NOW, remember: false };
     const withError = initialState("That link has expired.");
     expect(reduce(withError, { type: "restored", pending })).toBe(withError);
     const typing = { ...initialState(null), email: "t" };
@@ -246,6 +268,11 @@ describe("the microcopy", () => {
 
   it("never mentions a link — Rahat sends a code, and only a code", () => {
     expect(strings.filter((s) => /\blinks?\b/i.test(s))).toEqual([]);
+  });
+
+  it("promises exactly as long as a device is really remembered, and warns about shared computers", () => {
+    expect(SIGN_IN_COPY.remember).toBe(`Remember this device for ${REMEMBER_DAYS} days`);
+    expect(SIGN_IN_COPY.rememberHint).toMatch(/shared computer/);
   });
 
   it("states the code's real lifetime", () => {

@@ -1,4 +1,5 @@
 import { EMAIL_REGEX } from "@/lib/contact";
+import { REMEMBER_DAYS } from "@/lib/supabase/session-cookies";
 
 /**
  * Signing in with a six-digit code: every decision and every sentence, kept out
@@ -51,6 +52,10 @@ export const SIGN_IN_COPY = {
   resending: "Sending…",
   resent: "We sent a new code. Only the newest one works.",
   differentEmail: "Use a different email",
+  // Unticked by default (owner's decision, 21 Sept 2026): the safe answer on the
+  // shared computer in the staff room is the one nobody has to remember to give.
+  remember: `Remember this device for ${REMEMBER_DAYS} days`,
+  rememberHint: "Don't tick this on a shared computer.",
   newHere: "New to Rahat?",
   newHereAction: "Create an account",
 } as const;
@@ -129,7 +134,7 @@ export function verifyErrorMessage(err: AuthErrorLike): string {
  * without this she would come back to an empty form, ask again, and the code
  * she just read would stop working.
  */
-export type Pending = { email: string; sentAt: number };
+export type Pending = { email: string; sentAt: number; remember: boolean };
 
 export function serialisePending(pending: Pending): string {
   return JSON.stringify(pending);
@@ -145,11 +150,12 @@ export function parsePending(raw: string | null, now: number): Pending | null {
     return null;
   }
   if (typeof value !== "object" || value === null) return null;
-  const { email, sentAt } = value as Record<string, unknown>;
+  const { email, sentAt, remember } = value as Record<string, unknown>;
   if (typeof email !== "string" || normaliseEmail(email) !== email) return null;
   if (typeof sentAt !== "number" || !Number.isFinite(sentAt)) return null;
   if (sentAt > now || now - sentAt >= CODE_TTL_SECONDS * 1000) return null;
-  return { email, sentAt };
+  // Anything but a plain `true` is "not remembered": the short, safe default.
+  return { email, sentAt, remember: remember === true };
 }
 
 export type FlowState = {
@@ -161,11 +167,15 @@ export type FlowState = {
   error: string | null;
   notice: string | null;
   sentAt: number | null;
+  // The "Remember this device" box. It belongs to the person, not to a step, so
+  // it survives a new code, a different email and a reload.
+  remember: boolean;
 };
 
 export type FlowEvent =
   | { type: "email_changed"; value: string }
   | { type: "code_changed"; value: string }
+  | { type: "remember_changed"; value: boolean }
   | { type: "send_started" }
   | { type: "resend_started" }
   | { type: "verify_started" }
@@ -184,6 +194,7 @@ export function initialState(initialError: string | null): FlowState {
     error: initialError,
     notice: null,
     sentAt: null,
+    remember: false,
   };
 }
 
@@ -194,6 +205,8 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
     case "code_changed":
       // Typing again is the person's answer to an error; do not keep scolding.
       return { ...state, code: normaliseCode(event.value), error: null };
+    case "remember_changed":
+      return { ...state, remember: event.value };
     case "send_started":
       return { ...state, busy: "sending", error: null, notice: null };
     case "resend_started":
@@ -227,8 +240,14 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
       // Only ever from a fresh first step: never over an error the page was
       // opened with, and never over something the person has started typing.
       if (state.step !== "email" || state.email || state.error || state.busy) return state;
-      return { ...state, step: "code", email: event.pending.email, sentAt: event.pending.sentAt };
+      return {
+        ...state,
+        step: "code",
+        email: event.pending.email,
+        sentAt: event.pending.sentAt,
+        remember: event.pending.remember,
+      };
     case "different_email":
-      return { ...initialState(null), email: state.email };
+      return { ...initialState(null), email: state.email, remember: state.remember };
   }
 }

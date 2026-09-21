@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useReducer, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, rememberNextSignIn } from "@/lib/supabase/client";
 import { viaEntry } from "@/lib/redirects";
 import {
   PENDING_STORAGE_KEY,
@@ -136,7 +136,7 @@ export default function AuthForm({
       return;
     }
     const at = Date.now();
-    writePending({ email, sentAt: at });
+    writePending({ email, sentAt: at, remember: state.remember });
     lastAutoTried.current = "";
     dispatch(resend ? { type: "code_resent", at } : { type: "code_sent", email, at });
   }
@@ -150,12 +150,16 @@ export default function AuthForm({
     verifying.current = true;
     dispatch({ type: "verify_started" });
     const supabase = createClient();
+    // The session cookies are written inside verifyOtp, by the client's cookie
+    // writer, so it has to know the choice before the call, not after.
+    rememberNextSignIn(state.remember);
     const { error } = await supabase.auth.verifyOtp({
       email: state.email,
       token: code,
       type: "email",
     });
     if (error) {
+      rememberNextSignIn(undefined);
       verifying.current = false;
       dispatch({ type: "failed", message: verifyErrorMessage(error) });
       return;
@@ -165,6 +169,34 @@ export default function AuthForm({
     // The screen stays on "Signing in…" until it happens.
     window.location.assign(viaEntry(next));
   }
+
+  // The same box on both steps: ticked while asking, or remembered at the last
+  // moment before the code is typed. Below the field on the code step, because
+  // the sixth digit signs in by itself.
+  const rememberBox = (
+    <div className="mt-5">
+      <label className="inline-flex items-center gap-2 text-text text-[15px] cursor-pointer select-none">
+        <input
+          type="checkbox"
+          name="remember"
+          checked={state.remember}
+          onChange={(e) => {
+            dispatch({ type: "remember_changed", value: e.target.checked });
+            if (state.step === "code" && state.sentAt !== null) {
+              writePending({ email: state.email, sentAt: state.sentAt, remember: e.target.checked });
+            }
+          }}
+          disabled={state.busy !== null}
+          aria-describedby="remember-hint"
+          className="h-4 w-4 cursor-pointer accent-primary disabled:cursor-not-allowed"
+        />
+        {COPY.remember}
+      </label>
+      <p id="remember-hint" className="mt-1 pl-6 text-muted text-[14px]">
+        {COPY.rememberHint}
+      </p>
+    </div>
+  );
 
   const errorLine = state.error ? (
     <p id="auth-error" aria-live="polite" className="mt-3 text-[15px] text-primary">
@@ -227,6 +259,7 @@ export default function AuthForm({
           </div>
 
           {errorLine}
+          {rememberBox}
           {state.notice ? (
             <p role="status" aria-live="polite" className="mt-3 text-[15px] text-muted">
               {state.notice}
@@ -314,6 +347,7 @@ export default function AuthForm({
         </div>
 
         {errorLine}
+        {rememberBox}
 
         <Button type="submit" fullWidth size="large" disabled={busy} className="mt-6">
           <span className="transition-opacity duration-150">

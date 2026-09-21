@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  SESSION_ENDINGS,
   SIGN_IN_FAILURES,
   signInFailure,
   signInFailureMessage,
@@ -49,6 +50,16 @@ describe("signInFailureMessage — what the person reads", () => {
     for (const failure of SIGN_IN_FAILURES) {
       expect(signInFailureMessage(failure)).not.toMatch(/try again/i);
       expect(signInFailureMessage(failure)).not.toMatch(/new (one|link)/i);
+    }
+  });
+
+  it("says why Rahat signed someone out, and what to do about it", () => {
+    expect(signInFailureMessage("session_ended")).toMatch(/this device isn't remembered/);
+    expect(signInFailureMessage("session_ended")).toMatch(/tick "Remember this device" if this phone or computer is your own\.$/);
+    expect(signInFailureMessage("remember_ended")).toMatch(/^It has been 90 days/);
+    for (const ending of SESSION_ENDINGS) {
+      expect(signInFailureMessage(ending), ending).toMatch(/Sign in again/);
+      expect(signInFailureMessage(ending), ending).not.toMatch(/!|\blink\b/);
     }
   });
 
