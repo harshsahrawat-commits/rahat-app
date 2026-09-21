@@ -54,7 +54,9 @@ export default function FamilyHome({
             {group.schoolName ? (
               <h2 className="text-muted text-[15px]">{group.schoolName}</h2>
             ) : null}
-            <ul className="mt-3 flex flex-col gap-3">
+            {/* Children side by side when there is room, each card the same
+                width, rather than one card stretched across a monitor. */}
+            <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3">
               {group.children.map((child) => (
                 <li key={child.id}>
                   <Link

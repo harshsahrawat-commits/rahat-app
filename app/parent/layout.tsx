@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 import { PARENT_COPY } from "./copy";
+import { PAGE_GUTTER } from "./page-frame";
 
 /**
  * The parent surface's own chrome.
@@ -38,9 +39,9 @@ export default async function ParentLayout({
   return (
     <>
       <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
-        {/* As wide as the widest page beneath it (a child's page is 1080); the
-            confirmation screens keep their own narrow column. */}
-        <div className="max-w-[1080px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+        {/* Edge to edge, on the same gutters as the pages beneath it, so the
+            wordmark and a page's first heading share one left edge. */}
+        <div className={`${PAGE_GUTTER} h-16 flex items-center justify-between gap-4`}>
           <span className="font-heading font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight">
             {PARENT_COPY.wordmark}
           </span>

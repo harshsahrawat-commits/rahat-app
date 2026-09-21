@@ -6,6 +6,7 @@ import { fetchChild } from "./parent-api";
 import { childPath, type ChildRecord, type Loaded } from "./parent-view";
 import { useFamily } from "./FamilyGate";
 import { PARENT_COPY } from "./copy";
+import { PAGE_GUTTER } from "./page-frame";
 import AttendanceSection from "./AttendanceSection";
 import DetailsSection from "./DetailsSection";
 
@@ -22,8 +23,10 @@ import DetailsSection from "./DetailsSection";
  * Each section then loads on its own, so a slow or failed one never blanks its
  * neighbours.
  *
- * Wide screens get two columns — what the school records on the left, the
- * child's details on the right. A phone gets one, in that order.
+ * THE PAGE USES THE WHOLE SCREEN (page-frame.ts). Wide screens get what the
+ * school records on the left, taking all the room there is, and the child's
+ * details in a rail of fixed, readable width on the right. A phone gets one
+ * column, in that order.
  */
 export default function ChildDashboard({ studentId }: { studentId: string }) {
   const family = useFamily();
@@ -43,8 +46,8 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
   const listRow = family.children.find((child) => child.id === studentId);
 
   return (
-    <section className="px-5 sm:px-8 py-10 sm:py-14">
-      <div className="max-w-[1080px] mx-auto">
+    <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
+      <div>
         {family.total > 1 ? (
           <nav aria-label={PARENT_COPY.family.switcher} className="-mx-1 mb-8 flex flex-wrap gap-2">
             {family.children.map((child) =>
@@ -103,7 +106,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
               </p>
             ) : null}
 
-            <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-20">
+            <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-24">
               <AttendanceSection studentId={studentId} />
               <DetailsSection child={record.value} schoolName={listRow?.schoolName ?? null} />
             </div>

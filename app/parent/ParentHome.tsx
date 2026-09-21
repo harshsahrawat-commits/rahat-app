@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchChildren, fetchPending } from "./parent-api";
 import { homeModel, type HomeModel } from "./parent-view";
 import { PARENT_COPY } from "./copy";
+import { PAGE_GUTTER } from "./page-frame";
 import ConfirmationFlow from "./ConfirmationFlow";
 import FamilyHome from "./FamilyHome";
 
@@ -78,10 +79,12 @@ export default function ParentHome() {
   }
 
   if (model.kind === "children") {
+    // The one state that is a PAGE rather than a question, so it uses the
+    // whole screen like every other family page (page-frame.ts).
     return (
-      <Shell>
+      <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
         <FamilyHome groups={model.groups} total={model.total} />
-      </Shell>
+      </section>
     );
   }
 
@@ -97,7 +100,10 @@ export default function ParentHome() {
   );
 }
 
-/** Parents are on phones. One narrow column, generous touch targets. */
+/**
+ * The screens that ask one question or say one thing: a narrow centred column,
+ * on a phone and on a monitor alike. Generous touch targets.
+ */
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <section className="px-5 sm:px-8 py-12 sm:py-16">

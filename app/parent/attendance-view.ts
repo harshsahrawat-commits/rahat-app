@@ -65,8 +65,21 @@ const STATUS_LABEL: Record<AttendanceStatus, string> = {
   medical_leave: PARENT_COPY.attendance.status.medicalLeave,
 };
 
-/** How many months open by default; earlier ones wait behind one button. */
-export const MONTHS_SHOWN_FIRST = 3;
+/**
+ * How many months open by default; earlier ones wait behind one button.
+ *
+ * WHOLE ROWS ONLY. The register lays out as many months across as the screen
+ * has room for, so a fixed number leaves one month stranded on a row of its own
+ * at whichever width does not divide it. The component measures how many fit
+ * and asks here: one full row on a wide screen, two rows of two on a laptop or
+ * tablet, and three months stacked on a phone, where every extra month is
+ * another screen of scrolling before the list of absences.
+ */
+export function monthsShownFirst(columns: number): number {
+  if (columns >= 3) return columns;
+  if (columns === 2) return 4;
+  return 3;
+}
 
 export function statusLabel(status: AttendanceStatus | null): string {
   return status === null ? PARENT_COPY.attendance.status.unmarked : STATUS_LABEL[status];
