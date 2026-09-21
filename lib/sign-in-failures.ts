@@ -1,3 +1,5 @@
+import { REMEMBER_DAYS } from "@/lib/supabase/session-cookies";
+
 /**
  * Why a sign-in link failed, as far as the callback can tell. The value travels
  * to /sign-in as `?error=` and picks the sentence the person reads.
@@ -47,9 +49,23 @@ export function signInFailure({
   return "auth_failed";
 }
 
+/**
+ * Why Rahat itself signed someone out (lib/supabase/session-cookies.ts). Sent to
+ * /sign-in the same way, by the middleware: nobody likes landing on a sign-in
+ * page in the middle of their work with no idea why.
+ */
+export const SESSION_ENDINGS = ["session_ended", "remember_ended"] as const;
+
+export type SessionEnding = (typeof SESSION_ENDINGS)[number];
+
+const ENDINGS: Record<SessionEnding, string> = {
+  session_ended: `You were signed out because this device isn't remembered. Sign in again, and tick "Remember this device" if this phone or computer is your own.`,
+  remember_ended: `It has been ${REMEMBER_DAYS} days since you signed in on this device, so we signed you out. Sign in again to continue.`,
+};
+
 /** The sentence for `?error=`; null for no error or a value we never send. */
 export function signInFailureMessage(error: string | undefined): string | null {
-  return SIGN_IN_FAILURES.includes(error as SignInFailure)
-    ? MESSAGES[error as SignInFailure]
-    : null;
+  if (SIGN_IN_FAILURES.includes(error as SignInFailure)) return MESSAGES[error as SignInFailure];
+  if (SESSION_ENDINGS.includes(error as SessionEnding)) return ENDINGS[error as SessionEnding];
+  return null;
 }

@@ -58,6 +58,24 @@ describe("the two Supabase calls", () => {
   });
 });
 
+describe("Remember this device", () => {
+  it("tells the cookie writer the choice BEFORE the code is checked — the session is written inside that call", () => {
+    const told = code.indexOf("rememberNextSignIn(state.remember)");
+    const checked = code.indexOf("verifyOtp(");
+    expect(told).toBeGreaterThan(-1);
+    expect(told).toBeLessThan(checked);
+  });
+
+  it("withdraws the choice when the code is refused, so nothing later can use it", () => {
+    expect(code).toMatch(/if \(error\) \{\s*rememberNextSignIn\(undefined\)/);
+  });
+
+  it("is one tick box, shown on both steps, described by its warning", () => {
+    expect(code.match(/\{rememberBox\}/g)).toHaveLength(2);
+    expect(code).toMatch(/type="checkbox"[\s\S]*aria-describedby="remember-hint"/);
+  });
+});
+
 describe("what is gone", () => {
   it("has no sign-up mode — accounts are made by the school", () => {
     expect(code).not.toMatch(/"sign-up"/);

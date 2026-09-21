@@ -63,6 +63,34 @@ local Auth redirect allow-list (`additional_redirect_urls` in
 error message. Free port 3000, or add the origin to the allow-list and restart the
 stack.
 
+### How long a sign-in lasts ("Remember this device")
+
+The sign-in page has an unticked box, "Remember this device for 90 days".
+
+- **Ticked:** the person stays signed in on that browser for 90 days from the
+  sign-in, then is asked for one fresh code.
+- **Unticked:** the session goes when the browser closes, and after 12 hours at
+  the latest, because phones and browsers set to restore their tabs never really
+  close. This is the right answer on a shared staff-room computer, which is why it
+  is the default.
+- **Sign out** always forgets the device.
+
+Why this needs code at all: `@supabase/ssr` gives every session cookie a 400-day
+life and ignores a shorter one passed in its options. `lib/supabase/session-cookies.ts`
+decides the life instead, and the three writers of those cookies
+(`lib/supabase/client.ts`, `server.ts`, `middleware.ts`) all call it, so a token
+refresh cannot quietly re-remember a device; `lib/supabase/writers.test.ts` fails if
+a new writer appears without it. The choice travels in a small cookie,
+`rahat-device` (`r.<seconds>` or `s.<seconds>`). It is not a credential: it guards
+against the next person at a shared computer, not against the person who owns it.
+When a sign-in has outlived its allowance the middleware revokes the session with
+Supabase, expires every cookie and sends the person to `/sign-in` with the reason.
+A sign-in through an emailed link (an invitation) has no box to tick and starts
+un-remembered. A phone app that sends a bearer token is not affected.
+
+To see it locally, sign in, then in the browser console move the marker back and
+reload: `document.cookie = "rahat-device=s." + (Math.floor(Date.now()/1000) - 13*3600) + "; path=/"`.
+
 `supabase db reset` rebuilds the local database from the migrations and the seed.
 
 ### Claude Code memory (Supermemory plugin)

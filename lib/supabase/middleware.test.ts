@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 // updateSession builds its own Supabase client from the request's cookies.
@@ -11,6 +11,7 @@ const { mockCreateServerClient } = vi.hoisted(() => ({
 vi.mock("@supabase/ssr", () => ({ createServerClient: mockCreateServerClient }));
 
 import { isUnderPath, updateSession } from "./middleware";
+import { MARKER_COOKIE } from "./session-cookies";
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 type ClientOptions = { cookies: { setAll: (cookies: CookieToSet[]) => void } };
@@ -19,6 +20,8 @@ type ClientOptions = { cookies: { setAll: (cookies: CookieToSet[]) => void } };
  * Wire the client. `rotate` makes getUser() write cookies through the adapter,
  * which is what @supabase/ssr does when it refreshes a session mid-request.
  */
+const signOut = vi.fn();
+
 function wire(user: { id: string } | null, rotate: CookieToSet[] = []) {
   mockCreateServerClient.mockImplementation((_url: string, _key: string, options: ClientOptions) => ({
     auth: {
@@ -26,15 +29,24 @@ function wire(user: { id: string } | null, rotate: CookieToSet[] = []) {
         if (rotate.length) options.cookies.setAll(rotate);
         return { data: { user }, error: null };
       }),
+      // What @supabase/ssr does on sign-out: delete its cookies through the adapter.
+      signOut: signOut.mockImplementation(async () => {
+        options.cookies.setAll([{ name: "sb-test-auth-token", value: "", options: { path: "/", maxAge: 0 } }]);
+        return { error: null };
+      }),
     },
   }));
 }
 
-const req = (path: string) => new NextRequest(`http://localhost${path}`);
+const req = (path: string, cookies: Record<string, string> = {}) =>
+  new NextRequest(`http://localhost${path}`, {
+    headers: { cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join("; ") },
+  });
 const location = (res: Response) => res.headers.get("location");
 
 beforeEach(() => {
   mockCreateServerClient.mockReset();
+  signOut.mockReset();
 });
 
 describe("isUnderPath", () => {
@@ -125,5 +137,120 @@ describe("updateSession — a signed-in person elsewhere", () => {
     const res = await updateSession(req("/sunrise/classes"));
     expect(location(res)).toBeNull();
     expect(res.cookies.get("sb-test-auth-token")?.value).toBe("rotated");
+  });
+});
+
+// ── "Remember this device" (session-cookies.ts) ──────────────────────────────
+describe("updateSession — how long a device keeps its sign-in", () => {
+  const NOW = 1_800_000_000;
+  const HOUR = 3600;
+  const DAY = 24 * HOUR;
+  const SESSION = { "sb-test-auth-token": "session" };
+  const gone = (res: Awaited<ReturnType<typeof updateSession>>, name: string) => {
+    const cookie = res.cookies.get(name);
+    return cookie !== undefined && cookie.value === "" && cookie.maxAge === 0;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW * 1000);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("a session with no marker (from before this shipped) becomes un-remembered at once", async () => {
+    wire({ id: "user-1" });
+    const res = await updateSession(req("/sunrise/classes", SESSION));
+    expect(location(res)).toBeNull();
+    expect(res.cookies.get(MARKER_COOKIE)?.value).toBe(`s.${NOW}`);
+    // Re-issued without a life of its own, so it goes when the browser closes.
+    expect(res.cookies.get("sb-test-auth-token")?.value).toBe("session");
+    expect(res.cookies.get("sb-test-auth-token")?.maxAge).toBeUndefined();
+    expect(res.cookies.get(MARKER_COOKIE)?.maxAge).toBeUndefined();
+  });
+
+  it("an un-remembered device is left alone inside its 12 hours", async () => {
+    wire({ id: "user-1" });
+    const res = await updateSession(req("/sunrise/classes", { ...SESSION, [MARKER_COOKIE]: `s.${NOW - 11 * HOUR}` }));
+    expect(location(res)).toBeNull();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(res.cookies.get(MARKER_COOKIE)).toBeUndefined();
+  });
+
+  it("a token refresh never gives an un-remembered device the library's 400 days", async () => {
+    wire({ id: "user-1" }, [{ name: "sb-test-auth-token", value: "rotated", options: { path: "/", maxAge: 400 * DAY } }]);
+    const res = await updateSession(req("/sunrise/classes", { ...SESSION, [MARKER_COOKIE]: `s.${NOW - HOUR}` }));
+    expect(res.cookies.get("sb-test-auth-token")?.value).toBe("rotated");
+    expect(res.cookies.get("sb-test-auth-token")?.maxAge).toBeUndefined();
+  });
+
+  it("a token refresh gives a remembered device the time it has LEFT", async () => {
+    wire({ id: "user-1" }, [{ name: "sb-test-auth-token", value: "rotated", options: { path: "/", maxAge: 400 * DAY } }]);
+    const res = await updateSession(req("/sunrise/classes", { ...SESSION, [MARKER_COOKIE]: `r.${NOW - 30 * DAY}` }));
+    expect(res.cookies.get("sb-test-auth-token")?.maxAge).toBe(60 * DAY);
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("ends an un-remembered sign-in after 12 hours: revoked, every cookie expired, and told why", async () => {
+    wire({ id: "user-1" });
+    const res = await updateSession(
+      req("/sunrise/classes?tab=marks", { ...SESSION, "sb-test-auth-token.1": "rest", [MARKER_COOKIE]: `s.${NOW - 13 * HOUR}` }),
+    );
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(res.status).toBe(307);
+    expect(location(res)).toBe("http://localhost/sign-in?error=session_ended&next=%2Fsunrise%2Fclasses%3Ftab%3Dmarks");
+    expect(gone(res, "sb-test-auth-token")).toBe(true);
+    expect(gone(res, "sb-test-auth-token.1")).toBe(true);
+    expect(gone(res, MARKER_COOKIE)).toBe(true);
+  });
+
+  it("ends a remembered sign-in after 90 days, with its own reason", async () => {
+    wire({ id: "user-1" });
+    const res = await updateSession(req("/sunrise", { ...SESSION, [MARKER_COOKIE]: `r.${NOW - 91 * DAY}` }));
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(location(res)).toBe("http://localhost/sign-in?error=remember_ended&next=%2Fsunrise");
+    expect(gone(res, "sb-test-auth-token")).toBe(true);
+  });
+
+  it("still clears the browser when Supabase cannot be reached to revoke the session", async () => {
+    wire({ id: "user-1" });
+    signOut.mockRejectedValueOnce(new Error("network"));
+    const res = await updateSession(req("/sunrise", { ...SESSION, [MARKER_COOKIE]: `s.${NOW - 13 * HOUR}` }));
+    expect(location(res)).toContain("/sign-in?error=session_ended");
+    expect(gone(res, "sb-test-auth-token")).toBe(true);
+    expect(gone(res, MARKER_COOKIE)).toBe(true);
+  });
+
+  it("an ended sign-in on /sign-in stays on /sign-in — it is not bounced into the app", async () => {
+    wire({ id: "user-1" });
+    const res = await updateSession(req("/sign-in", { ...SESSION, [MARKER_COOKIE]: `s.${NOW - 13 * HOUR}` }));
+    expect(location(res)).toBeNull();
+    expect(gone(res, "sb-test-auth-token")).toBe(true);
+  });
+
+  it("an ended sign-in on an API route passes through signed out, never redirected to a page", async () => {
+    wire({ id: "user-1" });
+    const res = await updateSession(req("/api/parent/children", { ...SESSION, [MARKER_COOKIE]: `s.${NOW - 13 * HOUR}` }));
+    expect(location(res)).toBeNull();
+    expect(gone(res, "sb-test-auth-token")).toBe(true);
+    // The route handler downstream reads the REQUEST's cookies: the session must be gone from there too.
+    expect(res.headers.get("x-middleware-override-headers")).toContain("cookie");
+    expect(res.headers.get("x-middleware-request-cookie") ?? "").not.toContain("sb-test-auth-token=session");
+  });
+
+  it("a remembered device whose cookies expired by themselves is told why, once", async () => {
+    wire(null);
+    const res = await updateSession(req("/sunrise", { [MARKER_COOKIE]: `r.${NOW - 91 * DAY}` }));
+    expect(location(res)).toBe("http://localhost/sign-in?error=remember_ended&next=%2Fsunrise");
+    expect(gone(res, MARKER_COOKIE)).toBe(true);
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("a signed-out browser keeps no marker, so the next sign-in makes its own choice", async () => {
+    wire(null);
+    const res = await updateSession(req("/sign-in", { [MARKER_COOKIE]: `r.${NOW - DAY}` }));
+    expect(location(res)).toBeNull();
+    expect(gone(res, MARKER_COOKIE)).toBe(true);
   });
 });

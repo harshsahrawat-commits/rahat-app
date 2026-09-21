@@ -10,7 +10,12 @@ const { mockCreateServerClient } = vi.hoisted(() => ({
 vi.mock("@supabase/ssr", () => ({ createServerClient: mockCreateServerClient }));
 
 const { mockCookies } = vi.hoisted(() => ({ mockCookies: vi.fn() }));
-vi.mock("next/headers", () => ({ cookies: mockCookies }));
+vi.mock("next/headers", () => ({
+  cookies: mockCookies,
+  // server.ts reads the forwarded protocol to decide whether its own small
+  // cookie is marked Secure; absent here, as it is on a local machine.
+  headers: vi.fn(async () => new Headers()),
+}));
 
 // The cookie branch is server.ts's createClient — the same client every server
 // component and server action uses. Spied, not replaced: the real function still

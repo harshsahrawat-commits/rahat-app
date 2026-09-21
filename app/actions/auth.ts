@@ -1,7 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { MARKER_COOKIE } from "@/lib/supabase/session-cookies";
 
 export async function signOut() {
   // Sign-out should never feel broken to a teacher who clicked "Sign out".
@@ -22,6 +24,14 @@ export async function signOut() {
     await supabase.auth.signOut({ scope: "local" });
   } catch (err) {
     console.error("[auth] sign-out failed (continuing to redirect):", err);
+  }
+  // Signing out forgets the device: the next sign-in here makes its own choice
+  // about being remembered. On its own try, so it happens even when Supabase
+  // could not be reached above.
+  try {
+    (await cookies()).delete(MARKER_COOKIE);
+  } catch (err) {
+    console.error("[auth] could not forget the device (continuing to redirect):", err);
   }
   redirect("/sign-in");
 }
