@@ -38,7 +38,9 @@ export default async function ParentLayout({
   return (
     <>
       <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
-        <div className="max-w-[720px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+        {/* As wide as the widest page beneath it (a child's page is 1080); the
+            confirmation screens keep their own narrow column. */}
+        <div className="max-w-[1080px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
           <span className="font-heading font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight">
             {PARENT_COPY.wordmark}
           </span>

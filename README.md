@@ -104,22 +104,28 @@ un-remembered. A phone app that sends a bearer token is not affected.
 To see it locally, sign in, then in the browser console move the marker back and
 reload: `document.cookie = "rahat-device=s." + (Math.floor(Date.now()/1000) - 13*3600) + "; path=/"`.
 
+### How a parent signs in
+
+Today, and for the demo, a parent signs in **exactly as staff do**: their email,
+then the six-digit code. Locally that is `parent@dev-school.test` (the code is in
+Mailpit), and it lands on `/parent`, which opens Aarav Test's page.
+`supabase/seed.sql` creates that parent: one account holding both an email and a
+phone number, a guardian row, and a link the parent has already confirmed.
+
 ### Parents' phone sign-in (built, switched off)
 
-School staff sign in with email. Parents will sign in with a **mobile number and a
-six-digit code**, because a school always has a parent's number and often has no
-email for them. Sending a code to a phone costs money and needs a provider, and
-none has been chosen (issue #60: prices, and the registration India requires for
-business SMS). So the whole path is built and tested, and **off on production**:
+Parents will move to a **mobile number and a six-digit code sent by WhatsApp**,
+because a school always has a parent's number and often has no email for them.
+That is the owner's decision (issue #60), to be set up when a school is ready to
+start: sending a code costs money and needs a WhatsApp Business account and a
+provider. So the whole path is built and tested, and **off on production**:
 `PHONE_SIGN_IN` is unset there and `/sign-in` does not mention it.
 
 To use it locally, for free: put `PHONE_SIGN_IN=on` in `.env.local`, restart the
 app, open `/sign-in`, choose **Parent**, enter `98000 00001`, then the code
-`123456`. You land on `/parent`, which shows Aarav Test. Nothing is sent:
-`supabase/config.toml` lists that number under `[auth.sms.test_otp]`, and
-`supabase/seed.sql` creates the parent (an auth user with a phone and no email, a
-guardian row, and a link the parent has already confirmed). Any other number is
-refused ("Couldn't find an account for that number"), exactly as an unknown email
+`123456`. It is the same parent, so you land on the same page. Nothing is sent:
+`supabase/config.toml` lists that number under `[auth.sms.test_otp]`. Any other
+number is refused ("Couldn't find an account for that number"), exactly as an unknown email
 is: the page never lets anyone sign themselves up.
 
 How a real code will travel, when a provider exists: Supabase Auth makes the code

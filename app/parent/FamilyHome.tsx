@@ -1,0 +1,81 @@
+"use client";
+
+import { useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { childPath, type ChildGroup } from "./parent-view";
+import { PARENT_COPY } from "./copy";
+
+/**
+ * The family, once the parent has confirmed it: each child is a door to their
+ * own page.
+ *
+ * One child goes straight through — a list of one is a screen that exists only
+ * to be tapped past. Two or more get the list, grouped by school, because a
+ * family with children at two Rahat schools is the case the whole parent model
+ * was shaped around.
+ *
+ * Children are links, not buttons, now that each has an address: a parent can
+ * keep their child's page open, send it to the other parent, or come back to it
+ * from the browser's history.
+ */
+export default function FamilyHome({
+  groups,
+  total,
+}: {
+  groups: ChildGroup[];
+  total: number;
+}) {
+  const router = useRouter();
+  const onlyChildId = total === 1 ? (groups[0]?.children[0]?.id ?? null) : null;
+
+  useEffect(() => {
+    if (onlyChildId !== null) router.replace(childPath(onlyChildId));
+  }, [onlyChildId, router]);
+
+  if (onlyChildId !== null) {
+    return (
+      <p role="status" aria-live="polite" className="text-muted text-[17px]">
+        {PARENT_COPY.loading}
+      </p>
+    );
+  }
+
+  return (
+    <div>
+      <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+        {PARENT_COPY.family.heading}
+      </h1>
+
+      <div className="mt-8 flex flex-col gap-8">
+        {groups.map((group) => (
+          <section key={group.schoolId}>
+            {/* No label at all when the school is unknown — never invented copy. */}
+            {group.schoolName ? (
+              <h2 className="text-muted text-[15px]">{group.schoolName}</h2>
+            ) : null}
+            <ul className="mt-3 flex flex-col gap-3">
+              {group.children.map((child) => (
+                <li key={child.id}>
+                  <Link
+                    href={childPath(child.id)}
+                    className="block bg-surface border border-border rounded-md px-5 py-4 hover:border-muted/50 transition-colors min-h-[64px]"
+                  >
+                    <span className="block font-heading font-semibold text-text text-[19px] leading-[1.25]">
+                      {child.fullName}
+                    </span>
+                    {child.classLabel ? (
+                      <span className="block mt-1 text-muted text-[15px]">
+                        {child.classLabel}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

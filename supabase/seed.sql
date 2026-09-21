@@ -22,10 +22,14 @@
 --   3. open Mailpit at http://127.0.0.1:54324, read the six-digit code, type it in
 --   4. you land on http://localhost:3000/dev-school
 --
--- A PARENT signs in with a phone number instead (only when PHONE_SIGN_IN=on in
--- .env.local): choose "Parent", enter 98000 00001, then the code 123456. Nothing
--- is sent; the number and its code are fixed in supabase/config.toml. You land on
--- /parent, which shows Aarav Test.
+-- A PARENT signs in the same way, as   parent@dev-school.test   and lands on
+-- /parent, which opens Aarav Test's page: twelve weeks of attendance, drawn as
+-- a register. Parents will move to a phone number and a code sent by WhatsApp
+-- once a school is ready (issue #60); until then, and for the demo, they use
+-- email exactly as staff do. The phone path is built and the same parent can use
+-- it: with PHONE_SIGN_IN=on in .env.local, choose "Parent", enter 98000 00001,
+-- then the code 123456. Nothing is sent; the number and its code are fixed in
+-- supabase/config.toml.
 --
 -- The users have NO password on purpose: the app signs in by emailed code only.
 -- And `.test` is a reserved TLD that can never receive mail, so outside this
@@ -57,10 +61,13 @@ declare
   teacher_email     constant text := 'teacher@dev-school.test';
   teacher_staff_id  constant uuid := 'de000000-0000-4000-8000-0000000000b2';
 
-  -- The parent signs in with a PHONE number, not an email. Auth stores a number
-  -- without its "+": this is +91 98000 00001, and supabase/config.toml lists it
-  -- under [auth.sms.test_otp] with the code 123456, so nothing is ever sent.
+  -- The parent is ONE account with two ways in: an email (how parents sign in
+  -- until WhatsApp codes are set up) and a phone number (how they will). Auth
+  -- stores a number without its "+": this is +91 98000 00001, and
+  -- supabase/config.toml lists it under [auth.sms.test_otp] with the code
+  -- 123456, so nothing is ever sent.
   parent_user_id  constant uuid := 'de000000-0000-4000-8000-000000000003';
+  parent_email    constant text := 'parent@dev-school.test';
   parent_phone    constant text := '919800000001';
   parent_guardian constant uuid := 'de000000-0000-4000-8000-0000000000f1';
 
@@ -121,17 +128,33 @@ begin
     );
   end loop;
 
-  -- 1b. The parent's auth user: a phone, no email. Same rule for the token
-  --     columns as above.
+  -- 1b. The parent's auth user: an email AND a phone, both confirmed, with one
+  --     identity for each. Same rule for the token columns as above. Confirmed
+  --     matters: with public sign-ups off, an unconfirmed account is refused a
+  --     code ("This account isn't ready to sign in yet").
   insert into auth.users (
-    instance_id, id, aud, role, phone, phone_confirmed_at,
+    instance_id, id, aud, role, email, email_confirmed_at, phone, phone_confirmed_at,
     raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
     confirmation_token, recovery_token, email_change_token_new, email_change
   ) values (
     '00000000-0000-0000-0000-000000000000', parent_user_id,
-    'authenticated', 'authenticated', parent_phone, now(),
-    '{"provider":"phone","providers":["phone"]}', '{}', now(), now(),
+    'authenticated', 'authenticated', parent_email, now(), parent_phone, now(),
+    '{"provider":"email","providers":["email","phone"]}', '{}', now(), now(),
     '', '', '', ''
+  );
+
+  insert into auth.identities (
+    id, user_id, provider, provider_id, identity_data,
+    last_sign_in_at, created_at, updated_at
+  ) values (
+    gen_random_uuid(), parent_user_id, 'email', parent_user_id::text,
+    jsonb_build_object(
+      'sub', parent_user_id::text,
+      'email', parent_email,
+      'email_verified', true,
+      'phone_verified', false
+    ),
+    now(), now(), now()
   );
 
   insert into auth.identities (
@@ -177,6 +200,14 @@ begin
     (stu_4, dev_school_id, 'secondary', 'Meera Test', 'DEV-004'),
     (stu_5, dev_school_id, 'secondary', 'Rohan Test', 'DEV-005');
 
+  -- Aarav Test is the child the seeded parent opens, so his record is filled in:
+  -- a details card reading "Not recorded" three times is not what a parent sees.
+  update public.students
+     set date_of_birth = date '2017-03-14',
+         father_name   = 'Amit Parent Test',
+         mother_name   = 'Pooja Parent Test'
+   where id = stu_1;
+
   insert into public.enrollments (school_id, student_id, class_id, division, roll_no, position) values
     (dev_school_id, stu_1, class_4a, 'primary',   '1', 1),
     (dev_school_id, stu_2, class_4a, 'primary',   '2', 2),
@@ -184,15 +215,15 @@ begin
     (dev_school_id, stu_4, class_8a, 'secondary', '1', 1),
     (dev_school_id, stu_5, class_8a, 'secondary', '2', 2);
 
-  -- 6b. The parent of Aarav Test: a guardian row that signs in as the phone user
-  --     above, and a link the parent has ALREADY confirmed, so /parent shows the
+  -- 6b. The parent of Aarav Test: a guardian row that signs in as the parent
+  --     account above, and a link the parent has ALREADY confirmed, so /parent shows the
   --     child straight away. A school can never create a link already confirmed
   --     (student_guardians_confirmation_gate); a seed can, because this
   --     connection carries no sign-in at all, which is that trigger's one
   --     exemption. confirmed_by must be the guardian's own user_id or the
   --     confirmation does not count.
-  insert into public.guardians (id, school_id, full_name, phone, user_id)
-  values (parent_guardian, dev_school_id, 'Pooja Parent Test', '9800000001', parent_user_id);
+  insert into public.guardians (id, school_id, full_name, phone, email, user_id)
+  values (parent_guardian, dev_school_id, 'Pooja Parent Test', '9800000001', parent_email, parent_user_id);
 
   insert into public.student_guardians
     (school_id, student_id, guardian_id, division, relation, is_primary_contact, confirmed_at, confirmed_by)
@@ -214,5 +245,28 @@ begin
     (dev_school_id, asm_mixed, stu_3, 'primary',   45, 'submitted'),
     (dev_school_id, asm_8a,    stu_4, 'secondary', 41, 'submitted'),
     (dev_school_id, asm_8a,    stu_5, 'secondary', 29, 'submitted');
+
+  -- 8. Attendance for Class 4-A: the last twelve weeks, Monday to Saturday, so
+  --    the parent's register has something to draw. Everyone is in school
+  --    unless named below. Days are picked by their place in the run (rn), not
+  --    by date, so the pattern is the same whenever the seed runs and never
+  --    lands on a Sunday. Aarav Test, the seeded parent's child, has three
+  --    absences, a medical leave right after one of them, and an approved leave.
+  insert into public.attendance (school_id, class_id, student_id, division, day, status)
+  select dev_school_id, class_4a, s.id, 'primary', d.day,
+    case
+      when s.id = stu_1 and d.rn in (7, 23, 41) then 'absent'
+      when s.id = stu_1 and d.rn = 24 then 'medical_leave'
+      when s.id = stu_1 and d.rn = 50 then 'approved_leave'
+      when s.id = stu_2 and d.rn in (12, 33) then 'absent'
+      when s.id = stu_3 and d.rn = 5 then 'approved_leave'
+      else 'present'
+    end
+  from (
+    select g::date as day, row_number() over (order by g) as rn
+    from generate_series(current_date - 84, current_date - 1, interval '1 day') as g
+    where extract(isodow from g) < 7
+  ) as d
+  cross join (values (stu_1), (stu_2), (stu_3)) as s(id);
 end
 $$;

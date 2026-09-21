@@ -1,9 +1,10 @@
+import type { ChildAttendance } from "./attendance-view";
 import type { ChildRecord, ChildRow, Loaded, PendingRow } from "./parent-view";
 
 /**
  * The parent surface's ONLY data path.
  *
- * API-first is a constraint on this slice, not a style: the five
+ * API-first is a constraint on this surface, not a style: the
  * /api/parent/* endpoints are the contract the Android app will reuse, and a
  * screen that reaches past them into Postgres forks that contract on day one —
  * invisibly, until the two surfaces disagree about what a parent may see. So
@@ -91,6 +92,21 @@ export function fetchChild(studentId: string): Promise<Loaded<ChildRecord>> {
   return request(
     `/api/parent/children/${encodeURIComponent(studentId)}`,
     (b) => b.child as ChildRecord,
+  );
+}
+
+/**
+ * One child's attendance for one school year, one answer per day. With no year
+ * the endpoint picks the newest the child has, and says which in its reply.
+ */
+export function fetchAttendance(
+  studentId: string,
+  year: string | null,
+): Promise<Loaded<ChildAttendance>> {
+  const query = year ? `?year=${encodeURIComponent(year)}` : "";
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/attendance${query}`,
+    (b) => b.attendance as ChildAttendance,
   );
 }
 

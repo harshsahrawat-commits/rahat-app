@@ -1431,6 +1431,23 @@ export type Database = {
       in_division: { Args: { div: string; s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
+      // Hand-added ahead of the production push (migration 20260921120000).
+      // section and grade are nullable columns on `classes`; Postgres records
+      // no nullability for a RETURNS TABLE column, so a regeneration would type
+      // them non-null and quietly undo this. The rest come from NOT NULL
+      // columns through inner joins.
+      parent_child_attendance: {
+        Args: { stu: string }
+        Returns: {
+          day: string
+          status: string
+          class_label: string
+          section: string | null
+          subject: string
+          grade: number | null
+          academic_year: string
+        }[]
+      }
       // Hand-added ahead of the production push (migration 20260805130000);
       // that push was applied 2026-08-05, so this is now in production too.
       // class_label is nullable by construction — the enrolment join is a LEFT
