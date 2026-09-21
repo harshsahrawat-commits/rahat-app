@@ -37,6 +37,13 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     expect(check).toBeLessThan(layout.indexOf("<AppHeader"));
   });
 
+  it("signs nobody out for having no email — an account made from a phone number has none", () => {
+    // `!user.email` here sent such an account to /sign-in, and the middleware
+    // sends a signed-in person straight back: a redirect loop.
+    expect(layout).toMatch(/if \(!user\) \{\s*redirect\("\/sign-in"\)/);
+    expect(layout).not.toMatch(/!user\.email/);
+  });
+
   it("keeps the product out of search engines, found or not", () => {
     expect(layout).toMatch(/robots:\s*\{\s*index:\s*false,\s*follow:\s*false/);
   });

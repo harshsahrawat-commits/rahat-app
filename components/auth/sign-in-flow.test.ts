@@ -10,6 +10,9 @@ import {
   normaliseEmail,
   parsePending,
   reduce,
+  displayIdentifier,
+  initialChannel,
+  normaliseIdentifier,
   resendWaitSeconds,
   resendWaitSentence,
   sendErrorMessage,
@@ -95,8 +98,8 @@ describe("resendWaitSentence", () => {
 
 describe("sendErrorMessage", () => {
   it("says the account is unknown when Supabase refuses to sign a stranger up", () => {
-    expect(sendErrorMessage({ status: 422, code: "otp_disabled" })).toBe(SIGN_IN_COPY.unknownAccount);
-    expect(sendErrorMessage({ message: "Signups not allowed for otp" })).toBe(SIGN_IN_COPY.unknownAccount);
+    expect(sendErrorMessage({ status: 422, code: "otp_disabled" })).toBe(SIGN_IN_COPY.email.unknownAccount);
+    expect(sendErrorMessage({ message: "Signups not allowed for otp" })).toBe(SIGN_IN_COPY.email.unknownAccount);
   });
 
   it("asks for patience on a rate limit, and checks that before anything else", () => {
@@ -113,10 +116,10 @@ describe("sendErrorMessage", () => {
 
 describe("verifyErrorMessage", () => {
   it("has one honest sentence for a wrong code and an expired one — Supabase cannot tell them apart", () => {
-    expect(verifyErrorMessage({ status: 403, code: "otp_expired" })).toBe(SIGN_IN_COPY.codeRejected);
-    expect(SIGN_IN_COPY.codeRejected).toMatch(/Check the digits/);
-    expect(SIGN_IN_COPY.codeRejected).toMatch(/newest email/);
-    expect(SIGN_IN_COPY.codeRejected).toMatch(/10 minutes/);
+    expect(verifyErrorMessage({ status: 403, code: "otp_expired" })).toBe(SIGN_IN_COPY.email.codeRejected);
+    expect(SIGN_IN_COPY.email.codeRejected).toMatch(/Check the digits/);
+    expect(SIGN_IN_COPY.email.codeRejected).toMatch(/newest email/);
+    expect(SIGN_IN_COPY.email.codeRejected).toMatch(/10 minutes/);
   });
 
   it("tells a person who has guessed too often to wait and start again", () => {
@@ -130,7 +133,7 @@ describe("verifyErrorMessage", () => {
 });
 
 describe("the pending code remembered across a reload", () => {
-  const pending = { email: "priya@school.in", sentAt: NOW, remember: false };
+  const pending = { channel: "email" as const, identifier: "priya@school.in", sentAt: NOW, remember: false };
 
   it("round-trips", () => {
     expect(parsePending(serialisePending(pending), NOW + 1000)).toEqual(pending);
@@ -148,16 +151,16 @@ describe("the pending code remembered across a reload", () => {
     expect(parsePending("not json", NOW)).toBeNull();
     expect(parsePending("null", NOW)).toBeNull();
     expect(parsePending("[]", NOW)).toBeNull();
-    expect(parsePending(JSON.stringify({ email: "priya", sentAt: NOW }), NOW)).toBeNull();
-    expect(parsePending(JSON.stringify({ email: "Priya@School.in", sentAt: NOW }), NOW)).toBeNull();
-    expect(parsePending(JSON.stringify({ email: "priya@school.in", sentAt: "now" }), NOW)).toBeNull();
-    expect(parsePending(JSON.stringify({ email: "priya@school.in" }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ channel: "email", identifier: "priya", sentAt: NOW }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ channel: "email", identifier: "Priya@School.in", sentAt: NOW }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ channel: "email", identifier: "priya@school.in", sentAt: "now" }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ channel: "email", identifier: "priya@school.in" }), NOW)).toBeNull();
   });
 
   it("carries the Remember this device choice, and reads anything but true as not remembered", () => {
     expect(parsePending(serialisePending({ ...pending, remember: true }), NOW)?.remember).toBe(true);
-    expect(parsePending(JSON.stringify({ email: "priya@school.in", sentAt: NOW }), NOW)?.remember).toBe(false);
-    expect(parsePending(JSON.stringify({ email: "priya@school.in", sentAt: NOW, remember: "yes" }), NOW)?.remember).toBe(false);
+    expect(parsePending(JSON.stringify({ channel: "email", identifier: "priya@school.in", sentAt: NOW }), NOW)?.remember).toBe(false);
+    expect(parsePending(JSON.stringify({ channel: "email", identifier: "priya@school.in", sentAt: NOW, remember: "yes" }), NOW)?.remember).toBe(false);
   });
 
   it("ignores a time in the future", () => {
@@ -169,41 +172,41 @@ describe("reduce", () => {
   const onCodeStep: FlowState = {
     ...initialState(null),
     step: "code",
-    email: "priya@school.in",
+    identifier: "priya@school.in",
     sentAt: NOW,
   };
 
   it("starts on the email step, carrying any error the page was opened with", () => {
-    expect(initialState(null)).toMatchObject({ step: "email", email: "", code: "", busy: null, error: null });
+    expect(initialState(null)).toMatchObject({ step: "identify", channel: "email", identifier: "", code: "", busy: null, error: null });
     expect(initialState("That link has expired.").error).toBe("That link has expired.");
   });
 
   it("moves to the code step when a code is sent, holding the address it went to", () => {
-    const sending = reduce({ ...initialState("old error"), email: " Priya@School.in " }, { type: "send_started" });
+    const sending = reduce({ ...initialState("old error"), identifier: " Priya@School.in " }, { type: "send_started" });
     expect(sending).toMatchObject({ busy: "sending", error: null });
-    const sent = reduce(sending, { type: "code_sent", email: "priya@school.in", at: NOW });
-    expect(sent).toMatchObject({ step: "code", email: "priya@school.in", code: "", busy: null, error: null, sentAt: NOW });
+    const sent = reduce(sending, { type: "code_sent", identifier: "priya@school.in", at: NOW });
+    expect(sent).toMatchObject({ step: "code", identifier: "priya@school.in", code: "", busy: null, error: null, sentAt: NOW });
   });
 
   it("stays on the email step with the sentence when asking fails", () => {
     const failed = reduce(reduce(initialState(null), { type: "send_started" }), {
       type: "failed",
-      message: SIGN_IN_COPY.unknownAccount,
+      message: SIGN_IN_COPY.email.unknownAccount,
     });
-    expect(failed).toMatchObject({ step: "email", busy: null, error: SIGN_IN_COPY.unknownAccount });
+    expect(failed).toMatchObject({ step: "identify", busy: null, error: SIGN_IN_COPY.email.unknownAccount });
   });
 
   it("normalises the code as it is typed and clears the last error", () => {
-    const typed = reduce({ ...onCodeStep, error: SIGN_IN_COPY.codeRejected }, { type: "code_changed", value: "123 45" });
+    const typed = reduce({ ...onCodeStep, error: SIGN_IN_COPY.email.codeRejected }, { type: "code_changed", value: "123 45" });
     expect(typed).toMatchObject({ code: "12345", error: null });
   });
 
   it("keeps the person on the code step, with what they typed, when the code is refused", () => {
     const refused = reduce(reduce({ ...onCodeStep, code: "123456" }, { type: "verify_started" }), {
       type: "failed",
-      message: SIGN_IN_COPY.codeRejected,
+      message: SIGN_IN_COPY.email.codeRejected,
     });
-    expect(refused).toMatchObject({ step: "code", code: "123456", busy: null, error: SIGN_IN_COPY.codeRejected });
+    expect(refused).toMatchObject({ step: "code", code: "123456", busy: null, error: SIGN_IN_COPY.email.codeRejected });
   });
 
   it("empties the field on a new code, because the older code is dead", () => {
@@ -215,46 +218,114 @@ describe("reduce", () => {
   });
 
   it("goes back to the email step with the address still there to correct", () => {
-    const back = reduce({ ...onCodeStep, code: "12", error: "x" }, { type: "different_email" });
-    expect(back).toEqual({ ...initialState(null), email: "priya@school.in" });
+    const back = reduce({ ...onCodeStep, code: "12", error: "x" }, { type: "different_identifier" });
+    expect(back).toEqual({ ...initialState(null), identifier: "priya@school.in" });
   });
 
   it("starts with Remember this device unticked, and keeps the choice through every step", () => {
     expect(initialState(null).remember).toBe(false);
     const ticked = reduce(initialState(null), { type: "remember_changed", value: true });
     expect(ticked.remember).toBe(true);
-    const sent = reduce(ticked, { type: "code_sent", email: "priya@school.in", at: NOW });
+    const sent = reduce(ticked, { type: "code_sent", identifier: "priya@school.in", at: NOW });
     expect(sent.remember).toBe(true);
     expect(reduce(sent, { type: "code_resent", at: NOW + 70_000 }).remember).toBe(true);
-    expect(reduce(sent, { type: "failed", message: SIGN_IN_COPY.codeRejected }).remember).toBe(true);
-    expect(reduce(sent, { type: "different_email" }).remember).toBe(true);
+    expect(reduce(sent, { type: "failed", message: SIGN_IN_COPY.email.codeRejected }).remember).toBe(true);
+    expect(reduce(sent, { type: "different_identifier" }).remember).toBe(true);
     expect(reduce(sent, { type: "remember_changed", value: false }).remember).toBe(false);
   });
 
   it("restores a pending code after a reload", () => {
     const restored = reduce(initialState(null), {
       type: "restored",
-      pending: { email: "priya@school.in", sentAt: NOW, remember: true },
+      pending: { channel: "email", identifier: "priya@school.in", sentAt: NOW, remember: true },
     });
-    expect(restored).toMatchObject({ step: "code", email: "priya@school.in", sentAt: NOW, code: "", remember: true });
+    expect(restored).toMatchObject({ step: "code", identifier: "priya@school.in", sentAt: NOW, code: "", remember: true });
   });
 
   it("never restores over an error the page was opened with, or over typing", () => {
-    const pending = { email: "priya@school.in", sentAt: NOW, remember: false };
+    const pending = { channel: "email" as const, identifier: "priya@school.in", sentAt: NOW, remember: false };
     const withError = initialState("That link has expired.");
     expect(reduce(withError, { type: "restored", pending })).toBe(withError);
-    const typing = { ...initialState(null), email: "t" };
+    const typing = { ...initialState(null), identifier: "t" };
     expect(reduce(typing, { type: "restored", pending })).toBe(typing);
     expect(reduce(onCodeStep, { type: "restored", pending })).toBe(onCodeStep);
   });
 });
 
+describe("the second channel — a parent's mobile number", () => {
+  it("turns what a parent types into the form Supabase needs, and refuses anything else", () => {
+    expect(normaliseIdentifier("sms", " 98000 00001 ")).toBe("+919800000001");
+    expect(normaliseIdentifier("sms", "+91-98000-00001")).toBe("+919800000001");
+    expect(normaliseIdentifier("sms", "९८०००००००१")).toBe("+919800000001");
+    expect(normaliseIdentifier("sms", "98000")).toBeNull();
+    expect(normaliseIdentifier("sms", "priya@school.in")).toBeNull();
+    expect(normaliseIdentifier("email", "9800000001")).toBeNull();
+  });
+
+  it("shows the number the way a person reads it", () => {
+    expect(displayIdentifier("sms", "+919800000001")).toBe("+91 98000 00001");
+    expect(displayIdentifier("email", "priya@school.in")).toBe("priya@school.in");
+  });
+
+  it("opens on the parent's channel only when phone sign-in is on AND they were heading for the parent pages", () => {
+    expect(initialChannel("/parent", true)).toBe("sms");
+    expect(initialChannel("/parent/children/abc", true)).toBe("sms");
+    expect(initialChannel("/parent?x=1", true)).toBe("sms");
+    expect(initialChannel("/parent", false)).toBe("email");
+    expect(initialChannel("/parents-evening", true)).toBe("email");
+    expect(initialChannel("/dev-school/students", true)).toBe("email");
+    expect(initialChannel(undefined, true)).toBe("email");
+  });
+
+  it("has its own sentences for an unknown number and a refused code", () => {
+    expect(sendErrorMessage({ status: 422, code: "otp_disabled" }, "sms")).toBe(SIGN_IN_COPY.sms.unknownAccount);
+    expect(SIGN_IN_COPY.sms.unknownAccount).toMatch(/school's office/);
+    expect(verifyErrorMessage({ status: 403, code: "otp_expired" }, "sms")).toBe(SIGN_IN_COPY.sms.codeRejected);
+    expect(SIGN_IN_COPY.sms.codeRejected).toMatch(/newest message/);
+    // The shared ones do not depend on the channel.
+    expect(sendErrorMessage({ status: 429 }, "sms")).toBe(SIGN_IN_COPY.sendRateLimited);
+    expect(verifyErrorMessage({}, "sms")).toBe(SIGN_IN_COPY.verifyFailed);
+  });
+
+  it("does not promise how many minutes a texted code lasts — that is the provider's setting", () => {
+    expect(SIGN_IN_COPY.sms.howLong).not.toMatch(/\d/);
+  });
+
+  it("remembers a pending phone code across a reload, and only a well-formed number", () => {
+    const pending = { channel: "sms" as const, identifier: "+919800000001", sentAt: NOW, remember: true };
+    expect(parsePending(serialisePending(pending), NOW + 1000)).toEqual(pending);
+    expect(parsePending(JSON.stringify({ ...pending, identifier: "9800000001" }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ ...pending, channel: "whatsapp" }), NOW)).toBeNull();
+    expect(parsePending(JSON.stringify({ ...pending, channel: "email" }), NOW)).toBeNull();
+  });
+
+  it("starts the first field again when the person switches between staff and parent", () => {
+    const typed = { ...initialState("x"), identifier: "priya@school.in", remember: true };
+    const switched = reduce(typed, { type: "channel_changed", value: "sms" });
+    expect(switched).toMatchObject({ channel: "sms", identifier: "", error: null, remember: true });
+    expect(reduce(switched, { type: "channel_changed", value: "sms" })).toBe(switched);
+  });
+
+  it("gives the number back the way it was typed when the parent wants to correct it", () => {
+    const onCode = { ...initialState(null, "sms"), step: "code" as const, identifier: "+919800000001", sentAt: NOW };
+    expect(reduce(onCode, { type: "different_identifier" })).toMatchObject({
+      step: "identify",
+      channel: "sms",
+      identifier: "98000 00001",
+    });
+  });
+});
+
 // ── Voice, as an acceptance criterion rather than a review note ──────────────
 describe("the microcopy", () => {
-  const strings: string[] = Object.values(SIGN_IN_COPY);
+  const strings = Object.values(SIGN_IN_COPY).flatMap(function collect(value: unknown): string[] {
+    if (typeof value === "string") return [value];
+    if (typeof value === "object" && value !== null) return Object.values(value).flatMap(collect);
+    return [];
+  });
 
   it("covers the whole screen", () => {
-    expect(strings.length).toBeGreaterThan(20);
+    expect(strings.length).toBeGreaterThan(35);
   });
 
   it("carries no exclamation marks and no emoji", () => {
@@ -277,7 +348,7 @@ describe("the microcopy", () => {
 
   it("states the code's real lifetime", () => {
     const minutes = `${CODE_TTL_SECONDS / 60} minutes`;
-    expect(SIGN_IN_COPY.codeHowLong).toContain(minutes);
-    expect(SIGN_IN_COPY.codeRejected).toContain(minutes);
+    expect(SIGN_IN_COPY.email.howLong).toContain(minutes);
+    expect(SIGN_IN_COPY.email.codeRejected).toContain(minutes);
   });
 });

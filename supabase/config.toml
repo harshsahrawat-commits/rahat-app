@@ -289,7 +289,12 @@ content_path = "./supabase/email-templates/confirm-signup.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.
-enable_signup = false
+# Rahat: despite its name this is the switch for PHONE SIGN-IN as a whole, and it
+# is on so that parents' phone sign-in can be built and tested locally for free.
+# Nobody can sign themselves up with it: the sign-in page always asks with
+# shouldCreateUser false, exactly as for email. Hosted has phone sign-in OFF until
+# a provider is chosen (issue #60); this file does not change hosted.
+enable_signup = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
 # Template for sending OTP to users
@@ -298,8 +303,11 @@ template = "Your code is {{ .Code }}"
 max_frequency = "5s"
 
 # Use pre-defined map of phone number to OTP for testing.
-# [auth.sms.test_otp]
-# 4152127777 = "123456"
+# Rahat: the seeded parent (supabase/seed.sql). For a number listed here Auth
+# sends nothing at all and accepts this code, so signing in as a parent costs
+# nothing and needs no provider. Auth stores numbers without the "+".
+[auth.sms.test_otp]
+919800000001 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -318,13 +326,29 @@ max_frequency = "5s"
 # enabled = true
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
+# Rahat: how a real code would reach a real phone. Auth hands the code to an
+# endpoint of ours (app/api/auth/send-sms/route.ts), which passes it to whichever
+# SMS or WhatsApp provider is configured, so the provider can change without
+# touching Auth. Off by default so `supabase start` needs no secret. To try it
+# locally: make a secret (`openssl rand -base64 32`, prefixed "v1,whsec_"), put it
+# here and in .env.local as SEND_SMS_HOOK_SECRET, set SMS_PROVIDER=log, uncomment,
+# restart the stack, and ask for a code with any number that is NOT in test_otp.
+# The code is printed by `npm run dev`. Never commit the secret.
+# [auth.hook.send_sms]
+# enabled = true
+# uri = "http://host.docker.internal:3000/api/auth/send-sms"
+# secrets = "v1,whsec_<your base64 secret>"
+
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+# Rahat: these are NOT credentials and Twilio is not used. The CLI switches phone
+# sign-in back off unless one built-in provider is enabled, and does not count the
+# hook above as one. With placeholders, a test_otp number works, and any other
+# number fails honestly at "send".
 [auth.sms.twilio]
-enabled = false
-account_sid = ""
-message_service_sid = ""
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+enabled = true
+account_sid = "local-placeholder-not-a-real-account"
+message_service_sid = "local-placeholder-not-a-real-service"
+auth_token = "local-placeholder-not-a-secret"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]
