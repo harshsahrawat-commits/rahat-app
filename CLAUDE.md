@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Setup, local sign-in and the detailed development and test recipes are in `README.md`; environment variables are in `.env.example`. Read the relevant section when a task needs it.
 
+How Rahat models a school (academic sessions, Classes, Sections, teaching groups, Class teachers and the admin) is described in `docs/school-architecture.md`; read it before changing any of them.
+
 ## How a change moves
 
 High autonomy locally; stronger gates the closer a change gets to production.
