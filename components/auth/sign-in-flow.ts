@@ -40,6 +40,11 @@ export const SIGN_IN_COPY = {
   send: "Send code",
   sending: "Sending…",
   sendRateLimited: "Too many sign-in requests right now. Try again in a minute.",
+  // Public sign-ups are off (issue #59), and with them off Supabase refuses a
+  // code to an account that exists but was never confirmed. That is a setting-up
+  // mistake on our side, not the person's, and "couldn't find an account" would
+  // send them, and the office, looking in the wrong place.
+  accountNotReady: "This account isn't ready to sign in yet. Ask your school's office to check it.",
   sendFailed: "Couldn't send the code. Try again in a moment.",
   codeHeading: "Enter your code.",
   codeSentTo: "We sent a six-digit code to",
@@ -160,6 +165,7 @@ function isRateLimit(err: AuthErrorLike): boolean {
 /** Asking for a code failed. */
 export function sendErrorMessage(err: AuthErrorLike, channel: Channel = "email"): string {
   if (isRateLimit(err)) return SIGN_IN_COPY.sendRateLimited;
+  if (err.code === "signup_disabled") return SIGN_IN_COPY.accountNotReady;
   // With shouldCreateUser false, an address or number with no account is refused
   // rather than quietly signed up, so a typo never makes a junk account.
   const unknownAccount =

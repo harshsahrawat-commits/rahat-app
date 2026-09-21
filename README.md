@@ -55,6 +55,19 @@ the same two files are pasted into the dashboard by hand (Authentication → Ema
 and "Email OTP Expiration" is set to 600 seconds with a length of 6
 (Authentication → Sign In / Providers → Email).
 
+**Nobody can sign themselves up.** Accounts are made by the school or by Rahat.
+The sign-in page asks Supabase not to create an account, but that is only a
+request: anyone holding the publishable key could ask Supabase directly. So
+public sign-ups are switched off in Supabase itself (`enable_signup = false` under
+`[auth]` in `supabase/config.toml`; on hosted, Authentication → Sign In / Providers
+→ "Allow new users to sign up" OFF). Invitations and the dashboard's "Add user" are
+not affected. One consequence to remember: with sign-ups off, Supabase also refuses
+a code to an account that exists but has **never confirmed its address**, so when
+adding someone by hand always tick **Auto Confirm User** (in code: `email_confirm`
+or `phone_confirm` true). The symptom of forgetting is "This account isn't ready to
+sign in yet" on the sign-in page; the fix is to confirm the user in the dashboard.
+Opening an invitation confirms an invited account as before.
+
 Run the app on port 3000. Signing in works on any port, but an emailed link that
 comes back through `/auth/callback`, such as a parent invitation, does not: the
 local Auth redirect allow-list (`additional_redirect_urls` in

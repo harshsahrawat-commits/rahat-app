@@ -66,6 +66,20 @@ describe.each(Object.entries(TEMPLATES))("the %s email", (key, file) => {
   });
 });
 
+describe("who may create an account", () => {
+  it("is never the person themselves: public sign-ups are off (issue #59)", () => {
+    // shouldCreateUser false on the sign-in page is a request option; this is the
+    // rule. Hosted must match: "Allow new users to sign up" OFF in the dashboard.
+    expect(table("auth")).toMatch(/^enable_signup\s*=\s*false\s*$/m);
+  });
+
+  it("keeps email and phone sign-in themselves switched on", () => {
+    // These two are the on/off switches for the channels, despite their names.
+    expect(table("auth.email")).toMatch(/^enable_signup\s*=\s*true\s*$/m);
+    expect(table("auth.sms")).toMatch(/^enable_signup\s*=\s*true\s*$/m);
+  });
+});
+
 describe("the local stack's code settings", () => {
   const email = table("auth.email");
 
