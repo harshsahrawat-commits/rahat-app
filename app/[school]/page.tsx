@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { currentSchoolId } from "@/lib/supabase/access";
 import OnboardingTour from "@/components/app/OnboardingTour";
+import { isAdminRole } from "@/lib/roles";
 
 export default async function DashboardPage({
   params,
@@ -32,7 +33,7 @@ export default async function DashboardPage({
       .order("created_at", { ascending: false }),
     supabase
       .from("staff")
-      .select("onboarded_at")
+      .select("onboarded_at, role")
       .eq("user_id", user.id)
       .maybeSingle(),
   ]);
@@ -47,7 +48,9 @@ export default async function DashboardPage({
   // First-time tour fires only when the staff member has never been onboarded
   // AND has no classes yet. The `&& !hasClasses` guard protects any pre-tour
   // signups that already have data: they skip straight to the dashboard.
-  if (!staff?.onboarded_at && !hasClasses) {
+  // The admin has their own start in School set-up, so the teachers' tour is
+  // not shown to them; they still see the class list like a principal does.
+  if (!isAdminRole(staff?.role) && !staff?.onboarded_at && !hasClasses) {
     return <OnboardingTour />;
   }
 

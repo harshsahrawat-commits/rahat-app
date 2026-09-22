@@ -1,0 +1,64 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { ADMIN_COPY, SET_UP_AREAS } from "./copy";
+
+/**
+ * The set-up area's menu. On a wide screen it is a column on the left that
+ * stays in view; on a phone it becomes one row that scrolls sideways, like the
+ * class tabs, so the page below keeps the full width.
+ */
+export default function AdminRail({ school }: { school: string }) {
+  const pathname = usePathname();
+  const listRef = useRef<HTMLUListElement>(null);
+  const base = `/${school}/admin`;
+
+  // On a phone the menu is one sideways row: bring the current page's item
+  // into view after each move, without scrolling the page itself.
+  useEffect(() => {
+    const list = listRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({ left: current.offsetLeft - (list.clientWidth - current.clientWidth) / 2 });
+  }, [pathname]);
+  const items = [
+    { href: base, label: ADMIN_COPY.overviewLink },
+    ...SET_UP_AREAS.map((a) => ({ href: `${base}/${a.slug}`, label: a.title })),
+  ];
+
+  return (
+    <nav
+      aria-label={ADMIN_COPY.railLabel}
+      className="lg:sticky lg:top-24 lg:self-start -mx-1 lg:mx-0"
+    >
+      <ul
+        ref={listRef}
+        className="relative flex gap-1 overflow-x-auto border-b border-border lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-b-0"
+      >
+        {items.map((item) => {
+          const active =
+            item.href === base
+              ? pathname === base || pathname === `${base}/`
+              : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+          return (
+            <li key={item.href} className="shrink-0">
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`block whitespace-nowrap px-3 py-3 text-[15px] transition-colors border-b-2 -mb-px lg:mb-0 lg:border-b-0 lg:border-l-2 lg:rounded-r-md lg:py-2.5 ${
+                  active
+                    ? "text-text font-medium border-primary lg:bg-surface"
+                    : "text-muted border-transparent hover:text-text"
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

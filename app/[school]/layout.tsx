@@ -4,7 +4,8 @@ import AppHeader from "@/components/app/AppHeader";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import { formatIndianMobile } from "@/lib/contact";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole, schoolBySlug } from "@/lib/supabase/access";
+import { schoolBySlug, staffRoleIn } from "@/lib/supabase/access";
+import { isAdminRole, roleSatisfies } from "@/lib/roles";
 
 // The tab title follows what the layout shows. schoolBySlug() is cached per
 // request, so this shares the layout's one query. A page beneath may still set
@@ -77,9 +78,14 @@ export default async function SchoolLayout({
     );
   }
 
-  // The Tasks link (the exceptions queue) is the clerk's desk — office and
-  // principal see it; the page itself 404s for everyone else.
-  const showTasks = await requireRole(["principal", "office"]);
+  // One read of this person's account kind in THIS school (the one in the
+  // address), after the membership check above. The Tasks link (the
+  // exceptions queue) is the clerk's desk: office and principal see it, and so
+  // does the admin (lib/roles.ts); the page itself 404s for everyone else. The
+  // admin also gets the link to the school's set-up area.
+  const role = await staffRoleIn(found.id);
+  const showTasks = role ? roleSatisfies(role, ["principal", "office"]) : false;
+  const isAdmin = isAdminRole(role);
 
   return (
     <>
@@ -87,6 +93,7 @@ export default async function SchoolLayout({
         email={user.email || (user.phone ? formatIndianMobile(user.phone) : "")}
         school={school}
         showTasks={showTasks}
+        isAdmin={isAdmin}
       />
       <main id="main">{children}</main>
     </>

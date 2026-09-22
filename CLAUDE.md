@@ -23,7 +23,7 @@ High autonomy locally; stronger gates the closer a change gets to production.
 ## Local stack
 
 - Run the app on port 3000. Signing in works on any port (the email carries a six-digit code that is typed into the page), but an emailed link that comes back through `/auth/callback`, such as a parent invitation, fails with no error on any other port, because the Auth redirect allow-list in `supabase/config.toml` names only `:3000`. Auth settings and email templates are read only when the stack starts: `supabase stop && supabase start`.
-- Sign in as the seeded `principal@dev-school.test` (sees everything) or `teacher@dev-school.test` (one class). The six-digit code arrives in Mailpit at http://127.0.0.1:54324.
+- Sign in as the seeded `principal@dev-school.test` (sees everything), `teacher@dev-school.test` (one class) or `admin@dev-school.test` (the school's admin, who lands on School set-up). The six-digit code arrives in Mailpit at http://127.0.0.1:54324.
 - `supabase db reset` rebuilds the local database from the migrations, the storage SQL and the seed.
 
 ## Database
