@@ -23,9 +23,9 @@ import {
   addSection,
   addSectionsToClasses,
   addUsualClasses,
-  moveClass,
   removeClass,
   removeSection,
+  saveClassOrder,
   updateClass,
   updateSection,
 } from "./setup-classes";
@@ -396,34 +396,59 @@ describe("updateClass", () => {
   });
 });
 
-describe("moveClass", () => {
-  it("swaps it with its neighbour and records its new place", async () => {
+describe("saveClassOrder", () => {
+  it("numbers the Classes in the order saved, writes only the ones that move, and records the order", async () => {
     const supabase = setup({
       "class_levels.select": { data: CLASSES },
       "class_levels.update": { data: [{ id: "x" }] },
     });
-    expect(await moveClass("sunrise", "c5", "up")).toEqual({ ok: true, id: "c5" });
-    const updates = writes(supabase, "class_levels", "update").map((c) => c.args[0]);
-    expect(updates).toEqual([{ sort_order: 2 }, { sort_order: 3 }]);
+    expect(await saveClassOrder("sunrise", ["c5", "c3", "c4"])).toEqual({ ok: true });
+    const updates = writes(supabase, "class_levels", "update");
+    expect(updates.map((c) => c.args[0])).toEqual([{ sort_order: 1 }, { sort_order: 2 }, { sort_order: 3 }]);
+    // Each write is scoped to the school, not only to the row.
+    expect(eqs(supabase.callsFor("class_levels")).filter(([col]) => col === "school_id")).toHaveLength(4);
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
-      action: "class_level.moved",
-      payload: { direction: "up", position: 2 },
+      schoolId: SCHOOL,
+      actorId: STAFF,
+      action: "class_level.reordered",
+      payload: { order: ["Class V", "Class III", "Class IV"], renumbered: 3 },
     });
     expect(mockRevalidatePath).toHaveBeenCalled();
   });
 
-  it("will not move the first Class up or the last one down", async () => {
+  it("does nothing, and records nothing, when the order is the one already saved", async () => {
     const supabase = setup({ "class_levels.select": { data: CLASSES } });
-    expect(await moveClass("sunrise", "c3", "up")).toEqual({ ok: false, error: "Class III is already at the top." });
-    expect(await moveClass("sunrise", "c5", "down")).toEqual({ ok: false, error: "Class V is already at the bottom." });
-    expect(await moveClass("sunrise", "c9", "down")).toEqual({ ok: false, error: "That Class no longer exists." });
+    expect(await saveClassOrder("sunrise", ["c3", "c4", "c5"])).toEqual({ ok: true });
     expect(writes(supabase, "class_levels", "update")).toHaveLength(0);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
-  it("refuses a direction that is neither up nor down, before the gate", async () => {
+  it("refuses an order that is not every Class of the school once, writes nothing, and redraws", async () => {
+    for (const order of [["c3", "c4"], ["c3", "c4", "c4"], ["c3", "c4", "c9"], ["c3", "c4", "c5", "c6"]]) {
+      vi.clearAllMocks();
+      const supabase = setup({ "class_levels.select": { data: CLASSES }, ...DIVISIONS });
+      expect(await saveClassOrder("sunrise", order)).toEqual({
+        ok: false,
+        error:
+          "Your Classes changed while you were putting them in order, so nothing was saved. The list now shows them as they are. Put them in order again.",
+      });
+      expect(writes(supabase, "class_levels", "update")).toHaveLength(0);
+      expect(mockRevalidatePath).toHaveBeenCalled();
+    }
+  });
+
+  it("refuses an empty or missing order before the gate", async () => {
     setup();
-    expect(await moveClass("sunrise", "c4", "sideways" as "up")).toMatchObject({ ok: false });
+    expect(await saveClassOrder("sunrise", [])).toMatchObject({ ok: false });
+    expect(await saveClassOrder("sunrise", undefined as unknown as string[])).toMatchObject({ ok: false });
     expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("passes on the gate's refusal and writes nothing", async () => {
+    const supabase = setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveClassOrder("sunrise", ["c3"])).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toHaveLength(0);
   });
 
   it("says try again when nothing was written, and says so when the order is part-way", async () => {
@@ -431,7 +456,8 @@ describe("moveClass", () => {
       "class_levels.select": { data: CLASSES },
       "class_levels.update": { error: { code: "08006", message: "connection failure" } },
     });
-    expect(await moveClass("sunrise", "c5", "up")).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(await saveClassOrder("sunrise", ["c5", "c3", "c4"])).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
     let first = true;
     setup({
       "class_levels.select": { data: CLASSES },
@@ -441,10 +467,11 @@ describe("moveClass", () => {
         return result;
       },
     });
-    expect(await moveClass("sunrise", "c5", "up")).toEqual({
+    expect(await saveClassOrder("sunrise", ["c5", "c3", "c4"])).toEqual({
       ok: false,
-      error: "The new order was not fully saved. Check the list, and move it again if needed.",
+      error: "The new order was not fully saved. Check the list, and save the order again.",
     });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });
 

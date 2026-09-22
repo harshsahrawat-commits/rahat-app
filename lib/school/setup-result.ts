@@ -5,7 +5,17 @@
  * A refusal may name the field at fault, so the form can mark that field
  * invalid and move the focus to it (a screen reader then hears why).
  */
-export type SetupField = "name" | "shortName" | "level" | "dates" | "startsOn" | "endsOn" | "capacity" | "value";
+export type SetupField =
+  | "name"
+  | "shortName"
+  | "level"
+  | "dates"
+  | "startsOn"
+  | "endsOn"
+  | "capacity"
+  | "value"
+  | "board"
+  | "udise";
 
 export type SetupResult =
   | { ok: true; id?: string }

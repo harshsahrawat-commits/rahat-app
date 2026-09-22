@@ -4,6 +4,10 @@ import {
   bySectionName,
   checkClassFields,
   checkSectionFields,
+  dropIndex,
+  isWholeOrder,
+  movedCount,
+  orderAfterDrop,
   orderAfterMove,
   orderWithNew,
   ordinal,
@@ -12,8 +16,10 @@ import {
   placementFrom,
   placementValue,
   renumber,
+  sameOrder,
   shortNameFrom,
   suggestedPlacement,
+  usualOrder,
 } from "./helpers";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
 
@@ -82,6 +88,61 @@ describe("moving a Class and renumbering", () => {
       { id: "a", sort_order: 2 },
       { id: "c", sort_order: 3 },
     ]);
+  });
+});
+
+describe("dragging a Class, and the usual order", () => {
+  it("takes a Class out and puts it in its new place", () => {
+    expect(orderAfterDrop(["a", "b", "c", "d"], 0, 2)).toEqual(["b", "c", "a", "d"]);
+    expect(orderAfterDrop(["a", "b", "c", "d"], 3, 0)).toEqual(["d", "a", "b", "c"]);
+    expect(orderAfterDrop(["a", "b", "c"], 1, 1)).toEqual(["a", "b", "c"]);
+    // A place outside the list changes nothing.
+    expect(orderAfterDrop(["a", "b", "c"], 0, 3)).toEqual(["a", "b", "c"]);
+    expect(orderAfterDrop(["a", "b", "c"], -1, 0)).toEqual(["a", "b", "c"]);
+  });
+
+  it("lands a dragged row by counting the other rows whose middle it has passed", () => {
+    // Rows 40px tall: middles at 20, 60, 100, 140.
+    const middles = [20, 60, 100, 140];
+    expect(dropIndex(middles, 0, 20)).toBe(0);
+    expect(dropIndex(middles, 0, 61)).toBe(1);
+    expect(dropIndex(middles, 0, 500)).toBe(3);
+    expect(dropIndex(middles, 3, 59)).toBe(1);
+    expect(dropIndex(middles, 3, -50)).toBe(0);
+    expect(dropIndex(middles, 1, 60)).toBe(1);
+  });
+
+  it("puts pre-primary first, then Class I to XII, and keeps ties and None of these in their order", () => {
+    const classes = [
+      { id: "i", level: 1 },
+      { id: "remedial", level: null },
+      { id: "nur", level: -2 },
+      { id: "xii", level: 12 },
+      { id: "bridge", level: null },
+      { id: "pre", level: -3 },
+      { id: "kg", level: 0 },
+      { id: "ukg", level: 0 },
+    ];
+    expect(usualOrder(classes).map((c) => c.id)).toEqual(["pre", "nur", "kg", "ukg", "i", "xii", "remedial", "bridge"]);
+    // Already in order: nothing moves.
+    const sorted = usualOrder(classes);
+    expect(usualOrder(sorted)).toEqual(sorted);
+  });
+
+  it("compares orders and counts the Classes that moved", () => {
+    expect(sameOrder(["a", "b"], ["a", "b"])).toBe(true);
+    expect(sameOrder(["a", "b"], ["b", "a"])).toBe(false);
+    expect(sameOrder(["a"], ["a", "b"])).toBe(false);
+    expect(movedCount(["a", "b", "c", "d"], ["a", "c", "b", "d"])).toBe(2);
+    expect(movedCount(["a", "b"], ["a", "b"])).toBe(0);
+  });
+
+  it("accepts a new order only when it holds every Class of the school once", () => {
+    expect(isWholeOrder(["a", "b", "c"], ["c", "a", "b"])).toBe(true);
+    expect(isWholeOrder(["a", "b", "c"], ["a", "b"])).toBe(false);
+    expect(isWholeOrder(["a", "b", "c"], ["a", "b", "b"])).toBe(false);
+    expect(isWholeOrder(["a", "b", "c"], ["a", "b", "z"])).toBe(false);
+    expect(isWholeOrder(["a", "b"], ["a", 2])).toBe(false);
   });
 });
 

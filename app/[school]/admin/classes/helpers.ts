@@ -77,6 +77,72 @@ export function orderAfterMove(ids: readonly string[], id: string, direction: "u
   return { kind: "moved", order, position: to + 1 };
 }
 
+/** The order after taking the Class at `from` and putting it at `to`, both counted from 0. */
+export function orderAfterDrop(ids: readonly string[], from: number, to: number): string[] {
+  const order = [...ids];
+  if (from < 0 || from >= ids.length || to < 0 || to >= ids.length || from === to) return order;
+  const [moved] = order.splice(from, 1);
+  order.splice(to, 0, moved!);
+  return order;
+}
+
+/**
+ * Where a dragged row lands: the number of other rows whose middle is above
+ * the dragged row's middle. `middles` are the rows' middles, in the list's
+ * order, measured when the drag began, so the rows sliding aside to make room
+ * do not move the target while the pointer is still.
+ */
+export function dropIndex(middles: readonly number[], from: number, middle: number): number {
+  let to = 0;
+  middles.forEach((m, i) => {
+    if (i !== from && m < middle) to += 1;
+  });
+  return to;
+}
+
+/**
+ * The usual order: pre-primary first, then Class I to Class XII, by the year
+ * of school each Class was given (Nursery -2, LKG -1, UKG 0, Class I 1 …).
+ * Classes of the same year keep the order they are in, and the ones that are
+ * none of the usual years ("None of these") go last, in the order they are in.
+ */
+export function usualOrder<T extends { level: number | null }>(classes: readonly T[]): T[] {
+  return classes
+    .map((klass, place) => ({ klass, place }))
+    .sort((x, y) => {
+      if (x.klass.level === y.klass.level) return x.place - y.place;
+      if (x.klass.level === null) return 1;
+      if (y.klass.level === null) return -1;
+      return x.klass.level - y.klass.level;
+    })
+    .map(({ klass }) => klass);
+}
+
+export function sameOrder(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
+/** How many Classes stand somewhere else in `next` than in `saved`. */
+export function movedCount(saved: readonly string[], next: readonly string[]): number {
+  return next.filter((id, i) => saved[i] !== id).length;
+}
+
+/**
+ * Whether `order` holds exactly the school's Classes, each once: what a new
+ * order must be before it is saved, so a Class added or removed in another tab
+ * a moment ago is never lost or doubled.
+ */
+export function isWholeOrder(current: readonly string[], order: readonly unknown[]): order is string[] {
+  if (order.length !== current.length) return false;
+  const known = new Set(current);
+  const seen = new Set<string>();
+  for (const id of order) {
+    if (typeof id !== "string" || !known.has(id) || seen.has(id)) return false;
+    seen.add(id);
+  }
+  return true;
+}
+
 /**
  * The writes that number a school's Classes 1, 2, 3 … in `order`: only the
  * rows whose number changes. Renumbering the whole list each time also heals

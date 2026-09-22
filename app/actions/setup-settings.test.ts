@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, savePassMark, saveSectionWord } from "./setup-settings";
+import { removePassMark, saveClassWord, savePassMark, saveSchoolDetails, saveSectionWord } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -428,5 +428,84 @@ describe("removePassMark", () => {
     expect(await removePassMark("sunrise")).toEqual({ ok: false, error: TRY_AGAIN });
     expect(console.error).toHaveBeenCalled();
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveSchoolDetails", () => {
+  const SAVED = { name: "My school", board: null, udise_code: null };
+  const INPUT = { name: " NextGen  School ", board: "CBSE", udise: "1234 5678 901" };
+
+  it("checks the details before asking the database anything", async () => {
+    setup();
+    expect(await saveSchoolDetails("sunrise", { ...INPUT, name: " " })).toEqual({
+      ok: false,
+      error: "Write your school's name.",
+      field: "name",
+    });
+    expect(await saveSchoolDetails("sunrise", { ...INPUT, board: "b".repeat(61) })).toMatchObject({ ok: false, field: "board" });
+    expect(await saveSchoolDetails("sunrise", { ...INPUT, udise: "12345" })).toEqual({
+      ok: false,
+      error: "A UDISE code is 11 digits. Check it, or leave it empty.",
+      field: "udise",
+    });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("writes the school's own row, and records only what changed, with what it was", async () => {
+    const supabase = setup({
+      "schools.select": { data: SAVED },
+      "schools.update": { data: [{ id: SCHOOL }] },
+    });
+    expect(await saveSchoolDetails("sunrise", INPUT)).toEqual({ ok: true, id: SCHOOL });
+    const chain = supabase.callsFor("schools");
+    expect(argsOf(chain.slice(chain.findIndex((c) => c.method === "update")), "update")).toEqual([
+      { name: "NextGen School", board: "CBSE", udise_code: "12345678901" },
+    ]);
+    expect(chain.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["id", SCHOOL],
+      ["id", SCHOOL],
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      schoolId: SCHOOL,
+      actorId: STAFF,
+      entityType: "school",
+      entityId: SCHOOL,
+      action: "school.details_updated",
+      payload: {
+        name: { from: "My school", to: "NextGen School" },
+        board: { from: null, to: "CBSE" },
+        udise_code: { from: null, to: "12345678901" },
+      },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("writes nothing when nothing changed", async () => {
+    const supabase = setup({ "schools.select": { data: { name: "NextGen School", board: "CBSE", udise_code: null } } });
+    expect(await saveSchoolDetails("sunrise", { name: "NextGen School", board: "CBSE", udise: "" })).toEqual({
+      ok: true,
+      id: SCHOOL,
+    });
+    expect(supabase.callsFor("schools").some((c) => c.method === "update")).toBe(false);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("passes on the gate's refusal and writes nothing", async () => {
+    const supabase = setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveSchoolDetails("sunrise", INPUT)).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("says not admin when the row's policy refuses, and try again when the database fails", async () => {
+    setup({ "schools.select": { data: SAVED }, "schools.update": { data: [] } });
+    expect(await saveSchoolDetails("sunrise", INPUT)).toEqual({ ok: false, error: NOT_ADMIN });
+    setup({ "schools.select": { data: SAVED }, "schools.update": { error: { code: "42501", message: "denied" } } });
+    expect(await saveSchoolDetails("sunrise", INPUT)).toEqual({ ok: false, error: NOT_ADMIN });
+    setup({ "schools.select": { data: SAVED }, "schools.update": { error: { code: "08006", message: "connection failure" } } });
+    expect(await saveSchoolDetails("sunrise", INPUT)).toEqual({ ok: false, error: TRY_AGAIN });
+    setup({ "schools.select": { error: { code: "08006", message: "connection failure" } } });
+    expect(await saveSchoolDetails("sunrise", INPUT)).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });
