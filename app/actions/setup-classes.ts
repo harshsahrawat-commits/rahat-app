@@ -391,7 +391,11 @@ export async function saveClassOrder(slug: string, order: readonly string[]): Pr
   }
 
   const { failures, writes } = await writeOrder(actor, rows, order);
-  if (writes === 0) return { ok: true };
+  // Already in this order (saved from another tab, say): redraw so the page shows it.
+  if (writes === 0) {
+    redraw();
+    return { ok: true };
+  }
   if (failures > 0) {
     // Nothing written: an ordinary failure. Some written: the order is part-way.
     if (failures === writes) return { ok: false, error: ADMIN_COPY.refusals.tryAgain };

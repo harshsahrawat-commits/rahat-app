@@ -65,7 +65,9 @@ export function useDragToOrder({
     if (!d) return;
     const dy = d.clientY + window.scrollY - d.startY;
     d.to = dropIndex(d.middles, d.from, d.startMiddle + dy);
-    setDrag({ from: d.from, to: d.to, dy, height: d.height });
+    const to = d.to;
+    // Nothing moved: keep the same state, so the list does not redraw.
+    setDrag((prev) => (prev && prev.dy === dy && prev.to === to ? prev : { from: d.from, to, dy, height: d.height }));
   }
 
   function stopScrolling() {
@@ -88,7 +90,14 @@ export function useDragToOrder({
       frame.current = null;
       return;
     }
+    const before = window.scrollY;
     window.scrollBy(0, speed);
+    // At the top or bottom of the page there is nowhere left to scroll: stop
+    // until the pointer moves again.
+    if (window.scrollY === before) {
+      frame.current = null;
+      return;
+    }
     follow();
     frame.current = requestAnimationFrame(scrollStep);
   }

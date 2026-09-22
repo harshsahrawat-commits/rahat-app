@@ -41,7 +41,7 @@ export function classesCopy(t: Terms) {
     notPlaced: (name: string) =>
       `${name} was added, but not in the place you chose. Use Change the order to move it.`,
     orderNotSaved: "The new order was not fully saved. Check the list, and save the order again.",
-    listChanged: `Your ${t.Classes} changed while you were putting them in order, so nothing was saved. The list now shows them as they are. Put them in order again.`,
+    listChanged: `Your ${t.Classes} changed somewhere else while you were putting them in order, so nothing was saved. The list now includes that change, with any new ${t.Class} at the end. Check the order, then save it again.`,
     hasSections: (name: string) => `${name} has ${t.Sections}. Remove them first.`,
     alreadyHasClasses: `Your school already has all of these ${t.Classes}.`,
     usualOptions: "Choose from the options offered.",

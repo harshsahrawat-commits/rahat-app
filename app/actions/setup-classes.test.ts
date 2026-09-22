@@ -421,6 +421,7 @@ describe("saveClassOrder", () => {
     expect(await saveClassOrder("sunrise", ["c3", "c4", "c5"])).toEqual({ ok: true });
     expect(writes(supabase, "class_levels", "update")).toHaveLength(0);
     expect(mockRecordEvent).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).toHaveBeenCalled();
   });
 
   it("refuses an order that is not every Class of the school once, writes nothing, and redraws", async () => {
@@ -430,7 +431,7 @@ describe("saveClassOrder", () => {
       expect(await saveClassOrder("sunrise", order)).toEqual({
         ok: false,
         error:
-          "Your Classes changed while you were putting them in order, so nothing was saved. The list now shows them as they are. Put them in order again.",
+          "Your Classes changed somewhere else while you were putting them in order, so nothing was saved. The list now includes that change, with any new Class at the end. Check the order, then save it again.",
       });
       expect(writes(supabase, "class_levels", "update")).toHaveLength(0);
       expect(mockRevalidatePath).toHaveBeenCalled();

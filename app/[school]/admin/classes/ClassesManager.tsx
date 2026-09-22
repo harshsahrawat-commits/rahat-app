@@ -97,6 +97,8 @@ export default function ClassesManager({
   const usualButton = useRef<HTMLButtonElement>(null);
   // The arrow to focus once the list shows the Class in its new place.
   const [pendingFocus, setPendingFocus] = useState<{ id: string; index: number; key: string } | null>(null);
+  // "Change the order" comes back when the ordering ends; focus it once it is on the page.
+  const [focusToggle, setFocusToggle] = useState(false);
   const saver = useSetupAction();
 
   const savedIds = useMemo(() => classes.map((c) => c.id), [classes]);
@@ -121,6 +123,8 @@ export default function ClassesManager({
     disabled: saver.pending,
     onDrop: (from, to) => {
       const next = orderAfterDrop(shownIds, from, to);
+      // An error from an earlier save would hide (and silence) the status line.
+      saver.setError(null);
       setDraft(next);
       setStatus(copy.list.order.dropped(byId.get(shownIds[from]!)!.name, to + 1, next.length));
     },
@@ -143,6 +147,13 @@ export default function ClassesManager({
       setFocusList(false);
     }
   }, [focusList, classes.length]);
+
+  useEffect(() => {
+    if (focusToggle && toggleRef.current) {
+      toggleRef.current.focus();
+      setFocusToggle(false);
+    }
+  }, [focusToggle, draft]);
 
   useEffect(() => {
     if (pendingFocus && shownIds[pendingFocus.index] === pendingFocus.id) {
@@ -187,8 +198,11 @@ export default function ClassesManager({
   function putInUsualOrder() {
     if (saver.pending) return;
     if (!ordering) return startOrdering(true);
+    saver.setError(null);
     setDraft(usualIds);
     setStatus(copy.list.order.usualDone(usualOthers(shown).map((c) => c.name)));
+    // The button goes once the list is in the usual order: keep the focus on the heading.
+    setFocusList(true);
   }
 
   function move(c: ClassView, index: number, direction: "up" | "down") {
@@ -196,6 +210,7 @@ export default function ClassesManager({
     const result = orderAfterMove(shownIds, c.id, direction);
     if (result.kind !== "moved") return;
     const to = result.position - 1;
+    saver.setError(null);
     setDraft(result.order);
     // At an end, the arrow that moved it can go no further: focus the other one.
     const key = to === 0 ? `${c.id}:down` : to === shownIds.length - 1 ? `${c.id}:up` : `${c.id}:${direction}`;
@@ -209,8 +224,7 @@ export default function ClassesManager({
     setStatus(null);
     saver.setError(null);
     setPendingFocus(null);
-    // The toggle comes back once the mode ends; focus it on the next paint.
-    setTimeout(() => toggleRef.current?.focus(), 0);
+    setFocusToggle(true);
   }
 
   function saveOrdering() {
@@ -223,7 +237,7 @@ export default function ClassesManager({
         setDraft(null);
         setPendingFocus(null);
         setStatus(copy.list.order.saved);
-        setTimeout(() => toggleRef.current?.focus(), 0);
+        setFocusToggle(true);
       },
     });
   }
@@ -397,7 +411,9 @@ export default function ClassesManager({
         ) : null}
       </section>
 
-      <div className="mt-12">
+      {/* Adding a Class waits until the order is saved or cancelled: the draft
+          would put a new Class at the end, wherever the admin placed it. */}
+      <div className={ordering ? "hidden" : "mt-12"}>
         <SecondaryButton
           ref={addButton}
           type="button"
@@ -426,7 +442,7 @@ export default function ClassesManager({
         ) : null}
       </div>
 
-      {classes.length < USUAL_CLASS_COUNT ? (
+      {classes.length < USUAL_CLASS_COUNT && !ordering ? (
         <div className="mt-6">
           <SecondaryButton
             ref={usualButton}
