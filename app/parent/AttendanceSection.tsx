@@ -11,7 +11,7 @@ import {
 } from "./attendance-view";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
-import { PROSE } from "./page-frame";
+import { PROSE } from "@/lib/page-frame";
 
 const COPY = PARENT_COPY.attendance;
 

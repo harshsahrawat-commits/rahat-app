@@ -1,6 +1,7 @@
 import { FIELD_KEYS, passesFormat, type ExtractedField, type FieldKey } from "@/lib/ingestion/fields";
 import type { ResolutionPayload } from "@/lib/ingestion/resolution";
 import { FIELD_LIMITS } from "@/lib/text-input";
+import { roleSatisfies } from "@/lib/roles";
 
 /**
  * The triage policy — the pure decision table of the self-verifying pipeline
@@ -251,7 +252,8 @@ export function namesAgree(a: string | null, b: string | null): boolean {
 }
 
 function isPrivileged(role: string): boolean {
-  return (PRIVILEGED_COMMIT_ROLES as readonly string[]).includes(role);
+  // An admin passes, as it passes has_role() under RLS (lib/roles.ts).
+  return roleSatisfies(role, PRIVILEGED_COMMIT_ROLES);
 }
 
 /** Length caps per field (the same primary defense the manual actions use —

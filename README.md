@@ -40,7 +40,9 @@ Sign-in is by a six-digit code sent by email, and the app is invite-only, so the
 seed creates the accounts. Open http://localhost:3000/sign-in, enter
 `principal@dev-school.test` (sees everything) or `teacher@dev-school.test`
 (assigned to one primary class), then open Mailpit at http://127.0.0.1:54324, read
-the code and type it into the page. You land on `/dev-school`. Local mail never
+the code and type it into the page. You land on `/dev-school`. The school's admin
+signs in as `admin@dev-school.test` and lands on its School set-up area,
+`/dev-school/admin`. Local mail never
 leaves the machine. A code works for ten minutes, once, and asking for a new one
 cancels the one before it.
 

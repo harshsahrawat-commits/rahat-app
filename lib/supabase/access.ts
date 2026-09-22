@@ -1,5 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { roleSatisfies } from "@/lib/roles";
+import { readData } from "@/lib/supabase/read-guard";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -62,11 +64,38 @@ export async function currentActor(): Promise<{
 /**
  * Whether the signed-in user holds one of the given roles in their active
  * school. Used by role-gated actions/pages as a clean-error layer in front of
- * RLS (e.g. only counselor/principal touch student_health).
+ * RLS. An admin passes every list, exactly as has_role() does in the database
+ * (lib/roles.ts). Health is the database's one exception and has no screen
+ * yet: a health screen must check the role exactly, not through this.
  */
 export async function requireRole(roles: string[]): Promise<boolean> {
   const staff = await currentStaff();
-  return staff.some((s) => roles.includes(s.role));
+  return staff.some((s) => roleSatisfies(s.role, roles));
+}
+
+/**
+ * The signed-in user's account kind (staff.role) in one school, or null when
+ * they have no staff row there. Scoped to the school in the address, unlike
+ * requireRole(), which looks at every membership. A failed read THROWS (to the
+ * "couldn't load" boundary) instead of passing for "no role": the admin's
+ * set-up area is gated on this, and a database hiccup must not look like
+ * "this page doesn't exist" (issue #33 is the same trap in currentStaff()).
+ */
+export async function staffRoleIn(schoolId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const row = readData(
+    await supabase
+      .from("staff")
+      .select("role")
+      .eq("school_id", schoolId)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  );
+  return row?.role ?? null;
 }
 
 /**
@@ -95,20 +124,23 @@ export const schoolBySlug = cache(
 );
 
 /**
- * The signed-in user's active school as { id, slug } — used where an action or
- * the /app entry point needs to BUILD a /[school] URL (redirect/revalidate),
- * not just scope a query. In M1 every user has exactly one school.
+ * The signed-in user's active school as { id, slug, role } — used where an
+ * action or the /app entry point needs to BUILD a /[school] URL
+ * (redirect/revalidate), not just scope a query. `role` is the person's account
+ * kind there, so /app can send an admin to the school's set-up area. In M1
+ * every user has exactly one school.
  */
-export async function currentSchool(): Promise<{ id: string; slug: string } | null> {
-  const schoolId = await currentSchoolId();
-  if (!schoolId) return null;
+export async function currentSchool(): Promise<{ id: string; slug: string; role: string } | null> {
+  const staff = await currentStaff();
+  const active = staff[0];
+  if (!active) return null;
   const supabase = await createClient();
   const { data } = await supabase
     .from("schools")
     .select("slug")
-    .eq("id", schoolId)
+    .eq("id", active.school_id)
     .maybeSingle();
-  return data ? { id: schoolId, slug: data.slug } : null;
+  return data ? { id: active.school_id, slug: data.slug, role: active.role } : null;
 }
 
 /**

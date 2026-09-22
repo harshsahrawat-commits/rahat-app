@@ -159,6 +159,30 @@ describe("destinationFor", () => {
   });
 });
 
+describe("destinationFor — an admin", () => {
+  it("lands an admin on the school's set-up area", () => {
+    expect(destinationFor(null, "sunrise", true)).toBe("/sunrise/admin");
+    expect(destinationFor("", "sunrise", true)).toBe("/sunrise/admin");
+  });
+
+  it("still honours an address beneath the admin's own school", () => {
+    expect(destinationFor("/sunrise/students", "sunrise", true)).toBe("/sunrise/students");
+    expect(destinationFor("/sunrise/admin/staff", "sunrise", true)).toBe("/sunrise/admin/staff");
+  });
+
+  it("sends junk, another school and the entry points to the set-up area", () => {
+    for (const next of ["/login", "/moonrise/classes/c1", "/app", "/sign-in", "https://evil.example.com"]) {
+      expect(destinationFor(next, "sunrise", true), next).toBe("/sunrise/admin");
+    }
+  });
+
+  it("changes nothing for a principal or teacher, or for a parent", () => {
+    expect(destinationFor(null, "sunrise", false)).toBe("/sunrise");
+    expect(destinationFor(null, "sunrise")).toBe("/sunrise");
+    expect(destinationFor(null, null, true)).toBe("/parent");
+  });
+});
+
 describe("viaEntry", () => {
   it("is /app when nothing, or nothing safe, was remembered", () => {
     expect(viaEntry(null)).toBe("/app");

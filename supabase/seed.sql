@@ -19,8 +19,10 @@
 --   1. `npm run dev`, open http://localhost:3000/sign-in
 --   2. enter   principal@dev-school.test   (sees everything)
 --        or   teacher@dev-school.test     (assigned to Class 4-A only)
+--        or   admin@dev-school.test       (the school's admin: School set-up)
 --   3. open Mailpit at http://127.0.0.1:54324, read the six-digit code, type it in
---   4. you land on http://localhost:3000/dev-school
+--   4. you land on http://localhost:3000/dev-school (the admin lands on
+--      http://localhost:3000/dev-school/admin)
 --
 -- A PARENT signs in the same way, as   parent@dev-school.test   and lands on
 -- /parent, which opens Aarav Test's page: twelve weeks of attendance, drawn as
@@ -60,6 +62,10 @@ declare
   teacher_user_id   constant uuid := 'de000000-0000-4000-8000-000000000002';
   teacher_email     constant text := 'teacher@dev-school.test';
   teacher_staff_id  constant uuid := 'de000000-0000-4000-8000-0000000000b2';
+  -- The admin is its own account, never a principal with extra powers
+  -- (docs/school-architecture.md, part 10).
+  admin_user_id     constant uuid := 'de000000-0000-4000-8000-000000000004';
+  admin_email       constant text := 'admin@dev-school.test';
 
   -- The parent is ONE account with two ways in: an email (how parents sign in
   -- until WhatsApp codes are set up) and a phone number (how they will). Auth
@@ -99,7 +105,8 @@ begin
   for u in
     select * from (values
       (principal_user_id, principal_email),
-      (teacher_user_id,   teacher_email)
+      (teacher_user_id,   teacher_email),
+      (admin_user_id,     admin_email)
     ) as t(id, email)
   loop
     insert into auth.users (
@@ -179,7 +186,8 @@ begin
   --    onboarding tour, as a new user sees it.
   insert into public.staff (id, school_id, user_id, role, full_name, email) values
     (gen_random_uuid(), dev_school_id, principal_user_id, 'principal', 'Priya Principal Test', principal_email),
-    (teacher_staff_id,  dev_school_id, teacher_user_id,   'teacher',   'Tarun Teacher Test',   teacher_email);
+    (teacher_staff_id,  dev_school_id, teacher_user_id,   'teacher',   'Tarun Teacher Test',   teacher_email),
+    (gen_random_uuid(), dev_school_id, admin_user_id,     'admin',     'Anita Admin Test',     admin_email);
 
   -- 4. Two classes in different divisions. derive_division(): grades 6-12 are
   --    secondary, everything else primary.

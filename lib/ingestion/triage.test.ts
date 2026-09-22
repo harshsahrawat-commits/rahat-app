@@ -108,6 +108,11 @@ describe("triageDocument — auto-commit of a clean new student", () => {
     }
   });
 
+  it("an admin is privileged like a principal, as under RLS", () => {
+    const d = triageDocument(input({ capturer: { role: "admin", divisions: ["secondary"] } }));
+    expect(d.action).toBe("auto_commit_new");
+  });
+
   it("a teacher auto-commits into her own single division", () => {
     const d = triageDocument(input({ capturer: { role: "teacher", divisions: ["primary"] } }));
     expect(d).toEqual({ action: "auto_commit_new", division: "primary", doubts: [] });

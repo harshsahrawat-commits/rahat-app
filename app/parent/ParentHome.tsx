@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchChildren, fetchPending } from "./parent-api";
 import { homeModel, type HomeModel } from "./parent-view";
 import { PARENT_COPY } from "./copy";
-import { PAGE_GUTTER } from "./page-frame";
+import { PAGE_GUTTER } from "@/lib/page-frame";
 import ConfirmationFlow from "./ConfirmationFlow";
 import FamilyHome from "./FamilyHome";
 
@@ -80,7 +80,7 @@ export default function ParentHome() {
 
   if (model.kind === "children") {
     // The one state that is a PAGE rather than a question, so it uses the
-    // whole screen like every other family page (page-frame.ts).
+    // whole screen like every other family page (lib/page-frame.ts).
     return (
       <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
         <FamilyHome groups={model.groups} total={model.total} />

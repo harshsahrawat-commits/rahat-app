@@ -1,5 +1,6 @@
 /**
- * The parent pages' frame on a wide screen.
+ * The frame for Rahat's pages on a wide screen: the parent pages, the staff
+ * header, and the admin's set-up area.
  *
  * THE WEB VERSION USES THE WHOLE SCREEN (owner's rule, 2026-09-21). A family
  * page runs edge to edge inside these gutters instead of sitting in a centred
@@ -9,8 +10,10 @@
  * held elsewhere and on purpose: sentences stay capped at a readable measure
  * (`PROSE`), and the space between sections stays generous.
  *
- * One definition, because the header and every page beneath it must line up on
- * the same left and right edge; two copies of these classes would drift.
+ * One definition, because a header and every page beneath it must line up on
+ * the same left and right edge; two copies of these classes would drift. It
+ * began as the parent pages' frame (app/parent) and moved here when the staff
+ * header and the admin area started using it (step 2 of the school rebuild).
  *
  * The screens that ask ONE question (confirm your school, nothing linked yet,
  * couldn't load) are not pages in this sense and keep their narrow centred
