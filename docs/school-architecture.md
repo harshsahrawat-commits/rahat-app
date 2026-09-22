@@ -677,7 +677,7 @@ starts. When a step is finished, it updates this table and marks the lines of
 |---|---|---|---|
 | 1 | This document | No | Done (PR #70) |
 | 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | Done (PR #117) |
-| 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Done (PR #124); the school's details and putting Classes in order followed without a database change |
+| 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Done (PR #124); the school's details and putting Classes in order followed without a database change (PR #134) |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, and a "Who teaches what" screen | Yes, with the owner's approval | Not started |
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition). | Yes, with the owner's approval (possibly as two changes) | Not started |
 | 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. The pass-mark setting replaces both built-in pass marks (40% in results analysis, 33% in the remark drafter). Exports and the remark drafter use the Section and subjects. | No | Not started |
