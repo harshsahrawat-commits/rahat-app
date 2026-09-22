@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import { PROSE } from "@/lib/page-frame";
+import { shownSession } from "@/lib/school/sessions";
+import { createClient } from "@/lib/supabase/server";
+import { readData } from "@/lib/supabase/read-guard";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { ADMIN_COPY } from "../copy";
+import { isAdminOf, requireAdminSchool } from "../guard";
+import { schoolWords } from "../school-words";
+import { subjectsCopy } from "./copy";
+import {
+  byName,
+  classCountsBySession,
+  sessionNotEnded,
+  summariseClassSubjects,
+  todayInIndia,
+} from "./logic";
+import { readTaughtRows } from "./read";
+import SubjectsManager, { type ArchivedSubjectView, type SubjectView } from "./SubjectsManager";
+import TaughtInEachClass, { type ClassSummaryView } from "./TaughtInEachClass";
+
+// Subjects (docs/school-architecture.md, part 6): on the left the school's own
+// list of subjects, on the right which are taught in each Class in the session
+// shown (?session=, else the current one). Changes are made by the client
+// components and, for one Class, on its own page; this server page only reads.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ school: string }>;
+}): Promise<Metadata> {
+  const { school } = await params;
+  return {
+    title: (await isAdminOf(school))
+      ? ADMIN_COPY.titles.forArea(subjectsCopy(DEFAULT_TERMS).title)
+      : ADMIN_COPY.titles.notFound,
+  };
+}
+
+export default async function SubjectsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ session?: string | string[] }>;
+}) {
+  const { school } = await params;
+  const { session: asked } = await searchParams;
+  const found = await requireAdminSchool(school);
+  const { terms } = await schoolWords(found.id);
+  const copy = subjectsCopy(terms);
+  const supabase = await createClient();
+
+  // Plain queries, no embeds: schools and academic_sessions are joined twice
+  // (current_session_id, and each session's school), which PostgREST cannot
+  // tell apart.
+  const [subjectsRes, classesRes, sessionsRes, schoolRes, taught] = await Promise.all([
+    supabase.from("subjects").select("id, name, short_name, archived_at").eq("school_id", found.id),
+    supabase
+      .from("class_levels")
+      .select("id, name, sort_order")
+      .eq("school_id", found.id)
+      .order("sort_order")
+      .order("name"),
+    supabase
+      .from("academic_sessions")
+      .select("id, name, starts_on, ends_on")
+      .eq("school_id", found.id)
+      .order("starts_on"),
+    supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
+    // Every session's rows: whether a subject can be removed or stopped
+    // depends on all of them.
+    readTaughtRows(supabase, found.id),
+  ]);
+  const subjects = (readData(subjectsRes) ?? []).sort(byName);
+  const classes = readData(classesRes) ?? [];
+  const sessions = readData(sessionsRes) ?? [];
+  const currentId = readData(schoolRes)?.current_session_id ?? null;
+
+  const shown = shownSession(
+    sessions.map((s) => ({ ...s, startsOn: s.starts_on })),
+    currentId,
+    asked,
+  );
+  const today = todayInIndia();
+  const shownRows = shown ? taught.filter((r) => r.session_id === shown.id) : [];
+
+  const offered: SubjectView[] = subjects
+    .filter((s) => !s.archived_at)
+    .map((s) => {
+      const counts = classCountsBySession(taught, s.id);
+      return {
+        id: s.id,
+        name: s.name,
+        shortName: s.short_name,
+        shownCount: shown ? (counts.get(shown.id) ?? 0) : null,
+        taughtAnywhere: counts.size > 0,
+        stillTaught: sessions
+          .filter((session) => counts.has(session.id) && sessionNotEnded(session.ends_on, today))
+          .map((session) => ({ sessionId: session.id, session: session.name, count: counts.get(session.id)! })),
+      };
+    });
+  const archived: ArchivedSubjectView[] = subjects
+    .filter((s) => s.archived_at)
+    .map((s) => ({ id: s.id, name: s.name }));
+
+  const nameOf = new Map(subjects.map((s) => [s.id, s.name] as const));
+  const classViews: ClassSummaryView[] = classes.map((c) => ({
+    id: c.id,
+    name: c.name,
+    summary: summariseClassSubjects(
+      shownRows.filter((r) => r.class_level_id === c.id),
+      (id) => nameOf.get(id),
+    ),
+  }));
+
+  return (
+    <div>
+      <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+        {copy.title}
+      </h1>
+      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+
+      <div className="mt-10 xl:grid xl:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)] xl:gap-12 2xl:gap-16">
+        <SubjectsManager
+          school={found.slug}
+          terms={terms}
+          subjects={offered}
+          archived={archived}
+          shownSession={shown ? { id: shown.id, name: shown.name } : null}
+        />
+        <TaughtInEachClass
+          school={found.slug}
+          terms={terms}
+          sessions={sessions.map((s) => ({ id: s.id, name: s.name }))}
+          shown={shown ? { id: shown.id, name: shown.name } : null}
+          currentId={currentId}
+          classes={classViews}
+          hasSubjects={subjects.length > 0}
+        />
+      </div>
+    </div>
+  );
+}

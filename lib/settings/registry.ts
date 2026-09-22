@@ -1,0 +1,114 @@
+/**
+ * The settings a school's admin chooses, in one list (docs/school-architecture.md,
+ * part 10, "Settings"): single choices for the whole school, each with a
+ * sensible default. More are added here as screens need them.
+ *
+ * THE DATABASE KEEPS THE SAME LIST. school_setting_is_valid() in migration
+ * 20260922180000 refuses an unknown setting or a value outside the allowed
+ * ones, so a stored value can never break a page. Adding a setting means
+ * adding it here AND re-pouring that function; the RLS suite checks the two
+ * agree, value by value.
+ *
+ * A setting the school has not chosen has no row, and reads as its default.
+ * The pass mark has no default on purpose: until the admin sets one, Rahat
+ * draws no pass or fail line anywhere (owner's decision, part 9).
+ *
+ * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
+ */
+
+/** The school's word for Class (part 3). */
+export const CLASS_WORDS = ["Class", "Grade", "Standard"] as const;
+/** The school's word for Section (part 3). */
+export const SECTION_WORDS = ["Section", "Division"] as const;
+
+export type ClassWord = (typeof CLASS_WORDS)[number];
+export type SectionWord = (typeof SECTION_WORDS)[number];
+
+/** The pass mark is a whole percentage in this range. */
+export const PASS_MARK_RANGE = { min: 1, max: 100 } as const;
+
+export const SETTING_KEYS = ["term_for_class", "term_for_section", "pass_mark_percent"] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+
+/** Settings as the app uses them, defaults filled in. */
+export type SchoolSettings = {
+  termForClass: ClassWord;
+  termForSection: SectionWord;
+  /** Null until the admin sets one: no pass line is drawn. */
+  passMarkPercent: number | null;
+};
+
+export const DEFAULT_SETTINGS: SchoolSettings = {
+  termForClass: "Class",
+  termForSection: "Section",
+  passMarkPercent: null,
+};
+
+function isWholePercent(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= PASS_MARK_RANGE.min &&
+    value <= PASS_MARK_RANGE.max
+  );
+}
+
+/**
+ * Whether `value` (the stored JSON value) is allowed for the setting `key`.
+ * The same rule as school_setting_is_valid() in the database.
+ */
+export function isValidSettingValue(key: string, value: unknown): boolean {
+  switch (key) {
+    case "term_for_class":
+      return (CLASS_WORDS as readonly unknown[]).includes(value);
+    case "term_for_section":
+      return (SECTION_WORDS as readonly unknown[]).includes(value);
+    case "pass_mark_percent":
+      return isWholePercent(value);
+    default:
+      return false;
+  }
+}
+
+/**
+ * A school's stored rows as settings. Anything missing reads as its default.
+ * A value the database would refuse cannot be stored, but one that somehow
+ * is (a later setting's row read by an older build, say) is ignored rather
+ * than shown.
+ */
+export function settingsFromRows(
+  rows: readonly { key: string; value: unknown }[],
+): SchoolSettings {
+  const out: SchoolSettings = { ...DEFAULT_SETTINGS };
+  for (const { key, value } of rows) {
+    if (!isValidSettingValue(key, value)) continue;
+    if (key === "term_for_class") out.termForClass = value as ClassWord;
+    else if (key === "term_for_section") out.termForSection = value as SectionWord;
+    else if (key === "pass_mark_percent") out.passMarkPercent = value as number;
+  }
+  return out;
+}
+
+export type SettingInput =
+  | { ok: true; value: string | number | null }
+  | { ok: false; reason: "not_an_option" | "not_a_whole_number" | "out_of_range" };
+
+/**
+ * A value typed or chosen on the settings page, checked for `key`. For the
+ * pass mark an empty box means "no pass mark" (value null: the row is
+ * removed). The caller turns a refusal into words.
+ */
+export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
+  const text = raw.trim();
+  if (key === "pass_mark_percent") {
+    if (text === "") return { ok: true, value: null };
+    const cleaned = text.replace(/%$/, "").trim();
+    if (!/^\d+$/.test(cleaned)) return { ok: false, reason: "not_a_whole_number" };
+    const n = Number(cleaned);
+    if (!isWholePercent(n)) return { ok: false, reason: "out_of_range" };
+    return { ok: true, value: n };
+  }
+  return isValidSettingValue(key, text)
+    ? { ok: true, value: text }
+    : { ok: false, reason: "not_an_option" };
+}

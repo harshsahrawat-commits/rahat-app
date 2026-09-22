@@ -1,0 +1,12 @@
+/**
+ * What a School set-up action returns to the page that called it. Kept out of
+ * the "use server" action files, which may export only async functions.
+ *
+ * A refusal may name the field at fault, so the form can mark that field
+ * invalid and move the focus to it (a screen reader then hears why).
+ */
+export type SetupField = "name" | "shortName" | "level" | "dates" | "startsOn" | "endsOn" | "capacity" | "value";
+
+export type SetupResult =
+  | { ok: true; id?: string }
+  | { ok: false; error: string; field?: SetupField };

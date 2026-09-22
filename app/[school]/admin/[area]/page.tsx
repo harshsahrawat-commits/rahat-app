@@ -2,20 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PROSE } from "@/lib/page-frame";
+import { DEFAULT_TERMS } from "@/lib/terms";
 import { ADMIN_COPY, findArea } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
+import { schoolWords } from "../school-words";
 
-// One page stands in for every set-up area that is not built yet. When a step
-// builds an area, it adds its own folder (for example admin/session/), and
-// Next serves that folder instead of this page.
+// One page stands in for every set-up area that is not built yet: after step 3,
+// Staff and Who teaches what. A built area has its own folder (admin/session/
+// and the rest), which Next serves instead of this page.
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ school: string; area: string }>;
 }): Promise<Metadata> {
   const { school, area } = await params;
-  const found = findArea(area);
-  if (!found || !(await isAdminOf(school))) return { title: ADMIN_COPY.titles.notFound };
+  // The areas served here have titles without the school's words for Class
+  // and Section, so the defaults give the same tab title.
+  const found = findArea(area, DEFAULT_TERMS);
+  if (!found || found.ready || !(await isAdminOf(school))) return { title: ADMIN_COPY.titles.notFound };
   return { title: ADMIN_COPY.titles.forArea(found.title) };
 }
 
@@ -26,8 +30,11 @@ export default async function SetUpAreaPage({
 }) {
   const { school, area } = await params;
   const found = await requireAdminSchool(school);
-  const setUpArea = findArea(area);
-  if (!setUpArea) notFound();
+  const { terms } = await schoolWords(found.id);
+  const setUpArea = findArea(area, terms);
+  // A built area is served by its own folder; reaching it here means the
+  // address was not one of its pages.
+  if (!setUpArea || setUpArea.ready) notFound();
   const copy = ADMIN_COPY.area;
 
   return (

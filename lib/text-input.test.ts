@@ -19,6 +19,14 @@ describe("FIELD_LIMITS", () => {
       classSection: 16,
       assessmentName: 80,
       notes: 500,
+      sessionName: 40,
+      termName: 40,
+      classLevelName: 40,
+      classShortName: 12,
+      sectionName: 20,
+      subjectName: 60,
+      subjectShortName: 12,
+      choiceName: 40,
     });
   });
 

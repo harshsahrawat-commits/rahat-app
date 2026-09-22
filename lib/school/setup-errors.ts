@@ -1,0 +1,70 @@
+/**
+ * What went wrong when the database refused a School set-up change, as one of
+ * a few kinds each action can put into plain words.
+ *
+ * The database is the real gate (migration 20260922180000): its policies admit
+ * only the admin, its keys refuse a duplicate name or a delete that would
+ * strand Sections, and its triggers keep dates and Sections consistent. The
+ * screens check what they can first, so these refusals are rare; but two
+ * people editing at once, or a stale page, still reach them, and "Couldn't
+ * save" would leave the admin guessing.
+ *
+ * Each trigger raises with a short, stable HINT, which PostgREST passes on as
+ * error.hint; that is what this reads, so a trigger's message can be reworded
+ * safely. The tests check every hint here is one the migration really raises.
+ *
+ * Pure: no Supabase client, so it is unit-tested directly.
+ */
+
+/** The hints the migration's triggers raise. */
+export const TRIGGER_HINTS = [
+  "session_moves_school",
+  "session_overlap",
+  "session_would_strand_term",
+  "current_session_archived",
+  "term_moves_session",
+  "term_outside_session",
+  "term_overlap",
+  "not_admin",
+  "archived_session_current",
+  "section_moves",
+  "unnamed_beside_named",
+  "name_unnamed_first",
+  "class_subject_moves",
+  "subject_not_offered",
+  "subject_still_taught",
+  "session_teaches_withdrawn_subject",
+] as const;
+
+export type TriggerHint = (typeof TRIGGER_HINTS)[number];
+
+export type SetupErrorKind =
+  | TriggerHint
+  /** A name that must be unique already exists (23505). */
+  | "duplicate"
+  /** Something still points at the row, so it cannot be deleted (23503). */
+  | "in_use"
+  /** A value the table's constraints refuse (23514 from a CHECK). */
+  | "invalid"
+  | "unknown";
+
+type DbError = { code?: string | null; message?: string | null; hint?: string | null } | null | undefined;
+
+export function setupErrorKind(error: DbError): SetupErrorKind {
+  if (!error) return "unknown";
+  const hint = error.hint ?? "";
+  if ((TRIGGER_HINTS as readonly string[]).includes(hint)) return hint as TriggerHint;
+  switch (error.code) {
+    case "23505":
+      return "duplicate";
+    case "23503":
+      return "in_use";
+    case "42501":
+      // A policy's WITH CHECK refusing an insert, or no grant at all.
+      return "not_admin";
+    case "23514":
+      return "invalid";
+    default:
+      return "unknown";
+  }
+}

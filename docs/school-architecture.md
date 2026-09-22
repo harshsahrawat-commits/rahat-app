@@ -1,8 +1,9 @@
 # How Rahat understands a school
 
 > **Status, 22 September 2026.** This is the design Rahat is being rebuilt to,
-> in nine steps. Step 1 (this document) is done, and step 2 (the admin account)
-> is in review; nothing else in it is built yet.
+> in nine steps. Steps 1 (this document) and 2 (the admin account) are done.
+> Step 3 (sessions, terms, Classes, Sections, subjects and settings) is in
+> review; nothing else in it is built yet.
 > [Part 13](#13-built-now-and-later) lists the steps and what each one changes.
 > [Part 15](#15-the-transition) records how the app worked on 22 September 2026.
 >
@@ -231,15 +232,21 @@ not know what "Class VIII" means beyond its place in that order.
 - The admin sets up the school's Classes. For our first kind of school, a
   private CBSE school from Nursery to Class XII, the admin can add the usual
   list in one click, "Nursery, LKG, UKG, I to XII", and then rename, reorder or
-  remove anything. A school that says "Balvatika 1" or "Pre-Nursery" types that
-  instead.
+  remove anything. Before adding it, the admin chooses the school's word for
+  Class, how numbers are written (Class VIII with Sections such as 8-B, Class
+  VIII with VIII-B, or Class 8 with 8-B) and where the list starts and ends. A
+  school that says "Balvatika 1" or "Pre-Nursery" types that instead.
 - Each Class has a full name ("Class VIII") and a short name used in Section
-  labels ("VIII" or "8", as the school prefers).
+  labels ("VIII" or "8", as the school prefers). Both are unique in the school.
+  A Class's name is the school's own text: changing the word for Class later
+  does not rename it, unless the admin asks Settings to.
 - Each Class also has a hidden level number: Class I is 1 and Class XII is 12,
-  and the pre-primary Classes sit below that. The usual list fills it in; for a
-  Class added by hand, the admin may give it or leave it blank. Rahat uses it
-  only for the hidden split in [part 14](#14-the-internal-division), where a
-  blank counts as primary. It is never used to work out a child's next Class.
+  and the pre-primary Classes sit below that. The usual list fills it in. For a
+  Class added by hand, the admin answers "Which year of school is this?",
+  counted from Class I, and must answer it; "None of these" is an answer, and
+  it counts as primary (open question 8). Rahat uses the number only for the
+  hidden split in [part 14](#14-the-internal-division). It is never used to
+  work out a child's next Class.
 
 ### Sections
 
@@ -248,14 +255,23 @@ A Section belongs to **one Class and one session**. 8-B in 2026-27 and 8-B in
 hold different children.
 
 - The school names its Sections: A, B, C, or 1, 2, 3, or Rose and Lily.
-- A Class with only one group of children still has one Section. Rahat creates
-  it without a name, so a small school does not have to invent an "A". It is
-  shown by the Class's name alone ("Class IV").
+- A Class with only one group of children still has one Section. The admin can
+  leave it without a name, so a small school does not have to invent an "A". It
+  is shown by the Class's name alone ("Class IV"). An unnamed Section is always
+  its Class's only Section that session: to add a second, the admin names the
+  first one too.
+- A Class that has no Sections in a session is not running that session. Each
+  session's Sections are set up for it; the admin can give many Classes their
+  Sections at once.
 - A Section can record its capacity. Rahat never refuses a child because a
   Section is full.
 - Sections can be added in the middle of a session, and children moved between
   them. Merging or closing a Section is not designed yet
   ([part 13](#13-built-now-and-later)).
+- Nothing that holds records can be removed from under them. A Class or a
+  session that has Sections cannot be removed; the admin removes the Sections
+  first. From step 5, a Section that holds children, attendance or tests cannot
+  be removed at all ([part 9](#9-records-attendance-tests-and-marks)).
 - A Section's label is the Class's short name and the Section's name: IV-A in a
   school that writes Classes in Roman numerals, 4-A in one that writes numbers.
   The screens and the database build it by one rule, so it looks the same
@@ -280,12 +296,22 @@ A Section does **not** mean that its children:
 ### The school's subjects
 
 The admin keeps the school's own list of subjects; Rahat has no built-in list
-([part 11](#11-never-hard-coded)). For each session, the admin also says **which
-subjects are taught in each Class**, and how:
+([part 11](#11-never-hard-coded)). A subject that has been taught in any Class
+cannot be removed from the list; the admin stops offering it instead, which is
+allowed once no current or future session teaches it. Past sessions keep it.
+For each session, the admin also says **which subjects are taught in each
+Class**, and how:
 
 - **taught to the whole Section**, as with Mathematics in Class IV; or
 - **chosen by each child**, from a named choice such as "Second language:
-  Hindi, Sanskrit or French" or "Elective".
+  Hindi, Sanskrit or French" or "Elective". Subjects with the same choice name
+  are the options a child picks from. For now a subject belongs to one choice
+  in a Class (open question 9).
+
+A stream is not set here. In Classes XI and XII the admin marks each subject
+children may choose as chosen, under a choice such as "Elective"; a school
+whose Sections follow streams names them that way (XI-Science). Each child's
+stream or combination label arrives with step 6.
 
 ### Teaching groups
 
@@ -483,6 +509,10 @@ default:
 - the word for Section (Section or Division);
 - the pass mark (none until set).
 
+Step 3 stores all three. The words are used in School set-up at once, and on
+the other staff screens as they are rebuilt from step 5. Nothing uses the pass
+mark until step 6, so until then the results pages keep their own lines.
+
 More settings are added as they are needed.
 
 **2. The school's own lists.** Things the school names and orders itself:
@@ -618,8 +648,8 @@ starts. When a step is finished, it updates this table and marks the lines of
 | Step | What it builds | Changes the live database? | Status |
 |---|---|---|---|
 | 1 | This document | No | Done (PR #70) |
-| 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | In review |
-| 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Not started |
+| 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | Done (PR #117) |
+| 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | In review |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, and a "Who teaches what" screen | Yes, with the owner's approval | Not started |
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition). | Yes, with the owner's approval (possibly as two changes) | Not started |
 | 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. The pass-mark setting replaces both built-in pass marks (40% in results analysis, 33% in the remark drafter). Exports and the remark drafter use the Section and subjects. | No | Not started |
@@ -659,6 +689,8 @@ their intended shape.
 | **Multigrade teaching** | A teaching group that draws from Sections of different Classes |
 | **Grade scales** | A school list. Tests already record whether they are scored in grades. |
 | **Report cards** | Tests, terms, parts of assessment and attendance, laid out by the school's own template |
+| **Starting a new session from the last one** | A new session's Sections and subjects taught in each Class, copied in one step from the session before it; until then each session is set up on its own |
+| **The school's board and UDISE code** | The admin's school details; the school record already has a place for both, and nothing reads them yet |
 
 ### Open questions for the owner
 
@@ -687,6 +719,17 @@ their intended shape.
    then, one set of dates covers the whole school.
 7. **Merging or closing a Section** in the middle of a session. Until then,
    children are moved out and the Section stays, empty.
+
+**Asked with step 3, each with the default the build follows until then:**
+
+8. **A Class that matches none of the usual Classes** (the admin's answer
+   "None of these" to "Which year of school is this?"). It counts as primary
+   for the hidden split ([part 14](#14-the-internal-division)), as the plan
+   says; the answer is always a deliberate choice, never a blank left by
+   accident (issue #79). Default: yes.
+9. **One subject in two choices of one Class**, such as Sanskrit as both a
+   second and a third language in Class VI. Default: not for now; each subject
+   appears once in a Class's subjects for a session.
 
 ## 14. The internal "division"
 
@@ -755,7 +798,11 @@ As checked in the code and on the live system on 22 September 2026:
   The year is only text written on each old class. Nursery, LKG and UKG have no
   number, so Rahat cannot tell them apart or put them in order. On the live
   system, one test school recorded "Class teacher" as an old class's subject,
-  because there was no other way to say it.
+  because there was no other way to say it. *(Step 3 gives the admin academic
+  sessions, terms, Classes (Nursery, LKG and UKG included, in the school's
+  order) and Sections in School set-up. Nothing else uses them yet: old classes
+  keep their text year and their own number until step 5, and Class teachers
+  arrive in step 4.)*
 - **Adding a child by hand, or importing a list of children into an old class,
   always makes a new child**, even if that child is already on the school's list.
   Only uploaded forms look for an existing child, by admission number. A child
@@ -772,9 +819,11 @@ As checked in the code and on the live system on 22 September 2026:
   delete its attendance, tests and marks. The app has no delete button, but the
   database would allow it.
 - **Two different pass marks are built in:** 40% on the results-analysis page
-  and 33% in the remark drafter.
+  and 33% in the remark drafter. *(Step 3 lets the admin store the school's pass
+  mark; nothing reads it until step 6.)*
 - **The session is assumed to start in April** when Rahat suggests the current
-  year.
+  year. *(Step 3's sessions carry the school's own dates. The old new-class form
+  still suggests an April year until step 5 retires it.)*
 - **There is no admin, and no screen for managing staff.** The Rahat team adds
   staff by hand. The database would still let a principal or an office member
   change any staff member's account kind, including their own, through a direct
@@ -916,16 +965,50 @@ assessments, marks). Structure tables (sessions, terms, Classes, Sections,
 subjects, subjects taught in a Class, teaching groups, settings) are read by
 `is_school_staff()` and written by `is_admin()`.
 
+As built in step 3 (migration `20260922180000_school_structure.sql`):
+
+- Each new table starts with `revoke all … from anon, authenticated,
+  service_role` and then grants `select, insert, update, delete` to
+  `authenticated` only (issue #46), and every foreign key has an index whose
+  leading columns match it (issue #47). Policies are one per command, `to
+  authenticated`.
+- Between structure tables: `sections` points at its session and its Class with
+  `on delete restrict`, and `class_subjects` at its subject; the parts of a
+  thing go with it (`session_terms` with their session, `class_subjects` with
+  their session or Class). Deleting a whole school still cascades to all of it.
+- The rules are triggers, each raising with a stable `HINT` that
+  `lib/school/setup-errors.ts` turns into words: a school's sessions do not
+  overlap; a term lies inside its session and terms do not overlap; the current
+  session is not archived and only the admin changes it (`schools_current_session_guard`);
+  a school's first session becomes current (`academic_sessions_first_is_current`);
+  an unnamed Section is its Class's only Section that session (`sections_guard`);
+  a Section keeps its Class, session and school, and a term its session. Each
+  trigger first steps aside for a signed-in caller who is not the admin, so the
+  policy refuses them and no rule's wording describes another school.
+- Terms are ordered by their dates (they cannot overlap), so they carry no
+  `sort_order`. Class names and short names, subject names, session names and
+  term names are unique case-insensitively.
+
+For steps 4 and 5: `sections` also has `unique (id, session_id, school_id)`, so a
+place in a Section or a teaching group can be made to share the Section's
+session. Step 5 extends `academic_sessions_guard` so a session's dates cannot
+be narrowed past its places and attendance days. The set-up screens keep each
+`class_subjects` row's identity (they update in place and delete only what the
+admin removed), because step 4 hangs teaching groups on those rows. Triggers
+step 4 adds to `sections` should use `update of … when (…)`, because
+`class_levels_division_follows` updates every Section of a Class whose level
+changes.
+
 | Word in this document | Planned name in the code | Step |
 |---|---|---|
 | Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login cannot be removed; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
-| Academic session | `academic_sessions`, and `schools.current_session_id` as a composite foreign key | 3 |
-| Term | `session_terms` | 3 |
-| Class | `class_levels`, with `standard_level smallint null` from −3 to 12 (zero and below is pre-primary; null counts as primary) | 3 |
-| Section | `sections`, one unnamed Section allowed per Class and session; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule | 3 |
-| Subject | `subjects` | 3 |
-| Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` | 3 |
-| Setting, and the words for Class and Section | `school_settings`; the registry in `lib/settings/registry.ts`; all Class and Section copy through `lib/terms.ts` | 3 |
+| Academic session | `academic_sessions` (name, `starts_on`, `ends_on`, `archived_at`), and `schools.current_session_id` as a composite foreign key (no action on delete, so the current session cannot be deleted). Each session's dates replace `schools.academic_year_start_month`, which nothing reads | 3 |
+| Term | `session_terms` (name, `starts_on`, `ends_on`), inside its session | 3 |
+| Class | `class_levels` (`name`, `short_name`, `sort_order`, `standard_level smallint null` from −3 to 12: zero and below is pre-primary, null counts as primary), with `division` set by trigger from `derive_division(standard_level)` | 3 |
+| Section | `sections` (`name` null for the unnamed one, `capacity`, `division` copied from its Class by trigger), unique by `(session_id, class_level_id, lower(coalesce(name, '')))`; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule and are tested against each other | 3 |
+| Subject | `subjects` (`name`, `short_name`, `archived_at`) | 3 |
+| Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` (the choice's name, required for `by_choice`), unique by session, Class and subject | 3 |
+| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
 | Designation | `staff_designations`, `staff.designation_id` | 4 |
 | Responsibility, including Class teacher | `responsibility_assignments`; the global codes `class_teacher` and `co_class_teacher` require a Section | 4 |
 | Teaching group | `teaching_groups`, `teaching_group_sections` | 4 |
@@ -940,7 +1023,7 @@ subjects, subjects taught in a Class, teaching groups, settings) are read by
 | Re-poured with the same signatures | `in_division()`, and the parent functions `parent_children_display()`, `parent_pending_confirmations()` and `parent_child_attendance(stu)` | 5 |
 | A Section's roster | the `class_roster` view, rebuilt around `section_id` (its old `class_id` column goes) | 5 |
 | The child's identifiers | `identity_claims` (exists today) | – |
-| The internal division | `derive_division()`, fed by `class_levels.standard_level`; `class_levels.division` and `sections.division` set by trigger; `students.division` follows the current place; retired by #64 | 3 to 5 |
+| The internal division | `derive_division()`, fed by `class_levels.standard_level`; `class_levels.division` and `sections.division` set by trigger (step 3); `students.division` follows the current place (step 5); retired by #64 | 3 to 5 |
 | Today's old class, removed | `classes`, `class_assignments` | 5 |
 
 ### Designed later: intended shapes

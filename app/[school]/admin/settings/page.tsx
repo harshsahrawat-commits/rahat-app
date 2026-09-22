@@ -1,0 +1,75 @@
+import type { Metadata } from "next";
+import { PROSE } from "@/lib/page-frame";
+import { sectionLabel } from "@/lib/school/labels";
+import { createClient } from "@/lib/supabase/server";
+import { readData } from "@/lib/supabase/read-guard";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { ADMIN_COPY } from "../copy";
+import { isAdminOf, requireAdminSchool } from "../guard";
+import { schoolWords } from "../school-words";
+import { settingsCopy } from "./copy";
+import SettingsManager from "./SettingsManager";
+
+// Settings (docs/school-architecture.md, part 10): the school's word for
+// Class, its word for Section, and its pass mark, each a small form of its
+// own. This server page only reads; the client component saves.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ school: string }>;
+}): Promise<Metadata> {
+  const { school } = await params;
+  return {
+    title: (await isAdminOf(school))
+      ? ADMIN_COPY.titles.forArea(settingsCopy(DEFAULT_TERMS).title)
+      : ADMIN_COPY.titles.notFound,
+  };
+}
+
+export default async function SettingsPage({ params }: { params: Promise<{ school: string }> }) {
+  const { school } = await params;
+  const found = await requireAdminSchool(school);
+  const { settings, terms } = await schoolWords(found.id);
+  const copy = settingsCopy(terms);
+  const supabase = await createClient();
+
+  const [classesRes, sectionRes] = await Promise.all([
+    // The Classes' names, in the school's order: the word card offers to
+    // rename those named with the old word, and shows the first and last.
+    supabase
+      .from("class_levels")
+      .select("id, name, short_name")
+      .eq("school_id", found.id)
+      .order("sort_order")
+      .order("name"),
+    // One of the school's own Section labels, for the Section card's example.
+    supabase
+      .from("sections")
+      .select("class_level_id, name")
+      .eq("school_id", found.id)
+      .not("name", "is", null)
+      .order("created_at")
+      .limit(1),
+  ]);
+  const classes = readData(classesRes) ?? [];
+  const named = (readData(sectionRes) ?? [])[0];
+  const itsClass = named ? classes.find((c) => c.id === named.class_level_id) : undefined;
+  const exampleLabel =
+    named && itsClass ? sectionLabel({ name: itsClass.name, shortName: itsClass.short_name }, named.name) : null;
+
+  return (
+    <div>
+      <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+        {copy.title}
+      </h1>
+      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      <SettingsManager
+        school={found.slug}
+        settings={settings}
+        terms={terms}
+        classes={classes.map((c) => ({ id: c.id, name: c.name }))}
+        exampleLabel={exampleLabel}
+      />
+    </div>
+  );
+}
