@@ -55,6 +55,16 @@ High autonomy locally; stronger gates the closer a change gets to production.
 - Every `uses:` in `.github/workflows/` must be pinned to a 40-character commit SHA; CI fails otherwise.
 - Commits: sentence-case imperative subject that states the effect; the body says why and what was verified.
 
+## Documenting the work
+
+The owner wants the whole build documented: the process, the code and the issues.
+
+- **Every problem found becomes a GitHub issue**, whether it is fixed now or later: a bug, a gap, a risk, a stale document, or screen text that promises something the app does not do. Search open and closed issues first; add to an existing issue rather than open a duplicate. Write it for the owner: what it is, how it affects schools, parents or staff, where it is (file and line), and the proposed fix.
+- **Close an issue only when it is fully done**: the fix is merged, and checked on production where that matters. The closing comment names the pull request and the evidence. A pull request that fixes an issue says `Fixes #N`. If only part is done, say what remains and leave the issue open.
+- **Every pull request says what changed, why, and how it was verified.**
+- **Design that outlives one change lives in `docs/`**, such as `docs/school-architecture.md`, and the change that alters the design updates the document in the same pull request.
+- **Code says why.** A new file opens with a short comment on what it is for, and a comment explains the reason wherever it is not obvious from the code.
+
 ## Keeping this file true
 
 This file is current operating guidance, not history. When a rule here looks factually wrong, obsolete, redundant because it is now enforced elsewhere, incomplete, or in conflict with another canonical rule, do not silently work around or ignore it. Say which rule, what repository evidence contradicts it, what you recommend, and whether the change is factual maintenance or a change of policy.
