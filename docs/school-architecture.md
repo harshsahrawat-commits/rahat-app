@@ -1,7 +1,8 @@
 # How Rahat understands a school
 
 > **Status, 22 September 2026.** This is the design Rahat is being rebuilt to,
-> in nine steps. This document is step 1; nothing else in it is built yet.
+> in nine steps. Step 1 (this document) is done, and step 2 (the admin account)
+> is in review; nothing else in it is built yet.
 > [Part 13](#13-built-now-and-later) lists the steps and what each one changes.
 > [Part 15](#15-the-transition) records how the app worked on 22 September 2026.
 >
@@ -465,8 +466,12 @@ staff does. The admin is the school's control centre in Rahat.
 Until the access rule is rebuilt (issue #64), the admin can also see and do
 everything the principal, office and counsellor accounts can, so that no screen
 locks the admin out. Children's health information is the one exception: it
-stays with the principal and the counsellor until #64
-([open question 2](#open-questions-for-the-owner)).
+stays with the principal and the counsellor until #64. This is the approved
+default ("unchanged until #64"), confirmed after an investigation the owner
+asked for on 22 September 2026: no screen uses health information, and the
+admin's set-up work does not need it. It is the admin account that is kept
+out; deciding who holds the principal or counsellor account kind is still the
+admin's job.
 
 Rahat sorts how a school works into three kinds: settings the admin chooses, the
 school's own lists, and a few things Rahat sets the same for every school.
@@ -519,13 +524,18 @@ split, and the counsellor, change a roster ([part 14](#14-the-internal-division)
 
 - Only an admin of a school can make another admin, or change or remove one.
 - No one can make themselves an admin.
-- The last admin of a school can never be removed.
+- Only an admin can give someone an account kind, change it, or take it away:
+  adding or removing staff, and turning a teacher into office staff, are the
+  admin's. The principal and the office can still correct a colleague's name.
+- The last admin of a school can never be removed through Rahat. Only the Rahat
+  team, working directly on the database, can do that.
 
 ### How a school gets its first admin
 
-When a school joins, the Rahat team creates its first admin account. On the live
-system that is one careful, approved step. After that, only the school's own
-admins make admins.
+When a school joins, the Rahat team creates its first admin account or
+accounts, for example one for the principal and one for the vice principal,
+each separate from their own sign-in. On the live system that is one careful,
+approved step. After that, only the school's own admins make admins.
 
 ## 11. Never hard-coded
 
@@ -607,15 +617,15 @@ starts. When a step is finished, it updates this table and marks the lines of
 
 | Step | What it builds | Changes the live database? | Status |
 |---|---|---|---|
-| 1 | This document | No | In review |
-| 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | Not started |
+| 1 | This document | No | Done (PR #70) |
+| 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | In review |
 | 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Not started |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, and a "Who teaches what" screen | Yes, with the owner's approval | Not started |
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition). | Yes, with the owner's approval (possibly as two changes) | Not started |
 | 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. The pass-mark setting replaces both built-in pass marks (40% in results analysis, 33% in the remark drafter). Exports and the remark drafter use the Section and subjects. | No | Not started |
 | 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
 | 8 | A complete demo school on the local copy: CBSE, Nursery to Class XII, with two sessions of history (2025-26 and 2026-27). Putting it on the live system would be a separate, approved step. | No | Not started |
-| 9 | The first admin on the live system | Yes: one data change, with the owner's approval | Not started |
+| 9 | The first admin account or accounts on the live system | Yes: one data change, with the owner's approval | Not started |
 
 The parents' dashboard work resumes after step 5.
 
@@ -654,13 +664,15 @@ their intended shape.
 
 **To confirm, each with the default the design follows until then:**
 
-1. **Two sign-ins for a principal who is also the admin.** This follows from the
-   owner's decision that the admin is a separate account: Rahat gives each
-   person one account kind in a school. To be acknowledged before step 2.
-2. **The admin and health information.** The approved default was "unchanged
-   until #64". The design therefore keeps children's health information with the
-   principal and the counsellor, and step 2 makes sure the admin's wider access
-   does not reach it. To be confirmed before step 2.
+1. **Two sign-ins for a principal who is also the admin.** Answered on 22
+   September 2026: the admin is a proper separate user. When a principal (or a
+   vice principal) needs admin, the Rahat team gives them a separate admin login;
+   admin is never combined with their own account.
+2. **The admin and health information.** Answered on 22 September 2026. The
+   owner asked us to investigate; we found that no screen uses health
+   information and the admin's set-up work does not need it, so the approved
+   default stands: the admin account does not see children's health
+   information until #64, and step 2 enforces that in the database.
 3. **The word for Class.** When a school switches Class to Grade, "Class teacher"
    stays "Class teacher", and a grade on a test result (A1, B2) is unaffected.
    Default: yes.
@@ -687,14 +699,16 @@ can change a child's details or their link to a parent:
   roster, attendance and marks of every primary child in the school. She sees
   none of the secondary children's unless she is also linked to a secondary old
   class. Links to archived old classes count too.
-- The principal, the office and the counsellor can see and change them for every
-  child.
+- The principal, the office, the counsellor and, from step 2, the admin can see
+  and change them for every child.
 
 Other things are not split this way. Every member of staff can see every child's
 name and personal details and the parents' contact details. Any member of staff
 can see and change any test (only the marks are split). Only the principal and
 the counsellor can see children's health information. This is not the rule the
-owner wants. That rule is issue #64.
+owner wants. That rule is issue #64, and it includes one decision already made
+(22 September 2026): a child's Class teacher will also see that child's health
+information.
 
 "Primary" and "secondary" here are Rahat's own labels, left over from the old
 app. They do not match what schools mean by the words: nationally, Classes VI to
@@ -764,7 +778,8 @@ As checked in the code and on the live system on 22 September 2026:
 - **There is no admin, and no screen for managing staff.** The Rahat team adds
   staff by hand. The database would still let a principal or an office member
   change any staff member's account kind, including their own, through a direct
-  request.
+  request. *(Step 2 adds the admin and closes this: only an admin, or the Rahat
+  team, can now give or change an account kind.)*
 
 ### How we get from here to there
 
@@ -903,7 +918,7 @@ subjects, subjects taught in a Class, teaching groups, settings) are read by
 
 | Word in this document | Planned name in the code | Step |
 |---|---|---|
-| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health`) kept out of the admin's reach until #64 unless the owner decides otherwise; the `staff_admin_guard` trigger (only an admin of that school, or a connection with no JWT, creates, changes or removes an admin; the last admin cannot be removed) | 2 |
+| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login cannot be removed; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
 | Academic session | `academic_sessions`, and `schools.current_session_id` as a composite foreign key | 3 |
 | Term | `session_terms` | 3 |
 | Class | `class_levels`, with `standard_level smallint null` from −3 to 12 (zero and below is pre-primary; null counts as primary) | 3 |

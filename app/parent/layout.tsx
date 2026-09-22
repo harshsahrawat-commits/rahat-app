@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 import { PARENT_COPY } from "./copy";
-import { PAGE_GUTTER } from "./page-frame";
+import { PAGE_GUTTER } from "@/lib/page-frame";
 
 /**
  * The parent surface's own chrome.

@@ -33,8 +33,12 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     // slug that is not this person's.
     const check = layout.indexOf("if (!found)");
     expect(check).toBeGreaterThan(-1);
-    expect(check).toBeLessThan(layout.indexOf("requireRole("));
+    expect(check).toBeLessThan(layout.indexOf("staffRoleIn("));
     expect(check).toBeLessThan(layout.indexOf("<AppHeader"));
+  });
+
+  it("asks for the admin role in the school from the address, not any school", () => {
+    expect(layout).toMatch(/staffRoleIn\(found\.id\)/);
   });
 
   it("signs nobody out for having no email — an account made from a phone number has none", () => {

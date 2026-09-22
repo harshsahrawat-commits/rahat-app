@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PAGE_GUTTER } from "@/lib/page-frame";
 
 /**
  * The one "this page doesn't exist" message, shown wherever a signed-in person
@@ -45,7 +46,7 @@ export default function NotFoundView({
 export function NotFoundHeader() {
   return (
     <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
-      <div className="max-w-[1200px] mx-auto px-6 md:px-10 h-16 flex items-center">
+      <div className={`${PAGE_GUTTER} h-16 flex items-center`}>
         <Link
           href="/app"
           prefetch={false}

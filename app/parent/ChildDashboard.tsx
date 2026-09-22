@@ -6,7 +6,7 @@ import { fetchChild } from "./parent-api";
 import { childPath, type ChildRecord, type Loaded } from "./parent-view";
 import { useFamily } from "./FamilyGate";
 import { PARENT_COPY } from "./copy";
-import { PAGE_GUTTER } from "./page-frame";
+import { PAGE_GUTTER } from "@/lib/page-frame";
 import AttendanceSection from "./AttendanceSection";
 import DetailsSection from "./DetailsSection";
 
@@ -23,7 +23,7 @@ import DetailsSection from "./DetailsSection";
  * Each section then loads on its own, so a slow or failed one never blanks its
  * neighbours.
  *
- * THE PAGE USES THE WHOLE SCREEN (page-frame.ts). Wide screens get what the
+ * THE PAGE USES THE WHOLE SCREEN (lib/page-frame.ts). Wide screens get what the
  * school records on the left, taking all the room there is, and the child's
  * details in a rail of fixed, readable width on the right. A phone gets one
  * column, in that order.

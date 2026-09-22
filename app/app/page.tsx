@@ -36,5 +36,6 @@ export default async function AppEntry({
   // A repeated ?next param arrives as an array — take the first string.
   const next = Array.isArray(params.next) ? params.next[0] : params.next;
   const school = await currentSchool();
-  redirect(destinationFor(next, school?.slug ?? null));
+  // An admin's home is the school's set-up area (lib/redirects.ts).
+  redirect(destinationFor(next, school?.slug ?? null, school?.role === "admin"));
 }

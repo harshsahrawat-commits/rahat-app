@@ -57,13 +57,16 @@ function parseInApp(next: string): URL | null {
  * spelling; only the person's own slug is ever substituted.
  *
  * Home is derived here, never passed in, and is never /app or /sign-in, so no
- * caller can build a redirect loop out of this.
+ * caller can build a redirect loop out of this. An admin's home is the school's
+ * set-up area (docs/school-architecture.md, part 10); everything else about a
+ * remembered address is the same for them.
  */
 export function destinationFor(
   raw: string | null | undefined,
   schoolSlug: string | null,
+  isAdmin = false,
 ): string {
-  const home = schoolSlug ? `/${schoolSlug}` : "/parent";
+  const home = schoolSlug ? (isAdmin ? `/${schoolSlug}/admin` : `/${schoolSlug}`) : "/parent";
 
   const next = safeNext(raw, "");
   if (!next || next.includes("\\")) return home;
