@@ -27,6 +27,8 @@ describe("FIELD_LIMITS", () => {
       subjectName: 60,
       subjectShortName: 12,
       choiceName: 40,
+      schoolName: 100,
+      board: 60,
     });
   });
 

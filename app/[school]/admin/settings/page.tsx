@@ -10,9 +10,10 @@ import { schoolWords } from "../school-words";
 import { settingsCopy } from "./copy";
 import SettingsManager from "./SettingsManager";
 
-// Settings (docs/school-architecture.md, part 10): the school's word for
-// Class, its word for Section, and its pass mark, each a small form of its
-// own. This server page only reads; the client component saves.
+// Settings (docs/school-architecture.md, part 10): the school's details (its
+// name, board and UDISE code), then its word for Class, its word for Section,
+// and its pass mark, each a small form of its own. This server page only
+// reads; the client component saves.
 export async function generateMetadata({
   params,
 }: {
@@ -33,7 +34,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
   const copy = settingsCopy(terms);
   const supabase = await createClient();
 
-  const [classesRes, sectionRes] = await Promise.all([
+  const [schoolRes, classesRes, sectionRes] = await Promise.all([
+    supabase.from("schools").select("name, board, udise_code").eq("id", found.id).maybeSingle(),
     // The Classes' names, in the school's order: the word card offers to
     // rename those named with the old word, and shows the first and last.
     supabase
@@ -51,6 +53,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
       .order("created_at")
       .limit(1),
   ]);
+  const details = readData(schoolRes);
   const classes = readData(classesRes) ?? [];
   const named = (readData(sectionRes) ?? [])[0];
   const itsClass = named ? classes.find((c) => c.id === named.class_level_id) : undefined;
@@ -65,6 +68,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
       <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
       <SettingsManager
         school={found.slug}
+        details={{ name: details?.name ?? "", board: details?.board ?? "", udise: details?.udise_code ?? "" }}
         settings={settings}
         terms={terms}
         classes={classes.map((c) => ({ id: c.id, name: c.name }))}

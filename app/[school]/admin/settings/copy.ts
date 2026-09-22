@@ -7,11 +7,14 @@
  * HONEST ABOUT WHAT A SETTING DOES TODAY. In step 3 only School set-up reads
  * the words for Class and Section, and nothing reads the pass mark: the
  * results pages still use their own built-in 40% and 33% until step 6
- * rebuilds them. The notes below say exactly that, and must change when it
- * stops being true.
+ * rebuilds them. Nothing reads the board or the UDISE code either; the
+ * school's name is shown to parents. The notes below say exactly that, and
+ * must change when it stops being true.
  */
 
 import type { Terms } from "@/lib/terms";
+import { FIELD_LIMITS } from "@/lib/text-input";
+import { UDISE_DIGITS } from "./details";
 import type { ClassRename } from "./rename";
 
 /**
@@ -32,7 +35,26 @@ export function settingsCopy(t: Terms) {
 
   return {
     title: "Settings",
-    intro: "Choices that apply to your whole school.",
+    intro: "Your school's details, and choices that apply to your whole school.",
+    details: {
+      heading: "School details",
+      name: "School name",
+      nameHint: "As parents know it. Parents see it beside their child's details.",
+      board: "Board",
+      boardHint: "Tap one, or type your school's own.",
+      suggestions: "Suggestions for the board",
+      udise: "UDISE code",
+      udiseHint: `Your school's ${UDISE_DIGITS}-digit code.`,
+      optional: "Optional",
+      notUsed: "Rahat keeps your board and UDISE code but does not use them yet. Nothing in Rahat changes when you fill them in.",
+      saved: "Saved.",
+      errors: {
+        nameMissing: "Write your school's name.",
+        nameTooLong: `That name is too long. Keep it to ${FIELD_LIMITS.schoolName} letters or fewer.`,
+        boardTooLong: `That is too long for a board. Keep it to ${FIELD_LIMITS.board} letters or fewer.`,
+        notUdise: `A UDISE code is ${UDISE_DIGITS} digits. Check it, or leave it empty.`,
+      },
+    },
     classWord: {
       legend: `What your school calls each year of school, such as ${t.Class} VIII`,
       /** `next`: the words as they will be once this word is saved. */

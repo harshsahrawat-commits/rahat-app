@@ -1,9 +1,13 @@
 "use client";
 
 /**
- * The Settings screen: three small forms, side by side on a wide screen, each
- * saving one choice for the whole school through app/actions/setup-settings.ts.
+ * The Settings screen: the school's details across the top, then three small
+ * forms side by side on a wide screen, each saving one choice for the whole
+ * school through app/actions/setup-settings.ts.
  *
+ *   - School details: the school's name, which parents see, and its board and
+ *     UDISE code, which Rahat keeps but does not use yet (the card says so).
+ *     The board is typed, with one-tap suggestions (details.ts).
  *   - The word for Class. Before saving, it shows how School set-up will read
  *     with the new word, and offers to rename the Classes named with the old
  *     one ("Class IV" to "Grade IV").
@@ -19,7 +23,7 @@
  */
 
 import { useId, useRef, useState } from "react";
-import { removePassMark, saveClassWord, savePassMark, saveSectionWord } from "@/app/actions/setup-settings";
+import { removePassMark, saveClassWord, savePassMark, saveSchoolDetails, saveSectionWord } from "@/app/actions/setup-settings";
 import {
   CLASS_WORDS,
   SECTION_WORDS,
@@ -34,6 +38,7 @@ import { PrimaryButton, SecondaryButton } from "../ui/buttons";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { choiceHeading, settingsCopy, type SettingsCopy } from "./copy";
+import { BOARD_SUGGESTIONS, checkSchoolDetails, type DetailsInput } from "./details";
 import { classRenames } from "./rename";
 
 const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
@@ -53,12 +58,15 @@ function isSectionWord(value: string): value is SectionWord {
 
 export default function SettingsManager({
   school,
+  details,
   settings,
   terms,
   classes,
   exampleLabel,
 }: {
   school: string;
+  /** The school's name, board and UDISE code as saved; "" for none. */
+  details: DetailsInput;
   settings: SchoolSettings;
   terms: Terms;
   /** The school's Classes, in its order. */
@@ -69,6 +77,7 @@ export default function SettingsManager({
   const copy = settingsCopy(terms);
   return (
     <div className="mt-10 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <SchoolDetailsCard school={school} saved={details} copy={copy} />
       <ClassWordCard school={school} settings={settings} copy={copy} classes={classes} />
       <SectionWordCard
         school={school}
@@ -78,6 +87,162 @@ export default function SettingsManager({
       />
       <PassMarkCard school={school} passMark={settings.passMarkPercent} copy={copy} />
     </div>
+  );
+}
+
+// ─── the school's details ────────────────────────────────────────────────────
+// A whole row of the grid, with its three fields side by side on a wide
+// screen: the name is the only one Rahat uses today.
+
+function SchoolDetailsCard({ school, saved, copy }: { school: string; saved: DetailsInput; copy: SettingsCopy }) {
+  const words = copy.details;
+  const [name, setName] = useState(saved.name);
+  const [board, setBoard] = useState(saved.board);
+  const [udise, setUdise] = useState(saved.udise);
+  const [invalid, setInvalid] = useState<"name" | "board" | "udise" | null>(null);
+  const refs = {
+    name: useRef<HTMLInputElement>(null),
+    board: useRef<HTMLInputElement>(null),
+    udise: useRef<HTMLInputElement>(null),
+  };
+  const action = useSetupAction();
+  const headingId = useId();
+  const suggestionsId = useId();
+
+  function refuse(field: "name" | "board" | "udise", error: string) {
+    setInvalid(field);
+    action.setError(error);
+    setTimeout(() => refs[field].current?.focus(), 0);
+  }
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    setInvalid(null);
+    // The same check the action makes, so a mistake is shown at once, in place.
+    const checked = checkSchoolDetails({ name, board, udise });
+    if (!checked.ok) {
+      const errors = words.errors;
+      const error =
+        checked.field === "name"
+          ? checked.reason === "missing"
+            ? errors.nameMissing
+            : errors.nameTooLong
+          : checked.field === "board"
+            ? errors.boardTooLong
+            : errors.notUdise;
+      refuse(checked.field, error);
+      return;
+    }
+    action.run(
+      async () => {
+        const result = await saveSchoolDetails(school, { name, board, udise });
+        if (!result.ok && (result.field === "name" || result.field === "board" || result.field === "udise")) {
+          refuse(result.field, result.error);
+        }
+        return result;
+      },
+      {
+        doneMessage: words.saved,
+        // Show the details as they were saved: spaces folded, the UDISE code's digits only.
+        onDone: () => {
+          setName(checked.name);
+          setBoard(checked.board ?? "");
+          setUdise(checked.udise ?? "");
+        },
+      },
+    );
+  }
+
+  const fieldError = (field: "name" | "board" | "udise") => (invalid === field ? action.error : null);
+
+  return (
+    <section aria-labelledby={headingId} className={`${CARD} md:col-span-2 2xl:col-span-3`}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <form noValidate onSubmit={submit} className="mt-4 flex flex-1 flex-col">
+        <div className="grid gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
+          <TextField
+            ref={refs.name}
+            id="school-name"
+            label={words.name}
+            hint={words.nameHint}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            readOnly={action.pending}
+            error={fieldError("name")}
+            autoComplete="organization"
+            width="w-full"
+          />
+          <div className="flex min-w-0 flex-col gap-2">
+            <TextField
+              ref={refs.board}
+              id="school-board"
+              label={words.board}
+              optional={words.optional}
+              hint={words.boardHint}
+              value={board}
+              onChange={(e) => setBoard(e.target.value)}
+              readOnly={action.pending}
+              error={fieldError("board")}
+              autoComplete="off"
+              width="w-full"
+            />
+            <div role="group" aria-labelledby={suggestionsId} className="flex flex-wrap gap-2">
+              <span id={suggestionsId} className="sr-only">
+                {words.suggestions}
+              </span>
+              {BOARD_SUGGESTIONS.map((suggestion) => {
+                const chosen = board.trim().toLowerCase() === suggestion.toLowerCase();
+                return (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    aria-pressed={chosen}
+                    onClick={() => {
+                      if (action.pending) return;
+                      setBoard(suggestion);
+                      if (invalid === "board") setInvalid(null);
+                    }}
+                    className={`inline-flex min-h-[44px] items-center rounded-md border px-3 text-[14px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+                      chosen ? "border-text bg-text text-bg" : "border-muted/75 bg-bg text-text hover:border-muted"
+                    }`}
+                  >
+                    {suggestion}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <TextField
+            ref={refs.udise}
+            id="school-udise"
+            label={words.udise}
+            optional={words.optional}
+            hint={words.udiseHint}
+            value={udise}
+            onChange={(e) => setUdise(e.target.value)}
+            readOnly={action.pending}
+            error={fieldError("udise")}
+            inputMode="numeric"
+            autoComplete="off"
+            width="w-full sm:max-w-[14rem]"
+          />
+        </div>
+
+        <p className={`mt-5 ${NOTE}`}>{words.notUsed}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={invalid ? null : action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
   );
 }
 

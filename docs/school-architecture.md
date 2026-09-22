@@ -1,9 +1,9 @@
 # How Rahat understands a school
 
-> **Status, 22 September 2026.** This is the design Rahat is being rebuilt to,
-> in nine steps. Steps 1 (this document) and 2 (the admin account) are done.
-> Step 3 (sessions, terms, Classes, Sections, subjects and settings) is in
-> review; nothing else in it is built yet.
+> **Status, 23 September 2026.** This is the design Rahat is being rebuilt to,
+> in nine steps. Steps 1 (this document), 2 (the admin account) and 3
+> (sessions, terms, Classes, Sections, subjects and settings) are done and on
+> the live system; nothing else in it is built yet.
 > [Part 13](#13-built-now-and-later) lists the steps and what each one changes.
 > [Part 15](#15-the-transition) records how the app worked on 22 September 2026.
 >
@@ -244,9 +244,17 @@ not know what "Class VIII" means beyond its place in that order.
   and the pre-primary Classes sit below that. The usual list fills it in. For a
   Class added by hand, the admin answers "Which year of school is this?",
   counted from Class I, and must answer it; "None of these" is an answer, and
-  it counts as primary (open question 8). Rahat uses the number only for the
-  hidden split in [part 14](#14-the-internal-division). It is never used to
-  work out a child's next Class.
+  it counts as primary (open question 8). Rahat uses the number for the
+  hidden split in [part 14](#14-the-internal-division) and to offer the usual
+  order (below). It is never used to work out a child's next Class.
+- The admin puts the Classes in the school's order by dragging a Class by its
+  handle, by moving it one place up or down with its arrows (the way a
+  keyboard or a screen reader does it), or with one button, "Put them in the
+  usual order": pre-primary first, then each year of school in turn, by the
+  number above. Classes of the same year keep their order, and a Class that is
+  "None of these" goes last. Whichever way it is done, the list shows the new
+  order, and where each moved Class was, before one "Save this order" keeps
+  it (issue #129).
 
 ### Sections
 
@@ -515,6 +523,13 @@ mark until step 6, so until then the results pages keep their own lines.
 
 More settings are added as they are needed.
 
+**The school's details** sit at the top of Settings: its name, its board and
+its UDISE code. The name is the one parents see beside their child. The board
+is the school's own words, typed, with a few one-tap suggestions (CBSE, CISCE,
+State board, IB, Cambridge, NIOS); no list of boards is built in. The UDISE
+code is optional and, when given, is its 11 digits. Rahat records the board
+and the UDISE code but uses neither yet, and the screen says so.
+
 **2. The school's own lists.** Things the school names and orders itself:
 
 - academic sessions and their terms;
@@ -534,6 +549,18 @@ work:
   repeated, withdrawn, completed;
 - the basic attendance marks: present, absent, on approved leave, medical
   leave.
+
+### How changes are saved
+
+The owner decided on 23 September 2026 (issue #125):
+
+- **The school's settings and structure are saved with a deliberate press.**
+  Every form in School set-up has its own Save, and putting the Classes in
+  order is saved in one "Save this order", after the new order has been
+  shown.
+- **Daily work where one tap is one decision saves as it goes:** attendance
+  and marks entry.
+- **Anything a parent will see needs its own deliberate press** to share it.
 
 ### Who does what
 
@@ -580,6 +607,7 @@ them in. Each lives somewhere the school controls.
 | 40 children per Section | 40 is a CBSE reference point with exceptions, not a national rule | An optional capacity on each Section, never enforced |
 | One Class teacher per Section | Co-class teachers, shared duties and mid-session changes are all normal | Class-teacher responsibilities: any number, each with dates |
 | Three streams: Science, Commerce, Humanities | CBSE sets subjects and the rules for combining them, not streams. Schools package subjects very differently. | An optional label. The child's subjects decide. |
+| The school's board | Schools are affiliated to CBSE, CISCE, a state board, IB, Cambridge, NIOS and others, and each state board has its own name | The school's details: typed by the admin, with suggestions only |
 | Any board's subject scheme | CBSE, CISCE and state boards differ, and schemes can change from one year to the next | The school's subjects and the subjects taught in each Class, per session |
 | PRT, TGT and PGT | Formal in some systems, such as Kendriya Vidyalayas, not everywhere | The school's list of designations |
 | Test names (Unit Test, PT, Half-Yearly) | Every school has its own assessment calendar | Typed by the teacher. Parts of assessment come from a list the school can extend. |
@@ -649,7 +677,7 @@ starts. When a step is finished, it updates this table and marks the lines of
 |---|---|---|---|
 | 1 | This document | No | Done (PR #70) |
 | 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | Done (PR #117) |
-| 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | In review |
+| 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Done (PR #124); the school's details and putting Classes in order followed without a database change (PR #134) |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, and a "Who teaches what" screen | Yes, with the owner's approval | Not started |
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition). | Yes, with the owner's approval (possibly as two changes) | Not started |
 | 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. The pass-mark setting replaces both built-in pass marks (40% in results analysis, 33% in the remark drafter). Exports and the remark drafter use the Section and subjects. | No | Not started |
@@ -690,7 +718,7 @@ their intended shape.
 | **Grade scales** | A school list. Tests already record whether they are scored in grades. |
 | **Report cards** | Tests, terms, parts of assessment and attendance, laid out by the school's own template |
 | **Starting a new session from the last one** | A new session's Sections and subjects taught in each Class, copied in one step from the session before it; until then each session is set up on its own |
-| **The school's board and UDISE code** | The admin's school details; the school record already has a place for both, and nothing reads them yet |
+| **Using the school's board and UDISE code** (on exports and report cards) | The school's details in Settings, which record both from 23 September 2026 |
 
 ### Open questions for the owner
 

@@ -30,7 +30,7 @@ import {
   checkClassFields,
   checkSectionFields,
   checkSectionNameList,
-  orderAfterMove,
+  isWholeOrder,
   orderWithNew,
   placementFrom,
   renumber,
@@ -365,28 +365,37 @@ export async function updateClass(slug: string, classId: string, input: ClassInp
   return { ok: true, id: classId };
 }
 
-/** Moves a Class one place up or down the school's order. */
-export async function moveClass(slug: string, classId: string, direction: "up" | "down"): Promise<SetupResult> {
-  if (direction !== "up" && direction !== "down") return { ok: false, error: copy.errors.usualOptions };
+/**
+ * Saves a whole new order of the school's Classes, as the admin arranged it
+ * and saw it on the page (by dragging, the arrows, or the usual order), in
+ * one press (issue #129). `order` must hold every Class of the school once: a
+ * Class added or removed in another tab since the page was drawn means the
+ * admin was not looking at the list as it is, so nothing is written and the
+ * page redraws.
+ *
+ * The Classes are still numbered one row at a time, so a dropped connection
+ * can leave the order part-way; the admin is told, and saving again finishes
+ * it. Making it all-or-nothing needs a database function (issue #122).
+ */
+export async function saveClassOrder(slug: string, order: readonly string[]): Promise<SetupResult> {
+  if (!Array.isArray(order) || order.length === 0) return { ok: false, error: copy.errors.usualOptions };
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
 
   const rows = await readClasses(actor);
   if (!rows) return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
-  const move = orderAfterMove(
-    rows.map((r) => r.id),
-    classId,
-    direction,
-  );
-  if (move.kind !== "moved") {
-    const words = await wordsFor(actor);
-    if (move.kind === "gone") return { ok: false, error: words.errors.gone };
-    const name = rows.find((r) => r.id === classId)!.name;
-    return { ok: false, error: direction === "up" ? words.errors.alreadyFirst(name) : words.errors.alreadyLast(name) };
+  if (!isWholeOrder(rows.map((r) => r.id), order)) {
+    redraw();
+    return { ok: false, error: (await wordsFor(actor)).errors.listChanged };
   }
 
-  const { failures, writes } = await writeOrder(actor, rows, move.order);
+  const { failures, writes } = await writeOrder(actor, rows, order);
+  // Already in this order (saved from another tab, say): redraw so the page shows it.
+  if (writes === 0) {
+    redraw();
+    return { ok: true };
+  }
   if (failures > 0) {
     // Nothing written: an ordinary failure. Some written: the order is part-way.
     if (failures === writes) return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
@@ -394,16 +403,16 @@ export async function moveClass(slug: string, classId: string, direction: "up" |
     return { ok: false, error: (await wordsFor(actor)).errors.orderNotSaved };
   }
 
+  const names = new Map(rows.map((r) => [r.id, r.name]));
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
     actorId: actor.staffId,
     entityType: "class_level",
-    entityId: classId,
-    action: "class_level.moved",
-    payload: { direction, position: move.position },
+    action: "class_level.reordered",
+    payload: { order: order.map((id) => names.get(id) ?? id), renumbered: writes },
   });
   redraw();
-  return { ok: true, id: classId };
+  return { ok: true };
 }
 
 /**

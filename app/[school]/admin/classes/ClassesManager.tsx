@@ -11,16 +11,26 @@
  * and its Sections one at a time. Every change goes through
  * app/actions/setup-classes.ts, which the database checks again.
  *
+ * PUTTING THE CLASSES IN ORDER (issue #129) is a draft, saved with one press,
+ * as the owner's rule asks of the school's structure. "Change the order"
+ * lets the admin drag a Class by its handle (useDragToOrder.ts), move it with
+ * the arrows, or put the whole list in the usual order at once; the list
+ * itself shows the new order, with where each moved Class was, before
+ * "Save this order" writes it. "Put them in the usual order" is offered
+ * beside the list whenever the saved order is not the usual one.
+ *
  * Keyboard and screen readers (see ui/buttons.tsx): the focus never falls to
  * the top of the page. When a panel is replaced (the first Classes are added,
  * or the last Class without Sections gets them) the focus moves to the list's
  * heading, and the status line under it says what happened. Moving a Class
- * keeps the focus on the arrow that moved it, and says where it is now.
+ * keeps the focus on the arrow that moved it, and says where it is now. The
+ * drag handle is for a mouse or a finger only; the arrows do the same job and
+ * are what a keyboard or a screen reader uses.
  */
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { addSectionsToClasses, addUsualClasses, moveClass } from "@/app/actions/setup-classes";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { addSectionsToClasses, addUsualClasses, saveClassOrder } from "@/app/actions/setup-classes";
 import { PROSE } from "@/lib/page-frame";
 import { sectionLabel } from "@/lib/school/labels";
 import { sameName } from "@/lib/school/validate";
@@ -32,7 +42,8 @@ import { ChoiceGroup, FormMessage, SelectField, TextField, WIDTH } from "../ui/f
 import { useSetupAction } from "../ui/useSetupAction";
 import ClassForm, { type ClassView } from "./ClassForm";
 import { classesCopy, type ClassesCopy } from "./copy";
-import { parseSectionNames } from "./helpers";
+import { movedCount, orderAfterDrop, orderAfterMove, parseSectionNames, sameOrder, usualOrder } from "./helpers";
+import { useDragToOrder } from "./useDragToOrder";
 
 export type SectionChip = { id: string; name: string | null };
 
@@ -76,7 +87,9 @@ export default function ClassesManager({
   const moveRefs = useRef(new Map<string, HTMLButtonElement>());
   const [focusList, setFocusList] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-  const [ordering, setOrdering] = useState(false);
+  // The order being arranged, as Class ids, or null when the list is not
+  // being put in order. Nothing is saved until "Save this order".
+  const [draft, setDraft] = useState<string[] | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   // The usual list stays within reach until the school has as many Classes as
   // it would add: a school that started with one of its own can still use it.
@@ -84,7 +97,38 @@ export default function ClassesManager({
   const usualButton = useRef<HTMLButtonElement>(null);
   // The arrow to focus once the list shows the Class in its new place.
   const [pendingFocus, setPendingFocus] = useState<{ id: string; index: number; key: string } | null>(null);
-  const mover = useSetupAction();
+  // "Change the order" comes back when the ordering ends; focus it once it is on the page.
+  const [focusToggle, setFocusToggle] = useState(false);
+  const saver = useSetupAction();
+
+  const savedIds = useMemo(() => classes.map((c) => c.id), [classes]);
+  const byId = new Map(classes.map((c) => [c.id, c]));
+  // The draft keeps up with the saved list: a Class removed in another tab
+  // drops out, and one added there joins at the end.
+  const shownIds = useMemo(
+    () =>
+      draft
+        ? [...draft.filter((id) => savedIds.includes(id)), ...savedIds.filter((id) => !draft.includes(id))]
+        : savedIds,
+    [draft, savedIds],
+  );
+  const shown = shownIds.map((id) => byId.get(id)!);
+  const ordering = draft !== null;
+  const savedPlace = new Map(savedIds.map((id, i) => [id, i + 1]));
+  const usualIds = usualOrder(shown).map((c) => c.id);
+  const isUsual = sameOrder(shownIds, usualIds);
+
+  const dragger = useDragToOrder({
+    ids: shownIds,
+    disabled: saver.pending,
+    onDrop: (from, to) => {
+      const next = orderAfterDrop(shownIds, from, to);
+      // An error from an earlier save would hide (and silence) the status line.
+      saver.setError(null);
+      setDraft(next);
+      setStatus(copy.list.order.dropped(byId.get(shownIds[from]!)!.name, to + 1, next.length));
+    },
+  });
 
   // A status line belongs to the session it was written in ("Added 3 Sections
   // to each of 15 Classes"), so it goes when the session shown changes.
@@ -105,11 +149,18 @@ export default function ClassesManager({
   }, [focusList, classes.length]);
 
   useEffect(() => {
-    if (pendingFocus && classes[pendingFocus.index]?.id === pendingFocus.id) {
+    if (focusToggle && toggleRef.current) {
+      toggleRef.current.focus();
+      setFocusToggle(false);
+    }
+  }, [focusToggle, draft]);
+
+  useEffect(() => {
+    if (pendingFocus && shownIds[pendingFocus.index] === pendingFocus.id) {
       moveRefs.current.get(pendingFocus.key)?.focus();
       setPendingFocus(null);
     }
-  }, [pendingFocus, classes]);
+  }, [pendingFocus, shownIds]);
 
   const sessionHref = `/${school}/admin/session`;
 
@@ -136,27 +187,63 @@ export default function ClassesManager({
 
   const withoutSections = session ? classes.filter((c) => (sectionsByClass[c.id] ?? []).length === 0) : [];
 
+  function startOrdering(usual: boolean) {
+    saver.setError(null);
+    setDraft(usual ? usualIds : savedIds);
+    setStatus(usual ? copy.list.order.usualDone(usualOthers(shown).map((c) => c.name)) : null);
+    // The button pressed goes away with the mode; the heading keeps the focus in place.
+    setFocusList(true);
+  }
+
+  function putInUsualOrder() {
+    if (saver.pending) return;
+    if (!ordering) return startOrdering(true);
+    saver.setError(null);
+    setDraft(usualIds);
+    setStatus(copy.list.order.usualDone(usualOthers(shown).map((c) => c.name)));
+    // The button goes once the list is in the usual order: keep the focus on the heading.
+    setFocusList(true);
+  }
+
   function move(c: ClassView, index: number, direction: "up" | "down") {
-    if (mover.pending) return;
-    const to = direction === "up" ? index - 1 : index + 1;
-    if (to < 0 || to >= classes.length) return;
+    if (saver.pending) return;
+    const result = orderAfterMove(shownIds, c.id, direction);
+    if (result.kind !== "moved") return;
+    const to = result.position - 1;
+    saver.setError(null);
+    setDraft(result.order);
+    // At an end, the arrow that moved it can go no further: focus the other one.
+    const key = to === 0 ? `${c.id}:down` : to === shownIds.length - 1 ? `${c.id}:up` : `${c.id}:${direction}`;
+    setPendingFocus({ id: c.id, index: to, key });
+    setStatus(copy.list.order.moved(c.name, direction, result.position, shownIds.length));
+  }
+
+  function cancelOrdering() {
+    if (saver.pending) return;
+    setDraft(null);
     setStatus(null);
-    mover.run(() => moveClass(school, c.id, direction), {
+    saver.setError(null);
+    setPendingFocus(null);
+    setFocusToggle(true);
+  }
+
+  function saveOrdering() {
+    if (saver.pending || !draft) return;
+    // Nothing moved: there is nothing to save, and "Saved" would not be true.
+    if (movedCount(savedIds, shownIds) === 0) return cancelOrdering();
+    const order = shownIds;
+    saver.run(() => saveClassOrder(school, order), {
       onDone: () => {
-        // At an end, the arrow that moved it can go no further: focus the other one.
-        const key =
-          to === 0 ? `${c.id}:down` : to === classes.length - 1 ? `${c.id}:up` : `${c.id}:${direction}`;
-        setPendingFocus({ id: c.id, index: to, key });
-        setStatus(copy.list.order.moved(c.name, direction, to + 1, classes.length));
+        setDraft(null);
+        setPendingFocus(null);
+        setStatus(copy.list.order.saved);
+        setFocusToggle(true);
       },
     });
   }
 
-  function finishOrdering() {
-    setOrdering(false);
-    setPendingFocus(null);
-    toggleRef.current?.focus();
-  }
+  const moved = ordering ? movedCount(savedIds, shownIds) : 0;
+  const dragging = dragger.drag !== null;
 
   return (
     <div className="mt-10">
@@ -192,25 +279,28 @@ export default function ClassesManager({
           <h2 id="classes-list" ref={listHeading} tabIndex={-1} className={H2}>
             {copy.list.heading}
           </h2>
-          {classes.length > 1 ? (
-            <SecondaryButton
-              ref={toggleRef}
-              type="button"
-              aria-pressed={ordering}
-              onClick={() => (ordering ? finishOrdering() : setOrdering(true))}
-            >
+          {classes.length > 1 && !ordering ? (
+            <SecondaryButton ref={toggleRef} type="button" onClick={() => startOrdering(false)}>
               {copy.list.order.toggle}
             </SecondaryButton>
           ) : null}
+          {classes.length > 1 && !isUsual ? (
+            <SecondaryButton type="button" busy={saver.pending} onClick={putInUsualOrder}>
+              {copy.list.order.usual}
+            </SecondaryButton>
+          ) : null}
         </div>
-        {ordering ? <p className={`mt-2 text-[14px] text-muted ${PROSE}`}>{copy.list.order.hint}</p> : null}
+        {ordering ? (
+          <p className={`mt-2 text-[14px] text-muted ${PROSE}`}>{copy.list.order.hint}</p>
+        ) : null}
         <div className="mt-2 min-h-[1.25rem]">
-          <FormMessage error={mover.error} done={status} />
+          <FormMessage error={saver.error} done={status} />
         </div>
 
         <div className="mt-3 rounded-md border border-border bg-surface">
           {session ? (
             <div aria-hidden="true" className="hidden xl:flex items-center gap-4 border-b border-border px-6 py-2.5">
+              {ordering ? <span className="w-11 shrink-0" /> : null}
               <div className={`min-w-0 flex-1 ${COLUMNS} text-[13px] font-medium text-muted`}>
                 <span>{copy.list.columnClass}</span>
                 <span>{copy.list.columnSections(session.name)}</span>
@@ -218,13 +308,29 @@ export default function ClassesManager({
               {ordering ? <span className="w-[96px] shrink-0" /> : null}
             </div>
           ) : null}
-          <ul className="divide-y divide-border">
-            {classes.map((c, i) => {
+          <ul className={`divide-y divide-border ${dragging ? "select-none" : ""}`}>
+            {shown.map((c, i) => {
               const chips = sectionsByClass[c.id] ?? [];
               const href = `/${school}/admin/classes/${c.id}${session ? `?session=${encodeURIComponent(session.id)}` : ""}`;
+              const was = savedPlace.get(c.id);
+              const lifted = dragger.drag?.from === i;
               return (
-                <li key={c.id} className="px-5 py-4 sm:px-6">
+                <li
+                  key={c.id}
+                  ref={dragger.rowRef(c.id)}
+                  style={dragger.rowStyle(i)}
+                  className={`px-5 py-4 sm:px-6 ${
+                    lifted
+                      ? "relative z-10 rounded-md bg-surface shadow-lg ring-1 ring-border"
+                      : dragging
+                        ? "motion-safe:transition-transform motion-safe:duration-150"
+                        : ""
+                  }`}
+                >
                   <div className="flex items-start gap-4">
+                    {ordering ? (
+                      <DragHandle title={copy.list.order.handle(c.name)} busy={saver.pending} {...dragger.handleProps(i)} />
+                    ) : null}
                     <div className={`min-w-0 flex-1 ${COLUMNS}`}>
                       <div className="min-w-0">
                         <h3 className="text-[17px] font-semibold leading-[1.3]">
@@ -233,10 +339,20 @@ export default function ClassesManager({
                             {c.name}
                           </Link>
                         </h3>
-                        <p className="mt-0.5 text-[14px] text-muted">{copy.list.shortName(c.shortName)}</p>
+                        <p className="mt-0.5 text-[14px] text-muted">
+                          {copy.list.shortName(c.shortName)}
+                          {ordering && was !== undefined && was !== i + 1 ? (
+                            <span className="ml-2 rounded bg-bg px-1.5 py-0.5 text-[13px] text-text">
+                              {copy.list.order.was(was)}
+                            </span>
+                          ) : null}
+                        </p>
                       </div>
                       {session ? (
-                        <div className="mt-3 min-w-0 xl:mt-0 xl:pt-0.5">
+                        // While ordering on a phone the Sections are left out: the
+                        // handle and arrows leave them too little room, and the
+                        // order does not need them.
+                        <div className={`mt-3 min-w-0 xl:mt-0 xl:pt-0.5 ${ordering ? "hidden sm:block" : ""}`}>
                           {chips.length === 0 ? (
                             <p className="text-[14px] text-muted">{copy.list.noSections(session.name)}</p>
                           ) : (
@@ -267,7 +383,7 @@ export default function ClassesManager({
                         <MoveButton
                           glyph="↓"
                           label={copy.list.order.down(c.name)}
-                          atEnd={i === classes.length - 1}
+                          atEnd={i === shown.length - 1}
                           refKey={`${c.id}:down`}
                           refs={moveRefs.current}
                           onPress={() => move(c, i, "down")}
@@ -281,15 +397,23 @@ export default function ClassesManager({
           </ul>
         </div>
         {ordering ? (
-          <div className="mt-4">
-            <PrimaryButton type="button" onClick={finishOrdering}>
-              {copy.list.order.done}
-            </PrimaryButton>
+          <div className="mt-4 flex flex-col gap-3">
+            <p className="text-[14px] text-muted">{copy.list.order.pending(moved)}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <PrimaryButton type="button" busy={saver.pending} onClick={saveOrdering}>
+                {saver.pending ? copy.list.order.saving : copy.list.order.save}
+              </PrimaryButton>
+              <SecondaryButton type="button" busy={saver.pending} onClick={cancelOrdering}>
+                {copy.list.order.cancel}
+              </SecondaryButton>
+            </div>
           </div>
         ) : null}
       </section>
 
-      <div className="mt-12">
+      {/* Adding a Class waits until the order is saved or cancelled: the draft
+          would put a new Class at the end, wherever the admin placed it. */}
+      <div className={ordering ? "hidden" : "mt-12"}>
         <SecondaryButton
           ref={addButton}
           type="button"
@@ -318,7 +442,7 @@ export default function ClassesManager({
         ) : null}
       </div>
 
-      {classes.length < USUAL_CLASS_COUNT ? (
+      {classes.length < USUAL_CLASS_COUNT && !ordering ? (
         <div className="mt-6">
           <SecondaryButton
             ref={usualButton}
@@ -347,6 +471,44 @@ export default function ClassesManager({
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** The Classes that are none of the usual years: the usual order puts them last. */
+function usualOthers<T extends { level: number | null }>(classes: readonly T[]): T[] {
+  return classes.filter((c) => c.level === null);
+}
+
+// ─── the handle that drags a Class ───────────────────────────────────────────
+// For a mouse, a pen or a finger. Hidden from the keyboard and from screen
+// readers, which move a Class with the arrows beside it instead.
+
+function DragHandle({
+  title,
+  busy,
+  ...handlers
+}: {
+  title: string;
+  busy: boolean;
+} & ReturnType<ReturnType<typeof useDragToOrder>["handleProps"]>) {
+  return (
+    <div
+      aria-hidden="true"
+      title={title}
+      className={`-ml-2 flex h-11 w-11 shrink-0 touch-none items-center justify-center rounded-md text-muted hover:bg-bg hover:text-text ${
+        busy ? "cursor-not-allowed opacity-40" : "cursor-grab active:cursor-grabbing"
+      }`}
+      {...handlers}
+    >
+      <svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor">
+        <circle cx="4" cy="4" r="1.6" />
+        <circle cx="10" cy="4" r="1.6" />
+        <circle cx="4" cy="10" r="1.6" />
+        <circle cx="10" cy="10" r="1.6" />
+        <circle cx="4" cy="16" r="1.6" />
+        <circle cx="10" cy="16" r="1.6" />
+      </svg>
     </div>
   );
 }

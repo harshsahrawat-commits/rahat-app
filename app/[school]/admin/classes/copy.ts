@@ -11,6 +11,7 @@
 import { FIELD_LIMITS } from "@/lib/text-input";
 import type { Terms } from "@/lib/terms";
 import type { NumberStyle } from "@/lib/school/usual-classes";
+import { andList } from "../subjects/copy";
 import {
   CAPACITY_RANGE,
   MAX_NAMES_AT_ONCE,
@@ -39,9 +40,8 @@ export function classesCopy(t: Terms) {
     placeGone: `The ${t.Class} you chose to put it after no longer exists. Choose again.`,
     notPlaced: (name: string) =>
       `${name} was added, but not in the place you chose. Use Change the order to move it.`,
-    alreadyFirst: (name: string) => `${name} is already at the top.`,
-    alreadyLast: (name: string) => `${name} is already at the bottom.`,
-    orderNotSaved: "The new order was not fully saved. Check the list, and move it again if needed.",
+    orderNotSaved: "The new order was not fully saved. Check the list, and save the order again.",
+    listChanged: `Your ${t.Classes} changed somewhere else while you were putting them in order, so nothing was saved. The list now includes that change, with any new ${t.Class} at the end. Check the order, then save it again.`,
     hasSections: (name: string) => `${name} has ${t.Sections}. Remove them first.`,
     alreadyHasClasses: `Your school already has all of these ${t.Classes}.`,
     usualOptions: "Choose from the options offered.",
@@ -148,14 +148,37 @@ export function classesCopy(t: Terms) {
       chipsLabel: (name: string, session: string) => `${t.Sections} of ${name} in ${session}`,
       unnamedChip: `One ${t.Section}, no name`,
       noSections: (session: string) => `No ${t.Sections} in ${session} yet`,
+      // Changing the order is a draft: the list is rearranged on the page, and
+      // one Save writes it (the owner's rule: an explicit Save for the
+      // school's structure). So every message below ends "Not saved yet"
+      // until it is.
       order: {
         toggle: "Change the order",
-        hint: `Move each ${t.Class} up or down until the list runs in your school's order.`,
+        hint: `Drag a ${t.Class} by its handle, or move it with the arrows. Nothing changes until you save.`,
+        usual: "Put them in the usual order",
+        /** `others`: the Classes that are none of the usual years, which go last. */
+        usualDone: (others: readonly string[]) =>
+          `The list is now in the usual order: pre-primary first, then each year of school in turn.${
+            others.length === 0
+              ? ""
+              : ` ${andList(others)} ${others.length === 1 ? "is" : "are"} none of the usual years, so ${others.length === 1 ? "it goes" : "they go"} last.`
+          } Look through it, then save it.`,
         up: (name: string) => `Move ${name} up`,
         down: (name: string) => `Move ${name} down`,
+        /** The drag handle's tooltip, for a mouse. */
+        handle: (name: string) => `Drag ${name} to a new place`,
         moved: (name: string, direction: "up" | "down", position: number, total: number) =>
-          `${name} moved ${direction}. It is now ${ordinal(position)} of ${total}.`,
-        done: "Done",
+          `${name} moved ${direction}. It is now ${ordinal(position)} of ${total}. Not saved yet.`,
+        dropped: (name: string, position: number, total: number) =>
+          `${name} is now ${ordinal(position)} of ${total}. Not saved yet.`,
+        /** Beside a Class that is not where it was: "Was 15th". */
+        was: (position: number) => `Was ${ordinal(position)}`,
+        pending: (count: number) =>
+          count === 0 ? "No changes yet." : `${counted(count, t.Class, t.Classes)} in a new place. Not saved yet.`,
+        save: "Save this order",
+        saving: "Saving…",
+        cancel: "Cancel",
+        saved: `Saved. Your ${t.Classes} are in their new order.`,
       },
     },
 

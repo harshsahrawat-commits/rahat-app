@@ -70,6 +70,11 @@ export const FIELD_LIMITS = {
   subjectName: 60,
   subjectShortName: 12,
   choiceName: 40,
+  // The school's details in Settings. No CHECK in the database: "Delhi Public
+  // School, Sector 45, Gurugram" fits in 100; a board such as "Board of
+  // Secondary Education, Rajasthan" fits in 60.
+  schoolName: 100,
+  board: 60,
 } as const;
 
 /**

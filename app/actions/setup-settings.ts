@@ -17,12 +17,17 @@
  * written, the Classes are renamed before the word is saved, and if any write
  * fails the renames already made are put back, so a save never leaves a
  * school half renamed.
+ *
+ * The school's details (its name, board and UDISE code) are not settings:
+ * they are columns of the school's own row in `schools`, written as the admin
+ * (the row's update policy admits the admin, migration 20260627120001:148).
  */
 
 import { revalidatePath } from "next/cache";
 import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { settingsCopy, type SettingsCopy } from "@/app/[school]/admin/settings/copy";
+import { checkSchoolDetails, type DetailsCheck, type DetailsInput } from "@/app/[school]/admin/settings/details";
 import { classRenames, renameProblem, type ClassRename } from "@/app/[school]/admin/settings/rename";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
@@ -315,4 +320,63 @@ export async function removePassMark(slug: string): Promise<SetupResult> {
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   return clearPassMark(gate.actor);
+}
+
+// ─── the school's details ─────────────────────────────────────────────────────
+
+function detailsRefusal(check: Extract<DetailsCheck, { ok: false }>): Refusal {
+  const words = copy.details.errors;
+  switch (check.field) {
+    case "name":
+      return { ok: false, error: check.reason === "missing" ? words.nameMissing : words.nameTooLong, field: "name" };
+    case "board":
+      return { ok: false, error: words.boardTooLong, field: "board" };
+    case "udise":
+      return { ok: false, error: words.notUdise, field: "udise" };
+  }
+}
+
+/**
+ * Saves the school's name, board and UDISE code as the admin. Only what
+ * changed is recorded in the ledger, with what it was before; saving the
+ * details unchanged writes nothing.
+ */
+export async function saveSchoolDetails(slug: string, input: DetailsInput): Promise<SetupResult> {
+  const checked = checkSchoolDetails(input);
+  if (!checked.ok) return detailsRefusal(checked);
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const current = await actor.supabase
+    .from("schools")
+    .select("name, board, udise_code")
+    .eq("id", actor.schoolId)
+    .maybeSingle();
+  const before = current.data;
+  if (current.error || !before) return failed("school read", current.error ?? "no row");
+
+  const next = { name: checked.name, board: checked.board, udise_code: checked.udise };
+  const changes = Object.fromEntries(
+    (Object.keys(next) as (keyof typeof next)[])
+      .filter((key) => before[key] !== next[key])
+      .map((key) => [key, { from: before[key], to: next[key] }]),
+  );
+  if (Object.keys(changes).length === 0) return { ok: true, id: actor.schoolId };
+
+  const { data, error } = await actor.supabase.from("schools").update(next).eq("id", actor.schoolId).select("id");
+  if (error) return setupErrorKind(error) === "not_admin" ? notAdmin : failed("school details write", error);
+  // The update policy admits the admin; a row not returned means it was refused.
+  if (!data || data.length === 0) return notAdmin;
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "school",
+    entityId: actor.schoolId,
+    action: "school.details_updated",
+    payload: changes,
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: actor.schoolId };
 }

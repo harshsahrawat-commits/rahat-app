@@ -57,7 +57,7 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
     {
       slug: "settings",
       title: "Settings",
-      summary: "Your school's words for Class and Section, and your pass mark.",
+      summary: "Your school's name, board and UDISE code, its words for Class and Section, and its pass mark.",
       ready: true,
     },
   ];
