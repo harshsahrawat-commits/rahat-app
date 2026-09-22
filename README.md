@@ -42,7 +42,10 @@ seed creates the accounts. Open http://localhost:3000/sign-in, enter
 (assigned to one primary class), then open Mailpit at http://127.0.0.1:54324, read
 the code and type it into the page. You land on `/dev-school`. The school's admin
 signs in as `admin@dev-school.test` and lands on its School set-up area,
-`/dev-school/admin`. Local mail never
+`/dev-school/admin`, where it sets up the academic session and terms, Classes and
+Sections, subjects and settings (Staff and Who teaches what arrive in step 4 of
+the school rebuild). The seed gives the demo school none of these, so a fresh
+database starts School set-up empty. Local mail never
 leaves the machine. A code works for ten minutes, once, and asking for a new one
 cancels the one before it.
 

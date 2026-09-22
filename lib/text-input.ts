@@ -10,8 +10,8 @@
  * because it's the teacher's own row. A single oversize row degrades reads
  * for the whole tenant and balloons backups / exports.
  *
- * The schema columns are plain `text` (no DB-level limit), so this is the
- * primary defense. A future hardening pass could add `CHECK (length(...) < N)`
+ * Most schema columns are plain `text` (no DB-level limit), so this is the
+ * primary defense; the School set-up fields below are also capped in SQL. A future hardening pass could add `CHECK (length(...) < N)`
  * at the DB level.
  *
  * How the limits were picked
@@ -56,6 +56,20 @@ export const FIELD_LIMITS = {
   assessmentName: 80,
   // marks + attendance
   notes: 500,
+  // the admin's School set-up (step 3). These match CHECK constraints in
+  // migration 20260922180000, so for these fields the database refuses an
+  // over-long value too: "2026-27" or "Term I" (40), a Class's name ("Class
+  // VIII", "Pre-Nursery", 40) and its short name for Section labels ("VIII",
+  // 12), a Section's name ("A", "Rose", 20), a subject ("Environmental
+  // Studies", 60; short "EVS", 12), and a named choice ("Second language", 40).
+  sessionName: 40,
+  termName: 40,
+  classLevelName: 40,
+  classShortName: 12,
+  sectionName: 20,
+  subjectName: 60,
+  subjectShortName: 12,
+  choiceName: 40,
 } as const;
 
 /**

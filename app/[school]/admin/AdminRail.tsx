@@ -3,14 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { ADMIN_COPY, SET_UP_AREAS } from "./copy";
+import { ADMIN_COPY } from "./copy";
 
 /**
  * The set-up area's menu. On a wide screen it is a column on the left that
  * stays in view; on a phone it becomes one row that scrolls sideways, like the
  * class tabs, so the page below keeps the full width.
  */
-export default function AdminRail({ school }: { school: string }) {
+export default function AdminRail({
+  school,
+  areas,
+}: {
+  school: string;
+  /** The set-up areas in order, titled in the school's own words. */
+  areas: readonly { slug: string; title: string }[];
+}) {
   const pathname = usePathname();
   const listRef = useRef<HTMLUListElement>(null);
   const base = `/${school}/admin`;
@@ -25,7 +32,7 @@ export default function AdminRail({ school }: { school: string }) {
   }, [pathname]);
   const items = [
     { href: base, label: ADMIN_COPY.overviewLink },
-    ...SET_UP_AREAS.map((a) => ({ href: `${base}/${a.slug}`, label: a.title })),
+    ...areas.map((a) => ({ href: `${base}/${a.slug}`, label: a.title })),
   ];
 
   return (

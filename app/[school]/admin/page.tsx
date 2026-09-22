@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { PROSE } from "@/lib/page-frame";
-import { ADMIN_COPY, SET_UP_AREAS } from "./copy";
+import { createClient } from "@/lib/supabase/server";
+import { readCount, readData } from "@/lib/supabase/read-guard";
+import { ADMIN_COPY, setUpAreas } from "./copy";
 import { requireAdminSchool } from "./guard";
+import { schoolWords } from "./school-words";
 
-// Overview: what a school sets up in Rahat, in the order it is done. In step 2
-// of the school rebuild nothing can be set up yet, so every item says so
-// honestly; steps 3 and 4 turn each one into a real page.
+// Overview: what a school sets up in Rahat, in the order it is done, with each
+// built area's state in one line (step 3 built Session and terms, Classes and
+// Sections, Subjects and Settings). Staff and Who teaches what still say "Not
+// ready yet"; step 4 builds them.
 export default async function AdminOverview({
   params,
 }: {
@@ -13,38 +17,137 @@ export default async function AdminOverview({
 }) {
   const { school } = await params;
   const found = await requireAdminSchool(school);
+  const { settings, terms } = await schoolWords(found.id);
   const copy = ADMIN_COPY.overview;
+  const status = copy.status;
+  const supabase = await createClient();
+
+  // Plain queries, no embeds: schools and academic_sessions point at each
+  // other both ways, so an embed between them would be ambiguous.
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes] = await Promise.all([
+    supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
+    supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
+    supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
+    supabase
+      .from("subjects")
+      .select("id", { count: "exact", head: true })
+      .eq("school_id", found.id)
+      .is("archived_at", null),
+  ]);
+  const currentId = readData(schoolRes)?.current_session_id ?? null;
+  const sessions = readData(sessionsRes) ?? [];
+  const classCount = readCount(classCountRes);
+  const subjectCount = readCount(subjectCountRes);
+  const current = sessions.find((s) => s.id === currentId) ?? null;
+
+  let termCount = 0;
+  let sectionCount = 0;
+  let classesWithSubjects = 0;
+  if (current) {
+    const [termsRes, sectionsRes, classSubjectsRes] = await Promise.all([
+      supabase
+        .from("session_terms")
+        .select("id", { count: "exact", head: true })
+        .eq("school_id", found.id)
+        .eq("session_id", current.id),
+      supabase
+        .from("sections")
+        .select("id", { count: "exact", head: true })
+        .eq("school_id", found.id)
+        .eq("session_id", current.id),
+      supabase.from("class_subjects").select("class_level_id").eq("school_id", found.id).eq("session_id", current.id),
+    ]);
+    termCount = readCount(termsRes);
+    sectionCount = readCount(sectionsRes);
+    classesWithSubjects = new Set((readData(classSubjectsRes) ?? []).map((r) => r.class_level_id)).size;
+  }
+
+  const statusFor: Record<string, { parts: string[]; done: boolean }> = {
+    session: current
+      ? { parts: [status.currentSession(current.name), status.termCount(termCount)], done: true }
+      : { parts: [sessions.length === 0 ? status.noSession : status.noCurrentSession], done: false },
+    classes:
+      classCount === 0
+        ? { parts: [status.noClasses(terms)], done: false }
+        : {
+            parts: [
+              status.classCount(terms, classCount),
+              ...(current ? [status.sectionCount(terms, sectionCount, current.name)] : []),
+            ],
+            done: sectionCount > 0,
+          },
+    subjects:
+      subjectCount === 0
+        ? { parts: [status.noSubjects], done: false }
+        : {
+            parts: [
+              status.subjectCount(subjectCount),
+              ...(current && classCount > 0
+                ? [status.classesWithSubjects(terms, classesWithSubjects, classCount, current.name)]
+                : []),
+            ],
+            done: classCount > 0 && classesWithSubjects === classCount,
+          },
+    settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)], done: false },
+  };
 
   return (
     <div>
       <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
         {copy.title}
       </h1>
-      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>
-        {copy.intro}
-      </p>
+      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro(terms)}</p>
 
       <h2 className="mt-12 font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight">
         {copy.listTitle}
       </h2>
       <ol className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3">
-        {SET_UP_AREAS.map((area, i) => (
-          <li key={area.slug}>
-            <Link
-              href={`/${found.slug}/admin/${area.slug}`}
-              className="group flex h-full flex-col bg-surface border border-border rounded-md px-5 py-4 hover:border-muted/50 transition-colors"
-            >
-              <span className="font-mono text-[12px] text-muted uppercase tracking-[0.08em]">
-                {copy.stepLabel(i + 1)}
-              </span>
-              <span className="mt-1 font-heading font-semibold text-text text-[18px] sm:text-[20px] leading-[1.25] group-hover:underline underline-offset-4 decoration-muted">
-                {area.title}
-              </span>
-              <span className="mt-2 text-muted text-[15px] leading-[1.5]">{area.summary}</span>
-              <span className="mt-4 text-muted text-[14px]">{copy.notReady}</span>
-            </Link>
-          </li>
-        ))}
+        {setUpAreas(terms).map((area, i) => {
+          const state = area.ready ? statusFor[area.slug] : null;
+          return (
+            <li key={area.slug}>
+              <Link
+                href={`/${found.slug}/admin/${area.slug}`}
+                className="group flex h-full flex-col bg-surface border border-border rounded-md px-5 py-4 hover:border-muted/50 transition-colors"
+              >
+                <span className="font-mono text-[12px] text-muted uppercase tracking-[0.08em]">
+                  {copy.stepLabel(i + 1)}
+                </span>
+                <span className="mt-1 font-heading font-semibold text-text text-[18px] sm:text-[20px] leading-[1.25] group-hover:underline underline-offset-4 decoration-muted">
+                  {area.title}
+                </span>
+                <span className="mt-2 text-muted text-[15px] leading-[1.5]">{area.summary}</span>
+                <span className="mt-4 text-[14px] text-text">
+                  {state ? (
+                    <>
+                      {state.done ? (
+                        <span aria-hidden="true" className="mr-1.5 text-muted">
+                          ✓
+                        </span>
+                      ) : null}
+                      {state.done ? <span className="sr-only">{status.done}: </span> : null}
+                      {state.parts.map((part, j) => (
+                        <span key={part}>
+                          {j > 0 ? (
+                            <>
+                              <span aria-hidden="true" className="text-muted">
+                                {" · "}
+                              </span>
+                              <span className="sr-only">, </span>
+                            </>
+                          ) : null}
+                          {part}
+                        </span>
+                      ))}
+                    </>
+                  ) : (
+                    <span className="text-muted">{copy.notReady}</span>
+                  )}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ol>
 
       <p className={`mt-10 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{copy.note}</p>

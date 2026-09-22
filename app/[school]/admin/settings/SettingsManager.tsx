@@ -1,0 +1,358 @@
+"use client";
+
+/**
+ * The Settings screen: three small forms, side by side on a wide screen, each
+ * saving one choice for the whole school through app/actions/setup-settings.ts.
+ *
+ *   - The word for Class. Before saving, it shows how School set-up will read
+ *     with the new word, and offers to rename the Classes named with the old
+ *     one ("Class IV" to "Grade IV").
+ *   - The word for Section, with the same preview. Labels such as IV-A do not
+ *     change.
+ *   - The pass mark, which nothing reads until step 6; its note says so.
+ *
+ * Keyboard and screen readers (see ui/buttons.tsx): a busy form ignores
+ * presses instead of disabling its controls, so the focus stays where it was.
+ * The previews and the renaming note are live regions, so a change of choice
+ * is read out. When a save takes away the control that has the focus (the
+ * renaming box, the Remove button), the focus moves to a control that stays.
+ */
+
+import { useId, useRef, useState } from "react";
+import { removePassMark, saveClassWord, savePassMark, saveSectionWord } from "@/app/actions/setup-settings";
+import {
+  CLASS_WORDS,
+  SECTION_WORDS,
+  parseSettingInput,
+  type ClassWord,
+  type SchoolSettings,
+  type SectionWord,
+} from "@/lib/settings/registry";
+import { termsFor, type Terms } from "@/lib/terms";
+import { ADMIN_COPY } from "../copy";
+import { PrimaryButton, SecondaryButton } from "../ui/buttons";
+import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../ui/fields";
+import { useSetupAction } from "../ui/useSetupAction";
+import { choiceHeading, settingsCopy, type SettingsCopy } from "./copy";
+import { classRenames } from "./rename";
+
+const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+// A card is a column, so each Save sits at the foot of its card and the
+// buttons of cards side by side line up.
+const CARD = "flex min-w-0 flex-col rounded-md border border-border bg-surface p-5 sm:p-6";
+const NOTE = "text-[14px] leading-[1.5] text-muted";
+const COMMON = ADMIN_COPY.common;
+
+function isClassWord(value: string): value is ClassWord {
+  return (CLASS_WORDS as readonly string[]).includes(value);
+}
+
+function isSectionWord(value: string): value is SectionWord {
+  return (SECTION_WORDS as readonly string[]).includes(value);
+}
+
+export default function SettingsManager({
+  school,
+  settings,
+  terms,
+  classes,
+  exampleLabel,
+}: {
+  school: string;
+  settings: SchoolSettings;
+  terms: Terms;
+  /** The school's Classes, in its order. */
+  classes: { id: string; name: string }[];
+  /** One of the school's own Section labels, if it has a named Section. */
+  exampleLabel: string | null;
+}) {
+  const copy = settingsCopy(terms);
+  return (
+    <div className="mt-10 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <ClassWordCard school={school} settings={settings} copy={copy} classes={classes} />
+      <SectionWordCard
+        school={school}
+        settings={settings}
+        copy={copy}
+        exampleLabel={exampleLabel ?? copy.sectionWord.exampleLabel}
+      />
+      <PassMarkCard school={school} passMark={settings.passMarkPercent} copy={copy} />
+    </div>
+  );
+}
+
+// ─── the word for Class ──────────────────────────────────────────────────────
+
+function ClassWordCard({
+  school,
+  settings,
+  copy,
+  classes,
+}: {
+  school: string;
+  settings: SchoolSettings;
+  copy: SettingsCopy;
+  classes: { id: string; name: string }[];
+}) {
+  const saved = settings.termForClass;
+  const [word, setWord] = useState<ClassWord>(saved);
+  const [renameToo, setRenameToo] = useState(true);
+  // This card's own "Saved." line, because it says how many Classes were renamed.
+  const [done, setDone] = useState<string | null>(null);
+  const checkboxRef = useRef<HTMLInputElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const action = useSetupAction();
+  const headingId = useId();
+
+  const changed = word !== saved;
+  const next = termsFor({ termForClass: word, termForSection: settings.termForSection });
+  const renames = classRenames(classes, saved, word);
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    setDone(null);
+    const renameClasses = renameToo && renames.length > 0;
+    let renamed = 0;
+    action.run(
+      async () => {
+        const result = await saveClassWord(school, word, { renameClasses });
+        if (result.ok) renamed = result.renamed;
+        return result;
+      },
+      {
+        onDone: () => {
+          // The renaming box goes once the word is saved.
+          if (document.activeElement === checkboxRef.current) saveRef.current?.focus();
+          setDone(renamed > 0 ? copy.classWord.savedRenamed(renamed, next) : copy.classWord.saved);
+        },
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {choiceHeading(CLASS_WORDS)}
+      </h2>
+      <form noValidate onSubmit={submit} className="mt-4 flex flex-1 flex-col">
+        <div className={WIDTH.name}>
+          <ChoiceGroup
+            name="class-word"
+            legend={copy.classWord.legend}
+            options={CLASS_WORDS.map((w) => ({ value: w, label: w }))}
+            value={word}
+            onChange={(v) => {
+              if (!isClassWord(v)) return;
+              setWord(v);
+              setDone(null);
+            }}
+            readOnly={action.pending}
+            layout="column"
+          />
+        </div>
+
+        <div aria-live="polite">
+          {changed ? <p className="mt-4 text-[15px] leading-[1.5] text-text">{copy.classWord.preview(next)}</p> : null}
+        </div>
+
+        {changed && renames.length > 0 ? (
+          <div className="mt-3">
+            <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-2.5 text-[15px] leading-[1.45] text-text">
+              <input
+                ref={checkboxRef}
+                type="checkbox"
+                checked={renameToo}
+                onChange={(e) => {
+                  if (!action.pending) setRenameToo(e.target.checked);
+                }}
+                aria-readonly={action.pending || undefined}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+              />
+              <span className="min-w-0">{copy.classWord.renameLabel(renames)}</span>
+            </label>
+            <div aria-live="polite">
+              {renameToo ? null : <p className={NOTE}>{copy.classWord.keepNames(next, renames[0].from)}</p>}
+            </div>
+          </div>
+        ) : null}
+
+        <p className={`mt-4 ${NOTE}`}>{copy.classWord.setUpOnly}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton ref={saveRef} type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={action.error} done={done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ─── the word for Section ────────────────────────────────────────────────────
+
+function SectionWordCard({
+  school,
+  settings,
+  copy,
+  exampleLabel,
+}: {
+  school: string;
+  settings: SchoolSettings;
+  copy: SettingsCopy;
+  exampleLabel: string;
+}) {
+  const [word, setWord] = useState<SectionWord>(settings.termForSection);
+  const action = useSetupAction();
+  const headingId = useId();
+
+  const changed = word !== settings.termForSection;
+  const next = termsFor({ termForClass: settings.termForClass, termForSection: word });
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    action.run(() => saveSectionWord(school, word), { doneMessage: COMMON.saved });
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {choiceHeading(SECTION_WORDS)}
+      </h2>
+      <form noValidate onSubmit={submit} className="mt-4 flex flex-1 flex-col">
+        <div className={WIDTH.name}>
+          <ChoiceGroup
+            name="section-word"
+            legend={copy.sectionWord.legend}
+            options={SECTION_WORDS.map((w) => ({ value: w, label: w }))}
+            value={word}
+            onChange={(v) => {
+              if (isSectionWord(v)) setWord(v);
+            }}
+            readOnly={action.pending}
+            layout="column"
+          />
+        </div>
+
+        <div aria-live="polite">
+          {changed ? (
+            <p className="mt-4 text-[15px] leading-[1.5] text-text">{copy.sectionWord.preview(next, exampleLabel)}</p>
+          ) : null}
+        </div>
+
+        <p className={`mt-4 ${NOTE}`}>{copy.sectionWord.setUpOnly}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ─── the pass mark ───────────────────────────────────────────────────────────
+
+function PassMarkCard({ school, passMark, copy }: { school: string; passMark: number | null; copy: SettingsCopy }) {
+  const [value, setValue] = useState(passMark === null ? "" : String(passMark));
+  // Which button's work is in flight, for its "Saving…" or "Removing…".
+  const [removing, setRemoving] = useState(false);
+  const [fieldError, setFieldError] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.passMark;
+
+  function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    setRemoving(false);
+    setFieldError(false);
+    // The same check the action makes, only to know what the save will do.
+    const parsed = parseSettingInput("pass_mark_percent", value);
+    const clears = parsed.ok && parsed.value === null;
+    action.run(
+      async () => {
+        const result = await savePassMark(school, value);
+        if (!result.ok && result.field === "value") {
+          setFieldError(true);
+          setTimeout(() => inputRef.current?.focus(), 0);
+        }
+        return result;
+      },
+      {
+        doneMessage: clears && passMark !== null ? words.removed : COMMON.saved,
+        // Show the value as it was saved: "33%" becomes 33.
+        onDone: () => {
+          if (parsed.ok) setValue(parsed.value === null ? "" : String(parsed.value));
+        },
+      },
+    );
+  }
+
+  function remove() {
+    if (action.pending) return;
+    setRemoving(true);
+    setFieldError(false);
+    action.run(() => removePassMark(school), {
+      doneMessage: words.removed,
+      // The Remove button goes with the pass mark, so the focus moves to the box.
+      onDone: () => {
+        setValue("");
+        inputRef.current?.focus();
+      },
+    });
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <p className="mt-2 text-[15px] font-medium text-text">{words.current(passMark)}</p>
+      <form noValidate onSubmit={save} className="mt-4 flex flex-1 flex-col">
+        <TextField
+          ref={inputRef}
+          id="pass-mark"
+          label={words.label}
+          hint={words.hint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError ? action.error : null}
+          suffix={words.suffix}
+          width={WIDTH.number}
+        />
+
+        <p className={`mt-4 ${NOTE}`}>{words.note}</p>
+
+        <div className="mt-auto pt-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <PrimaryButton type="submit" busy={action.pending}>
+              {action.pending && !removing ? COMMON.saving : COMMON.save}
+            </PrimaryButton>
+            {passMark === null ? null : (
+              <SecondaryButton type="button" busy={action.pending} onClick={remove}>
+                {action.pending && removing ? words.removing : words.remove}
+              </SecondaryButton>
+            )}
+          </div>
+          <div className="mt-2">
+            <FormMessage error={fieldError ? null : action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}

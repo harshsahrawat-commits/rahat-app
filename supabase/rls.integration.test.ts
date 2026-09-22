@@ -21,6 +21,14 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  CLASS_WORDS,
+  SECTION_WORDS,
+  SETTING_KEYS,
+  isValidSettingValue,
+} from "../lib/settings/registry";
+import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
+import { FIELD_LIMITS } from "../lib/text-input";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
 const rlsDescribe = DB_URL ? describe : describe.skip;
@@ -1298,6 +1306,955 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     });
   });
 
+  // ── school structure (step 3) ──────────────────────────────────────────────
+  // Academic sessions and their terms, Classes, Sections, subjects, the
+  // subjects taught in each Class, and the school's settings (migration
+  // 20260922180000; docs/school-architecture.md, parts 5, 6 and 10). Every
+  // member of staff reads them; only the admin writes them. Nothing that holds
+  // records can be deleted from under them, the hidden primary/secondary split
+  // is worked out by the database, and a school's dates stay consistent.
+  describe("school structure (step 3)", () => {
+    const TABLES = [
+      "academic_sessions",
+      "session_terms",
+      "class_levels",
+      "sections",
+      "subjects",
+      "class_subjects",
+      "school_settings",
+    ] as const;
+    type Table = (typeof TABLES)[number];
+    type SchoolKeys = Record<Table, string> & {
+      level8: string;
+      sectionUnnamed: string;
+      subjectFree: string;
+    };
+    const st = {} as { s1: SchoolKeys; s2: SchoolKeys; s1Next: string };
+
+    async function refused(userId: string, sql: string, params: unknown[], pattern: RegExp) {
+      await expect(asUser(userId, (c) => c.query(sql, params))).rejects.toThrow(pattern);
+    }
+
+    /** As the owner (no JWT, as the Rahat team would): expect a refusal. */
+    async function ownerRefused(sql: string, params: unknown[], pattern: RegExp) {
+      await client.query("begin");
+      try {
+        await expect(client.query(sql, params)).rejects.toThrow(pattern);
+      } finally {
+        await client.query("rollback");
+      }
+    }
+
+    const id = async (sql: string, params: unknown[]) =>
+      one(await client.query<{ id: string }>(sql, params)).id;
+
+    // Seeded on the owner connection, like the rest of the suite. Each school
+    // gets a current 2026-27 with Term I; Class IV (level 4) with Section A,
+    // Class VIII (level 8) with one unnamed Section; Mathematics taught to the
+    // whole Section in Class IV; and a chosen word for Class.
+    beforeAll(async () => {
+      for (const [key, school] of [["s1", S1], ["s2", S2]] as const) {
+        const session = await id(
+          `insert into academic_sessions (school_id, name, starts_on, ends_on)
+           values ($1, '2026-27', '2026-04-01', '2027-03-31') returning id`,
+          [school],
+        );
+        await client.query("update schools set current_session_id = $1 where id = $2", [session, school]);
+        const term = await id(
+          `insert into session_terms (school_id, session_id, name, starts_on, ends_on)
+           values ($1, $2, 'Term I', '2026-04-01', '2026-09-30') returning id`,
+          [school, session],
+        );
+        const level4 = await id(
+          `insert into class_levels (school_id, name, short_name, sort_order, standard_level)
+           values ($1, 'Class IV', 'IV', 1, 4) returning id`,
+          [school],
+        );
+        const level8 = await id(
+          `insert into class_levels (school_id, name, short_name, sort_order, standard_level)
+           values ($1, 'Class VIII', 'VIII', 2, 8) returning id`,
+          [school],
+        );
+        const section = await id(
+          `insert into sections (school_id, session_id, class_level_id, name, capacity)
+           values ($1, $2, $3, 'A', 40) returning id`,
+          [school, session, level4],
+        );
+        const sectionUnnamed = await id(
+          `insert into sections (school_id, session_id, class_level_id, name)
+           values ($1, $2, $3, null) returning id`,
+          [school, session, level8],
+        );
+        const subject = await id(
+          "insert into subjects (school_id, name, short_name) values ($1, 'Mathematics', 'Maths') returning id",
+          [school],
+        );
+        const subjectFree = await id(
+          "insert into subjects (school_id, name) values ($1, 'Sanskrit') returning id",
+          [school],
+        );
+        const classSubject = await id(
+          `insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
+           values ($1, $2, $3, $4, 'whole_section') returning id`,
+          [school, session, level4, subject],
+        );
+        const setting = await id(
+          `insert into school_settings (school_id, key, value)
+           values ($1, 'term_for_class', '"Grade"') returning id`,
+          [school],
+        );
+        st[key] = {
+          academic_sessions: session,
+          session_terms: term,
+          class_levels: level4,
+          sections: section,
+          subjects: subject,
+          class_subjects: classSubject,
+          school_settings: setting,
+          level8,
+          sectionUnnamed,
+          subjectFree,
+        };
+      }
+      // A second, non-current session in school 1 that follows the first.
+      st.s1Next = await id(
+        `insert into academic_sessions (school_id, name, starts_on, ends_on)
+         values ($1, '2027-28', '2027-04-01', '2028-03-31') returning id`,
+        [S1],
+      );
+    });
+
+    it("every member of staff reads their own school's set-up, and none of another's", async () => {
+      for (const uid of [ADM, P1, TPRI, TSEC, OFF, CNS]) {
+        for (const table of TABLES) {
+          const seen = await visibleIds(uid, table);
+          expect(seen, `${uid} reads ${table}`).toContain(st.s1[table]);
+          expect(seen, `${uid} reads another school's ${table}`).not.toContain(st.s2[table]);
+        }
+      }
+      for (const table of TABLES) {
+        const seen = await visibleIds(P2, table);
+        expect(seen, `school 2's principal reads ${table}`).toContain(st.s2[table]);
+        expect(seen, `school 2's principal reads school 1's ${table}`).not.toContain(st.s1[table]);
+      }
+    });
+
+    it("parents, the 'parent' canary and a caller with no JWT read none of it", async () => {
+      for (const uid of [PAR, GPAR, GPAR2, GPAR3, GPAR4]) {
+        for (const table of TABLES) {
+          expect(await visibleIds(uid, table), `${uid} reads ${table}`).toHaveLength(0);
+        }
+      }
+      for (const table of TABLES) {
+        await client.query("begin");
+        try {
+          await client.query("set local role authenticated");
+          const res = await client.query(`select id from ${table}`);
+          expect(res.rowCount, `no JWT reads ${table}`).toBe(0);
+        } finally {
+          await client.query("rollback");
+        }
+      }
+    });
+
+    it("anon and the service role have no grant on any of it", async () => {
+      for (const table of TABLES) {
+        await expectDenied("anon", `select id from ${table}`);
+        await expectDenied("service_role", `select id from ${table}`);
+      }
+    });
+
+    // One valid insert per table, for school 1, that only the admin may make.
+    const inserts = (): Array<[Table, string, unknown[]]> => [
+      [
+        "academic_sessions",
+        "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2030-31', '2030-04-01', '2031-03-31')",
+        [S1],
+      ],
+      [
+        "session_terms",
+        "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Term II', '2026-10-01', '2027-03-31')",
+        [S1, st.s1.academic_sessions],
+      ],
+      [
+        "class_levels",
+        "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class IX', 'IX', 3, 9)",
+        [S1],
+      ],
+      [
+        "sections",
+        "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'B')",
+        [S1, st.s1.academic_sessions, st.s1.class_levels],
+      ],
+      ["subjects", "insert into subjects (school_id, name) values ($1, 'Hindi')", [S1]],
+      [
+        "class_subjects",
+        "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to, choice_block) values ($1, $2, $3, $4, 'by_choice', 'Second language')",
+        [S1, st.s1.academic_sessions, st.s1.class_levels, st.s1.subjectFree],
+      ],
+      [
+        "school_settings",
+        "insert into school_settings (school_id, key, value) values ($1, 'pass_mark_percent', '33')",
+        [S1],
+      ],
+    ];
+
+    it("only the admin writes: principal, office, counsellor and teachers are refused", async () => {
+      for (const uid of [P1, OFF, CNS, TPRI, TSEC, PAR]) {
+        for (const [table, sql, params] of inserts()) {
+          await expect(
+            asUser(uid, (c) => c.query(sql, params)),
+            `${uid} inserts into ${table}`,
+          ).rejects.toThrow(/row-level security/i);
+        }
+        await asUser(uid, async (c) => {
+          for (const table of TABLES) {
+            const upd = await c.query(`update ${table} set updated_at = now() where id = $1`, [st.s1[table]]);
+            expect(upd.rowCount, `${uid} updates ${table}`).toBe(0);
+          }
+          // Children first, so a refusal is the policy's and not a foreign key's.
+          for (const table of ["class_subjects", "school_settings", "session_terms"] as const) {
+            const del = await c.query(`delete from ${table} where id = $1`, [st.s1[table]]);
+            expect(del.rowCount, `${uid} deletes ${table}`).toBe(0);
+          }
+        });
+      }
+    });
+
+    it("the admin adds, changes and removes every piece of the set-up", async () => {
+      await asUser(ADM, async (c) => {
+        for (const [table, sql, params] of inserts()) {
+          const res = await c.query(`${sql} returning id`, params);
+          expect(res.rowCount, `admin inserts into ${table}`).toBe(1);
+        }
+        for (const table of TABLES) {
+          const upd = await c.query(`update ${table} set updated_at = now() where id = $1`, [st.s1[table]]);
+          expect(upd.rowCount, `admin updates ${table}`).toBe(1);
+        }
+        const renamed = await c.query("update class_levels set name = 'Class 4', short_name = '4' where id = $1", [
+          st.s1.class_levels,
+        ]);
+        expect(renamed.rowCount).toBe(1);
+        for (const table of ["class_subjects", "school_settings", "session_terms"] as const) {
+          const del = await c.query(`delete from ${table} where id = $1`, [st.s1[table]]);
+          expect(del.rowCount, `admin deletes ${table}`).toBe(1);
+        }
+        const section = await c.query("delete from sections where id = $1", [st.s1.sectionUnnamed]);
+        expect(section.rowCount).toBe(1);
+        const klass = await c.query("delete from class_levels where id = $1", [st.s1.level8]);
+        expect(klass.rowCount).toBe(1);
+      });
+    });
+
+    it("the admin of one school cannot touch another school's set-up", async () => {
+      await refused(
+        ADM,
+        "insert into subjects (school_id, name) values ($1, 'Hindi')",
+        [S2],
+        /row-level security/i,
+      );
+      await asUser(ADM, async (c) => {
+        for (const table of TABLES) {
+          const upd = await c.query(`update ${table} set updated_at = now() where id = $1`, [st.s2[table]]);
+          expect(upd.rowCount, `admin updates school 2's ${table}`).toBe(0);
+        }
+        const del = await c.query("delete from school_settings where id = $1", [st.s2.school_settings]);
+        expect(del.rowCount).toBe(0);
+      });
+    });
+
+    it("a row can only point inside its own school (composite keys)", async () => {
+      const FK = /foreign key|violates/i;
+      await ownerRefused(
+        "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'Z')",
+        [S1, st.s2.academic_sessions, st.s1.class_levels],
+        FK,
+      );
+      await ownerRefused(
+        "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'Z')",
+        [S1, st.s1.academic_sessions, st.s2.class_levels],
+        FK,
+      );
+      await ownerRefused(
+        "insert into class_subjects (school_id, session_id, class_level_id, subject_id) values ($1, $2, $3, $4)",
+        [S1, st.s1.academic_sessions, st.s1.level8, st.s2.subjects],
+        FK,
+      );
+      await ownerRefused(
+        "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Term X', '2026-10-01', '2026-12-31')",
+        [S1, st.s2.academic_sessions],
+        FK,
+      );
+      await ownerRefused("update schools set current_session_id = $1 where id = $2", [
+        st.s2.academic_sessions,
+        S1,
+      ], FK);
+    });
+
+    it("only the admin chooses the current session; the principal can still rename the school", async () => {
+      // The principal's update policy admits her to the row; the trigger stops her.
+      await refused(
+        P1,
+        "update schools set current_session_id = $1 where id = $2",
+        [st.s1Next, S1],
+        /only an admin may choose the current session/i,
+      );
+      // Office, counsellor and teachers have no update policy on schools at all.
+      for (const uid of [OFF, CNS, TPRI]) {
+        await asUser(uid, async (c) => {
+          const res = await c.query("update schools set current_session_id = $1 where id = $2", [st.s1Next, S1]);
+          expect(res.rowCount, `${uid} changes the current session`).toBe(0);
+        });
+      }
+      await asUser(P1, async (c) => {
+        const res = await c.query("update schools set name = 'School One (renamed)' where id = $1", [S1]);
+        expect(res.rowCount).toBe(1);
+      });
+      await asUser(ADM, async (c) => {
+        const res = await c.query("update schools set current_session_id = $1 where id = $2", [st.s1Next, S1]);
+        expect(res.rowCount).toBe(1);
+      });
+      const after = one(await client.query<{ current_session_id: string }>(
+        "select current_session_id from schools where id = $1",
+        [S1],
+      ));
+      expect(after.current_session_id).toBe(st.s1.academic_sessions);
+    });
+
+    it("the current session cannot be archived or deleted, and an archived one cannot become current", async () => {
+      await refused(
+        ADM,
+        "update academic_sessions set archived_at = now() where id = $1",
+        [st.s1.academic_sessions],
+        /current session cannot be archived/i,
+      );
+      await refused(
+        ADM,
+        "delete from academic_sessions where id = $1",
+        [st.s1.academic_sessions],
+        /violates foreign key constraint "schools_current_session_fkey"/i,
+      );
+      await expect(
+        asUser(ADM, async (c) => {
+          await c.query("update academic_sessions set archived_at = now() where id = $1", [st.s1Next]);
+          await c.query("update schools set current_session_id = $1 where id = $2", [st.s1Next, S1]);
+        }),
+      ).rejects.toThrow(/archived session cannot be the current one/i);
+    });
+
+    it("works out the hidden split from the level, whatever the caller sends, and Sections follow", async () => {
+      await asUser(ADM, async (c) => {
+        const insertLevel = async (name: string, short: string, level: number | null, claimed: string) =>
+          one(
+            await c.query<{ division: string }>(
+              `insert into class_levels (school_id, name, short_name, sort_order, standard_level, division)
+               values ($1, $2, $3, 9, $4, $5) returning division`,
+              [S1, name, short, level, claimed],
+            ),
+          ).division;
+        expect(await insertLevel("Class X", "X", 10, "primary")).toBe("secondary");
+        expect(await insertLevel("Class V", "V", 5, "secondary")).toBe("primary");
+        expect(await insertLevel("Class VI", "VI", 6, "primary")).toBe("secondary");
+        expect(await insertLevel("Nursery", "Nursery", -2, "secondary")).toBe("primary");
+        // No level: counts as primary, by the plan's rule (issue #79).
+        expect(await insertLevel("Open school", "Open", null, "secondary")).toBe("primary");
+
+        const forced = await c.query<{ division: string }>(
+          "update class_levels set division = 'primary' where id = $1 returning division",
+          [st.s1.level8],
+        );
+        expect(one(forced).division).toBe("secondary");
+
+        await c.query("update class_levels set standard_level = 9 where id = $1", [st.s1.class_levels]);
+        const sec = one(
+          await c.query<{ division: string }>("select division from sections where id = $1", [st.s1.sections]),
+        );
+        expect(sec.division).toBe("secondary");
+        const cls = one(
+          await c.query<{ division: string }>("select division from class_levels where id = $1", [st.s1.class_levels]),
+        );
+        expect(cls.division).toBe("secondary");
+      });
+      // Rolled back: Class IV and its Section are primary again.
+      const back = one(
+        await client.query<{ division: string }>("select division from sections where id = $1", [st.s1.sections]),
+      );
+      expect(back.division).toBe("primary");
+    });
+
+    it("a Class or session that has Sections, and a subject in use, cannot be deleted; an empty Section can", async () => {
+      const IN_USE = /violates foreign key/i;
+      await refused(ADM, "delete from class_levels where id = $1", [st.s1.class_levels], IN_USE);
+      await expect(
+        asUser(ADM, async (c) => {
+          await c.query(
+            "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'A')",
+            [S1, st.s1Next, st.s1.class_levels],
+          );
+          await c.query("delete from academic_sessions where id = $1", [st.s1Next]);
+        }),
+      ).rejects.toThrow(IN_USE);
+      await refused(ADM, "delete from subjects where id = $1", [st.s1.subjects], IN_USE);
+      await asUser(ADM, async (c) => {
+        const empty = await c.query("delete from sections where id = $1", [st.s1.sections]);
+        expect(empty.rowCount).toBe(1);
+        // With its Section gone, Class IV can go, and the subjects set for it go with it.
+        const klass = await c.query("delete from class_levels where id = $1", [st.s1.class_levels]);
+        expect(klass.rowCount).toBe(1);
+        const left = await c.query("select 1 from class_subjects where id = $1", [st.s1.class_subjects]);
+        expect(left.rowCount).toBe(0);
+        // A session with no Sections goes, and takes its terms with it.
+        const term = await c.query(
+          "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Term I', '2027-04-01', '2027-09-30') returning id",
+          [S1, st.s1Next],
+        );
+        const next = await c.query("delete from academic_sessions where id = $1", [st.s1Next]);
+        expect(next.rowCount).toBe(1);
+        const termLeft = await c.query("select 1 from session_terms where id = $1", [one(term).id]);
+        expect(termLeft.rowCount).toBe(0);
+      });
+    });
+
+    it("one unnamed Section per Class and session, and only when it is the Class's only Section", async () => {
+      const add = (name: string | null, level = st.s1.level8) =>
+        `insert into sections (school_id, session_id, class_level_id, name)
+         values ('${S1}', '${st.s1.academic_sessions}', '${level}', ${name === null ? "null" : `'${name}'`})`;
+      await refused(ADM, add(null), [], /duplicate key|unique/i);
+      await refused(ADM, add("B"), [], /name the Class's unnamed Section/i);
+      await refused(ADM, add(null, st.s1.class_levels), [], /cannot also have an unnamed one/i);
+      await refused(ADM, add("a", st.s1.class_levels), [], /duplicate key|unique/i);
+      await asUser(ADM, async (c) => {
+        await c.query("update sections set name = 'A' where id = $1", [st.s1.sectionUnnamed]);
+        const b = await c.query(add("B"));
+        expect(b.rowCount).toBe(1);
+        // The same unnamed Section is allowed again in another session.
+        const other = await c.query(
+          "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, null)",
+          [S1, st.s1Next, st.s1.level8],
+        );
+        expect(other.rowCount).toBe(1);
+      });
+    });
+
+    it("a Section keeps its Class and session, and a term keeps its session", async () => {
+      await refused(
+        ADM,
+        "update sections set class_level_id = $1 where id = $2",
+        [st.s1.level8, st.s1.sections],
+        /cannot move to another Class/i,
+      );
+      await refused(
+        ADM,
+        "update sections set session_id = $1 where id = $2",
+        [st.s1Next, st.s1.sections],
+        /cannot move to another Class/i,
+      );
+      await refused(
+        ADM,
+        "update session_terms set session_id = $1 where id = $2",
+        [st.s1Next, st.s1.session_terms],
+        /cannot move to another session/i,
+      );
+    });
+
+    it("sessions do not overlap; terms fall inside their session and do not overlap", async () => {
+      await refused(
+        ADM,
+        "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Overlap', '2027-03-01', '2027-06-30')",
+        [S1],
+        /sessions of one school cannot overlap/i,
+      );
+      await refused(
+        ADM,
+        "update academic_sessions set starts_on = '2027-03-31' where id = $1",
+        [st.s1Next],
+        /sessions of one school cannot overlap/i,
+      );
+      await refused(
+        ADM,
+        "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Term II', '2026-10-01', '2027-04-30')",
+        [S1, st.s1.academic_sessions],
+        /must fall inside its session/i,
+      );
+      await refused(
+        ADM,
+        "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Term II', '2026-09-30', '2027-03-31')",
+        [S1, st.s1.academic_sessions],
+        /terms of one session cannot overlap/i,
+      );
+      await refused(
+        ADM,
+        "update academic_sessions set starts_on = '2026-05-01' where id = $1",
+        [st.s1.academic_sessions],
+        /term would fall outside/i,
+      );
+      await refused(
+        ADM,
+        "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Backwards', '2031-04-01', '2031-03-31')",
+        [S1],
+        /academic_sessions_dates_check/i,
+      );
+      // Sessions of two different schools may share dates.
+      const s2Seen = await visibleIds(P2, "academic_sessions");
+      expect(s2Seen).toEqual([st.s2.academic_sessions]);
+      // Back to back is not an overlap.
+      await asUser(ADM, async (c) => {
+        const res = await c.query(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31')",
+          [S1],
+        );
+        expect(res.rowCount).toBe(1);
+      });
+    });
+
+    it("names are trimmed, bounded and unique, and a level stays in range", async () => {
+      const CHECK = /violates check constraint|duplicate key|unique/i;
+      await refused(ADM, "insert into subjects (school_id, name) values ($1, ' Hindi')", [S1], CHECK);
+      await refused(ADM, "insert into subjects (school_id, name) values ($1, 'mathematics')", [S1], CHECK);
+      await refused(ADM, "insert into class_levels (school_id, name, short_name, sort_order) values ($1, 'Class iv', 'Q', 5)", [S1], CHECK);
+      await refused(ADM, "insert into class_levels (school_id, name, short_name, sort_order) values ($1, 'Class Q', 'iv', 5)", [S1], CHECK);
+      await refused(ADM, "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class Q', 'Q', 5, 13)", [S1], CHECK);
+      await refused(ADM, "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class Q', 'Q', 5, -4)", [S1], CHECK);
+      await refused(ADM, "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, '')", [S1, st.s1.academic_sessions, st.s1.class_levels], CHECK);
+      await refused(ADM, "update sections set capacity = 0 where id = $1", [st.s1.sections], CHECK);
+      await refused(
+        ADM,
+        "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'by_choice')",
+        [S1, st.s1.academic_sessions, st.s1.level8, st.s1.subjectFree],
+        CHECK,
+      );
+      await refused(
+        ADM,
+        "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to, choice_block) values ($1, $2, $3, $4, 'whole_section', 'Elective')",
+        [S1, st.s1.academic_sessions, st.s1.level8, st.s1.subjectFree],
+        CHECK,
+      );
+    });
+
+    it("stores only the settings the registry knows, with the values it allows", async () => {
+      const candidates: unknown[] = [
+        ...CLASS_WORDS,
+        ...SECTION_WORDS,
+        "class",
+        "Form",
+        "",
+        33,
+        1,
+        100,
+        0,
+        101,
+        33.5,
+        -1,
+        "33",
+        true,
+        null,
+      ];
+      for (const key of [...SETTING_KEYS, "colour"]) {
+        for (const value of candidates) {
+          const res = one(
+            await client.query<{ ok: boolean }>("select school_setting_is_valid($1, $2::jsonb) as ok", [
+              key,
+              JSON.stringify(value),
+            ]),
+          );
+          expect(res.ok, `${key} = ${JSON.stringify(value)}`).toBe(isValidSettingValue(key, value));
+        }
+      }
+      await refused(
+        ADM,
+        "insert into school_settings (school_id, key, value) values ($1, 'pass_mark_percent', '101')",
+        [S1],
+        /school_settings_value_check/i,
+      );
+      await refused(
+        ADM,
+        "insert into school_settings (school_id, key, value) values ($1, 'colour', '\"red\"')",
+        [S1],
+        /school_settings_value_check/i,
+      );
+      await refused(
+        ADM,
+        "insert into school_settings (school_id, key, value) values ($1, 'term_for_class', '\"Standard\"')",
+        [S1],
+        /duplicate key|unique/i,
+      );
+    });
+
+    it("stamps who changed a setting from the caller, never from the request, and only when it changes", async () => {
+      const staffId = async (uid: string) =>
+        one(
+          await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1]),
+        ).id;
+      const adm = await staffId(ADM);
+      const p1 = await staffId(P1);
+      await asUser(ADM, async (c) => {
+        const row = one(
+          await c.query<{ updated_by: string }>(
+            "insert into school_settings (school_id, key, value, updated_by) values ($1, 'pass_mark_percent', '33', $2) returning updated_by",
+            [S1, p1],
+          ),
+        );
+        expect(row.updated_by).toBe(adm);
+        // Writing the same value again, or naming someone else, changes nothing.
+        const again = one(
+          await c.query<{ updated_by: string }>(
+            "update school_settings set value = '33', updated_by = $2 where school_id = $1 and key = 'pass_mark_percent' returning updated_by",
+            [S1, p1],
+          ),
+        );
+        expect(again.updated_by).toBe(adm);
+      });
+
+      // Removing a staff member empties their name from the settings they
+      // changed; it must not put the remover's name there instead.
+      const tpri = await staffId(TPRI);
+      await client.query("begin");
+      try {
+        await client.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: TPRI, role: "authenticated" }),
+        ]);
+        await client.query("update school_settings set value = '\"Standard\"' where id = $1", [
+          st.s1.school_settings,
+        ]);
+        const stamped = one(
+          await client.query<{ updated_by: string }>("select updated_by from school_settings where id = $1", [
+            st.s1.school_settings,
+          ]),
+        );
+        expect(stamped.updated_by).toBe(tpri);
+        await client.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: ADM, role: "authenticated" }),
+        ]);
+        await client.query("delete from staff where id = $1", [tpri]);
+        const cleared = one(
+          await client.query<{ value: string; updated_by: string | null }>(
+            "select value, updated_by from school_settings where id = $1",
+            [st.s1.school_settings],
+          ),
+        );
+        expect(cleared).toEqual({ value: "Standard", updated_by: null });
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("tells no one but the admin anything: a stranger's insert is refused by the policy alone", async () => {
+      // BEFORE triggers run ahead of an insert's policy check. Each rule steps
+      // aside for a caller who is not the admin, so the refusal never carries
+      // a rule's wording or hint, which would describe another school's
+      // dates or Sections.
+      const probes: Array<[string, unknown[]]> = [
+        [
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Probe', '2026-06-01', '2026-06-30')",
+          [S1],
+        ],
+        [
+          "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Probe', '2030-01-01', '2030-01-31')",
+          [S1, st.s1.academic_sessions],
+        ],
+        [
+          "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, null)",
+          [S1, st.s1.academic_sessions, st.s1.class_levels],
+        ],
+        [
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id) values ($1, $2, $3, $4)",
+          [S1, st.s1.academic_sessions, st.s1.level8, st.s1.subjects],
+        ],
+      ];
+      for (const uid of [P2, TPRI, P1, GPAR, PAR]) {
+        for (const [sql, params] of probes) {
+          const err = await asUser(uid, (c) => c.query(sql, params)).then(
+            () => null,
+            (e: { message: string; hint?: string }) => e,
+          );
+          expect(err, `${uid}: ${sql}`).not.toBeNull();
+          expect(err!.message, `${uid}: ${sql}`).toMatch(/row-level security/i);
+          expect(err!.hint, `${uid}: ${sql}`).toBeUndefined();
+        }
+      }
+    });
+
+    it("every rule's refusal carries its code, for the screens to put into words", async () => {
+      const hintOf = (uid: string, sql: string, params: unknown[]) =>
+        asUser(uid, (c) => c.query(sql, params)).then(
+          () => "no error",
+          (e: { hint?: string }) => e.hint ?? "no hint",
+        );
+      expect(
+        await hintOf(
+          ADM,
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Overlap', '2026-06-01', '2026-06-30')",
+          [S1],
+        ),
+      ).toBe("session_overlap");
+      expect(
+        await hintOf(
+          ADM,
+          "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Late', '2027-03-01', '2027-04-30')",
+          [S1, st.s1.academic_sessions],
+        ),
+      ).toBe("term_outside_session");
+      expect(
+        await hintOf(
+          ADM,
+          "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'B')",
+          [S1, st.s1.academic_sessions, st.s1.level8],
+        ),
+      ).toBe("name_unnamed_first");
+      expect(
+        await hintOf(P1, "update schools set current_session_id = $1 where id = $2", [st.s1Next, S1]),
+      ).toBe("not_admin");
+    });
+
+    it("a school's first session becomes its current one; a later one does not take over", async () => {
+      const S4 = "51c00000-0000-0000-0000-000000000004";
+      const A4 = "00000000-4444-4444-4444-000000000001";
+      await client.query("begin");
+      try {
+        await client.query("insert into schools (id, slug, name) values ($1, 's4', 'School Four')", [S4]);
+        await client.query("insert into auth.users (id, email) values ($1, 'a4@example.test')", [A4]);
+        await client.query(
+          "insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'admin', 'Admin Four')",
+          [S4, A4],
+        );
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: A4, role: "authenticated" }),
+        ]);
+        const first = one(
+          await client.query<{ id: string }>(
+            "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2026-27', '2026-04-01', '2027-03-31') returning id",
+            [S4],
+          ),
+        ).id;
+        const current = async () =>
+          one(await client.query<{ c: string | null }>("select current_session_id as c from schools where id = $1", [S4])).c;
+        expect(await current()).toBe(first);
+        await client.query(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2027-28', '2027-04-01', '2028-03-31')",
+          [S4],
+        );
+        expect(await current()).toBe(first);
+      } finally {
+        await client.query("rollback");
+      }
+      // With no signed-in caller (the Rahat team, the seed), the same.
+      await client.query("begin");
+      try {
+        await client.query("insert into schools (id, slug, name) values ($1, 's4', 'School Four')", [S4]);
+        const first = one(
+          await client.query<{ id: string }>(
+            "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2026-27', '2026-04-01', '2027-03-31') returning id",
+            [S4],
+          ),
+        ).id;
+        const row = one(
+          await client.query<{ c: string }>("select current_session_id as c from schools where id = $1", [S4]),
+        );
+        expect(row.c).toBe(first);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("a Section's hidden split cannot be written directly either", async () => {
+      await asUser(ADM, async (c) => {
+        const res = one(
+          await c.query<{ division: string }>(
+            "update sections set division = 'secondary' where id = $1 returning division",
+            [st.s1.sections],
+          ),
+        );
+        expect(res.division).toBe("primary");
+      });
+    });
+
+    it("the database's length limits are the app's (lib/text-input.ts FIELD_LIMITS)", async () => {
+      const cases: Array<[keyof typeof FIELD_LIMITS, (v: string) => [string, unknown[]]]> = [
+        ["sessionName", (v) => ["insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, $2, '2040-04-01', '2041-03-31')", [S1, v]]],
+        ["termName", (v) => ["insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, $3, '2026-10-01', '2026-10-31')", [S1, st.s1.academic_sessions, v]]],
+        ["classLevelName", (v) => ["insert into class_levels (school_id, name, short_name, sort_order) values ($1, $2, 'Q', 9)", [S1, v]]],
+        ["classShortName", (v) => ["insert into class_levels (school_id, name, short_name, sort_order) values ($1, 'Class Q', $2, 9)", [S1, v]]],
+        ["sectionName", (v) => ["insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, $4)", [S1, st.s1.academic_sessions, st.s1.class_levels, v]]],
+        ["subjectName", (v) => ["insert into subjects (school_id, name) values ($1, $2)", [S1, v]]],
+        ["subjectShortName", (v) => ["insert into subjects (school_id, name, short_name) values ($1, 'Music', $2)", [S1, v]]],
+        ["choiceName", (v) => ["insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to, choice_block) values ($1, $2, $3, $4, 'by_choice', $5)", [S1, st.s1.academic_sessions, st.s1.level8, st.s1.subjectFree, v]]],
+      ];
+      for (const [field, build] of cases) {
+        const limit = FIELD_LIMITS[field];
+        const [okSql, okParams] = build("x".repeat(limit));
+        await asUser(ADM, async (c) => {
+          const res = await c.query(okSql, okParams);
+          expect(res.rowCount, `${field} at ${limit}`).toBe(1);
+        });
+        const [badSql, badParams] = build("x".repeat(limit + 1));
+        await refused(ADM, badSql, badParams, /violates check constraint/i);
+      }
+    });
+
+    it("a subject taught in a Class never moves, and a choice keeps one spelling", async () => {
+      await refused(
+        ADM,
+        "update class_subjects set class_level_id = $1 where id = $2",
+        [st.s1.level8, st.s1.class_subjects],
+        /cannot move to another session, Class or subject/i,
+      );
+      await asUser(ADM, async (c) => {
+        const hindi = one(
+          await c.query<{ id: string }>("insert into subjects (school_id, name) values ($1, 'Hindi') returning id", [S1]),
+        ).id;
+        await c.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to, choice_block) values ($1, $2, $3, $4, 'by_choice', 'Second language')",
+          [S1, st.s1.academic_sessions, st.s1.level8, hindi],
+        );
+        const second = one(
+          await c.query<{ choice_block: string }>(
+            "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to, choice_block) values ($1, $2, $3, $4, 'by_choice', 'SECOND LANGUAGE') returning choice_block",
+            [S1, st.s1.academic_sessions, st.s1.level8, st.s1.subjectFree],
+          ),
+        );
+        expect(second.choice_block).toBe("Second language");
+      });
+    });
+
+    it("a subject no longer offered is not newly set, and one still taught cannot stop being offered", async () => {
+      await expect(
+        asUser(ADM, async (c) => {
+          await c.query("update subjects set archived_at = now() where id = $1", [st.s1.subjectFree]);
+          await c.query(
+            "insert into class_subjects (school_id, session_id, class_level_id, subject_id) values ($1, $2, $3, $4)",
+            [S1, st.s1.academic_sessions, st.s1.level8, st.s1.subjectFree],
+          );
+        }),
+      ).rejects.toThrow(/no longer offered cannot be newly set/i);
+
+      // Dates relative to today, so this holds whenever the suite runs.
+      await client.query("begin");
+      try {
+        const school = await id("insert into schools (slug, name) values ('s5', 'School Five') returning id", []);
+        const open = await id(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Open', current_date - 10, current_date + 100) returning id",
+          [school],
+        );
+        const past = await id(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Past', current_date - 500, current_date - 200) returning id",
+          [school],
+        );
+        const level = await id(
+          "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class I', 'I', 1, 1) returning id",
+          [school],
+        );
+        const inOpen = await id("insert into subjects (school_id, name) values ($1, 'Music') returning id", [school]);
+        const inPast = await id("insert into subjects (school_id, name) values ($1, 'Latin') returning id", [school]);
+        await client.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id) values ($1, $2, $3, $4), ($1, $5, $3, $6)",
+          [school, open, level, inOpen, past, inPast],
+        );
+        await client.query("savepoint sp");
+        await expect(
+          client.query("update subjects set archived_at = now() where id = $1", [inOpen]),
+        ).rejects.toThrow(/still taught in a current or later session/i);
+        await client.query("rollback to savepoint sp");
+        const stopped = await client.query("update subjects set archived_at = now() where id = $1", [inPast]);
+        expect(stopped.rowCount).toBe(1);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("section_label() writes the same label as lib/school/labels.ts", async () => {
+      for (const { klass, section, label } of SECTION_LABEL_CASES) {
+        const res = one(
+          await asUser(P1, (c) =>
+            c.query<{ label: string }>("select section_label($1, $2, $3) as label", [
+              klass.name,
+              klass.shortName,
+              section,
+            ]),
+          ),
+        );
+        expect(res.label).toBe(label);
+      }
+    });
+
+    it("anon cannot run section_label or school_setting_is_valid", async () => {
+      for (const sql of [
+        "select public.section_label('Class IV', 'IV', 'A')",
+        "select public.school_setting_is_valid('pass_mark_percent', '33'::jsonb)",
+      ]) {
+        await client.query("begin");
+        try {
+          await client.query("set local role anon");
+          await expect(client.query(sql)).rejects.toThrow(/permission denied/i);
+        } finally {
+          await client.query("rollback");
+        }
+      }
+    });
+
+    it("deleting a whole school still clears all of its set-up, and a departed admin's settings stay", async () => {
+      await client.query("begin");
+      try {
+        const school = await id("insert into schools (slug, name) values ('s3', 'School Three') returning id", []);
+        const session = await id(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2026-27', '2026-04-01', '2027-03-31') returning id",
+          [school],
+        );
+        await client.query("update schools set current_session_id = $1 where id = $2", [session, school]);
+        await client.query(
+          "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Term I', '2026-04-01', '2026-09-30')",
+          [school, session],
+        );
+        const level = await id(
+          "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class I', 'I', 1, 1) returning id",
+          [school],
+        );
+        await client.query(
+          "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'A')",
+          [school, session, level],
+        );
+        const subject = await id("insert into subjects (school_id, name) values ($1, 'English') returning id", [school]);
+        await client.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id) values ($1, $2, $3, $4)",
+          [school, session, level, subject],
+        );
+        await client.query("insert into school_settings (school_id, key, value) values ($1, 'pass_mark_percent', '40')", [
+          school,
+        ]);
+        await client.query("delete from schools where id = $1", [school]);
+        for (const table of TABLES) {
+          const left = await client.query(`select 1 from ${table} where school_id = $1`, [school]);
+          expect(left.rowCount, `${table} after the school is deleted`).toBe(0);
+        }
+      } finally {
+        await client.query("rollback");
+      }
+
+      // The admin's account is deleted with no signed-in caller, as GoTrue does
+      // it: the settings they changed stay, with no one named as their author.
+      await client.query("begin");
+      try {
+        await client.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: ADM, role: "authenticated" }),
+        ]);
+        await client.query("update school_settings set value = '\"Standard\"' where id = $1", [
+          st.s1.school_settings,
+        ]);
+        await client.query("select set_config('request.jwt.claims', '', true)");
+        await client.query("delete from auth.users where id = $1", [ADM]);
+        const row = one(
+          await client.query<{ value: string; updated_by: string | null }>(
+            "select value, updated_by from school_settings where id = $1",
+            [st.s1.school_settings],
+          ),
+        );
+        expect(row).toEqual({ value: "Standard", updated_by: null });
+      } finally {
+        await client.query("rollback");
+      }
+    });
+  });
+
   // ── events ledger: write-only through the API, append-only, DB history ──────
   // Migration 20260801220000 dropped events_member_read and revoked the SELECT
   // grant, so no signed-in member reads the ledger at all — the cross-school
@@ -2451,6 +3408,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         "assessments",
         "schools",
         "staff",
+        // The school's set-up (step 3) is staff-only too.
+        "academic_sessions",
+        "session_terms",
+        "class_levels",
+        "sections",
+        "subjects",
+        "class_subjects",
+        "school_settings",
       ] as const) {
         expect(
           await visibleIds(GPAR, table),

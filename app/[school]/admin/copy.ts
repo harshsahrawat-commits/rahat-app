@@ -1,11 +1,15 @@
 /**
- * Every word the admin's set-up area shows, in one place, so the voice can be
- * checked (copy.test.ts) and later steps can swap the school's own words for
- * Class and Section (docs/school-architecture.md, part 10, "Settings").
+ * The words the admin's set-up area shares across its pages: the menu, the
+ * Overview, tab titles, and the plain-words refusals every action can return.
+ * Each area's own page keeps its words beside it (session/copy.ts and so on);
+ * copy.test.ts reads them all, under every choice of the school's words.
  *
  * Plain apostrophes, sentence case, no exclamation marks. Class and Section
- * carry capitals because they are the school's terms (part 1).
+ * carry capitals because they are the school's terms (part 1), and they come
+ * from lib/terms.ts, so a school that says Grade or Division sees its own word.
  */
+
+import type { Terms } from "@/lib/terms";
 
 export type SetUpArea = {
   /** The last part of the address: /<school>/admin/<slug>. */
@@ -13,44 +17,56 @@ export type SetUpArea = {
   title: string;
   /** One line saying what the admin will set up here. */
   summary: string;
+  /** Built (step 3), or still "Not ready yet" (step 4 builds it). */
+  ready: boolean;
 };
 
-/** The set-up areas, in the order a school is set up. Steps 3 and 4 of the
- * school rebuild build each one; until then each page says it is not ready. */
-export const SET_UP_AREAS: readonly SetUpArea[] = [
-  {
-    slug: "session",
-    title: "Session and terms",
-    summary: "Your academic session, such as 2026-27, its dates, and its terms.",
-  },
-  {
-    slug: "classes",
-    title: "Classes and Sections",
-    summary:
-      "Your Classes in the order your school runs them, from Nursery to Class XII or however you name them, and each session's Sections.",
-  },
-  {
-    slug: "subjects",
-    title: "Subjects",
-    summary:
-      "The subjects your school teaches, and which are taught in each Class, to the whole Section or by each child's choice.",
-  },
-  {
-    slug: "staff",
-    title: "Staff",
-    summary: "Each person's designation, and who is Class teacher or co-class teacher of each Section.",
-  },
-  {
-    slug: "teaching",
-    title: "Who teaches what",
-    summary: "Which teacher teaches each subject, to a whole Section or to a teaching group.",
-  },
-  {
-    slug: "settings",
-    title: "Settings",
-    summary: "The words your school uses for Class and Section, and your pass mark.",
-  },
-];
+/** The set-up areas, in the order a school is set up. */
+export function setUpAreas(t: Terms): readonly SetUpArea[] {
+  return [
+    {
+      slug: "session",
+      title: "Session and terms",
+      summary: "Your academic session, such as 2026-27, its dates, and its terms.",
+      ready: true,
+    },
+    {
+      slug: "classes",
+      title: `${t.Classes} and ${t.Sections}`,
+      summary: `Your ${t.Classes} in the order your school runs them, from Nursery to ${t.Class} XII or however you name them, and each session's ${t.Sections}.`,
+      ready: true,
+    },
+    {
+      slug: "subjects",
+      title: "Subjects",
+      summary: `The subjects your school teaches, and which are taught in each ${t.Class}: to the whole ${t.Section}, or chosen by each child.`,
+      ready: true,
+    },
+    {
+      slug: "staff",
+      title: "Staff",
+      summary: `Each person's designation, and who is Class teacher or co-class teacher of each ${t.Section}.`,
+      ready: false,
+    },
+    {
+      slug: "teaching",
+      title: "Who teaches what",
+      summary: `Which teacher teaches each subject, to a whole ${t.Section} or to a teaching group.`,
+      ready: false,
+    },
+    {
+      slug: "settings",
+      title: "Settings",
+      summary: "Your school's words for Class and Section, and your pass mark.",
+      ready: true,
+    },
+  ];
+}
+
+/** The area with this address, or null. */
+export function findArea(slug: string, t: Terms): SetUpArea | null {
+  return setUpAreas(t).find((a) => a.slug === slug) ?? null;
+}
 
 export const ADMIN_COPY = {
   areaName: "School set-up",
@@ -63,13 +79,31 @@ export const ADMIN_COPY = {
   overviewLink: "Overview",
   overview: {
     title: "School set-up",
-    intro:
-      "This is where you tell Rahat how your school works: its sessions, Classes and Sections, subjects, staff, and who teaches what. Rahat then fits itself to your school, instead of your school fitting Rahat.",
+    intro: (t: Terms) =>
+      `This is where you tell Rahat how your school works: its sessions, ${t.Classes} and ${t.Sections}, subjects, staff, and who teaches what. Rahat then fits itself to your school, instead of your school fitting Rahat.`,
     listTitle: "What to set up",
     notReady: "Not ready yet",
     stepLabel: (n: number) => `Step ${n}`,
     note:
-      "These open one at a time as Rahat grows. Nothing here changes how teachers, the office or parents use Rahat today.",
+      "Staff and Who teaches what open in the next part of the rebuild. Nothing here changes how teachers, the office or parents use Rahat today.",
+    /** One short status line per built area, in parts the page separates. */
+    status: {
+      noSession: "No session yet",
+      noCurrentSession: "No current session chosen",
+      currentSession: (name: string) => `Current session: ${name}`,
+      termCount: (n: number) => (n === 0 ? "no terms" : n === 1 ? "1 term" : `${n} terms`),
+      noClasses: (t: Terms) => `No ${t.Classes} yet`,
+      classCount: (t: Terms, n: number) => (n === 1 ? `1 ${t.Class}` : `${n} ${t.Classes}`),
+      sectionCount: (t: Terms, n: number, session: string) =>
+        n === 0 ? `no ${t.Sections} in ${session} yet` : n === 1 ? `1 ${t.Section} in ${session}` : `${n} ${t.Sections} in ${session}`,
+      noSubjects: "No subjects yet",
+      subjectCount: (n: number) => (n === 1 ? "1 subject" : `${n} subjects`),
+      classesWithSubjects: (t: Terms, set: number, total: number, session: string) =>
+        `${set} of ${total} ${total === 1 ? t.Class : t.Classes} have subjects for ${session}`,
+      words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
+      passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%, not used yet`),
+      done: "Set up",
+    },
   },
   area: {
     notReadyTitle: "Not ready yet.",
@@ -77,10 +111,32 @@ export const ADMIN_COPY = {
       "This part of School set-up is being built. It will appear here when it is ready, and nothing you do in Rahat today needs it.",
     back: "← Back to the overview",
   },
+  notFound: {
+    title: "This page doesn't exist.",
+    body: "The address may be mistyped, or the page may have been removed. Your work is safe.",
+    action: "Back to School set-up",
+  },
+  error: {
+    title: "Couldn't load this.",
+    body: "Rahat could not read your school's set-up just now. Nothing you saved is lost.",
+    retry: "Try again",
+  },
   loading: "One moment…",
+  /** Refusals any set-up action can return. */
+  refusals: {
+    signIn: "Sign in again.",
+    notAdmin: "Only your school's admin can change this.",
+    tryAgain: "Couldn't save. Try again in a moment.",
+  },
+  /** Words the forms share. */
+  common: {
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved.",
+    cancel: "Cancel",
+    edit: "Edit",
+    remove: "Remove",
+    removing: "Removing…",
+    optional: "Optional",
+  },
 } as const;
-
-/** The area with this address, or null. */
-export function findArea(slug: string): SetUpArea | null {
-  return SET_UP_AREAS.find((a) => a.slug === slug) ?? null;
-}

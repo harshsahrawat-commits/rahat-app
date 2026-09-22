@@ -1,0 +1,261 @@
+/**
+ * The words of the Classes and Sections pages (docs/school-architecture.md,
+ * part 5), in the school's own words for Class and Section (lib/terms.ts). The
+ * actions in app/actions/setup-classes.ts return these too, so a refusal reads
+ * the same wherever it is shown.
+ *
+ * Plain apostrophes, sentence case, no exclamation marks. Class and Section
+ * always come from the terms, with their capitals.
+ */
+
+import { FIELD_LIMITS } from "@/lib/text-input";
+import type { Terms } from "@/lib/terms";
+import type { NumberStyle } from "@/lib/school/usual-classes";
+import {
+  CAPACITY_RANGE,
+  MAX_NAMES_AT_ONCE,
+  counted,
+  ordinal,
+  type ClassFieldsCheck,
+  type SectionFieldsCheck,
+  type SectionNames,
+} from "./helpers";
+
+export function classesCopy(t: Terms) {
+  const sections = (n: number) => counted(n, t.Section, t.Sections);
+
+  const errors = {
+    nameMissing: "Give it a name, such as Nursery.",
+    nameTooLong: `That name is too long. Keep it to ${FIELD_LIMITS.classLevelName} letters or fewer.`,
+    shortMissing: "Give it a short name, such as IV or Nursery.",
+    shortTooLong: `That short name is too long. Keep it to ${FIELD_LIMITS.classShortName} letters or fewer.`,
+    levelMissing: "Choose which year of school this is, or None of these.",
+    nameTaken: (name: string) => `There is already a ${t.Class} called ${name}.`,
+    shortTaken: (short: string, other: string) =>
+      `${other} already has the short name ${short}. Each ${t.Class} needs its own, so that ${t.Section} labels differ.`,
+    shortTakenUnknown: (short: string) =>
+      `Another ${t.Class} already has the short name ${short}. Each ${t.Class} needs its own, so that ${t.Section} labels differ.`,
+    gone: `That ${t.Class} no longer exists.`,
+    placeGone: `The ${t.Class} you chose to put it after no longer exists. Choose again.`,
+    notPlaced: (name: string) =>
+      `${name} was added, but not in the place you chose. Use Change the order to move it.`,
+    alreadyFirst: (name: string) => `${name} is already at the top.`,
+    alreadyLast: (name: string) => `${name} is already at the bottom.`,
+    orderNotSaved: "The new order was not fully saved. Check the list, and move it again if needed.",
+    hasSections: (name: string) => `${name} has ${t.Sections}. Remove them first.`,
+    alreadyHasClasses: `Your school already has ${t.Classes}. Add more one at a time.`,
+    usualOptions: "Choose from the options offered.",
+    sessionGone: "That session no longer exists.",
+    sectionGone: `That ${t.Section} no longer exists.`,
+    classesGone: `One of these ${t.Classes} no longer exists. Reload the page and try again.`,
+    noneTicked: `Tick at least one ${t.Class}.`,
+    sectionNameTooLong: (name: string) =>
+      `${name} is too long for a ${t.Section}'s name. Keep each to ${FIELD_LIMITS.sectionName} letters or fewer.`,
+    sectionNameTooLongOne: `That name is too long. Keep it to ${FIELD_LIMITS.sectionName} letters or fewer.`,
+    sectionNameTwice: (name: string) => `${name} is in the list twice.`,
+    tooManyNames: `Add up to ${MAX_NAMES_AT_ONCE} ${t.Sections} at a time.`,
+    capacityInvalid: `Write the capacity as a whole number from ${CAPACITY_RANGE.min} to ${CAPACITY_RANGE.max}, or leave it empty.`,
+    sectionTaken: (label: string, session: string) => `There is already a ${t.Section} called ${label} in ${session}.`,
+    sectionsTaken: (session: string) => `Some of these ${t.Sections} already exist in ${session}.`,
+    alreadyHasSections: (name: string, session: string) =>
+      `${name} already has ${t.Sections} in ${session}. Untick it, or add its ${t.Sections} on its own page.`,
+    unnamedTwice: (name: string, session: string) =>
+      `${name} already has one ${t.Section} with no name in ${session}. Give this one a name, such as B.`,
+    unnamedBesideNamed: (name: string) => `${name} has named ${t.Sections}, so this one needs a name too.`,
+    nameUnnamedFirst: (name: string) => `Your ${t.Section} is shown as ${name}. Give it a name first, such as A.`,
+    sameTwoNames: `Give the two ${t.Sections} different names.`,
+    sectionMoves: `A ${t.Section} stays in its ${t.Class} and session. Remove it and add it again instead.`,
+    sectionInUse: (label: string) => `${label} holds records, so it cannot be removed.`,
+    thisSection: `This ${t.Section}`,
+  };
+
+  return {
+    title: `${t.Classes} and ${t.Sections}`,
+    intro: `Your ${t.Classes}, in the order your school runs them, and the ${t.Sections} of each ${t.Class} in each academic session. A ${t.Section}'s label, such as IV-B, is its ${t.Class}'s short name and its own name.`,
+
+    switcher: {
+      label: "Session",
+      current: "(current)",
+    },
+
+    noSession: {
+      before: `${t.Sections} belong to an academic session. `,
+      link: "Add your session first.",
+    },
+
+    /** The one-click list, for a school with no Classes yet. */
+    usual: {
+      heading: `Start with the usual ${t.Classes}.`,
+      /** `first` and `last`: the numbered ends of the list as it will be written, "Class I" and "Class XII". */
+      intro: (first: string, last: string) =>
+        `Nursery, LKG and UKG, then ${first} to ${last}. You can rename, reorder or remove any of them afterwards.`,
+      wordLegend: "The word your school uses",
+      wordHint: "Rahat will use this word across School set-up. You can change it later in Settings.",
+      styleLegend: "How your school writes numbers",
+      style: (style: NumberStyle, w: Terms): string => {
+        switch (style) {
+          case "roman_names_number_labels":
+            return `${w.Class} VIII, with ${w.Sections} such as 8-B`;
+          case "roman":
+            return `${w.Class} VIII, with ${w.Sections} such as VIII-B`;
+          case "numbers":
+            return `${w.Class} 8, with ${w.Sections} such as 8-B`;
+        }
+      },
+      from: "From",
+      to: "To",
+      previewLabel: (w: Terms) => `The ${w.Classes} Rahat will add`,
+      example: (w: Terms, label: string) => `Their ${w.Sections} will be written like ${label}.`,
+      submit: (n: number, w: Terms) => (n === 1 ? `Add this ${w.Class}` : `Add these ${n} ${w.Classes}`),
+      adding: "Adding…",
+      added: (n: number, w: Terms) => `Added ${counted(n, w.Class, w.Classes)}.`,
+    },
+
+    /** Adding one Class by hand. */
+    add: {
+      besideUsual: `Or add a ${t.Class} yourself`,
+      besideUsualNote: `For ${t.Classes} with other names, such as Pre-Nursery or Balvatika 1.`,
+      open: `Add a ${t.Class}`,
+      heading: `Add a ${t.Class}`,
+      submit: `Add ${t.Class}`,
+      adding: "Adding…",
+      added: (name: string) => `${name} added.`,
+    },
+
+    fields: {
+      name: "Name",
+      shortName: "Short name",
+      shortNameHint: `Starts each ${t.Section}'s label, such as IV in IV-A.`,
+      level: "Which year of school is this?",
+      levelHint: (first: string) =>
+        `Counted from ${first}, whatever your school calls it. Rahat never uses this to decide a child's next ${t.Class}.`,
+      levelChoose: "Choose one",
+      placement: "Put it",
+      atStart: "At the start",
+      after: (name: string) => `After ${name}`,
+      atEnd: "At the end",
+    },
+
+    list: {
+      heading: `Your ${t.Classes}`,
+      columnClass: t.Class,
+      columnSections: (session: string) => `${t.Sections} in ${session}`,
+      shortName: (short: string) => `Short name: ${short}`,
+      chipsLabel: (name: string, session: string) => `${t.Sections} of ${name} in ${session}`,
+      unnamedChip: `One ${t.Section}, no name`,
+      noSections: (session: string) => `No ${t.Sections} in ${session} yet`,
+      order: {
+        toggle: "Change the order",
+        hint: `Move each ${t.Class} up or down until the list runs in your school's order.`,
+        up: (name: string) => `Move ${name} up`,
+        down: (name: string) => `Move ${name} down`,
+        moved: (name: string, direction: "up" | "down", position: number, total: number) =>
+          `${name} moved ${direction}. It is now ${ordinal(position)} of ${total}.`,
+        done: "Done",
+      },
+    },
+
+    bulk: {
+      heading: `Add ${t.Sections} to several ${t.Classes} at once`,
+      classesLegend: (session: string) => `${t.Classes} with no ${t.Sections} in ${session}`,
+      selectAll: "Select all",
+      selectNone: "Select none",
+      names: `Names of the ${t.Sections}`,
+      namesPlaceholder: "A, B, C",
+      namesHint: `Separate with commas, such as A, B, C. Leave it empty for one ${t.Section} with no name.`,
+      submit: (names: number, classCount: number) =>
+        names === 0
+          ? classCount === 1
+            ? `Add one ${t.Section}, with no name, to 1 ${t.Class}`
+            : `Add one ${t.Section}, with no name, to each of ${classCount} ${t.Classes}`
+          : classCount === 1
+            ? `Add ${sections(names)} to 1 ${t.Class}`
+            : `Add ${sections(names)} to each of ${classCount} ${t.Classes} (${names * classCount} in all)`,
+      submitPlain: `Add ${t.Sections}`,
+      adding: "Adding…",
+      note: `Do this again for ${t.Classes} with a different number of ${t.Sections}.`,
+      added: (n: number) => `Added ${sections(n)}.`,
+    },
+
+    detail: {
+      back: `← ${t.Classes} and ${t.Sections}`,
+      about: `About this ${t.Class}`,
+      name: "Name",
+      shortName: "Short name",
+      level: "Year of school",
+      noLevel: "None of the usual years",
+      edit: "Edit",
+      editAria: (name: string) => `Edit ${name}`,
+      editHeading: (name: string) => `Change ${name}`,
+      cannotRemove: (counts: string) => `Remove its ${t.Sections} first: ${counts}.`,
+      sectionCount: (session: string, n: number) => `${session} (${n})`,
+      removeAria: (name: string) => `Remove ${name}`,
+      removeQuestion: (name: string) =>
+        `This removes ${name}, and the subjects set for it in every session. It has no ${t.Sections}.`,
+    },
+
+    sections: {
+      heading: t.Sections,
+      headingIn: (session: string) => `${t.Sections} in ${session}`,
+      none: (name: string, session: string) => `${name} has no ${t.Sections} in ${session} yet.`,
+      unnamedNote: `Its only ${t.Section}, with no name.`,
+      capacity: (n: number) => `Room for ${n}`,
+      noCapacity: "Room not recorded",
+      edit: "Edit",
+      editAria: (label: string) => `Edit ${label}`,
+      editUnnamedAria: (name: string) => `Edit the ${t.Section} of ${name}`,
+      removeAria: (label: string) => `Remove ${label}`,
+      removeUnnamedAria: (name: string) => `Remove the ${t.Section} of ${name}`,
+      removeQuestion: (label: string, session: string) =>
+        `This removes ${label} from ${session}. Nothing is recorded in it.`,
+      removeUnnamedQuestion: (name: string, session: string) =>
+        `This removes the ${t.Section} of ${name} from ${session}. Nothing is recorded in it.`,
+      removed: (label: string) => `${label} removed.`,
+      removedUnnamed: (name: string) => `The ${t.Section} of ${name} is removed.`,
+      saved: (label: string) => `${label} saved.`,
+      add: {
+        heading: `Add a ${t.Section}`,
+        headingTo: (name: string, session: string) => `Add a ${t.Section} to ${name} in ${session}`,
+        name: "Name",
+        nameHint: `A, B, C, or 1, 2, 3, or names such as Rose or Science. Leave it empty for one ${t.Section} with no name.`,
+        capacity: "Capacity",
+        capacityHint: `Optional. Rahat never turns a child away because a ${t.Section} is full.`,
+        existingName: `Name for the ${t.Section} you have`,
+        existingHint: (name: string) => `Your ${t.Section} is shown as ${name}. Give it a name first, such as A.`,
+        submit: `Add ${t.Section}`,
+        adding: "Adding…",
+        added: (label: string) => `${label} added.`,
+      },
+    },
+
+    errors,
+
+    /** The words for a refusal from the checks in helpers.ts, shared by the forms and the actions. */
+    refusal: {
+      classFields: (reason: Extract<ClassFieldsCheck, { ok: false }>["reason"]): string => {
+        switch (reason) {
+          case "name_missing":
+            return errors.nameMissing;
+          case "name_too_long":
+            return errors.nameTooLong;
+          case "short_missing":
+            return errors.shortMissing;
+          case "short_too_long":
+            return errors.shortTooLong;
+          default:
+            return errors.levelMissing;
+        }
+      },
+      sectionFields: (reason: Extract<SectionFieldsCheck, { ok: false }>["reason"]): string =>
+        reason === "capacity_invalid" ? errors.capacityInvalid : errors.sectionNameTooLongOne,
+      names: (check: Extract<SectionNames, { ok: false }>): string =>
+        check.reason === "too_many"
+          ? errors.tooManyNames
+          : check.reason === "too_long"
+            ? errors.sectionNameTooLong(check.name)
+            : errors.sectionNameTwice(check.name),
+    },
+  };
+}
+
+export type ClassesCopy = ReturnType<typeof classesCopy>;

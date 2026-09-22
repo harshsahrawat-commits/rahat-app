@@ -1,0 +1,432 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+/**
+ * The Settings actions with Supabase mocked. The admin gate is mocked too: its
+ * own rules are tested in lib/school/admin-action.test.ts, and the database's
+ * rules (only the admin writes; values outside the registry are refused) in
+ * the RLS suite. Here: the checks that come first, what is written, the
+ * renaming of Classes and how it is put back when a write fails, the events
+ * ledger, and how each refusal is put into words.
+ */
+
+const { mockGateAdmin, mockRevalidatePath, mockRecordEvent } = vi.hoisted(() => ({
+  mockGateAdmin: vi.fn(),
+  mockRevalidatePath: vi.fn(),
+  mockRecordEvent: vi.fn(),
+}));
+vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
+vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
+
+import { removePassMark, saveClassWord, savePassMark, saveSectionWord } from "./setup-settings";
+
+const SCHOOL = "school-1";
+const STAFF = "staff-admin";
+const NOT_ADMIN = "Only your school's admin can change this.";
+const TRY_AGAIN = "Couldn't save. Try again in a moment.";
+
+function setup(responses: MockResponses = {}) {
+  const supabase = createMockSupabase({ user: { id: "admin-user" }, responses });
+  mockGateAdmin.mockResolvedValue({
+    ok: true,
+    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: STAFF },
+  });
+  return supabase;
+}
+
+/** The chain's first call of `method`, such as the update's new values. */
+function argsOf(chain: CallRecord[], method: string): unknown[] | undefined {
+  return chain.find((c) => c.method === method)?.args;
+}
+
+/** Each class_levels update in the order made, as [new name, the name it required]. */
+function renamesMade(supabase: ReturnType<typeof setup>): [string, string][] {
+  const out: [string, string][] = [];
+  let current: [string, string] | null = null;
+  for (const c of supabase.callsFor("class_levels")) {
+    if (c.method === "update") {
+      current = [(c.args[0] as { name: string }).name, ""];
+      out.push(current);
+    } else if (current && c.method === "eq" && c.args[0] === "name") {
+      current[1] = c.args[1] as string;
+    }
+  }
+  return out;
+}
+
+const USUAL = [
+  { id: "n", name: "Nursery" },
+  { id: "c1", name: "Class I" },
+  { id: "c2", name: "Class II" },
+  { id: "c3", name: "Class III" },
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("saveClassWord", () => {
+  it("checks the word before asking the database anything", async () => {
+    setup();
+    expect(await saveClassWord("sunrise", "Year", { renameClasses: false })).toEqual({
+      ok: false,
+      error: "Choose one of the words offered.",
+      field: "value",
+    });
+    expect(await saveClassWord("sunrise", "grade", { renameClasses: false })).toMatchObject({ ok: false });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("passes on the gate's refusal and writes nothing", async () => {
+    const supabase = setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: true })).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toHaveLength(0);
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("saves the word for the admin's school, records it and redraws the school's pages", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-1" }] } });
+    expect(await saveClassWord("sunrise", " Grade ", { renameClasses: false })).toEqual({
+      ok: true,
+      id: "set-1",
+      renamed: 0,
+    });
+    const upsert = supabase.callsFor("school_settings").find((c) => c.method === "upsert");
+    expect(upsert?.args).toEqual([
+      { school_id: SCHOOL, key: "term_for_class", value: "Grade" },
+      { onConflict: "school_id,key" },
+    ]);
+    expect(supabase.callsFor("class_levels")).toHaveLength(0);
+    expect(mockRecordEvent).toHaveBeenCalledTimes(1);
+    expect(mockRecordEvent.mock.calls[0]![1]).toEqual({
+      schoolId: SCHOOL,
+      actorId: STAFF,
+      entityType: "school_setting",
+      entityId: "set-1",
+      action: "school_setting.updated",
+      payload: { key: "term_for_class", value: "Grade" },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("renames only the Classes named with the old word, before saving the word", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: [...USUAL, { id: "x", name: "Classic Montessori" }] },
+      "class_levels.update": { data: [{ id: "any" }] },
+      "school_settings.upsert": { data: [{ id: "set-1" }] },
+    });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: true })).toEqual({
+      ok: true,
+      id: "set-1",
+      renamed: 3,
+    });
+    // Each rename requires the Class to still have its old name.
+    expect(renamesMade(supabase)).toEqual([
+      ["Grade I", "Class I"],
+      ["Grade II", "Class II"],
+      ["Grade III", "Class III"],
+    ]);
+    const scoped = supabase.callsFor("class_levels").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(scoped).toContainEqual(["school_id", SCHOOL]);
+    const firstRename = supabase.calls.findIndex((c) => c.table === "class_levels" && c.method === "update");
+    const upsert = supabase.calls.findIndex((c) => c.method === "upsert");
+    expect(firstRename).toBeLessThan(upsert);
+
+    const actions = mockRecordEvent.mock.calls.map((c) => c[1].action);
+    expect(actions).toEqual([
+      "class_level.updated",
+      "class_level.updated",
+      "class_level.updated",
+      "school_setting.updated",
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      entityType: "class_level",
+      entityId: "c1",
+      payload: { name: "Grade I", previous_name: "Class I" },
+    });
+  });
+
+  it("renames from the school's saved word, not from Class", async () => {
+    const supabase = setup({
+      "school_settings.select": { data: [{ key: "term_for_class", value: "Grade" }] },
+      "class_levels.select": { data: [{ id: "g1", name: "Grade 1" }, { id: "c1", name: "Class I" }] },
+      "class_levels.update": { data: [{ id: "g1" }] },
+      "school_settings.upsert": { data: [{ id: "set-1" }] },
+    });
+    expect(await saveClassWord("sunrise", "Standard", { renameClasses: true })).toMatchObject({ renamed: 1 });
+    expect(renamesMade(supabase)).toEqual([["Standard 1", "Grade 1"]]);
+  });
+
+  it("does not read or rename Classes when the word is unchanged", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-1" }] } });
+    expect(await saveClassWord("sunrise", "Class", { renameClasses: true })).toEqual({
+      ok: true,
+      id: "set-1",
+      renamed: 0,
+    });
+    expect(supabase.callsFor("class_levels")).toHaveLength(0);
+  });
+
+  it("refuses a rename onto a name another Class has, in the school's words, before writing anything", async () => {
+    const supabase = setup({
+      "school_settings.select": { data: [{ key: "term_for_section", value: "Division" }] },
+      "class_levels.select": { data: [...USUAL, { id: "g2", name: "Grade II" }] },
+    });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: true })).toEqual({
+      ok: false,
+      error:
+        "There is already a Class called Grade II, so Class II cannot become Grade II. Rename one of them in Classes and Divisions first, or save without renaming.",
+    });
+    expect(supabase.callsFor("class_levels").some((c) => c.method === "update")).toBe(false);
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "upsert")).toBe(false);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("refuses a rename that would make a name too long, before writing anything", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: [{ id: "c", name: `Class ${"A".repeat(34)}` }] },
+    });
+    expect(await saveClassWord("sunrise", "Standard", { renameClasses: true })).toEqual({
+      ok: false,
+      error: `Standard ${"A".repeat(34)} would be too long for a Class's name. Shorten Class ${"A".repeat(34)} in Classes and Sections first, or save without renaming.`,
+    });
+    expect(supabase.callsFor("class_levels").some((c) => c.method === "update")).toBe(false);
+  });
+
+  it("can save the word and keep every Class's name", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: USUAL },
+      "school_settings.upsert": { data: [{ id: "set-1" }] },
+    });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: false })).toMatchObject({ ok: true, renamed: 0 });
+    expect(supabase.callsFor("class_levels")).toHaveLength(0);
+  });
+
+  it("skips, and does not count, a Class renamed or removed a moment ago", async () => {
+    setup({
+      "class_levels.select": { data: USUAL },
+      "class_levels.update": (chain) =>
+        (argsOf(chain, "update")?.[0] as { name: string }).name === "Grade II" ? { data: [] } : { data: [{ id: "x" }] },
+      "school_settings.upsert": { data: [{ id: "set-1" }] },
+    });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: true })).toMatchObject({ ok: true, renamed: 2 });
+    const renamed = mockRecordEvent.mock.calls.filter((c) => c[1].action === "class_level.updated");
+    expect(renamed.map((c) => c[1].entityId)).toEqual(["c1", "c3"]);
+  });
+
+  it("puts back the renames already made when another Class takes a new name first", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: USUAL },
+      "class_levels.update": (chain) =>
+        (argsOf(chain, "update")?.[0] as { name: string }).name === "Grade II"
+          ? { error: { code: "23505", message: 'duplicate key value violates unique constraint "class_levels_name_uq"' } }
+          : { data: [{ id: "x" }] },
+    });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: true })).toEqual({
+      ok: false,
+      error:
+        "There is already a Class called Grade II, so Class II cannot become Grade II. Rename one of them in Classes and Sections first, or save without renaming.",
+    });
+    expect(renamesMade(supabase)).toEqual([
+      ["Grade I", "Class I"],
+      ["Grade II", "Class II"],
+      // Put back, and only if it still has the name it was given.
+      ["Class I", "Grade I"],
+    ]);
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "upsert")).toBe(false);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("puts back every rename when the word itself cannot be saved", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: USUAL },
+      "class_levels.update": { data: [{ id: "x" }] },
+      "school_settings.upsert": { error: { code: "08006", message: "connection failure" } },
+    });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: true })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(renamesMade(supabase).slice(3)).toEqual([
+      ["Class III", "Grade III"],
+      ["Class II", "Grade II"],
+      ["Class I", "Grade I"],
+    ]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it("says try again when the school's settings cannot be read", async () => {
+    const supabase = setup({ "school_settings.select": { error: { message: "timeout" } } });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: true })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(supabase.callsFor("class_levels")).toHaveLength(0);
+  });
+
+  it("says try again when the Classes cannot be read, and writes nothing", async () => {
+    const supabase = setup({ "class_levels.select": { error: { message: "timeout" } } });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: true })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "upsert")).toBe(false);
+  });
+
+  it("puts the database's refusal of the word into words", async () => {
+    setup({ "school_settings.upsert": { error: { code: "23514", message: "violates check constraint" } } });
+    expect(await saveClassWord("sunrise", "Grade", { renameClasses: false })).toEqual({
+      ok: false,
+      error: "Choose one of the words offered.",
+      field: "value",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveSectionWord", () => {
+  it("checks the word before asking the database anything", async () => {
+    setup();
+    expect(await saveSectionWord("sunrise", "Group")).toEqual({
+      ok: false,
+      error: "Choose one of the words offered.",
+      field: "value",
+    });
+    expect(await saveSectionWord("sunrise", "Grade")).toMatchObject({ ok: false, field: "value" });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("passes on the gate's refusal and writes nothing", async () => {
+    const supabase = setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveSectionWord("sunrise", "Division")).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("saves the word, records it and redraws the school's pages", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-2" }] } });
+    expect(await saveSectionWord("sunrise", "Division")).toEqual({ ok: true, id: "set-2" });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args).toEqual([
+      { school_id: SCHOOL, key: "term_for_section", value: "Division" },
+      { onConflict: "school_id,key" },
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      entityType: "school_setting",
+      entityId: "set-2",
+      action: "school_setting.updated",
+      payload: { key: "term_for_section", value: "Division" },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("says only the admin can change it when the policy refuses", async () => {
+    setup({ "school_settings.upsert": { error: { code: "42501", message: "new row violates row-level security policy" } } });
+    expect(await saveSectionWord("sunrise", "Division")).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+
+  it("says try again, and logs, when the database fails for another reason", async () => {
+    setup({ "school_settings.upsert": { error: { code: "08006", message: "connection failure" } } });
+    expect(await saveSectionWord("sunrise", "Division")).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(console.error).toHaveBeenCalled();
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("treats a save that returns no row as a failure, not a success", async () => {
+    setup({ "school_settings.upsert": { data: [] } });
+    expect(await saveSectionWord("sunrise", "Division")).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("savePassMark", () => {
+  it("checks the number before asking the database anything", async () => {
+    setup();
+    const notWhole = { ok: false, error: "Write the pass mark as a whole number, such as 33.", field: "value" };
+    const outOfRange = { ok: false, error: "The pass mark must be from 1 to 100.", field: "value" };
+    expect(await savePassMark("sunrise", "33.5")).toEqual(notWhole);
+    expect(await savePassMark("sunrise", "thirty")).toEqual(notWhole);
+    expect(await savePassMark("sunrise", "-5")).toEqual(notWhole);
+    expect(await savePassMark("sunrise", "0")).toEqual(outOfRange);
+    expect(await savePassMark("sunrise", "101")).toEqual(outOfRange);
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves a whole percentage as a number, with or without the % sign", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-3" }] } });
+    expect(await savePassMark("sunrise", " 33% ")).toEqual({ ok: true, id: "set-3" });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
+      school_id: SCHOOL,
+      key: "pass_mark_percent",
+      value: 33,
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      action: "school_setting.updated",
+      payload: { key: "pass_mark_percent", value: 33 },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("removes the pass mark when the box is left empty", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-3" }] } });
+    expect(await savePassMark("sunrise", "  ")).toEqual({ ok: true });
+    const scoped = supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(scoped).toEqual([
+      ["school_id", SCHOOL],
+      ["key", "pass_mark_percent"],
+    ]);
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "upsert")).toBe(false);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      entityId: "set-3",
+      action: "school_setting.removed",
+      payload: { key: "pass_mark_percent", value: null },
+    });
+  });
+
+  it("puts the database's refusal of the value into words", async () => {
+    setup({ "school_settings.upsert": { error: { code: "23514", message: "violates check constraint" } } });
+    expect(await savePassMark("sunrise", "33")).toEqual({
+      ok: false,
+      error: "The pass mark must be from 1 to 100.",
+      field: "value",
+    });
+  });
+});
+
+describe("removePassMark", () => {
+  it("passes on the gate's refusal and writes nothing", async () => {
+    const supabase = setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await removePassMark("sunrise")).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("removes the admin's school's pass mark and records it", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-3" }] } });
+    expect(await removePassMark("sunrise")).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").map((c) => c.method)).toEqual(["delete", "eq", "eq", "select"]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toEqual({
+      schoolId: SCHOOL,
+      actorId: STAFF,
+      entityType: "school_setting",
+      entityId: "set-3",
+      action: "school_setting.removed",
+      payload: { key: "pass_mark_percent", value: null },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("is done already when there is no pass mark, and records nothing", async () => {
+    setup({ "school_settings.delete": { data: [] } });
+    expect(await removePassMark("sunrise")).toEqual({ ok: true });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("says only the admin can change it when the policy refuses", async () => {
+    setup({ "school_settings.delete": { error: { code: "42501", message: "permission denied" } } });
+    expect(await removePassMark("sunrise")).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+
+  it("says try again, and logs, when the database fails", async () => {
+    setup({ "school_settings.delete": { error: { code: "08006", message: "connection failure" } } });
+    expect(await removePassMark("sunrise")).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(console.error).toHaveBeenCalled();
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
