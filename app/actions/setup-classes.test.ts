@@ -85,11 +85,37 @@ describe("addUsualClasses", () => {
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
-  it("is only for a school with no Classes yet", async () => {
-    const supabase = setup({ "class_levels.select": { data: [{ id: "c1" }] }, ...DIVISIONS });
-    expect(await addUsualClasses("sunrise", INPUT)).toEqual({
+  it("leaves alone the Classes the school already has, and adds the rest after them", async () => {
+    const supabase = setup({
+      "class_levels.select": {
+        data: [{ name: "Pre-Nursery", short_name: "Pre", sort_order: 1 }, { name: "Nursery", short_name: "Nursery", sort_order: 2 }],
+      },
+      "class_levels.insert": { data: [{ id: "a" }, { id: "b" }] },
+    });
+    expect(await addUsualClasses("sunrise", { word: "Class", style: "roman", fromIndex: 0, toIndex: 2 })).toEqual({
+      ok: true,
+      added: 2,
+      skipped: ["Nursery"],
+    });
+    expect(writes(supabase, "class_levels", "insert")[0]!.args[0]).toEqual([
+      { school_id: SCHOOL, name: "LKG", short_name: "LKG", standard_level: -1, sort_order: 3 },
+      { school_id: SCHOOL, name: "UKG", short_name: "UKG", standard_level: 0, sort_order: 4 },
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      payload: { usual_list: true, names: ["LKG", "UKG"], skipped: ["Nursery"] },
+    });
+  });
+
+  it("says so when the school already has all of them", async () => {
+    const supabase = setup({
+      "class_levels.select": {
+        data: [{ name: "Nursery", short_name: "Nursery", sort_order: 1 }],
+      },
+      ...DIVISIONS,
+    });
+    expect(await addUsualClasses("sunrise", { word: "Class", style: "roman", fromIndex: 0, toIndex: 0 })).toEqual({
       ok: false,
-      error: "Your school already has Classes. Add more one at a time.",
+      error: "Your school already has all of these Classes.",
     });
     expect(writes(supabase, "class_levels", "insert")).toHaveLength(0);
   });
@@ -101,6 +127,8 @@ describe("addUsualClasses", () => {
     });
     expect(await addUsualClasses("sunrise", { word: "Class", style: "roman", fromIndex: 2, toIndex: 4 })).toEqual({
       ok: true,
+      added: 3,
+      skipped: [],
     });
     expect(writes(supabase, "class_levels", "insert")[0]!.args[0]).toEqual([
       { school_id: SCHOOL, name: "UKG", short_name: "UKG", standard_level: 0, sort_order: 1 },
@@ -127,6 +155,8 @@ describe("addUsualClasses", () => {
     });
     expect(await addUsualClasses("sunrise", { word: "Grade", style: "numbers", fromIndex: 11, toIndex: 11 })).toEqual({
       ok: true,
+      added: 1,
+      skipped: [],
     });
     const upsert = writes(supabase, "school_settings", "upsert")[0]!;
     expect(upsert.args).toEqual([
@@ -154,7 +184,7 @@ describe("addUsualClasses", () => {
     });
     expect(await addUsualClasses("sunrise", { ...INPUT, word: "Standard" })).toMatchObject({
       ok: false,
-      error: "Your school already has Standards. Add more one at a time.",
+      error: "Your school already has all of these Standards.",
     });
     expect(mockRevalidatePath).toHaveBeenCalled();
   });
@@ -674,6 +704,26 @@ describe("addSection", () => {
     const writesInOrder = supabase.calls.filter((c) => c.table === "sections" && (c.method === "update" || c.method === "insert"));
     expect(writesInOrder.map((c) => c.method)).toEqual(["update", "insert"]);
     expect(mockRecordEvent.mock.calls.map((c) => c[1].action)).toEqual(["section.updated", "section.created"]);
+  });
+
+  it("keeps the name it already gave the first Section when the second is refused", async () => {
+    // The rename is committed before the insert is tried, so a refusal leaves
+    // the page showing "IV-A" and must be told to redraw; the ledger records
+    // only what was written.
+    const supabase = setup(
+      context([{ id: "u", name: null }], {
+        "sections.update": { data: [{ id: "u" }] },
+        "sections.insert": { error: { code: "23505", message: 'duplicate key value violates unique constraint "sections_name_uq"' } },
+      }),
+    );
+    expect(await addSection("sunrise", "s26", "c4", { name: "B", capacity: null, nameForUnnamed: "A" })).toEqual({
+      ok: false,
+      error: "There is already a Section called IV-B in 2026-27.",
+      field: "name",
+    });
+    expect(writes(supabase, "sections", "update")[0]!.args[0]).toEqual({ name: "A" });
+    expect(mockRecordEvent.mock.calls.map((c) => c[1].action)).toEqual(["section.updated"]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
   it("puts the database's rules into words", async () => {

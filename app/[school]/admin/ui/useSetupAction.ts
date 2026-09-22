@@ -15,12 +15,13 @@ export function useSetupAction() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  function run(
-    action: () => Promise<SetupResult>,
+  function run<R extends SetupResult>(
+    action: () => Promise<R>,
     options: {
       /** A quiet confirmation, fixed or built from what the action returned. */
-      doneMessage?: string | ((result: Extract<SetupResult, { ok: true }>) => string);
-      onDone?: (result: Extract<SetupResult, { ok: true }>) => void;
+      doneMessage?: string | ((result: Extract<R, { ok: true }>) => string);
+      /** An action that answers with more than ok (a count, a list) is typed by its own result. */
+      onDone?: (result: Extract<R, { ok: true }>) => void;
     } = {},
   ) {
     startTransition(async () => {
@@ -31,9 +32,10 @@ export function useSetupAction() {
         setError(result.error);
         return;
       }
-      const message = typeof options.doneMessage === "function" ? options.doneMessage(result) : options.doneMessage;
+      const done = result as Extract<R, { ok: true }>;
+      const message = typeof options.doneMessage === "function" ? options.doneMessage(done) : options.doneMessage;
       if (message) setDone(message);
-      options.onDone?.(result);
+      options.onDone?.(done);
     });
   }
 

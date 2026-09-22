@@ -23,6 +23,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { addSectionsToClasses, addUsualClasses, moveClass } from "@/app/actions/setup-classes";
 import { PROSE } from "@/lib/page-frame";
 import { sectionLabel } from "@/lib/school/labels";
+import { sameName } from "@/lib/school/validate";
 import { NUMBER_STYLES, usualClasses, type NumberStyle, type Numerals } from "@/lib/school/usual-classes";
 import { CLASS_WORDS, type ClassWord, type SectionWord } from "@/lib/settings/registry";
 import { termsFor, type Terms } from "@/lib/terms";
@@ -34,6 +35,9 @@ import { classesCopy, type ClassesCopy } from "./copy";
 import { parseSectionNames } from "./helpers";
 
 export type SectionChip = { id: string; name: string | null };
+
+/** Nursery to Class XII: while a school has fewer, the shortcut is still offered. */
+const USUAL_CLASS_COUNT = usualClasses("Class", "roman").length;
 
 const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
 const CARD = "rounded-md border border-border bg-surface p-5 sm:p-6";
@@ -74,9 +78,24 @@ export default function ClassesManager({
   const [status, setStatus] = useState<string | null>(null);
   const [ordering, setOrdering] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  // The usual list stays within reach until the school has as many Classes as
+  // it would add: a school that started with one of its own can still use it.
+  const [usualOpen, setUsualOpen] = useState(false);
+  const usualButton = useRef<HTMLButtonElement>(null);
   // The arrow to focus once the list shows the Class in its new place.
   const [pendingFocus, setPendingFocus] = useState<{ id: string; index: number; key: string } | null>(null);
   const mover = useSetupAction();
+
+  // A status line belongs to the session it was written in ("Added 3 Sections
+  // to each of 15 Classes"), so it goes when the session shown changes.
+  const sessionId = session?.id ?? null;
+  const lastSession = useRef(sessionId);
+  useEffect(() => {
+    if (lastSession.current !== sessionId) {
+      lastSession.current = sessionId;
+      setStatus(null);
+    }
+  }, [sessionId]);
 
   useEffect(() => {
     if (focusList && classes.length > 0) {
@@ -144,6 +163,10 @@ export default function ClassesManager({
       {session ? (
         withoutSections.length > 0 ? (
           <BulkSections
+            // Sections belong to one session: start the panel fresh when the
+            // session shown changes, rather than keeping names typed for the
+            // session before it.
+            key={session.id}
             school={school}
             copy={copy}
             session={session}
@@ -294,6 +317,36 @@ export default function ClassesManager({
           </div>
         ) : null}
       </div>
+
+      {classes.length < USUAL_CLASS_COUNT ? (
+        <div className="mt-6">
+          <SecondaryButton
+            ref={usualButton}
+            type="button"
+            aria-expanded={usualOpen}
+            aria-controls={usualOpen ? "usual-again" : undefined}
+            onClick={() => setUsualOpen((open) => !open)}
+          >
+            {copy.usual.again(terms)}
+          </SecondaryButton>
+          {usualOpen ? (
+            <div id="usual-again" className="mt-4 max-w-[48rem]">
+              <UsualClassesCard
+                school={school}
+                terms={terms}
+                classWord={classWord}
+                sectionWord={sectionWord}
+                existing={classes}
+                onAdded={(message) => {
+                  setUsualOpen(false);
+                  setStatus(message);
+                  setFocusList(true);
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -337,6 +390,150 @@ function MoveButton({
 
 // ─── a school with no Classes yet ────────────────────────────────────────────
 
+// ─── the usual list, Nursery to Class XII ────────────────────────────────────
+// Offered to a school with no Classes, and again (folded away) to one that
+// has some of its own: the shortcut adds only what the school does not have.
+
+function UsualClassesCard({
+  school,
+  terms,
+  classWord,
+  sectionWord,
+  existing = [],
+  onAdded,
+}: {
+  school: string;
+  terms: Terms;
+  classWord: ClassWord;
+  sectionWord: SectionWord;
+  /** What the school already has: those are left alone, so they are not counted. */
+  existing?: readonly { name: string; shortName: string }[];
+  onAdded: (message: string) => void;
+}) {
+  const copy = classesCopy(terms);
+  const [word, setWord] = useState<ClassWord>(classWord);
+  const [style, setStyle] = useState<NumberStyle>("roman_names_number_labels");
+  const all = usualClasses(word, style);
+  const [fromIndex, setFromIndex] = useState(0);
+  const [toIndex, setToIndex] = useState(all.length - 1);
+  const action = useSetupAction();
+  const previewId = useId();
+
+  // The words as they will be once the chosen word is the school's.
+  const w = termsFor({ termForClass: word, termForSection: sectionWord });
+  const chosen = all.slice(fromIndex, toIndex + 1);
+  // "Nursery, LKG and UKG, then Class I to Class XII", as the chosen way writes them.
+  const intro = copy.usual.intro(all.find((c) => c.standardLevel === 1)!.name, all[all.length - 1]!.name);
+  const sample = chosen.find((c) => c.standardLevel === 8) ?? chosen[chosen.length - 1]!;
+  // The school's own {Classes} are left alone, so the button counts only the rest.
+  const held = (value: string) => existing.some((e) => sameName(e.name, value) || sameName(e.shortName, value));
+  const toAdd = chosen.filter((c) => !held(c.name) && !held(c.shortName)).length;
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    action.run(() => addUsualClasses(school, { word, style, fromIndex, toIndex }), {
+      onDone: ({ added, skipped }) =>
+        onAdded(skipped.length > 0 ? copy.usual.addedSome(added, skipped.length, w) : copy.usual.added(added, w)),
+    });
+  }
+
+  return (
+<section aria-labelledby="usual-classes" className={`${CARD} sm:p-7`}>
+      <h2 id="usual-classes" className={H2}>
+        {copy.usual.heading}
+      </h2>
+      <p className={`mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{intro}</p>
+      <form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-6">
+        <ChoiceGroup
+          name="usual-word"
+          legend={copy.usual.wordLegend}
+          hint={copy.usual.wordHint}
+          options={CLASS_WORDS.map((v) => ({ value: v, label: v }))}
+          value={word}
+          onChange={(v) => setWord(v as ClassWord)}
+          readOnly={action.pending}
+          layout="compact"
+        />
+        <ChoiceGroup
+          name="usual-style"
+          legend={copy.usual.styleLegend}
+          options={NUMBER_STYLES.map((s) => ({ value: s, label: copy.usual.style(s, w) }))}
+          value={style}
+          onChange={(v) => setStyle(v as NumberStyle)}
+          readOnly={action.pending}
+          layout="column"
+        />
+        <div className="flex flex-wrap items-end gap-3">
+          <SelectField
+            id="usual-from"
+            label={copy.usual.from}
+            value={String(fromIndex)}
+            onChange={(e) => {
+              if (action.pending) return;
+              const next = Number(e.target.value);
+              setFromIndex(next);
+              if (toIndex < next) setToIndex(next);
+            }}
+            aria-readonly={action.pending || undefined}
+            width={`${WIDTH.short} sm:w-[10rem]`}
+            frameClassName="w-full sm:w-auto"
+          >
+            {all.map((c, i) => (
+              <option key={c.name} value={i}>
+                {c.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            id="usual-to"
+            label={copy.usual.to}
+            value={String(toIndex)}
+            onChange={(e) => {
+              if (!action.pending) setToIndex(Number(e.target.value));
+            }}
+            aria-readonly={action.pending || undefined}
+            width={`${WIDTH.short} sm:w-[10rem]`}
+            frameClassName="w-full sm:w-auto"
+          >
+            {all.map((c, i) =>
+              i < fromIndex ? null : (
+                <option key={c.name} value={i}>
+                  {c.name}
+                </option>
+              ),
+            )}
+          </SelectField>
+        </div>
+        <div>
+          <p id={previewId} className="text-[15px] font-medium text-text">
+            {copy.usual.previewLabel(w)}
+          </p>
+          <ul aria-labelledby={previewId} className="mt-2 flex flex-wrap gap-2">
+            {chosen.map((c) => (
+              <li key={c.name} className="rounded border border-border bg-bg px-2.5 py-1 text-[14px] text-text">
+                {c.name}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[14px] text-muted">{copy.usual.example(w, sectionLabel(sample, "B"))}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {toAdd === 0 ? (
+            <p className="text-[15px] text-muted">{copy.errors.alreadyHasClasses}</p>
+          ) : (
+            <PrimaryButton type="submit" busy={action.pending}>
+              {action.pending ? copy.usual.adding : copy.usual.submit(toAdd, w)}
+            </PrimaryButton>
+          )}
+        </div>
+        <FormMessage error={action.error} done={action.done} />
+      </form>
+    </section>
+  );
+}
+
+
 function FirstClasses({
   school,
   terms,
@@ -355,119 +552,16 @@ function FirstClasses({
   onOneAdded: (message: string) => void;
 }) {
   const copy = classesCopy(terms);
-  const [word, setWord] = useState<ClassWord>(classWord);
-  const [style, setStyle] = useState<NumberStyle>("roman_names_number_labels");
-  const all = usualClasses(word, style);
-  const [fromIndex, setFromIndex] = useState(0);
-  const [toIndex, setToIndex] = useState(all.length - 1);
-  const action = useSetupAction();
-  const previewId = useId();
-
-  // The words as they will be once the chosen word is the school's.
-  const w = termsFor({ termForClass: word, termForSection: sectionWord });
-  const chosen = all.slice(fromIndex, toIndex + 1);
-  // "Nursery, LKG and UKG, then Class I to Class XII", as the chosen way writes them.
-  const intro = copy.usual.intro(all.find((c) => c.standardLevel === 1)!.name, all[all.length - 1]!.name);
-  const sample = chosen.find((c) => c.standardLevel === 8) ?? chosen[chosen.length - 1]!;
-
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (action.pending) return;
-    const count = chosen.length;
-    action.run(() => addUsualClasses(school, { word, style, fromIndex, toIndex }), {
-      onDone: () => onUsualAdded(copy.usual.added(count, w)),
-    });
-  }
 
   return (
     <div className="mt-10 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-12 2xl:gap-16">
-      <section aria-labelledby="usual-classes" className={`${CARD} sm:p-7`}>
-        <h2 id="usual-classes" className={H2}>
-          {copy.usual.heading}
-        </h2>
-        <p className={`mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{intro}</p>
-        <form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-6">
-          <ChoiceGroup
-            name="usual-word"
-            legend={copy.usual.wordLegend}
-            hint={copy.usual.wordHint}
-            options={CLASS_WORDS.map((v) => ({ value: v, label: v }))}
-            value={word}
-            onChange={(v) => setWord(v as ClassWord)}
-            readOnly={action.pending}
-            layout="compact"
-          />
-          <ChoiceGroup
-            name="usual-style"
-            legend={copy.usual.styleLegend}
-            options={NUMBER_STYLES.map((s) => ({ value: s, label: copy.usual.style(s, w) }))}
-            value={style}
-            onChange={(v) => setStyle(v as NumberStyle)}
-            readOnly={action.pending}
-            layout="column"
-          />
-          <div className="flex flex-wrap items-end gap-3">
-            <SelectField
-              id="usual-from"
-              label={copy.usual.from}
-              value={String(fromIndex)}
-              onChange={(e) => {
-                if (action.pending) return;
-                const next = Number(e.target.value);
-                setFromIndex(next);
-                if (toIndex < next) setToIndex(next);
-              }}
-              aria-readonly={action.pending || undefined}
-              width={`${WIDTH.short} sm:w-[10rem]`}
-              frameClassName="w-full sm:w-auto"
-            >
-              {all.map((c, i) => (
-                <option key={c.name} value={i}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              id="usual-to"
-              label={copy.usual.to}
-              value={String(toIndex)}
-              onChange={(e) => {
-                if (!action.pending) setToIndex(Number(e.target.value));
-              }}
-              aria-readonly={action.pending || undefined}
-              width={`${WIDTH.short} sm:w-[10rem]`}
-              frameClassName="w-full sm:w-auto"
-            >
-              {all.map((c, i) =>
-                i < fromIndex ? null : (
-                  <option key={c.name} value={i}>
-                    {c.name}
-                  </option>
-                ),
-              )}
-            </SelectField>
-          </div>
-          <div>
-            <p id={previewId} className="text-[15px] font-medium text-text">
-              {copy.usual.previewLabel(w)}
-            </p>
-            <ul aria-labelledby={previewId} className="mt-2 flex flex-wrap gap-2">
-              {chosen.map((c) => (
-                <li key={c.name} className="rounded border border-border bg-bg px-2.5 py-1 text-[14px] text-text">
-                  {c.name}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[14px] text-muted">{copy.usual.example(w, sectionLabel(sample, "B"))}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <PrimaryButton type="submit" busy={action.pending}>
-              {action.pending ? copy.usual.adding : copy.usual.submit(chosen.length, w)}
-            </PrimaryButton>
-          </div>
-          <FormMessage error={action.error} done={action.done} />
-        </form>
-      </section>
+      <UsualClassesCard
+        school={school}
+        terms={terms}
+        classWord={classWord}
+        sectionWord={sectionWord}
+        onAdded={onUsualAdded}
+      />
 
       <section aria-labelledby="own-class" className={`mt-8 xl:mt-0 xl:self-start ${CARD} sm:p-7`}>
         <h2 id="own-class" className={H2}>

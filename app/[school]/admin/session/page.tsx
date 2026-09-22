@@ -61,6 +61,19 @@ export default async function SessionPage({ params }: { params: Promise<{ school
   );
   const withSections = new Set(sessions.filter((_, i) => readCount(sectionCounts[i]) > 0).map((s) => s.id));
 
+  // Which sessions have subjects set for their Classes: those go with the
+  // session when it is removed, so the question that asks first says so.
+  const subjectCounts = await Promise.all(
+    sessions.map((s) =>
+      supabase
+        .from("class_subjects")
+        .select("id", { count: "exact", head: true })
+        .eq("school_id", found.id)
+        .eq("session_id", s.id),
+    ),
+  );
+  const withSubjects = new Set(sessions.filter((_, i) => readCount(subjectCounts[i]) > 0).map((s) => s.id));
+
   const views: SessionView[] = sessions.map((s) => ({
     id: s.id,
     name: s.name,
@@ -68,6 +81,7 @@ export default async function SessionPage({ params }: { params: Promise<{ school
     endsOn: s.ends_on,
     current: s.id === currentId,
     hasSections: withSections.has(s.id),
+    hasSubjects: withSubjects.has(s.id),
     terms: termRows
       .filter((t) => t.session_id === s.id)
       .map((t) => ({ id: t.id, name: t.name, startsOn: t.starts_on, endsOn: t.ends_on })),

@@ -91,8 +91,15 @@ describe("a Class's names and year", () => {
     expect(shortNameFrom("  grade   4 ")).toBe("4");
     expect(shortNameFrom("Standard XII")).toBe("XII");
     expect(shortNameFrom("Nursery")).toBe("Nursery");
-    expect(shortNameFrom("Classical Dance")).toBe("Classical Dance");
     expect(shortNameFrom("Class")).toBe("Class");
+  });
+
+  it("suggests nothing when the name is too long to be a short name", () => {
+    // Otherwise the admin is shown a value the database refuses.
+    expect(shortNameFrom("Classical Dance")).toBe("");
+    expect(shortNameFrom("Bridge course")).toBe("");
+    expect(shortNameFrom("Class Bridge course")).toBe("");
+    expect(shortNameFrom("Balvatika 1")).toBe("Balvatika 1");
   });
 
   it("needs a name, a short name and a year, each within the database's limits", () => {

@@ -43,8 +43,11 @@ export default async function AdminOverview({
   let termCount = 0;
   let sectionCount = 0;
   let classesWithSubjects = 0;
+  // A Class with no Section in the current session is not running it, so the
+  // area counts as set up only when every Class has one.
+  let classesWithSections = 0;
   if (current) {
-    const [termsRes, sectionsRes, classSubjectsRes] = await Promise.all([
+    const [termsRes, sectionsRes, classSubjectsRes, classSectionsRes] = await Promise.all([
       supabase
         .from("session_terms")
         .select("id", { count: "exact", head: true })
@@ -56,10 +59,12 @@ export default async function AdminOverview({
         .eq("school_id", found.id)
         .eq("session_id", current.id),
       supabase.from("class_subjects").select("class_level_id").eq("school_id", found.id).eq("session_id", current.id),
+      supabase.from("sections").select("class_level_id").eq("school_id", found.id).eq("session_id", current.id),
     ]);
     termCount = readCount(termsRes);
     sectionCount = readCount(sectionsRes);
     classesWithSubjects = new Set((readData(classSubjectsRes) ?? []).map((r) => r.class_level_id)).size;
+    classesWithSections = new Set((readData(classSectionsRes) ?? []).map((r) => r.class_level_id)).size;
   }
 
   const statusFor: Record<string, { parts: string[]; done: boolean }> = {
@@ -74,7 +79,7 @@ export default async function AdminOverview({
               status.classCount(terms, classCount),
               ...(current ? [status.sectionCount(terms, sectionCount, current.name)] : []),
             ],
-            done: sectionCount > 0,
+            done: classCount > 0 && classesWithSections === classCount,
           },
     subjects:
       subjectCount === 0

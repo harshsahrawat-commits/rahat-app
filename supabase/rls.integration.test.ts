@@ -1513,7 +1513,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             expect(upd.rowCount, `${uid} updates ${table}`).toBe(0);
           }
           // Children first, so a refusal is the policy's and not a foreign key's.
-          for (const table of ["class_subjects", "school_settings", "session_terms"] as const) {
+          for (const table of [
+            "class_subjects",
+            "school_settings",
+            "session_terms",
+            "sections",
+            "subjects",
+            "class_levels",
+            "academic_sessions",
+          ] as const) {
             const del = await c.query(`delete from ${table} where id = $1`, [st.s1[table]]);
             expect(del.rowCount, `${uid} deletes ${table}`).toBe(0);
           }
@@ -2160,6 +2168,134 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       } finally {
         await client.query("rollback");
       }
+    });
+
+    it("a rule never describes another school: a foreign id is answered by the key, not the rule", async () => {
+      // The guards run before the policy and before the composite key, so each
+      // looks only inside the row's own school. Otherwise the wording of a
+      // refusal would tell school 1's admin about school 2's dates, Sections
+      // or subjects (the migration's own promise).
+      const KEY = /violates foreign key constraint/i;
+      const hintOf = (sql: string, params: unknown[]) =>
+        asUser(ADM, (c) => c.query(sql, params)).then(
+          () => "no error",
+          (e: { hint?: string; message: string }) => e.hint ?? (KEY.test(e.message) ? "foreign key" : e.message),
+        );
+      // School 2's session, whose dates school 1's admin cannot read.
+      expect(
+        await hintOf(
+          "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Probe', '2030-01-01', '2030-01-02')",
+          [S1, st.s2.academic_sessions],
+        ),
+      ).toBe("foreign key");
+      // School 2's Class, which already has an unnamed Section.
+      expect(
+        await hintOf(
+          "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'A')",
+          [S1, st.s1.academic_sessions, st.s2.level8],
+        ),
+      ).toBe("foreign key");
+      // School 2's subject.
+      expect(
+        await hintOf(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id) values ($1, $2, $3, $4)",
+          [S1, st.s1.academic_sessions, st.s1.level8, st.s2.subjects],
+        ),
+      ).toBe("foreign key");
+    });
+
+    it("judges a session's last day by the day in India, not the connection's own", async () => {
+      // subjects_guard compares against (now() at time zone 'Asia/Kolkata'),
+      // as the app does (lib/dates.ts). A session ending on India's today is
+      // still running, whatever time zone the connection is set to.
+      for (const zone of ["UTC", "Asia/Kolkata", "America/New_York"]) {
+        await client.query("begin");
+        try {
+          await client.query(`set local timezone = '${zone}'`);
+          const school = await id(
+            `insert into schools (slug, name) values ('s7-${zone.replace(/[^a-z]/gi, "")}', 'School Seven') returning id`,
+            [],
+          );
+          const session = await id(
+            "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Ends today in India', current_date - 300, (now() at time zone 'Asia/Kolkata')::date) returning id",
+            [school],
+          );
+          const level = await id(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class I', 'I', 1, 1) returning id",
+            [school],
+          );
+          const subject = await id("insert into subjects (school_id, name) values ($1, 'Latin') returning id", [school]);
+          await client.query(
+            "insert into class_subjects (school_id, session_id, class_level_id, subject_id) values ($1, $2, $3, $4)",
+            [school, session, level, subject],
+          );
+          await client.query("savepoint sp");
+          await expect(
+            client.query("update subjects set archived_at = now() where id = $1", [subject]),
+            `in ${zone}`,
+          ).rejects.toThrow(/still taught in a current or later session/i);
+          await client.query("rollback to savepoint sp");
+          // One day earlier, the session has ended and it may be stopped.
+          await client.query(
+            "update academic_sessions set ends_on = (now() at time zone 'Asia/Kolkata')::date - 1 where id = $1",
+            [session],
+          );
+          const stopped = await client.query("update subjects set archived_at = now() where id = $1", [subject]);
+          expect(stopped.rowCount, `in ${zone}`).toBe(1);
+        } finally {
+          await client.query("rollback");
+        }
+      }
+    });
+
+    it("a session that teaches a withdrawn subject cannot be given a later end date", async () => {
+      await client.query("begin");
+      try {
+        const school = await id("insert into schools (slug, name) values ('s6', 'School Six') returning id", []);
+        const past = await id(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Past', current_date - 500, current_date - 200) returning id",
+          [school],
+        );
+        const level = await id(
+          "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class I', 'I', 1, 1) returning id",
+          [school],
+        );
+        const subject = await id("insert into subjects (school_id, name) values ($1, 'Latin') returning id", [school]);
+        await client.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id) values ($1, $2, $3, $4)",
+          [school, past, level, subject],
+        );
+        // The session has ended, so the school may stop offering the subject.
+        await client.query("update subjects set archived_at = now() where id = $1", [subject]);
+        await client.query("savepoint sp");
+        await expect(
+          client.query("update academic_sessions set ends_on = current_date + 100 where id = $1", [past]),
+        ).rejects.toThrow(/no longer offers cannot be given a later end date/i);
+        await client.query("rollback to savepoint sp");
+        // Dates that stay in the past are still free to change.
+        const ok = await client.query("update academic_sessions set ends_on = current_date - 100 where id = $1", [past]);
+        expect(ok.rowCount).toBe(1);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("who changed a setting cannot be rubbed out by the request that changes nothing", async () => {
+      const staffId = async (uid: string) =>
+        one(
+          await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1]),
+        ).id;
+      const adm = await staffId(ADM);
+      await asUser(ADM, async (c) => {
+        await c.query("update school_settings set value = '\"Standard\"' where id = $1", [st.s1.school_settings]);
+        const forged = one(
+          await c.query<{ updated_by: string | null }>(
+            "update school_settings set updated_by = null where id = $1 returning updated_by",
+            [st.s1.school_settings],
+          ),
+        );
+        expect(forged.updated_by).toBe(adm);
+      });
     });
 
     it("section_label() writes the same label as lib/school/labels.ts", async () => {

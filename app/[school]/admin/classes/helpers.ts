@@ -105,9 +105,15 @@ export function shortNameFrom(name: string): string {
   const clean = cleanName(name);
   for (const word of CLASS_WORDS) {
     const prefix = `${word.toLowerCase()} `;
-    if (clean.length > prefix.length && clean.toLowerCase().startsWith(prefix)) return clean.slice(prefix.length);
+    if (clean.length > prefix.length && clean.toLowerCase().startsWith(prefix)) {
+      const rest = clean.slice(prefix.length);
+      return tooLong(rest, FIELD_LIMITS.classShortName) ? "" : rest;
+    }
   }
-  return clean;
+  // A name with no Class word in front of it ("Nursery") is its own short
+  // name, unless it is too long for one ("Bridge course"): then the admin
+  // writes the short form, rather than being shown a value that is refused.
+  return tooLong(clean, FIELD_LIMITS.classShortName) ? "" : clean;
 }
 
 export type ClassFields = { name: string; shortName: string; level: number | null | undefined };

@@ -41,6 +41,8 @@ export type SessionView = {
   endsOn: string;
   current: boolean;
   hasSections: boolean;
+  /** Whether any Class has subjects set for it in this session: they go too. */
+  hasSubjects: boolean;
   terms: TermView[];
 };
 
@@ -266,7 +268,7 @@ function SessionCard({
               <ConfirmRemove
                 label={COMMON.remove}
                 ariaLabel={copy.list.removeAria(session.name)}
-                question={copy.list.removeQuestion(session.name)}
+                question={copy.list.removeQuestion(session.name, session.hasSubjects)}
                 confirmLabel={COMMON.remove}
                 pendingLabel={COMMON.removing}
                 cancelLabel={COMMON.cancel}

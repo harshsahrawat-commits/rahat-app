@@ -62,9 +62,10 @@
 --
 -- SUBJECTS. A subject that has been taught in any Class cannot be deleted; the
 -- admin stops offering it (archived_at) once no current or later session
--- teaches it, and an archived subject is not newly set in a Class. A row of
--- "subjects taught in a Class" never moves, because step 4 hangs teaching
--- groups on it.
+-- teaches it, and an archived subject is not newly set in a Class. The same
+-- rule holds from the other side: a session that teaches a withdrawn subject
+-- cannot have its end date moved back into the future. A row of "subjects
+-- taught in a Class" never moves, because step 4 hangs teaching groups on it.
 --
 -- DATES. A school's sessions may not overlap (one set of dates covers the
 -- whole school, part 13 open question 6), a term lies inside its session, and
@@ -401,6 +402,23 @@ begin
       raise exception 'the current session cannot be archived (session %)', new.id
         using errcode = 'check_violation', hint = 'current_session_archived';
     end if;
+    -- A subject stops being offered only once no session that has yet to end
+    -- teaches it (subjects_guard). Moving a session's end date forward must
+    -- not walk around that rule from the other side.
+    if new.ends_on <> old.ends_on
+       and new.ends_on >= (now() at time zone 'Asia/Kolkata')::date
+       and old.ends_on < (now() at time zone 'Asia/Kolkata')::date
+       and exists (
+         select 1
+         from public.class_subjects cs
+         join public.subjects sj on sj.id = cs.subject_id and sj.school_id = cs.school_id
+         where cs.session_id = new.id and cs.school_id = new.school_id
+           and sj.archived_at is not null
+       )
+    then
+      raise exception 'a session teaching a subject the school no longer offers cannot be given a later end date (session %)', new.id
+        using errcode = 'check_violation', hint = 'session_teaches_withdrawn_subject';
+    end if;
   end if;
   return new;
 end;
@@ -465,9 +483,12 @@ begin
   -- Serialise changes to one session's terms (and against a change of the
   -- session's own dates), then check the dates.
   select a.starts_on, a.ends_on into v_starts, v_ends
-    from public.academic_sessions a where a.id = new.session_id
+    from public.academic_sessions a
+    where a.id = new.session_id and a.school_id = new.school_id
     for no key update;
-  -- No session found: leave it to the foreign key to refuse.
+  -- No session of THIS school: leave it to the foreign key to refuse, so a
+  -- session id belonging to another school is answered by the plain key
+  -- error and never by a rule that would describe that school's dates.
   if v_starts is null then
     return new;
   end if;
@@ -477,7 +498,7 @@ begin
   end if;
   if exists (
     select 1 from public.session_terms t
-    where t.session_id = new.session_id and t.id <> new.id
+    where t.session_id = new.session_id and t.school_id = new.school_id and t.id <> new.id
       and daterange(t.starts_on, t.ends_on, '[]') && daterange(new.starts_on, new.ends_on, '[]')
   ) then
     raise exception 'terms of one session cannot overlap (term %)', new.id
@@ -597,18 +618,24 @@ begin
   end if;
 
   -- Serialise changes to one Class's Sections, and take its split. No Class
-  -- found: leave it to the foreign key to refuse.
+  -- of THIS school: leave it to the foreign key to refuse, so a Class id from
+  -- another school is answered by the plain key error and never by a rule
+  -- that would describe that school's Sections.
   select c.division into new.division
-    from public.class_levels c where c.id = new.class_level_id
+    from public.class_levels c
+    where c.id = new.class_level_id and c.school_id = new.school_id
     for no key update;
-  new.division := coalesce(new.division, 'primary');
+  if new.division is null then
+    new.division := 'primary';
+    return new;
+  end if;
 
   -- An unnamed Section is the Class's only Section that session. Otherwise its
   -- label, the Class's name alone, would be ambiguous beside IV-B.
   if new.name is null and exists (
     select 1 from public.sections s
     where s.session_id = new.session_id and s.class_level_id = new.class_level_id
-      and s.id <> new.id and s.name is not null
+      and s.school_id = new.school_id and s.id <> new.id and s.name is not null
   ) then
     raise exception 'a Class with named Sections cannot also have an unnamed one (section %)', new.id
       using errcode = 'check_violation', hint = 'unnamed_beside_named';
@@ -616,7 +643,7 @@ begin
   if new.name is not null and exists (
     select 1 from public.sections s
     where s.session_id = new.session_id and s.class_level_id = new.class_level_id
-      and s.id <> new.id and s.name is null
+      and s.school_id = new.school_id and s.id <> new.id and s.name is null
   ) then
     raise exception 'name the Class''s unnamed Section before adding another (section %)', new.id
       using errcode = 'check_violation', hint = 'name_unnamed_first';
@@ -661,7 +688,8 @@ begin
   end if;
 
   if tg_op = 'INSERT' and exists (
-    select 1 from public.subjects sj where sj.id = new.subject_id and sj.archived_at is not null
+    select 1 from public.subjects sj
+    where sj.id = new.subject_id and sj.school_id = new.school_id and sj.archived_at is not null
   ) then
     raise exception 'a subject no longer offered cannot be newly set in a Class (subject %)', new.subject_id
       using errcode = 'check_violation', hint = 'subject_not_offered';
@@ -671,7 +699,8 @@ begin
     new.choice_block := coalesce((
       select cs.choice_block from public.class_subjects cs
       where cs.session_id = new.session_id and cs.class_level_id = new.class_level_id
-        and cs.id <> new.id and lower(cs.choice_block) = lower(new.choice_block)
+        and cs.school_id = new.school_id and cs.id <> new.id
+        and lower(cs.choice_block) = lower(new.choice_block)
       limit 1
     ), new.choice_block);
   end if;
@@ -737,7 +766,16 @@ as $$
 begin
   if tg_op = 'UPDATE' and new.value is not distinct from old.value
      and new.key is not distinct from old.key then
-    if new.updated_by is not null then
+    -- Only two things may empty updated_by: nothing, or the foreign key when
+    -- that staff row has gone. Anything else keeps what is there, so a client
+    -- can neither name someone else nor rub out who changed the setting.
+    if new.updated_by is distinct from old.updated_by
+       and not (
+         new.updated_by is null
+         and old.updated_by is not null
+         and not exists (select 1 from public.staff st where st.id = old.updated_by)
+       )
+    then
       new.updated_by := old.updated_by;
     end if;
     new.updated_at := old.updated_at;

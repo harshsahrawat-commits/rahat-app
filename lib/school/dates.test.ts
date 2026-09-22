@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { dayInWords, dayWithWeekday, rangeInWords, rangesOverlap } from "./dates";
 
 describe("dates in words", () => {
@@ -18,9 +18,18 @@ describe("dates in words", () => {
     expect(rangeInWords("2026-04-01", "2026-09-30")).toBe("1 April to 30 September 2026");
   });
 
-  it("never moves a day, whatever the time zone", () => {
-    // The formatter reads days in UTC; a day stored as 2026-03-31 stays 31 March.
-    expect(dayInWords("2026-03-31")).toBe("31 March 2026");
+  it("never moves a day, whatever the machine's time zone", async () => {
+    // The formatter reads days in UTC, so a day stored as 2026-03-31 stays 31
+    // March even on a machine set behind it, where a plain local reading of
+    // midnight UTC would show the 30th.
+    const previous = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    vi.resetModules();
+    const west = await import("./dates");
+    expect(west.dayInWords("2026-03-31")).toBe("31 March 2026");
+    expect(west.dayWithWeekday("2026-03-31")).toBe("Tuesday, 31 March 2026");
+    process.env.TZ = previous;
+    vi.resetModules();
   });
 });
 

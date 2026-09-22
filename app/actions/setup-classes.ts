@@ -177,13 +177,19 @@ const USUAL_COUNT = usualClasses("Class", "roman").length;
 
 /**
  * Adds the usual list, Nursery to Class XII (or the part of it from
- * `fromIndex` to `toIndex`), written with the chosen word and numbers. Only
- * for a school with no Classes yet: after that, Classes are added one at a
- * time. When the chosen word is not the school's word for Class, it becomes
- * the school's word (the page says so), before the Classes are added, so a
- * refusal leaves nothing half-done that the admin did not ask for.
+ * `fromIndex` to `toIndex`), written with the chosen word and numbers. A
+ * school that has already added a Class of its own keeps the shortcut: the
+ * ones it already has, by name or by short name, are left alone and the rest
+ * are added after them. When the chosen word is not the school's word for
+ * Class, it becomes the school's word (the page says so), before the Classes
+ * are added, so a refusal leaves nothing half-done that the admin did not ask
+ * for.
  */
-export async function addUsualClasses(slug: string, input: UsualClassesInput): Promise<SetupResult> {
+export type UsualClassesResult =
+  | { ok: true; added: number; /** Those the school already had, by name. */ skipped: string[] }
+  | Extract<SetupResult, { ok: false }>;
+
+export async function addUsualClasses(slug: string, input: UsualClassesInput): Promise<UsualClassesResult> {
   const { word, style, fromIndex, toIndex } = input ?? ({} as UsualClassesInput);
   const inRange = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < USUAL_COUNT;
   if (
@@ -199,9 +205,12 @@ export async function addUsualClasses(slug: string, input: UsualClassesInput): P
   if (!gate.ok) return gate;
   const { actor } = gate;
 
-  const existing = await actor.supabase.from("class_levels").select("id").eq("school_id", actor.schoolId).limit(1);
+  const existing = await actor.supabase
+    .from("class_levels")
+    .select("name, short_name, sort_order")
+    .eq("school_id", actor.schoolId);
   if (existing.error) return failed("class read", existing.error);
-  if ((existing.data ?? []).length > 0) return { ok: false, error: (await wordsFor(actor)).errors.alreadyHasClasses };
+  const already = existing.data ?? [];
 
   let saveWord = false;
   try {
@@ -227,12 +236,22 @@ export async function addUsualClasses(slug: string, input: UsualClassesInput): P
   }
 
   const chosen = usualClasses(word as ClassWord, style as NumberStyle).slice(fromIndex, toIndex + 1);
-  const rows = chosen.map((c, i) => ({
+  // Leave alone what the school already has, by either of its unique names.
+  const taken = (value: string) =>
+    already.some((e) => sameName(e.name, value) || sameName(e.short_name, value));
+  const toAdd = chosen.filter((c) => !taken(c.name) && !taken(c.shortName));
+  const skipped = chosen.filter((c) => !toAdd.includes(c)).map((c) => c.name);
+  if (toAdd.length === 0) {
+    if (saveWord) redraw();
+    return { ok: false, error: (await wordsFor(actor)).errors.alreadyHasClasses };
+  }
+  const nextOrder = already.reduce((max, e) => Math.max(max, e.sort_order), 0) + 1;
+  const rows = toAdd.map((c, i) => ({
     school_id: actor.schoolId,
     name: c.name,
     short_name: c.shortName,
     standard_level: c.standardLevel,
-    sort_order: i + 1,
+    sort_order: nextOrder + i,
   }));
   const { data, error } = await actor.supabase.from("class_levels").insert(rows).select("id");
   if (error || !data) {
@@ -250,10 +269,10 @@ export async function addUsualClasses(slug: string, input: UsualClassesInput): P
     actorId: actor.staffId,
     entityType: "class_level",
     action: "class_level.created",
-    payload: { usual_list: true, style, names: chosen.map((c) => c.name) },
+    payload: { usual_list: true, style, names: toAdd.map((c) => c.name), skipped },
   });
   redraw();
-  return { ok: true };
+  return { ok: true, added: toAdd.length, skipped };
 }
 
 // ─── one Class ───────────────────────────────────────────────────────────────

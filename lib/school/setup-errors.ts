@@ -33,6 +33,7 @@ export const TRIGGER_HINTS = [
   "class_subject_moves",
   "subject_not_offered",
   "subject_still_taught",
+  "session_teaches_withdrawn_subject",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

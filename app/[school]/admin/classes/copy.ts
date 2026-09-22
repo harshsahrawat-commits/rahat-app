@@ -43,7 +43,7 @@ export function classesCopy(t: Terms) {
     alreadyLast: (name: string) => `${name} is already at the bottom.`,
     orderNotSaved: "The new order was not fully saved. Check the list, and move it again if needed.",
     hasSections: (name: string) => `${name} has ${t.Sections}. Remove them first.`,
-    alreadyHasClasses: `Your school already has ${t.Classes}. Add more one at a time.`,
+    alreadyHasClasses: `Your school already has all of these ${t.Classes}.`,
     usualOptions: "Choose from the options offered.",
     sessionGone: "That session no longer exists.",
     sectionGone: `That ${t.Section} no longer exists.`,
@@ -109,6 +109,10 @@ export function classesCopy(t: Terms) {
       submit: (n: number, w: Terms) => (n === 1 ? `Add this ${w.Class}` : `Add these ${n} ${w.Classes}`),
       adding: "Adding…",
       added: (n: number, w: Terms) => `Added ${counted(n, w.Class, w.Classes)}.`,
+      addedSome: (n: number, already: number, w: Terms) =>
+        `Added ${counted(n, w.Class, w.Classes)}. You already had the other ${counted(already, w.Class, w.Classes)}.`,
+      /** The shortcut, once the school has some Classes of its own. */
+      again: (w: Terms) => `Add the usual ${w.Classes}`,
     },
 
     /** Adding one Class by hand. */
@@ -217,7 +221,11 @@ export function classesCopy(t: Terms) {
         heading: `Add a ${t.Section}`,
         headingTo: (name: string, session: string) => `Add a ${t.Section} to ${name} in ${session}`,
         name: "Name",
-        nameHint: `A, B, C, or 1, 2, 3, or names such as Rose or Science. Leave it empty for one ${t.Section} with no name.`,
+        /** With no ${t.Section} yet, one may be left unnamed; beside a named one it may not. */
+        nameHint: (first: boolean) =>
+          first
+            ? `A, B, C, or 1, 2, 3, or names such as Rose or Science. Leave it empty for one ${t.Section} with no name.`
+            : `A, B, C, or 1, 2, 3, or names such as Rose or Science.`,
         capacity: "Capacity",
         capacityHint: `Optional. Rahat never turns a child away because a ${t.Section} is full.`,
         existingName: `Name for the ${t.Section} you have`,

@@ -89,6 +89,9 @@ export default function ClassManager({
       <section aria-labelledby="class-sections" className={`mt-8 xl:mt-0 ${CARD}`}>
         {session ? (
           <SectionsPanel
+            // A new session is a new set of Sections: start its panel fresh,
+            // so a half-typed name or a status line does not carry over.
+            key={session.id}
             school={school}
             copy={copy}
             klass={klass}
@@ -566,8 +569,8 @@ function SectionForm({
           ref={nameRef}
           id={`${idPrefix}-name`}
           label={copy.sections.add.name}
-          optional={COMMON.optional}
-          hint={copy.sections.add.nameHint}
+          optional={siblings.length === 0 ? COMMON.optional : undefined}
+          hint={copy.sections.add.nameHint(siblings.length === 0)}
           value={name}
           onChange={(e) => setName(e.target.value)}
           readOnly={action.pending}

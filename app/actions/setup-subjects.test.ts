@@ -666,6 +666,72 @@ describe("copyClassSubjects", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
+  it("says so when a row it meant to remove has gone since the page was drawn", async () => {
+    // applyChanges counts what the delete actually removed: fewer rows means
+    // someone else changed this Class meanwhile, and the admin is told rather
+    // than shown a half-applied save.
+    setup(copyResponses({ "class_subjects.delete": { data: [] } }));
+    expect(await copyClassSubjects("sunrise", SESSION, CLASS_IV, [CLASS_V])).toEqual({
+      ok: false,
+      error: "These subjects were changed a moment ago. Reload the page and try again.",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("refuses, and writes nothing, when the source teaches a subject the school no longer offers", async () => {
+    // Without this the copy would remove the target's own subjects first and
+    // then be refused by the database, leaving that Class with none.
+    const archived = {
+      "subjects.select": {
+        data: [
+          { id: HINDI, name: "Hindi", archived_at: null },
+          { id: ENGLISH, name: "English", archived_at: null },
+          { id: SANSKRIT, name: "Sanskrit", archived_at: "2026-05-01T00:00:00Z" },
+          { id: MATHS, name: "Mathematics", archived_at: null },
+        ],
+      },
+    };
+    const supabase = setup(copyResponses(archived));
+    expect(await copyClassSubjects("sunrise", SESSION, CLASS_IV, [CLASS_V])).toEqual({
+      ok: false,
+      error: "Sanskrit is no longer offered. Offer it again on the Subjects page first.",
+    });
+    for (const method of ["insert", "update", "delete"]) {
+      expect(callsOf(supabase, "class_subjects", method)).toHaveLength(0);
+    }
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("still copies when every target already has that subject set", async () => {
+    const supabase = setup(
+      copyResponses({
+        "subjects.select": {
+          data: [
+            { id: HINDI, name: "Hindi", archived_at: null },
+            { id: ENGLISH, name: "English", archived_at: null },
+            { id: SANSKRIT, name: "Sanskrit", archived_at: "2026-05-01T00:00:00Z" },
+            { id: MATHS, name: "Mathematics", archived_at: null },
+          ],
+        },
+        "class_subjects.select": {
+          data: [
+            ...ROWS,
+            {
+              id: "v-sanskrit",
+              class_level_id: CLASS_V,
+              subject_id: SANSKRIT,
+              taught_to: "whole_section",
+              choice_block: null,
+            },
+          ],
+        },
+      }),
+    );
+    expect(await copyClassSubjects("sunrise", SESSION, CLASS_IV, [CLASS_V])).toEqual({ ok: true });
+    expect(callsOf(supabase, "class_subjects", "update").length).toBeGreaterThan(0);
+  });
+
   it("says the Class has gone when a target is not the school's", async () => {
     setup(copyResponses({ "class_levels.select": { data: [{ id: CLASS_IV }] } }));
     expect(await copyClassSubjects("sunrise", SESSION, CLASS_IV, [CLASS_V])).toEqual({

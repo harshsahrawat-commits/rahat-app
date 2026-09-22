@@ -73,7 +73,7 @@ export function subjectsCopy(t: Terms) {
       archiveAria: (name: string) => `Stop offering ${name}`,
       archiving: "Stopping…",
       archiveQuestion: (name: string) =>
-        `${name} stays in the ${t.Classes} where it was taught in past sessions. It is no longer listed when you choose a ${t.Class}'s subjects.`,
+        `${name} stays in the ${t.Classes} where it was taught in sessions that have ended. It is no longer listed when you choose a ${t.Class}'s subjects.`,
       archived: (name: string) => `${name} is no longer offered.`,
       /** Why a subject can be neither removed nor stopped: it is taught in a session that has not ended. */
       stillTaught: (parts: readonly { count: number; session: string }[]) =>

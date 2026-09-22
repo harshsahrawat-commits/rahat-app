@@ -606,7 +606,7 @@ export async function copyClassSubjects(
   if (targets.includes(fromClassId)) return { ok: false, error: (await wordsFor(actor)).errors.copyOntoItself };
   const classIds = [fromClassId, ...targets];
 
-  const [session, classes, rows] = await Promise.all([
+  const [session, classes, rows, subjects] = await Promise.all([
     actor.supabase.from("academic_sessions").select("id").eq("id", sessionId).eq("school_id", actor.schoolId).maybeSingle(),
     actor.supabase.from("class_levels").select("id").eq("school_id", actor.schoolId).in("id", classIds),
     actor.supabase
@@ -615,16 +615,30 @@ export async function copyClassSubjects(
       .eq("school_id", actor.schoolId)
       .eq("session_id", sessionId)
       .in("class_level_id", classIds),
+    actor.supabase.from("subjects").select("id, name, archived_at").eq("school_id", actor.schoolId),
   ]);
   if (session.error) return failed("session read", session.error);
   if (classes.error) return failed("class read", classes.error);
   if (rows.error) return failed("class subjects read", rows.error);
+  if (subjects.error) return failed("subject read", subjects.error);
   if (!session.data) return { ok: false, error: copy.errors.sessionGone };
   const known = new Set((classes.data ?? []).map((c) => c.id));
   if (!classIds.every((c) => known.has(c))) return { ok: false, error: (await wordsFor(actor)).errors.classGone };
 
   const all: TaughtRow[] = rows.data ?? [];
   const source = all.filter((r) => r.class_level_id === fromClassId);
+
+  // A subject the school no longer offers cannot be newly set in a Class
+  // (the database refuses it too). Without this the copy would remove the
+  // targets' own subjects and then be refused, leaving them with none.
+  const withdrawn = (subjects.data ?? []).filter((s) => s.archived_at);
+  for (const s of withdrawn) {
+    if (!source.some((r) => r.subject_id === s.id)) continue;
+    const setEverywhere = targets.every((to) =>
+      all.some((r) => r.class_level_id === to && r.subject_id === s.id),
+    );
+    if (!setEverywhere) return { ok: false, error: (await wordsFor(actor)).errors.notOffered(s.name) };
+  }
   const perTarget = targets.map((to) => ({
     to,
     changes: planCopy(source, all.filter((r) => r.class_level_id === to)).map((c): Change => ({ ...c, classId: to })),
