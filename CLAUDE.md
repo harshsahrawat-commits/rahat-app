@@ -6,6 +6,10 @@ Setup, local sign-in and the detailed development and test recipes are in `READM
 
 How Rahat models a school (academic sessions, Classes, Sections, teaching groups, Class teachers and the admin) is described in `docs/school-architecture.md`; read it before changing any of them.
 
+## Before discussing a change
+
+When the user raises a feature, an idea or a change to how something works, read the code that already does it before answering: the migrations, the server actions and the screens. Say what Rahat does today, naming the file and line, and only then discuss what to change. The codebase is the source of truth; what Rahat probably does is not.
+
 ## How a change moves
 
 High autonomy locally; stronger gates the closer a change gets to production.
