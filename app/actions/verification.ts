@@ -16,6 +16,10 @@ import { normalizeAdmissionNo } from "@/lib/ingestion/resolution";
 import { isImplausible } from "@/lib/ingestion/triage";
 import { resolveDocument } from "@/lib/ingestion/resolve-document";
 import { runTriage } from "@/lib/ingestion/triage-engine";
+import { extractDocument } from "@/lib/ingestion/extract";
+import { extractFields } from "@/lib/ingestion/extract-fields";
+import { unreadStage } from "@/lib/ingestion/unread";
+import { createRateLimiter } from "@/lib/rate-limit";
 import { fieldLabel } from "@/app/[school]/tasks/task-copy";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -637,15 +641,20 @@ export async function rerunCheck(input: {
 }): Promise<QueueActionResult> {
   const gate = await clerkAndDoc(input.documentId);
   if (!gate.ok) return gate;
+  return checkRegister(input.documentId);
+}
 
-  const resolved = await resolveDocument(input.documentId);
+/** Resolve then triage: the register check "Run the check" and "Try again"
+ * both end with, once a form's details have been read. */
+async function checkRegister(documentId: string): Promise<QueueActionResult> {
+  const resolved = await resolveDocument(documentId);
   if (!resolved.ok) {
     return { ok: false, error: "Couldn't finish the check. Try again in a moment." };
   }
 
   let triage: Awaited<ReturnType<typeof runTriage>>;
   try {
-    triage = await runTriage(input.documentId);
+    triage = await runTriage(documentId);
   } catch (e) {
     // A throw out of triage can land AFTER its commit rpc already saved the
     // student. Letting it escape would throw the server action — the clerk sees
@@ -662,4 +671,138 @@ export async function rerunCheck(input: {
 
   revalidatePath("/[school]", "layout");
   return { ok: true, outcome: "outcome" in triage ? triage.outcome : "done" };
+}
+
+// "Try again" calls the paid readers (Google's OCR, then the AI), so the office's
+// presses are limited like the capture routes' are. In memory per server
+// instance, as lib/rate-limit.ts explains.
+const retryLimiter = createRateLimiter({ windowMs: 5 * 60_000, max: 20 });
+
+const ALREADY_HANDLED = "That document was already handled.";
+
+/**
+ * "Try again" on a document Rahat couldn't finish reading (issue #107):
+ * restart from the step that failed. An unread page is read, then its details;
+ * unread details are read; a document judged not to be a form steps back one
+ * stage so its details, and what kind of document it is, are read again. A form
+ * whose details are now read goes on to the register check, exactly as at
+ * capture. Every step only ever advances from the status it expects, so a
+ * press that races the capture, or a second press, does no harm.
+ */
+export async function retryReading(input: {
+  documentId: string;
+}): Promise<QueueActionResult> {
+  const gate = await clerkAndDoc(input.documentId);
+  if (!gate.ok) return gate;
+  const { actor, supabase, doc } = gate;
+
+  const stage = unreadStage(doc);
+  if (!stage) {
+    revalidatePath("/[school]", "layout");
+    return { ok: false, error: ALREADY_HANDLED };
+  }
+  if (!retryLimiter.check(actor.staffId).ok) {
+    return { ok: false, error: "Too many tries at once. Wait a minute, then try again." };
+  }
+
+  if (stage === "not-a-form") {
+    const { data: back, error } = await supabase
+      .from("documents")
+      .update({ extraction_status: "extracted" })
+      .eq("id", input.documentId)
+      .eq("school_id", actor.schoolId)
+      .eq("extraction_status", "staged")
+      .is("doc_type", null)
+      .select("id");
+    if (error) return { ok: false, error: "Couldn't save. Try again in a moment." };
+    if (!back || back.length === 0) {
+      revalidatePath("/[school]", "layout");
+      return { ok: false, error: ALREADY_HANDLED };
+    }
+  }
+
+  await recordEvent(supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "document",
+    entityId: input.documentId,
+    action: "document.read_retried",
+    sourceDocumentId: input.documentId,
+    payload: { stage },
+  });
+
+  if (stage === "page") {
+    const page = await extractDocument(input.documentId);
+    if (!page.ok) {
+      revalidatePath("/[school]", "layout");
+      return {
+        ok: false,
+        error: "Still couldn't read it. Try again later, or photograph the page again.",
+      };
+    }
+  }
+
+  const details = await extractFields(input.documentId);
+  revalidatePath("/[school]", "layout");
+  if (!details.ok) {
+    return {
+      ok: false,
+      error: "Rahat read the page, but still couldn't read the details. Try again later.",
+    };
+  }
+
+  // A concurrent run can finish the step first ("alreadyDone", with no type in
+  // hand), so the type is read back rather than assumed.
+  let docType: string | null | undefined = details.documentType;
+  if (docType === undefined) {
+    const { data: now } = await supabase
+      .from("documents")
+      .select("doc_type")
+      .eq("id", input.documentId)
+      .eq("school_id", actor.schoolId)
+      .maybeSingle();
+    docType = now?.doc_type ?? null;
+  }
+  if (!isExtractableIdentityType(docType)) {
+    return { ok: true, outcome: "not-a-form" };
+  }
+  return checkRegister(input.documentId);
+}
+
+/**
+ * "Keep it on file": the office has looked at a document the reader judged not
+ * to be an admission or ID-card form, and it is not one (a certificate, a fee
+ * receipt). It stays on file, as every document does, and leaves the Tasks
+ * list. It uses the 'reviewed' status, which the documents table has always
+ * allowed and nothing wrote until now: a person reviewed it.
+ */
+export async function keepOnFile(input: {
+  documentId: string;
+}): Promise<QueueActionResult> {
+  const gate = await clerkAndDoc(input.documentId);
+  if (!gate.ok) return gate;
+  const { actor, supabase } = gate;
+
+  const { data: kept, error } = await supabase
+    .from("documents")
+    .update({ extraction_status: "reviewed" })
+    .eq("id", input.documentId)
+    .eq("school_id", actor.schoolId)
+    .eq("extraction_status", "staged")
+    .is("doc_type", null)
+    .select("id");
+  if (error) return { ok: false, error: "Couldn't save. Try again in a moment." };
+  revalidatePath("/[school]", "layout");
+  if (!kept || kept.length === 0) return { ok: false, error: ALREADY_HANDLED };
+
+  await recordEvent(supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "document",
+    entityId: input.documentId,
+    action: "document.kept_on_file",
+    sourceDocumentId: input.documentId,
+    payload: { via: "exceptions_queue" },
+  });
+  return { ok: true };
 }

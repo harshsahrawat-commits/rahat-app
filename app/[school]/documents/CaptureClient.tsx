@@ -123,7 +123,8 @@ export default function CaptureClient() {
 
   // The background steps are awaited so the batch self-paces, but they stay
   // soft: they must NEVER turn a successful save into an error — the document
-  // is already stored, so the worst case is "we'll get to it shortly".
+  // is already stored. A step that fails says so, and the office retries it
+  // from Tasks (issue #107): nothing here retries it later by itself.
   async function runOcr(index: number, documentId: string) {
     patch(index, { ocr: "reading" });
     let ocr: BackgroundPhase = "later";
@@ -163,6 +164,12 @@ export default function CaptureClient() {
       details = "later";
     }
     patch(index, { details });
+    // Read, but not an admission or ID-card form: it goes no further, and
+    // Tasks lists it for the office to try again or keep on file (#107).
+    if (details === "ready" && documentType === "other") {
+      patch(index, { register: "not-a-form" });
+      return;
+    }
     // The self-verifying step (ADR 0012): resolve + triage run server-side for
     // identity forms. The outcome IS news the capturer should hear — added to
     // the register, matched, or sent to the office — but a hiccup stays soft:
@@ -193,7 +200,8 @@ export default function CaptureClient() {
       else if (triage?.ok && triage.outcome === "queued") register = "queued";
       else if (triage?.ok && triage.skipped) register = "silent"; // already handled
     } catch {
-      // the chain re-runs on the next resolve; nothing alarming to surface
+      // Stays "later": the form is saved, and Tasks lists it under "Unfinished
+      // checks" with "Run the check".
     }
     patch(index, { register });
   }

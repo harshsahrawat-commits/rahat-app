@@ -24,6 +24,7 @@ const TASKS = "app/[school]/tasks/page.tsx";
 const TASK_GROUP = "app/[school]/tasks/TaskGroup.tsx";
 const REVIEWED = "app/[school]/tasks/ReviewedTask.tsx";
 const RERUN = "app/[school]/tasks/RerunCheck.tsx";
+const RETRY = "app/[school]/tasks/RetryReading.tsx";
 const DOCUMENTS = "app/[school]/documents/page.tsx";
 const LOADING = "app/[school]/loading.tsx";
 
@@ -78,6 +79,7 @@ describe("error text and links in the darker wine (issue #120)", () => {
     TASKS,
     TASK_GROUP,
     REVIEWED,
+    RETRY,
     "app/[school]/tasks/ScanCrop.tsx",
   ];
   for (const file of FILES) {
@@ -98,7 +100,7 @@ describe("error text and links in the darker wine (issue #120)", () => {
 
 describe("the keyboard keeps its place (issue #121)", () => {
   const NEVER_DISABLED = /(?<![-\w])disabled=\{/;
-  for (const file of [TASK_GROUP, REVIEWED, RERUN, "app/parent/ConfirmDialog.tsx", "app/parent/ConfirmationFlow.tsx"]) {
+  for (const file of [TASK_GROUP, REVIEWED, RERUN, RETRY, "app/parent/ConfirmDialog.tsx", "app/parent/ConfirmationFlow.tsx"]) {
     it(`${file} never disables a button that may hold the focus`, () => {
       expect(code(file)).not.toMatch(NEVER_DISABLED);
     });
@@ -113,7 +115,14 @@ describe("the keyboard keeps its place (issue #121)", () => {
     expect(code(TASK_GROUP)).toMatch(/focusAfterResolve\(rootRef\.current, NEXT_TASK\.group\)/);
     expect(code(REVIEWED)).toMatch(/focusAfterResolve\(rowRef\.current, NEXT_TASK\.review\)/);
     expect(code(RERUN)).toMatch(/focusAfterResolve\(rowRef\.current, NEXT_TASK\.rerun\)/);
+    expect(code(RETRY)).toMatch(/focusAfterResolve\(rowRef\.current, NEXT_TASK\.unread\)/);
     expect(code(TASKS)).toMatch(/id=\{TASKS_HEADING_ID\}\s+tabIndex=\{-1\}/);
+  });
+
+  it("keeps a document that failed 'Try again' in the list: the wait counts from the save (issue #107)", () => {
+    const tasks = code(TASKS);
+    expect(tasks).toMatch(/\.in\("extraction_status", \["pending", "extracted"\]\)\s*\.lt\("uploaded_at", unreadCutoff\)/);
+    expect(tasks).not.toMatch(/\.lt\("updated_at"/);
   });
 
   it("puts the focus back on the button that opened the parent's dialog", () => {

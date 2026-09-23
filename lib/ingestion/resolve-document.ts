@@ -58,10 +58,10 @@ export async function resolveDocument(documentId: string): Promise<ResolveDocume
 
   // State machine: resolution enriches a 'staged' draft only.
   //  - pending/extracted → no typed fields yet; nothing to resolve against.
-  //  - committed/rejected → the pipeline (or the clerk) has concluded; a calm
-  //    no-op. ('reviewed' is dead vocabulary: the check constraint in
-  //    20260629120000_documents_evidence.sql still allows it, but nothing
-  //    writes it.)
+  //  - committed/rejected/reviewed → the pipeline (or the clerk) has
+  //    concluded; a calm no-op. ('reviewed' is written only by the office's
+  //    "Keep it on file", for a document that is not a form: keepOnFile in
+  //    app/actions/verification.ts, issue #107.)
   if (doc.extraction_status === "pending" || doc.extraction_status === "extracted") {
     return { ok: false, reason: "not-ready" };
   }
