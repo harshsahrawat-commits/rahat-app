@@ -9,8 +9,12 @@ export const metadata: Metadata = {
 /**
  * The public sign-up door, closed. Rahat is invite-only: accounts are created
  * by the school or by Rahat, never self-made (founder ruling 2026-08-06). The
- * route is kept so existing links and bookmarks explain themselves instead of
- * returning a 404, and it stays noindex.
+ * sign-in page no longer links here (issue #132); the route is kept so existing
+ * links and bookmarks explain themselves instead of returning a 404, and it
+ * stays noindex. It does not say which of the two makes a given account: today
+ * the Rahat team makes them all; the admin adds staff from step 4 of the
+ * rebuild, and schools add parents after step 5 (docs/school-architecture.md,
+ * part 13).
  */
 export default async function SignUpPage({
   searchParams,
@@ -33,10 +37,9 @@ export default async function SignUpPage({
           Rahat accounts are created for you.
         </h1>
         <p className="mt-4 text-muted text-[17px] leading-[1.55]">
-          There is no public sign-up. Your school sets up accounts for its
-          parents, and the Rahat team sets up the school&rsquo;s own. When yours is
-          ready, sign in with the email your school has for you and we&rsquo;ll
-          send you a six-digit code.
+          There is no public sign-up. Accounts are made by your school or by the
+          Rahat team. When yours is ready, sign in with the email your school has
+          for you and we'll send you a six-digit code.
         </p>
 
         <p className="mt-8 text-muted text-[15px]">

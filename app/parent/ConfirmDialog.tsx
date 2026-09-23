@@ -8,8 +8,8 @@ import { useEffect, useRef } from "react";
  * Never `window.confirm`: a browser dialog cannot say what a denial costs in
  * more than a line, cannot be styled to look like it came from the school, and
  * on a phone it is a system alert a parent taps through. The consequence here —
- * the school is told the invitation reached the wrong address, and this family
- * disappears — deserves a screen the parent actually reads.
+ * this family disappears from their view, and the parent must tell the
+ * school's office themselves — deserves a screen the parent actually reads.
  *
  * Cancel holds the focus on open and Escape closes: the safe answer is the easy
  * one, which is the right bias when the other answer cannot be undone here.

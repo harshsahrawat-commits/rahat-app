@@ -63,14 +63,20 @@ export const SIGN_IN_COPY = {
   // shared computer in the staff room is the one nobody has to remember to give.
   remember: `Remember this device for ${REMEMBER_DAYS} days`,
   rememberHint: "Don't tick this on a shared computer.",
-  newHere: "New to Rahat?",
-  newHereAction: "Create an account",
   email: {
-    intro: "Enter your school email and we'll send you a six-digit code.",
+    // While phone sign-in is off, parents sign in by email too (owner's decision,
+    // 21 Sept 2026), so the one line on the page has to fit both (issue #93).
+    // It promises nothing about mobile numbers.
+    intro: "Enter the email your school has for you and we'll send you a six-digit code. School staff and parents both sign in with email.",
+    // With phone sign-in on, only staff choose email: parents have their own tab.
+    introStaff: "Enter your school email and we'll send you a six-digit code.",
     label: "Email",
-    placeholder: "you@school.in",
+    placeholder: "name@example.com",
     invalid: "That doesn't look like an email. Try again?",
-    unknownAccount: "Couldn't find an account for that email.",
+    // Nobody can make their own account (issue #59), so this sentence says who
+    // does, instead of a "Create an account" link to a door that is shut (#132).
+    unknownAccount:
+      "Couldn't find an account for that email. Accounts are made by your school or by the Rahat team. Ask your school's office.",
     howLong: `It works for ${TTL_MINUTES} minutes. You can read the email on any phone or computer.`,
     // Supabase answers a wrong code and an expired one identically, so one
     // sentence has to be true of both and say what to do about either.

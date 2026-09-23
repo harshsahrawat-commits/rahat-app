@@ -67,8 +67,8 @@ export default function ConfirmationFlow({
     const result = await denyInvitation(school.schoolId);
     if (!result.ok) {
       // The one thing the deny endpoint is never quiet about is a failed write.
-      // Telling a parent the school has been told when it has not would be a
-      // lie they act on, so the dialog stays open and says so.
+      // Telling a parent it is done when it has not would be a lie they act
+      // on, so the dialog stays open and says so.
       setDialogError(result.error);
       setDenying(false);
       return;

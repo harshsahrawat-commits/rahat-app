@@ -324,7 +324,7 @@ describe("the identity card", () => {
 
 describe("the screen a denial ends on", () => {
   it("shows the endpoint's own message, unchanged", () => {
-    const message = "The school has been told. Nothing about this family is visible to you.";
+    const message = "Done. Nothing about this family is visible to you. Please let the school's office know.";
     expect(deniedScreen(message).message).toBe(message);
   });
 
@@ -365,7 +365,7 @@ describe("the microcopy", () => {
       "This sign-in isn't linked to a child yet. Ask your school's office.",
     );
     expect(strings).toContain(
-      "This tells the school the invitation reached the wrong address. You won't see anything about this family.",
+      "You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.",
     );
   });
 });

@@ -19,8 +19,8 @@ export async function signOut() {
     // so a routine "Sign out", typically on a shared school computer,
     // must not also kill her phone session and force her to ask for a
     // new emailed code there (heavier than a password, and limited to
-    // one email a minute). "Sign out everywhere" would be a separate,
-    // explicit action if ever needed.
+    // one email a minute). Signing out every OTHER device is its own,
+    // explicit choice: signOutOtherDevices below.
     await supabase.auth.signOut({ scope: "local" });
   } catch (err) {
     console.error("[auth] sign-out failed (continuing to redirect):", err);
@@ -34,4 +34,32 @@ export async function signOut() {
     console.error("[auth] could not forget the device (continuing to redirect):", err);
   }
   redirect("/sign-in");
+}
+
+export type SignOutOthersResult = { ok: true } | { ok: false };
+
+/**
+ * "Sign out of all my other devices" (issue #61): for a lost phone, or a
+ * computer the person cannot get back to. A remembered device stays signed in
+ * for up to 90 days, so without this a lost phone stays in for that long.
+ *
+ * scope: "others" ends every session of this person except the one making the
+ * request, so they stay signed in here, and it leaves this device's
+ * remember-me marker alone. The person is re-read first (CLAUDE.md: a server
+ * action re-fetches the user before acting); with no one signed in there is
+ * nothing to do but go to the sign-in page.
+ */
+export async function signOutOtherDevices(): Promise<SignOutOthersResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
+
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) {
+    console.error("[auth] signing out other devices failed:", error);
+    return { ok: false };
+  }
+  return { ok: true };
 }

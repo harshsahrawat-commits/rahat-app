@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
+import SignOutButton from "@/components/app/SignOutButton";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 
@@ -45,14 +45,9 @@ export default async function ParentLayout({
           <span className="font-heading font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight">
             {PARENT_COPY.wordmark}
           </span>
-          <form action={signOut}>
-            <button
-              type="submit"
-              className="text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[14px] cursor-pointer min-h-[44px]"
-            >
-              {PARENT_COPY.signOut}
-            </button>
-          </form>
+          {/* The staff header's sign-out choice: this device, or every other
+              one, for a parent's lost phone (#61). */}
+          <SignOutButton />
         </div>
       </header>
       <main id="main">{children}</main>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useReducer, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -318,13 +317,14 @@ export default function AuthForm({
     );
   }
 
-  const switchHref = next ? `/sign-up?next=${encodeURIComponent(next)}` : "/sign-up";
   const field = COPY[state.channel];
   const isPhone = state.channel === "sms";
 
   return (
     <div>
-      <p className="text-muted text-[17px] leading-[1.55]">{field.intro}</p>
+      <p className="text-muted text-[17px] leading-[1.55]">
+        {state.channel === "email" && phoneSignIn ? COPY.email.introStaff : field.intro}
+      </p>
       <form
         noValidate
         aria-label={COPY.formLabel}
@@ -341,8 +341,9 @@ export default function AuthForm({
       >
         {phoneSignIn ? (
           // Staff sign in with an email, parents with a mobile number. Shown only
-          // where phone sign-in is switched on; otherwise the page is staff-only
-          // and does not mention a capability it does not have.
+          // where phone sign-in is switched on; otherwise staff and parents both
+          // sign in by email, and the page does not mention a capability it does
+          // not have.
           <fieldset className="mb-6" disabled={busy}>
             <legend className="text-[15px] font-medium text-text">{COPY.whoLabel}</legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -409,16 +410,6 @@ export default function AuthForm({
           </span>
         </Button>
       </form>
-
-      <p className="mt-8 text-muted text-[15px]">
-        {COPY.newHere}{" "}
-        <Link
-          href={switchHref}
-          className="text-primary underline underline-offset-4 hover:no-underline"
-        >
-          {COPY.newHereAction}
-        </Link>
-      </p>
     </div>
   );
 }

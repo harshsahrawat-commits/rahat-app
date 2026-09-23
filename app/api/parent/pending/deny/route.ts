@@ -8,8 +8,12 @@ export const runtime = "nodejs";
 // surface, because nothing legitimate repeats it.
 const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 
-/** The single answer a denial ever gives. */
-const MESSAGE = "The school has been told. Nothing about this family is visible to you.";
+/**
+ * The single answer a denial ever gives. It asks the parent to tell the office,
+ * because nothing here does: the answer is recorded, and no staff screen reads
+ * it yet (#108; the office's view is part of #3).
+ */
+const MESSAGE = "Done. Nothing about this family is visible to you. Please let the school's office know.";
 
 /**
  * POST /api/parent/pending/deny — the parent's no.
@@ -26,8 +30,8 @@ const MESSAGE = "The school has been told. Nothing about this family is visible 
  * is identical, including for a school id the caller has no connection to. A
  * distinguishable "nothing to deny" would turn this into a way to ask whether
  * a family exists at a school, from any signed-in account. The one thing that
- * is NOT quiet is a failed write: telling a parent the school has been told
- * when the denial did not land would be a lie, so that is a plain 502.
+ * is NOT quiet is a failed write: telling a parent it is done when the denial
+ * did not land would be a lie, so that is a plain 502.
  *
  * The denial does not sever the login — that stays the school's act, through
  * the privileged path, when they correct the address.
