@@ -746,6 +746,13 @@ Children and their records:
   Section ends only that place, with its date. Withdrawing a child from the
   school is a separate action that asks for a date and a reason. A parent still
   sees a child whose place has ended (#78).
+- **A child is never deleted.** Adding a child becomes one database step, so
+  Rahat never has to delete a child it added only half way. Then nobody signed
+  in may delete a child: a child leaves the school by the dated withdrawal
+  above. A child's marks, attendance, places and parent links are no longer
+  deleted along with the child (`on delete restrict`), as for tests below. A
+  form's record can be changed only by the form reader and the Tasks screen,
+  and never deleted (#146).
 - **Admission numbers.** Two children of one school never share one (blanks
   are allowed); a child who comes back keeps theirs; a child's numbers are one
   of a fixed set of kinds ([part 4](#numbers-that-identify-a-child); #86).

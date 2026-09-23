@@ -60,3 +60,5 @@ comments keep pointing here:
 Checking these notes turned up one gap that no issue covered: a staff sign-in
 can permanently delete a child, with all their marks and attendance, or change
 or delete a form's record, through a direct request to the database (#146).
+On 23 September 2026 the owner planned the fix into step 5 of
+`docs/school-architecture.md` ("A child is never deleted").
