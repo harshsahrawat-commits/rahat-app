@@ -30,6 +30,15 @@ export function escapeCSVField(
   return s;
 }
 
+/**
+ * The UTF-8 byte-order mark (issue #90). Excel on Windows opens a CSV without it
+ * in the system's old code page, which turns Hindi and other non-Latin names
+ * into nonsense; with it, Excel reads the file as UTF-8. Google Sheets,
+ * LibreOffice and Numbers skip it. It is written as the character U+FEFF: the
+ * browser's Blob encodes the string as UTF-8, so the file starts EF BB BF.
+ */
+export const UTF8_BOM = "\uFEFF";
+
 export type MarksExportRow = {
   roll_no: string | null;
   admission_no: string | null;
@@ -55,6 +64,8 @@ const STATUS_LABEL: Record<MarksExportRow["status"], string> = {
  *
  * Empty rows array produces a header-only CSV with a trailing CRLF — useful
  * as a downloadable template before any marks are entered.
+ *
+ * The file starts with the UTF-8 marker, so Excel shows Devanagari names.
  */
 export function buildMarksCSV(
   rows: MarksExportRow[],
@@ -76,7 +87,7 @@ export function buildMarksCSV(
   );
 
   // RFC 4180 mandates CRLF line endings. Also keeps Excel on Windows happy.
-  return [header, ...body].join("\r\n") + "\r\n";
+  return UTF8_BOM + [header, ...body].join("\r\n") + "\r\n";
 }
 
 /**

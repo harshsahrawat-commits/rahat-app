@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   buildDraftInput,
+  findRankPhrase,
+  SYSTEM_PROMPT,
   validateFacts,
   type DraftInput,
 } from "./draft-parent-remark";
@@ -61,6 +63,24 @@ const baseClass = { name: "Class 8 — A", subject: "Hindi" };
 // ---- buildDraftInput ------------------------------------------------------
 
 describe("buildDraftInput", () => {
+  it("never gives the model the child's place in the class (issue #96)", () => {
+    // Two classmates, so the staff pages would work out a rank of 2 of 2.
+    const input = buildDraftInput({
+      student: baseStudent,
+      classRow: baseClass,
+      assessments: [a("a1", "PT1", "2026-04-01", 50)],
+      classMarks: [submitted("a1", "s1", 30), submitted("a1", "s2", 45)],
+      attendance: [],
+      studentId: "s1",
+    });
+
+    expect(input.trajectory).toHaveLength(1);
+    expect(input.trajectory[0]).not.toHaveProperty("rank");
+    // The class average stays: it is the one comparison parents see.
+    expect(input.trajectory[0]!.class_avg).toBe(75);
+    expect(JSON.stringify(input)).not.toMatch(/rank|out_of|position/);
+  });
+
   it("returns trend='insufficient_data' when fewer than 3 submitted assessments", () => {
     // Two assessments, both submitted — computeTrend would default to "stable",
     // but we override to "insufficient_data" so the system prompt can be honest
@@ -435,7 +455,6 @@ function inputWithNumbers(numbers: {
   scores?: number[];
   percents?: number[];
   classAvgs?: number[];
-  ranks?: Array<{ position: number; out_of: number }>;
   maxMarks?: number[];
 }): DraftInput {
   const trajectory = (numbers.scores ?? []).map((score, i) => ({
@@ -445,7 +464,6 @@ function inputWithNumbers(numbers: {
     max_marks: numbers.maxMarks?.[i] ?? 50,
     percent: numbers.percents?.[i] ?? null,
     class_avg: numbers.classAvgs?.[i] ?? null,
-    rank: numbers.ranks?.[i] ?? null,
     status: "submitted" as const,
   }));
 
@@ -593,97 +611,48 @@ describe("validateFacts", () => {
     expect(validateFacts(remark, input)).toEqual({ ok: true });
   });
 
-  // M2 — a bottom-half rank is harsh for a parent; the allowed set gates it
-  // so a cited bottom-half rank is rejected and forces the retry/reject path.
-  it("rejects a cited rank in the bottom half of the class", () => {
-    const input = inputWithNumbers({
-      scores: [40],
-      ranks: [{ position: 35, out_of: 36 }],
-    });
-    const remark = "Rohan ranked 35 of 36 in the class.";
-
-    const result = validateFacts(remark, input);
+  // Issue #96 — parents see a class average, never a child's place in the
+  // class. The input carries no rank, and any phrase that states or implies
+  // one is refused, however encouraging.
+  it("rejects a place in the class even when it is a good one", () => {
+    const input = inputWithNumbers({ scores: [40] });
+    const result = validateFacts("Rohan ranked third in the class, scoring 40 in PT1.", input);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.reason).toContain("35");
+    if (!result.ok) expect(result.reason).toContain("ranked");
   });
 
-  it("allows a cited rank in the top half of the class", () => {
-    const input = inputWithNumbers({
-      scores: [40],
-      ranks: [{ position: 3, out_of: 36 }],
-    });
-    const remark = "Rohan ranked third in the class of 36.";
-
-    // "third" is a word; only 36 (out_of) and the absence of an invented
-    // number need to pass.
-    expect(validateFacts(remark, input)).toEqual({ ok: true });
-  });
-
-  // #23 — a bottom-half rank spelled as an ORDINAL WORD must be rejected, the
-  // same way the digit form is. The digit net (collectAllowedNumbers) can't see
-  // "thirtieth" and checkVoice's ordinal rule only catches digit ordinals.
-  it("rejects a bottom-half rank cited as an ordinal word", () => {
-    const input = inputWithNumbers({
-      scores: [40],
-      ranks: [{ position: 30, out_of: 36 }], // 30 > ceil(36/2)=18 → bottom half
-    });
-    const remark = "Rohan placed thirtieth out of 36 in the class this term.";
-
-    const result = validateFacts(remark, input);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.reason).toContain("thirtieth");
-  });
-
-  it("rejects a compound bottom-half rank word with either hyphen or space", () => {
-    const input = inputWithNumbers({
-      scores: [40],
-      ranks: [{ position: 21, out_of: 30 }], // 21 > ceil(30/2)=15 → bottom half
-    });
-    // Both the space and the hyphen spelling of the compound must be caught.
+  it("rejects a place spelled out, with a hyphen or a space", () => {
+    const input = inputWithNumbers({ scores: [40] });
     for (const remark of [
-      "Rohan came twenty first in the class of 30.",
-      "Rohan came twenty-first in the class of 30.",
+      "Rohan placed thirtieth this term, scoring 40 in PT1.",
+      "Rohan came twenty-first this term, scoring 40 in PT1.",
+      "Rohan came twenty first this term, scoring 40 in PT1.",
     ]) {
-      const result = validateFacts(remark, input);
-      expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.reason).toContain("twenty-first");
+      expect(validateFacts(remark, input).ok, remark).toBe(false);
     }
   });
 
-  it("does not forbid unrelated prose ordinals even when a bottom-half rank exists", () => {
-    const input = inputWithNumbers({
-      scores: [40],
-      ranks: [{ position: 30, out_of: 36 }], // forbids only "thirtieth"
-    });
-    // "second" is prose, not this student's bottom-half rank word — allowed.
-    const remark = "Rohan's marks eased during the second half of the term.";
-
-    expect(validateFacts(remark, input)).toEqual({ ok: true });
+  it("rejects '35 of 36': neither number is in the input any more", () => {
+    const input = inputWithNumbers({ scores: [40] });
+    const result = validateFacts("Rohan's result was 35 of 36 this term.", input);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toMatch(/35, 36/);
   });
 
-  // #23 word-boundary — a forbidden rank word must NOT match at a cross-word
-  // junction. A bare substring test on space-stripped text wrongly flagged
-  // "often the" (→ "tenth") and "six themes" (→ "sixth"); \b anchors fix that.
-  it("does not reject a cross-word junction that spells a rank word (often the → tenth)", () => {
-    const input = inputWithNumbers({
-      scores: [40],
-      ranks: [{ position: 10, out_of: 18 }], // 10 > ceil(18/2)=9 → forbids "tenth"
-    });
-    // "often the" contains the letters of "tenth" across the word gap.
-    const remark = "Rohan is often the first to answer, and scored 40 in PT1.";
-
-    expect(validateFacts(remark, input)).toEqual({ ok: true });
+  it("still allows the class average, the one comparison parents see", () => {
+    const input = inputWithNumbers({ scores: [40], classAvgs: [60] });
+    expect(validateFacts("Rohan scored 40, below the class average of 60.", input)).toEqual({ ok: true });
   });
 
-  it("does not reject a cross-word junction that spells a rank word (six themes → sixth)", () => {
-    const input = inputWithNumbers({
-      scores: [40],
-      ranks: [{ position: 6, out_of: 10 }], // 6 > ceil(10/2)=5 → forbids "sixth"
-    });
-    // "six themes" contains the letters of "sixth" across the word gap.
-    const remark = "Rohan explored six themes in his essay, and scored 40 in PT1.";
-
-    expect(validateFacts(remark, input)).toEqual({ ok: true });
+  it("does not mistake ordinary words for a place (often the, six themes, second half)", () => {
+    const input = inputWithNumbers({ scores: [40] });
+    for (const remark of [
+      "Rohan is often the first to answer, and scored 40 in PT1.",
+      "Rohan explored six themes in his essay, and scored 40 in PT1.",
+      "Rohan's marks eased during the second half of the term.",
+    ]) {
+      expect(validateFacts(remark, input), remark).toEqual({ ok: true });
+    }
   });
 
   // L8 — the 4-digit YEAR of a cited assessment date must validate, not be
@@ -715,7 +684,6 @@ describe("validateFacts", () => {
           max_marks: 100,
           percent: 80,
           class_avg: 60,
-          rank: null,
           status: "submitted",
         },
       ],
@@ -745,5 +713,92 @@ describe("validateFacts", () => {
     const result = validateFacts(remark, input);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toContain("18");
+  });
+});
+
+// ---- findRankPhrase (issue #96) --------------------------------------------
+
+describe("findRankPhrase — a child's place in the class never reaches a parent", () => {
+  it("catches the word itself", () => {
+    for (const remark of [
+      "Rohan ranked third in PT2.",
+      "His rank this term was good.",
+      "Her position in the class improved.",
+    ]) {
+      expect(findRankPhrase(remark), remark).not.toBeNull();
+    }
+  });
+
+  it("catches a place in the class or Section", () => {
+    for (const remark of [
+      "Rohan was first in the class in PT2.",
+      "Aanya scored the highest marks in the whole class.",
+      "He is among the best of his Section.",
+      "She was at the top of her class this term.",
+      "Rohan was the only one in the class to score full marks.",
+    ]) {
+      expect(findRankPhrase(remark), remark).not.toBeNull();
+    }
+  });
+
+  it("catches a place within a group", () => {
+    for (const remark of [
+      "Rohan is in the top five this term.",
+      "Aanya finished among the top ten.",
+      "Her result puts her in the bottom half.",
+      "Rohan topped the class in Hindi.",
+    ]) {
+      expect(findRankPhrase(remark), remark).not.toBeNull();
+    }
+  });
+
+  it("catches a place given as a finishing position", () => {
+    for (const remark of [
+      "Rohan came third in PT2.",
+      "Aanya stood first this term.",
+      "Rohan was 30th in PT2.",
+      "He placed thirty-third this term.",
+      "She finished last in the half-yearly.",
+    ]) {
+      expect(findRankPhrase(remark), remark).not.toBeNull();
+    }
+  });
+
+  it("catches a head count of the class and a standing against most of it", () => {
+    for (const remark of [
+      "Rohan scored higher than 30 out of 36 students.",
+      "He was 5th of the 36 children in Class 8.",
+      "Aanya is ahead of most of her classmates.",
+      "Rohan did better than most children in the class.",
+    ]) {
+      expect(findRankPhrase(remark), remark).not.toBeNull();
+    }
+  });
+
+  it("leaves the class average, scores and ordinary ordinals alone", () => {
+    for (const remark of [
+      "Rohan scored 78 in PT2, above the class average of 71.",
+      "Aanya scored 41 out of 50 in the class test.",
+      "Rohan's marks eased in the second half of the term.",
+      "This was the second term in which her attendance held at 95 percent.",
+      "Rohan was both punctual and attentive, and scored 40.",
+      "The class teacher noted steady work in the first unit test.",
+      "Aanya has had only two graded assessments so far this term.",
+      "Rohan is often the first to answer questions.",
+    ]) {
+      expect(findRankPhrase(remark), remark).toBeNull();
+    }
+  });
+});
+
+describe("SYSTEM_PROMPT — the rank rule (issue #96)", () => {
+  it("tells the model never to state or imply a place in the class", () => {
+    expect(SYSTEM_PROMPT).toContain("Never state or imply the child's position or rank in the class");
+    expect(SYSTEM_PROMPT).toContain("The class average is the only comparison with other children");
+  });
+
+  it("no longer allows any rank, not even a top-half one", () => {
+    expect(SYSTEM_PROMPT).not.toMatch(/Cite rank|top half|bottom half/i);
+    expect(SYSTEM_PROMPT).not.toMatch(/`rank`/);
   });
 });

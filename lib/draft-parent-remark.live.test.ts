@@ -85,9 +85,9 @@ const FIXTURES: { name: string; input: DraftInput }[] = [
       class_context: { name: "Class 8 A", subject: "Hindi" },
       trend: "improving",
       trajectory: [
-        { assessment_name: "PT1", conducted_on: "2026-04-05", score: 32, max_marks: 50, percent: 64, class_avg: 60, rank: { position: 12, out_of: 38 }, status: "submitted" },
-        { assessment_name: "PT2", conducted_on: "2026-05-02", score: 38, max_marks: 50, percent: 76, class_avg: 64, rank: { position: 6, out_of: 38 }, status: "submitted" },
-        { assessment_name: "Half Yearly", conducted_on: "2026-05-18", score: 41, max_marks: 50, percent: 82, class_avg: 67, rank: { position: 4, out_of: 38 }, status: "submitted" },
+        { assessment_name: "PT1", conducted_on: "2026-04-05", score: 32, max_marks: 50, percent: 64, class_avg: 60, status: "submitted" },
+        { assessment_name: "PT2", conducted_on: "2026-05-02", score: 38, max_marks: 50, percent: 76, class_avg: 64, status: "submitted" },
+        { assessment_name: "Half Yearly", conducted_on: "2026-05-18", score: 41, max_marks: 50, percent: 82, class_avg: 67, status: "submitted" },
       ],
       attendance: { total_days: 60, present: 56, absent: 3, approved_leave: 1, medical_leave: 0, pct_present: 93 },
       derived_facts: {
@@ -109,8 +109,8 @@ const FIXTURES: { name: string; input: DraftInput }[] = [
       class_context: { name: "Class 6 B", subject: "Science" },
       trend: "insufficient_data",
       trajectory: [
-        { assessment_name: "PT1", conducted_on: "2026-04-08", score: 30, max_marks: 40, percent: 75, class_avg: 70, rank: { position: 9, out_of: 34 }, status: "submitted" },
-        { assessment_name: "PT2", conducted_on: "2026-05-06", score: 33, max_marks: 40, percent: 83, class_avg: 72, rank: { position: 5, out_of: 34 }, status: "submitted" },
+        { assessment_name: "PT1", conducted_on: "2026-04-08", score: 30, max_marks: 40, percent: 75, class_avg: 70, status: "submitted" },
+        { assessment_name: "PT2", conducted_on: "2026-05-06", score: 33, max_marks: 40, percent: 83, class_avg: 72, status: "submitted" },
       ],
       attendance: { total_days: 58, present: 55, absent: 2, approved_leave: 1, medical_leave: 0, pct_present: 95 },
       derived_facts: {
@@ -132,9 +132,9 @@ const FIXTURES: { name: string; input: DraftInput }[] = [
       class_context: { name: "Class 9 C", subject: "Mathematics" },
       trend: "declining",
       trajectory: [
-        { assessment_name: "PT1", conducted_on: "2026-04-04", score: 22, max_marks: 50, percent: 44, class_avg: 58, rank: { position: 30, out_of: 36 }, status: "submitted" },
-        { assessment_name: "PT2", conducted_on: "2026-05-01", score: 14, max_marks: 50, percent: 28, class_avg: 61, rank: { position: 34, out_of: 36 }, status: "submitted" },
-        { assessment_name: "Half Yearly", conducted_on: "2026-05-17", score: 13, max_marks: 50, percent: 26, class_avg: 63, rank: { position: 35, out_of: 36 }, status: "submitted" },
+        { assessment_name: "PT1", conducted_on: "2026-04-04", score: 22, max_marks: 50, percent: 44, class_avg: 58, status: "submitted" },
+        { assessment_name: "PT2", conducted_on: "2026-05-01", score: 14, max_marks: 50, percent: 28, class_avg: 61, status: "submitted" },
+        { assessment_name: "Half Yearly", conducted_on: "2026-05-17", score: 13, max_marks: 50, percent: 26, class_avg: 63, status: "submitted" },
       ],
       attendance: { total_days: 60, present: 44, absent: 14, approved_leave: 1, medical_leave: 1, pct_present: 73 },
       derived_facts: {
