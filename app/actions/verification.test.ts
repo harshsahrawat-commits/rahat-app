@@ -10,7 +10,13 @@ const { mockRequireRole, mockCurrentActor } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/supabase/access", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase/access")>();
-  return { ...actual, requireRole: mockRequireRole, currentActor: mockCurrentActor };
+  const { fakeActorForAction } = await import("@/lib/test-utils/actor-for-action");
+  return {
+    ...actual,
+    requireRole: mockRequireRole,
+    currentActor: mockCurrentActor,
+    actorForAction: fakeActorForAction({ couldntReach: actual.COULDNT_REACH, requireRole: mockRequireRole, currentActor: mockCurrentActor }),
+  };
 });
 
 const { mockRevalidatePath } = vi.hoisted(() => ({ mockRevalidatePath: vi.fn() }));
@@ -1036,5 +1042,20 @@ describe("keepOnFile — a document that is not a form leaves the list", () => {
       unreadMock({ extraction_status: "staged", doc_type: null }, { "documents.update": { data: [] } }) as never,
     );
     expect(await keepOnFile({ documentId: DOC })).toEqual({ ok: false, error: "That document was already handled." });
+  });
+});
+
+describe("a failed read of who is asking (issue #33)", () => {
+  it("answers 'try again', never 'sign in again' or 'only the office'", async () => {
+    mockedCreateClient.mockResolvedValue(queueMock() as never);
+    mockRequireRole.mockRejectedValue(new Error("Supabase read failed: connection refused"));
+    for (const run of [
+      () => retryReading({ documentId: DOC }),
+      () => rerunCheck({ documentId: DOC }),
+      () => rejectFromQueue({ documentId: DOC }),
+    ]) {
+      expect(await run()).toEqual({ ok: false, error: "Couldn't reach Rahat just now. Try again." });
+    }
+    expect(mockExtractDocument).not.toHaveBeenCalled();
   });
 });

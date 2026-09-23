@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { currentActor } from "@/lib/supabase/access";
+import { actorForAction } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import {
   DOCUMENTS_BUCKET,
@@ -78,8 +78,8 @@ export async function prepareDocumentUpload(
     return { ok: false, error: "That file is too large. Keep it under 15 MB." };
   }
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: SIGN_IN_AGAIN };
+  const actor = await actorForAction({ signInAgain: SIGN_IN_AGAIN });
+  if (!actor.ok) return actor;
 
   // Dedup: do we already hold this exact file for this school? If so, skip the
   // upload entirely — a re-capture costs one tiny round-trip, not megabytes.
@@ -167,8 +167,8 @@ export async function finalizeDocument(
     return { ok: false, error: "That file couldn't be saved. Try again." };
   }
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: SIGN_IN_AGAIN };
+  const actor = await actorForAction({ signInAgain: SIGN_IN_AGAIN });
+  if (!actor.ok) return actor;
 
   const storagePath = storagePathFor(
     actor.schoolId,

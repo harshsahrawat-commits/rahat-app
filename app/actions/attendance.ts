@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { currentActor, ownsClass, ownsStudentInClass } from "@/lib/supabase/access";
+import { actorForAction, ownsClass, ownsStudentInClass } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import { isValidISODate } from "@/lib/dates";
 import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
@@ -57,8 +57,8 @@ export async function markAttendance(
     return { ok: false, error: "Those notes are too long." };
   }
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   // Verify the student belongs to this school AND to this class before
@@ -147,8 +147,8 @@ export async function markAllPresent(
     return { ok: false, error: "That date doesn't look right." };
   }
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   // The class's division is stamped on every attendance row we write.

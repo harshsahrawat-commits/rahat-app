@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { currentSchoolId } from "@/lib/supabase/access";
+import { actorForAction } from "@/lib/supabase/access";
 
 /**
  * Mark the current staff member as onboarded. Called when she clicks "Go to
@@ -22,8 +22,9 @@ export async function completeOnboarding(): Promise<
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  const schoolId = await currentSchoolId();
-  if (!schoolId) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
+  const schoolId = actor.schoolId;
 
   const { error } = await supabase
     .from("staff")

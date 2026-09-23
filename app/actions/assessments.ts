@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { currentActor, ownsClass } from "@/lib/supabase/access";
+import { actorForAction, ownsClass } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import { isValidISODate } from "@/lib/dates";
 import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
@@ -45,8 +45,8 @@ export async function createAssessment(
     return { ok: false, error: "That date doesn't look right." };
   }
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   // Verify the class belongs to this school before insert (shared helper —
@@ -102,8 +102,8 @@ export async function archiveAssessment(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
 
   const { data, error } = await supabase
     .from("assessments")

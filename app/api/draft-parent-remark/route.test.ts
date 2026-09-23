@@ -129,6 +129,36 @@ describe("POST /api/draft-parent-remark — auth & input", () => {
     expect(mockParse).not.toHaveBeenCalled();
   });
 
+  // Issue #33: a failed read of who is asking is Rahat's hiccup, not the
+  // teacher's. 503 and "try again", never 401 "sign in again", and no draft.
+  it("returns 503 'try again' when the membership read fails", async () => {
+    setupClient(
+      createMockSupabase({
+        user: { id: "t-read-down" },
+        responses: {
+          ...defaultResponses(),
+          "staff.select": { data: null, error: { message: "connection refused", code: "08006" } },
+        },
+      }),
+    );
+    const res = await POST(makeReq({ classId: "c1", studentId: "s1" }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, error: "Couldn't reach Rahat just now. Try again." });
+    expect(mockParse).not.toHaveBeenCalled();
+  });
+
+  it("returns 401 'sign in again' for a signed-in person with no school", async () => {
+    setupClient(
+      createMockSupabase({
+        user: { id: "t-no-school" },
+        responses: { ...defaultResponses(), "staff.select": { data: [], error: null } },
+      }),
+    );
+    const res = await POST(makeReq({ classId: "c1", studentId: "s1" }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: "Sign in again." });
+  });
+
   it("returns 400 on malformed JSON body", async () => {
     setupClient(createMockSupabase({ user: { id: "t-bad-json" } }));
     const res = await POST(makeReq("{not json"));

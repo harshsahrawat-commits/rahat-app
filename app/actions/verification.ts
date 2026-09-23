@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { currentActor, ownsStudent, requireRole } from "@/lib/supabase/access";
+import { actorForAction, ownsStudent } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import {
   FIELD_KEYS,
@@ -78,11 +78,11 @@ async function clerkAndDoc(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  if (!(await requireRole(CLERK_ROLES))) {
-    return { ok: false, error: "Only the office can do this." };
-  }
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction({
+    roles: CLERK_ROLES,
+    notAllowed: "Only the office can do this.",
+  });
+  if (!actor.ok) return actor;
 
   const { data: doc } = await supabase
     .from("documents")
@@ -475,7 +475,7 @@ export async function commitFromQueue(input: {
   //
   // The auto path's RLS caveat does NOT apply here: verification_tasks UPDATE is
   // privileged-roles-only (migration 20260706120000), and this action is gated
-  // to principal/office by requireRole above, so the caller always holds update
+  // to principal/office by actorForAction above, so the caller always holds update
   // rights. (In the auto path the capturer can be a teacher, where it no-ops.)
   if (result.student_id) {
     const { error: pinError } = await supabase
@@ -587,11 +587,11 @@ export async function resolveReviewedTask(input: {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  if (!(await requireRole(CLERK_ROLES))) {
-    return { ok: false, error: "Only the office can do this." };
-  }
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction({
+    roles: CLERK_ROLES,
+    notAllowed: "Only the office can do this.",
+  });
+  if (!actor.ok) return actor;
 
   const { data, error } = await supabase
     .from("verification_tasks")

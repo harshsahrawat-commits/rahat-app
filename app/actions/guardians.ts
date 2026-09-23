@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentActor, requireRole } from "@/lib/supabase/access";
+import { actorForAction } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import { EMAIL_REGEX } from "@/lib/contact";
 import { tooLong } from "@/lib/text-input";
@@ -19,7 +19,7 @@ import { tooLong } from "@/lib/text-input";
  *
  * Consequences that shape the code below:
  *
- *  - It is gated to `principal | office` through `requireRole`, on top of an
+ *  - It is gated to `principal | office` through `actorForAction`, on top of an
  *    ownership pre-check that the guardian belongs to the caller's own school.
  *    Neither alone is enough: the role says who may act, the school check says
  *    on whom. Since migration 20260805150000 the database holds the same two
@@ -206,11 +206,11 @@ export async function createParentAccount(input: {
     return { ok: false, error: "That email address doesn't look right." };
   }
 
-  if (!(await requireRole(ACCOUNT_ROLES))) {
-    return { ok: false, error: "Only the office can do this." };
-  }
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction({
+    roles: ACCOUNT_ROLES,
+    notAllowed: "Only the office can do this.",
+  });
+  if (!actor.ok) return actor;
 
   // Ownership pre-check, through the caller's own RLS session: the guardian
   // must be on THIS school's register. A forged id from another school reads
@@ -349,11 +349,11 @@ export async function unlinkParentAccount(input: {
   // but the column is not: guardians_user_id_privilege_check (migration
   // 20260805150000) holds the same two roles on any change to user_id, in
   // either direction. Two layers of one rule, not one restating the other.
-  if (!(await requireRole(ACCOUNT_ROLES))) {
-    return { ok: false, error: "Only the office can do this." };
-  }
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction({
+    roles: ACCOUNT_ROLES,
+    notAllowed: "Only the office can do this.",
+  });
+  if (!actor.ok) return actor;
 
   // Ownership pre-check through the caller's own RLS session: the guardian must
   // be on THIS school's register. Another school's guardian reads back as

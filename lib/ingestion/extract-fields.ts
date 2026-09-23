@@ -1,6 +1,6 @@
 import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
-import { currentActor } from "@/lib/supabase/access";
+import { actorForAction } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import { DOCUMENTS_BUCKET } from "@/lib/ingestion/documents";
 import { heicToJpeg } from "@/lib/ingestion/transcode";
@@ -45,8 +45,8 @@ export type ExtractFieldsResult =
  * which auto-commits clean cases and routes every doubt to a person.
  */
 export async function extractFields(documentId: string): Promise<ExtractFieldsResult> {
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Please sign in again." };
+  const actor = await actorForAction({ signInAgain: "Please sign in again." });
+  if (!actor.ok) return actor;
 
   const supabase = await createClient();
 

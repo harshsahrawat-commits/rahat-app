@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { currentSchoolId } from "@/lib/supabase/access";
+import { actorForAction } from "@/lib/supabase/access";
 import {
   buildMarksCSV,
   sanitizeFilename,
@@ -45,8 +45,9 @@ export async function exportMarks(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  const schoolId = await currentSchoolId();
-  if (!schoolId) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
+  const schoolId = actor.schoolId;
 
   const [classRes, assessmentRes, studentsRes, marksRes] = await Promise.all([
     supabase

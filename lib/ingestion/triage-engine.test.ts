@@ -7,7 +7,12 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: mockedCreateClient }));
 const { mockCurrentStaff } = vi.hoisted(() => ({ mockCurrentStaff: vi.fn() }));
 vi.mock("@/lib/supabase/access", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase/access")>();
-  return { ...actual, currentStaff: mockCurrentStaff };
+  const { fakeActorForAction } = await import("@/lib/test-utils/actor-for-action");
+  return {
+    ...actual,
+    currentStaff: mockCurrentStaff,
+    actorForAction: fakeActorForAction({ couldntReach: actual.COULDNT_REACH, currentStaff: mockCurrentStaff }),
+  };
 });
 
 import { runTriage } from "./triage-engine";

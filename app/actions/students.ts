@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { ownsClass, currentActor } from "@/lib/supabase/access";
+import { ownsClass, actorForAction } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
 import { isValidISODate } from "@/lib/dates";
@@ -120,8 +120,8 @@ export async function addStudent(
     return { ok: false, error: "That birth date doesn't look right." };
   }
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   // Verify the class belongs to this school before inserting. The composite-FK
@@ -259,8 +259,8 @@ export async function bulkInsertStudents(
     return { ok: false, error: "Every row needs a name." };
   }
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   // Verify the class belongs to this school before bulk-inserting (see
@@ -379,8 +379,8 @@ export async function updateStudent(
 
   if (Object.keys(studentUpdate).length === 0 && !rollNoProvided) return { ok: true };
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   // Identity update (if any) is the primary existence signal: a zero-row match
@@ -457,8 +457,8 @@ export async function archiveStudent(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   const { data, error } = await supabase
@@ -499,8 +499,8 @@ export async function restoreStudent(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   const { data, error } = await supabase

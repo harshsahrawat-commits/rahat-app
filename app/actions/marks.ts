@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { currentActor, ownsStudentInClass } from "@/lib/supabase/access";
+import { actorForAction, ownsStudentInClass } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
 
@@ -60,8 +60,8 @@ export async function upsertMark(
     }
   }
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   // Ownership: the assessment AND the student must both belong to this school,
@@ -181,8 +181,8 @@ export async function clearMark(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
   const schoolId = actor.schoolId;
 
   const { data: deleted, error } = await supabase
