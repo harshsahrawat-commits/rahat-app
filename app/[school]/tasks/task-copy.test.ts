@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { DOUBT_REASONS } from "@/lib/ingestion/triage";
-import { CHECK_AGAINST_SCAN, fieldLabel, reasonLine, queueCount, queueTotal } from "./task-copy";
+import {
+  CHECK_AGAINST_SCAN,
+  fieldLabel,
+  reasonLine,
+  queueCount,
+  queueTotal,
+  retryOutcomeLine,
+} from "./task-copy";
 
 describe("reasonLine — one calm line per doubt (brand: sentence case, no alarm)", () => {
   it("covers every doubt class in the vocabulary", () => {
@@ -122,5 +129,23 @@ describe("queueTotal — the headline can never contradict the page", () => {
       expect(queueTotal(counts), JSON.stringify(counts)).toBeGreaterThan(0);
       expect(queueCount(queueTotal(counts))).not.toBe("Nothing needs a look right now.");
     }
+  });
+});
+
+describe("documents Rahat couldn't read (issue #107)", () => {
+  it("count towards the headline, so it never says 'nothing needs a look' above them", () => {
+    const total = queueTotal({ groups: 0, reviewItems: [], unfinished: 0, unread: 2 });
+    expect(total).toBe(2);
+    expect(queueCount(total)).toBe("2 documents need a look.");
+  });
+
+  it("say plainly what 'Try again' did", () => {
+    expect(retryOutcomeLine("committed")).toBe("Read and added to the register.");
+    expect(retryOutcomeLine("attached")).toBe("Read and matched to a student.");
+    expect(retryOutcomeLine("queued")).toBe("Read. It needs a look — it's in the list above.");
+    expect(retryOutcomeLine("not-a-form")).toBe(
+      "Read again: it still doesn't look like an admission or ID-card form.",
+    );
+    expect(retryOutcomeLine(undefined)).toBe("Read and saved.");
   });
 });

@@ -16,6 +16,15 @@ import { buildReviewItems, taskStudentIds } from "./review-items";
 import TaskGroup, { type GroupCandidate, type GroupField, type GroupTask } from "./TaskGroup";
 import RerunCheck from "./RerunCheck";
 import ReviewedTask from "./ReviewedTask";
+import RetryReading from "./RetryReading";
+import ScanCrop from "./ScanCrop";
+import {
+  UNREAD_AFTER_MS,
+  UNREAD_LINES,
+  savedOnLine,
+  unreadStage,
+  type UnreadStage,
+} from "@/lib/ingestion/unread";
 import { TASKS_HEADING_ID } from "./focus-after-resolve";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 
@@ -25,9 +34,10 @@ export const metadata = { title: "Tasks — Rahat" };
  * The exceptions queue (parent program P1.5, ADR 0012): every routed doubt,
  * grouped by document, each beside the scan region it was read from — plus the
  * "unfinished" list, staged identity forms whose background check never
- * concluded (a died chain), each one re-runnable with a tap. Office and
- * principal only: this is the clerk's desk, not a review gate — clean forms
- * never appear here.
+ * concluded (a died chain), each one re-runnable with a tap — plus documents
+ * Rahat couldn't read at all, or didn't recognise as a form (issue #107), each
+ * with "Try again". Office and principal only: this is the clerk's desk, not a
+ * review gate — clean forms never appear here.
  */
 export default async function TasksPage({
   params,
@@ -64,7 +74,7 @@ export default async function TasksPage({
     readData(
       await supabase
         .from("documents")
-        .select("id, doc_type, storage_path, mime, extraction, updated_at")
+        .select("id, doc_type, extraction_status, storage_path, mime, extraction, updated_at, uploaded_at")
         .eq("school_id", schoolId)
         .eq("extraction_status", "staged")
         .order("updated_at", { ascending: true }),
@@ -75,6 +85,27 @@ export default async function TasksPage({
   const unfinished = stagedDocs.filter(
     (d) => isExtractableIdentityType(d.doc_type) && !taskedDocIds.has(d.id),
   );
+
+  // Documents Rahat couldn't finish reading (issue #107): a page never read
+  // or details never read (saved longer ago than the few minutes capture takes,
+  // so a form being read right now is not called a failure), and a staged
+  // document the reader judged not to be a form. Nothing retries these by
+  // itself. The wait counts from the SAVE, not the last change: a failed "Try
+  // again" touches the row, and must not hide it for the next few minutes.
+  const unreadCutoff = new Date(Date.now() - UNREAD_AFTER_MS).toISOString();
+  const earlyDocs =
+    readData(
+      await supabase
+        .from("documents")
+        .select("id, doc_type, extraction_status, storage_path, mime, uploaded_at")
+        .eq("school_id", schoolId)
+        .in("extraction_status", ["pending", "extracted"])
+        .lt("uploaded_at", unreadCutoff),
+    ) ?? [];
+  const unread = [...earlyDocs, ...stagedDocs.filter((d) => !taskedDocIds.has(d.id))]
+    .map((d) => ({ ...d, stage: unreadStage(d) }))
+    .filter((d): d is typeof d & { stage: UnreadStage } => d.stage !== null)
+    .sort((a, b) => a.uploaded_at.localeCompare(b.uploaded_at));
 
   // Candidate students named by any doubt — hydrated school-wide (ADR 0011)
   // so the clerk sees who a contradiction points at. The same fallback also
@@ -216,6 +247,7 @@ export default async function TasksPage({
               groups: groups.length,
               reviewItems,
               unfinished: unfinished.length,
+              unread: unread.length,
             }),
           )}
         </p>
@@ -293,7 +325,48 @@ export default async function TasksPage({
           </div>
         ) : null}
 
-        {groups.length === 0 && unfinished.length === 0 && reviewItems.length === 0 ? (
+        {unread.length > 0 ? (
+          <div className="mt-12">
+            <h2 className="font-heading font-semibold text-text text-[22px] leading-[1.2]">
+              Documents Rahat couldn&apos;t read
+            </h2>
+            <p className={`mt-2 text-muted text-[15px] ${PROSE}`}>
+              These were saved, but Rahat couldn&apos;t read them, or they
+              don&apos;t look like an admission or ID-card form. Try again, or
+              keep a document that isn&apos;t a form on file.
+            </p>
+            <ul className="mt-4 divide-y divide-border border border-border rounded-md overflow-hidden">
+              {unread.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-bg"
+                >
+                  <div className="text-[14px] text-text">
+                    <span className="font-medium">
+                      {d.doc_type === "admission_form"
+                        ? "Admission form"
+                        : d.doc_type === "id_card_form"
+                          ? "ID card form"
+                          : "Document"}
+                    </span>
+                    <span className="text-muted">
+                      {" · "}
+                      {savedOnLine(d.uploaded_at)}
+                    </span>
+                    <p className="mt-1 text-muted text-[13px]">{UNREAD_LINES[d.stage]}</p>
+                    <ScanCrop storagePath={d.storage_path} mime={d.mime} region={null} />
+                  </div>
+                  <RetryReading documentId={d.id} stage={d.stage} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {groups.length === 0 &&
+        unfinished.length === 0 &&
+        reviewItems.length === 0 &&
+        unread.length === 0 ? (
           <p className="mt-8 text-text text-[17px]">
             All caught up. New doubts from captured forms will appear here.
           </p>

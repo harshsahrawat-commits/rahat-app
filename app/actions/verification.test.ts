@@ -23,11 +23,21 @@ const { mockResolveDocument, mockRunTriage } = vi.hoisted(() => ({
 vi.mock("@/lib/ingestion/resolve-document", () => ({ resolveDocument: mockResolveDocument }));
 vi.mock("@/lib/ingestion/triage-engine", () => ({ runTriage: mockRunTriage }));
 
+// The paid readers: never called for real in a unit test.
+const { mockExtractDocument, mockExtractFields } = vi.hoisted(() => ({
+  mockExtractDocument: vi.fn(),
+  mockExtractFields: vi.fn(),
+}));
+vi.mock("@/lib/ingestion/extract", () => ({ extractDocument: mockExtractDocument }));
+vi.mock("@/lib/ingestion/extract-fields", () => ({ extractFields: mockExtractFields }));
+
 import {
   commitFromQueue,
   rejectFromQueue,
   resolveReviewedTask,
   rerunCheck,
+  retryReading,
+  keepOnFile,
 } from "./verification";
 
 const SCHOOL = "school-1";
@@ -883,5 +893,148 @@ describe("rerunCheck — the unfinished-list recovery", () => {
     });
     // the register may well have changed — the list must refresh
     expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+});
+
+// ---- Documents Rahat couldn't read (issue #107) ------------------------------
+
+function unreadMock(doc: Record<string, unknown>, responses: MockResponses = {}) {
+  return queueMock({
+    "documents.select": { data: docRow({ extraction: null, ...doc }) },
+    ...responses,
+  });
+}
+
+function eventActions(rls: ReturnType<typeof queueMock>) {
+  return rls
+    .callsFor("events")
+    .filter((c) => c.method === "insert")
+    .map((c) => (c.args[0] as { action: string }).action);
+}
+
+describe("retryReading — Try again restarts from the step that failed", () => {
+  it("an unread page is read, then its details, then checked against the register", async () => {
+    const rls = unreadMock({ extraction_status: "pending", doc_type: null });
+    mockedCreateClient.mockResolvedValue(rls as never);
+    mockExtractDocument.mockResolvedValue({ ok: true });
+    mockExtractFields.mockResolvedValue({ ok: true, documentType: "admission_form" });
+    mockResolveDocument.mockResolvedValue({ ok: true, outcome: "no_match" });
+    mockRunTriage.mockResolvedValue({ ok: true, outcome: "committed", studentId: "s" });
+
+    expect(await retryReading({ documentId: DOC })).toEqual({ ok: true, outcome: "committed" });
+    expect(mockExtractDocument).toHaveBeenCalledWith(DOC);
+    expect(mockExtractFields).toHaveBeenCalledWith(DOC);
+    expect(mockRunTriage).toHaveBeenCalledWith(DOC);
+    expect(eventActions(rls)).toContain("document.read_retried");
+  });
+
+  it("a page that still can't be read says so, and goes no further", async () => {
+    mockedCreateClient.mockResolvedValue(unreadMock({ extraction_status: "pending", doc_type: null }) as never);
+    mockExtractDocument.mockResolvedValue({ ok: false, reason: "ocr-failed" });
+
+    expect(await retryReading({ documentId: DOC })).toEqual({
+      ok: false,
+      error: "Still couldn't read it. Try again later, or photograph the page again.",
+    });
+    expect(mockExtractFields).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("unread details skip the page and read only the details", async () => {
+    mockedCreateClient.mockResolvedValue(unreadMock({ extraction_status: "extracted", doc_type: null }) as never);
+    mockExtractFields.mockResolvedValue({ ok: true, documentType: "other" });
+
+    expect(await retryReading({ documentId: DOC })).toEqual({ ok: true, outcome: "not-a-form" });
+    expect(mockExtractDocument).not.toHaveBeenCalled();
+    // Not a form: no register check.
+    expect(mockResolveDocument).not.toHaveBeenCalled();
+  });
+
+  it("details that still can't be read say so", async () => {
+    mockedCreateClient.mockResolvedValue(unreadMock({ extraction_status: "extracted", doc_type: null }) as never);
+    mockExtractFields.mockResolvedValue({ ok: false, reason: "extract-failed" });
+
+    expect(await retryReading({ documentId: DOC })).toEqual({
+      ok: false,
+      error: "Rahat read the page, but still couldn't read the details. Try again later.",
+    });
+  });
+
+  it("a document judged not to be a form steps back one stage, only from exactly that state", async () => {
+    const rls = unreadMock({ extraction_status: "staged", doc_type: null });
+    mockedCreateClient.mockResolvedValue(rls as never);
+    mockExtractFields.mockResolvedValue({ ok: true, documentType: "id_card_form" });
+    mockResolveDocument.mockResolvedValue({ ok: true, outcome: "no_match" });
+    mockRunTriage.mockResolvedValue({ ok: true, outcome: "queued" });
+
+    expect(await retryReading({ documentId: DOC })).toEqual({ ok: true, outcome: "queued" });
+    const docCalls = rls.callsFor("documents");
+    const update = docCalls.find((c) => c.method === "update");
+    expect(update?.args[0]).toEqual({ extraction_status: "extracted" });
+    expect(docCalls).toContainEqual(expect.objectContaining({ method: "eq", args: ["extraction_status", "staged"] }));
+    expect(docCalls).toContainEqual(expect.objectContaining({ method: "is", args: ["doc_type", null] }));
+    expect(mockExtractDocument).not.toHaveBeenCalled();
+  });
+
+  it("is a calm 'already handled' when someone else moved the document first", async () => {
+    mockedCreateClient.mockResolvedValue(
+      unreadMock({ extraction_status: "staged", doc_type: null }, { "documents.update": { data: [] } }) as never,
+    );
+    expect(await retryReading({ documentId: DOC })).toEqual({ ok: false, error: "That document was already handled." });
+    expect(mockExtractFields).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for a document that was read and handled", async () => {
+    mockedCreateClient.mockResolvedValue(unreadMock({ extraction_status: "committed", doc_type: "admission_form" }) as never);
+    expect(await retryReading({ documentId: DOC })).toEqual({ ok: false, error: "That document was already handled." });
+    expect(mockExtractDocument).not.toHaveBeenCalled();
+    expect(mockExtractFields).not.toHaveBeenCalled();
+  });
+
+  it("reads the type back when a concurrent run finished the details first", async () => {
+    const rls = unreadMock(
+      { extraction_status: "extracted", doc_type: null },
+      {
+        // The gate's select reads the whole row; the read-back asks for doc_type alone.
+        "documents.select": (chain) =>
+          chain.some((c) => c.method === "select" && c.args[0] === "doc_type")
+            ? { data: { doc_type: "admission_form" } }
+            : { data: docRow({ extraction: null, extraction_status: "extracted", doc_type: null }) },
+      },
+    );
+    mockedCreateClient.mockResolvedValue(rls as never);
+    mockExtractFields.mockResolvedValue({ ok: true, alreadyDone: true });
+    mockResolveDocument.mockResolvedValue({ ok: true, outcome: "no_match" });
+    mockRunTriage.mockResolvedValue({ ok: true, outcome: "attached" });
+
+    expect(await retryReading({ documentId: DOC })).toEqual({ ok: true, outcome: "attached" });
+  });
+
+  it("is for the office and the principal only", async () => {
+    mockRequireRole.mockResolvedValue(false);
+    mockedCreateClient.mockResolvedValue(unreadMock({ extraction_status: "pending", doc_type: null }) as never);
+    expect(await retryReading({ documentId: DOC })).toEqual({ ok: false, error: "Only the office can do this." });
+    expect(mockExtractDocument).not.toHaveBeenCalled();
+  });
+});
+
+describe("keepOnFile — a document that is not a form leaves the list", () => {
+  it("marks it reviewed, only from staged with no type, and records who did", async () => {
+    const rls = unreadMock({ extraction_status: "staged", doc_type: null });
+    mockedCreateClient.mockResolvedValue(rls as never);
+
+    expect(await keepOnFile({ documentId: DOC })).toEqual({ ok: true });
+    const docCalls = rls.callsFor("documents");
+    expect(docCalls.find((c) => c.method === "update")?.args[0]).toEqual({ extraction_status: "reviewed" });
+    expect(docCalls).toContainEqual(expect.objectContaining({ method: "eq", args: ["extraction_status", "staged"] }));
+    expect(docCalls).toContainEqual(expect.objectContaining({ method: "is", args: ["doc_type", null] }));
+    expect(eventActions(rls)).toContain("document.kept_on_file");
+  });
+
+  it("is a calm 'already handled' when the document already moved on", async () => {
+    mockedCreateClient.mockResolvedValue(
+      unreadMock({ extraction_status: "staged", doc_type: null }, { "documents.update": { data: [] } }) as never,
+    );
+    expect(await keepOnFile({ documentId: DOC })).toEqual({ ok: false, error: "That document was already handled." });
   });
 });

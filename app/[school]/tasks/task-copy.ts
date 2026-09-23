@@ -73,14 +73,30 @@ export function queueCount(documents: number): string {
  * documents while the other two sections are staged ones, so the sections can't
  * overlap each other.)
  *
- * Zero here is true only when all three sections are empty, which is exactly
- * when the "all caught up" empty state shows.
+ * Documents Rahat couldn't read (issue #107) are one entry per document too,
+ * and sit at statuses none of the other sections show, so they add straight on.
+ *
+ * Zero here is true only when every section is empty, which is exactly when
+ * the "all caught up" empty state shows.
  */
 export function queueTotal(counts: {
   groups: number;
   reviewItems: { documentId: string }[];
   unfinished: number;
+  unread?: number;
 }): number {
   const reviewDocuments = new Set(counts.reviewItems.map((i) => i.documentId));
-  return counts.groups + reviewDocuments.size + counts.unfinished;
+  return counts.groups + reviewDocuments.size + counts.unfinished + (counts.unread ?? 0);
+}
+
+/** What the office hears after "Try again" on a document Rahat couldn't read
+ * (issue #107). The outcomes are the register check's, plus "not-a-form". */
+export function retryOutcomeLine(outcome: string | undefined): string {
+  if (outcome === "committed") return "Read and added to the register.";
+  if (outcome === "attached") return "Read and matched to a student.";
+  if (outcome === "queued") return "Read. It needs a look — it's in the list above.";
+  if (outcome === "not-a-form") {
+    return "Read again: it still doesn't look like an admission or ID-card form.";
+  }
+  return "Read and saved.";
 }

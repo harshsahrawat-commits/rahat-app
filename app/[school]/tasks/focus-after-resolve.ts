@@ -20,6 +20,8 @@ export const NEXT_TASK = {
   review: "[data-task-review]",
   /** An unfinished check: its "Run the check" button. */
   rerun: "[data-task-rerun]",
+  /** A document Rahat couldn't read: its "Try again" button. */
+  unread: "[data-task-unread]",
 } as const;
 
 export function focusAfterResolve(from: Element | null, selector: string): void {

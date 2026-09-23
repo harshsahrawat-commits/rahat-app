@@ -6,15 +6,19 @@
 
 /** A background step's lifecycle: OCR ("reading the document") and typed
  * extraction ("reading the details") both move idle → reading → ready | later.
- * "later" is a soft landing, never an error — the file is already saved. */
+ * "later" means the step failed this time. It is never an error on the save —
+ * the file is already stored — but nothing retries it by itself: the office
+ * does, with "Try again" in Tasks (issue #107). */
 export type BackgroundPhase = "idle" | "reading" | "ready" | "later";
 
 /** The self-verifying step's lifecycle (resolve → triage, ADR 0012): an
  * identity form ends committed (a new record), attached (matched an existing
  * student), or queued (a doubt routed to the office). "later" is the honest
- * landing when the check didn't conclude (a hiccup — the document stays safe
- * and re-runnable, and the office's queue lists it as unfinished); "silent"
- * is for outcomes with nothing to say (already handled previously). */
+ * landing when the check didn't conclude (the document stays safe, and the
+ * office's queue lists it under "Unfinished checks"); "not-a-form" is a
+ * document the reader judged not to be an admission or ID-card form, which
+ * Tasks lists for the office (issue #107); "silent" is for outcomes with
+ * nothing to say (already handled previously). */
 export type RegisterPhase =
   | "idle"
   | "checking"
@@ -22,6 +26,7 @@ export type RegisterPhase =
   | "attached"
   | "queued"
   | "later"
+  | "not-a-form"
   | "silent";
 
 export type FilePhase = "waiting" | "working" | "stored" | "deduped" | "error";
@@ -35,9 +40,16 @@ export type FileStatus = {
   register: RegisterPhase;
 };
 
+/** Said when a reading step fails. Nothing retries by itself, so the line says
+ * who can, and where (issue #107). */
+export const COULDNT_READ =
+  "Saved. We couldn't read it this time; the office can try again from Tasks.";
+
 /** The one line shown under a file's name. For a stored file the line walks the
  * background progress: the register outcome beats details beats OCR (each is
- * the more specific news), mirroring the single-file screen this replaces. */
+ * the more specific news), mirroring the single-file screen this replaces.
+ * Every line says only what has happened: nothing here promises a search, or a
+ * follow-up that no one will do. */
 export function fileStatusLine(f: FileStatus): string {
   if (f.phase === "waiting") return "Waiting.";
   if (f.phase === "working") return "Saving…";
@@ -48,14 +60,17 @@ export function fileStatusLine(f: FileStatus): string {
   if (f.register === "committed") return "Saved. Added to the register.";
   if (f.register === "attached") return "Saved. Matched to a student already on the register.";
   if (f.register === "queued") return "Saved. Needs a look — sent to the office.";
-  if (f.register === "later") return "Saved. We'll finish checking it shortly.";
+  if (f.register === "later") {
+    return "Saved. We couldn't finish checking it this time; the office can try again from Tasks.";
+  }
+  if (f.register === "not-a-form") {
+    return "Saved. It doesn't look like an admission or ID-card form, so it wasn't added to the register. The office can see it in Tasks.";
+  }
 
   if (f.details === "reading") return "Saved. Reading the details…";
-  if (f.details === "ready") return "Saved. Details ready to check.";
-  if (f.details === "later") return "Saved. We'll pull the details shortly.";
+  if (f.details === "later") return COULDNT_READ;
   if (f.ocr === "reading") return "Saved. Reading the document…";
-  if (f.ocr === "ready") return "Saved. Ready to search.";
-  if (f.ocr === "later") return "Saved. We'll make its contents searchable shortly.";
+  if (f.ocr === "later") return COULDNT_READ;
   return "Saved.";
 }
 
