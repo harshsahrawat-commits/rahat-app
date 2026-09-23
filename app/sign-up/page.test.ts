@@ -49,6 +49,13 @@ describe("the /sign-up route no longer creates accounts", () => {
     expect(code).toMatch(/school/i);
   });
 
+  it("says only what is true about who makes accounts (issue #132)", () => {
+    // Today the Rahat team makes every account; schools begin adding staff
+    // and parents later in the rebuild. The sentence has to hold for both.
+    expect(code).toMatch(/Accounts are made by your school or by the\s+Rahat team\./);
+    expect(code).not.toMatch(/Your school sets up accounts for its/);
+  });
+
   it("offers the way out: a link to /sign-in", () => {
     expect(code).toMatch(/["'`]\/sign-in/);
     expect(code).toMatch(/Sign in/);

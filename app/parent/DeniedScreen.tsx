@@ -11,9 +11,9 @@ import { deniedScreen } from "./parent-view";
  * because a distinguishable "nothing to deny" would let any signed-in account
  * ask whether a family exists at a school.
  *
- * ONE WAY OFF THIS SCREEN, AND IT IS OUT. The parent has told the school the
- * invitation reached the wrong address; there is nothing on this surface for
- * them now, and the session ends here.
+ * ONE WAY OFF THIS SCREEN, AND IT IS OUT. The parent has said this is not
+ * their family; there is nothing on this surface for them now, and the session
+ * ends here.
  *
  * Sign-out is a button rather than something that fires on its own, and that is
  * a deliberate reading of "show the message, then end the session": `signOut`

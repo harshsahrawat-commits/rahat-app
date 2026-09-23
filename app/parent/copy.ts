@@ -7,8 +7,8 @@
  * pass over eight components would eventually miss.
  *
  * Two strings are quoted verbatim from the rulings and are asserted word for
- * word in that test: the empty state, and what a denial costs. They are not
- * paraphrasable.
+ * word in that test: the empty state, and what a denial costs (the owner's
+ * wording of 23 September 2026, issue #108). They are not paraphrasable.
  *
  * WHAT IS DELIBERATELY NOT HERE: anything the /api/parent/* endpoints
  * already say. A refusal, a rate limit and a couldn't-load are written once, on
@@ -52,11 +52,15 @@ export const PARENT_COPY = {
     no: "These aren't my children",
   },
 
-  /** The one dialog. A no at either stage arrives here first. */
+  /**
+   * The one dialog. A no at either stage arrives here first. It asks the parent
+   * to tell the office themselves, because Rahat only records the answer: no
+   * staff screen shows it yet (#108; the office's view of it is part of #3).
+   */
   dialog: {
-    heading: "Tell the school this isn't your family?",
-    body: "This tells the school the invitation reached the wrong address. You won't see anything about this family.",
-    confirm: "Yes, tell the school",
+    heading: "This isn't your family?",
+    body: "You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.",
+    confirm: "Yes, this isn't my family",
     cancel: "Go back",
   },
 

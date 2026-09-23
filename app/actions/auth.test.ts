@@ -5,7 +5,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const { cookieDelete } = vi.hoisted(() => ({ cookieDelete: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ delete: cookieDelete })) }));
 
-import { signOut } from "./auth";
+import { signOut, signOutOtherDevices } from "./auth";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
@@ -84,5 +84,52 @@ describe("signOut", () => {
     await signOut();
 
     expect(mockedRedirect).toHaveBeenCalledWith("/sign-in");
+  });
+});
+
+describe("signOutOtherDevices", () => {
+  function client(user: { id: string } | null, signOutResult: { error: unknown } = { error: null }) {
+    const getUser = vi.fn().mockResolvedValue({ data: { user } });
+    const authSignOut = vi.fn().mockResolvedValue(signOutResult);
+    mockedCreateClient.mockResolvedValue({ auth: { getUser, signOut: authSignOut } } as never);
+    return { getUser, authSignOut };
+  }
+
+  it("re-reads the person, then ends every session except this one (scope: others)", async () => {
+    const { getUser, authSignOut } = client({ id: "u1" });
+
+    expect(await signOutOtherDevices()).toEqual({ ok: true });
+
+    expect(getUser).toHaveBeenCalled();
+    expect(authSignOut).toHaveBeenCalledWith({ scope: "others" });
+    expect(getUser.mock.invocationCallOrder[0]).toBeLessThan(authSignOut.mock.invocationCallOrder[0]);
+  });
+
+  it("keeps this device signed in and remembered: no redirect, no forgotten marker", async () => {
+    client({ id: "u1" });
+
+    await signOutOtherDevices();
+
+    expect(mockedRedirect).not.toHaveBeenCalled();
+    expect(cookieDelete).not.toHaveBeenCalled();
+  });
+
+  it("sends someone who is not signed in to the sign-in page, and signs nothing out", async () => {
+    const { authSignOut } = client(null);
+    mockedRedirect.mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
+
+    await expect(signOutOtherDevices()).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(mockedRedirect).toHaveBeenCalledWith("/sign-in");
+    expect(authSignOut).not.toHaveBeenCalled();
+  });
+
+  it("says so when Supabase refuses, instead of claiming the devices are out", async () => {
+    client({ id: "u1" }, { error: { message: "boom", status: 500 } });
+
+    expect(await signOutOtherDevices()).toEqual({ ok: false });
+    expect(console.error).toHaveBeenCalled();
   });
 });

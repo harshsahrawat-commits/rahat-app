@@ -248,8 +248,8 @@ export function childPath(studentId: string): string {
 /**
  * The screen a "no" ends on.
  *
- * Terminal by design: the parent has told the school the invitation reached the
- * wrong address, so there is nothing on this surface for them any more. The one
+ * Terminal by design: the parent has said this is not their family, so there
+ * is nothing on this surface for them any more. The one
  * action signs them out — the session ends here rather than lingering on a
  * screen that will only ever be empty.
  *

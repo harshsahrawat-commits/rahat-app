@@ -89,12 +89,22 @@ describe("parents' phone sign-in", () => {
     expect(code).toMatch(/autoComplete=\{isPhone \? "tel-national" : "email"\}/);
   });
 
+  it("uses the staff-only email line only where parents have their own tab (issue #93)", () => {
+    expect(code).toMatch(/state\.channel === "email" && phoneSignIn \? COPY\.email\.introStaff : field\.intro/);
+  });
+
   it("never restores a pending phone code where phone sign-in is not offered", () => {
     expect(code).toMatch(/pending\.channel === "email" \|\| phoneSignIn/);
   });
 });
 
 describe("what is gone", () => {
+  it("has no link to the closed sign-up page (issue #132)", () => {
+    expect(code).not.toMatch(/\/sign-up/);
+    expect(code).not.toMatch(/<Link\b/);
+  });
+
+
   it("has no sign-up mode — accounts are made by the school", () => {
     expect(code).not.toMatch(/"sign-up"/);
     expect(code).not.toMatch(/\bmode\b/);

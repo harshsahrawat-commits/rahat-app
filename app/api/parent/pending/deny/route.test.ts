@@ -15,7 +15,7 @@ const SCHOOL = "11111111-1111-1111-1111-111111111111";
 /** The single answer a denial ever gives. Identical whether links were stamped
  *  or there were none — the endpoint never reveals whether this family exists
  *  at that school. */
-const MESSAGE = "The school has been told. Nothing about this family is visible to you.";
+const MESSAGE = "Done. Nothing about this family is visible to you. Please let the school's office know.";
 
 function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
   const supabase = createMockSupabase({ user: { id: userId }, responses });
@@ -88,7 +88,7 @@ describe("POST /api/parent/pending/deny", () => {
 
   it("502s with calm microcopy when the write fails — a failed no is never reported as done", async () => {
     // The one case that must NOT be quiet: if the denial did not land, telling
-    // the parent the school has been told would be a lie.
+    // the parent it is done would be a lie.
     signedIn({ "rpc.parent_deny_links": { error: { message: "boom" } } });
     const res = await POST(req({ schoolId: SCHOOL }));
     expect(res.status).toBe(502);

@@ -325,6 +325,37 @@ describe("the second channel — a parent's mobile number", () => {
   });
 });
 
+// ── Who the page speaks to (issues #93 and #132) ─────────────────────────────
+describe("the first step's words", () => {
+  it("speaks to staff and parents alike while everyone signs in by email", () => {
+    expect(SIGN_IN_COPY.email.intro).toBe(
+      "Enter the email your school has for you and we'll send you a six-digit code. School staff and parents both sign in with email.",
+    );
+    // A parent has no school email, and phone sign-in is not promised.
+    expect(SIGN_IN_COPY.email.intro).not.toMatch(/school email/);
+    expect(SIGN_IN_COPY.email.intro).not.toMatch(/mobile|phone|number/i);
+  });
+
+  it("keeps a staff-only line for when parents have their own tab", () => {
+    expect(SIGN_IN_COPY.email.introStaff).toMatch(/school email/);
+  });
+
+  it("shows an example address that is nobody's school", () => {
+    expect(SIGN_IN_COPY.email.placeholder).toBe("name@example.com");
+  });
+
+  it("says who makes accounts when an email has none, and where to ask", () => {
+    expect(SIGN_IN_COPY.email.unknownAccount).toBe(
+      "Couldn't find an account for that email. Accounts are made by your school or by the Rahat team. Ask your school's office.",
+    );
+  });
+
+  it("offers no way to make an account, because nobody can make their own", () => {
+    const all = JSON.stringify(SIGN_IN_COPY);
+    expect(all).not.toMatch(/create an account|new to rahat|sign up/i);
+  });
+});
+
 // ── Voice, as an acceptance criterion rather than a review note ──────────────
 describe("the microcopy", () => {
   const strings = Object.values(SIGN_IN_COPY).flatMap(function collect(value: unknown): string[] {
