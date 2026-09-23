@@ -13,9 +13,18 @@ export type StaffMembership = {
 
 /**
  * The signed-in user's staff memberships — one row per school they belong to.
- * Returns [] when not signed in. Not wrapped in `cache()` because it runs in the
- * server-action path (unit-tested), where React's request-scoped cache can leak
- * across tests; the duplicate query cost in a render is negligible.
+ * Returns [] when not signed in, or signed in with no school (a parent).
+ *
+ * A FAILED READ THROWS (issue #33). It used to come back as [], "this person
+ * has no school", so a teacher caught by a database hiccup was sent to the
+ * parent page or shown "Page not found" on her own school's address. On a page
+ * the throw reaches the "couldn't load, try again" screen (app/error.tsx and
+ * app/[school]/error.tsx); a server action uses actorForAction() below, which
+ * turns it into a calm "try again" answer instead.
+ *
+ * Not wrapped in `cache()` because it runs in the server-action path
+ * (unit-tested), where React's request-scoped cache can leak across tests; the
+ * duplicate query cost in a render is negligible.
  */
 export async function currentStaff(): Promise<StaffMembership[]> {
   const supabase = await createClient();
@@ -24,12 +33,45 @@ export async function currentStaff(): Promise<StaffMembership[]> {
   } = await supabase.auth.getUser();
   if (!user) return [];
 
-  const { data } = await supabase
-    .from("staff")
-    .select("id, school_id, role")
-    .eq("user_id", user.id);
+  const rows = readData(
+    await supabase.from("staff").select("id, school_id, role").eq("user_id", user.id),
+  );
+  return rows ?? [];
+}
 
-  return data ?? [];
+/** What a server action answers when it could not read who is asking (#33). */
+export const COULDNT_REACH = "Couldn't reach Rahat just now. Try again.";
+
+export type ActionActor =
+  | { ok: true; schoolId: string; staffId: string; role: string }
+  | { ok: false; error: string };
+
+/**
+ * The signed-in person's school and staff row, for a server action, with its
+ * refusals already in words: every action returns { ok: false, error } rather
+ * than throwing (issue #33).
+ *   - the read failed → COULDNT_REACH ("try again"), never "sign in again";
+ *   - `roles` given and the person holds none of them → `notAllowed`;
+ *   - no school at all → `signInAgain`.
+ * The role check comes first, as the requireRole() calls it replaces did.
+ */
+export async function actorForAction(
+  options: { roles?: string[]; notAllowed?: string; signInAgain?: string } = {},
+): Promise<ActionActor> {
+  let staff: StaffMembership[];
+  try {
+    staff = await currentStaff();
+  } catch (e) {
+    console.error("[access] could not read the staff membership:", e);
+    return { ok: false, error: COULDNT_REACH };
+  }
+  const { roles } = options;
+  if (roles && !staff.some((s) => roleSatisfies(s.role, roles))) {
+    return { ok: false, error: options.notAllowed ?? "You can't do this." };
+  }
+  const active = staff[0];
+  if (!active) return { ok: false, error: options.signInAgain ?? "Sign in again." };
+  return { ok: true, schoolId: active.school_id, staffId: active.id, role: active.role };
 }
 
 /**
@@ -37,7 +79,8 @@ export async function currentStaff(): Promise<StaffMembership[]> {
  * school (auto-provisioned at signup / backfilled at cutover), so this returns
  * that one. The /[school]/ route segment (ADR 0007) will pass an explicit slug
  * in the routing pass; it resolves membership the same way and returns null for
- * a school the user is not a member of.
+ * a school the user is not a member of. For pages: a failed read throws to the
+ * "couldn't load" screen. A server action uses actorForAction() instead.
  */
 export async function currentSchoolId(): Promise<string | null> {
   const staff = await currentStaff();
@@ -45,26 +88,10 @@ export async function currentSchoolId(): Promise<string | null> {
 }
 
 /**
- * The active school AND the signed-in user's staff.id within it — the pair a
- * write action needs to both scope the row (school_id) and attribute the change
- * in the events ledger (actor_id). One staff query, same source as
- * currentSchoolId(), so swapping a `currentSchoolId()` call for this in an action
- * adds no round-trip. Returns null when signed out / not a member.
- */
-export async function currentActor(): Promise<{
-  schoolId: string;
-  staffId: string;
-} | null> {
-  const staff = await currentStaff();
-  const active = staff[0];
-  if (!active) return null;
-  return { schoolId: active.school_id, staffId: active.id };
-}
-
-/**
  * Whether the signed-in user holds one of the given roles in their active
- * school. Used by role-gated actions/pages as a clean-error layer in front of
- * RLS. An admin passes every list, exactly as has_role() does in the database
+ * school. Used by role-gated pages as a clean-error layer in front of RLS; a
+ * failed read throws to the "couldn't load" screen. A server action passes
+ * `roles` to actorForAction() instead, which answers in words. An admin passes every list, exactly as has_role() does in the database
  * (lib/roles.ts). Health is the database's one exception and has no screen
  * yet: a health screen must check the role exactly, not through this.
  */
@@ -102,9 +129,11 @@ export async function staffRoleIn(schoolId: string): Promise<string | null> {
  * Resolve a /[school] route slug to its id, scoped to the signed-in user's
  * membership. `schools` RLS is `is_member(id)`, so a slug the user does not
  * belong to (or a forged/typo slug) returns null — a wrong school in the path
- * yields nothing rather than another tenant's data (ADR 0007). Cached per
- * request so the layout's guard and a page's read share one query (RSC-only;
- * not used in the action path, so the cross-test cache concern doesn't apply).
+ * yields nothing rather than another tenant's data (ADR 0007). A failed read
+ * throws instead of returning null, so it shows "couldn't load, try again", not
+ * "Page not found" on the person's own school (issue #33). Cached per request
+ * so the layout's guard and a page's read share one query (RSC-only; not used
+ * in the action path, so the cross-test cache concern doesn't apply).
  */
 export const schoolBySlug = cache(
   async (slug: string): Promise<{ id: string; slug: string } | null> => {
@@ -114,12 +143,10 @@ export const schoolBySlug = cache(
     } = await supabase.auth.getUser();
     if (!user) return null;
 
-    const { data } = await supabase
-      .from("schools")
-      .select("id, slug")
-      .eq("slug", slug)
-      .maybeSingle();
-    return data ?? null;
+    const row = readData(
+      await supabase.from("schools").select("id, slug").eq("slug", slug).maybeSingle(),
+    );
+    return row ?? null;
   },
 );
 
@@ -128,19 +155,18 @@ export const schoolBySlug = cache(
  * action or the /app entry point needs to BUILD a /[school] URL
  * (redirect/revalidate), not just scope a query. `role` is the person's account
  * kind there, so /app can send an admin to the school's set-up area. In M1
- * every user has exactly one school.
+ * every user has exactly one school. A failed read throws (issue #33): /app
+ * must not send a teacher to the parent page because the database hiccupped.
  */
 export async function currentSchool(): Promise<{ id: string; slug: string; role: string } | null> {
   const staff = await currentStaff();
   const active = staff[0];
   if (!active) return null;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("schools")
-    .select("slug")
-    .eq("id", active.school_id)
-    .maybeSingle();
-  return data ? { id: active.school_id, slug: data.slug, role: active.role } : null;
+  const row = readData(
+    await supabase.from("schools").select("slug").eq("id", active.school_id).maybeSingle(),
+  );
+  return row ? { id: active.school_id, slug: row.slug, role: active.role } : null;
 }
 
 /**
@@ -152,6 +178,8 @@ export async function currentSchool(): Promise<{ id: string; slug: string; role:
  *
  * Returns false on: no user, no active school, the class doesn't exist in the
  * user's school (RLS catches this too — defense in depth), or it's archived.
+ * A failed read throws rather than returning false (issue #33): "not found"
+ * would tell a teacher her class is gone.
  * Classes are school-wide visible (is_member), so any member of the school can
  * open any of its classes; the roster/marks bodies are then division-scoped by
  * RLS.
@@ -166,14 +194,16 @@ export const canAccessClass = cache(async (classId: string): Promise<boolean> =>
   const schoolId = await currentSchoolId();
   if (!schoolId) return false;
 
-  const { data } = await supabase
-    .from("classes")
-    .select("id, archived_at")
-    .eq("id", classId)
-    .eq("school_id", schoolId)
-    .maybeSingle();
+  const row = readData(
+    await supabase
+      .from("classes")
+      .select("id, archived_at")
+      .eq("id", classId)
+      .eq("school_id", schoolId)
+      .maybeSingle(),
+  );
 
-  return !!data && !data.archived_at;
+  return !!row && !row.archived_at;
 });
 
 /**

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { currentSchool, currentActor } from "@/lib/supabase/access";
+import { COULDNT_REACH, actorForAction, currentSchool } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import { divisionForGrade } from "@/lib/division";
 import { validateAcademicYear } from "@/lib/dates";
@@ -61,7 +61,15 @@ export async function createClass(formData: FormData): Promise<CreateClassResult
     };
   }
 
-  const school = await currentSchool();
+  // currentSchool() throws when it can't read the school (issue #33); an
+  // action answers in words instead.
+  let school: Awaited<ReturnType<typeof currentSchool>>;
+  try {
+    school = await currentSchool();
+  } catch (e) {
+    console.error("[classes] could not read the school:", e);
+    return { ok: false, error: COULDNT_REACH };
+  }
   if (!school) return { ok: false, error: "Sign in again." };
 
   const { data, error } = await supabase
@@ -83,10 +91,11 @@ export async function createClass(formData: FormData): Promise<CreateClassResult
     return { ok: false, error: "Couldn't save the class. Try again in a moment." };
   }
 
-  const actor = await currentActor();
+  // The class is saved; a failed read here only leaves the event unattributed.
+  const actor = await actorForAction();
   await recordEvent(supabase, {
     schoolId: school.id,
-    actorId: actor?.staffId,
+    actorId: actor.ok ? actor.staffId : undefined,
     entityType: "class",
     entityId: data.id,
     action: "class.created",
@@ -109,8 +118,8 @@ export async function archiveClass(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sign in again." };
 
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Sign in again." };
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
 
   const { data, error } = await supabase
     .from("classes")

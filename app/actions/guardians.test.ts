@@ -14,7 +14,13 @@ const { mockRequireRole, mockCurrentActor } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/supabase/access", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase/access")>();
-  return { ...actual, requireRole: mockRequireRole, currentActor: mockCurrentActor };
+  const { fakeActorForAction } = await import("@/lib/test-utils/actor-for-action");
+  return {
+    ...actual,
+    requireRole: mockRequireRole,
+    currentActor: mockCurrentActor,
+    actorForAction: fakeActorForAction({ couldntReach: actual.COULDNT_REACH, requireRole: mockRequireRole, currentActor: mockCurrentActor }),
+  };
 });
 
 const { mockCreateAdminClient } = vi.hoisted(() => ({

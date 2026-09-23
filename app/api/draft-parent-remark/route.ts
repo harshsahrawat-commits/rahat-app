@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { createClient } from "@/lib/supabase/server";
-import { currentSchoolId } from "@/lib/supabase/access";
+import { COULDNT_REACH, actorForAction } from "@/lib/supabase/access";
 import { DEFAULT_MODEL, REMARK_MAX_TOKENS } from "@/lib/ai-models";
 import { createRateLimiter } from "@/lib/rate-limit";
 import {
@@ -109,8 +109,11 @@ export async function POST(req: NextRequest) {
 
   // Resolve the active school for tenancy scoping. Done after body validation
   // so a bad request bails before the staff lookup.
-  const schoolId = await currentSchoolId();
-  if (!schoolId) return err("Sign in again.", 401);
+  // A failed read of who is asking is Rahat's hiccup, not the teacher's: 503
+  // and "try again", never "sign in again" (issue #33).
+  const actor = await actorForAction();
+  if (!actor.ok) return err(actor.error, actor.error === COULDNT_REACH ? 503 : 401);
+  const schoolId = actor.schoolId;
 
   // 5. Re-fetch every input row server-side. Don't trust the client to
   // supply derived data — devtools could forge a flattering DraftInput.

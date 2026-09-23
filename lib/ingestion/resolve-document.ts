@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { currentActor } from "@/lib/supabase/access";
+import { actorForAction } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import {
   assembleResolution,
@@ -40,8 +40,8 @@ export type ResolveDocumentResult =
  * committed or rejected, nothing rewrites the note.
  */
 export async function resolveDocument(documentId: string): Promise<ResolveDocumentResult> {
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Please sign in again." };
+  const actor = await actorForAction({ signInAgain: "Please sign in again." });
+  if (!actor.ok) return actor;
 
   const supabase = await createClient();
 

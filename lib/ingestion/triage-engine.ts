@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { currentStaff } from "@/lib/supabase/access";
+import { actorForAction } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import {
   FIELD_KEYS,
@@ -50,10 +50,9 @@ export type TriageRunResult =
  * un-saves anything — the document and its extraction are already on file.
  */
 export async function runTriage(documentId: string): Promise<TriageRunResult> {
-  const staff = await currentStaff();
-  const membership = staff[0];
-  if (!membership) return { ok: false, error: "Sign in again." };
-  const schoolId = membership.school_id;
+  const actor = await actorForAction();
+  if (!actor.ok) return actor;
+  const schoolId = actor.schoolId;
 
   const supabase = await createClient();
 
@@ -84,7 +83,7 @@ export async function runTriage(documentId: string): Promise<TriageRunResult> {
 
   // The capturer's divisions — a SET derived from class_assignments (staff
   // carry no division column). Archived classes don't confer authority.
-  const divisions = await staffDivisions(supabase, schoolId, membership.id);
+  const divisions = await staffDivisions(supabase, schoolId, actor.staffId);
   if (divisions === null) return { ok: false, reason: "triage-failed" };
 
   // Hydrate resolution candidates with the fields corroboration compares —
@@ -108,13 +107,13 @@ export async function runTriage(documentId: string): Promise<TriageRunResult> {
     fields,
     resolution,
     candidates,
-    capturer: { role: membership.role, divisions },
+    capturer: { role: actor.role, divisions },
   });
 
   if (decision.action === "exception") {
     return writeExceptionTasks(supabase, {
       schoolId,
-      staffId: membership.id,
+      staffId: actor.staffId,
       documentId,
       resolution,
       doubts: decision.doubts,
@@ -138,7 +137,7 @@ export async function runTriage(documentId: string): Promise<TriageRunResult> {
 
   return executeCommit(supabase, {
     schoolId,
-    staffId: membership.id,
+    staffId: actor.staffId,
     documentId,
     fields,
     decision,

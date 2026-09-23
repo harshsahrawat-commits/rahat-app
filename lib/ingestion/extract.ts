@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { currentActor } from "@/lib/supabase/access";
+import { actorForAction } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
 import { DOCUMENTS_BUCKET } from "@/lib/ingestion/documents";
 import { runDocumentAiOcr, OcrUnavailableError } from "@/lib/ingestion/ocr/document-ai";
@@ -25,8 +25,8 @@ export type ExtractResult =
  * (a conditional update), so a concurrent run can't double-write or double-event.
  */
 export async function extractDocument(documentId: string): Promise<ExtractResult> {
-  const actor = await currentActor();
-  if (!actor) return { ok: false, error: "Please sign in again." };
+  const actor = await actorForAction({ signInAgain: "Please sign in again." });
+  if (!actor.ok) return actor;
 
   const supabase = await createClient();
 
