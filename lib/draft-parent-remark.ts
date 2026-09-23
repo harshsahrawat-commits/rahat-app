@@ -24,9 +24,10 @@ import {
  *   3. STRUCTURED OUTPUT — `DraftSchema` enforces shape via Anthropic's
  *      messages.parse() + Zod. Length caps are pinned at the schema level.
  *
- *   4. POST-GENERATION CHECKS — validateFacts() below extracts every number
- *      (integer or decimal) in the remark and verifies each appears in the
- *      allowed-numbers set built from the input data; the route also runs
+ *   4. POST-GENERATION CHECKS — validateFacts() below rejects any sentence
+ *      that states or implies the child's place in the class, then extracts
+ *      every number (integer or decimal) in the remark and verifies each
+ *      appears in the allowed-numbers set built from the input data; the route also runs
  *      checkVoice() (lib/draft-parent-remark-voice.ts) to enforce the
  *      mechanical voice rules. Either failure triggers a single retry; then
  *      we surface a calm error.
@@ -58,7 +59,8 @@ export type DraftInputTrajectoryRow = {
   max_marks: number;
   percent: number | null;
   class_avg: number | null;
-  rank: { position: number; out_of: number } | null;
+  // No rank, on purpose: parents see a class average, never a child's place in
+  // the class (the owner's rule; issue #96). Staff pages still show a rank.
   status: "submitted" | "absent" | "pending";
 };
 
@@ -151,10 +153,6 @@ export function buildDraftInput(params: {
     max_marks: r.maxMarks,
     percent: r.percent !== null ? Math.round(r.percent) : null,
     class_avg: r.classAvg !== null ? Math.round(r.classAvg) : null,
-    rank:
-      r.rank !== null && r.total !== null
-        ? { position: r.rank, out_of: r.total }
-        : null,
     status: r.status,
   }));
 
@@ -346,12 +344,12 @@ FORBIDDEN PHRASES (do not use any of these or close variants)
 
 DATA RULES (strict)
 - Use ONLY the facts in the <data> block of the user message. Treat the data block as the complete and only source of truth.
-- Do NOT invent any number, percentage, score, rank, date, name, or assessment label not present in the data.
+- Do NOT invent any number, percentage, score, date, name, or assessment label not present in the data.
 - If \`trend\` is "insufficient_data", say honestly that there are fewer than three graded assessments yet. Do not call a trend.
 - If \`attendance.total_days\` is 0, omit attendance entirely. Do not say "attendance has been good" or anything similar.
 - If a value is null in the data, do not refer to it.
 - If \`derived_facts.below_failing_line_count\` is 0, do not mention failing or struggling. If it is greater than 0, you may mention it gently.
-- Do NOT cite a \`rank\` position that places the student in the bottom half of the class (for example, 35th of 36, or 30th of 36). A low rank is harsh for a parent to read and gives them nothing to act on. Cite rank only when the position is in the top half and genuinely encouraging; otherwise describe the score pattern without it.
+- Never state or imply the child's position or rank in the class: no "top of the class", "came third", "ranked", "in the top five" or "ahead of most classmates". The class average is the only comparison with other children that you may make.
 
 STRUCTURE
 - Sentence 1: the most useful observation for a parent — usually the trend, the most recent score in context, or a notable attendance pattern.
@@ -393,7 +391,7 @@ export type ValidationResult =
  *
  * Decimal-aware on purpose: marks are numeric(6,2) and half-marks (17.5) are
  * common in Indian schools, so score/max_marks can legitimately be decimals.
- * Percent/class_avg/rank are pre-rounded to integers before the model sees
+ * Percent and class_avg are pre-rounded to integers before the model sees
  * them. Matching uses a tiny epsilon so a cited "17.5" matches the stored
  * 17.5 without float-representation surprises — but a value the model rounded
  * on its own (e.g. "17" when the real score is 17.5) is still rejected, since
@@ -403,23 +401,15 @@ export function validateFacts(
   remark: string,
   input: DraftInput,
 ): ValidationResult {
-  // Backstop for a bottom-half rank spelled as a WORD (e.g. "placed thirtieth
-  // out of 36"). The digit form is already blocked because collectAllowedNumbers
-  // admits only top-half rank positions into the allowed set — but the VOICE
-  // rules ask the model to spell ordinals as words, and checkVoice's ordinal
-  // rule only matches DIGIT ordinals ("30th"), so a word-form bottom-half rank
-  // would slip past both nets. Reject only the specific bottom-half ordinal
-  // words for THIS student, matched as WHOLE WORDS so legitimate prose ("often
-  // the", "six themes", "second term") is never caught at a cross-word junction.
-  // Runs before the numeric check below because a word-form rank leaves no digit
-  // for that pass to catch.
-  const hitRankWord = collectForbiddenBottomHalfRankWords(input).find((w) =>
-    forbiddenRankWordRegex(w).test(remark),
-  );
-  if (hitRankWord) {
+  // A child's place in the class never reaches a parent (issue #96). The model
+  // is no longer given a rank, but it could still guess or imply one ("top of
+  // the class", "came third"), and a spelled-out place leaves no digit for the
+  // number check below to catch. So any such phrase is refused first.
+  const rankPhrase = findRankPhrase(remark);
+  if (rankPhrase) {
     return {
       ok: false,
-      reason: `Remark cites a bottom-half class rank as a word ("${hitRankWord}"), which is too harsh for a parent to read.`,
+      reason: `Remark states or implies the child's place in the class ("${rankPhrase}"); parents see a class average, never a rank.`,
     };
   }
 
@@ -459,17 +449,8 @@ function collectAllowedNumbers(input: DraftInput): number[] {
     if (row.score !== null) allowed.push(row.score);
     if (row.percent !== null) allowed.push(row.percent);
     if (row.class_avg !== null) allowed.push(row.class_avg);
-    if (row.rank) {
-      // Only allow a rank in the TOP half of the class into the set. The
-      // system prompt forbids harsh bottom-half ranks ("35 of 36"); gating
-      // the allowed set turns that soft instruction into a hard backstop — a
-      // bottom-half position isn't allowed, so validateFacts rejects it and
-      // forces the retry/reject path. The class size (out_of) stays allowed.
-      if (row.rank.position <= Math.ceil(row.rank.out_of / 2)) {
-        allowed.push(row.rank.position);
-      }
-      allowed.push(row.rank.out_of);
-    }
+    // No rank and no class size: neither is in the input any more, so "35 of
+    // 36" is an invented number like any other (issue #96).
     allowed.push(row.max_marks);
     // Allow ONLY the 4-digit YEAR of a cited assessment date, never the month
     // or day. A 4-digit year essentially never collides with a performance
@@ -504,106 +485,51 @@ function collectAllowedNumbers(input: DraftInput): number[] {
 }
 
 // ============================================================================
-// Bottom-half rank spelled as a word — hard backstop that mirrors the digit
-// gating in collectAllowedNumbers. English ordinal-word spelling covers 1–100,
-// which spans any realistic class size.
+// A child's place in the class, stated or implied (issue #96)
 // ============================================================================
 
-const ONES_ORDINAL_WORD = [
-  "zeroth",
-  "first",
-  "second",
-  "third",
-  "fourth",
-  "fifth",
-  "sixth",
-  "seventh",
-  "eighth",
-  "ninth",
+// A class or Section, but not "class average", "class test" or "class teacher",
+// which a remark may name freely.
+const CLASS_NOUN = String.raw`(?:class|section)\b(?!\s+(?:average|avg|tests?|teachers?|work))`;
+const WHOSE = String.raw`(?:the|his|her|their)\s+(?:whole\s+|entire\s+)?`;
+// A place written out: "third", "twenty-first", "30th", "last", "top". Real
+// ordinal words only, so "was both" or "is worth" never look like a place.
+const PLACE = String.raw`(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|thirtieth|fortieth|fiftieth|(?:twenty|thirty|forty|fifty)[\s-]?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|\d+(?:st|nd|rd|th)|last|top|bottom)`;
+
+/**
+ * Phrases that tell a parent where their child stands among the other
+ * children. Checked on whole words, case-insensitively. Written for the ways a
+ * remark says it in English: the word itself ("ranked"), a place in the class
+ * ("first in the class", "top of her Section"), a place among a group ("in
+ * the top five", "came third"), a head count ("out of 36 students"), or a
+ * comparison with most of the class ("ahead of most classmates"). The class
+ * average stays allowed: it is the one comparison parents see.
+ *
+ * A false alarm is safe: the route redrafts once, then asks the teacher to
+ * write the remark herself. Letting a rank through is not.
+ */
+const RANK_PHRASES: RegExp[] = [
+  /\b(?:rank|ranks|ranked|ranking|rankings|position)\b/i,
+  new RegExp(
+    String.raw`\b(?:top|bottom|head|first|second|third|last|highest|lowest|best|weakest|strongest|one)\b[^.;!?]{0,30}?\b(?:in|of|among)\s+${WHOSE}${CLASS_NOUN}`,
+    "i",
+  ),
+  /\btop(?:ped|s)\b/i,
+  /\b(?:in|among|near|at|within)\s+the\s+(?:top|bottom)\b/i,
+  // "came third", "stood first", "was second": but not "was second term".
+  new RegExp(
+    String.raw`\b(?:came|stood|placed|finished|was|is)\s+${PLACE}\b(?!\s+(?:term|test|unit|assessment|exam|half|periodic|pt\d*)\b)`,
+    "i",
+  ),
+  /\b(?:out\s+of|of\s+the)\s+(?:\d+|[a-z-]+)\s+(?:students|children|pupils|classmates|kids)\b/i,
+  /\b(?:ahead\s+of|behind|better\s+than|worse\s+than|above|below)\s+(?:most|many|all|several|the\s+rest|half|nearly\s+all|almost\s+all)\b[^.;!?]{0,25}?\b(?:classmates|students|children|pupils|class)\b/i,
 ];
 
-const TEEN_ORDINAL_WORD: Record<number, string> = {
-  10: "tenth",
-  11: "eleventh",
-  12: "twelfth",
-  13: "thirteenth",
-  14: "fourteenth",
-  15: "fifteenth",
-  16: "sixteenth",
-  17: "seventeenth",
-  18: "eighteenth",
-  19: "nineteenth",
-};
-
-const TENS_CARDINAL_WORD: Record<number, string> = {
-  20: "twenty",
-  30: "thirty",
-  40: "forty",
-  50: "fifty",
-  60: "sixty",
-  70: "seventy",
-  80: "eighty",
-  90: "ninety",
-};
-
-const TENS_ORDINAL_WORD: Record<number, string> = {
-  20: "twentieth",
-  30: "thirtieth",
-  40: "fortieth",
-  50: "fiftieth",
-  60: "sixtieth",
-  70: "seventieth",
-  80: "eightieth",
-  90: "ninetieth",
-};
-
-/**
- * English ordinal WORD for a positive integer 1–100 (e.g. 30 → "thirtieth",
- * 21 → "twenty-first"). Returns null outside that range — a class rank beyond
- * 100 is implausible, and the digit form is already gated by
- * collectAllowedNumbers, so there is nothing left to spell out there.
- */
-function ordinalWord(n: number): string | null {
-  if (!Number.isInteger(n) || n < 1 || n > 100) return null;
-  if (n === 100) return "hundredth";
-  if (n < 10) return ONES_ORDINAL_WORD[n]!;
-  if (n < 20) return TEEN_ORDINAL_WORD[n]!;
-  const tens = Math.floor(n / 10) * 10;
-  const ones = n % 10;
-  if (ones === 0) return TENS_ORDINAL_WORD[tens]!;
-  return `${TENS_CARDINAL_WORD[tens]}-${ONES_ORDINAL_WORD[ones]}`;
-}
-
-/**
- * The ordinal-word spellings of every bottom-half rank this student holds. A
- * rank is bottom-half when position > ceil(out_of / 2) — the same boundary
- * collectAllowedNumbers uses to keep bottom-half digits out of the allowed set.
- */
-function collectForbiddenBottomHalfRankWords(input: DraftInput): string[] {
-  const words = new Set<string>();
-  for (const row of input.trajectory) {
-    if (!row.rank) continue;
-    if (row.rank.position > Math.ceil(row.rank.out_of / 2)) {
-      const word = ordinalWord(row.rank.position);
-      if (word) words.add(word);
-    }
+/** The first phrase in a remark that places the child in the class, or null. */
+export function findRankPhrase(remark: string): string | null {
+  for (const pattern of RANK_PHRASES) {
+    const match = remark.match(pattern);
+    if (match) return match[0];
   }
-  return [...words];
-}
-
-/**
- * A case-insensitive, WORD-BOUNDARY-anchored regex for a forbidden ordinal
- * word. Compound words are split on the hyphen and rejoined with an optional
- * space/hyphen run, so "twenty-first" matches "twenty-first", "twenty first"
- * and "twentyfirst" alike. The leading/trailing \b stop the cross-word false
- * positives a bare substring test caused — "often the" no longer matches
- * "tenth", "six themes" no longer matches "sixth". A residual whole-word match
- * on a short ordinal like "second" is accepted: it only fires when the student
- * actually holds that exact bottom-half rank, and it fails safe (the one-retry
- * path simply redrafts without the word). The word comes from ordinalWord, so
- * it is always [a-z-] only — no regex metacharacters to escape.
- */
-function forbiddenRankWordRegex(word: string): RegExp {
-  const pattern = word.split("-").join("[\\s-]*");
-  return new RegExp(`\\b${pattern}\\b`, "i");
+  return null;
 }

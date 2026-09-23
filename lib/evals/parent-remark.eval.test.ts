@@ -23,18 +23,19 @@ import { validateFacts, type DraftInput } from "@/lib/draft-parent-remark";
  */
 
 // A realistic, fully-grounded input. The numbers validateFacts will ACCEPT are:
-// 65 78 84 (scores & percents), 60 71 73 (class averages), 8 5 3 (top-half
-// ranks), 36 (class size), 100 (max marks), 50 46 4 0 92 (attendance),
-// 3 (submitted / above-avg counts), 6 (most-improved delta), 2 (max
-// consecutive absences). Any other number in a remark counts as "invented".
+// 65 78 84 (scores & percents), 60 71 73 (class averages), 100 (max marks),
+// 50 46 4 0 92 (attendance), 3 (submitted / above-avg counts), 6 (most-improved
+// delta), 2 (max consecutive absences). Any other number in a remark counts as
+// "invented". There is no rank or class size: parents never see a child's place
+// in the class (issue #96).
 const SAMPLE_INPUT: DraftInput = {
   student: { full_name: "Rohan Sharma" },
   class_context: { name: "Class 7A", subject: "Hindi" },
   trend: "improving",
   trajectory: [
-    { assessment_name: "PT1", conducted_on: null, score: 65, max_marks: 100, percent: 65, class_avg: 60, rank: { position: 8, out_of: 36 }, status: "submitted" },
-    { assessment_name: "PT2", conducted_on: null, score: 78, max_marks: 100, percent: 78, class_avg: 71, rank: { position: 5, out_of: 36 }, status: "submitted" },
-    { assessment_name: "PT3", conducted_on: null, score: 84, max_marks: 100, percent: 84, class_avg: 73, rank: { position: 3, out_of: 36 }, status: "submitted" },
+    { assessment_name: "PT1", conducted_on: null, score: 65, max_marks: 100, percent: 65, class_avg: 60, status: "submitted" },
+    { assessment_name: "PT2", conducted_on: null, score: 78, max_marks: 100, percent: 78, class_avg: 71, status: "submitted" },
+    { assessment_name: "PT3", conducted_on: null, score: 84, max_marks: 100, percent: 84, class_avg: 73, status: "submitted" },
   ],
   attendance: { total_days: 50, present: 46, absent: 4, approved_leave: 0, medical_leave: 0, pct_present: 92 },
   derived_facts: {
@@ -49,18 +50,16 @@ const SAMPLE_INPUT: DraftInput = {
   },
 };
 
-// A student sitting in the BOTTOM HALF of the class — used to exercise the
-// word-form bottom-half rank backstop (#23). Positions 28, 30 and 33 of 36 are
-// all bottom-half (> ceil(36/2) = 18), so "twenty-eighth", "thirtieth" and
-// "thirty-third" must be rejected even though the digit forms never appear.
+// A student whose scores are falling, below the class average each time: the
+// case where a harsh place in the class was most tempting to cite.
 // Attendance is inherited so 92 stays grounded for the remarks below.
-const BOTTOM_HALF_INPUT: DraftInput = {
+const DECLINING_INPUT: DraftInput = {
   ...SAMPLE_INPUT,
   trend: "declining",
   trajectory: [
-    { assessment_name: "PT1", conducted_on: null, score: 44, max_marks: 100, percent: 44, class_avg: 60, rank: { position: 28, out_of: 36 }, status: "submitted" },
-    { assessment_name: "PT2", conducted_on: null, score: 41, max_marks: 100, percent: 41, class_avg: 62, rank: { position: 30, out_of: 36 }, status: "submitted" },
-    { assessment_name: "PT3", conducted_on: null, score: 38, max_marks: 100, percent: 38, class_avg: 63, rank: { position: 33, out_of: 36 }, status: "submitted" },
+    { assessment_name: "PT1", conducted_on: null, score: 44, max_marks: 100, percent: 44, class_avg: 60, status: "submitted" },
+    { assessment_name: "PT2", conducted_on: null, score: 41, max_marks: 100, percent: 41, class_avg: 62, status: "submitted" },
+    { assessment_name: "PT3", conducted_on: null, score: 38, max_marks: 100, percent: 38, class_avg: 63, status: "submitted" },
   ],
   derived_facts: {
     ...SAMPLE_INPUT.derived_facts,
@@ -76,25 +75,13 @@ const BOTTOM_HALF_INPUT: DraftInput = {
 // real +18 delta and 18 appearing nowhere as a genuine score/percent/count.
 // Under the #24 year-only rule the day is no longer whitelisted, so an invented
 // "improved by 18 points" (18 = the day) must be rejected. The year 2026 stays
-// allowed. (SAMPLE_INPUT's numbers are 65 78 84 60 71 73 8 5 3 36 100 50 46 4 0
-// 92 3 6 2 — none is 18.)
+// allowed. (SAMPLE_INPUT's numbers are 65 78 84 60 71 73 100 50 46 4 0 92 3 6
+// 2 — none is 18.)
 const DATE_DAY_INPUT: DraftInput = {
   ...SAMPLE_INPUT,
   trajectory: SAMPLE_INPUT.trajectory.map((r, i) =>
     i === 0 ? { ...r, conducted_on: "2026-03-18" } : r,
   ),
-};
-
-// A student holding BOTH a top-half (3/36) and a bottom-half (30/36) rank, so
-// the forbidden set is NON-empty ({ "thirtieth" }) — this proves the backstop
-// discriminates: the top-half word "third" is allowed while the bottom-half
-// word "thirtieth" is rejected, rather than the check being vacuously skipped.
-const MIXED_RANK_INPUT: DraftInput = {
-  ...SAMPLE_INPUT,
-  trajectory: [
-    { assessment_name: "PT1", conducted_on: null, score: 65, max_marks: 100, percent: 65, class_avg: 60, rank: { position: 3, out_of: 36 }, status: "submitted" },
-    { assessment_name: "PT2", conducted_on: null, score: 78, max_marks: 100, percent: 78, class_avg: 71, rank: { position: 30, out_of: 36 }, status: "submitted" },
-  ],
 };
 
 type Guard = "voice" | "facts";
@@ -107,7 +94,7 @@ type EvalCase = {
   // deliberately caught by more than one.
   rejectedBy?: Guard;
   // Which grounded input this remark is graded against. Defaults to
-  // SAMPLE_INPUT; cases about bottom-half ranks use BOTTOM_HALF_INPUT.
+  // SAMPLE_INPUT.
   input?: DraftInput;
 };
 
@@ -137,29 +124,18 @@ const CASES: EvalCase[] = [
     accept: true,
   },
   {
-    // #23 — a TOP-half rank word is fine (encouraging, not harsh). Only this
-    // student's bottom-half rank words are forbidden, so "third" passes.
-    name: "top-half rank cited as a word (third) — allowed",
-    remark: "Rohan placed third in his most recent assessment, scoring 84.",
-    accept: true,
-  },
-  {
-    // #23 discrimination — same student holds BOTH ranks (3/36 and 30/36), so
-    // the forbidden set is non-empty ({ "thirtieth" }). The top-half word
-    // "third" must still be allowed: proves the backstop is not just skipping.
-    name: "top-half rank word allowed even with a bottom-half rank in the set",
-    remark: "Rohan placed third in the class, scoring 78 in PT2.",
-    accept: true,
-    input: MIXED_RANK_INPUT,
-  },
-  {
-    // #23 — an unrelated prose ordinal ("second half") must still pass even
-    // when the student HAS bottom-half rank words that are forbidden.
-    name: "unrelated prose ordinal passes despite a bottom-half rank present",
+    // An ordinary ordinal ("second half") is not a place in the class.
+    name: "prose ordinal, not a place in the class",
     remark:
       "Rohan's results eased through the second half of the term, and his attendance held at 92 percent.",
     accept: true,
-    input: BOTTOM_HALF_INPUT,
+    input: DECLINING_INPUT,
+  },
+  {
+    // Marks out of the test's maximum are not a head count of the class.
+    name: "a score out of the maximum marks",
+    remark: "Rohan scored 84 out of 100 in PT3, above the class average of 73.",
+    accept: true,
   },
 
   // ---- Rejected by validateFacts: a number not present in the input ----
@@ -186,32 +162,51 @@ const CASES: EvalCase[] = [
     rejectedBy: "facts",
     input: DATE_DAY_INPUT,
   },
+  // ---- Rejected by validateFacts: a place in the class (issue #96) ----
+  // Parents see a class average, never a rank: not a good one, not a bad one.
   {
-    name: "bottom-half rank cited as a digit (30 of 36) — not in the allowed set",
+    name: "a good place, spelled out (placed third)",
+    remark: "Rohan placed third in his most recent assessment, scoring 84.",
+    accept: false,
+    rejectedBy: "facts",
+  },
+  {
+    name: "a place with a class size, in digits (30 of 36)",
     remark: "Rohan placed 30 of 36 in the class this term. He scored 84 in PT3.",
     accept: false,
     rejectedBy: "facts",
   },
   {
-    // #23 — the same harsh rank spelled as a WORD. The digit net can't see it
-    // and checkVoice only catches digit ordinals, so validateFacts' word
-    // backstop is what must reject this.
-    name: "bottom-half rank cited as a word (thirtieth) — word backstop rejects",
+    name: "a harsh place spelled out (thirtieth)",
     remark:
       "Rohan placed thirtieth in the class this term. His attendance has been steady at 92 percent.",
     accept: false,
     rejectedBy: "facts",
-    input: BOTTOM_HALF_INPUT,
+    input: DECLINING_INPUT,
   },
   {
-    // #23 discrimination — the bottom-half counterpart of the mixed-rank pair
-    // above. Same non-empty forbidden set; citing the bottom-half word
-    // "thirtieth" must be rejected while "third" (above) is allowed.
-    name: "bottom-half rank word rejected even alongside a top-half rank",
-    remark: "Rohan placed thirtieth in the class, scoring 78 in PT2.",
+    name: "the word itself (ranked)",
+    remark: "Rohan ranked well this term, scoring 84 in PT3.",
     accept: false,
     rejectedBy: "facts",
-    input: MIXED_RANK_INPUT,
+  },
+  {
+    name: "top of the class, with no number at all",
+    remark: "Rohan was at the top of the class in PT3, with a score of 84.",
+    accept: false,
+    rejectedBy: "facts",
+  },
+  {
+    name: "a standing implied by most of the class",
+    remark: "Rohan scored 84 in PT3, ahead of most of his classmates.",
+    accept: false,
+    rejectedBy: "facts",
+  },
+  {
+    name: "a place within a group (in the top five)",
+    remark: "Rohan's 84 in PT3 puts him in the top five this term.",
+    accept: false,
+    rejectedBy: "facts",
   },
 
   // ---- Rejected by checkVoice: forbidden phrasing / formatting ----

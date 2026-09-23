@@ -41,9 +41,10 @@ function err(error: string, status: number): NextResponse<ErrorResponse> {
   return NextResponse.json({ ok: false, error }, { status });
 }
 
-// Both post-generation safety nets in one place: the numeric fact-check (no
-// invented numbers, no harsh bottom-half rank) AND the mechanical voice check
-// (no banned phrases, exclamation marks, em-dashes, emojis, ALL CAPS, etc.).
+// Both post-generation safety nets in one place: the fact-check (no invented
+// numbers, and no place in the class, good or bad: issue #96) AND the
+// mechanical voice check (no banned phrases, exclamation marks, em-dashes,
+// emojis, ALL CAPS, etc.).
 // Running checkVoice here is what enforces the deterministic voice rules at
 // request time — without it they only ever ran in tests. Failures from either
 // check are combined so the single retry can correct everything at once.

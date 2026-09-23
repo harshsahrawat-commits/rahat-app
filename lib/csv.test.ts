@@ -4,6 +4,7 @@ import {
   neutralizeFormula,
   buildMarksCSV,
   sanitizeFilename,
+  UTF8_BOM,
 } from "./csv";
 
 describe("neutralizeFormula", () => {
@@ -82,8 +83,30 @@ describe("buildMarksCSV", () => {
       40,
     );
     expect(csv).toBe(
-      "Roll No,Adm No,Name,Marks,Out Of,Status\r\n01,4521,Aarav Sharma,35,40,Submitted\r\n",
+      "\uFEFFRoll No,Adm No,Name,Marks,Out Of,Status\r\n01,4521,Aarav Sharma,35,40,Submitted\r\n",
     );
+  });
+
+  it("starts with the UTF-8 marker, so Excel on Windows reads Hindi names (issue #90)", () => {
+    const csv = buildMarksCSV(
+      [
+        {
+          roll_no: "01",
+          admission_no: "4521",
+          full_name: "आरव शर्मा",
+          obtained_marks: 35,
+          status: "submitted",
+        },
+      ],
+      40,
+    );
+    expect(UTF8_BOM).toBe("\uFEFF");
+    expect(csv.startsWith("\uFEFFRoll No,")).toBe(true);
+    // Exactly one marker, at the very start: never repeated before a row.
+    expect(csv.split("\uFEFF")).toHaveLength(2);
+    // What the downloaded file begins with once the browser encodes it.
+    expect([...new TextEncoder().encode(csv).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(csv).toContain("01,4521,आरव शर्मा,35,40,Submitted");
   });
 
   it("renders absent students with empty marks + 'Absent' status", () => {
@@ -204,7 +227,7 @@ describe("buildMarksCSV", () => {
 
   it("emits a header-only CSV when rows is empty (useful as a template)", () => {
     const csv = buildMarksCSV([], 40);
-    expect(csv).toBe("Roll No,Adm No,Name,Marks,Out Of,Status\r\n");
+    expect(csv).toBe("\uFEFFRoll No,Adm No,Name,Marks,Out Of,Status\r\n");
   });
 
   it("handles half marks and decimal scores", () => {
