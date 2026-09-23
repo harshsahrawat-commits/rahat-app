@@ -51,8 +51,9 @@ describe("markAttendance", () => {
 
   it("rejects an unknown status string before any DB call", async () => {
     // The TS literal type is compile-time only — a stolen-session caller
-    // can forge anything. Action-layer validation pairs with the CHECK
-    // constraint added in 20260508120000_status_check_constraints.sql.
+    // can forge anything. Action-layer validation pairs with the database's
+    // `attendance_status_vocab` trigger (20260629160000_status_vocab.sql),
+    // which replaced the CHECK from 20260508104746_status_check_constraints.sql.
     const supabase = createMockSupabase({ user: { id: "t1" } });
     setupClient(supabase);
 
@@ -146,10 +147,10 @@ describe("markAttendance", () => {
     expect(mockedRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
-  it("records an attendance.recorded event carrying division but NOT the status (#8)", async () => {
-    // The events ledger is school-wide-readable for non-academic events, so an
-    // attendance event must not carry the status (division-private). It carries
-    // `division` instead, which the division-scoped read policy uses.
+  it("records an attendance.recorded event carrying division but NOT the status", async () => {
+    // Attendance is division-private, so the ledger event must not carry the
+    // status. It carries `division`, so any future read of the ledger can be
+    // scoped by it (none is allowed today: migration 20260801220000).
     const supabase = createMockSupabase({
       user: { id: "teacher-1" },
       responses: {
@@ -188,7 +189,7 @@ describe("markAttendance", () => {
         division: "primary",
       },
     });
-    // The status value must never reach the school-wide ledger.
+    // The status value must never reach the ledger.
     expect(
       (event!.args[0] as { payload: Record<string, unknown> }).payload,
     ).not.toHaveProperty("status");

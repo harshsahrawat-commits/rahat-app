@@ -47,6 +47,50 @@ const location = (res: Response) => res.headers.get("location");
 beforeEach(() => {
   mockCreateServerClient.mockReset();
   signOut.mockReset();
+  // Tests do not load .env.local; give every case the settings a real
+  // deployment has, and take them away only where a case says so.
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("updateSession — a deployment with no Supabase settings (a Preview)", () => {
+  function withoutSettings(which: "both" | "url" | "key" = "both") {
+    if (which !== "key") vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    if (which !== "url") vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+  }
+
+  it("opens the public pages without making a client, which would throw", async () => {
+    withoutSettings();
+    for (const path of ["/", "/privacy", "/terms", "/sign-in", "/sign-up", "/api/health"]) {
+      const res = await updateSession(req(path));
+      expect(res.status, path).toBe(200);
+      expect(location(res), path).toBeNull();
+    }
+    expect(mockCreateServerClient).not.toHaveBeenCalled();
+  });
+
+  it("sends a private page to sign in, keeping the address", async () => {
+    withoutSettings();
+    const res = await updateSession(req("/sunrise/students?q=a"));
+    expect(res.status).toBe(307);
+    expect(location(res)).toBe("http://localhost/sign-in?next=%2Fsunrise%2Fstudents%3Fq%3Da");
+    expect(mockCreateServerClient).not.toHaveBeenCalled();
+  });
+
+  it("steps aside when either setting alone is missing", async () => {
+    for (const which of ["url", "key"] as const) {
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+      withoutSettings(which);
+      const res = await updateSession(req("/"));
+      expect(location(res), which).toBeNull();
+    }
+    expect(mockCreateServerClient).not.toHaveBeenCalled();
+  });
 });
 
 describe("isUnderPath", () => {

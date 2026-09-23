@@ -404,12 +404,13 @@
   .mkt .field input:focus,
   .mkt .field select:focus { outline: none; border-color: var(--accent); background: color-mix(in srgb, var(--bg) 13%, transparent); }
   .mkt .field select option { color: var(--text); }
-  /* [BIBLE AMENDMENT 2026-08-31 — founder ruling, RAHAT-DESIGN.md register a-2 / semantic states]
+  /* The owner's colour ruling of 2026-08-31 (recorded in the old repository's design document,
+     which is not in this repository).
      Errors are WINE on every surface, product and marketing alike (was marigold here — ruled wrong).
      Marigold fill is permitted for the single primary conversion action on a marketing surface,
      so the waitlist submit STAYS marigold; product UI actions remain wine; marigold is never a
      button inside the product. The marigold success tick (.wl-success .tick) was not ruled on and
-     stands as an allowed gesture. Restyle landed under item 20 (2026-09-03). */
+     stands as an allowed gesture. The restyle landed on 2026-09-03. */
   .mkt .field.err input,
   .mkt .field.err select { border-color: var(--primary); }
   .mkt .field .msg { font-size: 12.5px; color: var(--primary); }

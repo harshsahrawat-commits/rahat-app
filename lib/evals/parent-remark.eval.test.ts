@@ -73,7 +73,7 @@ const DECLINING_INPUT: DraftInput = {
 
 // A fixture whose first assessment date has day == 18 ("2026-03-18"), with NO
 // real +18 delta and 18 appearing nowhere as a genuine score/percent/count.
-// Under the #24 year-only rule the day is no longer whitelisted, so an invented
+// Under the year-only rule (old repository issue #24) the day is no longer whitelisted, so an invented
 // "improved by 18 points" (18 = the day) must be rejected. The year 2026 stays
 // allowed. (SAMPLE_INPUT's numbers are 65 78 84 60 71 73 100 50 46 4 0 92 3 6
 // 2 — none is 18.)
@@ -153,7 +153,7 @@ const CASES: EvalCase[] = [
     rejectedBy: "facts",
   },
   {
-    // #24 — 18 is only the assessment DAY (2026-03-18), not a real delta. The
+    // 18 is only the assessment DAY (2026-03-18), not a real delta. The
     // year-only date rule drops the day from the allowed set, so validateFacts
     // must reject this fabrication that used to slip through on the date pollution.
     name: "invented +18 that only matches a date day component — rejected",

@@ -191,8 +191,8 @@ export async function addStudent(
 
 // Cap on a single bulk import. The largest plausible school class is ~80
 // students; 200 leaves headroom for combined-section classes. The action
-// shouldn't trust the caller — `/api/parse-roster` is rate-limited per user
-// (PR #7), but the action itself is reachable directly from a signed-in
+// shouldn't trust the caller — `/api/parse-roster` is rate-limited per user,
+// but the action itself is reachable directly from a signed-in
 // browser session, so the cap belongs here too.
 const BULK_INSERT_MAX = 200;
 
@@ -384,7 +384,9 @@ export async function updateStudent(
   const schoolId = actor.schoolId;
 
   // Identity update (if any) is the primary existence signal: a zero-row match
-  // means the student is gone (gotcha #18; mirrors archiveStudent).
+  // means the student is gone. PostgREST reports no error when an update
+  // matches no row, so the rows that came back are the only signal (mirrors
+  // archiveStudent).
   if (Object.keys(studentUpdate).length > 0) {
     const { data, error } = await supabase
       .from("students")
@@ -419,7 +421,7 @@ export async function updateStudent(
     }
     // Zero rows means the active enrollment ended between page render and save
     // (transfer, archive, class change) — not an error in PostgREST, so without
-    // this check the roll number vanishes under an "ok" (gotcha #18). The
+    // this check the roll number vanishes under an "ok". The
     // identity update above has already persisted and is idempotent on retry,
     // so revalidate to make that part visible, then refuse. No event: the
     // student.updated `fields` list must never claim a roll_no that never
@@ -515,8 +517,8 @@ export async function restoreStudent(
     return { ok: false, error: "Couldn't restore the student." };
   }
   // Zero rows matched means the student doesn't exist for this teacher — report
-  // it rather than a phantom success while nothing was restored (gotcha #18;
-  // mirrors archiveStudent).
+  // it rather than a phantom success while nothing was restored: PostgREST
+  // reports no error for a zero-row match (mirrors archiveStudent).
   if (!data || data.length === 0) {
     return { ok: false, error: "That student no longer exists." };
   }

@@ -218,10 +218,11 @@ describe("upsertMark", () => {
     expect(mockedRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
-  it("records a mark.recorded event carrying division but NOT the academic value (#8)", async () => {
-    // The events ledger is school-wide-readable for non-academic events, so a
-    // mark event must not carry obtained_marks/status (division-private). It
-    // carries `division` instead, which the division-scoped read policy uses.
+  it("records a mark.recorded event carrying division but NOT the academic value", async () => {
+    // Marks are division-private, so the ledger event must not carry
+    // obtained_marks/status. It carries `division`, so any future read of the
+    // ledger can be scoped by it (none is allowed today: migration
+    // 20260801220000).
     const supabase = createMockSupabase({
       user: { id: "t1" },
       responses: {
@@ -259,7 +260,7 @@ describe("upsertMark", () => {
         division: "primary",
       },
     });
-    // The sensitive value must never reach the school-wide ledger.
+    // The sensitive value must never reach the ledger.
     const payload = (event!.args[0] as { payload: Record<string, unknown> }).payload;
     expect(payload).not.toHaveProperty("obtained_marks");
     expect(payload).not.toHaveProperty("status");
@@ -323,7 +324,7 @@ describe("upsertMark", () => {
   });
 
   it("rejects a school student who isn't enrolled in the assessment's class", async () => {
-    // #22: the assessment is the school's, but the student holds no ACTIVE
+    // The assessment is the school's, but the student holds no ACTIVE
     // enrollment in that class (transferred out / never enrolled) →
     // ownsStudentInClass returns null → refused before any write, so a stray
     // mark can't skew the class analysis stats.
@@ -351,7 +352,7 @@ describe("upsertMark", () => {
   });
 
   it("scopes the enrollment check to the assessment's actual class, not input.classId", async () => {
-    // #22: enrollment is verified against the assessment's real class_id (from
+    // Enrollment is verified against the assessment's real class_id (from
     // the assessment row), not the caller-supplied input.classId — so a forged
     // classId can't smuggle a mark past the roster check.
     const supabase = createMockSupabase({
@@ -515,8 +516,7 @@ describe("clearMark", () => {
       .find((c) => c.method === "insert");
     expect(event).toBeTruthy();
     // Same shape as upsertMark's mark.recorded event: school + actor + entity,
-    // payload carries non-PII ids + division (so the division-scoped events read
-    // policy can scope it), never the academic value.
+    // payload carries non-PII ids + division, never the academic value.
     expect(event!.args[0]).toMatchObject({
       school_id: "school-1",
       actor_id: "st1",
@@ -554,7 +554,8 @@ describe("clearMark", () => {
     // Unlike updateStudent/restoreStudent, clearMark is an idempotent delete:
     // its goal is "no mark remains". A zero-row delete (already cleared, never
     // entered) leaves the screen's empty field matching the DB, so it is a
-    // success, not a phantom one. This locks the gotcha #18 exception.
+    // success, not a phantom one. This locks clearMark's exception to the zero-rows
+    // rule that updateStudent and restoreStudent follow.
     const supabase = createMockSupabase({
       user: { id: "t1" },
       responses: {

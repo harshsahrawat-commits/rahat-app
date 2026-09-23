@@ -46,7 +46,10 @@ export async function markAttendance(
   }
 
   // TS union is compile-time only — reject a forged status before it hits
-  // the DB. The migration adds a CHECK as the second line of defense.
+  // the DB. The database refuses an unknown status too: the
+  // `attendance_status_vocab` trigger (20260629160000_status_vocab.sql)
+  // checks it against the `vocab` list, in place of the CHECK constraint
+  // that 20260508104746_status_check_constraints.sql first added.
   if (!VALID_ATTENDANCE_STATUSES.includes(input.status)) {
     return { ok: false, error: "That status doesn't look right." };
   }
@@ -62,11 +65,13 @@ export async function markAttendance(
   const schoolId = actor.schoolId;
 
   // Verify the student belongs to this school AND to this class before
-  // writing. The composite-FK migration enforces this at the DB too; checking
-  // here turns a would-be FK violation into a clean error and closes the gap
-  // where a forged classId/studentId could attach attendance to another
-  // tenant's records (RLS only checks the row's own school_id). The guard
-  // returns the student's division so we stamp the child row with it.
+  // writing. The database checks only the school: the composite foreign keys
+  // (20260627120004_school_not_null_and_fk_guard.sql) require the class and
+  // the student to be in the row's school. Whether the child is enrolled in
+  // THIS class is checked only here, so a forged classId/studentId cannot
+  // attach attendance to a child outside the class (step 5 of
+  // docs/school-architecture.md moves that check into the database). The
+  // guard returns the student's division so we stamp the child row with it.
   const student = await ownsStudentInClass(supabase, schoolId, input.studentId, input.classId);
   if (!student) {
     return { ok: false, error: "That student isn't in this class." };
@@ -99,11 +104,12 @@ export async function markAttendance(
   // Actor-attributed record of who set this day's status. On a change the DB
   // trigger also preserves the prior row as `attendance.superseded`.
   //
-  // The payload carries `division` (so the division-scoped events read policy,
-  // migration 20260720120000, can scope this row) but NOT the `status` value.
-  // Attendance is division-private; the ledger must not store the status as
-  // school-wide-readable plaintext. The prior-value audit is still held by the
-  // log_entity_history trigger and is now division-scoped by the same policy.
+  // The payload carries `division` but NOT the `status` value. Attendance is
+  // division-private, so the ledger must not hold the status as plaintext.
+  // Nobody signed in can read the ledger back today (migration 20260801220000
+  // removed the division-scoped read that 20260720120000 had added); `division`
+  // is kept so any future read can be scoped the same way. The prior-value
+  // audit is held by the log_entity_history trigger.
   await recordEvent(supabase, {
     schoolId,
     actorId: actor.staffId,

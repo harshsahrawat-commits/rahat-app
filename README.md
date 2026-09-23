@@ -300,6 +300,32 @@ denies both to Claude Code. It also makes every `supabase db push` and
 command as it is usually written. They are a second check, not a security
 boundary.
 
+### Regenerating the database types
+
+`lib/supabase/database.types.ts` tells TypeScript the shape of every table and
+function in `public`. A migration that adds or changes one updates this file in the
+same pull request. Regenerate it from the local stack, which needs no login:
+
+1. `supabase db reset`, so the local database is exactly the migrations.
+2. Copy the file's hand-kept parts somewhere safe, then run
+   `supabase gen types typescript --local > lib/supabase/database.types.ts`.
+3. Put the hand-kept parts back:
+   - the header comment, and the `__InternalSupabase` block (the PostgREST
+     version) at the top of `Database`, which the local generator leaves out;
+   - four columns that can be empty, which the generator types as never empty
+     because Postgres records no "may be empty" for a column a function returns:
+     `section` and `grade` in `parent_child_attendance`, and `class_label` in
+     `parent_children_display` and in `parent_pending_confirmations` (each
+     `| null`, with the comment that explains why);
+   - the explaining comments on the other entries marked "Hand-added".
+4. `git diff` the file: anything that changed beyond the migration's own tables
+   and functions needs a reason. Then `npm run typecheck`.
+
+The diff is the real check. On 23 September 2026 (37 migrations) a fresh local
+regeneration matched the committed file apart from exactly those parts, the order
+of a few columns and formatting, and `npm run typecheck` passed against the raw
+generated file too: losing the four `| null` columns would not fail any check.
+
 ### Deployments
 
 The Vercel project `rahat` is connected to this repository. A pull request branch
@@ -315,12 +341,20 @@ hold none:
 | `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY` | Secret |
 | `GOOGLE_DOCAI_*` (seven) | Secret |
 
-So a Preview shows that a branch builds, and nothing more. It cannot reach the
-hosted database, and a page that needs Supabase fails on it. That is deliberate:
-until 20 September 2026 one set of values served both environments, so every
-Preview, including those built from Dependabot branches, held the secret key, which
-bypasses RLS. Never add a production value to Preview. Previews that work need a
-second Supabase project holding made-up data, with its own values scoped to Preview.
+So a Preview shows that a branch builds and that its public pages open (the home
+page, sign-in, sign-up, privacy and terms), and nothing more. It cannot reach any
+database: every other page sends the visitor to sign in, and signing in cannot
+work. The middleware (`lib/supabase/middleware.ts`) steps aside when there are no
+Supabase settings, which is what lets the public pages open; before 23 September
+2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes
+are therefore checked on a local production build before merging and on
+`app.userahat.com` after (`CLAUDE.md`, "Tests and checks").
+
+Having no values on a Preview is deliberate: until 20 September 2026 one set of
+values served both environments, so every Preview, including those built from
+Dependabot branches, held the secret key, which bypasses RLS. Never add a
+production value to Preview. Previews that work need a second Supabase project
+holding made-up data, with its own values scoped to Preview.
 
 A `NEXT_PUBLIC_` variable has to be of type Config: the prefix ships the value to
 the browser, and Vercel refuses to save a Secret under it. A saved Secret cannot be
@@ -354,8 +388,9 @@ Pro plan, Micro compute.
   new project costs money while it exists. No restore has been tried yet (#7).
 - Restoring in place makes the project unavailable while it runs.
 
-Other settings read on the same day: "Enforce SSL on incoming connections" is off
-and the database accepts direct connections from any address (#44); the spend cap
+Other settings read on the same day: "Enforce SSL on incoming connections", off
+when first read, has since been switched on (#44), and the database accepts direct
+connections from any address, a choice recorded on #44; the spend cap
 is on, which keeps the bill fixed but lets Supabase make the project unresponsive
 or read-only if the organisation exceeds its included quota (#45); there are no
 edge functions, scheduled jobs, database webhooks or `pg_net` calls, which matches
@@ -372,6 +407,40 @@ select archived_count, last_archived_time, failed_count from pg_stat_archiver;
 That shows changes are being shipped to Supabase's backup store. It does not show
 that a backup can be restored; only a rehearsal does.
 
+### Hosted settings read in the dashboard
+
+The read-only connection cannot see these, so the owner read them in the Supabase
+and Resend dashboards on 23 September 2026 (#7, #4). Read them again there if any
+of them matters to a change.
+
+**Data API and connections** (Supabase → Project Settings → Data API, and
+Database → Connection pooling):
+
+| Setting | Value | What it means |
+| --- | --- | --- |
+| Max rows | 1000 | One request returns at most 1,000 rows, and a longer list comes back cut short with no error. Rahat does not page through results yet; step 5 of `docs/school-architecture.md` makes every read bounded (#75). |
+| Exposed schemas | 2 of 2 | The defaults. |
+| Automatically expose new tables | Off | Matches `auto_expose_new_tables = false` in `supabase/config.toml`. |
+| Exposed tables and functions toggles | 0 of 29, 0 of 39 | Unused. Access is granted table by table in the migrations; changing it here would drift from them. |
+| Extra search path | `public`, `extensions` | The default. |
+| Pooler pool size | 15 | The default for Micro compute. |
+| Pooler max client connections | 200 | Fixed for Micro compute. |
+
+**Sign-in email** (Supabase → Authentication → Emails and Rate Limits; Resend):
+
+| Setting | Value |
+| --- | --- |
+| Custom SMTP | On, through Resend, from `no-reply@mail.userahat.com` |
+| Supabase: emails per hour | 150 (raised from 30 on 23 September 2026) |
+| Resend plan | Free: 100 emails a day, 3,000 a month, 10 requests a second |
+| Email OTP Expiration and length | 600 seconds, 6 digits ("Signing in locally", above) |
+
+Every sign-in sends one email, so the limit that applies first is Resend's 100 a
+day. That is enough for the demo and for staff, most of whom stay signed in through
+"Remember this device". It is not enough for a real school's parents or for a first
+morning when every teacher signs in at once, so Resend's paid plan (or another
+provider) is on the first-school checklist, #135.
+
 ### Knowing when production is down
 
 `GET https://app.userahat.com/api/health` answers 200 with
@@ -381,8 +450,8 @@ outside uptime monitor can watch one address: `/sign-in` alone renders without
 touching Supabase, so it would stay green through a Supabase outage. Each check
 gives up after four seconds. The reason for a failure is logged (Vercel → Logs,
 search `[health]`), never returned. A healthy answer may be cached at the edge for
-30 seconds; a failing one never is. On a Preview it answers 503 `unconfigured`,
-because Previews hold no Supabase values by design.
+30 seconds; a failing one never is. On a Preview it answers 503 with both checks
+`unconfigured`, because Previews hold no Supabase values by design.
 
 Nothing in the repository calls it. An UptimeRobot monitor on the owner's account
 does (free plan: one check every five minutes, from North America) and emails the

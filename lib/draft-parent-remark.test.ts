@@ -658,7 +658,7 @@ describe("validateFacts", () => {
   // L8 — the 4-digit YEAR of a cited assessment date must validate, not be
   // flagged invented. (Day "1" here is separately allowed via approved_leave /
   // medical_leave / submitted_count in the inputWithNumbers fixture, so this
-  // test still passes under the #24 year-only rule.)
+  // test still passes under the year-only rule.)
   it("allows the numeric components of a cited assessment date", () => {
     // inputWithNumbers sets conducted_on = "2026-05-01"; 2026 (year) is allowed.
     const input = inputWithNumbers({ scores: [40], percents: [80] });
@@ -668,7 +668,7 @@ describe("validateFacts", () => {
     expect(validateFacts(remark, input)).toEqual({ ok: true });
   });
 
-  // #24 — a date DAY or MONTH component must NOT grant an invented number a free
+  // Old repository issue #24 — a date DAY or MONTH component must NOT grant an invented number a free
   // pass. Only the 4-digit year is allowed now, so a fabricated "+18 points"
   // where 18 is merely the assessment day (2026-03-18) is rejected.
   it("rejects an invented number that only matches a date day component", () => {

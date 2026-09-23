@@ -372,9 +372,10 @@ Choices are most common from Class IX on, but a subject can be marked as chosen
 in any Class (a third language, for example, can start in Class V). For Classes
 IX to XII, each Section gets a **"Subject choices" grid**: one row for each child
 and one column for each named choice (second language, elective, additional
-subject). The Section's Class teacher or the admin fills it in. Below Class IX,
-children's choices can be entered once the grid is extended to that Class
-([open question 4](#open-questions-for-the-owner)).
+subject). The Section's Class teacher or the admin fills it in. The grid starts
+at Class IX, and a language chosen in Class IX carries into Class X, which CBSE
+teaches as one course with it; below Class IX there is no grid
+([open question 4](#open-questions-for-the-owner), answered by the owner).
 
 **What decides a child's subjects is the list of subjects recorded for that
 child**, session by session. It is not their stream and not their Section. A
@@ -745,6 +746,13 @@ Children and their records:
   Section ends only that place, with its date. Withdrawing a child from the
   school is a separate action that asks for a date and a reason. A parent still
   sees a child whose place has ended (#78).
+- **A child is never deleted.** Adding a child becomes one database step, so
+  Rahat never has to delete a child it added only half way. Then nobody signed
+  in may delete a child: a child leaves the school by the dated withdrawal
+  above. A child's marks, attendance, places and parent links are no longer
+  deleted along with the child (`on delete restrict`), as for tests below. A
+  form's record can be changed only by the form reader and the Tasks screen,
+  and never deleted (#146).
 - **Admission numbers.** Two children of one school never share one (blanks
   are allowed); a child who comes back keeps theirs; a child's numbers are one
   of a fixed set of kinds ([part 4](#numbers-that-identify-a-child); #86).
@@ -882,8 +890,12 @@ their intended shape.
 3. **The word for Class.** When a school switches Class to Grade, "Class teacher"
    stays "Class teacher", and a grade on a test result (A1, B2) is unaffected.
    Default: yes.
-4. **Subject choices below Class IX.** The grid is planned for Classes IX to XII.
-   Default: IX to XII first; earlier Classes when a school needs it.
+4. **Subject choices below Class IX.** Answered on 23 September 2026: the
+   subject-choices grid starts at Class IX. The owner's picture: up to Class X
+   every child takes the same subjects apart from one language choice (English
+   or German, for example), and the language a child chooses in Class IX
+   carries into Class X, because CBSE teaches IX and X as one course. Streams
+   are chosen in Classes XI and XII.
 
 **Not designed yet, and what happens until they are:**
 

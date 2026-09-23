@@ -457,7 +457,7 @@ function collectAllowedNumbers(input: DraftInput): number[] {
     // figure, so a genuine "in 2026" citation still validates; but a day (1-31)
     // or month (1-12) overlaps with plausible invented deltas/counts — e.g. a
     // fabricated "improved by 18 points" where 18 is merely the assessment day
-    // would get a free pass (#24). Year-only closes that hole while keeping
+    // would get a free pass (old repository issue #24). Year-only closes that hole while keeping
     // legitimate date citations valid.
     if (row.conducted_on) {
       const year = Number(row.conducted_on.split("-")[0]);

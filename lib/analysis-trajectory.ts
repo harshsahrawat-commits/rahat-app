@@ -158,7 +158,7 @@ export function getStudentTrajectory(
 
 /**
  * Roll up a student's attendance rows into counts plus the last 5 absences
- * or leaves (most recent first). Statuses are the four codes from PR #20:
+ * or leaves (most recent first). Statuses are the four built-in codes:
  * present, absent, approved_leave, medical_leave. Unknown codes are ignored
  * defensively.
  */

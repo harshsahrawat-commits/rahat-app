@@ -2482,7 +2482,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
 
   // ── the events ledger is WRITE-ONLY through the API (F1 ledger leg, F26) ─────
   // This block used to prove the ledger's read was DIVISION-scoped for
-  // mark/attendance (20260720120000, leak #8). Migration 20260801220000 goes
+  // mark/attendance (20260720120000). Migration 20260801220000 goes
   // further and removes the read entirely: events_member_read is dropped and the
   // SELECT grant revoked, so no signed-in identity — of any role, in any
   // division, in any school — reads the ledger back through the API.

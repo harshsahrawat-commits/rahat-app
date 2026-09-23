@@ -6,8 +6,9 @@
  * in three candidate fonts at three sizes, side-by-side, for visual
  * comparison. Output: scripts/og-source/favicon-comparison.png
  *
- * Per `research/04-indian-context.md`: the V1 favicon is `रा` set in one of
- * Mukta 600, Hind 600, or Anek Devanagari 600. The pick is the one whose
+ * The V1 favicon is `रा` set in one of Mukta 600, Hind 600, or Anek Devanagari
+ * 600 (the shortlist came from research notes that are not in this
+ * repository). The pick is the one whose
  * 16px raster still reads as रा to a Hindi-fluent teacher who isn't looking
  * carefully — likely Mukta (most-open `र` counter, boldest shirorekha).
  *

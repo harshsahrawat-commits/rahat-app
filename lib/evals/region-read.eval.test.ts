@@ -17,8 +17,9 @@ import type { OcrWord } from "@/lib/ingestion/ocr";
  * never fall — a fabricated value the arbiter refuses to ground.
  *
  * No LLM is called; the "model reads" are literal strings, so it runs on every
- * `npm test`. Behavioural quality of the real reads is covered by the live smoke
- * (docs-scratch, un-committed) and the gold form set. Values are synthetic.
+ * `npm test`. Behavioural quality of the real reads is not checked by any test
+ * in this repository yet (a line on the first-school checklist, #135, from
+ * #116). Values are synthetic.
  */
 
 const ungrounded = (value: string): ExtractedField => ({
