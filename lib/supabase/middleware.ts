@@ -21,6 +21,40 @@ export function isUnderPath(pathname: string, prefix: string): boolean {
 }
 
 /**
+ * The pages anyone may open. The product lives at the root under /[school]/…
+ * (ADR 0007) plus the /app entry redirector, so we protect by EXCLUSION:
+ * everything that isn't a known public surface is protected. Public = marketing
+ * pages, the auth pages + callback, and /api (route handlers do their own auth
+ * and must never be redirected to an HTML sign-in page).
+ */
+function isPublicPath(path: string): boolean {
+  return (
+    path === "/" ||
+    path === "/privacy" ||
+    path === "/terms" ||
+    path === "/sign-in" ||
+    path === "/sign-up" ||
+    isUnderPath(path, "/auth") ||
+    isUnderPath(path, "/api")
+  );
+}
+
+/**
+ * Where a signed-out visitor to a private page is sent: /sign-in, keeping the
+ * full intended destination (query string included) so a deep link like
+ * /app/classes/x?tab=marks survives the sign-in round trip, and saying why
+ * when there is a reason to give.
+ */
+function signInAddress(request: NextRequest, why: string | null): URL {
+  const url = request.nextUrl.clone();
+  url.pathname = "/sign-in";
+  url.search = "";
+  if (why) url.searchParams.set("error", why);
+  url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+  return url;
+}
+
+/**
  * Refresh the Supabase session on every request and (optionally) redirect
  * unauthenticated users away from protected routes. Called from the root
  * `middleware.ts`.
@@ -29,6 +63,19 @@ export function isUnderPath(pathname: string, prefix: string): boolean {
  * components see stale cookies after the access token rotates.
  */
 export async function updateSession(request: NextRequest) {
+  // A deployment with no Supabase settings cannot tell who is asking. Every
+  // Vercel Preview is one, on purpose (README "Deployments": every variable is
+  // scoped to Production). Making the client would throw, and a throw here
+  // fails every page, so step aside: the public pages open, and everything
+  // else goes to sign-in, as it would for a signed-out visitor.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!supabaseUrl || !supabaseKey) {
+    return isPublicPath(request.nextUrl.pathname)
+      ? NextResponse.next({ request })
+      : NextResponse.redirect(signInAddress(request, null));
+  }
+
   let response = NextResponse.next({ request });
 
   // "Remember this device" (session-cookies.ts). Read ONCE, from what the
@@ -41,8 +88,8 @@ export async function updateSession(request: NextRequest) {
   const sentNames = request.cookies.getAll().map((cookie) => cookie.name);
 
   const supabase = createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    supabaseUrl,
+    supabaseKey,
     {
       cookies: {
         getAll() {
@@ -113,38 +160,19 @@ export async function updateSession(request: NextRequest) {
     ).forEach(({ name, value, options }) => response.cookies.set(name, value, options));
   }
 
-  // Route guards. The product now lives at the root under /[school]/… (ADR 0007)
-  // plus the /app entry redirector, so we protect by EXCLUSION: everything that
-  // isn't a known public surface is protected. Public = marketing pages, the
-  // auth pages + callback, and /api (route handlers do their own auth and must
-  // never be redirected to an HTML sign-in page). A signed-in user hitting a
-  // [school] slug they don't belong to is handled by the layout, which shows a
-  // not-found view; nothing here looks a school up.
+  // Route guards (see isPublicPath). A signed-in user hitting a [school] slug
+  // they don't belong to is handled by the layout, which shows a not-found
+  // view; nothing here looks a school up.
   const path = request.nextUrl.pathname;
-  const isPublic =
-    path === "/" ||
-    path === "/privacy" ||
-    path === "/terms" ||
-    path === "/sign-in" ||
-    path === "/sign-up" ||
-    isUnderPath(path, "/auth") ||
-    isUnderPath(path, "/api");
-  const isProtected = !isPublic;
+  const isProtected = !isPublicPath(path);
   const isAuthPage = path === "/sign-in" || path === "/sign-up";
 
   if (isProtected && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/sign-in";
-    // Preserve the full intended destination — including its query string — so
-    // a deep link like /app/classes/x?tab=marks survives the sign-in round trip.
-    url.search = "";
     // Say why, when it was us who signed them out a moment ago. A remembered
     // device whose 90 days ran out arrives already signed out (its cookies
     // expired by themselves) with only the old marker to show for it.
     const why = ended ?? (policy.known && policy.remembered && policy.expired ? "remember_ended" : null);
-    if (why) url.searchParams.set("error", why);
-    url.searchParams.set("next", path + request.nextUrl.search);
-    return tidy(NextResponse.redirect(url));
+    return tidy(NextResponse.redirect(signInAddress(request, why)));
   }
 
   // A signed-in teacher has no use for the sign-in or sign-up page. A `next`

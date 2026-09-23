@@ -1,9 +1,11 @@
-// Auto-generated types for the school-as-tenant schema.
-// Regenerated from production (buyjohsdepphcghazcdj) on 2026-07-20, immediately
-// after db push applied the parent-program migrations (20260706120000-140000)
-// and the events division-scoped-read fix (20260720120000). Per
-// docs/howto/database-changes.md this is the post-apply canonical mirror.
-// Do not hand-edit.
+// The database's shape for TypeScript: every table and function in `public`.
+// Made by `supabase gen types`, with a few entries kept by hand, each marked
+// "Hand-added" or explained where it stands (chiefly four columns that can be
+// empty, which the generator would type as never empty). Update it in the same
+// pull request as the migration that changes the schema; the steps, and the
+// list of what to keep, are in README.md, "Regenerating the database types".
+// Compared with a fresh local regeneration on 2026-09-23 (37 migrations): it
+// matched apart from those entries, column order and formatting.
 
 export type Json =
   | string
@@ -1788,12 +1790,12 @@ export type Database = {
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
+      is_school_staff: { Args: { s: string }; Returns: boolean }
       // Hand-added ahead of the production push (migration 20260921120000).
       // section and grade are nullable columns on `classes`; Postgres records
       // no nullability for a RETURNS TABLE column, so a regeneration would type
       // them non-null and quietly undo this. The rest come from NOT NULL
       // columns through inner joins.
-      is_school_staff: { Args: { s: string }; Returns: boolean }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
@@ -1828,7 +1830,7 @@ export type Database = {
       // child between enrolments has no current class. Postgres records no
       // nullability for a RETURNS TABLE column, so a regeneration types every
       // one of these non-null and would quietly undo this — the trap
-      // docs/howto/database-changes.md §4 documents. The other four columns
+      // README.md, "Regenerating the database types", describes. The other four columns
       // come from inner joins and NOT NULL columns.
       parent_pending_confirmations: {
         Args: Record<PropertyKey, never>

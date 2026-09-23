@@ -65,9 +65,12 @@ jobs:
 
       # Belt-and-suspenders: refuse to run if any action in any workflow file
       # uses a floating tag (@vN, @main, etc.) instead of a 40-char SHA pin.
-      # Catches accidental reverts to the failure mode from PR #73 — v6.0.0
-      # silently broke our CI overnight when @v6 floated to it. Dependabot
-      # understands SHA + comment pins and updates them in tandem.
+      # Catches accidental reverts to the failure mode from old repository
+      # PR #73 — v6.0.0 silently broke our CI overnight when @v6 floated to it.
+      # Nothing updates these pins by itself: routine Dependabot version
+      # updates are off by the owner's choice (#111), and GitHub raises no
+      # Dependabot alert for an action pinned to a commit SHA. So a pin moves
+      # only when someone updates it by hand, SHA and "# vX.Y.Z" comment together.
       - name: Enforce SHA-pinned actions
         run: |
           unpinned=$(grep -nE '^[[:space:]]*uses:[[:space:]]+[^[:space:]]+/[^[:space:]]+@' .github/workflows/*.yml | grep -vE '@[a-f0-9]{40}' || true)
