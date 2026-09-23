@@ -1,11 +1,24 @@
 # 0012 — The self-verifying triage engine
 
+> **About this copy.** Copied word for word from the old repository on 23
+> September 2026 ([the index](README.md) says where from and why). Every claim
+> was checked against this repository's code and local database that day. Where
+> one no longer holds, a **Today** note follows it; everything without a note
+> was found true. "Phase 1" to "Phase 4" are stages of the old repository's
+> "parent program" plan, M3 its milestone, and "red-team" and "locked decision"
+> numbers refer to its review lists, none of which are in this repository. The
+> code wins over this note.
+
 Date: 2026-07-06
 Status: accepted (Phase 1 of the parent program; supersedes the always-human
 review gate that M3's PR5/PR6 design carried)
 Amends: red-team rule #3 ("identity is never auto-merged") — see Decision 2.
 Related: ADR 0006 (provenance + ledger floor), ADR 0009 (no auto-placement),
 ADR 0011 (read wide / write narrow).
+
+> **Today (23 September 2026):** the "no auto-placement" rule is real (a new
+> child from a form gets no class place, and the office chooses the group), but
+> note 0009 does not say it; 0009 is about when the enrollments split was built.
 
 ## Context
 
@@ -32,10 +45,25 @@ kept, as invariants rather than a screen.
   (show-with-mark, locked decision 1). `students.verified_by/verified_at` and
   claim confirm-states are set only by a person's explicit act — the pipeline
   can never mint a "verified".
+
+  > **Today (23 September 2026):** partly. The "unconfirmed" tag appears only
+  > on a child's school-level page, beside each detail that came from a form
+  > and has not been confirmed. The tag beside the child's name is hidden on
+  > the Students list, the child's page and the class list (#106; it returns
+  > when parents confirm details, #112), and the class-level child page shows
+  > the same values with no tag. The pipeline never sets
+  > `students.verified_by`/`verified_at`, and nothing else does either. No
+  > database rule stops a staff member from setting them through a direct
+  > request; only `student_claims` has such a floor (below).
 - **7b — a contradiction is never resolved silently.** Any doubt becomes a
   `verification_tasks` row routed to a person. The triage policy module is pure
   and takes no options: no parameter, role, or flag skips exception routing,
   and its tests enumerate every doubt class.
+
+  > **Today (23 September 2026):** true (`lib/ingestion/triage.ts`, tested in
+  > `triage.test.ts`), with one addition: a parent's name or mobile that cannot
+  > be traced to the scan does not block the form. The child is added without
+  > that value, and a task for it is routed to the office.
 
 ### Corroboration merges, contradiction asks (amends red-team #3)
 
@@ -51,6 +79,14 @@ routed, and the same alarm is enforced at commit time by the
 `identity_claims(school_id, claim_type, value)` uniqueness — the registry is
 the backstop for races the resolver can't see.
 
+> **Today (23 September 2026):** stricter than written. A match on initials
+> alone (for example "R. Sharma" against "Rohan Sharma") attaches only when
+> the date of birth also matches on both sides; otherwise it is routed as a
+> weak name match. Devanagari vowel signs count, so कमल and कमला disagree. The
+> registry covers only admission numbers that came in through a form: numbers
+> typed in by hand are not in it, and nothing in the database stops two
+> children sharing one (step 5, #86).
+
 ### The capturer-authority rule (locked, 2026-07-04)
 
 A commit always runs **as a real person, under their own RLS session** — there
@@ -65,6 +101,9 @@ themselves?*
   counselor is included because the rule IS "could they write it themselves",
   and counselor writes are school-wide — recorded here as the deliberate
   reading.)
+
+  > **Today (23 September 2026):** the admin account also counts as
+  > privileged, in triage and in the database's rules.
 - **A teacher — only within her own divisions**, derived as a SET from her
   `class_assignments` (staff carry no division column). Attaching to an
   existing student requires the student's division to be in her set.
@@ -74,8 +113,16 @@ themselves?*
   (ADR 0009's no-auto-placement, kept). This applies to privileged capturers
   too: they may write ANY division, but WHICH division is a placement decision,
   and the pipeline never guesses placements.
+
+  > **Today (23 September 2026):** the office chooses Primary or Secondary on
+  > the Tasks screen, then presses "Add as a new student": two taps, not one.
+  > Step 5 replaces the choice with the Class the child joins (#84).
 - Everything clean but outside the capturer's authority becomes a **one-tap
   clerk task** — the office role commits school-wide with its own authority.
+
+  > **Today (23 September 2026):** true. The Tasks screen is open to the
+  > principal, the office and the admin. A counsellor's own forms can commit by
+  > themselves, but a counsellor cannot use the Tasks screen.
 
 ### Routing
 
@@ -87,6 +134,12 @@ digest), subject teachers in Phase 4's routing generalization. The doubt-class
 vocabulary lives in one place (`DOUBT_REASONS`, lib/ingestion/triage.ts) and is
 shared by triage-time, commit-time (`stale_resolution`, `register_conflict`),
 and post-commit (`crop_mismatch`) checks.
+
+> **Today (23 September 2026):** the admin also sees the queue. Parents and
+> subject teachers are still not task targets, and nothing sends the 4-day
+> digest: the tasks table has `due_at` and `notified_at`, but nothing writes
+> them and Rahat has no scheduled jobs. A teacher cannot update a task, so a
+> teacher-captured form's tasks are not linked to the new child (step 5, #110).
 
 ### What commit writes (contract summary; the migration carries the details)
 
@@ -103,6 +156,13 @@ separate value-claims store, because the registry's school-wide
 `unique(claim_type, value)` is exactly right for admission numbers and exactly
 wrong for facts two children can share.
 
+> **Today (23 September 2026):** true (`20260706140000_ingestion_commit.sql`,
+> unchanged since). Two refinements: the commit function also accepts a
+> "confirmed" value when the office commits a detail it has just reviewed, and
+> it names that person as the one who confirmed it; and "first and only writer"
+> of `document_links` holds only because no other code writes it, since the
+> database lets any staff member add a link through a direct request (#146).
+
 ## Consequences
 
 - The old always-human artifacts are amended deliberately across the Phase 1
@@ -110,8 +170,18 @@ wrong for facts two children can share.
   docs, capture copy, CLAUDE.md's pipeline line; the orphaned 'reviewed'
   extraction_status is documented dead) — they encoded the superseded
   philosophy and would otherwise be re-asserted by future sessions.
+
+  > **Today (23 September 2026):** the three docstrings were amended. There is
+  > no "pipeline line" in this repository's `CLAUDE.md`. The `'reviewed'`
+  > status is no longer dead: since #107 the office's "Keep it on file" sets it
+  > on a document Rahat judged not to be a form.
 - The clerk exceptions queue (office/principal) replaces the review screen;
   it lists doubts, not documents.
+
+  > **Today (23 September 2026):** the Tasks screen groups open doubts by
+  > document, and also lists documents with no doubt: forms whose check never
+  > finished, documents Rahat couldn't read or didn't recognise as a form, and
+  > committed forms to double-check.
 - The ledger keeps the split PII rule: ingestion events non-PII; domain events
   (e.g. student.created) carry what the audit genuinely needs.
 - Invariant 7a gets a database FLOOR, not just pipeline discipline: the
@@ -128,3 +198,12 @@ wrong for facts two children can share.
   storage bucket — none of which are role-gated today. No parent staff rows
   exist before Phase 2; that ADR must role-gate those surfaces (or choose a
   non-staff parent model) BEFORE the first parent signs up.
+
+  > **Today (23 September 2026):** resolved by choosing the non-staff parent
+  > model. A parent is never a staff row (`20260801220000` removed `parent`
+  > from the staff roles, and a trigger enforces it), so a parent fails
+  > `is_member` and reads no documents, tasks or claims; nobody signed in reads
+  > the ledger. Parents sign in and confirm their link to a child
+  > (`20260805120000`, `20260806120000`), but the value-claims floor still
+  > refuses a parent as the one confirming a detail, so parents confirming
+  > their child's details is not built (#112).

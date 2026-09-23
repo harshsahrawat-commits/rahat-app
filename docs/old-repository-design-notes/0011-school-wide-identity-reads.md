@@ -1,5 +1,13 @@
 # 0011 — School-wide student identity reads; assignment-based write model (target)
 
+> **About this copy.** Copied word for word from the old repository on 23
+> September 2026 ([the index](README.md) says where from and why). Every claim
+> was checked against this repository's code and local database that day. Where
+> one no longer holds, a **Today** note follows it; everything without a note
+> was found true. Milestones (M3 to M6) are the old repository's; today's plan
+> uses the steps of `docs/school-architecture.md` and the access-rule issue, #64.
+> The code wins over this note.
+
 Date: 2026-07-04
 Status: accepted (read half implemented; write model is the recorded target for M4/M5)
 Supersedes: the students-READ half of ADR 0008's everything-wide-per-division model.
@@ -36,16 +44,34 @@ inventing one.
 1. **Student identity reads are school-wide** (`students` SELECT =
    `is_member(school_id)`). Implemented now. This makes resolution work under
    the caller's own session — no privileged client, no definer function.
+
+   > **Today (23 September 2026):** the rule is narrower than `is_member`:
+   > `students_select_school_staff` lets every staff account kind (principal,
+   > office, counsellor, teacher, and the admin) read every child in the
+   > school. A parent reads only their own confirmed children, through a
+   > separate rule. Matching runs under the person's own session, as written.
+
 2. **Marks and attendance reads stay division-scoped** until M4. Rationale
    includes the teacher-parent case: a teacher whose child attends the school
    must not see the child's unpublished marks. This yields a locked M4
    requirement — **marks lifecycle: draft → published; drafts visible only to
    the entering teacher and the principal** (the same gate later scopes
    parents).
+
+   > **Today (23 September 2026):** marks and attendance are still read by
+   > division. The draft → published lifecycle is not built: a mark is either
+   > given or absent, and parents see attendance, not marks.
+
 3. **Health (`student_health`) stays counselor/principal-only** now. Target:
    the class teacher reads her OWN class's full profile (health, blood group,
    medical notes, address) once the enrollment fabric and the read-audit land
    (M4/M5).
+
+   > **Today (23 September 2026):** health is still principal and counsellor
+   > only, and step 2 shut the admin out of it explicitly. The class teacher
+   > reading her own class's health is the owner's decision of 22 September 2026,
+   > still to be built (#64).
+
 4. **Write model (target, M4/M5, on the enrollment/assignment fabric):**
    - Class-teacher-ship is an office-managed assignment ROW; rights follow the
      current assignment; office/principal are permanent backstop editors
@@ -56,10 +82,25 @@ inventing one.
    - Interim (now): student writes keep ADR 0008's division+privileged rule
      unchanged — narrowing writes today would break the shipped teacher
      roster-import flow.
+
+   > **Today (23 September 2026):** the interim rule holds: changing a child's
+   > details still follows the division-or-privileged rule. The target is not
+   > built. `class_assignments` exists but only links a teacher to an old
+   > one-subject class, to give her a division, and no screen writes it. Class
+   > teachers, subject teachers and teaching groups arrive in step 4, and the
+   > rights that follow them with #64. Today any staff member may add or change
+   > a test (#73), and marks are written by division.
+
 5. **Accepted risk:** a compromised teacher login reads every student identity
    in its school (never across schools; never health/marks beyond its scope).
    Mitigations tracked for M4/M6: sensitive-read audit events, session
    visibility / sign-out-everywhere, and the per-school tightening flag.
+
+   > **Today (23 September 2026):** the risk is wider than written: the same
+   > sign-in also reads every parent's name, phone and email in the school, and
+   > every uploaded form. Of the mitigations, only "Sign out of all my other
+   > devices" is built (#61); there is no list of sessions, no record of who
+   > viewed what, and no tightening flag.
 
 ## Consequences
 
@@ -73,3 +114,9 @@ inventing one.
   TypeScript implementation.
 - The deny-by-default grants posture stands untouched: service_role still holds
   zero grants on domain tables.
+
+  > **Today (23 September 2026):** `service_role` still cannot read any child's
+  > record. Since `20260920120000_service_role_reads_guardian_links.sql` it may
+  > read two columns of `guardians` (`id` and `user_id`, not names or phones),
+  > and it holds Supabase's default `REFERENCES`, `TRIGGER` and `TRUNCATE` on
+  > every table, which #46 plans to remove.
