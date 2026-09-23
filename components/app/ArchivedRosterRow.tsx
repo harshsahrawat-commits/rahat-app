@@ -18,7 +18,7 @@ type Student = {
  * active list. Only affordance is Restore — Edit/Remove are deliberately
  * absent (the profile page hides Edit while archived; re-removing makes no
  * sense). Linking to the profile still works because the archived profile
- * renders with the banner from PR #46.
+ * renders with its "archived" banner.
  */
 export default function ArchivedRosterRow({
   student,

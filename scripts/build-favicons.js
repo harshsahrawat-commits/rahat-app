@@ -83,7 +83,7 @@ async function main() {
   // ---- favicon.ico — multi-resolution. Browsers pick the appropriate
   // size from the bundle (32 for HiDPI tabs, 16 for Win taskbar, 48 for legacy).
   //
-  // We previously used `to-ico` and shipped via PR #4, but it produced a
+  // We previously used `to-ico` (old repository PR #4), but it produced a
   // corrupted DIB encoding (visible as horizontal striations when rendered)
   // — likely a mismatch between sharp's PNG output and to-ico's expected
   // input format. The `png-to-ico` package handles sharp's PNG buffers

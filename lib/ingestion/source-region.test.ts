@@ -211,12 +211,12 @@ describe("isValueGroundedInTokens — Fix 3b: OCR-merged / dialing-prefixed mobi
 
   it("does NOT ground an 11-digit token that is the mobile then a stray TRAILING digit (asymmetry)", () => {
     // Mirror image of rule 2b: a stray digit AFTER the mobile is exactly the
-    // shape of a mobile carved off the front of a longer number (PR #166), so it
+    // shape of a mobile carved off the front of a longer number (old repository PR #166), so it
     // must stay ungrounded.
     expect(isValueGroundedInTokens(asWords([father + "5"]), [0], father)).toBe(false);
   });
 
-  it("does NOT ground the 12-digit trailing-junk token — PR #166's core case is preserved", () => {
+  it("does NOT ground the 12-digit trailing-junk token — old repository PR #166's core case is preserved", () => {
     expect(isValueGroundedInTokens(asWords(["987654321099"]), [0], "9876543210")).toBe(false);
   });
 

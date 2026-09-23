@@ -971,7 +971,7 @@ describe("updateStudent", () => {
     // Stale tab / already-removed / forged id: the update touches no rows.
     // PostgREST returns no error and an empty data array — the action must
     // surface "no longer exists" instead of reporting a save that didn't
-    // happen, and must not revalidate (gotcha #18).
+    // happen, and must not revalidate.
     const supabase = createMockSupabase({
       user: { id: "t1" },
       responses: {
@@ -1226,7 +1226,8 @@ describe("restoreStudent", () => {
 
   it("reports not-found when the restore matches zero rows (no phantom success)", async () => {
     // A forged / already-gone studentId matches no rows. Don't claim the
-    // student was restored, and don't revalidate (gotcha #18).
+    // student was restored, and don't revalidate: PostgREST reports no error
+    // for a zero-row match, so the action must check that a row came back.
     const supabase = createMockSupabase({
       user: { id: "t1" },
       responses: {

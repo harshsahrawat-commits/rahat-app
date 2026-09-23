@@ -212,7 +212,7 @@ export async function verifyCropFidelity(
 
     // Insert ONE STATEMENT AT A TIME (never a batch): a single 23505 on an
     // already-queued doubt must not abort the whole insert and silently drop the
-    // genuinely-new mismatch tasks beside it — the same hole PR #167 closed on
+    // genuinely-new mismatch tasks beside it — the same hole old repository PR #167 closed on
     // the triage path (invariant 7b). Any other error is a soft console line.
     for (const field of missing) {
       const row = {

@@ -6,7 +6,7 @@ import type { OcrBox, OcrWord } from "@/lib/ingestion/ocr";
  * word-boxes). Stored under `documents.extraction.fields[field].source_region`
  * and consumed in two places: the exceptions queue crops it so the clerk sees
  * each doubted value beside the exact scan region it came from
- * (`app/[school]/tasks/ScanCrop.tsx`, PR #156), and the commit-time fidelity
+ * (`app/[school]/tasks/ScanCrop.tsx`, old repository PR #156), and the commit-time fidelity
  * check blind-re-OCRs the same regions (`lib/ingestion/crop-fidelity.ts`).
  */
 export type SourceRegion = { page: number; box: OcrBox };
@@ -165,7 +165,7 @@ function suffixIsMobileBlocks(s: string): boolean {
  *
  * Deliberately asymmetric: only a LEADING stray is admitted. A needle at k===0
  * of an 11/12-digit token whose suffix is junk ("98765432109",
- * "987654321099") is still rejected — that is PR #166's core case (a mobile
+ * "987654321099") is still rejected — that is old repository PR #166's core case (a mobile
  * carved off the front of a longer Aadhaar/account number).
  */
 function groundsAsMergedMobile(needle: string, digits: string): boolean {
@@ -220,11 +220,11 @@ function groundsAsMergedMobile(needle: string, digits: string): boolean {
  * is >10 long and decomposes into whole cell-aligned mobile numbers with the
  * needle at its front also grounds (see {@link groundsAsMergedMobile}). The
  * decomposition is what proves the needle is a whole cell, not a mobile carved
- * out of a longer id — PR #166's core rejection ("987654321099") still fails.
+ * out of a longer id — old repository PR #166's core rejection ("987654321099") still fails.
  * Note the honest asymmetry this creates: a single merged blob grounds, but the
  * same two numbers cited as SEPARATE co-cited tokens do NOT (no one token is
  * >10 digits, and their no-separator join breaks each one's complete run) — the
- * separate-token case keeps PR #166's attribution-doubt routing, because there
+ * separate-token case keeps old repository PR #166's attribution-doubt routing, because there
  * the model actually cited two distinct cells for one value.
  *
  * That digit-run rule is right for EXTRACTION grounding ("does the value trace

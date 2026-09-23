@@ -64,7 +64,7 @@ export function isSchoolField(key: FieldKey): boolean {
  * flag: false means the value could not be traced to the tokens the model cited
  * — surfaced to the reviewer, never auto-committed. `source_region` is live
  * provenance: the exceptions queue renders it as a scan crop next to each
- * doubted value (`app/[school]/tasks/ScanCrop.tsx`, PR #156), and the
+ * doubted value (`app/[school]/tasks/ScanCrop.tsx`, old repository PR #156), and the
  * commit-time fidelity check re-OCRs the same regions (`crop-fidelity.ts`).
  */
 export type ExtractedField = {

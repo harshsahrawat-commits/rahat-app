@@ -432,12 +432,11 @@ async function executeCommit(
   // policy (migration 20260706120000) grants UPDATE to principal/office/counselor
   // only — teacher is deliberately excluded until Phase 4's teacher-target policy
   // lands. So for a TEACHER-captured residual commit this UPDATE matches zero rows
-  // under RLS; PostgREST reports success on a zero-row match (the repo's
-  // zero-rows-matched gotcha), so the pin silently no-ops and the task stays
-  // unpinned — the review row just won't link the student. The task itself is
-  // still routed and visible either way. Widening the policy so a teacher can pin
-  // her own just-created residual tasks is tracked as follow-up; no RLS/migration
-  // change here.
+  // under RLS; PostgREST reports success on a zero-row match, so the pin silently
+  // no-ops and the task stays unpinned — the review row just won't link the
+  // student. The task itself is still routed and visible either way. Widening
+  // the policy so a teacher can pin her own just-created residual tasks is step
+  // 5's job (#110, in docs/school-architecture.md); no RLS/migration change here.
   if (!attach && residuals.length > 0 && result.student_id) {
     const { error: pinError } = await supabase
       .from("verification_tasks")

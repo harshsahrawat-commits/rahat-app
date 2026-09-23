@@ -407,6 +407,40 @@ describe("the confirmation flow's source", () => {
   });
 });
 
+/**
+ * Does this source call the database? Comments are stripped first (a file may
+ * explain the rule it follows), and a `.from(` straight after a capitalised
+ * name is a built-in such as `Array.from(` or `Buffer.from(`, not a query.
+ * Supabase clients are held in lower-case variables, so `supabase.from(`,
+ * `(await client).from(` and a bare `.from("students")` are all still caught.
+ * The `//` rule skips `://`, so a URL in a string does not hide the rest of
+ * its line.
+ */
+function queriesDatabase(source: string): boolean {
+  const code = source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+  return /(?<!\b[A-Z]\w*)\.from\(|\.rpc\(/.test(code);
+}
+
+describe("the guard that finds database calls", () => {
+  it("allows the built-in .from( helpers and words in comments", () => {
+    expect(queriesDatabase("const days = Array.from(rows, (r) => r.day);")).toBe(false);
+    expect(queriesDatabase('const bytes = Buffer.from("abc");')).toBe(false);
+    expect(queriesDatabase("// never call supabase.from() here\nconst a = 1;")).toBe(false);
+    expect(queriesDatabase("/* the endpoint does .rpc(...) for us */ const a = 1;")).toBe(false);
+  });
+
+  it("still catches a Supabase query, however the client is held", () => {
+    expect(queriesDatabase('await supabase.from("students").select("id");')).toBe(true);
+    expect(queriesDatabase('x.from("students")')).toBe(true);
+    expect(queriesDatabase("(await createClient()).from(table)")).toBe(true);
+    expect(queriesDatabase('mySupabase.from("students")')).toBe(true);
+    expect(queriesDatabase('await db.rpc("parent_confirm_child")')).toBe(true);
+    expect(queriesDatabase('fetch("https://example.test"); supabase.from("x")')).toBe(true);
+  });
+});
+
 // ── API-first, enforced rather than reviewed ─────────────────────────────────
 // The /api/parent/* endpoints are the contract Android will reuse. A page
 // that reaches past them into Postgres forks that contract on day one, and the
@@ -439,9 +473,7 @@ describe("the parent surface's data path", () => {
   it("never queries the database, anywhere, including the layout", () => {
     for (const file of files) {
       const source = readFileSync(file, "utf8");
-      expect(/\.from\(|\.rpc\(/.test(source), `${file} queries the database`).toBe(
-        false,
-      );
+      expect(queriesDatabase(source), `${file} queries the database`).toBe(false);
     }
   });
 

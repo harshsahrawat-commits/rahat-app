@@ -28,8 +28,7 @@ const MARGIN_EPSILON = 0.02;
  * then pick the candidate whose rotated image has the highest mean per-box pixel
  * stddev — text is high local contrast, a blank margin is flat, so the correct
  * rotation lands the boxes on the handwriting. Validated against all three of
- * prod's landscape docs (→ 270) plus a portrait control (→ 0);
- * `docs-scratch/ocr-clash/detect-rot2.mjs` is the prototype this mirrors.
+ * prod's landscape docs (→ 270) plus a portrait control (→ 0).
  *
  * NEVER throws: a degenerate image (too few boxes, a flat margin, or an
  * unreadable buffer) falls back to the aspect-implied default (0 for a same-

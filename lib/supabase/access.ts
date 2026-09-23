@@ -238,7 +238,10 @@ export async function ownsStudentInClass(
 ): Promise<{ division: string } | null> {
   // Membership now lives in enrollments: the student must hold an ACTIVE
   // enrollment (valid_to is null) in this class. Returns the enrollment's
-  // division to stamp on the child row (e.g. attendance).
+  // division to stamp on the child row (e.g. attendance). Unlike the school
+  // check above, no database rule backs this one: the composite FKs keep an
+  // attendance or mark row inside its school, not inside the class, so this
+  // lookup is the only guard until step 5 of docs/school-architecture.md.
   const { data } = await supabase
     .from("enrollments")
     .select("division")

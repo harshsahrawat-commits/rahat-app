@@ -35,9 +35,10 @@ export async function upsertMark(
   if (!user) return { ok: false, error: "Sign in again." };
 
   // The TS literal union is compile-time only. A direct caller (devtools,
-  // stolen session) can pass an arbitrary string; the schema's CHECK
-  // constraint catches it at the DB level, but rejecting here keeps the
-  // analysis page's `status === "submitted"` filter honest.
+  // stolen session) can pass an arbitrary string. The database refuses a
+  // status that is not in the `vocab` list (the `marks_status_vocab` trigger,
+  // 20260629160000_status_vocab.sql), but rejecting here keeps the analysis
+  // page's `status === "submitted"` filter honest.
   if (!VALID_MARK_STATUSES.includes(input.status)) {
     return { ok: false, error: "That status doesn't look right." };
   }
@@ -68,10 +69,13 @@ export async function upsertMark(
   // on BOTH the submitted and absent paths. Previously the absent path skipped
   // ownership entirely and neither path verified the student — so a forged
   // assessmentId/studentId could attach a mark to another tenant's records
-  // (RLS only checks the row's own school_id). The composite-FK migration is
-  // the DB-level backstop; these lookups turn a would-be FK violation into a
-  // clean error. The assessment row carries max_marks for the ceiling check and
-  // class_id so we can verify enrollment against the assessment's ACTUAL class.
+  // (RLS only checks the row's own school_id). The database's composite
+  // foreign keys (20260627120004_school_not_null_and_fk_guard.sql) check only
+  // that the assessment and the student are in the mark's school; that the
+  // child is enrolled in the assessment's class is checked only here (step 5
+  // of docs/school-architecture.md moves it into the database). The
+  // assessment row carries max_marks for the ceiling check and class_id so we
+  // can verify enrollment against the assessment's ACTUAL class.
   const { data: assessment } = await supabase
     .from("assessments")
     .select("max_marks, class_id")
@@ -136,12 +140,13 @@ export async function upsertMark(
   // the DB trigger (migration 20260628130000) also writes the prior value as
   // `mark.superseded`, so the before/after pair is preserved without a re-read.
   //
-  // The payload carries `division` (so the division-scoped events read policy,
-  // migration 20260720120000, can scope this row) but NOT the sensitive value
-  // (obtained_marks/status). Marks are division-private; the ledger must not
-  // store them as school-wide-readable plaintext. The prior-value audit is still
-  // held by the log_entity_history trigger and is now division-scoped by the
-  // same read policy.
+  // The payload carries `division` but NOT the sensitive value
+  // (obtained_marks/status). Marks are division-private, so the ledger must not
+  // hold them as plaintext. Nobody signed in can read the ledger back today
+  // (migration 20260801220000 removed the division-scoped read that
+  // 20260720120000 had added); `division` is kept so any future read can be
+  // scoped the same way. The prior-value audit is held by the
+  // log_entity_history trigger.
   await recordEvent(supabase, {
     schoolId,
     actorId: actor.staffId,
@@ -168,8 +173,9 @@ export async function upsertMark(
  * delete whose goal is "make sure no mark remains for this student/assessment".
  * If the row was already gone (cleared in another tab, never entered), the
  * end state on screen — an empty field — matches the database, so there is no
- * lie to surface. This is the documented exception to gotcha #18's zero-rows
- * rule (which applies to update/restore, where zero rows means "didn't happen").
+ * lie to surface. This is the one exception to the zero-rows rule (an update or
+ * restore that matches no row gets no error from PostgREST, so the action must
+ * check that a row came back, because zero rows means "didn't happen").
  */
 export async function clearMark(
   assessmentId: string,
@@ -203,9 +209,8 @@ export async function clearMark(
   // (nothing changed, so there is nothing to audit) and stays a success.
   // The DB history trigger separately preserves the deleted row's values.
   //
-  // The payload carries `division` (read from the deleted row) so the
-  // division-scoped events read policy (migration 20260720120000) can scope this
-  // 'mark' event; it carries no academic value.
+  // The payload carries `division` (read from the deleted row), like
+  // upsertMark's event, and no academic value.
   if ((deleted ?? []).length > 0) {
     await recordEvent(supabase, {
       schoolId,

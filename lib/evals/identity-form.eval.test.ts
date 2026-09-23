@@ -18,9 +18,9 @@ import type { OcrWord } from "@/lib/ingestion/ocr";
  *
  * No LLM is called; runs on every `npm test`. The behavioural quality of the
  * extraction itself (does a real photo map to the right fields?) is model-
- * dependent and belongs in a SKIP_LLM-gated live test / the gold form set.
- * Values in these cases are synthetic — never real students from the gold
- * corpus photos.
+ * dependent and needs a live check against real forms, which Rahat does not
+ * have yet (a line on the first-school checklist, #135, from #116). Values in
+ * these cases are synthetic — never real students.
  */
 
 describe("identity-form eval — model schema contract (accepted)", () => {
