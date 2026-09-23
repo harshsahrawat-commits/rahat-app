@@ -728,6 +728,12 @@ from, where the history and the code references are kept.
   owner's decision of 22 September 2026 to leave staff sign-ins out of the
   rebuild (#95). A school's first admin is still made by the Rahat team
   ([part 10](#how-a-school-gets-its-first-admin)).
+- **Signing a staff member out.** On a staff member's row the admin can "Sign
+  out of all their devices", for a lost phone or a person who has left (the
+  owner's decision, 23 September 2026). The server checks again that the
+  person asking is an admin of that same school and the staff member belongs
+  to it, so an admin of another school is refused. Removing a staff member
+  ends their sessions too. Parents are not included (#137).
 - **The access rule's questions.** Step 4's brief puts the six open questions
   of the access rule to the owner (#64).
 
@@ -796,6 +802,12 @@ Screens:
   child's page reads that child's marks, not the whole school's), so the
   database's 1,000-row limit on one request never quietly cuts a list short, and every
   read that fails shows an error instead of an empty page (#75).
+- **"Does this still exist?" checks tell a failed read apart.** When an action
+  checks that a Class, Section, teaching group, test or child still exists and
+  the read fails, it answers "Couldn't reach Rahat just now. Try again.", never
+  "That class doesn't exist" or "That student isn't in this class". This
+  covers the rebuilt attendance, tests, marks and children actions, and the
+  Tasks screen's attaching a form to a child (#142).
 - **A new staff home page** ("Class teacher of…", "What you teach"), plain and
   clear, with **no tour** (the owner's decision, 23 September 2026; #81).
   Teachers no longer create classes: the admin assigns them in step 4's "Who
