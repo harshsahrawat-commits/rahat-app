@@ -60,7 +60,7 @@ export default function ScanCrop({
         href={url}
         target="_blank"
         rel="noreferrer"
-        className="inline-block text-[14px] text-primary underline underline-offset-2 min-h-[40px] leading-[40px]"
+        className="inline-block text-[14px] text-primary-hover underline underline-offset-2 min-h-[44px] leading-[44px]"
       >
         Open the original{region && isPdf ? ` (page ${region.page})` : ""}
       </a>

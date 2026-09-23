@@ -3,10 +3,14 @@
 // teacher sees a calm indicator instead of a frozen blank page. One of the
 // three read states — loading / failed / empty (lib/supabase/read-guard.ts).
 // Nested routes without their own loading.tsx inherit this one.
+import { PAGE_GUTTER } from "@/lib/page-frame";
+
+// The page frame every staff page shares (issue #94), so the page does not jump
+// sideways when it arrives.
 export default function Loading() {
   return (
-    <section className="px-6 md:px-10 py-10 md:py-14" aria-busy="true">
-      <div className="max-w-[1080px] mx-auto">
+    <section className={`${PAGE_GUTTER} py-10 md:py-14`} aria-busy="true">
+      <div>
         <p className="text-muted text-[15px]">One moment…</p>
         <div className="mt-8 space-y-3" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (

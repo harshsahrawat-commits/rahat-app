@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { confirmChild, denyInvitation } from "./parent-api";
 import type { PendingSchool } from "./parent-view";
 import { PARENT_COPY } from "./copy";
@@ -44,6 +44,22 @@ export default function ConfirmationFlow({
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [deniedMessage, setDeniedMessage] = useState<string | null>(null);
 
+  // Keeping the keyboard's place (issue #121). Closing the dialog puts the
+  // focus back on the button that opened it, and a confirmed child's card,
+  // which leaves the list, hands the focus to the heading above the rest.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const childrenHeadingRef = useRef<HTMLHeadingElement>(null);
+  const dialogWasOpen = useRef(false);
+  useEffect(() => {
+    if (dialogWasOpen.current && !dialogOpen) openerRef.current?.focus();
+    dialogWasOpen.current = dialogOpen;
+  }, [dialogOpen]);
+
+  function openDialog() {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDialogOpen(true);
+  }
+
   if (deniedMessage !== null) return <DeniedScreen message={deniedMessage} />;
 
   async function confirm(studentId: string) {
@@ -59,6 +75,7 @@ export default function ConfirmationFlow({
     // the last one does the home state machine takes this screen away.
     await onConfirmed();
     setBusyChildId(null);
+    childrenHeadingRef.current?.focus();
   }
 
   async function deny() {
@@ -99,8 +116,8 @@ export default function ConfirmationFlow({
             </button>
             <button
               type="button"
-              onClick={() => setDialogOpen(true)}
-              className="inline-flex items-center justify-center bg-bg text-text border border-border font-medium rounded-md transition-colors duration-150 hover:border-muted/60 cursor-pointer min-h-[48px] px-6 text-[16px]"
+              onClick={openDialog}
+              className="inline-flex items-center justify-center bg-bg text-text border border-muted/75 font-medium rounded-md transition-colors duration-150 hover:border-muted/60 cursor-pointer min-h-[48px] px-6 text-[16px]"
             >
               {PARENT_COPY.school.no}
             </button>
@@ -108,7 +125,11 @@ export default function ConfirmationFlow({
         </div>
       ) : (
         <div>
-          <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+          <h1
+            ref={childrenHeadingRef}
+            tabIndex={-1}
+            className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+          >
             {PARENT_COPY.children.heading}
           </h1>
           <p className="mt-4 text-muted text-[17px] leading-[1.6]">
@@ -130,9 +151,11 @@ export default function ConfirmationFlow({
 
                 <button
                   type="button"
-                  onClick={() => void confirm(child.studentId)}
-                  disabled={busyChildId !== null}
-                  className="mt-5 w-full sm:w-auto inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer min-h-[48px] px-6 text-[16px]"
+                  onClick={() => {
+                    if (busyChildId === null) void confirm(child.studentId);
+                  }}
+                  aria-disabled={busyChildId !== null || undefined}
+                  className="mt-5 w-full sm:w-auto inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[48px] px-6 text-[16px]"
                 >
                   {busyChildId === child.studentId
                     ? PARENT_COPY.children.saving
@@ -143,14 +166,14 @@ export default function ConfirmationFlow({
           </ul>
 
           {error ? (
-            <p role="alert" aria-live="polite" className="mt-5 text-[15px] text-primary">
+            <p role="alert" aria-live="polite" className="mt-5 text-[15px] text-primary-hover">
               {error}
             </p>
           ) : null}
 
           <button
             type="button"
-            onClick={() => setDialogOpen(true)}
+            onClick={openDialog}
             className="mt-8 text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[15px] cursor-pointer min-h-[44px]"
           >
             {PARENT_COPY.children.no}

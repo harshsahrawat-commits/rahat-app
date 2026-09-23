@@ -26,7 +26,7 @@ export default function TermsPage() {
             2023, and will never be shared. Questions? Reach out to{" "}
             <a
               href="mailto:harsh@userahat.com"
-              className="text-primary underline underline-offset-4 hover:no-underline"
+              className="text-primary-hover underline underline-offset-4 hover:no-underline"
             >
               harsh@userahat.com
             </a>
@@ -35,7 +35,7 @@ export default function TermsPage() {
           <p className="mt-10">
             <Link
               href="/"
-              className="text-primary text-[16px] hover:underline underline-offset-4"
+              className="text-primary-hover text-[16px] hover:underline underline-offset-4"
             >
               Back to home →
             </Link>

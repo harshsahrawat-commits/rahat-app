@@ -5,6 +5,11 @@
  * (which doubles as the error color in this product) — unverified is the
  * normal state of a fresh record, not an alarm. The mark clears as
  * confirmations arrive (a person's explicit act; Phase 2 adds parents).
+ *
+ * Used today beside single details that came from a form (the student page).
+ * Beside a child's NAME it is hidden (issue #106): that tag reads
+ * students.verified_at, which nothing sets yet, so it would sit on every child
+ * for good. It returns there when a parent's confirmation sets it (#112).
  */
 export default function UnconfirmedChip() {
   return (

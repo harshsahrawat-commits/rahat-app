@@ -46,7 +46,7 @@ export default async function SignUpPage({
           Already have one?{" "}
           <Link
             href={signInHref}
-            className="text-primary underline underline-offset-4 hover:no-underline"
+            className="text-primary-hover underline underline-offset-4 hover:no-underline"
           >
             Sign in
           </Link>

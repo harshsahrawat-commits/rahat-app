@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/client";
 import { sha256Hex } from "@/lib/ingestion/hash";
@@ -22,6 +22,17 @@ export default function CaptureClient() {
   const [files, setFiles] = useState<FileStatus[] | null>(null);
   const [running, setRunning] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
+
+  // The file field leaves the page once files are picked, and would take the
+  // keyboard's focus with it (issue #121). So the focus goes to the summary of
+  // the batch, and back to the file field after "Add more".
+  const hadFiles = useRef(false);
+  useEffect(() => {
+    if (files && !hadFiles.current) summaryRef.current?.focus();
+    else if (!files && hadFiles.current) inputRef.current?.focus();
+    hadFiles.current = files !== null;
+  }, [files]);
 
   function patch(index: number, p: Partial<FileStatus>) {
     setFiles((prev) =>
@@ -196,7 +207,12 @@ export default function CaptureClient() {
   if (files) {
     return (
       <div>
-        <p className="text-[17px] text-text" aria-live="polite">
+        <p
+          ref={summaryRef}
+          tabIndex={-1}
+          className="text-[17px] text-text rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+          aria-live="polite"
+        >
           {batchSummary(files)}
         </p>
         <ul className="mt-4 space-y-3">
@@ -236,7 +252,7 @@ export default function CaptureClient() {
           const list = e.target.files;
           if (list) void handleFiles(list);
         }}
-        className="block w-full text-[15px] text-text file:mr-4 file:rounded-md file:border file:border-border file:bg-surface file:px-4 file:py-2 file:text-[15px] file:font-medium file:text-text hover:file:bg-bg file:cursor-pointer disabled:opacity-60"
+        className="block w-full text-[15px] text-text file:mr-4 file:rounded-md file:border file:border-muted/75 file:bg-bg file:px-4 file:py-2 file:text-[15px] file:font-medium file:text-text hover:file:bg-bg file:cursor-pointer disabled:opacity-60"
       />
 
       <p className="mt-3 text-muted text-[14px]">

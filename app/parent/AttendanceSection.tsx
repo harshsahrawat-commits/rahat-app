@@ -226,11 +226,14 @@ const MARK = {
   leave: "border-2 border-primary",
 } as const;
 
+// Day numbers are small text, so each colour clears the 4.5:1 line on the
+// page's pink (issue #120): the full muted grey for an unmarked day, never a
+// faded one, and the darker wine inside a leave day's wine border.
 function cellClass(cell: RegisterCell): string {
   if (cell.status === "present") return `${MARK.present} text-text`;
   if (cell.status === "absent") return `${MARK.absent} text-white font-medium`;
-  if (cell.status === null) return "text-muted/60";
-  return `${MARK.leave} text-primary font-medium`;
+  if (cell.status === null) return "text-muted";
+  return `${MARK.leave} text-primary-hover font-medium`;
 }
 
 function Month({ month }: { month: RegisterMonth }) {
