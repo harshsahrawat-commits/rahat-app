@@ -936,10 +936,12 @@ It also causes a real problem. **In many schools "Division" is simply another
 word for Section**, so a screen that says "Division: primary" would confuse
 exactly the people Rahat is for. Therefore:
 
-- **It is never shown on screen.** Today it appears on three staff screens: the
-  student list, a student's page, and the tasks queue, which asks the principal
-  or the office to "pick a division", primary or secondary, for a child found in
-  an uploaded form. All three go in step 5.
+- **It is never shown on screen.** Since 23 September 2026 (issue #84) the
+  student list, a student's page and the tasks queue's list of matching
+  children no longer show it. One place still asks about it: the tasks queue
+  asks the principal or the office to pick "Primary" or "Secondary" for a new
+  child found in an uploaded form. Step 5 replaces that question with the Class
+  the child joins.
 - **During the rebuild it is worked out by one rule**, from each Class's level
   number. Classes I to V, all pre-primary Classes and any Class without a level
   number are primary. Classes VI to XII are secondary. A child's split follows

@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { archiveStudent, updateStudent } from "@/app/actions/students";
 
-import UnconfirmedChip from "@/components/app/UnconfirmedChip";
 
 type Mode = "view" | "edit" | "confirm-remove";
 
@@ -248,7 +247,8 @@ export default function RosterRow({
           <span className="text-text text-[16px] truncate hover:underline underline-offset-4 decoration-muted">
             {student.full_name}
           </span>
-          {student.verified_at === null ? <UnconfirmedChip /> : null}
+          {/* The record's "unconfirmed" tag is hidden until a parent's
+              confirmation can clear it (issue #106; it returns with #112). */}
         </span>
         {student.admission_no ? (
           <span className="text-muted text-[12px] tabular-nums">

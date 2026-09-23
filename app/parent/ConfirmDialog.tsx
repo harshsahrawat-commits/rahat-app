@@ -13,6 +13,9 @@ import { useEffect, useRef } from "react";
  *
  * Cancel holds the focus on open and Escape closes: the safe answer is the easy
  * one, which is the right bias when the other answer cannot be undone here.
+ * While the answer is being saved both buttons are busy rather than disabled,
+ * so the focus stays inside the dialog instead of falling to the page behind
+ * it (issue #121); the flow puts the focus back on the button that opened it.
  */
 export default function ConfirmDialog({
   heading,
@@ -70,7 +73,7 @@ export default function ConfirmDialog({
         </p>
 
         {error ? (
-          <p role="alert" aria-live="polite" className="mt-4 text-[15px] text-primary">
+          <p role="alert" aria-live="polite" className="mt-4 text-[15px] text-primary-hover">
             {error}
           </p>
         ) : null}
@@ -79,17 +82,21 @@ export default function ConfirmDialog({
           <button
             ref={cancelRef}
             type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="inline-flex items-center justify-center bg-bg text-text border border-border font-medium rounded-md transition-colors duration-150 hover:border-muted/60 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[16px]"
+            onClick={() => {
+              if (!busy) onCancel();
+            }}
+            aria-disabled={busy || undefined}
+            className="inline-flex items-center justify-center bg-bg text-text border border-muted/75 font-medium rounded-md transition-colors duration-150 hover:border-muted aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[16px]"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
-            onClick={onConfirm}
-            disabled={busy}
-            className="inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[16px]"
+            onClick={() => {
+              if (!busy) onConfirm();
+            }}
+            aria-disabled={busy || undefined}
+            className="inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[16px]"
           >
             {confirmLabel}
           </button>

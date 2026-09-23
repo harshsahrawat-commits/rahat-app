@@ -5,6 +5,7 @@ import { currentSchoolId } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import UnconfirmedChip from "@/components/app/UnconfirmedChip";
 import { fieldLabel } from "../../tasks/task-copy";
+import { PAGE_GUTTER } from "@/lib/page-frame";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -12,10 +13,14 @@ export const metadata = { title: "Student — Rahat" };
  * The school-level student record (parent program P1.6) — the golden record a
  * committed identity form becomes, viewable even before any class placement
  * exists (the class-scoped profile needs an enrollment; this page doesn't).
- * Every fact carries its confirm-state: the record chip until a person
- * verifies the student, and per-field marks driven by the claims layer where
- * the pipeline wrote them. Values a person confirmed show who and when —
- * everything else says so honestly (invariant 7a).
+ * Every fact carries its confirm-state: per-field marks driven by the claims
+ * layer where the pipeline wrote them. Values a person confirmed show who and
+ * when — everything else says so honestly (invariant 7a).
+ *
+ * Not shown: the record-level "unconfirmed" tag beside the name, until a
+ * parent's confirmation can clear it (nothing sets students.verified_at yet,
+ * issue #106; it returns with #112), and the hidden primary/secondary split,
+ * which is an internal access rule, not a fact about the child (issue #84).
  */
 export default async function StudentRecordPage({
   params,
@@ -36,7 +41,7 @@ export default async function StudentRecordPage({
     await supabase
       .from("students")
       .select(
-        "id, full_name, admission_no, date_of_birth, father_name, mother_name, division, source, verified_at, archived_at",
+        "id, full_name, admission_no, date_of_birth, father_name, mother_name, source, archived_at",
       )
       .eq("id", studentId)
       .eq("school_id", schoolId)
@@ -81,8 +86,8 @@ export default async function StudentRecordPage({
   }
 
   return (
-    <section className="px-6 md:px-10 py-12 md:py-16">
-      <div className="max-w-[820px] mx-auto">
+    <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+      <div>
         <Link
           href={`/${school}/students`}
           className="text-muted text-[14px] hover:text-text underline underline-offset-4 decoration-muted/40"
@@ -94,17 +99,17 @@ export default async function StudentRecordPage({
           <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
             {student.full_name}
           </h1>
-          {student.verified_at === null ? <UnconfirmedChip /> : null}
           {student.archived_at ? (
             <span className="text-muted text-[13px]">archived</span>
           ) : null}
         </div>
-        <p className="mt-1 text-muted text-[15px]">
-          {student.division}
-          {student.source === "document" ? " · from a photographed form" : ""}
-        </p>
+        {student.source === "document" ? (
+          <p className="mt-1 text-muted text-[15px]">From a photographed form</p>
+        ) : null}
 
-        <dl className="mt-8 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        {/* The whole width (owner's rule; issue #94): the details run in
+            three columns on a laptop and four on a large monitor. */}
+        <dl className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {identityRows.map(({ field, value }) => (
             <div key={field}>
               <dt className="text-muted text-[13px]">{fieldLabel(field)}</dt>

@@ -15,22 +15,26 @@ type AppHeaderProps = {
 };
 
 // Full width, inside the same gutters as the pages (lib/page-frame.ts): the web
-// version uses the whole screen (owner's rule, 2026-09-21). The staff pages
-// beneath still sit in their own centred columns until each is worked on.
+// version uses the whole screen (owner's rule, 2026-09-21). The staff home and
+// the class pages beneath still sit in centred columns until step 5 rebuilds
+// them on Sections (docs/school-architecture.md part 13).
 export default function AppHeader({
   email,
   school,
   showTasks = false,
   isAdmin = false,
 }: AppHeaderProps) {
-  const linkClass = "text-text text-[15px] font-medium hover:text-primary whitespace-nowrap";
+  // 44px tall, like every button in the pages, so a link is easy to hit with
+  // a thumb (issue #123). The height comes from the box, not the text.
+  const linkClass =
+    "inline-flex items-center min-h-[44px] text-text text-[15px] font-medium hover:text-primary whitespace-nowrap";
   return (
     <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
       <div className={`${PAGE_GUTTER} h-16 flex items-center justify-between gap-4`}>
         <Link
           href={`/${school}`}
           aria-label="Rahat — dashboard"
-          className="font-heading font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight"
+          className="inline-flex items-center min-h-[44px] font-heading font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight"
         >
           Rahat
         </Link>

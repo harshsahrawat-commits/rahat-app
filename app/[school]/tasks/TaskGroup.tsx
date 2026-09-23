@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Button from "@/components/ui/Button";
 import type { FieldKey } from "@/lib/ingestion/fields";
 import type { SourceRegion } from "@/lib/ingestion/source-region";
 import { commitFromQueue, rejectFromQueue } from "@/app/actions/verification";
 import { CHECK_AGAINST_SCAN, fieldLabel, reasonLine } from "./task-copy";
 import { editableFields } from "./editable-fields";
 import ScanCrop from "./ScanCrop";
+import { NEXT_TASK, focusAfterResolve } from "./focus-after-resolve";
 
 export type GroupTask = { id: string; reason: string; field: FieldKey | null };
 export type GroupField = {
@@ -19,7 +21,6 @@ export type GroupCandidate = {
   id: string;
   fullName: string;
   admissionNo: string | null;
-  division: string;
   dateOfBirth: string | null;
 };
 
@@ -65,6 +66,7 @@ export default function TaskGroup({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const inputFields = editableFields(tasks);
   const docLevel = tasks.filter((t) => t.field === null);
@@ -83,6 +85,9 @@ export default function TaskGroup({
       setError(result.error ?? "Couldn't save. Try again in a moment.");
       return false;
     }
+    // This card leaves the list with the refresh; the focus goes to the next
+    // one first, so the keyboard does not start again at the top.
+    focusAfterResolve(rootRef.current, NEXT_TASK.group);
     return true;
   }
 
@@ -112,18 +117,35 @@ export default function TaskGroup({
     }
   }
 
+  // In the page from the start, so a screen reader hears the answer arrive:
+  // text that appears together with its live region is often not read out.
+  const status = (
+    <p role="status" className={done ? "text-[15px] text-text" : "sr-only"}>
+      {done ?? ""}
+    </p>
+  );
+
   if (done) {
     return (
-      <div className="border border-border rounded-md bg-bg px-5 py-4">
-        <p className="text-[15px] text-text">{done}</p>
+      <div ref={rootRef} className="border border-border rounded-md bg-bg px-5 py-4">
+        {status}
       </div>
     );
   }
 
+  const busyNow = busy !== null;
+
   return (
-    <div className="border border-border rounded-md bg-bg px-5 py-5">
+    <div ref={rootRef} className="border border-border rounded-md bg-bg px-5 py-5">
+      {status}
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-heading font-semibold text-text text-[19px]">{docLabel}</h2>
+        <h2
+          data-task-heading
+          tabIndex={-1}
+          className="font-heading font-semibold text-text text-[19px] rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+        >
+          {docLabel}
+        </h2>
         <span className="text-muted text-[13px]">
           {tasks.length === 1 ? "1 doubt" : `${tasks.length} doubts`}
         </span>
@@ -159,7 +181,8 @@ export default function TaskGroup({
                     onChange={(e) =>
                       setFixes((prev) => ({ ...prev, [field]: e.target.value }))
                     }
-                    className="mt-2 w-full min-h-[40px] rounded-md border border-border bg-bg px-3 text-[15px] text-text focus-visible:outline-2 focus-visible:outline-primary"
+                    readOnly={busyNow}
+                    className="mt-2 w-full min-h-[44px] rounded-md border border-muted/75 bg-bg px-3 text-[15px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 read-only:opacity-80"
                   />
                 </div>
                 <ScanCrop
@@ -198,19 +221,18 @@ export default function TaskGroup({
                   <span className="text-muted">
                     {" · "}
                     {c.admissionNo ? `adm ${c.admissionNo}` : "no admission number"}
-                    {" · "}
-                    {c.division}
                     {c.dateOfBirth ? ` · born ${c.dateOfBirth}` : ""}
                   </span>
                 </div>
-                <button
+                <Button
                   type="button"
-                  disabled={busy !== null}
+                  variant="secondary"
+                  busy={busyNow}
                   onClick={() => void attach(c.id)}
-                  className="min-h-[40px] rounded-md border border-border bg-surface px-4 text-[14px] font-medium text-text hover:bg-bg disabled:opacity-60"
+                  className="px-4 py-2 text-[14px]"
                 >
                   {busy === `attach-${c.id}` ? "Attaching…" : "This is the same student"}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -218,7 +240,9 @@ export default function TaskGroup({
       ) : null}
 
       {/* Division pick — required for a new student; the queue never guesses
-          a placement (ADR 0009). */}
+          a placement (ADR 0009). The one place the hidden primary/secondary
+          split still reaches the screen: step 5 replaces it with the Class
+          the child joins (docs/school-architecture.md part 13, issue #84). */}
       <fieldset className="mt-5">
         <legend className="text-[14px] font-medium text-text">Division</legend>
         <div className="mt-2 flex gap-5">
@@ -239,26 +263,16 @@ export default function TaskGroup({
       </fieldset>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => void addNew()}
-          className="min-h-[44px] rounded-md bg-primary px-5 text-[15px] font-medium text-white hover:bg-primary-hover disabled:opacity-60"
-        >
+        <Button type="button" busy={busyNow} onClick={() => void addNew()} className="py-2">
           {busy === "add" ? "Adding…" : "Add as a new student"}
-        </button>
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => void reject()}
-          className="min-h-[44px] rounded-md border border-border bg-bg px-5 text-[15px] font-medium text-text hover:bg-surface disabled:opacity-60"
-        >
+        </Button>
+        <Button type="button" variant="secondary" busy={busyNow} onClick={() => void reject()} className="py-2">
           {busy === "reject" ? "Rejecting…" : "Reject document"}
-        </button>
+        </Button>
       </div>
 
       {error ? (
-        <p role="alert" aria-live="polite" className="mt-3 text-[14px] text-primary">
+        <p role="alert" aria-live="polite" className="mt-3 text-[14px] text-primary-hover">
           {error}
         </p>
       ) : null}

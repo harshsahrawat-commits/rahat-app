@@ -16,6 +16,8 @@ import { buildReviewItems, taskStudentIds } from "./review-items";
 import TaskGroup, { type GroupCandidate, type GroupField, type GroupTask } from "./TaskGroup";
 import RerunCheck from "./RerunCheck";
 import ReviewedTask from "./ReviewedTask";
+import { TASKS_HEADING_ID } from "./focus-after-resolve";
+import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 
 export const metadata = { title: "Tasks — Rahat" };
 
@@ -83,7 +85,7 @@ export default async function TasksPage({
       ? readData(
           await supabase
             .from("students")
-            .select("id, full_name, admission_no, division, date_of_birth")
+            .select("id, full_name, admission_no, date_of_birth")
             .eq("school_id", schoolId)
             .in("id", candidateIds),
         )
@@ -150,7 +152,6 @@ export default async function TasksPage({
           id: c.id,
           fullName: c.full_name,
           admissionNo: c.admission_no,
-          division: c.division,
           dateOfBirth: c.date_of_birth,
         });
       }
@@ -196,10 +197,17 @@ export default async function TasksPage({
     studentsById: new Map(candidates.map((c) => [c.id, { id: c.id, full_name: c.full_name }])),
   });
 
+  // The whole width (owner's rule, 21 September 2026; issue #94): on a wide
+  // screen the forms to check sit two to a row, each with the scan beside its
+  // values, and sentences keep a readable measure.
   return (
-    <section className="px-6 md:px-10 py-12 md:py-16">
-      <div className="max-w-[820px] mx-auto">
-        <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
+    <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+      <div>
+        <h1
+          id={TASKS_HEADING_ID}
+          tabIndex={-1}
+          className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+        >
           Tasks
         </h1>
         <p className="mt-2 text-muted text-[17px]">
@@ -213,7 +221,7 @@ export default async function TasksPage({
         </p>
 
         {groups.length > 0 ? (
-          <ul className="mt-8 space-y-6">
+          <ul className="mt-8 grid gap-6 xl:grid-cols-2 items-start">
             {groups.map((g) => (
               <li key={g.documentId}>
                 <TaskGroup {...g} />
@@ -227,7 +235,7 @@ export default async function TasksPage({
             <h2 className="font-heading font-semibold text-text text-[22px] leading-[1.2]">
               Committed forms to double-check
             </h2>
-            <p className="mt-2 text-muted text-[15px]">
+            <p className={`mt-2 text-muted text-[15px] ${PROSE}`}>
               These forms are already on the register, but a later check
               wasn&apos;t sure about a value. Open the student to compare it with
               the form, then mark it reviewed.
@@ -250,7 +258,7 @@ export default async function TasksPage({
                     {item.student ? (
                       <Link
                         href={`/${school}/students/${item.student.id}`}
-                        className="mt-1 inline-block text-[14px] text-primary underline underline-offset-2"
+                        className="mt-1 inline-block text-[14px] text-primary-hover underline underline-offset-2"
                       >
                         {item.student.fullName}
                       </Link>
@@ -268,7 +276,7 @@ export default async function TasksPage({
             <h2 className="font-heading font-semibold text-text text-[22px] leading-[1.2]">
               Unfinished checks
             </h2>
-            <p className="mt-2 text-muted text-[15px]">
+            <p className={`mt-2 text-muted text-[15px] ${PROSE}`}>
               These forms were saved but their register check didn&apos;t finish.
               Run it again — clean ones will file themselves.
             </p>

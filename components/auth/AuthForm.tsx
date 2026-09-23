@@ -210,7 +210,9 @@ export default function AuthForm({
   );
 
   const errorLine = state.error ? (
-    <p id="auth-error" aria-live="polite" className="mt-3 text-[15px] text-primary">
+    // The darker wine: the everyday one is below the contrast line for text
+    // this size on the pink page (issue #120).
+    <p id="auth-error" aria-live="polite" className="mt-3 text-[15px] text-primary-hover">
       {state.error}
     </p>
   ) : null;
@@ -294,7 +296,7 @@ export default function AuthForm({
               type="button"
               disabled={busy}
               onClick={() => void requestCode(state.channel, state.identifier, true)}
-              className="text-primary underline underline-offset-4 hover:no-underline cursor-pointer disabled:cursor-not-allowed"
+              className="text-primary-hover underline underline-offset-4 hover:no-underline cursor-pointer disabled:cursor-not-allowed"
             >
               {state.busy === "resending" ? COPY.resending : COPY.resend}
             </button>
@@ -308,7 +310,7 @@ export default function AuthForm({
               writePending(null);
               dispatch({ type: "different_identifier" });
             }}
-            className="text-primary underline underline-offset-4 hover:no-underline cursor-pointer disabled:cursor-not-allowed"
+            className="text-primary-hover underline underline-offset-4 hover:no-underline cursor-pointer disabled:cursor-not-allowed"
           >
             {COPY[state.channel].different}
           </button>
