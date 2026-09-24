@@ -287,9 +287,11 @@ else, and its instructions say how to keep personal data out of what it reports.
 
 Codex gets the same connection from `.codex/config.toml` (sign in once with
 `codex mcp login supabase`) and the same agent from
-`.codex/agents/production-explorer.toml`: the same instructions, a read-only
-sandbox, the same seven tools and no shell. The two agent files are twins; change
-them together.
+`.codex/agents/production-explorer.toml`: the same instructions and no shell. Codex
+cannot give an agent its own tool list or sandbox, so the Codex twin still sees web
+access, a Node REPL and Supermemory, and its instructions forbid them (#154). The
+login asks only for the read scopes those seven tools need (#153). The two agent
+files are twins; change them together.
 
 ### Applying a migration to the hosted project
 
