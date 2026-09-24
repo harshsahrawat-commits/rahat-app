@@ -200,7 +200,10 @@ To set it up on a Mac:
    macOS 27 the app cannot see the extension until it has **Full Disk Access**
    (System Settings → Privacy & Security; see openai/codex#45449), because macOS 27
    hides Chrome's profile from other apps. Quit and reopen the app and Chrome after
-   granting it. Codex in the terminal then drives Chrome with `@Chrome`.
+   granting it. Codex in the terminal then drives Chrome with `@Chrome`. Once
+   Chrome shows **Installed**, Full Disk Access can be switched off again: the
+   bridge stays and `@Chrome` keeps working (checked 24 September 2026, after a
+   clean restart of Chrome). Turn it back on only to reinstall the extension.
 6. Supermemory: `npx codex-supermemory install`. Its browser sign-in on the first
    prompt waits only 25 seconds and failed on 24 September 2026, so give it a key
    instead: `"apiKey"` in `~/.codex/supermemory.json` (keep that file readable only
