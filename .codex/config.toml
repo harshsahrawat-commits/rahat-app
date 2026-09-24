@@ -1,0 +1,27 @@
+# Rahat's shared Codex settings: the Codex counterpart of .mcp.json and
+# .claude/settings.json. Codex reads this file only after the Rahat folder is
+# trusted. Personal defaults (model, approvals) live in ~/.codex/config.toml.
+
+# The read-only production connection. read_only=true makes Supabase run every
+# query as a database role with no write privileges, which AGENTS.md ("How a
+# change moves") relies on. Sign in once with `codex mcp login supabase`.
+[mcp_servers.supabase]
+url = "https://mcp.supabase.com/mcp?project_ref=buyjohsdepphcghazcdj&read_only=true&features=docs%2Cdatabase%2Cdebugging"
+# Only the read scopes the production-explorer's tools use. Left to itself,
+# `codex mcp login` asks for every scope Supabase's authorization server lists,
+# write scopes included, and Supabase refuses the registration (#153).
+scopes = ["organizations:read", "projects:read", "database:read", "analytics:read"]
+# Mirrors the deny rule in .claude/settings.json: migrations reach production
+# only through the promotion flow, never through this tool.
+disabled_tools = ["apply_migration"]
+
+# npm, gh, git push and the Supabase CLI need the network; without this every
+# such command would stop for approval.
+[sandbox_workspace_write]
+network_access = true
+
+# Codex's own memory, its counterpart of Claude Code's auto memory, turned on
+# for Rahat only: chats in other folders neither feed it nor use it. Claude Code
+# reads its summary (see CLAUDE.md).
+[features]
+memories = true

@@ -154,7 +154,7 @@ account from a phone number (#3).
 
 `supabase db reset` rebuilds the local database from the migrations and the seed.
 
-### Claude Code memory (Supermemory plugin)
+### Agent memory (Supermemory plugin)
 
 `.claude/settings.json` enables the Supermemory plugin for this project and names
 the marketplace it comes from (`supermemoryai/claude-supermemory`), so Claude Code
@@ -168,6 +168,52 @@ Know what it sends. With the key set, the plugin uploads the text of every turn
 prompt as a search. So never paste a secret into a Claude Code conversation here.
 To stop the uploads while keeping recall, create `~/.supermemory-claude/settings.json`
 containing `{"signalExtraction": true, "signalKeywords": []}`.
+
+Claude Code and Codex share one Supermemory container,
+`repo_rahat_app__2bb7fd7e7273f096`. Both plugins compute it from the git remote and
+both read `.claude/.supermemory-claude/config.json` first, which pins it, so it stays
+the same even if the repository is renamed. Other Supermemory spaces are used only
+when the owner asks (`AGENTS.md`, "Claude Code and Codex").
+
+### Codex CLI
+
+Rahat is also built with the Codex CLI, from the terminal. It reads `AGENTS.md`
+directly (Claude Code reads it through `CLAUDE.md`), and `.codex/` holds its project
+settings: the read-only Supabase connection and Codex's own memory
+(`config.toml`), the `production-explorer` agent (`agents/`), and guard rules for
+production commands (`rules/rahat.rules`, test one with
+`codex execpolicy check --pretty --rules .codex/rules/rahat.rules -- <command>`).
+
+To set it up on a Mac:
+
+1. `brew install --cask codex`, then `codex login` (ChatGPT sign-in; the ChatGPT
+   desktop app shares it).
+2. In `~/.codex/config.toml`, the owner's defaults are `model = "gpt-6-sol"`,
+   `model_reasoning_effort = "xhigh"`, `approval_policy = "on-request"`,
+   `approvals_reviewer = "auto_review"` and `sandbox_mode = "workspace-write"`.
+3. Run `codex` in this folder and trust it when asked. Codex ignores `.codex/`
+   until the folder is trusted.
+4. `codex mcp login supabase` signs the read-only connection in.
+5. Browser checks: install the ChatGPT extension in Chrome
+   (`hehggadaopoacecdllhhajmbjkdcmajg`), then in the ChatGPT desktop app open
+   **Settings → Computer use → Google Chrome** until it shows **Installed**. On
+   macOS 27 the app cannot see the extension until it has **Full Disk Access**
+   (System Settings → Privacy & Security; see openai/codex#45449), because macOS 27
+   hides Chrome's profile from other apps. Quit and reopen the app and Chrome after
+   granting it. Codex in the terminal then drives Chrome with `@Chrome`.
+6. Supermemory: `npx codex-supermemory install`. Its browser sign-in on the first
+   prompt waits only 25 seconds and failed on 24 September 2026, so give it a key
+   instead: `"apiKey"` in `~/.codex/supermemory.json` (keep that file readable only
+   by you), or `SUPERMEMORY_CODEX_API_KEY` in your shell profile.
+   Then trust its hooks with `/hooks`. `~/.codex/supermemory.json` sets
+   `"similarityThreshold": 0.55` so recall matches the Claude Code plugin; leave
+   `projectContainerTag` unset, because that file applies to every repository. As
+   with Claude Code, every turn is uploaded, so never paste a secret into Codex.
+
+Codex's own memory (`[features] memories = true` in `.codex/config.toml`) is on for
+this folder only. It summarises finished Rahat chats in the background into
+`~/.codex/memories/`, which uses some ChatGPT quota. Claude Code may read that
+summary (`CLAUDE.md`), and Codex may read Claude Code's memory notes (`AGENTS.md`).
 
 ## Manual checks
 
@@ -223,8 +269,9 @@ The repository retains `vercel.json` and the existing build configuration.
 `.mcp.json` gives Claude Code one route to the hosted Supabase project: Supabase's
 MCP server, scoped to that project, in read-only mode (queries run as a database
 user that cannot write), with only the `docs`, `database` and `debugging` tool
-groups. It holds no secret; sign in once with `claude /mcp` → `supabase` →
-Authenticate. `.claude/settings.json` denies the account-wide claude.ai Supabase
+groups. It holds no secret; sign in once with `claude mcp login supabase` (or
+`claude /mcp` → `supabase` → Authenticate). The sign-in asks only for the four read
+permissions its tools use (`oauth.scopes` in `.mcp.json`, the same as Codex's; #153). `.claude/settings.json` denies the account-wide claude.ai Supabase
 connector in this repository, because that one is able to write. Changing the hosted
 database is a separate, approved step (see below), never done through this
 connection.
@@ -248,10 +295,18 @@ The role bypasses RLS, so it reads every school's rows. The `production-explorer
 subagent (`.claude/agents/production-explorer.md`) has these tools and nothing
 else, and its instructions say how to keep personal data out of what it reports.
 
+Codex gets the same connection from `.codex/config.toml` (sign in once with
+`codex mcp login supabase`) and the same agent from
+`.codex/agents/production-explorer.toml`: the same instructions and no shell. Codex
+cannot give an agent its own tool list or sandbox, so the Codex twin still sees web
+access, a Node REPL and Supermemory, and its instructions forbid them (#154). The
+login asks only for the read scopes those seven tools need (#153). The two agent
+files are twins; change them together.
+
 ### Applying a migration to the hosted project
 
 Migrations reach hosted through the Supabase CLI, `supabase db push`, and through
-nothing else. The rules for when that may happen are in `CLAUDE.md` ("How a change
+nothing else. The rules for when that may happen are in `AGENTS.md` ("How a change
 moves"); this is the mechanism.
 
 Not through the MCP server's `apply_migration` tool: it sends only a name and the
@@ -348,7 +403,7 @@ work. The middleware (`lib/supabase/middleware.ts`) steps aside when there are n
 Supabase settings, which is what lets the public pages open; before 23 September
 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes
 are therefore checked on a local production build before merging and on
-`app.userahat.com` after (`CLAUDE.md`, "Tests and checks").
+`app.userahat.com` after (`AGENTS.md`, "Tests and checks").
 
 Having no values on a Preview is deliberate: until 20 September 2026 one set of
 values served both environments, so every Preview, including those built from
