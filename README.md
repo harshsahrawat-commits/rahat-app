@@ -154,7 +154,7 @@ account from a phone number (#3).
 
 `supabase db reset` rebuilds the local database from the migrations and the seed.
 
-### Claude Code memory (Supermemory plugin)
+### Agent memory (Supermemory plugin)
 
 `.claude/settings.json` enables the Supermemory plugin for this project and names
 the marketplace it comes from (`supermemoryai/claude-supermemory`), so Claude Code
@@ -168,6 +168,43 @@ Know what it sends. With the key set, the plugin uploads the text of every turn
 prompt as a search. So never paste a secret into a Claude Code conversation here.
 To stop the uploads while keeping recall, create `~/.supermemory-claude/settings.json`
 containing `{"signalExtraction": true, "signalKeywords": []}`.
+
+Claude Code and Codex share one Supermemory container,
+`repo_rahat_app__2bb7fd7e7273f096`. Both plugins compute it from the git remote and
+both read `.claude/.supermemory-claude/config.json` first, which pins it, so it stays
+the same even if the repository is renamed. Other Supermemory spaces are used only
+when the owner asks (`AGENTS.md`, "Claude Code and Codex").
+
+### Codex CLI
+
+Rahat is also built with the Codex CLI, from the terminal. It reads `AGENTS.md`
+directly (Claude Code reads it through `CLAUDE.md`), and `.codex/` holds its project
+settings: the read-only Supabase connection and Codex's own memory
+(`config.toml`), the `production-explorer` agent (`agents/`), and guard rules for
+production commands (`rules/rahat.rules`, test one with
+`codex execpolicy check --pretty --rules .codex/rules/rahat.rules -- <command>`).
+
+To set it up on a Mac:
+
+1. `brew install --cask codex`, then `codex login` (ChatGPT sign-in; the ChatGPT
+   desktop app shares it).
+2. In `~/.codex/config.toml`, the owner's defaults are `model = "gpt-6-sol"`,
+   `model_reasoning_effort = "xhigh"`, `approval_policy = "on-request"`,
+   `approvals_reviewer = "auto_review"` and `sandbox_mode = "workspace-write"`.
+3. Run `codex` in this folder and trust it when asked. Codex ignores `.codex/`
+   until the folder is trusted.
+4. `codex mcp login supabase` signs the read-only connection in.
+5. Supermemory: `npx codex-supermemory install`. On the first prompt a browser
+   window signs you in (or set `SUPERMEMORY_CODEX_API_KEY` in your shell profile).
+   Then trust its hooks with `/hooks`. `~/.codex/supermemory.json` sets
+   `"similarityThreshold": 0.55` so recall matches the Claude Code plugin; leave
+   `projectContainerTag` unset, because that file applies to every repository. As
+   with Claude Code, every turn is uploaded, so never paste a secret into Codex.
+
+Codex's own memory (`[features] memories = true` in `.codex/config.toml`) is on for
+this folder only. It summarises finished Rahat chats in the background into
+`~/.codex/memories/`, which uses some ChatGPT quota. Claude Code may read that
+summary (`CLAUDE.md`), and Codex may read Claude Code's memory notes (`AGENTS.md`).
 
 ## Manual checks
 
@@ -247,6 +284,12 @@ insert into public.waitlist select * from public.waitlist where false;
 The role bypasses RLS, so it reads every school's rows. The `production-explorer`
 subagent (`.claude/agents/production-explorer.md`) has these tools and nothing
 else, and its instructions say how to keep personal data out of what it reports.
+
+Codex gets the same connection from `.codex/config.toml` (sign in once with
+`codex mcp login supabase`) and the same agent from
+`.codex/agents/production-explorer.toml`: the same instructions, a read-only
+sandbox, the same seven tools and no shell. The two agent files are twins; change
+them together.
 
 ### Applying a migration to the hosted project
 
