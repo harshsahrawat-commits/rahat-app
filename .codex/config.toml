@@ -7,6 +7,10 @@
 # change moves") relies on. Sign in once with `codex mcp login supabase`.
 [mcp_servers.supabase]
 url = "https://mcp.supabase.com/mcp?project_ref=buyjohsdepphcghazcdj&read_only=true&features=docs%2Cdatabase%2Cdebugging"
+# Only the read scopes the production-explorer's tools use. Left to itself,
+# `codex mcp login` asks for every scope Supabase's authorization server lists,
+# write scopes included, and Supabase refuses the registration (#153).
+scopes = ["organizations:read", "projects:read", "database:read", "analytics:read"]
 # Mirrors the deny rule in .claude/settings.json: migrations reach production
 # only through the promotion flow, never through this tool.
 disabled_tools = ["apply_migration"]
