@@ -23,7 +23,9 @@ supabase/.temp/
 .claude/agent-memory-local/
 .claude/worktrees/
 CLAUDE.local.md
-.codex/
+# .codex/ is shared the same way (Codex's project config, agents and rules);
+# only machine-local files are ignored.
+.codex/**/*.local.*
 .gbrain-source
 .gstack/
 .githooks/
