@@ -269,8 +269,9 @@ The repository retains `vercel.json` and the existing build configuration.
 `.mcp.json` gives Claude Code one route to the hosted Supabase project: Supabase's
 MCP server, scoped to that project, in read-only mode (queries run as a database
 user that cannot write), with only the `docs`, `database` and `debugging` tool
-groups. It holds no secret; sign in once with `claude /mcp` → `supabase` →
-Authenticate. `.claude/settings.json` denies the account-wide claude.ai Supabase
+groups. It holds no secret; sign in once with `claude mcp login supabase` (or
+`claude /mcp` → `supabase` → Authenticate). The sign-in asks only for the four read
+permissions its tools use (`oauth.scopes` in `.mcp.json`, the same as Codex's; #153). `.claude/settings.json` denies the account-wide claude.ai Supabase
 connector in this repository, because that one is able to write. Changing the hosted
 database is a separate, approved step (see below), never done through this
 connection.
