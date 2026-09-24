@@ -6,6 +6,8 @@ Setup, local sign-in and the detailed development and test recipes are in `READM
 
 How Rahat models a school (academic sessions, Classes, Sections, teaching groups, Class teachers and the admin) is described in `docs/school-architecture.md`; read it before changing any of them.
 
+**Read `docs/ai-execution-rules.md` before designing or changing an AI feature.** It explains when to use direct model calls or managed agents, and how tools, memory and communication fit together, so agent infrastructure does not become a separate product to build.
+
 ## Before discussing a change
 
 When the user raises a feature, an idea or a change to how something works, read the code that already does it before answering: the migrations, the server actions and the screens. Say what Rahat does today, naming the file and line, and only then discuss what to change. The codebase is the source of truth; what Rahat probably does is not.

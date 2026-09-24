@@ -1,0 +1,271 @@
+<!-- Keeps future AI work focused on school capabilities rather than rebuilding agent infrastructure. -->
+# Choosing how Rahat uses AI
+
+This guide records the execution rules discussed with the owner on
+25 September 2026. Read it before designing or changing an AI feature.
+`AGENTS.md` governs repository work, approvals and deployment;
+[school-architecture.md](school-architecture.md) governs the school model.
+This document does not replace either.
+
+## Decisions and implementation status
+
+- **Use direct model calls for bounded AI operations and managed agents for
+  work that needs autonomous coordination and continuity.** Both approaches
+  belong in Rahat and can be used together.
+- **Supermemory is selected for persistent agent memory.** Official school
+  records remain in Rahat's database.
+- **Use a managed provider for agent execution and observability.** Rahat
+  defines the capabilities and school behaviour; building an orchestration
+  platform is not the goal.
+- **The working agent design is one personal agent experience per user,
+  shared skills and selective specialists.** This is the recommended design
+  discussed in the session, not a claim that it is implemented.
+- **The managed provider, model and specialist roster are not yet finalized.**
+  Claude Managed Agents is the leading recommendation discussed so far.
+  Earlier recommendations to assemble LangGraph and Deep Agents locally, or
+  to build the core experience around a manual loop, are superseded proposals.
+- **The NextGen School dataset and database wipe are separate work.** This
+  guide neither specifies that dataset nor authorizes a database operation.
+
+Current code has bounded Claude calls, including
+[remark generation](../app/api/draft-parent-remark/route.ts), with validation
+and a limited retry. The
+[remark screen](../components/app/DraftParentRemarkSection.tsx) holds the draft
+in page state. Personal agents, their persistent memory and communication
+are not implemented. The feature inventory and existing dependencies are in
+[issue #157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
+Do not confuse a dependency, provider capability or design note with a shipped
+Rahat feature. Check current code before starting a change.
+
+## Choose the execution method
+
+**Use ordinary code for exact operations that do not need a model.** Calculate
+totals, validate marks, read an explicit status and enforce permissions in
+application code. These operations can be tools available to an agent; making
+them agent-accessible does not require adding a model call.
+
+**Use a direct model call when the input, output and completion condition are
+bounded.** The caller supplies the relevant input and asks for a specific
+result. Use the ordinary Anthropic or OpenAI API client. Validate the result
+and return it, or surface a failure.
+
+A direct operation may have a small, explicit sequence of calls or a bounded
+validation retry. That alone does not make it a managed-agent workflow.
+Examples include drafting a remark from supplied records, parsing pasted
+roster text, or extracting fields from one document.
+
+**Use managed agents when the agent must pursue a goal and manage the work
+needed to reach it.** Use the managed path when the work needs model-directed
+tool selection across steps, coordination or delegation, persistent progress,
+or waiting and resuming after another person or system responds. The provider
+should supply the agent loop, working-session management and execution traces.
+
+The rule discussed in the session is: reach for managed agents when the loop
+would run too long, do too much, or need to survive a hiccup; reach for a manual
+loop when full control of that loop is actually required.
+
+**Duration alone does not make an operation an agent.** A slow document read,
+a large batch of independent model calls or a fixed import pipeline may need
+ordinary background processing. Choose managed agents for the agentic work
+and its execution needs, not just because a request is slow or contains AI.
+
+**Treat a manual agent loop as an exception with a concrete reason.** Explain
+which necessary execution behaviour the managed provider cannot supply before
+proposing our own loop. Controlling prompts, model choice, tools, memory or
+school permissions is not by itself a reason: managed agents can expose those
+configuration points. Verify the chosen provider's current support.
+
+**Compose the two paths instead of rewriting one inside the other.** A managed
+personal agent may call the existing remark generator as a tool. A teacher's
+button and an agent's tool should reach the same reusable operation and
+validation. Keep the bounded helper independently usable.
+
+| Feature or operation | Default choice | Reason |
+| --- | --- | --- |
+| Draft one remark from existing records | Direct model call | A bounded input and output |
+| Parse pasted student names into a roster for review | Direct model call | Structured transformation |
+| Calculate totals or identify missing required records | Ordinary code/tool | Exact rules and database facts |
+| Process many independent extracts | Direct calls with ordinary background processing if needed | Volume alone does not require an agent |
+| Prepare report cards, obtain missing information and continue later | Managed agent | A goal with dependencies and continuing work |
+| Coordinate staff requests and collect responses | Managed agent | Multiple participants and pending work |
+| Answer a known status lookup | Ordinary read/tool | The record already contains the answer |
+| Investigate an open-ended request and take relevant actions | Managed agent | The agent determines the steps |
+
+The examples describe classification, not approval to implement every feature.
+
+## Define capabilities without rebuilding the runtime
+
+**Keep school logic in Rahat and execution machinery with the provider.**
+Rahat owns user identity, current authority, instructions, tools, authoritative
+records, request routing and the staff/parent experience. The provider runs
+the agent harness, manages its sessions and supplies observability. Connect
+Rahat events and tool results to that service; do not build a competing generic
+agent runtime to do so.
+
+**Use precise names when discussing SDKs.** An ordinary API SDK calls a service;
+an Agent SDK includes an agent runtime we may need to host; a managed agent
+service operates the runtime. The ordinary SDK may also be the client used to
+call the managed service. The package name alone does not decide the
+architecture.
+
+**Give agents documented tools for school operations.** A tool describes its
+purpose, inputs, results and failures. The server establishes the acting user
+and school, checks current access and validates changes. A managed agent can
+use custom tools or MCP tools; managed execution does not remove our need to
+implement the school-specific operation.
+
+**Make work resumable without repeating its effects.** Use recorded request
+identifiers and safe retries so a resumed session cannot create duplicate
+requests or repeat a completed write. Persist business status and important
+outputs in Rahat. A provider's session or sandbox lifetime is not the school's
+record-retention mechanism. Handle failed delivery and expiry using the chosen
+service's supported mechanisms.
+
+**Choose models by verified task quality.** Prefer the smallest supported model
+that performs the task reliably. A full agent does not require the largest
+model. Do not assume that every school task is easy, or add model routing and
+fallback infrastructure without a demonstrated requirement. Keep model IDs in
+the repository's canonical location and verify them against provider docs.
+
+## Personal agents, skills and specialists
+
+**Give each person continuity without duplicating the entire agent system.**
+A personal agent means a stable user relationship, scoped memory and ownership
+of their work. Reuse agent definitions across people with separate user and
+task contexts. One person may have several sessions; they do not need a
+permanently running process or a separately trained model.
+
+**Start reusable expertise as a skill when one agent can perform the work.**
+A skill is an instruction set for a repeatable procedure using available tools.
+For example, the report-card skill can describe requirements, completeness
+checks and the review procedure. Do not create another agent merely to give a
+procedure a name.
+
+**Add a specialist when separate execution has a clear benefit.** Reasons
+include independent parallel work, a distinct context or a specialised tool
+set. Use provider-managed delegation where it fits. Reuse the specialist's
+definition, with only the memory and records authorised for each task; do not
+share one user's conversation with everyone who uses that specialist.
+
+## Inter-agent communication
+
+**A message is the mechanism; the exchange is the inter-agent conversation.**
+An agent's request becomes input to another agent, often text plus structured
+metadata. Calling that input a prompt does not make the interaction a simple
+one-shot feature. Classify the complete workflow, not its individual network
+requests.
+
+**Distinguish delegation within a task from communication between users.**
+Claude Managed Agents documents coordinator/specialist communication inside
+one session, with separate conversational threads but a shared sandbox and
+credentials. That supports task delegation; it does not establish separate
+school-user identities. See [Anthropic's multiagent documentation][multiagent].
+
+**Route requests between personal agents through Rahat's authorised tools.**
+For Ritu asking the Mathematics teacher's agent, the proposed integration is:
+
+1. Ritu's agent calls a Rahat communication tool with the question and relevant
+   record references. Rahat establishes Ritu as sender and resolves the
+   responsible recipient from school assignments.
+2. Rahat records a request ID, sender, recipient, school, purpose, related task,
+   references, status and any deadline. These are requirements for the message
+   contract, not a finalized database schema or API.
+3. Rahat delivers the request to a separate managed session operating for the
+   Mathematics teacher. The message identifies itself as Ritu's agent's
+   request; it is not presented as the teacher's own instruction.
+4. The recipient checks authorised current records and relevant memory, then
+   answers or asks its user for information it lacks.
+5. Rahat correlates the reply to the same request and delivers the permitted
+   response to Ritu's session. Later replies or record changes can resume the
+   pending task.
+
+Claude documents sending message events to start or resume sessions. The
+cross-user routing above is Rahat's proposed integration using that surface,
+not a documented automatic network of school agents. The API event name
+`user.message` does not prove that a human authored it or grant the sender
+additional authority. See [session events][events].
+
+**Report facts and uncertainty accurately.** If marks are final and available
+to the requester, return their references and current status. If some are ready,
+state exactly which remain pending. Relay a completion estimate only when its
+source supplied one. If progress is unknown, ask the teacher rather than invent
+a reason. Entered marks are not automatically final or released marks.
+
+**Let waiting work go idle and resume on an event.** Connect replies, approved
+record changes and scheduled checks to the relevant managed session. Do not
+keep agents repeatedly asking each other the same question while waiting for a
+human. A simple status already available to the caller can be read directly;
+do not manufacture an agent conversation merely to read it.
+
+## Memory and improvement
+
+**Keep long-term memory, execution state and school records distinct.**
+Supermemory stores suitable personal context and lessons. The managed platform
+stores working-session state. Rahat stores exact records, business request
+status and durable outputs. Retrieve current marks and authority from their
+authoritative records; remembered statements do not replace them.
+
+**Scope shared expertise separately from personal and school memories.**
+A specialist retrieves the relevant permitted context for the acting user.
+A personal preference belongs to that person; a school procedure belongs to
+that school. Reusable Rahat-wide lessons must not carry a school's private
+records or silently turn one person's preference into a shared rule.
+Preserve source, date and supersession context when learned information changes.
+
+**Measure improvement through outcomes and corrections.** Record useful
+feedback, retain an evidence-backed lesson, retrieve it on a later task and
+check whether it reduces repeated mistakes. Memory consolidation does not
+retrain model weights or prove better performance. Check proposed changes to
+shared skills before promoting them, retain versions and support rollback.
+Changes to application code and tools still follow normal GitHub Flow.
+
+**Verify provider learning features against the selected memory system.**
+Supermemory documents extraction, updates and consolidation. Anthropic's
+Dreaming uses its own memory stores and is access-gated research preview as of
+the source review below. Do not assume it automatically improves Supermemory.
+A managed reflection task writing through our Supermemory tools is a possible
+integration, not a shipped or finalized implementation.
+
+## Record the choice before implementation
+
+For each feature, put a short decision in its issue or design brief:
+
+- **User outcome:** What school work should be completed?
+- **Execution choice:** Ordinary code, direct model call, managed agent, or a
+  combination; explain the boundary in one sentence.
+- **Tools and authority:** Which operations and records are needed, and on
+  whose behalf?
+- **Continuity:** Can it finish in one bounded operation? If it waits, what
+  records its status and what resumes it?
+- **Memory:** What should persist beyond the task, in which scope?
+- **Completion evidence:** How do we know it worked, including errors, partial
+  results and duplicate delivery where applicable?
+- **Infrastructure added:** What concrete requirement needs each addition?
+
+**Prefer visible school capability over speculative infrastructure.** Do not
+create a general agent framework, model router, new memory engine or broad
+specialist roster before a feature demonstrates why it is necessary. Document
+an actual limitation when reopening a choice. Avoid another TaskOS detour.
+
+## Source review
+
+Provider documentation was checked on 25 September 2026. These links support
+the capability descriptions, not a claim that the integrations have been
+tested in Rahat. Verify current availability, model support, limits and event
+semantics before implementation; do not treat this dated review as an API
+reference.
+
+- [Claude Managed Agents overview][managed]: managed execution, sessions and
+  beta status.
+- [Claude multiagent orchestration][multiagent]: coordinator/specialist scope.
+- [Claude session events][events]: incoming messages, replies and resumption.
+- [Claude custom tools][tools]: our operations behind managed execution.
+- [Supermemory graph memory][supermemory]: relationships and consolidation.
+- [Claude Dreams][dreams]: memory-store inputs, outputs and preview access.
+
+[managed]: https://platform.claude.com/docs/en/managed-agents/overview
+[multiagent]: https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration
+[events]: https://platform.claude.com/docs/en/managed-agents/events-and-streaming
+[tools]: https://platform.claude.com/docs/en/managed-agents/tools
+[supermemory]: https://supermemory.ai/docs/concepts/graph-memory
+[dreams]: https://platform.claude.com/docs/en/managed-agents/dreams
