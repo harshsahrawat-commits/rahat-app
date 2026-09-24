@@ -5831,7 +5831,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   // writes past RLS. Nothing breaks when that happens, so nothing would notice.
   // It would also undo the read-only production connection, whose role may
   // switch its transaction to read-write and is safe only because it can
-  // execute none of these (#10, #25). CLAUDE.md states the convention; this is
+  // execute none of these (#10, #25). AGENTS.md states the convention; this is
   // what enforces it.
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `

@@ -251,7 +251,7 @@ else, and its instructions say how to keep personal data out of what it reports.
 ### Applying a migration to the hosted project
 
 Migrations reach hosted through the Supabase CLI, `supabase db push`, and through
-nothing else. The rules for when that may happen are in `CLAUDE.md` ("How a change
+nothing else. The rules for when that may happen are in `AGENTS.md` ("How a change
 moves"); this is the mechanism.
 
 Not through the MCP server's `apply_migration` tool: it sends only a name and the
@@ -348,7 +348,7 @@ work. The middleware (`lib/supabase/middleware.ts`) steps aside when there are n
 Supabase settings, which is what lets the public pages open; before 23 September
 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes
 are therefore checked on a local production build before merging and on
-`app.userahat.com` after (`CLAUDE.md`, "Tests and checks").
+`app.userahat.com` after (`AGENTS.md`, "Tests and checks").
 
 Having no values on a Preview is deliberate: until 20 September 2026 one set of
 values served both environments, so every Preview, including those built from

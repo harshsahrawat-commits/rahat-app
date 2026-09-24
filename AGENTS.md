@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file is the operating guidance for every coding agent working in this repository. Codex reads it directly; Claude Code reads it through `CLAUDE.md`, which imports it with `@AGENTS.md`.
 
 Setup, local sign-in and the detailed development and test recipes are in `README.md`; environment variables are in `.env.example`. Read the relevant section when a task needs it.
 
@@ -10,13 +10,26 @@ How Rahat models a school (academic sessions, Classes, Sections, teaching groups
 
 When the user raises a feature, an idea or a change to how something works, read the code that already does it before answering: the migrations, the server actions and the screens. Say what Rahat does today, naming the file and line, and only then discuss what to change. The codebase is the source of truth; what Rahat probably does is not.
 
+## Working with the owner
+
+The owner is Rahat's founder and product owner, not an engineer, and reads this file as the agreement between them and the agents.
+
+- **Explain before starting.** Open each issue or task with a short plain-language brief: what it is, how it affects schools, parents or staff (say so when nothing is broken today), and the proposed fix. Start from an everyday picture rather than jargon, and put the brief at the end of your message, where it is seen.
+- **Name one next step.** When asked what comes next, give one step and its reason, not a roadmap or a plan for later sessions. The owner brings the features.
+- **Web first, using the whole screen.** Desktop widths (1440 and 2000 px) come first. Lay pages out edge to edge with comfortable gutters, not in a narrow centred column, and never cluttered. Check 360 px only so nothing breaks.
+- **Use Indian school terms exactly.** A Class is the year (Class 8), a Section is its subdivision (8-B); the full list is in `docs/school-architecture.md`, "The words we use".
+- **All data is made up** until the first pilot school, locally and on hosted. The owner has parked privacy and AI-vendor legal questions; do not raise them unprompted.
+- **Ask before undoing the owner's choices.** A setting or file you did not change may be their decision: say what you see and ask before reverting or moving it.
+- **Never edit shell profiles** (`~/.zshrc`, `~/.zprofile`). The owner adds keys and exports themselves; never ask for a secret in the conversation.
+- **Rules in this file are simple and specific:** a bold one-line rule in plain words, the concrete commands, files and hosts it covers, and the one reason it exists.
+
 ## How a change moves
 
 High autonomy locally; stronger gates the closer a change gets to production.
 
 - **Local: build and iterate freely.** On a feature branch and the local Docker Supabase stack, create or change tables, columns, indexes, functions, policies, migrations, seed data and application code as the task needs, without asking first and without showing each edit for approval. Review happens at the PR.
 - **Git/CI: GitHub Flow.** Branch from `main`, work, run the checks below, push, open a PR. Merge only when both `Quality gates` and `RLS integration` are green. No feature work committed straight to `main`. CI runs only on PRs and on `main`, so a pushed branch with no PR has been verified by nothing. GitHub enforces this on `main` through the ruleset recorded in `.github/rulesets/main.json`: changes arrive only by a PR that is up to date with `main` with both checks green, and `main` cannot be force-pushed; if another PR merges first, update the branch and let CI run again.
-- **Production read: only over a connection that cannot write.** Inspect the hosted Supabase project whenever it helps, without asking, provided writes are blocked by the connection itself (a read-only database role, a read-only MCP mode). Being told not to write does not count. If the only connection available is able to write, ask before using it; the one standing exception is browser verification of Rahat's own app (see "Tests and checks"). The `supabase` server in `.mcp.json` is a connection that cannot write: its queries run as a database role with no write privileges.
+- **Production read: only over a connection that cannot write.** Inspect the hosted Supabase project whenever it helps, without asking, provided writes are blocked by the connection itself (a read-only database role, a read-only MCP mode). Being told not to write does not count. If the only connection available is able to write, ask before using it; the one standing exception is browser verification of Rahat's own app (see "Tests and checks"). The `supabase` MCP server (in `.mcp.json` for Claude Code, in `.codex/config.toml` for Codex) is a connection that cannot write: its queries run as a database role with no write privileges.
 - **Production write: promotion only, one approval, one exact commit.** Hosted is a promotion target, never a place to develop, experiment, debug by mutation, or find out whether a migration works. No ad-hoc schema changes outside version-controlled migrations, and never promote from an uncommitted or dirty working tree: a production operation always corresponds to a known commit. A migration may be applied only when all of these hold for one exact PR commit SHA, the promotion candidate: it contains the migration; the migration was verified locally; required checks are green for that SHA; the PR is mergeable and up to date with `main`; the migration is safe for the application currently deployed; and the user gives one explicit approval, naming that SHA and migration, immediately before the mutation. If it fails, stop and diagnose; attempt no destructive recovery on your own.
 - **The candidate is frozen from approval to merge.** No edits to the migration and no further commits in between. A new commit on the PR voids the approval: checks must pass again, compatibility is re-evaluated, and any further production mutation needs a fresh approval. If `main` changes before the candidate is merged, stop and reassess before continuing.
 - **Schema before code.** Production schema may temporarily be ahead of application code; application code must never be deployed ahead of schema it requires. For a change that needs a migration the order is: candidate SHA green → approval → apply that commit's migration → verify production read-only → merge the PR promptly while its head still matches the approved candidate SHA (`gh pr merge --match-head-commit <sha>`) → verify the deployment. A change with no migration simply merges on green.
@@ -47,7 +60,7 @@ High autonomy locally; stronger gates the closer a change gets to production.
 - Tests sit beside their source as `*.test.ts`. The Vitest glob does not match `.test.tsx`, so such a file would silently never run.
 - One test: `npx vitest run path/to/file.test.ts -t "name"`.
 - `npm run test:voice` makes paid Anthropic API calls. Do not run it unless asked.
-- **Verify in a browser with Claude in Chrome, without asking.** When a change affects what a person sees or does in Rahat's web app, check it in a real browser through Claude in Chrome, using the app the way a user would: before merging, on a local production build (`npm run build && npm start`, which shows what `next dev` hides); after merging, on `app.userahat.com`, signed in as the owner where that is needed. A Preview has no database (every Vercel variable is scoped to Production), so it proves only that the branch builds and its public pages open. This is the owner's standing instruction (21 September 2026) and needs no approval each time, production included. It covers Rahat's own pages. The Supabase and Vercel dashboards are not part of it: the production rules in "How a change moves" still govern them. If the extension is not connected, say so and fall back to a scripted browser on the local stack.
+- **Verify in a real browser, without asking.** When a change affects what a person sees or does in Rahat's web app, check it in a real browser, using the app the way a user would: before merging, on a local production build (`npm run build && npm start`, which shows what `next dev` hides); after merging, on `app.userahat.com`, signed in as the owner where that is needed. A Preview has no database (every Vercel variable is scoped to Production), so it proves only that the branch builds and its public pages open. This is the owner's standing instruction (21 September 2026) and needs no approval each time, production included. It covers Rahat's own pages. The Supabase and Vercel dashboards are not part of it: the production rules in "How a change moves" still govern them. Claude Code uses Claude in Chrome; if the extension is not connected, say so and fall back to a scripted browser on the local stack. Codex has no Claude in Chrome: it uses a scripted browser on the local stack and says which checks, such as ones that need the owner signed in on `app.userahat.com`, are left for Claude Code or the owner.
 
 ## Application code
 
@@ -69,6 +82,17 @@ The owner wants the whole build documented: the process, the code and the issues
 - **Design that outlives one change lives in `docs/`**, such as `docs/school-architecture.md`, and the change that alters the design updates the document in the same pull request.
 - **Code says why.** A new file opens with a short comment on what it is for, and a comment explains the reason wherever it is not obvious from the code.
 
+## Claude Code and Codex
+
+The owner builds Rahat with both agents and moves to the other one when one reaches its usage limit. Each agent must be able to pick up where the other stopped.
+
+- **Both agents follow this file.** Put rules here, not in one tool's own files; `CLAUDE.md` holds only the import and Claude-only notes.
+- **Approvals do not carry across tools.** A production approval or a "go ahead" given in one agent's session does not count in the other's. Ask again, naming the commit SHA as "How a change moves" requires.
+- **Production reads go through `production-explorer` in both tools** (`.claude/agents/production-explorer.md` and `.codex/agents/production-explorer.toml`). Both are limited to the same seven read-only Supabase tools; change the two files together.
+- **Guard rules for production commands exist in both tools** (`.claude/settings.json` and `.codex/rules/rahat.rules`). They are a second check, not the boundary; change the two together.
+- **Supermemory is the shared memory.** Both agents save to and recall from the container `repo_rahat_app__2bb7fd7e7273f096` automatically; it is pinned in `.claude/.supermemory-claude/config.json`. When you call a Supermemory tool yourself, pass that `containerTag`. Read or write any other space, including `taskorbit_rahat`, only when the owner asks for it in the current conversation, and never change the active space.
+- **Claude Code's memory notes are readable by Codex.** They are in `~/.claude/projects/-Users-harshsahrawat-Desktop-Rahat/memory/`, with `MEMORY.md` as the index. Codex reads the index at the start of a task and opens a note when its line is relevant, and never edits them. A memory note is a record, not a rule: this file wins when they disagree, and a fact about the code is checked against the repository.
+
 ## Keeping this file true
 
 This file is current operating guidance, not history. When a rule here looks factually wrong, obsolete, redundant because it is now enforced elsewhere, incomplete, or in conflict with another canonical rule, do not silently work around or ignore it. Say which rule, what repository evidence contradicts it, what you recommend, and whether the change is factual maintenance or a change of policy.
@@ -76,4 +100,4 @@ This file is current operating guidance, not history. When a rule here looks fac
 - **Factual maintenance** (a renamed command, a moved file, a changed test convention, an implementation that no longer exists): propose the smallest edit that makes the file accurate.
 - **Policy** (production read and write rules, approvals, Git/CI gates, branch and merge rules, migration safety, destructive operations, security boundaries, autonomy): never weaken, remove or materially reinterpret a rule on your own; ask the user. A rule being inconvenient for the current task is not evidence that it is obsolete.
 - Add only what is durable, non-obvious and likely to matter in future sessions. Temporary bugs, one-off incidents, backlog and transient infrastructure state belong in GitHub Issues, not here.
-- Change this file through the normal GitHub Flow, not casually during unrelated work.
+- Change this file through the normal GitHub Flow, not casually during unrelated work. `CLAUDE.md` is not a second copy: it imports this file and adds only what Claude Code alone needs.
