@@ -194,8 +194,17 @@ To set it up on a Mac:
 3. Run `codex` in this folder and trust it when asked. Codex ignores `.codex/`
    until the folder is trusted.
 4. `codex mcp login supabase` signs the read-only connection in.
-5. Supermemory: `npx codex-supermemory install`. On the first prompt a browser
-   window signs you in (or set `SUPERMEMORY_CODEX_API_KEY` in your shell profile).
+5. Browser checks: install the ChatGPT extension in Chrome
+   (`hehggadaopoacecdllhhajmbjkdcmajg`), then in the ChatGPT desktop app open
+   **Settings → Computer use → Google Chrome** until it shows **Installed**. On
+   macOS 27 the app cannot see the extension until it has **Full Disk Access**
+   (System Settings → Privacy & Security; see openai/codex#45449), because macOS 27
+   hides Chrome's profile from other apps. Quit and reopen the app and Chrome after
+   granting it. Codex in the terminal then drives Chrome with `@Chrome`.
+6. Supermemory: `npx codex-supermemory install`. Its browser sign-in on the first
+   prompt waits only 25 seconds and failed on 24 September 2026, so give it a key
+   instead: `"apiKey"` in `~/.codex/supermemory.json` (keep that file readable only
+   by you), or `SUPERMEMORY_CODEX_API_KEY` in your shell profile.
    Then trust its hooks with `/hooks`. `~/.codex/supermemory.json` sets
    `"similarityThreshold": 0.55` so recall matches the Claude Code plugin; leave
    `projectContainerTag` unset, because that file applies to every repository. As
