@@ -334,7 +334,7 @@
 .marketing-site .outcome-panels { display:grid; grid-template-columns:minmax(0,1fr); }
 .marketing-site .outcome-panels .outcome-panel { grid-area:1 / 1; animation:none; }
 .marketing-site .outcome-panels .outcome-panel:not([hidden]) { animation:none; }
-.marketing-site .outcome-panels .outcome-panel[hidden] { display:grid!important; visibility:hidden; pointer-events:none; }
+.marketing-site .outcome-panels .outcome-panel[aria-hidden="true"] { visibility:hidden; pointer-events:none; }
 .marketing-site .outcome-panel h3 { font:700 clamp(28px,2.3vw,40px)/1.25 var(--font-kalam),cursive; margin:0 0 16px; max-width:24ch; }
 .marketing-site .outcome-panel p { font-size:18px; max-width:52ch; margin:0 0 20px; }
 .marketing-site .plain-list { padding-left:21px; margin:0; font-size:18px; }

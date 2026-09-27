@@ -19,6 +19,6 @@ export default function SchoolOutcomes() {
       if (next === null) return;
       event.preventDefault(); setActive(next); buttons.current[next]?.focus();
     }}>{outcome.label}</button>)}</div>
-    <div className="outcome-panels">{outcomes.map((outcome, index) => <div key={outcome.key} className="outcome-panel" role="tabpanel" id={`panel-${outcome.key}`} aria-labelledby={`tab-${outcome.key}`} hidden={active !== index} inert={active !== index}><div><h3>{outcome.title}</h3><p>{outcome.description}</p><p className="planning-note">Planned capability · {outcome.note}</p></div><ul className="plain-list">{outcome.items.map(item => <li key={item}>{item}</li>)}</ul></div>)}</div>
+    <div className="outcome-panels">{outcomes.map((outcome, index) => <div key={outcome.key} className="outcome-panel" role="tabpanel" id={`panel-${outcome.key}`} aria-labelledby={`tab-${outcome.key}`} aria-hidden={active !== index} inert={active !== index}><div><h3>{outcome.title}</h3><p>{outcome.description}</p><p className="planning-note">Planned capability · {outcome.note}</p></div><ul className="plain-list">{outcome.items.map(item => <li key={item}>{item}</li>)}</ul></div>)}</div>
   </section>;
 }
