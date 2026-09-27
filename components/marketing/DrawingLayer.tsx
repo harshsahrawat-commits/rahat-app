@@ -33,7 +33,7 @@ export default function DrawingLayer({ root, drawing, motion, pointer, theme }: 
     let serial = 0;
     let last: Point | null = null;
     let pointerId: number | null = null;
-    const colour = getComputedStyle(site).getPropertyValue(theme === "dark" ? "--ink" : "--wine").trim();
+    let colour = "";
     const grain = (seed: number) => { const v = Math.sin(seed * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
     function clear() {
       cancelAnimationFrame(frame); frame = 0; segments = []; last = null;
@@ -102,6 +102,8 @@ export default function DrawingLayer({ root, drawing, motion, pointer, theme }: 
     document.addEventListener("pointerdown", event => {
       if (event.pointerType === "mouse") cursor.classList.add("pressed");
       if (!drawing || event.button !== 0 || event.pointerType !== "mouse" || !(event.target instanceof Element) || !site.contains(event.target) || site.querySelector("dialog[open]") || event.target.closest("button,a,input,textarea,select,summary,label,dialog")) return;
+      // Read at the stroke, after the parent has applied any theme change.
+      colour = getComputedStyle(site).getPropertyValue(document.documentElement.dataset.rahatTheme === "dark" ? "--ink" : "--wine").trim();
       event.preventDefault(); pointerId = event.pointerId;
       document.documentElement.setPointerCapture(pointerId);
       site.classList.add("drawing-active"); point(event);
