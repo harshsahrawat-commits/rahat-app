@@ -71,8 +71,8 @@ describe("error text and links in the darker wine (issue #120)", () => {
   const FILES = [
     "components/auth/AuthForm.tsx",
     "app/sign-up/page.tsx",
-    "app/terms/page.tsx",
-    "app/privacy/page.tsx",
+    "components/marketing/TermsContent.tsx",
+    "components/marketing/PrivacyContent.tsx",
     "app/parent/ConfirmDialog.tsx",
     "app/parent/ConfirmationFlow.tsx",
     "app/parent/AttendanceSection.tsx",

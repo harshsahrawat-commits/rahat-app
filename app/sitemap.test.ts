@@ -5,6 +5,9 @@ describe("sitemap.xml", () => {
   it("lists every public page on the app host, not the parked apex", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://app.userahat.com/",
+      "https://app.userahat.com/meet-rahat",
+      "https://app.userahat.com/our-journey",
+      "https://app.userahat.com/trust",
       "https://app.userahat.com/privacy",
       "https://app.userahat.com/terms",
     ]);

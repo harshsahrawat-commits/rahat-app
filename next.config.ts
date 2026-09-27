@@ -15,6 +15,13 @@ const nextConfig: NextConfig = {
   // word back. Matching ignores case.
   async redirects() {
     return [
+      { source: "/home.html", destination: "/", permanent: true },
+      { source: "/meet-rahat.html", destination: "/meet-rahat", permanent: true },
+      { source: "/our-journey.html", destination: "/our-journey", permanent: true },
+      { source: "/trust.html", destination: "/trust", permanent: true },
+      { source: "/privacy.html", destination: "/privacy", permanent: true },
+      { source: "/terms.html", destination: "/terms", permanent: true },
+      { source: "/example.html", destination: "/meet-rahat", permanent: true },
       { source: "/login", destination: "/sign-in", permanent: false },
       { source: "/signin", destination: "/sign-in", permanent: false },
       { source: "/log-in", destination: "/sign-in", permanent: false },

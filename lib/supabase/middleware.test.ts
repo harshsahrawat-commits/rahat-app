@@ -65,7 +65,7 @@ describe("updateSession — a deployment with no Supabase settings (a Preview)",
 
   it("opens the public pages without making a client, which would throw", async () => {
     withoutSettings();
-    for (const path of ["/", "/privacy", "/terms", "/sign-in", "/sign-up", "/api/health"]) {
+    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/api/health"]) {
       const res = await updateSession(req(path));
       expect(res.status, path).toBe(200);
       expect(location(res), path).toBeNull();
@@ -116,7 +116,7 @@ describe("updateSession — a signed-out visitor", () => {
   });
 
   it("passes straight through the public pages", async () => {
-    for (const path of ["/", "/privacy", "/terms", "/sign-in", "/sign-up", "/auth/callback", "/api/waitlist"]) {
+    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/auth/callback", "/api/waitlist"]) {
       wire(null);
       const res = await updateSession(req(path));
       expect(location(res), path).toBeNull();
@@ -125,7 +125,7 @@ describe("updateSession — a signed-out visitor", () => {
 
   it("treats a path that only LOOKS public as private", async () => {
     // /authors starts with "/auth" and /apiary with "/api"; neither is public.
-    for (const path of ["/authors", "/apiary", "/auth-settings"]) {
+    for (const path of ["/authors", "/apiary", "/auth-settings", "/trust/students", "/meet-rahat-school", "/our-journey/admin"]) {
       wire(null);
       const res = await updateSession(req(path));
       expect(location(res), path).toBe(

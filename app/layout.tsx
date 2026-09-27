@@ -1,27 +1,27 @@
 import type { Metadata, Viewport } from "next";
 import { newsreader, newsreaderItalic, geist, sourceCodePro, mukta } from "./fonts";
 import "./globals.css";
+import { THEME_BOOTSTRAP } from "@/lib/marketing/theme";
 
 // One constant so the positioning is attested once, not per metadata field.
-const SITE_TITLE =
-  "Rahat — the AI-native operating system Indian schools run on"; // brand-ai-allow: the same founder-approved positioning as the Hero headline (components/sections/Hero.tsx)
+const SITE_TITLE = "Rahat — one system for the whole school";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://app.userahat.com"),
   title: SITE_TITLE,
   description:
-    "Rahat is the one system a school runs on — every student, teacher and staff member a single connected record. Enter it once. Never enter it again. Join the waitlist for early access.",
+    "Rahat is being built to bring schoolwork, communication and administration together for Indian schools. Join the waitlist.",
   applicationName: "Rahat",
   authors: [{ name: "Harsh Sahrawat" }],
   openGraph: {
     title: SITE_TITLE,
     description:
-      "Rahat is the one system a school runs on — every student, teacher and staff member a single connected record. Enter it once. Never enter it again. Join the waitlist for early access.",
+      "Rahat is being built to bring schoolwork, communication and administration together for Indian schools. Join the waitlist.",
     url: "https://app.userahat.com",
     siteName: "Rahat",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/marketing/social.jpg",
         width: 1200,
         height: 630,
         alt: SITE_TITLE,
@@ -34,8 +34,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE_TITLE,
     description:
-      "Rahat is the one system a school runs on — every student, teacher and staff member a single connected record. Enter it once. Never enter it again. Join the waitlist for early access.",
-    images: ["/og-image.jpg"],
+      "Rahat is being built to bring schoolwork, communication and administration together for Indian schools. Join the waitlist.",
+    images: ["/marketing/social.jpg"],
   },
   icons: {
     icon: [
@@ -61,13 +61,14 @@ const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Rahat",
-  url: "https://userahat.com",
+  url: "https://app.userahat.com",
+  parentOrganization: { "@type": "Organization", name: "TaskOrbit Technologies Private Limited" },
   founder: {
     "@type": "Person",
     name: "Harsh Sahrawat",
   },
   description:
-    "Rahat is the teacher's workspace for everything that isn't teaching — marks, attendance, reports, portal data, and paperwork in one place, built for Indian teachers.",
+    "Rahat is a school operating system in development, made for Indian schools.",
 };
 
 export default function RootLayout({
@@ -78,20 +79,19 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${newsreader.variable} ${newsreaderItalic.variable} ${geist.variable} ${sourceCodePro.variable} ${mukta.variable}`}
     >
       <head>
+        {/* The theme script changes only this html data attribute before hydration. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(organizationJsonLd),
           }}
         />
-        {/*
-          Plausible is cookieless and DPDP/GDPR-compliant by design, so no
-          cookie banner is required. If you're reading this in three months
-          wondering where the banner is — that's why.
-        */}
+        {/* Preserve the existing cookieless analytics integration. */}
         <script
           defer
           data-domain="userahat.com"

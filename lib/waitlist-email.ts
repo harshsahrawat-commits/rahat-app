@@ -73,11 +73,11 @@ export function buildConfirmationEmail(input: WaitlistConfirmationInput): {
 
   const text = `Hi ${first},
 
-Thanks for joining the Rahat waitlist${forSchool}. You're on the list for early access and a demo.
+Thanks for joining the Rahat waitlist${forSchool}. We’ve saved your interest in Rahat.
 
-What happens next: we'll reach out to set up a short walkthrough. When we onboard your school, we import your old system's data and run side by side, so switching is free and nothing is lost.
+Rahat is in development. We’ll keep you updated and let you know when your school can try it.
 
-We'll only email you about your early access.
+We’ll only contact you about Rahat and your place on the waitlist.
 
 Every teacher's evening back.
 
@@ -97,15 +97,14 @@ Rahat — userahat.com`;
             <tr>
               <td style="padding:32px 32px 4px;">
                 <span style="font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#2A1518;">Rahat</span>
-                <span style="font-size:15px;color:#7A5C5F;">&#x0930;&#x093E;&#x0939;&#x0924;</span>
               </td>
             </tr>
             <tr>
               <td style="padding:12px 32px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#2A1518;">
                 <p style="margin:0 0 16px;">Hi ${firstEsc},</p>
-                <p style="margin:0 0 16px;">Thanks for joining the Rahat waitlist${forSchoolEsc}. You're on the list for early access and a demo.</p>
-                <p style="margin:0 0 16px;">What happens next: we'll reach out to set up a short walkthrough. When we onboard your school, we import your old system's data and run side by side, so switching is free and nothing is lost.</p>
-                <p style="margin:0 0 24px;color:#7A5C5F;">We'll only email you about your early access.</p>
+                <p style="margin:0 0 16px;">Thanks for joining the Rahat waitlist${forSchoolEsc}. We’ve saved your interest in Rahat.</p>
+                <p style="margin:0 0 16px;">Rahat is in development. We’ll keep you updated and let you know when your school can try it.</p>
+                <p style="margin:0 0 24px;color:#7A5C5F;">We’ll only contact you about Rahat and your place on the waitlist.</p>
                 <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-style:italic;color:#C44569;">Every teacher's evening back.</p>
               </td>
             </tr>
