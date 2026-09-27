@@ -30,6 +30,9 @@ export function isUnderPath(pathname: string, prefix: string): boolean {
 function isPublicPath(path: string): boolean {
   return (
     path === "/" ||
+    path === "/meet-rahat" ||
+    path === "/our-journey" ||
+    path === "/trust" ||
     path === "/privacy" ||
     path === "/terms" ||
     path === "/sign-in" ||

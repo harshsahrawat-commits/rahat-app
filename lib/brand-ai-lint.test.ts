@@ -28,9 +28,8 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
  * this scan vacuously pass, hence the explicit approach + the count assertion.)
  */
 const CUSTOMER_FACING_PATHSPECS = [
-  "app/page.tsx",
-  "components/sections/**",
-  "components/layout/**",
+  ":(literal)app/(marketing)",
+  "components/marketing/**",
   // Product UI. The M1 re-pour moved it to app/[school]/; app/app/ now holds
   // only the redirector. Both are scanned so a teacher-facing "AI" in either is caught.
   "app/app/**",
@@ -45,8 +44,6 @@ const CUSTOMER_FACING_PATHSPECS = [
   "app/parent/**",
   "app/sign-in/**",
   "app/sign-up/**",
-  "app/privacy/**",
-  "app/terms/**",
   "app/not-found.tsx",
   "app/layout.tsx",
   "components/auth/**",
@@ -204,7 +201,7 @@ describe("brand guard — every customer-facing 'AI' carries the marker", () => 
   it("would have caught the unescaped [school] pathspec", () => {
     // The positive control for the guard above: the entry as it was written
     // before issue #35 matches nothing, and the guard names it.
-    expect(unmatchedPathspecs(["app/page.tsx", "app/[school]/**"])).toEqual([
+    expect(unmatchedPathspecs(["app/layout.tsx", "app/[school]/**"])).toEqual([
       "app/[school]/**",
     ]);
   });

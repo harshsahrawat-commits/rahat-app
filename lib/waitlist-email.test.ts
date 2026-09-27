@@ -34,7 +34,7 @@ describe("buildConfirmationEmail", () => {
   it("falls back to a neutral greeting and omits school when absent", () => {
     const { text } = buildConfirmationEmail({ to: "x@y.com" });
     expect(text).toContain("Hi there,");
-    expect(text).toContain("joining the Rahat waitlist. You're on the list");
+    expect(text).toContain("joining the Rahat waitlist. We’ve saved your interest");
     expect(text).not.toContain(" for .");
   });
 
