@@ -5,6 +5,9 @@
 blueprint for item 1 of the [onboarding checklist](school-onboarding-plan.md),
 tracked in [#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166).
 It does not implement settings, enforce board rules, or certify a school.
+The [interactive architecture atlas](diagrams/cbse-foundations.html) visualises
+the system and logical database model; [its reading guide](diagrams/README.md)
+distinguishes current schema from proposed concepts. Open the HTML in a browser.
 The [school architecture](school-architecture.md) still defines the underlying
 people, Classes, Sections and teaching groups. Runtime gaps remain in
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
