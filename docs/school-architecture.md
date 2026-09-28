@@ -647,7 +647,7 @@ them through dated versions. Current storage and planned enforcement differ.
 
 | Never assumed | Why it is not true everywhere | Where it lives instead |
 |---|---|---|
-| The session starts in April | Session boundaries and teaching calendars must be checked for the applicable school and year, not inferred from a sample. | The session's dates, within applicable requirements. One session interval covers the school; teaching days and dated Class timings are separate planned configuration. |
+| Every session can use arbitrary dates, or April–March has no exceptions | CBSE Aff-07/2023 sets the ordinary 1 April–31 March baseline; the Ministry of Education recognises some winter-bound exceptions. | [Configuration foundation F1](school-configuration-model.md#the-five-cbse-foundations): verified applicability and school-specific exception review. Current code still accepts school-entered dates. Teaching days and exam dates remain separate. |
 | The pre-primary Classes are Nursery, LKG and UKG | Some schools say KG or Pre-Nursery. States are moving to Balvatika at different speeds. | The school's list of Classes |
 | The words "Class" and "Section" | Schools also say Grade or Standard, and Division | Two admin settings |
 | 40 children per Section | Capacity requirements can have conditions and exceptions; a single number is insufficient. | Current capacity is advisory. Future activation checks use verified applicable requirements without deleting existing pupils or records. |
@@ -658,7 +658,7 @@ them through dated versions. Current storage and planned enforcement differ.
 | PRT, TGT and PGT | Formal in some systems, such as Kendriya Vidyalayas, not everywhere | The school's list of designations |
 | Test names (Unit Test, PT, Half-Yearly) | Every school has its own assessment calendar | Typed by the teacher. Parts of assessment come from a list the school can extend. |
 | A universal pass mark | One percentage cannot express all subject components, school promotion criteria and board results. Code still uses 40% and 33% ([part 15](#15-the-transition)). | Reviewed scoped schemes; the existing scalar cannot override mandatory requirements. See the unresolved source interpretation in the configuration model. |
-| A universal attendance threshold | Attendance recording, board eligibility and authority-approved shortage exceptions are different facts. | Versioned applicable rules and documented decisions; preserve actual attendance. |
+| A universal attendance threshold for all Classes and years | The checked 4 August 2025 circular reiterates 75% for Class X/XII board eligibility in 2025–26, with a shortage process. | [Configuration foundation F4](school-configuration-model.md#the-five-cbse-foundations): versioned eligibility rules and authority decisions; preserve actual attendance and submitted evidence. |
 | One report-card format | Required content and permitted layouts depend on the applicable scheme. | School templates within applicable requirements, with stable issued versions. |
 | "The next Class is this Class plus one" | Children repeat, and whether a child in Classes I to VIII can be held back depends on the state. The school orders its own Classes. | Chosen for each child at promotion |
 | Attendance once a day | Some schools take it every period | Once a day at first. Each mark will record which part of the day it covers. |
