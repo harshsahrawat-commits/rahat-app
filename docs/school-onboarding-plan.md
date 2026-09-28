@@ -9,9 +9,10 @@ this checklist does not generate data or change a database.
 **Focus update, 28 September 2026:** item 1 now targets CBSE schools in India
 across private, public and government management. Its
 [configuration blueprint](school-configuration-model.md) separates applicable
-requirements from school discretion. The written design and worked examples are
-delivered for founder review in [#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166);
-acceptance is pending. Other checklist items have not started through this work.
+requirements from school discretion. The founder accepted the written model and
+worked examples as Rahat's product foundation on 28 September 2026, recorded in
+[#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166). Item 1 is
+complete. Other checklist items have not started through this work.
 
 [AGENTS.md](../AGENTS.md) governs delivery and production operations.
 [school-architecture.md](school-architecture.md) governs the school model;
@@ -134,21 +135,22 @@ Its [five-foundation register](school-configuration-model.md#the-five-cbse-found
 now gives concrete board requirements, reviewed scope, school discretion and
 prevent/review/warn behaviour, including the ordinary April–March session and
 documented exceptions. Foundation acceptance cases exercise these distinctions.
-Its section 9 maps each requirement below to evidence. These checkboxes remain
-open until the founder accepts the completed model and contrasting examples.
+Its section 9 maps each requirement below to evidence. The founder accepted the
+completed model and contrasting examples on 28 September 2026. This is product
+design acceptance; the proposed schema and controls are not implemented.
 
-- [ ] Catalogue the school concepts Rahat supports and the dimensions each school
+- [x] Catalogue the school concepts Rahat supports and the dimensions each school
   can configure, drawing on multiple CBSE school examples rather than NextGen alone.
-- [ ] Distinguish flexible values/lists from new capabilities. Define reusable
+- [x] Distinguish flexible values/lists from new capabilities. Define reusable
   houses with names/colours, assessment schemes, subjects and responsibilities;
   keep particular house lists and PT values in school configuration.
-- [ ] Define the scope of each setting: school, session, Class, Section, subject
+- [x] Define the scope of each setting: school, session, Class, Section, subject
   or teaching group as appropriate, including effective dates and history.
-- [ ] Define shared validation and invariants while leaving school-specific
+- [x] Define shared validation and invariants while leaving school-specific
   choices configurable; use stable identities independent of display names.
-- [ ] Review contrasting examples, including a different house list and assessment
+- [x] Review contrasting examples, including a different house list and assessment
   scheme, before accepting the model. Include an unused/optional capability case.
-- [ ] Identify unsupported capabilities explicitly for founder decisions, without
+- [x] Identify unsupported capabilities explicitly for founder decisions, without
   treating unfamiliar school-specific names or values as unsupported features.
 
 **Done when:** we can explain which capabilities Rahat provides, what each school
@@ -156,6 +158,11 @@ can choose within applicable requirements, and how different configurations fit
 the same model; the founder has accepted the worked examples.
 
 ### 2. Finish NextGen's example school brief
+
+**Next focused task:** use the [brief-and-data prompt](nextgen-brief-and-data-prompt.md).
+The founder requested finalising this brief first, then generating the complete
+agreed offline data package (item 4). This sequencing does not mark item 3 done,
+start backend remodelling or authorise a database wipe/import.
 
 - [ ] Agree Balvatika hours; 8:30 am-12:30 pm is a proposal, not a decision.
 - [ ] Agree working weekdays/Saturdays, session and term dates, holidays,

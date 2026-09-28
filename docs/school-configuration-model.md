@@ -1,7 +1,7 @@
 <!-- Defines CBSE requirements and school discretion before onboarding adds configuration or records; item 1 of the onboarding checklist. -->
 # What a CBSE school can configure in Rahat
 
-**Status: design delivered for founder review, 28 September 2026.** This is the
+**Status: product foundation accepted by the founder, 28 September 2026.** This is the
 blueprint for item 1 of the [onboarding checklist](school-onboarding-plan.md),
 tracked in [#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166).
 It does not implement settings, enforce board rules, or certify a school.
@@ -179,7 +179,7 @@ evidence required by that scheme.
 **An unresolved interpretation is part of the model, not a guessed formula.**
 S2 printed p.21 uses both separate-component and combined-total language for the
 33% threshold. The original page was visually checked. Its exact pass calculation
-remains unresolved pending authoritative clarification, recorded in #166. This
+remains unresolved pending authoritative clarification, recorded in #157. This
 does not make every statement on that page uncertain, nor does it justify applying
 33% to every Class or school test. The worked examples below do not depend on a
 chosen interpretation of that passage.
@@ -358,7 +358,8 @@ These are documentation review cases for F1–F5, not automated application test
 
 This design does not claim that every rule is already known or executable.
 Runtime gaps remain in #157; responsibility-based permissions remain in #64.
-The S2 interpretation and acceptance of this blueprint are tracked in #166.
+Acceptance of this blueprint is recorded in #166. The unresolved S2
+interpretation remains implementation research under #157.
 No new access roles, production operations or background compliance checks are
 introduced by this document.
 
@@ -376,7 +377,15 @@ review for a later feature is not permission to implement that feature now.
 | Test contrasting and unused configurations | Section 8 |
 | Identify unsupported capabilities | Sections 2, 5, 8 and 9 |
 
-All six have a written design and worked review cases. **Founder acceptance of
-the completed examples is pending.** Keep item 1's acceptance checkboxes open
-until that review; merging documentation alone does not complete the checklist.
-Do not start item 2 as part of this session.
+All six have a written design and worked review cases. **The founder accepted
+the configuration model and worked examples as Rahat's product foundation on
+28 September 2026. Item 1 is complete.** This accepts the product model, not final
+SQL tables, migrations or implemented CBSE enforcement. The atlas's proposed
+entities retain that distinction.
+
+The next focused task is to finish NextGen's school brief, then generate its
+complete agreed fake-data package offline. The
+[next-session prompt](nextgen-brief-and-data-prompt.md) preserves that scope.
+Backend remodelling follows the agreed brief; importing each record family waits
+for a supported, verified destination. This session closes with the foundation
+accepted and does not begin that next task.
