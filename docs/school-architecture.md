@@ -718,6 +718,8 @@ destination; step 8 is the complete local rehearsal. The
 [onboarding checklist](school-onboarding-plan.md) also covers general document
 and interview intake and further configurable operations. It preserves the
 requirements below and does not mark them implemented.
+NextGen supplies one example configuration and dataset. Its school brief does
+not define or limit Rahat's reusable configurable capabilities.
 
 ### What each remaining step must also do
 

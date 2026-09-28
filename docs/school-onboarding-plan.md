@@ -37,6 +37,25 @@ settings through either explicit controls or natural-language proposals.
   can supply transcripts. A live autonomous AI interviewer is not selected.
 - Desktop web remains first: 1440 and 2000 pixels, with 360 checked for breakage.
 
+## Separate capabilities, school choices and school records
+
+Rahat's configurable capabilities are designed for a broad variety of schools.
+NextGen supplies one concrete configuration and a dataset for exercising them.
+Its brief determines its generated records; it does not define or limit the
+configuration Rahat must support. An unresolved NextGen value does not block
+designing the corresponding general capability.
+
+| Layer | Houses example | Assessments example |
+| --- | --- | --- |
+| Rahat capability | Admin-managed houses with school-defined names, colours and dated memberships; schools choose the number of houses or use none | Configurable assessment names, rounds, components, maxima, weights and syllabus coverage, scoped to the relevant Classes, subjects and sessions |
+| A school's configuration | NextGen chooses Udaigiri/green, Nilgiri/blue, Himgiri/yellow and Vikrant/red; another school supplies a different list | NextGen chooses its reviewed PT scheme; another school configures a different scheme using the same capabilities |
+| School records | Named pupils belong to houses on particular dates; appointments and activity results reference those houses | Named pupils sit particular assessments and receive marks under the applicable scheme |
+
+Onboarding discovers a school's choices and maps them into shared capabilities.
+Names, colours and other configurable values do not require new product features.
+A genuinely new capability still needs a founder decision. Broader school research
+and contrasting configurations inform the reusable design alongside NextGen.
+
 ## Existing foundations: reuse and extend
 
 Static code review, not a fresh runtime verification:
@@ -88,9 +107,30 @@ Each item below becomes a small feature brief and reviewable PR, or several
 small PRs where needed. Finish a complete usable slice before expanding it.
 Existing issue numbers are dependencies, not new duplicate issues. Data files
 can be generated before every database feature exists; loading each part waits
-for a supported, tested destination.
+for a supported, tested destination. Reusable capability design and deciding
+NextGen's values can progress alongside each other; the latter is a prerequisite
+for its full data generation, not for general configurability work.
 
-### 1. Finish the school brief and configuration requirements
+### 1. Define Rahat's reusable configuration model
+
+- [ ] Catalogue the school concepts Rahat supports and the dimensions each school
+  can configure, drawing on multiple school examples rather than NextGen alone.
+- [ ] Distinguish flexible values/lists from new capabilities. Define reusable
+  houses with names/colours, assessment schemes, subjects and responsibilities;
+  keep particular house lists and PT values in school configuration.
+- [ ] Define the scope of each setting: school, session, Class, Section, subject
+  or teaching group as appropriate, including effective dates and history.
+- [ ] Define shared validation and invariants while leaving school-specific
+  choices configurable; use stable identities independent of display names.
+- [ ] Review contrasting examples, including a different house list and assessment
+  scheme, before accepting the model. Include an unused/optional capability case.
+- [ ] Identify unsupported capabilities explicitly for founder decisions, without
+  treating unfamiliar school-specific names or values as unsupported features.
+
+**Done when:** we can explain which capabilities Rahat provides, what each school
+can choose within them, and how different configurations fit the same model.
+
+### 2. Finish NextGen's example school brief
 
 - [ ] Agree Balvatika hours; 8:30 am-12:30 pm is a proposal, not a decision.
 - [ ] Agree working weekdays/Saturdays, session and term dates, holidays,
@@ -114,9 +154,10 @@ for a supported, tested destination.
   avoid accidentally using today's date or adding a sixth session.
 
 **Done when:** the founder can review one coherent NextGen brief; every choice
-is marked agreed, proposed or unresolved, with no hidden defaults.
+is marked agreed, proposed or unresolved, with no hidden defaults. These are
+NextGen's values for generating its data, not the limits of Rahat's capabilities.
 
-### 2. Design the onboarding brief and interview method
+### 3. Design the onboarding brief and interview method
 
 - [ ] Define the onboarding case: school, Rahat team operator, authorised school
   contacts, collected sources, proposed changes, questions and progress.
@@ -138,7 +179,7 @@ is marked agreed, proposed or unresolved, with no hidden defaults.
 **Done when:** a team member can conduct one mock onboarding conversation and
 produce a reviewable brief without requiring the school to understand data fields.
 
-### 3. Design and generate the NextGen data package
+### 4. Design and generate the NextGen data package
 
 - [ ] After the brief is agreed, define the canonical file format, stable IDs,
   relationships, dates, version, reproducible generation method and validation.
@@ -162,7 +203,7 @@ produce a reviewable brief without requiring the school to understand data field
 can serve as independent expected results for onboarding. Generation does not
 silently reset, replace or load an existing database.
 
-### 4. Complete the existing school-model foundations
+### 5. Complete the existing school-model foundations
 
 - [ ] Deliver school-architecture step 4: staff accounts, designations, dated
   responsibilities, Class teachers and teaching groups, including its existing
@@ -187,15 +228,18 @@ silently reset, replace or load an existing database.
 **Done when:** the same child, family and employee can be followed across the
 five sessions, with correct responsibilities and authorised views.
 
-### 5. Extend configurable school operations, one feature at a time
+### 6. Extend configurable school operations, one feature at a time
 
 - [ ] Implement reusable assessment schemes and report calculations: raw marks,
   component weights, grades, missing/absent/exempt states, release and corrections.
 - [ ] Add school calendars/timings, teaching schedules and dated exceptions;
   validate staff/room/group conflicts where timetables are supported.
-- [ ] Add dated houses, activities, council appointments and event participation.
+- [ ] Add school-defined house lists with editable names/colours, dated memberships,
+  activities, council appointments and event participation. NextGen's four houses
+  are configuration data; they do not determine another school's house list.
 - [ ] Add fee schedules, concessions, charges, payments, allocations and corrections
-  needed by the agreed dataset; model payment history without initiating real charges.
+  with school-configured values; use NextGen as the first full dataset and model
+  payment history without initiating real charges.
 - [ ] Add transport routes/stops, vehicles, staff, dated pupil assignments and
   separate timing arrangements for Balvatika where agreed.
 - [ ] Give each feature a usable admin control, scope/effective dates, validation,
@@ -207,7 +251,7 @@ five sessions, with correct responsibilities and authorised views.
 **Done when:** supported school differences are ordinary configuration, and a
 new session's changes do not silently rewrite previous sessions or published work.
 
-### 6. Generalise source intake and document reading
+### 7. Generalise source intake and document reading
 
 - [ ] Retain original files, hashes, school ownership, source evidence and the
   existing identity-form handler as foundations of the common intake.
@@ -231,7 +275,7 @@ new session's changes do not silently rewrite previous sessions or published wor
 **Done when:** the agreed source formats enter one intake and produce attributable
 staged information, with clear uncertainty and recovery rather than invented data.
 
-### 7. Add natural-language and interview intake
+### 8. Add natural-language and interview intake
 
 - [ ] Accept typed explanations, pasted replies and imported transcripts against
   the same onboarding case and question records.
@@ -251,7 +295,7 @@ staged information, with clear uncertainty and recovery rather than invented dat
 **Done when:** answers obtained through different channels contribute to the
 same brief, and people can correct what Rahat understood in ordinary language.
 
-### 8. Review, reconcile and apply the onboarding proposal
+### 9. Review, reconcile and apply the onboarding proposal
 
 - [ ] Present changes grouped by school task: setup, people, assessments and
   included operations, with before/after values and source evidence.
@@ -275,7 +319,7 @@ same brief, and people can correct what Rahat understood in ordinary language.
 **Done when:** a reviewed source can produce a correct school change, with a
 readable explanation, traceable provenance and safe recovery from failure.
 
-### 9. Connect persistent knowledge and selective AI assistance
+### 10. Connect persistent knowledge and selective AI assistance
 
 - [ ] Connect product Supermemory through Rahat-owned server functions, separate
   from the development-memory container used by coding tools.
@@ -298,7 +342,7 @@ readable explanation, traceable provenance and safe recovery from failure.
 work without memory replacing school facts or execution machinery becoming a
 separate platform to build.
 
-### 10. Run the full NextGen onboarding rehearsal and verify delivery
+### 11. Run the full NextGen onboarding rehearsal and verify delivery
 
 - [ ] Start a clean, isolated local rehearsal and onboard from the generated
   source collection through the same paths intended for a school.
