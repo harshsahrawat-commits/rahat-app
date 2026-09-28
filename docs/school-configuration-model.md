@@ -1,0 +1,312 @@
+<!-- Defines CBSE requirements and school discretion before onboarding adds configuration or records; item 1 of the onboarding checklist. -->
+# What a CBSE school can configure in Rahat
+
+**Status: design delivered for founder review, 28 September 2026.** This is the
+blueprint for item 1 of the [onboarding checklist](school-onboarding-plan.md),
+tracked in [#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166).
+It does not implement settings, enforce board rules, or certify a school.
+The [school architecture](school-architecture.md) still defines the underlying
+people, Classes, Sections and teaching groups. Runtime gaps remain in
+[#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
+
+## 1. The agreement in plain words
+
+**Rahat adapts to each school within the requirements applicable to that school,
+Class, subject and academic session.**
+
+A school may name its houses, arrange teaching groups and choose its internal
+working procedures. It cannot change a mandatory board requirement merely by
+typing a different value. Equally, a requirement for a particular Class, subject
+or year must not become a restriction on every school record forever.
+
+The founder's decisions for this design are:
+
+- Focus on CBSE schools in India, including private, public and government
+  schools. Other boards are outside this item. Record management and governing
+  organisation separately from the school's name: the word "Public" is not
+  enough to determine which requirements apply.
+- Support numeric marks, grades without marks and descriptive assessments where
+  applicable. A descriptive observation does not imply a hidden numeric score.
+- Prevent activation of a configuration that clearly contradicts a verified,
+  applicable mandatory requirement. Retain the draft and explain the conflict.
+- Review uncertain applicability, conflicting sources and documented exceptions.
+  An admin's preference is not an exemption issued by the relevant authority.
+- Preserve historical records, including evidence of a discrepancy. Blocking a
+  proposed rule must not erase a child's real attendance or original result.
+
+This item defines the model and tests its explanations. It does not settle
+NextGen's remaining choices, generate its data, build onboarding, add an agent,
+or build a general compliance service. Payroll, inventory and library
+transactions remain outside the agreed onboarding scope.
+
+## 2. What exists today
+
+Static review at `891096b`, the merged PR #165 baseline; not a runtime audit.
+
+| Area | Code evidence | Actual boundary |
+| --- | --- | --- |
+| School structure | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L102), [setup actions](../app/actions/setup-sessions.ts), [admin overview](../app/[school]/admin/copy.ts#L80) | Sessions, terms, Classes and Sections exist. Their structural checks do not establish CBSE compliance. |
+| Subjects | [subject definitions](../supabase/migrations/20260922180000_school_structure.sql#L229), [subject actions](../app/actions/setup-subjects.ts#L56) | School-named subjects and Class/session offerings exist, including whole-Section and by-choice offerings. No board subject-code mapping or dated board scheme is attached. |
+| Settings and board | [registry](../lib/settings/registry.ts#L30), [save action](../app/actions/setup-settings.ts#L300), [screen copy](../app/[school]/admin/settings/copy.ts#L49) | Three settings: words for Class and Section, and an unused school-wide pass percentage. The board is stored as text and does not control behaviour. |
+| Assessment records | [original assessment schema](../supabase/migrations/20260429120234_v1_initial_schema.sql#L68), [current action](../app/actions/assessments.ts#L10) | Tests still belong to old one-subject classes and take a numeric maximum. There is no implemented scheme for weights, grade-only or descriptive results. |
+| Staff and teaching arrangements | [admin copy](../app/[school]/admin/copy.ts#L88), [architecture part 7](school-architecture.md#7-four-facts-about-a-teacher) | Accounts exist; the planned staff setup, dated responsibilities and teaching groups are not delivered. |
+| Other operations | [onboarding item 6](school-onboarding-plan.md#6-extend-configurable-school-operations-one-feature-at-a-time), [feature inventory #157](https://github.com/harshsahrawat-commits/rahat-app/issues/157) | Houses, councils, assessment schemes, operational calendars, fee ledgers and transport assignments remain planned. |
+
+The existing single pass percentage is not a CBSE rule engine. Its replacement
+must distinguish a school assessment threshold, component requirements,
+promotion criteria and a board-issued result. Existing hard-coded result lines
+remain implementation work in architecture step 6; this document does not fix them.
+
+## 3. Requirements, choices and records
+
+| Layer | What belongs here | Example |
+| --- | --- | --- |
+| Applicable requirement | Issuing authority, evidence, scope, effective period, permitted discretion and exceptions | A board assessment component required for a particular course and session |
+| Rahat capability | A supported school concept and validated operations | Represent components and their contribution to a subject result |
+| School configuration | Reviewed choices within applicable requirements | Names and dates of internal tests; their permitted contribution to a component |
+| School record | What actually happened to a named person or group | A pupil's dated test attempt, result or house membership |
+
+Requirements can come from CBSE, a relevant government authority or an applicable
+school system such as KVS. A school's own circular is evidence of its practice;
+it is not proof that CBSE permits that practice. Do not apply KVS instructions to
+an independent school merely because both use CBSE.
+
+### The minimum record for a requirement
+
+Keep a stable identity and separate versions. Each version records the issuer,
+title, source URL, clause/page, publication date when stated, retrieval date,
+effective session/date range, applicable school category/location/Class/subject,
+mandatory or advisory status, permitted choices, exception route, and any
+explicit supersession. Record the human reviewer and unresolved interpretation.
+An unstated publication or commencement date stays unknown; the retrieval date
+does not stand in for it.
+
+These are conceptual information requirements, not a new SQL schema. Reviewed
+requirements will live with the feature that implements them. Selecting the
+text "CBSE" alone must not activate unreviewed rules or silently alter a school.
+Before activation, the school context and relevant versions must be identified.
+
+### Which rule wins
+
+Apply all compatible requirements whose scope and effective period match.
+A school choice cannot weaken a mandatory requirement. Use a replacement only
+when its authority and supersession are established; do not assume the latest
+download, the narrowest scope or the strictest number automatically wins.
+
+If sources conflict or applicability is unresolved, keep the affected proposal
+in review and retain the prior active configuration. Unrelated valid choices
+can proceed. Retention does not establish that an old configuration remains valid
+under a newly effective requirement; flag its affected future use for review.
+Recommendations do not become mandatory restrictions. A documented
+exception records its authority, evidence, beneficiary, dates and precise scope;
+an exception request is not an approval.
+
+The founder/Rahat team owns supported capability design and review of the
+encoded requirement. The school's admin owns its configuration and supplies
+school-specific evidence. Only the relevant external authority can grant an
+exception that requires its approval. This adds no permissions to the app.
+
+## 4. Source-backed foundations and research limits
+
+Sources below were checked on **28 September 2026**. They are a bounded design
+sample, not a complete or certified register of all CBSE obligations. Check
+amendments before implementing or activating each rule. Dates in titles identify
+the stated edition/session; they do not prove that every clause began that day.
+
+| Reference and authority | Verified foundation | Consequence for Rahat |
+| --- | --- | --- |
+| **S1: CBSE, Affiliation Bye-Laws 2018**, [official clause summary](https://www.cbse.gov.in/cbsenew/aff-bye-laws.html), clauses 2.4.6, 9.2.21 and 14.2 | The curriculum/scheme of study and examination requirements are not unrestricted school choices. Co-curricular organisation may use houses or another effective arrangement. | Subject and assessment choices need applicable requirements; a four-house list is not a board-wide constant. Check later amendments and school-system requirements before activating a particular rule. |
+| **S2: CBSE, Secondary Curriculum 2026–27**, [official PDF](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Curriculum_SecP1_2026-27.pdf), printed pp.16–17 and 21–22 (PDF pp.19–20, 24–25) | The document distinguishes school annual and board examinations, internal components, subject-specific maxima, and transitional Class/year provisions. It also describes board grades derived from the wider candidate population. | Store Class/cohort/session and subject scope; never impose one marks split on every subject or compute a board grade from one school's class ranking. |
+| **S3: CBSE, Senior Secondary Curriculum 2026–27**, [official PDF](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Curriculum_SecP2_2026-27.pdf), section 1.3, PDF p.2 | The scheme distinguishes language/elective choices, an additional subject and internally assessed areas. | Keep board course identity and requirements separate from school stream labels and individual subject choices. A free-text "Science" label is insufficient. |
+| **S4: CBSE attendance procedure**, [official page](https://www.cbse.gov.in/cbsenew/exam_short_atn.html), Rules 13–14 and the procedure for shortage cases; page publication date unstated | Board-examination eligibility and requests to condone attendance shortages are distinct from taking attendance. | Retain actual attendance, the applicable calculation and the authority's decision separately. A school cannot create an approved exemption by changing a threshold. Recheck the relevant examination year's circulars before encoding dates or limits. |
+| **S5: CBSE Acad-51/2021**, dated 5 July 2021, [official PDF](https://cbseacademic.nic.in/web_material/Circulars/2021/51_Circular_2021.pdf), section 2, PDF p.2 | Classes X and XII had a special assessment scheme for 2021–22 with two terms. | Keep historical scheme versions; do not reuse today's pattern across NextGen's five sessions. Later directions for that session still need review during item 2. |
+| **S6: NCERT/PARAKH, Holistic Progress Cards**, [official resource](https://parakh.ncert.gov.in/hpc), introductory and stage sections; publication date unstated | The resource supports competency-based, stage-specific descriptions of progress. | Model observations, criteria and rubrics alongside marks. This resource alone does not establish a mandatory format for every CBSE school or year. |
+
+**An unresolved interpretation is part of the model, not a guessed formula.**
+S2 printed p.21 uses both separate-component and combined-total language for the
+33% threshold. The original page was visually checked. Its exact pass calculation
+remains unresolved pending authoritative clarification, recorded in #166. This
+does not make every statement on that page uncertain, nor does it justify applying
+33% to every Class or school test. The worked examples below do not depend on a
+chosen interpretation of that passage.
+
+For any additional staff qualification, fee, admission, timetable, transport,
+capacity or promotion requirement, identify the relevant source and applicability
+before enforcement. These areas are catalogued below; no unsourced national
+threshold is invented. Full annual subject catalogues, every historical amendment
+and automated regulatory monitoring are not delivered by this design item.
+
+## 5. The configuration catalogue
+
+**Built** means the limited behaviour in section 2. **Planned** means supported by
+this design but still needing implementation. The admin manages configuration;
+record-entry and viewing rights remain governed by the architecture and #64.
+
+| Capability and status | School choices and scope | Requirements, validation and records |
+| --- | --- | --- |
+| School identity and terminology — built in part | School-wide name, Class/Section words; planned management, jurisdiction, governing organisation and dated affiliation details | Preserve school identity through renames. Verify applicable affiliation/course permissions separately; a name or board string proves none of them. |
+| Sessions, terms, Classes, Sections — built | School Class list/order; sessions and terms with dates; Sections per Class/session; labels and optional capacity | Existing date, uniqueness and unnamed-Section rules remain. Future board constraints use verified applicability. Capacity is advisory in current code, not a universal CBSE maximum. Preserve pupils' placements and records. |
+| Subjects and offerings — built in part | School subject names; offerings per Class/session; whole-Section or individual choice; planned board-course mapping and reviewed combination constraints | Use stable subject IDs and separate dated board codes/levels. A rename must not change the represented course. Validate required areas and permitted combinations against the relevant version. Each child's subjects remain explicit. |
+| Teaching arrangements — planned | Groups drawn from one or more Sections within a session, subject, teachers, practical batches and dates | Administrative Section and teaching group remain different. Membership must fit the group's subject and session. Cross-Class teaching is a later extension, not silently implemented by this model. |
+| Staff responsibilities — planned | School designation/duty lists; duties scoped to school, Class, Section, subject, group or a named operational unit; dated assignments | A duty explicitly names its scope. Class/co-class teacher requires a Section. Any number of Class teachers is representable. Titles do not grant account permissions; staffing requirements remain separately sourced. |
+| Assessments and results — numeric tests built; schemes planned | Scheme versions per session, explicit Classes and subjects; terms/rounds, names, components, maxima, contribution rules, syllabus coverage, scales and report layout | Keep board-required components and school discretion distinct. Each assessment uses one applicable scheme version and a teaching group. Section/group exceptions must be explicit and permitted, not silently override the Class scheme. See section 6. |
+| Calendar, timings and attendance policy — planned; sessions/terms and legacy attendance built | Session calendar; explicit Class/Section/shift coverage; working days, holidays, periods, timings and dated exceptions; later group lessons | Keep academic-session boundaries separate from teaching days. Lesson assignments reference teachers/rooms/groups to check clashes. Actual attendance is separate from eligibility rules, denominators and condonation decisions. |
+| Houses, clubs, activities and councils — planned | School-owned names/colours, eligibility, posts, selection procedures, tenure, activity/points schemes; scope by eligible Classes and dates | House IDs persist across names. Membership and appointments are dated records; events/results reference them. The number of houses is not fixed. Clubs and other activities can continue when houses are unused, subject to applicable requirements. |
+| Fees — planned | Dated school/session schedules; fee heads, frequencies, due dates, applicability to Classes or explicit categories; concessions | Check relevant fee authority before activation. Charges, payments, allocations and adjustments are records. No assumed fee amount, waiver or payment-provider integration. Use explicit currency and exact arithmetic. |
+| Transport — planned | School route/stop lists, vehicles, staffing, capacity, service schedules and dated arrangements for different Classes/shifts | Pupil assignment has dates and direction/service. Validate clashes and capacity against the configured service and applicable requirements. No assumed Balvatika timing; no live tracking or routing optimisation is promised. |
+
+### Shared rules across the catalogue
+
+- Every entity belongs to a school; references must remain within that school
+  and, where relevant, the same session. IDs do not derive from names or colours.
+- Lists hold reusable identities. Schemes hold structured rules. Assignments
+  connect people/groups over dates. Do not put everything into arbitrary JSON
+  settings or create a programmable workflow language.
+- Scope is explicit. An empty selection does not mean "all Classes". A school
+  default may be copied into a scoped proposal, but overlapping schemes for the
+  same purpose/date cannot silently compete. Show the effective result before
+  activation and resolve overlaps by splitting or explicitly replacing scope.
+- Use date intervals consistently with the architecture: a move on 1 November
+  ends the prior membership on 31 October. Reject impossible dates, duplicate
+  memberships and relationships outside their parent session/period.
+- Distinguish **unused** (a deliberate choice), **unresolved** (information or
+  review missing) and **unsupported** (Rahat lacks the capability). Unused
+  optional transport needs no routes. Unresolved transport is not proof that the
+  school has none. A mandatory requirement cannot be bypassed as "unused".
+- Retire referenced entities instead of deleting their history. Turning off a
+  capability ends future use; it does not delete earlier records.
+
+## 6. Assessments without a single universal marks formula
+
+A scheme describes what is assessed, when, how evidence is recorded and how a
+result is derived. A pupil's attempt and result are separate records. A scheme
+can combine different kinds of evidence without forcing them into one number.
+
+| Kind | What is configured | What is recorded |
+| --- | --- | --- |
+| Numeric | Raw maximum, component, contribution to an aggregate, selected calculation/rounding rule, applicable thresholds | Score or explicit outcome state, attempt, date, assessor and source |
+| Grade-only | Scale identity/version, ordered labels and meanings; numeric bands only when genuinely used | The selected grade, with no invented raw marks |
+| Descriptive | Domain/competency, observable criterion, rubric labels where used, observation period | Observation text, optional rubric judgement, evidence and author/date |
+
+Keep raw maxima separate from result weights. In an **illustrative school-only**
+scheme, 30/50 contributing 20 result points yields 12/20, not 30/20. For numeric
+aggregates, define which components count, their target total, any selection
+rule such as best-of, and rounding at named stages. Reject double-counting,
+out-of-range marks, conflicting grade bands and incomplete calculation rules.
+This arithmetic example is not a CBSE prescription or a NextGen decision.
+
+Missing, absent, exempt, not enrolled and a recorded zero remain distinct. A
+calculation cannot silently treat a missing entry as zero or remove a required
+component. An authorised exemption must carry its basis. Rubric judgements are
+not averaged unless an explicitly permitted numeric scoring method exists.
+
+Report these separately: assessment performance, school promotion decision,
+board-examination eligibility, and externally issued board result. Store a board
+result as issued, with exam/attempt/source; do not impersonate the Board's grading
+process. In particular, population-relative board grades are not fixed percentage
+bands or rankings within one Section (S2).
+
+The 33%/40% values currently embedded in Rahat must eventually be replaced by
+the applicable reviewed scheme. The stored school-wide pass percentage can only
+serve a permitted school assessment use; it cannot override a mandatory rule.
+Do not draw a pass/fail conclusion when the required scheme is unresolved.
+
+## 7. Changing a choice without changing the past
+
+A proposal records what changes, its source/reason, affected scope, start date,
+review findings and the person activating it. Ordinary controls and future intake
+must use the same validated domain operations. Design lifecycle: draft → review
+when needed → active → superseded/retired. A failed activation preserves the
+draft and leaves the previous active version in place.
+
+Renaming "Green" to "Aravalli" retains the house ID. A pupil moving to another
+house ends one membership and starts another. A new assessment scheme starts a
+new version; old results retain the scheme used. Display-only wording may be
+corrected, with an audit event. Issued reports retain their original labels and
+calculation context; corrections create an explicit superseding report, not an
+invisible rewrite. The append-only event ledger and write-once documents remain.
+
+Changes with past effective dates need impact review. Record the date the rule
+took effect separately from when Rahat learned or recorded it. Identify affected
+draft calculations and published records; do not automatically recalculate or
+republish them. Dated rule changes are different from correcting an erroneous
+score, which also needs a traceable correction and deliberate reissue if shared.
+
+No retrospective deletion is justified by an invalid setting. Intake may retain
+the supplied evidence and stage inconsistent records for reconciliation. It must
+not mark them validated or activate their rules. This defines the boundary for
+later import work without implementing that work here.
+
+## 8. Worked configurations
+
+Published examples show only the facts cited. Additional values are explicitly
+fictional model tests, not representations of a real school's full policy.
+
+| Example | Evidence or chosen test values | How the same model fits |
+| --- | --- | --- |
+| NextGen, fictional private CBSE school | Agreed Balvatika-I–XII, Sections A–E, five sessions 2021–22 to 2025–26, four named houses; [agreed brief](school-onboarding-plan.md#nextgen-requirements-agreed-in-this-session) | Class/Section lists, dated memberships and historical scheme versions. PT maxima/weights, council details and other open choices remain unresolved; no current scheme is applied backwards. |
+| Fabtech Public School, Sangola | Its [school-published house page](https://cbse.fabtecheducation.com/house) names Green, Red, Blue and Yellow and identifies Fabtech Education Society and CBSE affiliation 1131105. Page publication date unstated; checked 28 September 2026. | Four different house identities and names using the same capability. Record the stated managing society; do not infer government management from "Public". This page does not verify its assessment scheme. |
+| PM SHRI KV No.3 Bhopal, Shift I | Its [student council page](https://no3bhopal.kvs.ac.in/en/student-council/) identifies the government/KVS context and lists Shivaji, Tagore, Ashok and Raman with council appointments. Publication date unstated; checked 28 September 2026. | Same house and appointment model, separate school-system authority and explicit shift context. Its posts and dates are not universal CBSE requirements. |
+| PM SHRI KV No.3 Bhubaneswar | Its [NIPUN page](https://no3bhubaneswar.kvs.ac.in/en/nipun-lakshay-2/) reports holistic progress cards for Balvatika and Classes I–V in 2025–26 and refers to KVS assessment rubrics. Publication date unstated; checked 28 September 2026. | Grade/descriptive evidence can coexist with numeric assessments in other Classes. The school page demonstrates a practice; the actual rubric and governing instruction must be obtained before configuring it. |
+| Fictional small CBSE-school configuration | One unnamed Section per Class, no houses, clubs used for activities, no transport; lower-Class descriptive rubric "Beginning / Developing / Secure" | Tests optional capabilities without dummy houses/routes. A learning-area observation needs a criterion and date, not a maximum mark. No claim that the illustrative rubric is an official CBSE scale or approved for every Class. |
+
+Three **fictional school-only assessment** configurations make that variation
+concrete. They test representation, not regulatory approval:
+
+- `numeric-v1`: session 2025–26, Class IV Mathematics, both Sections A and B.
+  Two rounds, each out of 25, contribute 40 and 60 result points. Scores of
+  20 and 15 produce 32 + 36 = 68/100. Keep full calculation precision and round
+  only the final displayed result to two decimal places. No pass threshold is
+  asserted. Missing evidence leaves the aggregate incomplete.
+- `descriptive-v1`: session 2025–26, Class II language development, its sole
+  unnamed Section. July, November and February observation windows use the
+  criterion "retells a short story in sequence", the Beginning/Developing/Secure
+  rubric and dated teacher evidence. There is no numeric aggregate or pass mark.
+- `grade-v1`: session 2025–26, Class V Art, Section A. The term review uses an
+  ordered A/B/C scale meaning independent demonstration / demonstration with
+  prompts / further support needed. Record the grade without percentage bands.
+
+Each has a distinct scheme identity, explicit scope and version. None replaces
+a required board scheme; activation requires the applicable requirements review.
+
+### Scenario review and expected outcomes
+
+| Scenario | Required outcome of the model |
+| --- | --- |
+| Rename a house without moving its pupils | Same ID and memberships; issued reports preserve original wording. |
+| Replace the Class teacher on 1 November | Prior assignment ends 31 October; new dated assignment begins; account permissions do not follow a renamed duty automatically. |
+| Change next session's assessment contribution | New scheme version and explicit scope; previous results keep their original calculation context. |
+| Two schemes cover the same Class, subject, purpose and dates | Keep the overlapping proposal in review; no implicit "most specific wins" or last-save precedence. |
+| A proposal omits a component verified as mandatory for its course/session | Prevent activation, identify the requirement and affected scope, retain the proposal. |
+| Apply the ambiguous S2 pass wording as a formula | Keep that interpretation unresolved; do not infer either component-wise or combined pass/fail. |
+| A school requests an attendance exemption | Retain attendance and request; record approval separately only when issued by the competent authority. |
+| Import a historical result inconsistent with today's rule | Preserve source and date; check the historical version, stage unresolved conflicts, never rewrite the evidence. |
+| Configure no transport or no houses | Mark deliberately unused if permitted; other school work continues and earlier records remain. |
+| A school asks for automatic bus route optimisation | Mark unsupported and seek a founder capability decision; retain the request without pretending a route name enables optimisation. |
+
+## 9. Delivery boundary and founder review
+
+This design does not claim that every rule is already known or executable.
+Runtime gaps remain in #157; responsibility-based permissions remain in #64.
+The S2 interpretation and acceptance of this blueprint are tracked in #166.
+No new access roles, production operations or background compliance checks are
+introduced by this document.
+
+The implementation stages already in the onboarding checklist will separately
+deliver missing rule-version storage, requirement review, grade/descriptive
+records, configuration activation, and supported operational records. A source
+review for a later feature is not permission to implement that feature now.
+
+| Item 1 requirement | Review evidence in this document |
+| --- | --- |
+| Catalogue capabilities and school dimensions | Sections 2 and 5 |
+| Separate values from capabilities | Sections 3, 5 and 8 |
+| Define scope, effective dates and history | Sections 3, 5 and 7 |
+| Define shared invariants and stable identities | Sections 5–7 |
+| Test contrasting and unused configurations | Section 8 |
+| Identify unsupported capabilities | Sections 2, 5, 8 and 9 |
+
+All six have a written design and worked review cases. **Founder acceptance of
+the completed examples is pending.** Keep item 1's acceptance checkboxes open
+until that review; merging documentation alone does not complete the checklist.
+Do not start item 2 as part of this session.
