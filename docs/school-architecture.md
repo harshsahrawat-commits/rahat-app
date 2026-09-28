@@ -707,10 +707,19 @@ starts. When a step is finished, it updates this table and marks the lines of
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval (possibly as two changes) | Not started |
 | 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. The pass-mark setting replaces both built-in pass marks (40% in results analysis, 33% in the remark drafter). Exports and the remark drafter use the Section and subjects. | No | Not started |
 | 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
-| 8 | A complete demo school on the local copy: CBSE, Nursery to Class XII, with two sessions of history (2025-26 and 2026-27). Putting it on the live system would be a separate, approved step. | No | Not started |
+| 8 | A complete NextGen rehearsal on the local copy: a private CBSE school in Delhi, Balvatika-I to Class XII, with five sessions of history (2021-22 through 2025-26). Each Class has Sections A-E, starting with 35 children each. The [onboarding checklist](school-onboarding-plan.md) records the agreed scope and open choices. Putting it on the live system would be a separate, approved step. | No | Not started |
 | 9 | The first admin account or accounts on the live system | Yes: one data change, with the owner's approval | Not started |
 
 The parents' dashboard work resumes after step 5.
+
+NextGen's school brief and offline data generation can precede completion of
+these implementation steps. Loading each part waits for a supported, verified
+destination; step 8 is the complete local rehearsal. The
+[onboarding checklist](school-onboarding-plan.md) also covers general document
+and interview intake and further configurable operations. It preserves the
+requirements below and does not mark them implemented.
+NextGen supplies one example configuration and dataset. Its school brief does
+not define or limit Rahat's reusable configurable capabilities.
 
 ### What each remaining step must also do
 
