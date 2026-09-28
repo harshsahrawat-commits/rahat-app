@@ -7,7 +7,8 @@ needed. External source links open only when selected.
 
 The atlas visualises onboarding **item 1**, based on the
 [configuration blueprint](../school-configuration-model.md) and
-[school architecture](../school-architecture.md). Founder acceptance remains in
+[school architecture](../school-architecture.md). The founder accepted the model
+and worked examples on 28 September 2026, recorded in
 [issue #166](https://github.com/harshsahrawat-commits/rahat-app/issues/166).
 
 ## Views
@@ -63,3 +64,5 @@ pass-threshold interpretation remains explicit.
 
 The written blueprint remains the authority if visual simplification loses a
 qualification. Changes to the blueprint should update this atlas in the same PR.
+Product acceptance does not approve the illustrative purple entities as final SQL
+tables or claim that the planned controls have been implemented.
