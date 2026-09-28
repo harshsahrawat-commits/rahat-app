@@ -6,6 +6,13 @@ agreed requirements, open decisions and an implementation order. Unchecked work
 is not implemented. The remaining school choices are not finalized, and creating
 this checklist does not generate data or change a database.
 
+**Focus update, 28 September 2026:** item 1 now targets CBSE schools in India
+across private, public and government management. Its
+[configuration blueprint](school-configuration-model.md) separates applicable
+requirements from school discretion. The written design and worked examples are
+delivered for founder review in [#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166);
+acceptance is pending. Other checklist items have not started through this work.
+
 [AGENTS.md](../AGENTS.md) governs delivery and production operations.
 [school-architecture.md](school-architecture.md) governs the school model;
 [ai-execution-rules.md](ai-execution-rules.md) governs AI execution and memory.
@@ -20,8 +27,10 @@ existing documents. Rahat turns that evidence into reviewable school settings,
 records and reference material. The admin can subsequently change supported
 settings through either explicit controls or natural-language proposals.
 
-- School rules belong to the school: names, sessions, subject choices,
-  assessment schemes, weightages, responsibilities and operating procedures.
+- Schools choose names, arrangements and operating procedures within the CBSE,
+  government and school-system requirements applicable to their context and
+  session. Assessment schemes, subject choices and weights are configurable
+  only within those requirements; their source and effective version matter.
 - The founder owns Rahat's features and product behaviour. Interviews discover
   operations, responsibilities, exceptions and information flows. Requests for
   unsupported capabilities remain explicit founder decisions.
@@ -29,9 +38,10 @@ settings through either explicit controls or natural-language proposals.
   becomes an unresolved item; it does not trigger automatic code generation or
   an arbitrary new workflow engine.
 - Support for different schools must be demonstrated with contrasting examples.
-  NextGen's board, Class names, counts, houses and PT pattern are sample values,
-  never application-wide constants. "Any school" is the direction, not a claim
-  that every possible school workflow is already supported.
+  CBSE is the current design focus. NextGen's Class names, counts, houses and PT
+  pattern are sample values, never application-wide constants. Other boards
+  are outside this item; broad configurability is not a claim that every school
+  workflow is already supported.
 - People and AI prepare questions together. The Rahat team chooses the final
   questions and asks them in person, by text or by email. Existing voice tools
   can supply transcripts. A live autonomous AI interviewer is not selected.
@@ -39,7 +49,7 @@ settings through either explicit controls or natural-language proposals.
 
 ## Separate capabilities, school choices and school records
 
-Rahat's configurable capabilities are designed for a broad variety of schools.
+Rahat's configurable capabilities are designed for a variety of CBSE schools.
 NextGen supplies one concrete configuration and a dataset for exercising them.
 Its brief determines its generated records; it does not define or limit the
 configuration Rahat must support. An unresolved NextGen value does not block
@@ -47,14 +57,20 @@ designing the corresponding general capability.
 
 | Layer | Houses example | Assessments example |
 | --- | --- | --- |
+| Applicable requirements | Source-backed co-curricular requirements and any applicable school-system instructions; do not assume four houses are mandatory | Dated board/government requirements for the relevant school, Class and subject; mandatory components cannot be overridden by a school preference |
 | Rahat capability | Admin-managed houses with school-defined names, colours and dated memberships; schools choose the number of houses or use none | Configurable assessment names, rounds, components, maxima, weights and syllabus coverage, scoped to the relevant Classes, subjects and sessions |
-| A school's configuration | NextGen chooses Udaigiri/green, Nilgiri/blue, Himgiri/yellow and Vikrant/red; another school supplies a different list | NextGen chooses its reviewed PT scheme; another school configures a different scheme using the same capabilities |
+| A school's configuration | NextGen chooses Udaigiri/green, Nilgiri/blue, Himgiri/yellow and Vikrant/red; another school supplies a different list | NextGen chooses its reviewed PT scheme within applicable requirements; another school configures its permitted choices using the same capabilities |
 | School records | Named pupils belong to houses on particular dates; appointments and activity results reference those houses | Named pupils sit particular assessments and receive marks under the applicable scheme |
 
 Onboarding discovers a school's choices and maps them into shared capabilities.
 Names, colours and other configurable values do not require new product features.
-A genuinely new capability still needs a founder decision. Broader school research
-and contrasting configurations inform the reusable design alongside NextGen.
+A genuinely new capability still needs a founder decision. Official CBSE sources
+and contrasting school configurations inform the reusable design alongside NextGen.
+The [blueprint](school-configuration-model.md) records numeric, grade-only and
+descriptive assessment support as planned. Its design prevents activation of clear
+conflicts with verified mandatory requirements and sends uncertainties/exceptions
+to review; these controls are not implemented yet.
+Current requirements must not be applied retrospectively to NextGen's history.
 
 ## Existing foundations: reuse and extend
 
@@ -113,8 +129,12 @@ for its full data generation, not for general configurability work.
 
 ### 1. Define Rahat's reusable configuration model
 
+**Written design available:** [CBSE configuration model](school-configuration-model.md).
+Its section 9 maps each requirement below to evidence. These checkboxes remain
+open until the founder accepts the completed model and contrasting examples.
+
 - [ ] Catalogue the school concepts Rahat supports and the dimensions each school
-  can configure, drawing on multiple school examples rather than NextGen alone.
+  can configure, drawing on multiple CBSE school examples rather than NextGen alone.
 - [ ] Distinguish flexible values/lists from new capabilities. Define reusable
   houses with names/colours, assessment schemes, subjects and responsibilities;
   keep particular house lists and PT values in school configuration.
@@ -128,7 +148,8 @@ for its full data generation, not for general configurability work.
   treating unfamiliar school-specific names or values as unsupported features.
 
 **Done when:** we can explain which capabilities Rahat provides, what each school
-can choose within them, and how different configurations fit the same model.
+can choose within applicable requirements, and how different configurations fit
+the same model; the founder has accepted the worked examples.
 
 ### 2. Finish NextGen's example school brief
 

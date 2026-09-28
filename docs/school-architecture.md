@@ -14,6 +14,13 @@
 > are the summary, the plan, the hidden primary/secondary split and the move from
 > today's app. The appendix at the end is for engineers.
 
+> **Design update, 28 September 2026.** The
+> [CBSE configuration model](school-configuration-model.md) extends this design
+> for private, public and government CBSE schools. School choices must fit
+> applicable requirements, with dated versions and explicit review of uncertainty.
+> Numeric, grade-only and descriptive assessment are in the design. This update
+> ships documentation only; it does not change the implementation status above.
+
 ## Contents
 
 1. [Why this exists](#1-why-this-exists)
@@ -94,19 +101,22 @@ pre-primary Classes, how many children sit in a Section, how many Class teachers
 a Section has, how senior subjects are packaged: all of these differ by board,
 by state and by school. So Rahat's founding rule is:
 
-**Rahat adapts to the school.** Most school software is rigid, so the school
-bends to fit it and nobody is comfortable. Rahat records what *this* school does
-and assumes nothing national. The **admin**, a separate kind of staff account
-and the school's highest authority in Rahat, is the control centre where the
-school tells Rahat how it works.
+**Rahat adapts to the school within applicable requirements.** The current focus
+is CBSE schools in India across private, public and government management.
+Rahat records what *this* school does while distinguishing mandatory requirements
+from school discretion. Requirements have an authority, scope and effective
+period; they are not timeless constants. The **admin**, a separate kind of staff
+account and the school's highest authority in Rahat, configures its permitted
+choices. An admin cannot override a mandatory requirement by preference.
 
 ### Eleven principles
 
 Terms such as admission, teaching group, designation and PRT/TGT/PGT are
 explained in [part 3](#3-the-words-we-use).
 
-1. **Rahat adapts to the school.** The admin decides how the school works in
-   Rahat. Rahat does not decide for them.
+1. **Rahat adapts to the school within applicable requirements.** The admin
+   chooses its arrangements; verified CBSE, government and school-system
+   requirements constrain those choices where they apply.
 2. **A network over time, not one tree.** Sections, subjects, teaching groups,
    staff duties and the calendar overlap. None of them is simply "inside" another.
 3. **Five facts about a student:** the person, their admission to the school,
@@ -119,16 +129,18 @@ explained in [part 3](#3-the-words-we-use).
 5. **Moves are dated, never overwritten.** When a child's place, subjects or
    admission change, or a teacher's teaching or responsibilities change, the old
    fact gets an end date and a new one begins. The history stays true. Names,
-   settings, a designation and plain mistakes, such as a wrong mark, are simply
-   corrected.
+   display wording, a designation and plain mistakes can be corrected with a
+   trace. Changes to rules use effective versions; issued reports preserve their
+   original context and require explicit correction/reissue.
 6. **Stream, combination, Section and teaching group are four different
    things** ([part 6](#6-subjects-and-teaching-groups)).
-7. **Every variation is a setting or one of the school's own lists**, and the
-   admin owns both ([part 10](#10-what-the-admin-controls)).
-8. **Some things are never built into Rahat:** an April start, 40 children per
-   Section, one Class teacher per Section, three streams, any board's subject
-   scheme, PRT/TGT/PGT, the names of tests, the pass mark, a report-card format,
-   and "the next Class is this Class plus one"
+7. **School choices use supported settings, lists and schemes**, and the admin
+   owns those choices within applicable requirements ([part 10](#10-what-the-admin-controls)).
+8. **Do not turn a sample value into a universal constant:** an April start,
+   40 children per Section, one Class teacher per Section, three streams,
+   PRT/TGT/PGT, test names, a pass mark, a report-card format, or
+   "the next Class is this Class plus one". Board schemes belong in verified,
+   scoped versions, not unrestricted preferences or permanent assumptions
    ([part 11](#11-never-hard-coded)).
 9. **The school's words are the product's words**, starting with Class and
    Section. If the school says Grade, Rahat says Grade.
@@ -313,8 +325,10 @@ A Section does **not** mean that its children:
 
 ### The school's subjects
 
-The admin keeps the school's own list of subjects; Rahat has no built-in list
-([part 11](#11-never-hard-coded)). A subject that has been taught in any Class
+The admin keeps the school's own list of subjects; current code has no built-in
+board list. The [configuration model](school-configuration-model.md) adds planned
+mapping to dated CBSE course identities and requirements, separate from school
+display names ([part 11](#11-never-hard-coded)). A subject that has been taught in any Class
 cannot be removed from the list; the admin stops offering it instead, which is
 allowed once no current or future session teaches it. Past sessions keep it.
 For each session, the admin also says **which subjects are taught in each
@@ -484,17 +498,21 @@ next Section. A year-end promotion screen is designed but not built yet
 - A test can belong to a term, and can be one part of a subject's assessment:
   theory, practical, internal assessment, project or oral. A school can add
   others to that list.
-- Each test records whether it is scored in marks or in grades. Entering grades
-  arrives with grade scales, later; until then every test is scored in marks.
+- The design supports numeric, grade-only and descriptive assessment where
+  applicable, through scoped scheme versions. Grade scales and descriptive
+  criteria arrive later; current tests are scored in marks.
 - Test names are the school's own: Unit Test, PT-1, Half-Yearly, Pre-Board.
 
 ### Marks
 
 - One mark for each child for each test: a number out of the test's maximum, or
   "absent", as today.
-- **The pass mark is an admin setting.** Once step 6 is built, Rahat draws no pass
-  or fail line anywhere until the admin sets one. The demo school (step 8) will
-  use 33%.
+- **A pass decision uses the applicable reviewed scheme.** The stored school-wide
+  percentage is an unused foundation, not a universal rule. Step 6 must remove
+  hard-coded lines and distinguish school thresholds from mandatory component,
+  promotion and board-result requirements. No pass/fail conclusion is drawn
+  where the required scheme is unresolved. NextGen's criteria remain open in
+  onboarding item 2; the older universal 33% demo example is superseded.
 
 ### Records are never lost when the structure changes
 
@@ -518,8 +536,10 @@ admin's set-up work does not need it. It is the admin account that is kept
 out; deciding who holds the principal or counsellor account kind is still the
 admin's job.
 
-Rahat sorts how a school works into three kinds: settings the admin chooses, the
-school's own lists, and a few things Rahat sets the same for every school.
+The [configuration model](school-configuration-model.md) separates applicable
+requirements, Rahat capabilities, school choices and records. The three kinds
+below describe the existing setup foundations; planned schemes and dated rule
+versions extend them without making every board requirement editable.
 
 **1. Settings.** Single choices for the whole school, each with a sensible
 default:
@@ -621,24 +641,25 @@ admin.
 
 ## 11. Never hard-coded
 
-Each of these is true in many schools and false in others. Rahat builds none of
-them in. Each lives somewhere the school controls.
+These must not become permanent application-wide constants. A school controls
+its permitted choices; verified CBSE and other applicable requirements constrain
+them through dated versions. Current storage and planned enforcement differ.
 
 | Never assumed | Why it is not true everywhere | Where it lives instead |
 |---|---|---|
-| The session starts in April | CISCE, hill schools and state calendars differ. One school can even start different Classes on different days. | The session's dates, set by the admin. One set of dates covers the whole school; different start dates for different Classes are not designed yet. |
+| The session starts in April | Session boundaries and teaching calendars must be checked for the applicable school and year, not inferred from a sample. | The session's dates, within applicable requirements. One session interval covers the school; teaching days and dated Class timings are separate planned configuration. |
 | The pre-primary Classes are Nursery, LKG and UKG | Some schools say KG or Pre-Nursery. States are moving to Balvatika at different speeds. | The school's list of Classes |
 | The words "Class" and "Section" | Schools also say Grade or Standard, and Division | Two admin settings |
-| 40 children per Section | 40 is a CBSE reference point with exceptions, not a national rule | An optional capacity on each Section, never enforced |
+| 40 children per Section | Capacity requirements can have conditions and exceptions; a single number is insufficient. | Current capacity is advisory. Future activation checks use verified applicable requirements without deleting existing pupils or records. |
 | One Class teacher per Section | Co-class teachers, shared duties and mid-session changes are all normal | Class-teacher responsibilities: any number, each with dates |
 | Three streams: Science, Commerce, Humanities | CBSE sets subjects and the rules for combining them, not streams. Schools package subjects very differently. | An optional label. The child's subjects decide. |
-| The school's board | Schools are affiliated to CBSE, CISCE, a state board, IB, Cambridge, NIOS and others, and each state board has its own name | The school's details: typed by the admin, with suggestions only |
-| Any board's subject scheme | CBSE, CISCE and state boards differ, and schemes can change from one year to the next | The school's subjects and the subjects taught in each Class, per session |
+| Behaviour from a board name alone | CBSE is the current focus, but text alone cannot identify affiliation, Class/course applicability or the correct historical version. | Board text remains in Settings; verified requirement context and course mapping are planned. |
+| A timeless board subject scheme | CBSE schemes and transitional provisions change by Class, course and session. | Dated requirements constrain Class/session offerings and individual choices; school labels remain separate. |
 | PRT, TGT and PGT | Formal in some systems, such as Kendriya Vidyalayas, not everywhere | The school's list of designations |
 | Test names (Unit Test, PT, Half-Yearly) | Every school has its own assessment calendar | Typed by the teacher. Parts of assessment come from a list the school can extend. |
-| A pass mark | The research found no national pass mark. The only figure it cites is CISCE's: 33% in five subjects, including English, to move from Class IX to X. (Rahat's code today uses 40% and 33%; [part 15](#15-the-transition).) | One admin setting for the whole school. Nothing is shown until it is set. |
-| A minimum attendance (such as 75%) | CISCE ordinarily requires 75% in each year of Classes IX and X, with provision for exceptions; CBSE has its own rules; there is no national figure | A setting, added when a screen needs it |
-| A report-card format | India has none | Designed for later: the school's own template, filled from tests, terms, parts of assessment and attendance |
+| A universal pass mark | One percentage cannot express all subject components, school promotion criteria and board results. Code still uses 40% and 33% ([part 15](#15-the-transition)). | Reviewed scoped schemes; the existing scalar cannot override mandatory requirements. See the unresolved source interpretation in the configuration model. |
+| A universal attendance threshold | Attendance recording, board eligibility and authority-approved shortage exceptions are different facts. | Versioned applicable rules and documented decisions; preserve actual attendance. |
+| One report-card format | Required content and permitted layouts depend on the applicable scheme. | School templates within applicable requirements, with stable issued versions. |
 | "The next Class is this Class plus one" | Children repeat, and whether a child in Classes I to VIII can be held back depends on the state. The school orders its own Classes. | Chosen for each child at promotion |
 | Attendance once a day | Some schools take it every period | Once a day at first. Each mark will record which part of the day it covers. |
 
@@ -705,7 +726,7 @@ starts. When a step is finished, it updates this table and marks the lines of
 | 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Done (PR #124); the school's details and putting Classes in order followed without a database change (PR #134) |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, a "Who teaches what" screen, and a Staff screen where the admin adds staff | Yes, with the owner's approval | Not started |
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval (possibly as two changes) | Not started |
-| 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. The pass-mark setting replaces both built-in pass marks (40% in results analysis, 33% in the remark drafter). Exports and the remark drafter use the Section and subjects. | No | Not started |
+| 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. Applicable reviewed assessment schemes replace both built-in pass marks (40% in results analysis, 33% in the remark drafter); the existing scalar alone is insufficient. Exports and the remark drafter use the Section and subjects. | Reassess when scoped schemes are implemented | Not started |
 | 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
 | 8 | A complete NextGen rehearsal on the local copy: a private CBSE school in Delhi, Balvatika-I to Class XII, with five sessions of history (2021-22 through 2025-26). Each Class has Sections A-E, starting with 35 children each. The [onboarding checklist](school-onboarding-plan.md) records the agreed scope and open choices. Putting it on the live system would be a separate, approved step. | No | Not started |
 | 9 | The first admin account or accounts on the live system | Yes: one data change, with the owner's approval | Not started |
@@ -835,10 +856,11 @@ signed-in people, and run Supabase's advisor again (#47).
 
 **Step 6**
 
-- **The school's pass mark.** The pass-mark setting replaces both built-in pass
-  marks, including every sentence that has "40%" written into it (the analysis
-  page's heading and its empty message). While no pass mark is set, no pass
-  line is drawn anywhere (#82).
+- **The applicable pass decision.** Replace both built-in pass marks, including
+  every sentence with "40%" written into it (the analysis heading and empty
+  message), using the reviewed scheme for the Class, subject and session (#82).
+  A school setting cannot override a mandatory requirement. Do not draw a pass
+  line where the required scheme is unresolved; keep raw scores available.
 - **Exported marks files say what they are.** The Excel file gets a title row
   with the Section, subject and test. File names include the subject, and keep
   names written in Hindi or another script instead of falling back to "class"
@@ -898,6 +920,10 @@ their intended shape.
 ### Open questions for the owner
 
 **To confirm, each with the default the design follows until then:**
+
+These earlier decisions remain unless explicitly extended below. The CBSE
+configuration model adds dated requirements; examples in this historical
+decision list are not substitutes for checking the relevant curriculum version.
 
 1. **Two sign-ins for a principal who is also the admin.** Answered on 22
    September 2026: the admin is a proper separate user. When a principal (or a
@@ -1108,6 +1134,10 @@ Where this document states a fact about Indian schools, it comes from that
 report or from the owner's vocabulary note. We have not re-checked each primary
 source ourselves. The two documents are held by the owner; they are not in this
 repository.
+
+The 28 September CBSE design update is grounded separately in the
+[configuration model's checked sources and research limits](school-configuration-model.md#4-source-backed-foundations-and-research-limits).
+That bounded review does not revalidate every source in the older report below.
 
 The main primary sources cited by the report:
 
