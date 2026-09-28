@@ -130,6 +130,10 @@ for its full data generation, not for general configurability work.
 ### 1. Define Rahat's reusable configuration model
 
 **Written design available:** [CBSE configuration model](school-configuration-model.md).
+Its [five-foundation register](school-configuration-model.md#the-five-cbse-foundations)
+now gives concrete board requirements, reviewed scope, school discretion and
+prevent/review/warn behaviour, including the ordinary April–March session and
+documented exceptions. Foundation acceptance cases exercise these distinctions.
 Its section 9 maps each requirement below to evidence. These checkboxes remain
 open until the founder accepts the completed model and contrasting examples.
 

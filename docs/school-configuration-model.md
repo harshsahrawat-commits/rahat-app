@@ -115,12 +115,63 @@ the stated edition/session; they do not prove that every clause began that day.
 
 | Reference and authority | Verified foundation | Consequence for Rahat |
 | --- | --- | --- |
-| **S1: CBSE, Affiliation Bye-Laws 2018**, [official clause summary](https://www.cbse.gov.in/cbsenew/aff-bye-laws.html), clauses 2.4.6, 9.2.21 and 14.2 | The curriculum/scheme of study and examination requirements are not unrestricted school choices. Co-curricular organisation may use houses or another effective arrangement. | Subject and assessment choices need applicable requirements; a four-house list is not a board-wide constant. Check later amendments and school-system requirements before activating a particular rule. |
+| **S1: CBSE, Affiliation Bye-Laws 2018**, [official clause summary](https://www.cbse.gov.in/cbsenew/aff-bye-laws.html), clauses 2.4.6, 9.2.21, 14.2 and 14.19; summary publication date unstated | Prescribed studies, examination conditions and required records constrain school choices. Houses are one permitted co-curricular arrangement. | Use the applicable requirements, including the record duties in F5 below. Check amendments and school-system instructions; the summary is not a consolidated amendment history. |
 | **S2: CBSE, Secondary Curriculum 2026–27**, [official PDF](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Curriculum_SecP1_2026-27.pdf), printed pp.16–17 and 21–22 (PDF pp.19–20, 24–25) | The document distinguishes school annual and board examinations, internal components, subject-specific maxima, and transitional Class/year provisions. It also describes board grades derived from the wider candidate population. | Store Class/cohort/session and subject scope; never impose one marks split on every subject or compute a board grade from one school's class ranking. |
-| **S3: CBSE, Senior Secondary Curriculum 2026–27**, [official PDF](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Curriculum_SecP2_2026-27.pdf), section 1.3, PDF p.2 | The scheme distinguishes language/elective choices, an additional subject and internally assessed areas. | Keep board course identity and requirements separate from school stream labels and individual subject choices. A free-text "Science" label is insufficient. |
+| **S3: CBSE, Senior Secondary Curriculum 2026–27**, [official PDF](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Curriculum_SecP2_2026-27.pdf), sections 1.3 and 3.1, PDF pp.2, 8–11; edition 2026–27, separate publication date unstated | Required subject slots, permitted combinations and subject-specific assessment components are distinct. | Keep course codes separate from school labels. F2–F3 below identify concrete requirements checked on the rendered pages. |
 | **S4: CBSE attendance procedure**, [official page](https://www.cbse.gov.in/cbsenew/exam_short_atn.html), Rules 13–14 and the procedure for shortage cases; page publication date unstated | Board-examination eligibility and requests to condone attendance shortages are distinct from taking attendance. | Retain actual attendance, the applicable calculation and the authority's decision separately. A school cannot create an approved exemption by changing a threshold. Recheck the relevant examination year's circulars before encoding dates or limits. |
 | **S5: CBSE Acad-51/2021**, dated 5 July 2021, [official PDF](https://cbseacademic.nic.in/web_material/Circulars/2021/51_Circular_2021.pdf), section 2, PDF p.2 | Classes X and XII had a special assessment scheme for 2021–22 with two terms. | Keep historical scheme versions; do not reuse today's pattern across NextGen's five sessions. Later directions for that session still need review during item 2. |
 | **S6: NCERT/PARAKH, Holistic Progress Cards**, [official resource](https://parakh.ncert.gov.in/hpc), introductory and stage sections; publication date unstated | The resource supports competency-based, stage-specific descriptions of progress. | Model observations, criteria and rubrics alongside marks. This resource alone does not establish a mandatory format for every CBSE school or year. |
+| **S7: CBSE Aff-07/2023**, dated 17 March 2023, [official circular](https://saras.cbse.gov.in/SARAS/Circulars/Circular07_2023.pdf), p.1, paragraph 3 | Directs affiliated schools to follow an academic session from 1 April to 31 March and refrain from beginning it earlier. | F1 uses this as the ordinary calendar baseline. Do not infer the applicability to a pre-2023 historical session from this circular alone. |
+| **S8: CBSE/COORD/Shortage-Attend./2025**, dated 4 August 2025, [official circular and attached procedure](https://www.cbse.gov.in/cbsenew/documents/Strict_Compliance_attendance_Eligibility_05082025.pdf), pp.1–2 and annexed SOP/proforma pp.3–5 | Reiterates 75% attendance for Class X/XII board eligibility in 2025–26, with documented shortage cases; requires accurate records and preservation of parent communication. | F4 keeps the threshold, evidence and authority's decision separate. Other sessions require their applicable directions to be checked. |
+| **S9: Ministry of Education, Lok Sabha answer 2247**, dated 9 December 2024, [official answer](https://sansad.in/getFile/loksabhaquestions/annex/183/AU2247_p2p4zk.pdf?source=pqals), p.1, final paragraph | Recognises some winter-bound school exceptions to April–March while their board examinations remain alongside other schools. | F1 needs an exception review route. This answer does not identify every eligible school or authorise a particular alternative calendar. |
+| **S10: CBSE language clarification**, dated 9 April 2026, [official notification](https://cbseacademic.nic.in/web_material/Notifications/2026/40_Notification_2026.pdf), p.1, points 1 and 2(vi) | Class X 2026–27 continues the preceding Class IX assessment scheme. English Communicative is discontinued from Class IX 2026–27, while the stated Class X cohort can continue it. | F2–F3 must resolve cohort transitions, not assign one scheme to all secondary pupils just because the calendar year matches. This does not resolve the separate S2 pass-threshold ambiguity. |
+
+### The five CBSE foundations
+
+These are the concrete baseline for product review. The **requirement** column
+summarises the cited authority; **Rahat behaviour** below is our proposed product
+response, not wording issued by CBSE. None of these checks is implemented today.
+They apply to private/public and government schools when the stated scope matches;
+management type alone does not remove an applicable academic requirement.
+
+| Foundation | Requirement and exact reviewed scope |
+| --- | --- |
+| **F1. Academic session** | **1 April–31 March** is the ordinary baseline for CBSE-affiliated schools, without a Class restriction in S7. Evidence: 17 March 2023 onward; check historical applicability and subsequent directions before activating a version. S9 establishes that winter-bound exceptions exist, so this is not an unconditional all-school date check. |
+| **F2. Curriculum and subject choices** | S1 clause 2.4.6 requires prescribed studies. Concrete **XI–XII, 2026–27** constraints in S3: a required Hindi/English Core or Elective slot; the same language cannot be both Core and Elective; Mathematics **041** and Applied Mathematics **241** cannot be taken together. The scheme also identifies required internally assessed areas for regular candidates. For **IX/X, 2026–27**, apply the cohort distinction in S10. These examples do not constitute the complete annual subject catalogue. |
+| **F3. Assessment components** | For **XI–XII, 2026–27**, S3's subject table specifies Physics **042** as **70 theory + 30 practical**, and Mathematics **041** as **80 theory + 20 internal assessment**. These are subject-scheme maxima, not compulsory maxima for every classroom quiz. School annual assessment and board examinations remain distinct. For Class X 2026–27, use the transition in S10 before selecting detailed scheme rules. |
+| **F4. Board-examination eligibility** | **75% attendance** is the threshold reiterated by S8 for **Class X and XII, session/examinations 2025–26**, subject to the Board's documented shortage process. This is not a pass mark or a universal lower-Class promotion rule. The attached procedure requires evidence and a Board decision; the threshold alone does not establish complete eligibility. |
+| **F5. Required records** | S1 clause **14.19**, affiliated-school scope: admission/withdrawal registers, attendance, examination/internal-assessment evidence, staff service records, specified financial records and annual OASIS/U-DISE returns. Annual examination papers/answer sheets of all Classes and related internal-assessment records are retained through **September of the following academic year**. Other record families have no universal retention period established by this clause. The 2018 source is checked here, not assumed unchanged for every historical year. |
+
+### School choices and Rahat's response
+
+**Prevent** means refuse activation of the conflicting proposal, preserve its
+draft and explain the cited requirement. **Review** means retain the evidence and
+identify the missing interpretation or authority; it does not mean delete records
+or reject a pupil. **Warn** concerns a real-world record that needs attention.
+Passing one check is never a claim of complete CBSE compliance.
+
+| Foundation | What the school may configure | Proposed Rahat behaviour |
+| --- | --- | --- |
+| **F1** | Session display name; teaching-day calendar, holidays, reopening and daily timings within applicable directions | Propose the ordinary session dates. **Prevent** an incompatible session proposal when the ordinary rule is verified to apply. **Review** a claimed winter-bound or other authorised exception with school-specific evidence; do not approve it from location alone. Preserve separate board-exam dates and old session records. |
+| **F2** | Its offered permitted subjects, display labels and stream/combination names; pupil choices within the reviewed scheme and school permissions | **Prevent** a confirmed forbidden combination or missing required slot when finalising choices. A missing or ambiguous mapping from a school label to a board course needs **review**, not fuzzy name matching. A discontinued course may still be valid for a continuing cohort; do not remove that pupil's subject automatically. |
+| **F3** | Permitted internal test names, dates and raw maxima; school report presentation and allowed calculation choices | **Prevent** replacing a prescribed formal component split with a conflicting split, or dropping a required component. A 50-mark practice paper alone is not a conflict. **Review** unresolved thresholds, rounding or scheme applicability before deriving affected conclusions; show raw evidence without guessing a pass result. |
+| **F4** | Actual attendance/leave evidence and the school's process for preparing shortage cases; permitted internal attendance monitoring | **Prevent** a proposed lower board-eligibility threshold used to bypass the reviewed rule. For an actual shortage, **warn** and open a review of the evidence/condonation route. Keep requested and approved exceptions distinct. Incomplete attendance data produces "cannot determine", not an invented percentage. Preserve submitted evidence; later correction requests need review, not silent edits to the submitted record. |
+| **F5** | Register presentation, local references, storage organisation and responsible staff within existing access rules | Missing records create a visible gap; unsupported record families remain explicitly outside current software coverage. **Prevent** a policy that discards covered assessment evidence before its verified retention boundary. Preserve evidence and review longer duties or uncertain retention; expiry of this one period does not trigger deletion. Do not claim a return was filed merely because its data or a draft exists. |
+
+F4 must record the applicable attendance denominator, cutoff and counting method
+before performing an eligibility calculation. This document establishes the
+threshold and review boundary, not a shortcut formula that treats every calendar
+day as a school day or every leave status as present. S8 also forbids changing
+attendance records after submission of shortage cases: retain that submitted
+version and route any discovered mistake through the appropriate review process.
+
+F5 establishes information Rahat must account for, not permission to build payroll,
+accounting or government-portal submission in this session. A register can show
+an externally maintained record and its evidence while the capability is absent.
+That must remain distinguishable from a record actually managed by Rahat.
+Preserving examination evidence does not require inventing a written examination
+for a Class whose applicable scheme uses descriptive assessment; retain the
+evidence required by that scheme.
 
 **An unresolved interpretation is part of the model, not a guessed formula.**
 S2 printed p.21 uses both separate-component and combined-total language for the
@@ -145,7 +196,7 @@ record-entry and viewing rights remain governed by the architecture and #64.
 | Capability and status | School choices and scope | Requirements, validation and records |
 | --- | --- | --- |
 | School identity and terminology — built in part | School-wide name, Class/Section words; planned management, jurisdiction, governing organisation and dated affiliation details | Preserve school identity through renames. Verify applicable affiliation/course permissions separately; a name or board string proves none of them. |
-| Sessions, terms, Classes, Sections — built | School Class list/order; sessions and terms with dates; Sections per Class/session; labels and optional capacity | Existing date, uniqueness and unnamed-Section rules remain. Future board constraints use verified applicability. Capacity is advisory in current code, not a universal CBSE maximum. Preserve pupils' placements and records. |
+| Sessions, terms, Classes, Sections — built | School Class list/order; sessions and terms with dates; Sections per Class/session; labels and optional capacity | Existing structural checks remain. F1 adds the planned April–March baseline with documented exception review. Capacity is advisory in current code, not a universal CBSE maximum. Preserve pupils' placements and records. |
 | Subjects and offerings — built in part | School subject names; offerings per Class/session; whole-Section or individual choice; planned board-course mapping and reviewed combination constraints | Use stable subject IDs and separate dated board codes/levels. A rename must not change the represented course. Validate required areas and permitted combinations against the relevant version. Each child's subjects remain explicit. |
 | Teaching arrangements — planned | Groups drawn from one or more Sections within a session, subject, teachers, practical batches and dates | Administrative Section and teaching group remain different. Membership must fit the group's subject and session. Cross-Class teaching is a later extension, not silently implemented by this model. |
 | Staff responsibilities — planned | School designation/duty lists; duties scoped to school, Class, Section, subject, group or a named operational unit; dated assignments | A duty explicitly names its scope. Class/co-class teacher requires a Section. Any number of Class teachers is representable. Titles do not grant account permissions; staffing requirements remain separately sourced. |
@@ -283,6 +334,22 @@ a required board scheme; activation requires the applicable requirements review.
 | Import a historical result inconsistent with today's rule | Preserve source and date; check the historical version, stage unresolved conflicts, never rewrite the evidence. |
 | Configure no transport or no houses | Mark deliberately unused if permitted; other school work continues and earlier records remain. |
 | A school asks for automatic bus route optimisation | Mark unsupported and seek a founder capability decision; retain the request without pretending a route name enables optimisation. |
+
+### Foundation acceptance cases
+
+These are documentation review cases for F1–F5, not automated application tests.
+
+| Case | Expected result |
+| --- | --- |
+| **F1:** Ordinary calendar confirmed; propose 1 April 2025–31 March 2026 | Accept the session dates for this check. A separate holiday or reopening date does not change the session interval. |
+| **F1:** Same context, propose a March start without exception evidence; alternatively claim a winter-bound exception | Prevent the ordinary-rule conflict. The exception claim goes to review; S9 alone does not approve the school's proposed dates. |
+| **F2:** XI–XII 2026–27 proposal includes both Mathematics 041 and Applied Mathematics 241 | Prevent finalising that combination under the reviewed scheme. The school may retain both in its catalogue as alternatives. |
+| **F2:** New Class IX 2026–27 proposal selects English Communicative; continuing Class X pupil already studied it in IX | Prevent the new IX selection under S10; permit the documented X continuation for this check. Never infer course identity from the display name alone. |
+| **F3:** Propose 50 theory + 50 practical as the formal Physics 042 scheme for XI–XII 2026–27 | Prevent the conflict with S3's component maxima. A separate 50-mark practice test remains distinguishable from that formal scheme. |
+| **F4:** Verified 2025–26 board-eligibility context; propose a 60% threshold | Prevent the conflicting rule. An actual 74% attendance record is preserved and flagged for the shortage process, not deleted or silently exempted. |
+| **F4:** A pupil reaches 75%, but other eligibility evidence is missing | This attendance threshold passes; complete board eligibility remains undetermined. |
+| **F5:** Annual assessment evidence for 2025–26; propose disposal in July 2026 | Prevent the policy: the reviewed retention boundary runs through September 2026. Do not schedule automatic deletion afterwards. |
+| **F5:** Staff service records are held externally and no OASIS submission receipt is supplied | Show the external-record reference and missing submission evidence explicitly; do not report either as managed or filed by Rahat. |
 
 ## 9. Delivery boundary and founder review
 
