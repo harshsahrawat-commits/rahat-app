@@ -71,10 +71,11 @@ component maxima; two examiners do not create two extra blocks of marks.
 
 ## Next session
 
-Use [the generation prompt](nextgen-brief-and-data-prompt.md). The founder asked
-to close this review session and dedicate the next session to generating the
-entire offline package. Do not start generation, load a database, change the
-backend or start the separate configurability session here.
+Use the approved [school brief](nextgen-school-brief.md) and
+[generation contract](nextgen-generation-contract.md). The founder asked to close
+this review session and dedicate the next session to generating the entire offline
+package. Do not start generation, load a database, change the backend or start the
+separate configurability session here.
 
 ## Final approval and session close
 

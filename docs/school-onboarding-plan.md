@@ -190,9 +190,9 @@ as demo coverage limits, not official exceptions.
 - [x] Record final whole-brief approval, including the requested explanations and linked package scope.
 
 The founder wants a separate next session for full offline generation. Use the
-[handoff prompt](nextgen-brief-and-data-prompt.md), which starts execution of the
-already approved specification without reopening the school interview. Do not restart the
-interview or begin generation in this closing review session. The separate
+approved [school brief](nextgen-school-brief.md) and
+[generation contract](nextgen-generation-contract.md) without reopening the
+school interview. Do not begin generation in this closing review session. The separate
 [configurability session](rahat-configurability-session.md) and #171 remain separate.
 
 ### 3. Design the onboarding brief and interview method
