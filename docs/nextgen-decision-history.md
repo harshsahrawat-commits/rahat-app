@@ -695,3 +695,11 @@ The founder's Word/PDF feedback on 29 September 2026 is recorded in
 pupil-churn design, reserved-entry allocation and alternative-medium acceptance
 in this archive. Active revision 2 uses normal progression and 3,325 distinct
 pupils. Do not restore superseded values from this history.
+
+## Finalisation on 29 September 2026
+
+The founder accepted the revised brief and explanations and explicitly asked to
+finalise the NextGen brief and close the session. Final version 1 is approved;
+item 2 is complete. This supersedes pending/proposed statuses in this archive.
+The full offline package is to be generated in a separate session, with no
+renewed school interview or whole-brief approval gate.

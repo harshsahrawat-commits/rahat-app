@@ -1,7 +1,7 @@
 <!-- Selects the assessment rules for the offline simulation, with source conflicts bounded explicitly. -->
 # NextGen assessment specification
 
-**Revision 2 after founder feedback, 29 September 2026. School-data generation is reserved for the next dedicated session.**
+**Final version 1, approved 29 September 2026. School-data generation is reserved for the next dedicated session.**
 This supersedes the historical suggestions in the earlier research notes. The founder accepted the assessment/reporting basis and examination windows. It is
 an offline record specification, not a new Rahat result-calculation implementation.
 
@@ -72,7 +72,7 @@ marks and the calculation's intermediate contributions.
 
 For each elementary core subject, the 30 internal marks are **six components of
 5**: attendance, subject enrichment, project-based work, portfolio, multiple
-assessment and periodic tests. Two school periodic tests out of 20 are proposed
+assessment and periodic tests. Two school periodic tests out of 20 are selected
 for III–VIII; use their mean proportion to contribute 5. Each is scheduled in
 the first two periods, leaving the rest of the day available for teaching. There
 is one distinct piece of assessed evidence per credited component; an activity
@@ -109,7 +109,7 @@ school practice; their dates are not concealed.
 Major subjects use 80 theory + 20 internal. The internal 20 comprises periodic
 tests, multiple assessment, portfolio and subject enrichment, **5 each**.
 Conduct three periodic assessments and average the best two proportional scores
-for their contribution. Proposed school PT raw maximum is 25, with dates in
+for their contribution. The agreed school PT raw maximum is 25, with dates in
 July, November and January. This is a school test maximum, not a change to the
 formal 80-mark paper.
 
@@ -147,7 +147,7 @@ printed p.xvi supplies **suggested**, rather than mandatory universal, assessmen
 weights. R3 follows [Acad-46/2026](https://cbseacademic.nic.in/web_material/Circulars/2026/46_Circular_2026.pdf).
 
 For vocational work, evaluate each of the three projects using that rubric;
-the final practical 75 averages the three project practical proportions. Propose
+the final practical 75 averages the three project practical proportions. Use
 mid-year and annual written checks each out of 25, contributing 10 and 15 to the
 written 25. The 40%/60% term allocation is a **NextGen school selection** for this
 new vocational rubric, not a clause claimed from the old Delhi subject table.
@@ -276,7 +276,7 @@ the current **two-opportunity** pattern across the synthetic history. The first
 exam is mandatory subject to the actual exceptions; the second is for eligible
 improvement/compartment cases, not a second term weighted into the first. Retain
 one internal submission and the applicable better-subject result selection.
-XII keeps its separate main/supplementary pattern. Proposed exam windows are
+XII keeps its separate main/supplementary pattern. The agreed exam windows are
 February–March, May for X's second opportunity, and July for XII supplementary;
 results and corrections may fall after the school session ends.
 
@@ -337,7 +337,7 @@ attendance and narrative changes; none alters a person ID. A later correction
 cannot appear in an earlier as-of view.
 
 This specification is complete enough to generate the agreed bounded school
-history after confirmation. It is not a claim to have resolved every possible
+history in the next dedicated session. It is not a claim to have resolved every possible
 future Board case, implemented an assessment backend, or generated every exam
 answer booklet. The [package contract](nextgen-generation-contract.md) defines
 complete record coverage and the separately limited source fixtures precisely.

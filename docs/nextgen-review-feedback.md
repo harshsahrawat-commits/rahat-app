@@ -76,9 +76,16 @@ to close this review session and dedicate the next session to generating the
 entire offline package. Do not start generation, load a database, change the
 backend or start the separate configurability session here.
 
-The plan's `approved: false` means that a new explicit whole-package generation
-request has not yet been received after these explanations; it does not undo the
-individual approvals above. If the founder starts the next session with the
-provided generation prompt, that instruction confirms the revised specification
-and authorises routine local generation. Ask only about a genuine new unresolved
-conflict, not choices already reviewed.
+## Final approval and session close
+
+The founder subsequently confirmed: “Looks good. Let's finalize the next school
+brief, And then close the session.” The complete brief and linked assessment,
+planning and package specifications are therefore final version 1, approved on
+29 September 2026. This includes the clarified dates/timetable and the retained
+school settings; the previous pending status is superseded.
+
+The plan now records `approved: true`. Onboarding item 2 is complete. School-data
+generation is still not started and remains the task for a separate dedicated
+session. Do not ask for whole-brief confirmation again. Preserve the explicit
+demo exclusions and source boundaries; approval does not claim real-school
+regulatory certification or authorise database operations.

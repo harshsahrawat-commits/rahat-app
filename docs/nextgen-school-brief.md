@@ -1,25 +1,24 @@
-<!-- The reviewable school specification; generation waits for whole-brief confirmation. -->
+<!-- Final approved NextGen specification; school-data generation begins only in its separate session. -->
 # NextGen school brief
 
-**Revision 2 — founder feedback incorporated on 29 September 2026.**
-The founder accepted the calendar/year and I–XII day, holidays, family mix,
-entry ages, curriculum/common Mathematics and Science courses, initial IX/X
-choices, facilities, assessment/exam windows, report and PTM dates, staffing,
-councils/activities, tuition rates and transport service. The changes below remove
-the rejected pupil-movement scenarios, reserved-admission allocation and
-alternative-medium provision. Other retained details remain identified as such.
+**Final version 1 — approved by the founder on 29 September 2026.**
+The founder reviewed revision 2, accepted the explanations and requested finalisation:
+“Looks good. Let's finalize the next school brief, And then close the session.”
+This approval covers the complete school brief and its linked assessment,
+planning and package specifications, including the retained school settings and
+explicit demo exclusions. The agreed values are now final for version 1.
 
-The record dates and timetable are explained in plain language below. **Generation
-is expressly deferred to a new, dedicated session.** This feedback is not an
-instruction to start generating records now. The next explicit generation request
-should use this revised brief, without restarting the school interview.
+**Generation remains reserved for a separate dedicated session.** Finalising this
+brief does not start generation, database loading or backend work in this session.
+The next session should execute the approved package scope without reopening
+settled school choices or requesting whole-brief confirmation again.
 
 This brief, the [assessment specification](nextgen-assessment-specification.md),
 the [package contract](nextgen-generation-contract.md) and the small
-[planning configuration](nextgen-plan.json) form the revised specification for the next generation session.
+[planning configuration](nextgen-plan.json) form the approved specification for the next generation session.
 [Planning validation](nextgen-planning-validation.md) checks its arithmetic.
 The earlier conversations are retained in the [decision history](nextgen-decision-history.md).
-Where earlier research says an item is still open, this consolidated candidate
+Where earlier research says an item is still open, this final brief
 and its explicit source limitations take precedence.
 
 ## Latest direction: current guidance for the demo
@@ -56,8 +55,8 @@ remains separate. Any work entering those areas must be flagged as scope drift.
 
 | Item | Specification | Basis |
 | --- | --- | --- |
-| Identity | NextGen Public School, a fictional private, co-educational CBSE day school in Delhi, with transport | Agreed school type; expanded fictional name proposed |
-| Management | Unaided, non-minority school run by a fictional non-proprietary educational society; own-site campus in the Rohini area, not a DDA-allotted-land case | Agent proposal to make admissions, fees and service assumptions explicit |
+| Identity | NextGen Public School, a fictional private, co-educational CBSE day school in Delhi, with transport | Agreed school type and fictional name |
+| Management | Unaided, non-minority school run by a fictional non-proprietary educational society; own-site campus in the Rohini area, not a DDA-allotted-land case | Agreed fictional management/site assumptions |
 | Classes and Sections | Balvatika-I, II, III, then I–XII; Sections A–E in every Class | Agreed |
 | Opening strength | 35 per Section, 175 per Class, 75 Sections and 2,625 pupils each session | Agreed; opening roster is a dated fact, not a five-year identity count |
 | Sessions | 1 April–31 March; 2021–22, 2022–23, 2023–24, 2024–25, 2025–26 only | Agreed |
@@ -107,7 +106,7 @@ cannot already contain a result first issued in May.
 **Agreed week:** Balvatika Monday–Friday; I–XII Monday–Saturday except second
 and fourth Saturdays. Sundays are closed. Holidays override the normal week.
 
-**Proposed Balvatika day:** 8:30 am–12:30 pm. This is NextGen's four-hour setting;
+**Agreed Balvatika day:** 8:30 am–12:30 pm. This is NextGen's four-hour setting;
 research did not establish a CBSE mandate for those exact clock times. Use welcome
 and conversation, play/language/numeracy activities, outdoor movement, creative
 work, snack, hygiene and rest. Do not impose a secondary-style examination or
@@ -238,7 +237,7 @@ Experience as prescribed, and General Studies remain distinct internal areas;
 academic PE does not replace them.
 
 Sections A/B are Science (70 pupils), C/D Commerce (70), E Humanities (35).
-Proposed initial combinations: PCM 30, PCB 30, PCMB 10; Commerce Maths 35 and
+Agreed initial combinations: PCM 30, PCB 30, PCMB 10; Commerce Maths 35 and
 without Maths 35; Humanities 35. Start with 15 PE and 15 CS sixth-subject pupils
 per Class, selected from eligible combinations. Individual choices continue
 XI→XII; subsequent totals are derived, never forced by switching continuing pupils.
@@ -384,7 +383,7 @@ coordinators have at most 18, and ten HoDs at most 22. Plan the required teacher
 working/preparation time and at least 50 annual CPD hours, including the required
 external/in-house allocation. Stage leaders are not automatically extra hires.
 
-Six Special Educators cover proposed initial needs of 10 Balvatika, 20 primary,
+Six Special Educators cover the agreed initial needs of 10 Balvatika, 20 primary,
 12 middle and 12 secondary/senior pupils, with two primary and two older-stage
 specialists among them. Later caseloads are derived from actual histories and
 checked against the applicable 1:10/1:15 norms and required competence. Six
@@ -484,7 +483,7 @@ follow the effective assignment, not the opening roster alone.
 
 ## 9. Next session and generation boundary
 
-The founder's review and this revision preserve the agreed school choices and
+The founder's final approval preserves the agreed school choices and
 simplify the selected demo coverage. Dates and timetable are explained above.
 The complete-package contract now uses 3,325 distinct pupils and omits pupil
 churn, reserved admissions and alternative-medium scenarios. Source limitations
@@ -494,10 +493,10 @@ regulatory requirement is represented.
 The founder explicitly requested a separate next session for generating the
 **entire offline package**. Do not begin generation in this closing session.
 Use the revised continuation prompt. A new explicit request to generate from
-this reviewed version authorises routine local generation and validation; do not
+this approved version authorises routine local generation and validation; do not
 restart the interview or ask permission for every script. Resolve only a genuine
 new conflict or a clarification the founder still disputes.
 
-**Current status:** feedback incorporated; explanations supplied; school-data
-generation deferred to the next dedicated session. No database loading or backend
+**Current status:** final brief approved; onboarding item 2 complete; school-data
+generation deferred to the next dedicated session (item 4). No database loading or backend
 work is authorised. The separate configurability session remains separate.

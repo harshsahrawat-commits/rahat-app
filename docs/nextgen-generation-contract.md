@@ -1,8 +1,8 @@
 <!-- Defines full offline coverage separately from representative documents and negative inputs. -->
 # NextGen complete offline package contract
 
-**Revision 2 after founder review, 29 September 2026. Generation is reserved for
-its own next session.** Read with the [school brief](nextgen-school-brief.md) and
+**Final version 1, approved by the founder on 29 September 2026. Generation is
+reserved for its own next session.** Read with the [school brief](nextgen-school-brief.md) and
 [assessment specification](nextgen-assessment-specification.md). The pupil-churn,
 reserved-admission and alternative-medium scenarios below have been removed to
 match the founder's feedback. Names, marks and transactions are not generated now.
@@ -243,7 +243,7 @@ It must not use “passed” as shorthand for merely completing a generator run.
     manifest/checksum, coverage inventory and result report. If any required domain
     or file is missing, label the package **incomplete** and continue fixing it.
 
-The next explicit request to generate from this reviewed contract authorises
+The next generation session executes this already approved contract and authorises
 routine local generation, document rendering, validation and corrections.
 The current closing session does not start that work. It does not authorise imports, database operations,
 backend changes, publishing a demo video or implementing the separate product

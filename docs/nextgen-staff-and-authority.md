@@ -3,13 +3,14 @@
 
 **Latest founder feedback:** [revision 2](nextgen-review-feedback.md) records the
 accepted settings and removes pupil-churn, reserved-admission and alternative-
-medium scenarios from NextGen v1. Earlier proposals below are research history.
+medium scenarios from NextGen v1. Earlier proposals below are research history. The full revised brief was
+subsequently finalised and approved on 29 September; generation remains separate.
 
 **29 September consolidation:** [the school brief](nextgen-school-brief.md),
 [assessment specification](nextgen-assessment-specification.md) and
 [completion review](nextgen-completion-research.md) now select the current candidate.
 Open items below describe the earlier research stage; they are not additional
-founder questions. Whole-brief approval and generation remain pending.
+founder questions. The final brief is approved; school-data generation remains for its separate session.
 
 **Research checked 28 September 2026. Leadership structure accepted; co-Class
 teachers rejected for NextGen.** Detailed qualified headcounts and staff

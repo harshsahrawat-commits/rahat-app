@@ -1,16 +1,17 @@
 <!-- Handoff for the separate session explicitly requested after the founder's review. -->
 # Next session Generate the complete NextGen offline package
 
-The founder's review has been incorporated into revision 2. The current session
-ends after the changes and explanations; no school data has been generated.
-Paste the prompt below when ready to confirm the revised specification and begin
-the dedicated generation session.
+**Final version 1 was approved on 29 September 2026.** The founder requested
+finalisation and session close. No school data has been generated. Paste the
+prompt below into the dedicated generation session; no further school-brief
+confirmation is needed.
 
 ```text
 Work in the Rahat repository. This is the dedicated NextGen fake-data generation
-session. I confirm the revised NextGen brief and package scope after my review
-and the explanations, and authorise generation of the entire offline package.
-Do not restart the school interview or ask permission for routine generation steps.
+session. The complete school brief and linked package scope were finalised and
+approved on 29 September 2026. Generate the entire approved offline package.
+Do not restart the school interview, request whole-brief approval again, or ask
+permission for routine local generation and validation steps.
 
 Read AGENTS.md and these active documents:
 - docs/nextgen-school-brief.md
@@ -23,8 +24,8 @@ Read AGENTS.md and these active documents:
 - docs/school-configuration-model.md and docs/school-architecture.md
 
 The founder's latest review takes precedence over earlier research proposals and
-archived decisions. Record this explicit generation request against the revised
-brief version before generating. The configuration model/worked examples are
+archived decisions. Use the final approved version recorded in nextgen-plan.json;
+record this session as the generation run without reopening school decisions. The configuration model/worked examples are
 already accepted; item 1 is complete. Do not reopen the model or turn logical
 entities into a new SQL design.
 
@@ -59,8 +60,8 @@ entry ages, lower curriculum, common IX Mathematics/Science without Advanced
 courses, initial IX/X choices, facilities, assessment/examination windows,
 report/PTM dates, staffing, councils/activities, tuition rates and transport.
 The founder noted the vacations are shorter than many real schools and accepted
-that demo simplification. Do not reopen it. Keep other retained routine settings
-from the reviewed brief unless a real inconsistency requires resolution.
+that demo simplification. Do not reopen it. The retained settings are also covered by final approval. Change them only if
+a real inconsistency requires resolution, not to restart a preference interview.
 
 Preserve the previously agreed languages, main/sixth-subject combinations,
 theory-group limit 35 and practical-batch limit 18. New IX in simulated 2025-26 has
@@ -121,7 +122,7 @@ older wipe intention in #8 does not authorise execution. Preparing files does
 not mean onboarding item 3 is implemented.
 
 Use GitHub Flow and existing #157 for progress/remaining limits. Check the current
-branch/PR state; the review was prepared on docs/nextgen-school-brief in draft
-PR #172, not assumed merged to main. Do not begin another feature after delivery.
+branch/PR state; the final brief is tracked in PR #172. Confirm its actual merge state, then
+start generation work from the approved sources through the normal GitHub Flow. Do not begin another feature after delivery.
 Alert me if we drift outside this focused outcome.
 ```

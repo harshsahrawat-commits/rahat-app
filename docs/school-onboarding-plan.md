@@ -168,7 +168,7 @@ the same model; the founder has accepted the worked examples.
 
 ### 2. Finish NextGen's example school brief
 
-**29 September 2026, revision 2: founder feedback incorporated.** Read
+**29 September 2026: final version 1 approved; item 2 complete.** Read
 [the school brief](nextgen-school-brief.md), [feedback record](nextgen-review-feedback.md),
 [assessment specification](nextgen-assessment-specification.md) and
 [package contract](nextgen-generation-contract.md). The founder accepted the
@@ -187,11 +187,11 @@ as demo coverage limits, not official exceptions.
 - [x] Record the founder's approvals, rejections and requested clarifications.
 - [x] Update the full package scope and arithmetic for normal annual progression.
 - [x] Clarify school internal/practical contributions and examiner roles from CBSE sources.
-- [ ] Record the next explicit generation request against this reviewed version.
+- [x] Record final whole-brief approval, including the requested explanations and linked package scope.
 
 The founder wants a separate next session for full offline generation. Use the
-[handoff prompt](nextgen-brief-and-data-prompt.md), which explicitly confirms the
-revised specification when the founder chooses to use it. Do not restart the
+[handoff prompt](nextgen-brief-and-data-prompt.md), which starts execution of the
+already approved specification without reopening the school interview. Do not restart the
 interview or begin generation in this closing review session. The separate
 [configurability session](rahat-configurability-session.md) and #171 remain separate.
 
@@ -219,7 +219,7 @@ produce a reviewable brief without requiring the school to understand data field
 
 ### 4. Design and generate the NextGen data package
 
-- [ ] After the brief is agreed, define the canonical file format, stable IDs,
+- [ ] Implement the approved package contract: canonical file format, stable IDs,
   relationships, dates, version, reproducible generation method and validation.
 - [ ] Define expected outcomes separately from the material the importer sees.
 - [ ] Generate coherent five-year pupil/family/staff histories, then placements,

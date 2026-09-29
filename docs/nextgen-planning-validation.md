@@ -1,8 +1,8 @@
 <!-- Reproduced by scripts/nextgen/validate_brief.py; planning checks, not package validation. -->
 # NextGen brief: planning validation
 
-Reviewed version: `nextgen-brief-v1-reviewed-2026-09-29-r2`. Generation is reserved for the next dedicated session.
-Input SHA-256: `64d7eb5fe963423c2c1cf09d6cad28a66549ba011b499238704d4abc32f8d0f0`.
+Approved version: `nextgen-brief-v1-final-2026-09-29`. Generation is reserved for the next dedicated session.
+Input SHA-256: `3d34088f23f6be156e6725768cb81ec8d94d43d8ad472a3bc5cc61e7462f3d20`.
 
 Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.
 No pupil identities, school records, database connections or package artifacts are created.

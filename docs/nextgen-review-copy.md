@@ -1,9 +1,9 @@
 <!-- Plain-language review edition of the NextGen school brief. Preserve the source decisions. -->
 # NextGen school brief
 
-**Revision 2 after your feedback | 29 September 2026**
+**Final approved brief | 29 September 2026**
 
-Your feedback is incorporated here. Accepted settings are marked **Agreed**. Retained settings not specifically changed in your feedback stay visible. The record dates, timetable and Board internal/practical marks are clarified below.
+You approved this complete brief after reviewing revision 2 and its explanations. The school settings, assessment basis, planning figures and package scope are final for version 1. The agreed decisions and explicit demo exclusions are preserved below.
 
 Pupil transfers, withdrawals, returns, forced repeat-year cases, reserved-seat allocations and the Hindi-medium option have been removed. Normal annual progression keeps the five-year history coherent.
 
@@ -21,7 +21,7 @@ All people and school records will be fictional. **Generation is reserved for th
 | School size | 75 Sections and 2,625 opening pupils each session |
 | Sessions | 2021-22, 2022-23, 2023-24, 2024-25 and 2025-26 |
 
-**Proposed identity:** NextGen Public School, in the Rohini area. A fictional educational society runs it as an unaided, non-minority school on its own site, rather than DDA-allotted land. These details make the admission, fee and transport assumptions clear.
+**Agreed identity:** NextGen Public School, in the Rohini area. A fictional educational society runs it as an unaided, non-minority school on its own site, rather than DDA-allotted land. These details make the admission, fee and transport assumptions clear.
 
 ### How the five years work
 
@@ -43,7 +43,7 @@ NextGen’s settings must remain configurable for other schools. The requested s
 
 | Classes | Normal week | School hours |
 | --- | --- | --- |
-| Balvatika-I to III | Monday to Friday (agreed) | 8:30 am to 12:30 pm (proposed) |
+| Balvatika-I to III | Monday to Friday (agreed) | 8:30 am to 12:30 pm (agreed) |
 | I to XII | Monday to Saturday, except second and fourth Saturdays (agreed) | 7:30 am to 1:45 pm (agreed) |
 
 These Balvatika clock times are a school choice, not a verified CBSE mandate. The day includes conversation, play, language, numeracy, movement, creative work, snacks, hygiene and rest.
@@ -131,7 +131,7 @@ There is no Hindi-medium option from Class III or a separate alternative-medium 
 
 Computational Thinking and Artificial Intelligence sit within Computing and related subject work: **50 hours a year in III-V and 100 hours in VI-VIII**. Count shared lesson time once, even when a project supports several subjects.
 
-VI-VIII also have **110 hours of Kaushal Bodh**, with three projects covering work with life, materials or machines, and human services. Proposed examples are gardening, simple making or repair, and community service. Computing and optional IT do not replace vocational education.
+VI-VIII also have **110 hours of Kaushal Bodh**, with three projects covering work with life, materials or machines, and human services. The selected project examples are gardening, simple making or repair, and community service. Computing and optional IT do not replace vocational education.
 
 Use these current lower-stage arrangements throughout the five simulated sessions.
 
@@ -183,7 +183,7 @@ Pupils may take **one sixth subject: PE 048 or CS 083**, without duplicating a m
 
 Health and Physical Education, Work Experience as prescribed, and General Studies remain separate internal areas. Taking PE as an academic subject does not remove these requirements.
 
-### Sections and proposed initial uptake
+### Sections and agreed initial uptake
 
 Sections A/B are Science with 70 pupils, C/D are Commerce with 70, and E is Humanities with 35.
 
@@ -341,11 +341,11 @@ The 160 qualifying teaching posts exceed the calculated minimum of 113. Agreed a
 
 Normal contact teaching is at most 28 forty-minute periods weekly. The five coordinators have at most 18, and ten department heads at most 22. Include preparation time, appropriate qualifications and at least 50 annual professional-development hours with the required external/in-house split.
 
-Propose eight teacher and two operational replacements in each year after the initial opening, plus covered leave. Keep the same identity on a genuine return. Required teaching, care, transport and release responsibilities must stay covered.
+Include eight teacher and two operational replacements in each year after the initial opening, plus covered leave. Keep the same identity on a genuine return. Required teaching, care, transport and release responsibilities must stay covered.
 
 ### Learning and wellbeing support
 
-Six Special Educators cover proposed initial needs of 10 Balvatika, 20 primary, 12 middle and 12 secondary/senior pupils. The allocation includes two primary and two older-stage specialists. Later caseloads follow the pupil histories and are checked against the applicable ratios and skills needed.
+Six Special Educators cover the agreed initial needs of 10 Balvatika, 20 primary, 12 middle and 12 secondary/senior pupils. The allocation includes two primary and two older-stage specialists. Later caseloads follow the pupil histories and are checked against the applicable ratios and skills needed.
 
 Six wellness counsellors and two career counsellors are separate appointments. Support follows a child's needs. Disability labels do not determine their marks or behaviour. The final person-by-person timetable and support allocation must pass validation.
 
@@ -434,7 +434,7 @@ Include every required person, date and event, with explicit missing, pending or
 
 ### Complete documents and separate test examples
 
-| Deliverable | Proposed coverage |
+| Deliverable | Agreed coverage |
 | --- | --- |
 | Formal school reports | 26,250 initial reports, plus separately counted corrections |
 | School documents and registers | All agreed institutional packets, rosters, attendance and assessment registers, normal completion/appointment records, simulated Board results, fee and transport registers |
@@ -461,7 +461,7 @@ Class X has ambiguous pass wording. Use clear outcomes in the valid history; kee
 
 Exclude the disputed original Delhi R3 Board-entry restriction. The new IX cohort has no later X session here. For Individuals in Society and IX CT/AI, use school learning evidence without inventing unverified official marks schemes. The package does not certify a real campus or affiliation.
 
-Your approvals, removals and requested explanations are recorded. The next dedicated session will generate the entire offline package from this revised brief, without another school interview. No school data has been generated or loaded. Backend changes, database loading and the separate configurability discussion remain outside this task.
+This complete brief is approved. The next dedicated session will generate the entire offline package from it, without another school interview or approval of settled choices. No school data has been generated or loaded. Backend changes, database loading and the separate configurability discussion remain outside this task.
 
 ### Supporting documents
 

@@ -88,7 +88,7 @@ def report(plan):
     lines = [
         "<!-- Reproduced by scripts/nextgen/validate_brief.py; planning checks, not package validation. -->",
         "# NextGen brief: planning validation", "",
-        f"Reviewed version: `{plan['version']}`. Generation is reserved for the next dedicated session.",
+        f"{'Approved' if plan['approved'] else 'Reviewed'} version: `{plan['version']}`. Generation is reserved for the next dedicated session.",
         f"Input SHA-256: `{hashlib.sha256(PLAN.read_bytes()).hexdigest()}`.", "",
         "Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.",
         "No pupil identities, school records, database connections or package artifacts are created.", "",

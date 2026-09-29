@@ -3,7 +3,7 @@
 
 The [consolidated brief](nextgen-school-brief.md),
 [assessment specification](nextgen-assessment-specification.md) and
-[package contract](nextgen-generation-contract.md) are the active candidate.
+[package contract](nextgen-generation-contract.md) form the final approved specification.
 Earlier notes remain source history, not parallel lists of founder questions.
 Research is frozen against the agreed **28 September 2026 rulebook snapshot**.
 No canonical school data, database changes or imports were made.
@@ -85,7 +85,7 @@ calendar arithmetic, population-flow balance, teacher/counsellor floors,
 transport seat capacity and fixture counts. The output is reproducible
 [planning evidence](nextgen-planning-validation.md), not generated-school validation.
 
-## Explicit source boundaries retained in the candidate
+## Explicit source boundaries retained in the final brief
 
 1. **Class X borderline passing:** the current curriculum's sentence is ambiguous.
    New IX is resolved by the August Delhi order; Class X is not thereby resolved.
@@ -139,7 +139,7 @@ operations in this task.
 
 ## Status and next action
 
-Feedback and requested explanations are incorporated. Use the revised
+The founder approved the full brief after the feedback and explanations. Use the
 [continuation prompt](nextgen-brief-and-data-prompt.md) in a new session to
-confirm the reviewed specification and generate the entire agreed offline
-package. This session generates only the revised review documents.
+execute the already approved specification and generate the entire agreed offline
+package. Finalisation generates no school records.

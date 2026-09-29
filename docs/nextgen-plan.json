@@ -1,7 +1,7 @@
 {
-  "_purpose": "Reviewed planning inputs only. Founder feedback incorporated; generation is reserved for the next dedicated session.",
-  "version": "nextgen-brief-v1-reviewed-2026-09-29-r2",
-  "approved": false,
+  "_purpose": "Final approved NextGen planning specification. No school records generated; execution remains reserved for its separate session.",
+  "version": "nextgen-brief-v1-final-2026-09-29",
+  "approved": true,
   "rulebook_as_of": "2026-09-28",
   "research_date": "2026-09-29",
   "session_start_years": [
@@ -295,7 +295,7 @@
   },
   "output_location": "artifacts/nextgen/v1",
   "generation_seed": "nextgen-school-2026-09-28-v1",
-  "review_status": "explicit decisions recorded; date and timetable explanations supplied; next-session generation request pending",
+  "review_status": "final approved; school-data generation deferred to the next dedicated session",
   "generation_session": "separate_next_session_only",
   "record_dates": {
     "last_session_end": "2026-03-31",
@@ -323,5 +323,12 @@
     "reserved_admission_quotas",
     "statutory_entitlement_fee_cases",
     "Hindi_medium_option"
-  ]
+  ],
+  "approval": {
+    "date": "2026-09-29",
+    "by": "founder",
+    "scope": "school brief and linked assessment, planning and package specifications",
+    "user_statement": "Looks good. Let's finalize the next school brief, And then close the session.",
+    "generation_in_this_session": false
+  }
 }

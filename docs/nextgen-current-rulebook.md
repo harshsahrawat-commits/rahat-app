@@ -12,11 +12,11 @@ alone does not establish that it has ceased to apply. Do not use a 2017 example
 as the default current scheme. Preserve publication dates, actual applicability,
 retrieval date and the distinct mapping into the simulation.
 
-The [consolidated brief](nextgen-school-brief.md) holds agreed choices and the
-remaining agent-selected proposals. The [assessment specification](nextgen-assessment-specification.md)
+The [final approved brief](nextgen-school-brief.md) holds the school choices and
+selected demo scope. The [assessment specification](nextgen-assessment-specification.md)
 and [completion review](nextgen-completion-research.md) supersede the pending
 interpretation/selection notes in this initial register. The founder’s latest [review](nextgen-review-feedback.md) supersedes prior
-recommendations. Generation is deferred to its own next session.
+recommendations. The founder has finalised version 1; generation is deferred to its own next session.
 [Earlier assessment research](nextgen-assessment-research.md) remains background.
 The [remaining-area research](nextgen-remaining-areas-research.md) records the
 subsequent cross-area review requested by the founder before more questions.
@@ -97,8 +97,9 @@ See [the review record](nextgen-review-feedback.md) for the exact decisions.
 The founder accepted the operating choices listed in the review record and asked
 for the specified removals and explanations before closing this session. The
 revised brief now has a simple annual-progression history with 3,325 distinct
-pupils. The next dedicated session will generate the complete offline package
-when explicitly requested. No broad re-interview is needed.
+pupils. The founder subsequently approved the whole brief. The next dedicated session
+will generate the complete offline package; no new brief confirmation or broad
+re-interview is needed.
 
 The [assessment specification](nextgen-assessment-specification.md) now clarifies
 school IA/practical contributions and Class-specific external-examiner rules.
