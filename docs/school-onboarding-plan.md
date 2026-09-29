@@ -127,6 +127,32 @@ remaining historical checks. The founder also retired the earlier primary-paper
 limit after reviewing the Delhi rule; official maxima apply in their relevant
 sessions. Both examples remain discussion history, not generation constraints.
 
+## The sequence before loading (agreed 29 September 2026)
+
+The founder approved, on 29 September 2026, the order of everything that must be finished
+before a school's package is loaded into local and production. It refines items 4, 5, 9 and
+11 below without replacing them, and it rests on three decisions of that day: production is
+wiped (#8) before step 5 reaches it, so step 5 drops the old class tables outright and
+carries nothing across; a practice restore of the production backup is done now, not at the
+pre-pilot checklist; and staff account kinds become the school's own list
+([staff-kinds.md](staff-kinds.md)).
+
+| # | Phase | Changes production? | Founder needed |
+| --- | --- | --- | --- |
+| 1 | Restore drill (#7): "Restore to new project", verified, kept as the wipe rehearsal target, then deleted | No (a separate project) | In the dashboard, about an hour |
+| 2 | Architecture step 4a: account kinds, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere | Migration, on approval | Approval; #64's six questions |
+| 3 | Step 4b: teaching groups, teaching assignments, Class-teacher and other responsibilities, Who teaches what | Migration, on approval | Approval |
+| 4 | The wipe (#8): a reviewed script, rehearsed locally and on the drill project, one approved run after 4b is promoted and before 5a | One approved operation | Present, with the backup taken first |
+| 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval |
+| 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check |
+| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval |
+| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then the separate generation session | No | Go or no-go |
+
+The loader is the "apply" step of item 9: it takes an already-reviewed package and writes
+it through the same checks the screens use, over a direct database connection, never
+updating or deleting, with a mapping from the package's stable IDs to Rahat's so a re-run
+is safe. It is a Rahat-team tool, not a school door.
+
 ## Ordered work
 
 Each item below becomes a small feature brief and reviewable PR, or several
