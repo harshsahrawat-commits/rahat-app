@@ -453,24 +453,16 @@ Validate opening strength, relationships, dates, ages, subject continuity, staff
 
 Do not describe a partial package as finished. Database loading remains separate.
 
-## 15 Source limits and confirmation
+## 15 Source limits and next session
 
-### What the research does and does not establish
+Official CBSE, Delhi and NCERT sources guide the included records. Fees, pupil mix, transport uptake, staffing totals and activity counts are NextGen choices. Reserved admissions and alternative-medium provision are omitted from this demo; the real-school requirements remain unchanged.
 
-The brief uses official CBSE, Delhi and NCERT material, with prominent-school examples where schools have discretion. Fees, pupil mix, transport uptake, staff totals and activity counts are NextGen choices, not CBSE-prescribed numbers. Reserved-admission and alternative-medium provision are deliberately outside this demo; that does not make them optional for a real school covered by those requirements.
+Class X has ambiguous pass wording. Use clear outcomes in the valid history; keep disputed borderline cases in separate test files that require clarification.
 
-One Class X pass-rule sentence remains ambiguous. The valid fake history will use scores whose outcome is clear under either reading. A disputed borderline case belongs in the separate test files, where the expected response is to seek rule clarification.
+Exclude the disputed original Delhi R3 Board-entry restriction. The new IX cohort has no later X session here. For Individuals in Society and IX CT/AI, use school learning evidence without inventing unverified official marks schemes. The package does not certify a real campus or affiliation.
 
-Do not use the disputed third-language Board-entry restriction from the original Delhi IX order. The new IX cohort has no later X session in this package. For Individuals in Society and the IX CT/AI module, record school learning evidence without inventing an official numerical examination scheme that was not verified.
-
-This is a CBSE-grounded fictional school model. It is not certification of a real campus, vehicle permit, fee increase or affiliation.
-
-### Next session
-
-Your approvals and requested removals are recorded. The record dates, timetable and internal/external assessment distinction are explained in this revision. The next dedicated session will handle the full offline package from this revised brief, without restarting the school interview.
-
-No school data has been generated or loaded. Backend work, database loading and the separate configurability discussion remain outside this task.
+Your approvals, removals and requested explanations are recorded. The next dedicated session will generate the entire offline package from this revised brief, without another school interview. No school data has been generated or loaded. Backend changes, database loading and the separate configurability discussion remain outside this task.
 
 ### Supporting documents
 
-The saved source version includes the [original brief](https://github.com/harshsahrawat-commits/rahat-app/blob/03957d72a025e540fc5a19a0a01a5847a5691e50/docs/nextgen-school-brief.md), [assessment specification](https://github.com/harshsahrawat-commits/rahat-app/blob/03957d72a025e540fc5a19a0a01a5847a5691e50/docs/nextgen-assessment-specification.md), [package contract](https://github.com/harshsahrawat-commits/rahat-app/blob/03957d72a025e540fc5a19a0a01a5847a5691e50/docs/nextgen-generation-contract.md), [research and limits](https://github.com/harshsahrawat-commits/rahat-app/blob/03957d72a025e540fc5a19a0a01a5847a5691e50/docs/nextgen-completion-research.md), and [planning checks](https://github.com/harshsahrawat-commits/rahat-app/blob/03957d72a025e540fc5a19a0a01a5847a5691e50/docs/nextgen-planning-validation.md).
+The saved source version includes the [original brief](https://github.com/harshsahrawat-commits/rahat-app/blob/eedc6b9be51884189f47aafe550c2219eb46827e/docs/nextgen-school-brief.md), [assessment specification](https://github.com/harshsahrawat-commits/rahat-app/blob/eedc6b9be51884189f47aafe550c2219eb46827e/docs/nextgen-assessment-specification.md), [package contract](https://github.com/harshsahrawat-commits/rahat-app/blob/eedc6b9be51884189f47aafe550c2219eb46827e/docs/nextgen-generation-contract.md), [research and limits](https://github.com/harshsahrawat-commits/rahat-app/blob/eedc6b9be51884189f47aafe550c2219eb46827e/docs/nextgen-completion-research.md), and [planning checks](https://github.com/harshsahrawat-commits/rahat-app/blob/eedc6b9be51884189f47aafe550c2219eb46827e/docs/nextgen-planning-validation.md).
