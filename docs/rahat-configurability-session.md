@@ -1,10 +1,24 @@
 <!-- Preserves the founder's explicit request for a separate product-design session without expanding the current NextGen brief and offline-data task. -->
 # Separate session: Rahat's configurability, adaptability and adoptability
 
-**Requested by the founder on 28 September 2026. Not started.** The founder wants
-a dedicated session to work through how Rahat should support differing school
-arrangements and be practical for schools to adopt. Recording this request does
-not schedule a meeting or authorise implementation during the NextGen task.
+**Requested by the founder on 28 September 2026. Held on 29 September 2026.** The
+founder wanted a dedicated session to work through how Rahat should support
+differing school arrangements and be practical for schools to adopt. Its outcome
+is [What Rahat is, and where each kind of school difference lives](rahat-product-architecture.md),
+which records these decisions of 29 September:
+
+1. Rahat is one product for many schools; only data differs per school. Nothing
+   about one school lives in code, and onboarding produces configuration, records
+   and written procedures, never code.
+2. The onboarding agent proposes; the Rahat team checks what was read and the
+   school's admin activates, through the same checked operations as the screens.
+3. A workflow is a skill the person approves before it runs; no workflow engine.
+4. The session drew on the #157 audit, the `taskorbit_rahat` space and the shared
+   development memory container.
+
+The rest of this note is kept as the record of what the session was asked to
+examine. Recording the request did not schedule a meeting or authorise
+implementation during the NextGen task, and the session authorised none either.
 
 Tracked in [issue #171](https://github.com/harshsahrawat-commits/rahat-app/issues/171).
 
