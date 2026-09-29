@@ -1,0 +1,334 @@
+{
+  "_purpose": "Final approved NextGen planning specification. No school records generated; execution remains reserved for its separate session.",
+  "version": "nextgen-brief-v1-final-2026-09-29",
+  "approved": true,
+  "rulebook_as_of": "2026-09-28",
+  "research_date": "2026-09-29",
+  "session_start_years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "classes": [
+    "Balvatika-I",
+    "Balvatika-II",
+    "Balvatika-III",
+    "I",
+    "II",
+    "III",
+    "IV",
+    "V",
+    "VI",
+    "VII",
+    "VIII",
+    "IX",
+    "X",
+    "XI",
+    "XII"
+  ],
+  "sections": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
+  "opening_pupils_per_section": 35,
+  "calendar": {
+    "session_start": "04-01",
+    "session_end": "03-31",
+    "term_1_end": "09-30",
+    "balvatika_weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "other_weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "closed_saturday_occurrences": [
+      2,
+      4
+    ],
+    "summer": [
+      "05-21",
+      "06-30"
+    ],
+    "winter": [
+      "01-01",
+      "01-07"
+    ],
+    "year_end": [
+      "03-28",
+      "03-31"
+    ],
+    "diwali_extra_days_before": 2,
+    "diwali_extra_days_after": 2,
+    "instruction_minutes_normal_day": 320,
+    "excluded_exam_and_event_hours_budget": 80,
+    "balvatika_day": [
+      "08:30",
+      "12:30"
+    ],
+    "other_day": [
+      "07:30",
+      "13:45"
+    ],
+    "founder_note": "Vacations are shorter than many real schools; accepted as sufficient for the demo and fake-data package."
+  },
+  "holiday_source_urls": {
+    "2021": "https://cag.gov.in/uploads/media/Holiday-list-for-central-government-employees-20210113115710.pdf",
+    "2022": "https://cag.gov.in/uploads/media/holiday-list-2022-062b020a9e88c09-78851863.pdf",
+    "2023": "https://cag.gov.in/uploads/media/holiday-2023-063f31b22ca01e9-14046122.pdf",
+    "2024": "https://cag.gov.in/uploads/media/holiday-2024-0661cf86e92c4c1-32641636.pdf",
+    "2025": "https://wcd.delhi.gov.in/sites/default/files/WCD/generic_multiple_files/holiday_list_2025.pdf",
+    "2026": "https://maids.delhi.gov.in/sites/default/files/2025-12/holidays_list_2026_under_gnctd.pdf"
+  },
+  "holiday_scope": "Government-office dates borrowed as NextGen school closures; not a claim that the office circular binds a private school. 2026 only January-March is needed.",
+  "holidays": {
+    "2021": [
+      "2021-01-26",
+      "2021-03-29",
+      "2021-04-02",
+      "2021-04-21",
+      "2021-04-25",
+      "2021-05-14",
+      "2021-05-26",
+      "2021-07-21",
+      "2021-08-15",
+      "2021-08-19",
+      "2021-08-30",
+      "2021-10-02",
+      "2021-10-15",
+      "2021-10-19",
+      "2021-11-04",
+      "2021-11-19",
+      "2021-12-25"
+    ],
+    "2022": [
+      "2022-01-26",
+      "2022-03-01",
+      "2022-03-18",
+      "2022-04-14",
+      "2022-04-15",
+      "2022-05-03",
+      "2022-05-16",
+      "2022-07-10",
+      "2022-08-09",
+      "2022-08-15",
+      "2022-08-19",
+      "2022-10-02",
+      "2022-10-05",
+      "2022-10-09",
+      "2022-10-24",
+      "2022-11-08",
+      "2022-12-25"
+    ],
+    "2023": [
+      "2023-01-26",
+      "2023-03-08",
+      "2023-03-30",
+      "2023-04-04",
+      "2023-04-07",
+      "2023-04-22",
+      "2023-05-05",
+      "2023-06-29",
+      "2023-07-29",
+      "2023-08-15",
+      "2023-09-07",
+      "2023-09-28",
+      "2023-10-02",
+      "2023-10-24",
+      "2023-11-12",
+      "2023-11-27",
+      "2023-12-25"
+    ],
+    "2024": [
+      "2024-01-26",
+      "2024-03-25",
+      "2024-03-29",
+      "2024-04-11",
+      "2024-04-17",
+      "2024-04-21",
+      "2024-05-23",
+      "2024-06-17",
+      "2024-07-17",
+      "2024-08-15",
+      "2024-08-26",
+      "2024-09-16",
+      "2024-10-02",
+      "2024-10-12",
+      "2024-10-31",
+      "2024-11-15",
+      "2024-12-25"
+    ],
+    "2025": [
+      "2025-01-26",
+      "2025-02-26",
+      "2025-03-14",
+      "2025-03-31",
+      "2025-04-10",
+      "2025-04-18",
+      "2025-05-12",
+      "2025-06-07",
+      "2025-07-06",
+      "2025-08-15",
+      "2025-08-16",
+      "2025-09-05",
+      "2025-10-02",
+      "2025-10-07",
+      "2025-10-20",
+      "2025-11-05",
+      "2025-12-25"
+    ],
+    "2026": [
+      "2026-01-26",
+      "2026-03-04",
+      "2026-03-21",
+      "2026-03-26",
+      "2026-03-31"
+    ]
+  },
+  "diwali_dates": {
+    "2021": "2021-11-04",
+    "2022": "2022-10-24",
+    "2023": "2023-11-12",
+    "2024": "2024-10-31",
+    "2025": "2025-10-20"
+  },
+  "population": {
+    "midyear_withdrawals_per_class": 0,
+    "midyear_returns_per_session": 0,
+    "boundary_withdrawals_per_nonterminal_class": 0,
+    "boundary_returns_per_session": 0,
+    "repeat_classes": [],
+    "repeats_per_class_per_boundary": 0,
+    "baseline_families_by_children": {
+      "1": 1425,
+      "2": 525,
+      "3": 50
+    },
+    "flow_mode": "normal_annual_progression",
+    "new_balvatika_i_per_later_session": 175
+  },
+  "staff_posts": {
+    "qualifying_teachers": 160,
+    "principal": 1,
+    "vice_principal": 2,
+    "physical_education": 10,
+    "wellness_counsellor": 6,
+    "career_counsellor": 2,
+    "special_educator": 6,
+    "early_years_assistant": 15,
+    "librarian": 2,
+    "lab_assistant": 4,
+    "it_technician": 2,
+    "school_administrator": 1,
+    "accounts": 2,
+    "admissions": 2,
+    "records": 2,
+    "reception": 2,
+    "nurse": 2,
+    "transport_manager": 1,
+    "transport_dispatcher": 1,
+    "driver": 20,
+    "bus_attendant": 20,
+    "security": 8,
+    "housekeeping": 12,
+    "premises": 3
+  },
+  "teaching_capacity": {
+    "normal_max_periods_per_teacher_per_week": 28,
+    "period_minutes": 40,
+    "coordinators": 5,
+    "coordinator_max_periods": 18,
+    "department_heads": 10,
+    "department_head_max_periods": 22,
+    "class_teacher_responsibilities": 75,
+    "co_class_teacher_responsibilities": 0
+  },
+  "transport": {
+    "opening_balvatika_riders": 105,
+    "opening_other_riders": 840,
+    "balvatika_routes": 3,
+    "other_routes": 18,
+    "operating_buses": 18,
+    "spare_buses": 1,
+    "pupil_seats_per_bus": 48,
+    "adult_passenger_seats_per_bus": 2
+  },
+  "fees_monthly_inr": {
+    "Balvatika": 4000,
+    "I-V": 5000,
+    "VI-VIII": 6000,
+    "IX-X": 7000,
+    "XI-XII": 8000
+  },
+  "fixture_count": {
+    "formats": [
+      "pdf",
+      "docx",
+      "xlsx",
+      "csv",
+      "png",
+      "jpeg",
+      "eml",
+      "txt"
+    ],
+    "languages": [
+      "en",
+      "hi",
+      "mixed"
+    ],
+    "files_per_format_language": 10,
+    "files_per_negative_case_family": 4,
+    "negative_case_families": 15
+  },
+  "output_location": "artifacts/nextgen/v1",
+  "generation_seed": "nextgen-school-2026-09-28-v1",
+  "review_status": "final approved; school-data generation deferred to the next dedicated session",
+  "generation_session": "separate_next_session_only",
+  "record_dates": {
+    "last_session_end": "2026-03-31",
+    "related_record_cutoff": "2026-09-28",
+    "separate_view_modes": false
+  },
+  "language_policy": {
+    "non_language_instruction": "English",
+    "non_language_textbooks": "English",
+    "Hindi_explanations_when_helpful": true,
+    "conversation_languages": [
+      "English",
+      "Hindi",
+      "mixed"
+    ],
+    "alternative_medium_option": false,
+    "separate_familiar_language_programme": false
+  },
+  "demo_exclusions": [
+    "pupil_withdrawals",
+    "pupil_transfers",
+    "pupil_returns",
+    "forced_repeat_years",
+    "artificial_section_moves",
+    "reserved_admission_quotas",
+    "statutory_entitlement_fee_cases",
+    "Hindi_medium_option"
+  ],
+  "approval": {
+    "date": "2026-09-29",
+    "by": "founder",
+    "scope": "school brief and linked assessment, planning and package specifications",
+    "user_statement": "Looks good. Let's finalize the next school brief, And then close the session.",
+    "generation_in_this_session": false
+  }
+}

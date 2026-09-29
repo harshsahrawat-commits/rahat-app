@@ -1,109 +1,128 @@
-<!-- Copyable next-session prompt: finish NextGen's choices before generating a complete offline school history, without drifting into backend or database operations. -->
-# Next session: agree NextGen's brief, then generate its fake-data package
+<!-- Handoff for the separate session explicitly requested after the founder's review. -->
+# Next session Generate the complete NextGen offline package
 
-Copy the prompt below into a new session in this repository. This task was
-selected by the founder on 28 September 2026 after accepting onboarding item 1.
+**Final version 1 was approved on 29 September 2026.** The founder requested
+finalisation and session close. No school data has been generated. Paste the
+prompt below into the dedicated generation session; no further school-brief
+confirmation is needed.
 
 ```text
-We are working on Rahat. Keep this session focused on one outcome: a final,
-agreed NextGen school brief and then its complete, reproducible offline fake-data
-package. Alert me if we drift into other work and bring us back.
+Work in the Rahat repository. This is the dedicated NextGen fake-data generation
+session. The complete school brief and linked package scope were finalised and
+approved on 29 September 2026. Generate the entire approved offline package.
+Do not restart the school interview, request whole-brief approval again, or ask
+permission for routine local generation and validation steps.
 
-Read AGENTS.md, docs/school-onboarding-plan.md,
-docs/school-configuration-model.md and docs/school-architecture.md first.
-docs/diagrams/cbse-foundations.html is the visual reference. Inspect relevant
-current migrations, server actions and screens before making implementation
-claims. Use current repository and issue evidence over older recollections.
+Read AGENTS.md and these active documents:
+- docs/nextgen-school-brief.md
+- docs/nextgen-review-feedback.md
+- docs/nextgen-assessment-specification.md
+- docs/nextgen-generation-contract.md
+- docs/nextgen-plan.json and docs/nextgen-planning-validation.md
+- docs/nextgen-completion-research.md and docs/nextgen-reference-sources.json
+- docs/school-onboarding-plan.md
+- docs/school-configuration-model.md and docs/school-architecture.md
 
-The founder has accepted the configuration model and worked examples as Rahat's
-product foundation; onboarding item 1 is complete. Do not restart that debate.
-The purple diagram entities are logical proposals, not final SQL tables.
+The founder's latest review takes precedence over earlier research proposals and
+archived decisions. Use the final approved version recorded in nextgen-plan.json;
+record this session as the generation run without reopening school decisions. The configuration model/worked examples are
+already accepted; item 1 is complete. Do not reopen the model or turn logical
+entities into a new SQL design.
 
-First finish onboarding item 2: NextGen's particular school choices. Start from
-the agreed requirements in the checklist, and ask only about unresolved choices.
-Explain each choice in plain language, offer a reasonable recommendation and
-record agreed, proposed and unresolved values separately. Bring me small groups
-of related decisions rather than one enormous questionnaire.
+Preserve the core scope:
+- Five sessions only: 2021-22 through 2025-26. Each has 75 Sections, 35 pupils
+  per Section and 2,625 opening places; 13,125 pupil-session opening places.
+- Balvatika-I/II/III and I-XII, Sections A-E in each Class. Normal annual
+  progression, 175 new Balvatika-I pupils at each later opening and XII completion.
+  This gives 3,325 distinct pupils. Keep identities, DOBs and family histories
+  coherent. Initial family mix: 1,425 one-child, 525 two-child, 50 three-child.
+- No manufactured pupil withdrawals, transfers, returns, forced repeats or
+  Section shuffles. XI's agreed stream allocation may change a Section normally.
+  Do not restore the old 3,578-pupil/203-entry/1,137-leaving-document design.
+- No 44-place reserved-admission allocation or EWS/DG/disability allotment and
+  statutory-entitlement fee cases. Keep voluntary concessions and learning support.
+- English is the teaching/textbook medium for non-language learning throughout.
+  Teachers can explain in Hindi when helpful; school conversation can be English,
+  Hindi or mixed. No separate Hindi-medium option or formal alternative-medium
+  programme. This supersedes the earlier proposal and its 50-pupil uptake.
+- These are selected demo omissions, not invented official exemptions or a claim
+  that real schools may ignore applicable requirements. Preserve the source facts
+  and declared coverage limits; do not manufacture missing compliance evidence.
+- Current-rulebook simulation frozen at 28 September 2026, prioritising current
+  2024-2026 sources and identified older operative dependencies. Do not reconstruct
+  pandemic-era operation merely because the fictional sessions have older labels.
+- The final session ends 31 March 2026. Include its related later results,
+  corrections and payments through 28 September 2026, without a sixth session
+  or a separate date-viewing feature.
 
-Preserve the agreed baseline:
-- Fictional private CBSE school in Delhi; English-medium, co-educational day
-  school with transport.
-- Balvatika-I, II and III, then Classes I–XII; Sections A–E in every Class.
-- Five sessions only: 2021–22 through 2025–26. Do not add 2026–27.
-- Every session opens with 35 pupils per Section: 75 Sections and 2,625 pupil
-  places that year. The 13,125 opening places across five years are not 13,125
-  unrelated children. Identities must persist through a coherent history.
-- Classes I–XII run 7:30 am–1:45 pm. Balvatika hours remain to be agreed.
-- Houses: Udaigiri/green, Nilgiri/blue, Himgiri/yellow and Vikrant/red.
-- Junior council eligibility IV–V; senior XI–XII. Posts and tenure remain open.
-- Board examinations in X/XII are separate from school examinations.
-- Individual IX–X language choices and explicit XI–XII subject combinations.
-- Every written paper before the Class V final is below 50 marks; that final
-  is the first 50-mark paper. Do not invent papers where the applicable scheme
-  requires a different assessment approach; surface any conflict for resolution.
-- Include pupils, families, staff, attendance, assessments/results, houses,
-  activities, fees and transport. Payroll, inventory and library transactions
-  remain deferred.
+The founder accepted the proposed year/terms, I-XII day, holidays/vacations,
+entry ages, lower curriculum, common IX Mathematics/Science without Advanced
+courses, initial IX/X choices, facilities, assessment/examination windows,
+report/PTM dates, staffing, councils/activities, tuition rates and transport.
+The founder noted the vacations are shorter than many real schools and accepted
+that demo simplification. Do not reopen it. The retained settings are also covered by final approval. Change them only if
+a real inconsistency requires resolution, not to restart a preference interview.
 
-Resolve the remaining calendar/term dates, working days and Saturdays, timings,
-subjects and combinations, teaching groups, assessment components/maxima/weights,
-rounding and grade scales, promotion, publication/corrections, staff duties and
-workload, councils/activities, fees/concessions/payments and transport rules.
-The 50/100/50/100 PT example is still a proposal: clarify written-paper maxima
-versus combined totals and applicability before treating it as a scheme.
+Preserve the previously agreed languages, main/sixth-subject combinations,
+theory-group limit 35 and practical-batch limit 18. New IX in simulated 2025-26 has
+English R1, the chosen Hindi/Sanskrit R2 and the other Indian language R3;
+continuing X retains its prior two languages. No French/German offering.
 
-Agree historical realism, pandemic-era operations, a demonstration as-of date,
-and the cutoff for late results/corrections. Verify applicable historical CBSE
-requirements from official sources; current rules do not automatically govern
-2021–26. Do not ask me to decide what a board rule means by preference. Preserve
-uncertain interpretations, including the pass-rule research tracked in #157.
-If an official requirement conflicts with a proposed school choice, explain it
-and resolve the applicable requirement/exception before declaring the brief final.
+One Class teacher per Section, no co-Class teachers. Accepted leadership has a
+Principal, Junior/Senior Vice Principals, five stage coordinator responsibilities,
+department heads and separate School Administrator/support teams. Keep school
+choices distinct from product-wide capabilities. The separate configurability,
+adaptability and adoptability session is saved in docs/rahat-configurability-session.md
+and #171; do not start it here.
 
-Define what the complete package contains before generation: exhaustive record
-families and their expected volumes, plus the agreed volume of onboarding source
-documents and deliberately difficult fixtures. Clearly distinguish a complete
-canonical school history from representative source-format/edge-case fixtures.
+Assessment clarification is essential:
+- School internal assessment does contribute to Board outcomes where prescribed.
+  Class X major subjects: theory 80 + school IA 20. Class XII Maths: theory 80 +
+  school IA 20 (PT 10 + activities 10). Physics: theory 70 + practical 30.
+- Distinguish ordinary school practice, the prescribed internal components,
+  final practical/project assessments and Board theory. Do not blindly add
+  pre-board totals or invent another practical-marks block.
+- CBSE appoints no external practical examiner for X. For specified XII
+  practical/project subjects, record the school internal examiner and the
+  CBSE-appointed external examiner, following the subject mapping in the spec.
+- Keep submitted Board marks/publication restrictions separate from school
+  formative reports. No actual CBSE uploads or contacts are authorised.
+- Preserve the documented Class X borderline-rule ambiguity and other source
+  boundaries. Canonical cases must not silently decide disputed interpretations;
+  separate fixtures can require clarification. Avoid repeat-year scenarios.
 
-Present one coherent brief for my confirmation. Once I confirm it, proceed to
-onboarding item 4 and generate the entire agreed package, not just a small sample.
-Do not ask for separate permission for routine local generation steps.
+The timetable is 8 x 40-minute periods per weekday: 40 slots for a Section,
+not 40 hours or one teacher's load. Allocate subject time, double practicals,
+Saturday learning and staff/rooms so syllabus hours and workload ceilings hold.
+The founder does not need to approve every slot or fake employee. Report formats
+are delegated. Keep basic authority only; no detailed procedural questionnaire.
+Managed-agent implementation is separate work.
 
-Generation requirements:
-- Use a documented, versioned file format, stable IDs, a fixed generation seed,
-  reproducible scripts and a manifest of files, counts and checksums.
-- Generate linked five-year histories: admissions, promotions, repeat years,
-  graduations, withdrawals/returns, Section moves, sibling/family links, staff
-  changes, subject memberships, attendance, assessments and included operations.
-- Preserve the agreed opening strengths while making arrivals and departures
-  consistent over time. Do not duplicate identities to make counts work.
-- Include dated policies, circulars and other agreed fictional documents that
-  agree with the records. Supply the agreed PDF, Word, spreadsheet, scanned/photo,
-  reply and transcript fixtures, with English, Hindi and mixed-language cases.
-  Audio is included only if selected in the brief. Identify all material as fake.
-- Keep expected outcomes separate from sources a future importer will receive.
-  Keep intentionally invalid test fixtures outside valid school records.
-- Validate references, chronology, ages, opening rosters, memberships on each
-  relevant date, attendance eligibility, marks/components, fee arithmetic and
-  transport assignments. Validate generated document consistency as well.
-- Deliver the approved brief, generator, complete package, validation report,
-  manifest and concise instructions to regenerate and inspect it. Label any
-  missing coverage explicitly; do not call a partial package complete.
+Fulfil docs/nextgen-generation-contract.md in FULL:
+- Stable IDs, fixed seed, versioned format, reproducible scripts, pinned source
+  documents, complete records and file/count/checksum manifest.
+- Full five-year canonical coverage and every agreed complete report/register/
+  document family. The 26,250 initial formal reports are complete coverage.
+- Separately counted 240 representative source-format files and 60 invalid or
+  ambiguous files, with English, Hindi and mixed-language examples. These are
+  not the full school history. Apply the revised exclusions to fixtures too.
+- Expected outcomes remain separate from importer inputs; invalid fixtures
+  stay outside valid records. No audio in v1.
+- Independently validate missing/duplicate records, references, chronology,
+  ages, opening strength, normal progression, subjects, timetables/workload,
+  attendance, marks, fees, transport and document consistency.
+- Render/inspect documents, verify every required artifact, regenerate twice
+  and compare hashes. Deliver the complete archive, manifest, validation report,
+  scripts and concise regenerate/inspect instructions. Keep bulky generated
+  data out of Git. Never call a small sample or partial package complete.
 
-Stay offline with respect to school data: no database wipe, import, migration or
-production mutation in this task. Generation can finish before the new backend
-exists. Do not build onboarding/interview software or remodel the backend here.
-Preparing source fixtures does not mark onboarding item 3 implemented.
+Stay offline with school data. No database queries, wipes, imports, migrations,
+backend remodelling, onboarding-software build or demo-video publication. The
+older wipe intention in #8 does not authorise execution. Preparing files does
+not mean onboarding item 3 is implemented.
 
-The earlier decision to replace old test data is recorded in #8, but this session
-does not authorise executing the wipe. The preceding foundation session performed
-no wipe. Check live status safely if it matters; do not assume the databases are
-empty. Production operations retain every exact-commit approval requirement in
-AGENTS.md and cannot inherit approval from another agent's session.
-
-Use GitHub Flow for code/docs. Keep generated-data packaging and repository size
-sensible: inspect current conventions, retain generator/manifest/validation
-evidence, and decide a reproducible artifact location without silently committing
-a huge collection of generated binaries. Record progress and gaps in existing
-issues where appropriate. Do not begin another feature when this outcome is done.
+Use GitHub Flow and existing #157 for progress/remaining limits. Check the current
+branch/PR state; the final brief is tracked in PR #172. Confirm its actual merge state, then
+start generation work from the approved sources through the normal GitHub Flow. Do not begin another feature after delivery.
+Alert me if we drift outside this focused outcome.
 ```

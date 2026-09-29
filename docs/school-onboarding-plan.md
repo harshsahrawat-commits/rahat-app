@@ -71,7 +71,9 @@ The [blueprint](school-configuration-model.md) records numeric, grade-only and
 descriptive assessment support as planned. Its design prevents activation of clear
 conflicts with verified mandatory requirements and sends uncertainties/exceptions
 to review; these controls are not implemented yet.
-Current requirements must not be applied retrospectively to NextGen's history.
+NextGen's founder-selected current-rulebook simulation uses current requirements
+with fictional 2021–26 dates; it must not claim those requirements applied in the
+real historical years. Preserve actual source dates and the simulated mapping.
 
 ## Existing foundations: reuse and extend
 
@@ -94,14 +96,14 @@ Static code review, not a fresh runtime verification:
 | School | Private CBSE school in Delhi; English-medium, co-educational day school with transport |
 | Classes | Balvatika-I, Balvatika-II, Balvatika-III, I, II, III, IV, V, VI, VII, VIII, IX, X, XI, XII |
 | Sections | A, B, C, D and E in every Class |
-| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; dated admissions, withdrawals and transfers follow |
+| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; normal annual progression, entry intake and XII completion, without pupil-churn scenarios in v1 |
 | Academic sessions | 2021-22, 2022-23, 2023-24, 2024-25 and 2025-26; no sixth 2026-27 session |
 | Older pupils' hours | Classes I-XII: 7:30 am-1:45 pm |
 | Houses | Udaigiri: green; Nilgiri: blue; Himgiri: yellow; Vikrant: red |
-| Councils | Junior eligibility IV-V; senior eligibility XI-XII; exact posts, selection and tenure still to decide |
+| Councils | Junior eligibility IV-V; senior eligibility XI-XII; posts, selection and tenure accepted in the revised brief |
 | Board examinations | X and XII, represented separately from school examinations |
 | Subject choices | Individual language choices in IX-X; explicit Science, Commerce and Humanities combinations in XI-XII |
-| Primary written papers | Every paper before the Class V final is below 50 marks; the Class V final is the first 50-mark paper |
+| Primary written papers | Follow the applicable official maxima/methods. On 28 September 2026 the founder confirmed the earlier first-50-mark-paper-at-Class-V-final limit was illustrative and superseded after review of Delhi's III–V requirements. |
 | Core history | Pupils, families, staff, attendance, assessments and results |
 | Additional included history | Houses, activities, fees and transport |
 | Deferred scope | Payroll, inventory and library transactions |
@@ -109,14 +111,21 @@ Static code review, not a fresh runtime verification:
 
 There are 75 Sections per session and 375 Section-session combinations. The
 13,125 opening student places across five years are neither the number of unique
-children nor the final number of placement rows. Promotions, graduations,
-new arrivals, withdrawals and Section changes must form a coherent history.
+children. Revision 2 uses 3,325 distinct pupils with normal annual progression,
+175 new Balvatika-I pupils at each later opening and XII completion. The founder
+removed manufactured withdrawals, transfers, returns, repeats and Section shuffles.
 
-The proposed VI-onward pattern is PT 1 / PT 2 / PT 3 / PT 4, using the founder's
-50 / 100 / 50 / 100 example. PT 2 covers the session to date; PT 3 covers new
-material since PT 2; PT 4 covers the full session. Written-paper maxima versus
-combined subject totals, affected subjects/Classes and result weights remain
-open. Do not silently turn this example into a finalized examination scheme.
+**Assessment direction, clarified 28 September 2026:** the founder wants NextGen
+to follow the applicable CBSE assessment specifications. The earlier VI-onward
+PT 1 / PT 2 / PT 3 / PT 4 example of 50 / 100 / 50 / 100 and its syllabus pattern
+came from personal school experience; they are not school requirements and are
+superseded as the basis for the brief. Raw paper marks and result weight remain
+separate concepts. Complete the dated Class/subject assessment matrix from
+official requirements, then ask only about permitted school choices. The
+[assessment research](nextgen-assessment-research.md) records the evidence and
+remaining historical checks. The founder also retired the earlier primary-paper
+limit after reviewing the Delhi rule; official maxima apply in their relevant
+sessions. Both examples remain discussion history, not generation constraints.
 
 ## Ordered work
 
@@ -159,35 +168,32 @@ the same model; the founder has accepted the worked examples.
 
 ### 2. Finish NextGen's example school brief
 
-**Next focused task:** use the [brief-and-data prompt](nextgen-brief-and-data-prompt.md).
-The founder requested finalising this brief first, then generating the complete
-agreed offline data package (item 4). This sequencing does not mark item 3 done,
-start backend remodelling or authorise a database wipe/import.
+**29 September 2026: final version 1 approved; item 2 complete.** Read
+[the school brief](nextgen-school-brief.md), [feedback record](nextgen-review-feedback.md),
+[assessment specification](nextgen-assessment-specification.md) and
+[package contract](nextgen-generation-contract.md). The founder accepted the
+operating choices listed in the feedback record, rejected the pupil-churn,
+reserved-admission and alternative-medium scenarios, and requested explanations
+of record dates, timetable and internal/external marks. Those explanations are
+now in the brief and readable review copy.
 
-- [ ] Agree Balvatika hours; 8:30 am-12:30 pm is a proposal, not a decision.
-- [ ] Agree working weekdays/Saturdays, session and term dates, holidays,
-  assembly, periods, breaks and dated schedule exceptions.
-- [ ] Specify subjects by Class/session, IX-X language choices, XI-XII subject
-  combinations, additional subjects and cross-Section teaching groups.
-- [ ] Specify every assessment's name, date/round, syllabus coverage, raw
-  maximum, component, contribution to results, rounding and grade scale.
-- [ ] Resolve written versus combined 100 marks; agree the smaller I-V PT
-  pattern, internal assessment and publication/correction rules.
-- [ ] Review promotion/pass criteria by Class, subject and session, including
-  how this extends the existing single pass-mark setting and older demo example.
-- [ ] Draft the staff organisation and workload; decide wing coverage,
-  co-class teachers, department heads, support staff and substitute arrangements.
-- [ ] Specify house membership, council posts, selection, appointments,
-  investiture events, competitions and points.
-- [ ] Agree the fictional fee/concession/payment and transport operating rules.
-- [ ] Set the historical realism and cutoff: pandemic-era changes, dated board
-  schemes and late results/corrections belonging to a completed session.
-- [ ] Define an explicit historical session/as-of-date for demonstrations;
-  avoid accidentally using today's date or adding a sixth session.
+The history now has 3,325 distinct pupils and unchanged 2,625 opening places per
+session. English remains the medium throughout; Hindi explanations and mixed
+conversation remain accepted. All previously agreed curriculum/leadership choices
+and the no-co-Class-teacher decision are preserved. Shorter vacations are an
+explicitly accepted demo simplification. Omitted regulatory areas remain labelled
+as demo coverage limits, not official exceptions.
 
-**Done when:** the founder can review one coherent NextGen brief; every choice
-is marked agreed, proposed or unresolved, with no hidden defaults. These are
-NextGen's values for generating its data, not the limits of Rahat's capabilities.
+- [x] Record the founder's approvals, rejections and requested clarifications.
+- [x] Update the full package scope and arithmetic for normal annual progression.
+- [x] Clarify school internal/practical contributions and examiner roles from CBSE sources.
+- [x] Record final whole-brief approval, including the requested explanations and linked package scope.
+
+The founder wants a separate next session for full offline generation. Use the
+[handoff prompt](nextgen-brief-and-data-prompt.md), which starts execution of the
+already approved specification without reopening the school interview. Do not restart the
+interview or begin generation in this closing review session. The separate
+[configurability session](rahat-configurability-session.md) and #171 remain separate.
 
 ### 3. Design the onboarding brief and interview method
 
@@ -213,20 +219,22 @@ produce a reviewable brief without requiring the school to understand data field
 
 ### 4. Design and generate the NextGen data package
 
-- [ ] After the brief is agreed, define the canonical file format, stable IDs,
+- [ ] Implement the approved package contract: canonical file format, stable IDs,
   relationships, dates, version, reproducible generation method and validation.
 - [ ] Define expected outcomes separately from the material the importer sees.
 - [ ] Generate coherent five-year pupil/family/staff histories, then placements,
   subjects, attendance, assessments, results and the included operational records.
-- [ ] Preserve identities through promotion, Section changes, withdrawal and
-  return. Opening rosters have 35 pupils per Section in every session.
+- [ ] Preserve identities through normal annual progression, entry intake and
+  XII completion. Exclude the founder-rejected churn scenarios; every opening
+  Section has 35 pupils.
 - [ ] Generate dated school rules, circulars, templates and reference documents
   that agree with the canonical records and identify later superseding versions.
 - [ ] Produce an onboarding source collection: digital PDFs, Word and Excel files,
   scanned pages/photos, typed replies and interview transcripts; include English,
   Hindi and mixed-language material. Any audio fixtures follow the voice choice.
-- [ ] Include the agreed edge cases below, each with its expected interpretation
-  or application behaviour. Keep invalid-input tests outside valid school records.
+- [ ] Include only the v1 edge cases selected in the revised package contract;
+  the broader product catalogue below does not reinstate excluded scenarios.
+  Keep expected interpretations and invalid inputs separate from valid records.
 - [ ] Validate references, chronology, roster counts, age progression, attendance
   eligibility, marks/components, fee arithmetic and transport memberships offline.
 - [ ] Document every generated record family and any deliberately missing data.
@@ -266,6 +274,11 @@ five sessions, with correct responsibilities and authorised views.
   component weights, grades, missing/absent/exempt states, release and corrections.
 - [ ] Add school calendars/timings, teaching schedules and dated exceptions;
   validate staff/room/group conflicts where timetables are supported.
+- [ ] Let each school choose PTM frequency and dates during onboarding and let
+  its admin manage that calendar per academic session, within applicable directions.
+  Preserve rescheduling/cancellation/held-meeting history and keep regular PTMs,
+  need-based meetings and report releases distinct. NextGen's four months are
+  sample school values, not application-wide defaults or limits.
 - [ ] Add school-defined house lists with editable names/colours, dated memberships,
   activities, council appointments and event participation. NextGen's four houses
   are configuration data; they do not determine another school's house list.
@@ -404,6 +417,11 @@ for every imported result and exception, and identify any remaining unsupported
 scope without describing it as shipped.
 
 ## Edge-case catalogue to include in the data design
+
+**NextGen v1 scope override:** revision 2 excludes manufactured pupil transfers,
+withdrawals, returns, repeat years and Section shuffles, as well as reserved-
+admission and alternative-medium scenarios. Keep this broader catalogue for
+future Rahat testing; the active package contract controls this demo.
 
 | Area | Required examples and expected distinction |
 | --- | --- |
