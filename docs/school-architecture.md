@@ -427,6 +427,13 @@ person can do in Rahat: admin, principal, teacher, office or counsellor. The
 account kind is about access. It is not a designation and not a
 responsibility.
 
+**Decided 29 September 2026, built in step 4a:** the kinds become the school's
+own list, seeded from Rahat's defaults, each a bundle of permissions from one
+catalogue that is the same for every school; the admin can add a kind from a
+plain description and approve what Rahat proposes for it. Admin stays the one
+kind Rahat requires. The research and the model are in
+[staff-kinds.md](staff-kinds.md).
+
 ### Class teachers
 
 - Class teacher is a responsibility **for one Section, with dates**.
@@ -573,7 +580,10 @@ and the UDISE code but uses neither yet, and the screen says so.
 **3. The same in every school.** A small set of words Rahat needs in order to
 work:
 
-- the account kinds: admin, principal, teacher, office, counsellor;
+- the account kinds: admin, principal, teacher, office, counsellor (until step
+  4a; from then the kinds are the school's own list built from Rahat's
+  permission catalogue, with admin the one kind Rahat requires, see
+  [staff-kinds.md](staff-kinds.md));
 - the two responsibilities Rahat understands: Class teacher and co-class
   teacher;
 - what happened to a child's place: active, section changed, promoted,
