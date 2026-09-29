@@ -1,10 +1,11 @@
 <!-- Defines full offline coverage separately from representative documents and negative inputs. -->
 # NextGen complete offline package contract
 
-**Part of the 29 September 2026 brief candidate; generation is not yet approved.**
-Confirm together with the [school brief](nextgen-school-brief.md) and
-[assessment specification](nextgen-assessment-specification.md). Names, pupils,
-marks, transactions and rendered school documents are generated only afterwards.
+**Revision 2 after founder review, 29 September 2026. Generation is reserved for
+its own next session.** Read with the [school brief](nextgen-school-brief.md) and
+[assessment specification](nextgen-assessment-specification.md). The pupil-churn,
+reserved-admission and alternative-medium scenarios below have been removed to
+match the founder's feedback. Names, marks and transactions are not generated now.
 The [planning report](nextgen-planning-validation.md) is not the package's final
 validation report.
 
@@ -15,7 +16,15 @@ Completeness means every eligible record in the families and date ranges below,
 with explicit legitimate absence/pending/exemption states. It does not mean every
 possible real-school document, lesson utterance, homework page or financial domain.
 Payroll, inventory, procurement/general accounts and library transactions remain
-excluded. No audio is selected for v1; typed interview/voice transcripts are included.
+excluded. Also exclude pupil withdrawals/transfers/returns, forced repeat years,
+artificial Section moves, reserved-seat/allotment/entitlement-fee cases and the
+Hindi-medium option. Ordinary Class progression, entry intake and XII completion
+remain. No audio is selected for v1; typed transcripts remain included.
+
+Keep regulatory coverage explicit: these are selected demo omissions, not
+fictional official exemptions or proof that the real requirements do not apply.
+Validate the included data against the approved demo scope; do not claim full
+regulatory coverage or generate missing compliance evidence for excluded areas.
 
 Use `artifacts/nextgen/v1/` for generated output. Retain the approved brief,
 versioned specifications, scripts, source registry, manifest and validation evidence
@@ -25,7 +34,7 @@ contains only links to missing school documents. Real official references and
 synthetic NextGen sources must remain visibly separate.
 
 The generator and validators are offline and contain no database loading path.
-The [research registry](nextgen-reference-sources.json) already pins 46 reviewed
+The [research registry](nextgen-reference-sources.json) already pins 49 reviewed
 PDFs; extend it for every additional source actually used.
 Downloading and preserving public reference documents during preparation is
 separate from generating school data. No database credentials or live school data
@@ -82,29 +91,29 @@ records, so “all rows we happened to produce look valid” cannot pass complet
 | Record family | Required coverage and expected volume |
 | --- | --- |
 | School and rulebook | One school; five sessions; ten terms; 15 Class levels; 375 Section-session records; every selected course, scheme, calendar version, policy and reference-source mapping |
-| Pupils and identity history | 3,578 distinct pupils under the proposed flow; names/aliases/transliterations, DOB, demographics, language background and dated identity corrections; no copied real profiles |
-| Families and guardians | Every pupil has valid family/guardian links during each enrolment; 2,000 initial families with the agreed proposed mix; later family/guardian totals are derived and reported, with sibling/twin/non-parent/contact-change examples |
-| Admissions and enrolments | 13,125 opening pupil places; 150 mid-year admission/return events plus 812 at four later openings; include the initial 2,625 opening enrolments separately from a claim that all were newly admitted in 2021 |
-| Pupil transitions | Every promotion, provisional progression, confirmation, repeat, withdrawal, return, school-leaving and Board-completion event; eight internal-boundary repeat enrolments; at least one dated Section move per Class per session, exchanging pupils or using a vacancy without overfilling |
+| Pupils and identity history | 3,325 distinct pupils under normal annual progression; names/aliases/transliterations, DOB, demographics, language background and dated identity corrections; no copied real profiles |
+| Families and guardians | Every pupil has valid family/guardian links during each enrolment; 2,000 initial families with the agreed mix; later family/guardian totals are derived and reported, with sibling/twin/non-parent/contact-change examples |
+| Admissions and enrolments | 13,125 session-opening places; 700 new Balvatika-I pupils across four later openings; no mid-year or higher-Class transfer admissions. The initial 2,625 are opening enrolments, not necessarily new admissions in 2021 |
+| Pupil transitions | Normal annual progression and any dated provisional/final assessment confirmation; 175 new Balvatika-I pupils at each later opening and 175 XII completions per session. No manufactured transfers, withdrawals, returns, repeat years or Section shuffles. XI stream allocation may change the homeroom Section where necessary |
 | Staff | Every active post/person/qualification/appointment/role assignment and change across five sessions; 286 posts at opening, 40 planned replacements after the initial year, plus visiting medical service; responsibilities do not multiply employees |
 | Staff attendance and availability | Every contracted work date, leave span and required substitution; CPD/training participation sufficient for the applicable annual requirements; no lesson or service assigned to absent/unqualified staff |
 | Governance and authority | Dated governing organisation, Manager/SMC roles and the basic school-authority assignments relevant to the included records; fictional evidence, no inferred account permissions or detailed managed-agent workflow |
 | Calendars, groups and lessons | Every date's stage/Section attendance eligibility, every teaching-group/batch membership and complete recurring timetable with dated exceptions and resource assignments; 35 theory/18 practical limits |
-| Student attendance | One record per enrolled pupil and eligible school date, with present/absent/leave etc.; not one row per calendar date irrespective of eligibility. The full-capacity ceiling is 2,977,800 pupil-days before vacancies and Board study leave; actual expected volume is calculated from enrolment intervals and Class calendars |
+| Student attendance | One record per enrolled pupil and eligible school date, with present/absent/leave etc.; not one row per calendar date irrespective of eligibility. The full-capacity ceiling is 2,977,800 pupil-days before Board study leave; actual expected volume is calculated from enrolment intervals and Class calendars |
 | Foundational/other competency evidence | For every active pupil, every scheduled learning-area checkpoint: at least one observation per learning area in each month containing eligible teaching days; full adopted indicator catalogue, assessor, evidence reference and status; two HPC summaries plus required stage-end summaries |
 | Subject enrolments | Every pupil-course/level/group/batch membership and authorised change; initial uptake counts followed by actual continuity, not a fresh random draw each session |
-| Assessments and marks | Every defined event/component and every eligible pupil outcome, including authorised absence, imported previous-school credit, retest, exemption and missing-source resolution; formal maxima/weights from the spec, with separate raw and weighted values |
+| Assessments and marks | Every defined event/component and every eligible pupil outcome, including applicable absence, retest, exemption and missing-source resolution; no imported previous-school transfer-credit scenarios; formal maxima/weights from the spec, with separate raw and weighted values |
 | Practical/project evidence | Every pupil's required experiment/activity/file/project entry and component rubric under the selected syllabus; references to individual work. Full answer books and every finished student project are not rendered; the representative fixtures provide selected examples |
 | Calculated results | Every eligible subject/term/year result, its components and grade/status, calculation version, promotion evidence, grace/retake and correction. No decision inferred from a display grade alone |
-| Board history | X/XII candidate/subject entries, IA/practical submissions, eligibility, each exam attempt and fictional issued result; 1,750 main candidate results, 100 X second-attempt results and 25 XII supplementary results planned, plus amendments |
-| Reports and feedback | 26,250 initial formal school reports, 30 planned correction versions, complete applicable stage-end summaries and leaving summaries; monthly teacher feedback for each active pupil in a teaching month, linked to evidence available then |
+| Board history | X/XII candidate/subject entries, IA/practical submissions with separate school/internal and applicable external-examiner assignments, eligibility, each exam attempt and fictional issued result; 1,750 main candidate results, 100 X second-attempt results and 25 XII supplementary results planned, plus amendments |
+| Reports and feedback | 26,250 initial formal school reports, 30 planned correction versions, complete applicable stage-end and normal XII completion summaries; monthly teacher feedback for each active pupil in a teaching month, linked to evidence available then |
 | Parent meetings | 20 regular school PTM events, all active pupil-family invitations/appointment outcomes, actual participants and notes; 20 need-based meetings per session and one new-IX curriculum orientation in the final session |
 | Houses and councils | Every pupil's dated house membership; 160 normal council appointments (32 × 5) plus 10 replacement appointments; all adviser/staff responsibilities, resignation/vacancy dates and eligibility |
 | Clubs, teams and events | Every III–XII pupil's main-club membership, additional teams, all scheduled club/event participation states, 120 major events (24 × 5), cancellations, results, awards and reconciled house points |
-| Fees | Every chargeable pupil-month/head and entitlement/concession period, full charge/payment/receipt/allocation/credit/refund/arrears ledger through the cutoff. Include legitimate zero-liability records; never treat a concession as a payment |
+| Fees | Every chargeable pupil-month/head and voluntary school-concession period, full charge/payment/receipt/allocation/credit/refund/arrears ledger through the cutoff. Include paid-up/zero-outstanding balances; exclude statutory-entitlement fee cases and never treat a concession as a payment |
 | Transport | Every dated vehicle/driver/attendant/route/stop/service and pupil assignment; every eligible AM/PM trip, capacity, boarding/handover/not-travelling outcome and substitution; fees linked to effective service dates |
 | Inclusion and school support | Every generated support need has an appropriate plan, consent/evidence where applicable, specialist assignment, review and assessment accommodation. This is the selected school-support record set, not a complete invented clinical record for every child |
-| Provenance and changes | Every issued source artifact and revision, every canonical import/source link, effective and recorded date, unresolved-then-resolved fact and correction trail; earlier as-of views exclude future knowledge |
+| Provenance and changes | Every issued source artifact and revision, every canonical import/source link, effective and recorded date, unresolved-then-resolved fact and correction trail; a school report cannot show a result issued only later; separate date-view modes are not required |
 
 Counts depending on enrolment dates, optional uptake, eligible teaching days or
 transactions are formulas, not arbitrary quotas. The delivered manifest must
@@ -130,8 +139,8 @@ The manifest must list and count each artifact and its canonical coverage.
 | Attendance registers | **375 complete Section-year pupil registers**, including monthly views/totals; full staff attendance exports for all five years. Use CSV/XLSX exports with a data dictionary, not hundreds of empty scans |
 | Assessment registers | Every Section/course/event marksheet and all component/result registers needed to cover the entire assessment catalogue. Output count is derived from actual assessments/groups, not limited to a sample Class |
 | Formal school reports | **26,250 initial individually addressable PDF reports**, plus 30 correction PDFs and their retained originals; full structured versions also included |
-| Stage-end HPC and leaving summaries | Every eligible stage-completion summary and every leaving pupil's progress summary; may be a linked appendix to the report where appropriate, but coverage must be explicit |
-| Transfer/school-leaving records | One numbered document per withdrawal or final school-leaving event: **1,137 planned** = 150 mid-year + 112 boundary + 875 XII leaving events. Returning later does not erase the prior document |
+| Stage-end HPC and completion summaries | Every eligible stage-completion summary; may be a linked appendix to the report where appropriate. No transfer/withdrawal progress summaries |
+| Normal XII completion registers | Five complete annual registers covering **875 normal XII completions**, with the actual Board-outcome date/status. No manufactured transfer certificates or withdrawal/return document set |
 | Staff appointment/change records | Every appointment/replacement and material authority-assignment change within scope; all 286 initial post appointments and 40 later replacement appointments have linked documents; external visiting service remains distinct |
 | Board-result sources | One clearly simulated source statement per issued candidate/attempt result, **1,875 planned** before amendments; school pre-board sheets are separately labelled |
 | Fees and transport registers | Full pupil ledgers, receipt/allocation register and year/term statements; complete route/stops/pupil lists, trip rosters and vehicle/staff validity registers for every service version |
@@ -167,8 +176,11 @@ an interviewee is mistaken. Keep their attribution and dates. The valid canonica
 answer and the resolution evidence remain separate; a newer statement does not
 win simply because it is newer. Repeated documents must identify the same fact,
 not create a second person or charge. Provide matched pairs for these cases in
-the fixture inventory. Include every area of the onboarding plan's nine-part
+the fixture inventory. Use the relevant parts of the onboarding plan's
 [edge-case catalogue](school-onboarding-plan.md#edge-case-catalogue-to-include-in-the-data-design).
+The founder's revision explicitly removes pupil-churn and reserved-admission or
+alternative-medium cases from this package, including representative fixtures.
+Those remain possible future product tests, not v1 completion requirements.
 
 ## Invalid or ambiguous inputs: 60 separate files
 
@@ -176,7 +188,7 @@ Fifteen case families × four files each = **60**, outside valid school records:
 
 1. Duplicate admission identifier for different people.
 2. Same-name/alias identity without enough evidence to merge.
-3. Impossible DOB/admission/withdrawal chronology.
+3. Impossible DOB/admission/session chronology.
 4. Section overlap or more than 35 active pupils.
 5. Subject/batch membership outside eligibility or a duplicate sixth subject.
 6. Attendance on a closure/pre-admission date, or unresolved missing attendance.
@@ -202,7 +214,8 @@ reproduction command, checked artifact hashes and any unsupported coverage.
 It must not use “passed” as shorthand for merely completing a generator run.
 
 1. Validate schema/IDs/references and date chronology, person persistence, family
-   ages/relationships, 35/175/2,625 opening counts and every arrival/departure.
+   ages/relationships, 35/175/2,625 opening counts, normal annual progression and entry/XII completion.
+   Assert the excluded churn and quota/alternative-medium scenarios are absent.
 2. Enumerate expected eligible pupil/staff/date, course/component, report, billing
    and trip keys independently. Detect missing as well as duplicated records.
 3. Check the full timetable, subject-specific hours and staff qualifications,
@@ -222,7 +235,7 @@ It must not use “passed” as shorthand for merely completing a generator run.
    manually looked at all 26,250 PDFs. Fail if an affected template has not been
    corrected and its entire output regenerated.
 8. Prove negative-case isolation and expected outcomes, source/answer-key separation,
-   as-of snapshots and consistency of corrections with retained originals.
+   dated report/result consistency and corrections with retained originals.
 9. Regenerate twice from the same pinned inputs and compare payload checksums;
    validate archive contents and counts against the manifest. Record the exact
    reproducibility boundary and investigate any nondeterministic binary metadata.
@@ -230,7 +243,8 @@ It must not use “passed” as shorthand for merely completing a generator run.
     manifest/checksum, coverage inventory and result report. If any required domain
     or file is missing, label the package **incomplete** and continue fixing it.
 
-Approval of this contract authorises routine local generation, document rendering,
-validation and corrections. It does not authorise imports, database operations,
+The next explicit request to generate from this reviewed contract authorises
+routine local generation, document rendering, validation and corrections.
+The current closing session does not start that work. It does not authorise imports, database operations,
 backend changes, publishing a demo video or implementing the separate product
 configurability session.

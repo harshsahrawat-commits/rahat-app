@@ -1,6 +1,10 @@
 <!-- Grounds NextGen's staffing proposal in official requirements and dated school examples without turning basic authority into an execution workflow. -->
 # NextGen staff structure and basic authority
 
+**Latest founder feedback:** [revision 2](nextgen-review-feedback.md) records the
+accepted settings and removes pupil-churn, reserved-admission and alternative-
+medium scenarios from NextGen v1. Earlier proposals below are research history.
+
 **29 September consolidation:** [the school brief](nextgen-school-brief.md),
 [assessment specification](nextgen-assessment-specification.md) and
 [completion review](nextgen-completion-research.md) now select the current candidate.

@@ -1,13 +1,13 @@
 <!-- Plain-language review edition of the NextGen school brief. Preserve the source decisions. -->
 # NextGen school brief
 
-**For your review | 29 September 2026**
+**Revision 2 after your feedback | 29 September 2026**
 
-Review NextGen’s school settings and offline fake-data package before generation begins.
+Your feedback is incorporated here. Accepted settings are marked **Agreed**. Retained settings not specifically changed in your feedback stay visible. The record dates, timetable and Board internal/practical marks are clarified below.
 
-**Agreed** choices are already confirmed. **Proposed** settings need your review. Official requirements are distinguished from school choices.
+Pupil transfers, withdrawals, returns, forced repeat-year cases, reserved-seat allocations and the Hindi-medium option have been removed. Normal annual progression keeps the five-year history coherent.
 
-All people, marks and transactions will be made up. The school follows the researched CBSE and Delhi model. Your approval of the full brief is pending; no school records have been generated.
+All people and school records will be fictional. **Generation is reserved for the next dedicated session.** No school data has been generated or loaded.
 
 ## 1 School profile and scope
 
@@ -29,17 +29,17 @@ All people, marks and transactions will be made up. The school follows the resea
 
 The five sessions use that rulebook, rather than recreating historical rules or pandemic closures. The accepted IX transition occurs in the final simulated session, 2025-26.
 
-**Proposed viewing dates:** show the school at 31 March 2026, with later results, corrections and payments recorded through 28 September 2026. These later events remain linked to their original session. They do not create a sixth session.
+**What dates the data covers:** the last school session ends on 31 March 2026. A Board result issued in May 2026 still belongs to that session. Include related results, corrections and payments through 28 September 2026 so the final year's records are complete. This is one history, not two viewing modes or a sixth session.
 
 ### What this task covers
 
-After brief approval, generate the complete offline package. Database loading or wiping, backend changes, onboarding software and the demo video remain separate.
+Generate the complete offline package in the new session you requested. Database loading or wiping, backend changes, onboarding software and the demo video remain separate.
 
 NextGen’s settings must remain configurable for other schools. The requested session on Rahat’s configurability, adaptability and adoptability remains separate.
 
 ## 2 Calendar and school day
 
-**Proposed year:** 1 April to 31 March. Term I runs April to September; Term II runs October to March.
+**Agreed year:** 1 April to 31 March. Term I runs April to September; Term II runs October to March.
 
 | Classes | Normal week | School hours |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ NextGen’s settings must remain configurable for other schools. The requested s
 
 These Balvatika clock times are a school choice, not a verified CBSE mandate. The day includes conversation, play, language, numeracy, movement, creative work, snacks, hygiene and rest.
 
-**Proposed I-XII day:**
+**Agreed I-XII day:**
 
 | Time | Activity |
 | --- | --- |
@@ -60,7 +60,7 @@ These Balvatika clock times are a school choice, not a verified CBSE mandate. Th
 
 Classes I-II use age-appropriate activity blocks. Working Saturdays allow projects, arts, sport, skills and support lessons. Breaks, dispersal and exams do not automatically count as teaching time.
 
-### Proposed holidays and vacations
+### Agreed holidays and vacations
 
 - Summer vacation: 21 May to 30 June.
 - Winter vacation: 1 to 7 January.
@@ -68,7 +68,7 @@ Classes I-II use age-appropriate activity blocks. Working Saturdays allow projec
 - Year-end break: 28 to 31 March.
 - Sundays, second/fourth Saturdays where applicable, and the dated school holiday list are closed.
 
-The holiday list borrows official government-office festival dates as school choices. Overlapping holidays count once. Any exceptional closure must show its dates, affected pupils and replacement lessons.
+You noted that these vacations are shorter than those in many real schools and accepted that simplification for this demo. The holiday list borrows official government-office festival dates as school choices. Overlapping holidays count once. Any exceptional closure must show its dates, affected pupils and replacement lessons.
 
 | Session | Balvatika days | Ordinary I-XII days |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ The planning check meets the elementary-school requirements: at least 200 days a
 
 Each person keeps one permanent identity. Admissions, Class/Section membership, guardian links and subjects have their own dates. Names, roll numbers and phone numbers do not identify a person uniquely.
 
-**Proposed starting population:** 2,625 children in 2,000 families:
+**Agreed starting population:** 2,625 children in 2,000 families:
 
 | Children at NextGen per family | Families |
 | --- | --- |
@@ -92,39 +92,31 @@ Each person keeps one permanent identity. Admissions, Class/Section membership, 
 | Two | 525 |
 | Three | 50 |
 
-Include twins, siblings, non-parent guardians, staff children, different surnames, home languages and spelling variations. Keep birth dates unchanged; explain age variation through repeat years or authorised exceptions.
+Include twins, siblings, non-parent guardians, staff children, different surnames, home languages and spelling variations. Keep birth dates unchanged and ages consistent with normal progression.
 
-### Proposed movement across years
+### Simple progression across five years
 
-Each session has two mid-year departures and replacements per Class: 30 school-wide, including one returning pupil. Fill vacancies without exceeding 35 pupils per Section. Keep report dates outside vacancy gaps.
+There will be no manufactured transfers, withdrawals, returns, repeat years or Section shuffles. Pupils normally move up one Class each year. Each later year adds 175 new Balvatika-I pupils while the previous XII cohort completes school.
 
-At each of the four later openings, 175 Class XII pupils have left school and two pupils from each of the other 14 Classes withdraw. One pupil repeats IX and one repeats XI. Their results must justify repetition before the next opening date.
+This keeps every session at 2,625 opening pupils, with the same children growing older and progressing normally. It gives **3,325 distinct pupils**: the initial 2,625 plus four new intakes of 175. Class XII completion is a normal course boundary, not a leaving-school test scenario. The agreed XI stream allocation may change the pupil's Section when entering XI.
 
-Each later opening needs 203 admissions or returns, including one former pupil. The history has **3,578 distinct pupils** and eight repeat enrolments across four year boundaries. No sixth-session roster is created.
+Birth dates and family links stay consistent. If an assessment needs a retest, the final outcome must support this normal progression; do not add a repeat-year scenario to create an edge case.
 
-Class V/VIII retest cases receive support and pass their scheduled retest. Where progression is provisional, the record shows when it becomes final. Class X pupils may enter XI provisionally while awaiting Board results. Leaving XII and later passing the Board remain separate events.
+### Agreed admission ages
 
-X/XII transfers need records of the previous Class, compatible subjects, registration and required approval. Opening 2021 records may include earlier admission dates and prior-school summaries, without extra pre-2021 session datasets.
+Normal ages on 31 March before entry are 3+, 4+ and 5+ for the three Balvatika Classes, and 6+ for Class I. Later ages follow the same children through their Classes. This is the completed foundational sequence used for the simulation.
 
-### Admission ages and entitlements
+### Admission coverage
 
-**Proposed normal ages on 31 March before entry:** 3+, 4+ and 5+ for the three Balvatika Classes; 6+ for Class I, followed by coherent progression. This models the completed foundational sequence, rather than Delhi's actual phased rollout.
-
-Reserve **44 of the 175 normal entry places** for the applicable combined 25% EWS, disadvantaged-group and disability entitlement. EWS means economically weaker section. The 25% is combined, not a separate quota for each category or every higher Class.
-
-Continue entitlements through elementary education; label IX-XII support as school-funded. Keep dated eligibility/allotment evidence. Entry-level selection does not use entrance-test scores.
+The reserved allocation of 44 places is removed. Do not generate EWS, disadvantaged-group or disability admission quotas, allotment documents or related statutory fee-entitlement cases for this demo. Voluntary school concessions, learning support and the agreed specialist staff remain included.
 
 ## 4 Language and learning through Class VIII
 
 ### Agreed language policy
 
-English is the usual medium for non-language teaching and textbooks. Teachers may explain in Hindi when helpful. Pupils and staff may speak English, Hindi or a mixture. Hindi and Sanskrit remain language subjects in their own right.
+**English is the teaching medium throughout NextGen**, and non-language textbooks are in English. Teachers may explain in Hindi when helpful. Conversation between pupils and staff may use English, Hindi or a mix. Hindi and Sanskrit remain separate language subjects where offered.
 
-For young children, use their familiar language to support understanding while they develop literacy in another language. Record the child's language and readiness; do not assume that every child's familiar language is Hindi.
-
-From Class III, families may choose a **Hindi-medium option**. This means suitable teaching, learning material and permitted assessment-language arrangements, not just translated messages. Language subjects and their course levels stay separate from the medium of instruction.
-
-**Proposed initial uptake:** 50 pupils across III-XII, with continuity thereafter. Provide the required teachers and support groups without automatically creating extra administrative Sections.
+There is no Hindi-medium option from Class III or a separate alternative-medium programme for younger children. This replaces the earlier proposal and removes its planned 50-pupil uptake. A child's home language can still be recorded without changing the teaching medium.
 
 ### Agreed learning areas
 
@@ -164,13 +156,13 @@ Mathematics, Science and Social Science remain core subjects. The new IX cohort 
 
 **Agreed option:** Information Technology 402 starts in IX and continues in X. It is additional to the compulsory areas. Practical batches have no more than 18 pupils.
 
-**Proposed for the first package:** use the common Mathematics and Science curriculum without the optional Advanced courses. Continuing X retains Basic and Standard Mathematics. No later Class X session is invented for the final IX cohort.
+**Agreed for the first package:** use the common Mathematics and Science curriculum without the optional Advanced courses. Continuing X retains Basic and Standard Mathematics. No later Class X session is invented for the final IX cohort.
 
-### Proposed initial choices
+### Agreed initial choices
 
 For each IX/X Class, start with 140 Hindi and 35 Sanskrit main-language choices, with 70 pupils taking IT. Continuing X starts with 140 Standard and 35 Basic Mathematics choices.
 
-Later totals follow continuing choices, transfers and admissions; these figures are not annual quotas.
+Later totals follow continuing choices and new cohorts; these figures are not annual quotas.
 
 ## 6 Classes XI and XII
 
@@ -209,11 +201,17 @@ Start with 15 eligible pupils taking PE and 15 taking CS as a sixth subject per 
 
 Theory groups have at most **35 pupils**. Science, CS, Psychology and IT practical batches have at most **18**. Batch membership and the responsible teacher have their own dates.
 
-**Proposed timetable:** 40 weekday periods, plus projects and support on working Saturdays. Senior main subjects normally receive five to seven periods a week, including practical work. A sixth subject receives its own teaching time. Pupils, teachers, rooms and vehicles cannot be double-booked.
+### What the timetable means
 
-The final timetable must meet each adopted syllabus's teaching hours. Allocate required CT/AI and vocational time before discretionary enrichment periods.
+The eight 40-minute periods each Monday to Friday give each Section **40 lesson slots a week**. This means 40 lessons, not 40 hours. It is also different from one teacher's workload.
 
-### Proposed facilities
+A subject receiving five periods gets 200 minutes a week; seven periods give 280 minutes. A double lab session uses two adjacent periods, or 80 minutes, within the subject's allocation. A sixth subject receives its own slots without clashing with the main five.
+
+The first, third and fifth working Saturdays add the agreed day's slots for required projects, skills, arts, PE, clubs and support. Teachers normally teach at most 28 periods weekly across their assigned groups, with other time for preparation and school duties.
+
+During generation, assign subjects, groups, teachers and rooms to the slots. Check required teaching hours and prevent clashes. You do not need to decide every timetable entry. Classes I-II use age-appropriate activity blocks within the agreed school day.
+
+### Agreed facilities
 
 - 75 home classrooms.
 - Separate Physics, Chemistry, Biology and Psychology labs.
@@ -241,18 +239,32 @@ The earlier personal examples of 100-mark exams, a first 50-mark paper in Class 
 | IX IT | Theory 50 + practical 50, with the required components and term weights |
 | New IX compulsory areas | Separate current schemes. R3 has 100 marks across several internal activities, rather than one 100-mark paper |
 | XI | Subject-specific 80+20 or 70+30 schemes and the applicable Delhi annual weighting |
-| X and XII | Separate Board examinations and results. School exams and pre-boards do not become Board marks |
+| X and XII | Board theory plus the prescribed school internal, practical or project contribution. Ordinary practice papers remain separate from Board theory marks |
 
 Detailed components, promotion conditions, retests, grading, rounding and exceptions remain in the linked assessment specification. Missing, absent, exempt, pending and genuinely zero marks must stay distinct.
 
-### Proposed examination windows
+### School marks and Board results
+
+Your point about internal marks is correct. School assessments contribute where the subject's official scheme requires them; my earlier wording was too broad.
+
+| Example | Final subject result |
+| --- | --- |
+| Class X major subject | 80 Board theory + 20 school internal marks, including the prescribed periodic-test contribution |
+| Class XII Mathematics | 80 theory + 20 school internal marks: tests 10 and activities 10 |
+| Class XII Physics | 70 theory + 30 practical marks, including the prescribed experiment, record, activity, project and viva components |
+
+CBSE appoints no external practical examiner for Class X. In specified Class XII practical/project subjects, the school appoints an internal examiner and CBSE appoints the external examiner. These are assessor roles within the prescribed marks, not two extra blocks of marks.
+
+Keep ongoing school lab work, ordinary practice tests, final practical/project assessments and the submitted Board components distinct. Do not automatically add a pre-board paper to Board theory marks. School reports must also stay separate from confidential Board submissions until results are officially issued.
+
+### Agreed examination windows
 
 - Mid-year school examinations: September.
 - School annual papers: the first three weeks of March.
 - Retests: April/May, within the applicable rules.
 - III-VIII periodic tests: July and January.
 - IX-X periodic tests: July, November and January; use best-two selection where prescribed.
-- XI: ongoing learning checks alongside mid-year and annual examinations.
+- XI: ongoing checks alongside mid-year/annual exams. XI/XII Mathematics also has three prescribed periodic tests, scheduled in July, November and January.
 - X/XII: mid-year assessment and December/January pre-board practice.
 
 Check exact dates against holidays, pupil enrolment and timetable clashes. Board study leave and exam dates remain separate.
@@ -261,9 +273,9 @@ Check exact dates against holidays, pupil enrolment and timetable clashes. Board
 
 **Agreed:** two formal school reports, one after the mid-year review and one after the annual review, with ongoing personalised feedback in addition.
 
-**Proposed issue dates:** the last eligible school Friday in September; and the last eligible school Friday on or before 27 March. Reports may show a provisional outcome or a retest still due. X/XII reports show “Board result pending” until the result arrives.
+**Agreed issue dates:** the last eligible school Friday in September; and the last eligible school Friday on or before 27 March. Reports may show a provisional outcome or a retest still due. X/XII reports show “Board result pending” until the result arrives.
 
-Adapt the official NCERT/PARAKH Holistic Progress Card, or HPC, formats for each stage. Retain numerical marks where required, alongside clear progress comments. Every pupil active on the issue date receives a report: **26,250 initial reports** across five sessions, plus correction versions. Leaving pupils receive a progress summary.
+Adapt the official NCERT/PARAKH Holistic Progress Card, or HPC, formats for each stage. Retain numerical marks where required, alongside clear progress comments. Every pupil active on the issue date receives a report: **26,250 initial reports** across five sessions, plus correction versions. There are no transfer or withdrawal summaries in this version; normal XII completion is recorded separately.
 
 Keep every issued original. Corrections have a reason, date and replacement version. Stage-specific summaries and Board results are separate where required.
 
@@ -273,7 +285,7 @@ The package also has monthly teacher feedback for active pupils, based on eviden
 
 **Agreed:** four regular PTMs in July, October, December and March, plus meetings when needed. A progress report is the written record; a PTM is the meeting to discuss the child.
 
-**Proposed dates:** second Saturdays in July, October and December, and the fourth Saturday in March. If a date clashes with a holiday or vacation, use the nearest earlier available non-holiday second/fourth Saturday and publish the change.
+**Agreed dates:** second Saturdays in July, October and December, and the fourth Saturday in March. If a date clashes with a holiday or vacation, use the nearest earlier available non-holiday second/fourth Saturday and publish the change.
 
 Record invitations, appointments, participants, missed/rescheduled meetings and notes. A PTM is not automatically a whole-school pupil attendance day. Include a parent orientation when the new IX curriculum begins.
 
@@ -302,7 +314,7 @@ The first coordinator covers all three Balvatika Classes and Classes I-II. Coord
 
 **One Class teacher per Section; no co-Class teachers.** Temporary cover is a dated substitute assignment. Governance roles held by the society, School Management Committee and Manager do not automatically grant Rahat accounts or permissions.
 
-### Proposed staffing
+### Agreed staffing
 
 | Staff group | Posts |
 | --- | --- |
@@ -323,7 +335,7 @@ The first coordinator covers all three Balvatika Classes and Classes I-II. Coord
 
 A visiting medical practitioner is an additional external service. Contracted support staff are included in the 286 posts. Early-years assistants are neither co-Class teachers nor qualifying teacher posts.
 
-The 160 qualifying teaching posts exceed the calculated minimum of 113. Proposed allocation: 24 early-years, 40 primary, 45 middle/secondary, 31 senior and 20 cross-stage teachers covering languages, arts, music, Computing, skills and substitution. Count each employee once, even when they hold several responsibilities.
+The 160 qualifying teaching posts exceed the calculated minimum of 113. Agreed allocation: 24 early-years, 40 primary, 45 middle/secondary, 31 senior and 20 cross-stage teachers covering languages, arts, music, Computing, skills and substitution. Count each employee once, even when they hold several responsibilities.
 
 ### Workload and continuity
 
@@ -343,13 +355,13 @@ Six wellness counsellors and two career counsellors are separate appointments. S
 
 House membership continues across years. Siblings normally share a house. Balance new allocations without moving continuing pupils just to make totals equal.
 
-### Proposed councils
+### Agreed councils
 
 Have 16 junior and 16 senior posts each year: Head Boy, Head Girl, their deputies, Sports Captain and deputy, Cultural Captain and deputy, four House Captains and four House Vice-Captains.
 
 Junior leaders are from V and deputies from IV; senior leaders are from XII and deputies from XI. This preserves the agreed eligibility. Appointments run May to March, following pupil nominations and teacher selection under the Principal. Include one vacancy and replacement in each council each year, with dates and staff advisers.
 
-### Proposed clubs and events
+### Agreed clubs and events
 
 Ten clubs cover reading, English/Hindi expression, Sanskrit/heritage, science, mathematics, computing, environment, visual art, performing arts and community service.
 
@@ -357,11 +369,11 @@ Each III-XII pupil has one main club, with extra sports or team membership where
 
 Plan 24 major events per session: sport, arts, exhibitions, service and house competitions. Keep participation, awards, cancellation and points as separate records.
 
-Proposed house points are 10 for first, 6 for second and 4 for third. Tied entries share the average points for the places they occupy; the next rank is skipped. Cancelled events award no points. School totals must reconcile with the pupil/team results.
+Agreed house points are 10 for first, 6 for second and 4 for third. Tied entries share the average points for the places they occupy; the next rank is skipped. Cancelled events award no points. School totals must reconcile with the pupil/team results.
 
 ## 12 Fees and payments
 
-These are **proposed fictional rates**, flat across all five sessions. CBSE does not set this tariff.
+These are **agreed fictional rates**, flat across all five sessions. CBSE does not set this tariff.
 
 | Stage | Monthly tuition |
 | --- | --- |
@@ -371,17 +383,17 @@ These are **proposed fictional rates**, flat across all five sessions. CBSE does
 | IX-X | INR 7,000 |
 | XI-XII | INR 8,000 |
 
-Bill tuition in 12 monthly instalments, due on the 10th. For a partial admission or withdrawal month, calculate the charge from enrolled calendar days.
+Bill tuition in 12 monthly instalments, due on the 10th. Selected pupils are enrolled for the full session, so no mid-year admission or withdrawal tuition cases are needed.
 
 Transport is separate: **INR 1,500, 2,000 or 2,500 per month** by distance band, excluding June. Adjust partial periods and assignment changes. Charge only while the service applies to the pupil.
 
 The package needs no development charge, capitation, compulsory donation, automatic late fine or annual fee increase. Record a fictional existing approved fee schedule. This does not claim to settle Delhi's fee litigation or recreate a real approval proceeding.
 
-### Entitlements and proposed concessions
+### Voluntary school concessions
 
-Entitlement-covered pupils have the corresponding zero family liability. School concessions are 10% tuition for an eligible younger sibling, 50% for staff children and 50% for dated hardship awards.
+Reserved-category fee-entitlement cases are excluded. Retain voluntary school concessions of 10% tuition for an eligible younger sibling, 50% for staff children and 50% for dated hardship awards.
 
-Apply the largest school concession, rather than adding percentages. Statutory entitlement takes precedence. Record relief for each child even when one person pays for siblings.
+Apply the largest school concession, rather than adding percentages. Record relief for each child even when one person pays for siblings.
 
 ### Complete financial records
 
@@ -393,7 +405,7 @@ Unpaid fees do not create absence, a failed result or a missing school report. A
 
 ## 13 Transport
 
-**Proposed service:** school-managed contracted CNG buses within the fictional Rohini catchment. Record routes, ordered stops, seating, drivers, attendants, validity/safety information and authorised adult handover. Do not copy real vehicle or staff identifiers.
+**Agreed service:** school-managed contracted CNG buses within the fictional Rohini catchment. Record routes, ordered stops, seating, drivers, attendants, validity/safety information and authorised adult handover. Do not copy real vehicle or staff identifiers.
 
 | Opening service | Pupils | Routes |
 | --- | --- | --- |
@@ -416,7 +428,7 @@ The package contract distinguishes complete school records from representative d
 
 Include the full five-year history of pupils, families, staff, enrolments, subject choices, teaching groups, timetables, attendance, learning evidence, assessments, results, reports, meetings, houses, activities, fees and transport.
 
-Cover admissions, transfers, promotions, repeats, withdrawals, returns, school leaving, staff changes and corrections, with permanent identities and dated changes.
+Cover ordinary admissions into Balvatika-I, annual progression, XII completion, staff changes and corrections, with permanent identities and dates. Do not add the removed pupil-churn scenarios.
 
 Include every required person, date and event, with explicit missing, pending or exempt states. A sample is not a complete history.
 
@@ -425,7 +437,7 @@ Include every required person, date and event, with explicit missing, pending or
 | Deliverable | Proposed coverage |
 | --- | --- |
 | Formal school reports | 26,250 initial reports, plus separately counted corrections |
-| School documents and registers | All agreed institutional packets, rosters, attendance and assessment registers, leaving/appointment records, simulated Board results, fee and transport registers |
+| School documents and registers | All agreed institutional packets, rosters, attendance and assessment registers, normal completion/appointment records, simulated Board results, fee and transport registers |
 | Representative source files | 240 files across PDF, Word, spreadsheet, CSV, scan, photo, email reply and transcript formats; English, Hindi and mixed-language examples |
 | Invalid or ambiguous test files | 60 separate files, kept outside valid school records |
 
@@ -445,7 +457,7 @@ Do not describe a partial package as finished. Database loading remains separate
 
 ### What the research does and does not establish
 
-The brief uses official CBSE, Delhi and NCERT material, with prominent-school examples where schools have discretion. Proposed fees, pupil mix, transport uptake, staff totals and activity counts are NextGen choices; they are not CBSE-prescribed numbers.
+The brief uses official CBSE, Delhi and NCERT material, with prominent-school examples where schools have discretion. Fees, pupil mix, transport uptake, staff totals and activity counts are NextGen choices, not CBSE-prescribed numbers. Reserved-admission and alternative-medium provision are deliberately outside this demo; that does not make them optional for a real school covered by those requirements.
 
 One Class X pass-rule sentence remains ambiguous. The valid fake history will use scores whose outcome is clear under either reading. A disputed borderline case belongs in the separate test files, where the expected response is to seek rule clarification.
 
@@ -453,11 +465,11 @@ Do not use the disputed third-language Board-entry restriction from the original
 
 This is a CBSE-grounded fictional school model. It is not certification of a real campus, vehicle permit, fee increase or affiliation.
 
-### Your confirmation
+### Next session
 
-Review the proposed settings in this document alongside the linked assessment specification and package contract. Your confirmation approves the whole brief and package scope. After that, routine offline generation, rendering and validation can proceed without another approval for each step.
+Your approvals and requested removals are recorded. The record dates, timetable and internal/external assessment distinction are explained in this revision. The next dedicated session will handle the full offline package from this revised brief, without restarting the school interview.
 
-Approval of the full brief remains pending. No school data has been generated or loaded.
+No school data has been generated or loaded. Backend work, database loading and the separate configurability discussion remain outside this task.
 
 ### Supporting documents
 

@@ -1,8 +1,8 @@
 <!-- Reproduced by scripts/nextgen/validate_brief.py; planning checks, not package validation. -->
 # NextGen brief: planning validation
 
-Candidate: `nextgen-brief-v1-candidate-2026-09-29`. Whole-brief approval is pending.
-Input SHA-256: `82162d2714129a28faee4d1e7e98be02b712d84397d8cdf059cb14597954a00d`.
+Reviewed version: `nextgen-brief-v1-reviewed-2026-09-29-r2`. Generation is reserved for the next dedicated session.
+Input SHA-256: `64d7eb5fe963423c2c1cf09d6cad28a66549ba011b499238704d4abc32f8d0f0`.
 
 Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.
 No pupil identities, school records, database connections or package artifacts are created.
@@ -30,36 +30,37 @@ Board examinations have separate pupil eligibility calendars.
 
 - Opening places: 2,625 per session; 13,125 across five sessions.
 - Initial families: 2,000; their children total 2,625.
-- Mid-year entries: 30 per session, including one returning pupil.
-- Entries at each later opening: 203, including one returning pupil.
-- Planned distinct pupils: 3,578; annual admission/return events remain separate from identity.
-- Eight repeat enrolments across the four internal boundaries; final-session decisions create no sixth-session enrolment.
+- Mid-year entries, transfers, withdrawals and returns: zero; no forced repeat enrolments.
+- Entries at each later opening: 175 new Balvatika-I pupils.
+- Planned distinct pupils: 3,325 = 2,625 + four intakes of 175.
+- All continuing pupils advance one Class; XII completion ends their school course without a withdrawal scenario. No sixth session is created.
+- Reserved-admission allocations and the Hindi-medium option are excluded from this demo; English remains the teaching medium.
 - Qualifying teaching posts: 160 against floor 113; 286 total staffed posts, including contracted support.
 - Wellness/career counsellors: 6/2, against floors 6/2.
 - Transport: 840 older pupils fit 864 seats; 105 Balvatika pupils fit 144 seats on separate trips.
 - Formal report releases: 75 Sections × 35 active pupils × 2 × 5 = 26,250 initial reports, plus correction versions.
 - Representative source files: 240; separate negative/ambiguity files: 60.
-- Pupil-day ceiling before vacancies and X/XII study leave: 2,977,800; final attendance counts must be independently derived from dated enrolment and calendars.
+- Pupil-day ceiling before X/XII study leave: 2,977,800; final attendance counts must be independently derived from dated enrolment and calendars.
 
-Later-opening admission/return places by Class:
+New-intake places at each later opening by Class:
 
 | Class | Places |
 | --- | ---: |
 | Balvatika-I | 175 |
-| Balvatika-II | 2 |
-| Balvatika-III | 2 |
-| I | 2 |
-| II | 2 |
-| III | 2 |
-| IV | 2 |
-| V | 2 |
-| VI | 2 |
-| VII | 2 |
-| VIII | 2 |
-| IX | 1 |
-| X | 3 |
-| XI | 1 |
-| XII | 3 |
+| Balvatika-II | 0 |
+| Balvatika-III | 0 |
+| I | 0 |
+| II | 0 |
+| III | 0 |
+| IV | 0 |
+| V | 0 |
+| VI | 0 |
+| VII | 0 |
+| VIII | 0 |
+| IX | 0 |
+| X | 0 |
+| XI | 0 |
+| XII | 0 |
 
 ## Checks still belonging to generation
 

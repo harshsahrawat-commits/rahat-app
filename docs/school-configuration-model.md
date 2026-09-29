@@ -14,6 +14,13 @@ people, Classes, Sections and teaching groups. Runtime gaps remain in
 
 ## 1. The agreement in plain words
 
+**NextGen demo scope, 29 September review:** the founder narrowed this offline
+fixture to normal pupil progression, English-medium teaching and no reserved-
+admission scenario set. These omissions do not change this accepted product
+foundation, repeal reference requirements or remove Rahat's future ability to
+represent transfers, language options or entitlements. See the
+[review record](nextgen-review-feedback.md).
+
 **Separate session requested, 28 September 2026:** the founder wants a dedicated
 session on Rahat's configurability, adaptability and adoptability. The
 [session note](rahat-configurability-session.md) records the scope and starting

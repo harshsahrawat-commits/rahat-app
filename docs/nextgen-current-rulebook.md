@@ -15,14 +15,14 @@ retrieval date and the distinct mapping into the simulation.
 The [consolidated brief](nextgen-school-brief.md) holds agreed choices and the
 remaining agent-selected proposals. The [assessment specification](nextgen-assessment-specification.md)
 and [completion review](nextgen-completion-research.md) supersede the pending
-interpretation/selection notes in this initial register. Whole-brief confirmation
-and offline generation remain pending.
+interpretation/selection notes in this initial register. The founder’s latest [review](nextgen-review-feedback.md) supersedes prior
+recommendations. Generation is deferred to its own next session.
 [Earlier assessment research](nextgen-assessment-research.md) remains background.
 The [remaining-area research](nextgen-remaining-areas-research.md) records the
 subsequent cross-area review requested by the founder before more questions.
 Neither the accepted product model nor this initial source register establishes
-that every applicable operating requirement has been verified. Complete the
-review for the agreed record families before asking for whole-brief confirmation.
+that every applicable operating requirement has been verified. The agreed record scope and the explicitly omitted areas are set out in the
+revised brief; no new generic compliance questionnaire is required.
 
 ## Current official anchors checked
 
@@ -66,7 +66,7 @@ This remains a planned calendar capability; NextGen's values are not global
 defaults or restrictions. **Formal school reports now agreed:** two scheduled
 releases, after the mid-year and annual assessment, with ongoing personalised
 feedback separately and any required additional stage/Board reporting retained.
-Exact issue dates remain to be assigned. The founder delegated format design to
+The founder has now accepted the proposed issue dates in the revised brief. The founder delegated format design to
 the agent using credible public examples and rejected prescribing a detailed
 review chain in this school brief. Retain basic responsibility/release authority;
 coordination is work for the planned managed agents. The four-stage workflow is
@@ -78,24 +78,30 @@ After the worked explanation, the founder **confirmed placement of the fictional
 transition in 2025–26**. See the pupil examples in the
 [brief](nextgen-school-brief.md#ixx-accepted-individual-choices-and-agreed-transition).
 
-## Language implementation now accepted
+## Language scope after the founder's final review
 
-On 29 September 2026 the founder explicitly accepted the proposed implementation
-of [Acad-30/2025](https://cbseacademic.nic.in/web_material/Circulars/2025/30_Circular_2025.pdf):
-English remains the usual school medium, with familiar-language instruction as a
-bridge until the child is ready for another language, and a Hindi-medium option
-from III where chosen. Individual language background and readiness must be
-recorded; do not assume every pupil's familiar language is Hindi.
+The founder's later review superseded the earlier alternative-medium acceptance:
+NextGen now uses English for teaching and non-language textbooks throughout,
+with Hindi explanations when useful and English/Hindi/mixed conversation. No
+Hindi-medium option or formal alternative-medium programme is included.
+[Acad-30/2025](https://cbseacademic.nic.in/web_material/Circulars/2025/30_Circular_2025.pdf)
+remains a research reference; this selected demo omission is not a claim that its
+requirements were withdrawn or an official exception was granted.
+
+Reserved-admission/quota and statutory-entitlement fee cases are likewise excluded
+from the demo at the founder's request. Keep learning support and specialist staff.
+See [the review record](nextgen-review-feedback.md) for the exact decisions.
 
 ## Current task status
 
-The consolidated candidate now includes calendar, staffing, fees, transport,
-activities, population flows and complete-package coverage. The founder's next
-decision is confirmation of that concrete whole brief, not another procedural
-questionnaire. Its explicit source boundaries remain visible; do not claim that
-all possible future Board cases or real-campus compliance have been certified.
+The founder accepted the operating choices listed in the review record and asked
+for the specified removals and explanations before closing this session. The
+revised brief now has a simple annual-progression history with 3,325 distinct
+pupils. The next dedicated session will generate the complete offline package
+when explicitly requested. No broad re-interview is needed.
 
-Leadership is accepted, with one Class teacher per Section and no co-Class teachers.
-The requested [configurability/adaptability/adoptability session](rahat-configurability-session.md)
-is separate from this offline task. Item 1 stays accepted. No backend change,
-database operation, fake-record generation or demo video has begun.
+The [assessment specification](nextgen-assessment-specification.md) now clarifies
+school IA/practical contributions and Class-specific external-examiner rules.
+Source limitations remain visible; do not claim exhaustive real-school compliance.
+The separate configurability session remains separate. No school data, backend,
+database operation or demo video was generated by this review.

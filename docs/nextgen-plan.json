@@ -1,6 +1,6 @@
 {
-  "_purpose": "Planning inputs only: no pupil, staff or transaction records. Whole-brief approval is pending.",
-  "version": "nextgen-brief-v1-candidate-2026-09-29",
+  "_purpose": "Reviewed planning inputs only. Founder feedback incorporated; generation is reserved for the next dedicated session.",
+  "version": "nextgen-brief-v1-reviewed-2026-09-29-r2",
   "approved": false,
   "rulebook_as_of": "2026-09-28",
   "research_date": "2026-09-29",
@@ -82,7 +82,8 @@
     "other_day": [
       "07:30",
       "13:45"
-    ]
+    ],
+    "founder_note": "Vacations are shorter than many real schools; accepted as sufficient for the demo and fake-data package."
   },
   "holiday_source_urls": {
     "2021": "https://cag.gov.in/uploads/media/Holiday-list-for-central-government-employees-20210113115710.pdf",
@@ -205,20 +206,19 @@
     "2025": "2025-10-20"
   },
   "population": {
-    "midyear_withdrawals_per_class": 2,
-    "midyear_returns_per_session": 1,
-    "boundary_withdrawals_per_nonterminal_class": 2,
-    "boundary_returns_per_session": 1,
-    "repeat_classes": [
-      "IX",
-      "XI"
-    ],
-    "repeats_per_class_per_boundary": 1,
+    "midyear_withdrawals_per_class": 0,
+    "midyear_returns_per_session": 0,
+    "boundary_withdrawals_per_nonterminal_class": 0,
+    "boundary_returns_per_session": 0,
+    "repeat_classes": [],
+    "repeats_per_class_per_boundary": 0,
     "baseline_families_by_children": {
       "1": 1425,
       "2": 525,
       "3": 50
-    }
+    },
+    "flow_mode": "normal_annual_progression",
+    "new_balvatika_i_per_later_session": 175
   },
   "staff_posts": {
     "qualifying_teachers": 160,
@@ -294,5 +294,34 @@
     "negative_case_families": 15
   },
   "output_location": "artifacts/nextgen/v1",
-  "generation_seed": "nextgen-school-2026-09-28-v1"
+  "generation_seed": "nextgen-school-2026-09-28-v1",
+  "review_status": "explicit decisions recorded; date and timetable explanations supplied; next-session generation request pending",
+  "generation_session": "separate_next_session_only",
+  "record_dates": {
+    "last_session_end": "2026-03-31",
+    "related_record_cutoff": "2026-09-28",
+    "separate_view_modes": false
+  },
+  "language_policy": {
+    "non_language_instruction": "English",
+    "non_language_textbooks": "English",
+    "Hindi_explanations_when_helpful": true,
+    "conversation_languages": [
+      "English",
+      "Hindi",
+      "mixed"
+    ],
+    "alternative_medium_option": false,
+    "separate_familiar_language_programme": false
+  },
+  "demo_exclusions": [
+    "pupil_withdrawals",
+    "pupil_transfers",
+    "pupil_returns",
+    "forced_repeat_years",
+    "artificial_section_moves",
+    "reserved_admission_quotas",
+    "statutory_entitlement_fee_cases",
+    "Hindi_medium_option"
+  ]
 }

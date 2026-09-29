@@ -96,11 +96,11 @@ Static code review, not a fresh runtime verification:
 | School | Private CBSE school in Delhi; English-medium, co-educational day school with transport |
 | Classes | Balvatika-I, Balvatika-II, Balvatika-III, I, II, III, IV, V, VI, VII, VIII, IX, X, XI, XII |
 | Sections | A, B, C, D and E in every Class |
-| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; dated admissions, withdrawals and transfers follow |
+| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; normal annual progression, entry intake and XII completion, without pupil-churn scenarios in v1 |
 | Academic sessions | 2021-22, 2022-23, 2023-24, 2024-25 and 2025-26; no sixth 2026-27 session |
 | Older pupils' hours | Classes I-XII: 7:30 am-1:45 pm |
 | Houses | Udaigiri: green; Nilgiri: blue; Himgiri: yellow; Vikrant: red |
-| Councils | Junior eligibility IV-V; senior eligibility XI-XII; exact posts, selection and tenure still to decide |
+| Councils | Junior eligibility IV-V; senior eligibility XI-XII; posts, selection and tenure accepted in the revised brief |
 | Board examinations | X and XII, represented separately from school examinations |
 | Subject choices | Individual language choices in IX-X; explicit Science, Commerce and Humanities combinations in XI-XII |
 | Primary written papers | Follow the applicable official maxima/methods. On 28 September 2026 the founder confirmed the earlier first-50-mark-paper-at-Class-V-final limit was illustrative and superseded after review of Delhi's III–V requirements. |
@@ -111,8 +111,9 @@ Static code review, not a fresh runtime verification:
 
 There are 75 Sections per session and 375 Section-session combinations. The
 13,125 opening student places across five years are neither the number of unique
-children nor the final number of placement rows. Promotions, graduations,
-new arrivals, withdrawals and Section changes must form a coherent history.
+children. Revision 2 uses 3,325 distinct pupils with normal annual progression,
+175 new Balvatika-I pupils at each later opening and XII completion. The founder
+removed manufactured withdrawals, transfers, returns, repeats and Section shuffles.
 
 **Assessment direction, clarified 28 September 2026:** the founder wants NextGen
 to follow the applicable CBSE assessment specifications. The earlier VI-onward
@@ -167,52 +168,32 @@ the same model; the founder has accepted the worked examples.
 
 ### 2. Finish NextGen's example school brief
 
-**29 September 2026: consolidated candidate prepared; whole-brief confirmation
-pending.** Read [the school brief](nextgen-school-brief.md),
+**29 September 2026, revision 2: founder feedback incorporated.** Read
+[the school brief](nextgen-school-brief.md), [feedback record](nextgen-review-feedback.md),
 [assessment specification](nextgen-assessment-specification.md) and
-[complete-package contract](nextgen-generation-contract.md). The
-[completion review](nextgen-completion-research.md) distinguishes official rules,
-school examples, proposed values and bounded source uncertainty. Earlier questions
-and answers are preserved in [the decision history](nextgen-decision-history.md).
-Do not restart settled questions from that archive.
+[package contract](nextgen-generation-contract.md). The founder accepted the
+operating choices listed in the feedback record, rejected the pupil-churn,
+reserved-admission and alternative-medium scenarios, and requested explanations
+of record dates, timetable and internal/external marks. Those explanations are
+now in the brief and readable review copy.
 
-The founder accepted the current-rulebook simulation for the unchanged five
-sessions/2,625 opening places; the lower curriculum and senior combinations;
-individual language choice and its final-session R3 transition; four PTMs and two
-formal school reports; the leadership structure and one Class teacher per Section,
-with no co-Class teachers. On 29 September the founder also accepted familiar-
-language bridging and the Hindi-medium option from III, retaining English as the
-usual medium. The founder delegated routine research-based completion and report
-formats, and rejected detailed procedural questionnaires.
+The history now has 3,325 distinct pupils and unchanged 2,625 opening places per
+session. English remains the medium throughout; Hindi explanations and mixed
+conversation remain accepted. All previously agreed curriculum/leadership choices
+and the no-co-Class-teacher decision are preserved. Shorter vacations are an
+explicitly accepted demo simplification. Omitted regulatory areas remain labelled
+as demo coverage limits, not official exceptions.
 
-Calendar, staff post counts, activity/council details, fees, transport, population
-flows, cutoff and complete/representative source volumes are now **proposed in
-one coherent candidate**, not individually attributed as founder approvals.
-The [planning check](nextgen-planning-validation.md) verifies arithmetic without
-creating school records. Its unresolved Board-source interpretation is explicitly
-bounded in the assessment/fixture design; it is not a question for the founder
-to answer by preference.
+- [x] Record the founder's approvals, rejections and requested clarifications.
+- [x] Update the full package scope and arithmetic for normal annual progression.
+- [x] Clarify school internal/practical contributions and examiner roles from CBSE sources.
+- [ ] Record the next explicit generation request against this reviewed version.
 
-- [x] Preserve the accepted foundation, school structure, curriculum, language
-  choices/transition, leadership, no-co-Class-teacher choice and reporting cadence.
-- [x] Research the remaining areas and prepare concrete school-specific proposals.
-- [x] Define full canonical coverage, complete source-document families and
-  separately counted representative/negative fixtures.
-- [x] Check planning arithmetic for the five opening rosters, calendar hours,
-  population flow, staff ratios and transport seating.
-- [ ] Obtain confirmation of the whole candidate and record its version/date.
-
-**Done when:** the founder confirms the coherent brief and package scope. The
-next action then is complete offline generation in item 4, without another
-permission request for routine generation/rendering/validation steps. Detailed
-timetable/person-level validation remains a generation delivery gate, not a
-claim that a roster already exists.
-
-**Separate session requested:** preserve the dedicated
-[configurability/adaptability/adoptability session](rahat-configurability-session.md)
-and #171. These NextGen choices must remain school-specific; do not begin that
-product session, backend work, database loading or wiping as part of this outcome.
-Use the [continuation prompt](nextgen-brief-and-data-prompt.md) for handoff.
+The founder wants a separate next session for full offline generation. Use the
+[handoff prompt](nextgen-brief-and-data-prompt.md), which explicitly confirms the
+revised specification when the founder chooses to use it. Do not restart the
+interview or begin generation in this closing review session. The separate
+[configurability session](rahat-configurability-session.md) and #171 remain separate.
 
 ### 3. Design the onboarding brief and interview method
 
@@ -243,15 +224,17 @@ produce a reviewable brief without requiring the school to understand data field
 - [ ] Define expected outcomes separately from the material the importer sees.
 - [ ] Generate coherent five-year pupil/family/staff histories, then placements,
   subjects, attendance, assessments, results and the included operational records.
-- [ ] Preserve identities through promotion, Section changes, withdrawal and
-  return. Opening rosters have 35 pupils per Section in every session.
+- [ ] Preserve identities through normal annual progression, entry intake and
+  XII completion. Exclude the founder-rejected churn scenarios; every opening
+  Section has 35 pupils.
 - [ ] Generate dated school rules, circulars, templates and reference documents
   that agree with the canonical records and identify later superseding versions.
 - [ ] Produce an onboarding source collection: digital PDFs, Word and Excel files,
   scanned pages/photos, typed replies and interview transcripts; include English,
   Hindi and mixed-language material. Any audio fixtures follow the voice choice.
-- [ ] Include the agreed edge cases below, each with its expected interpretation
-  or application behaviour. Keep invalid-input tests outside valid school records.
+- [ ] Include only the v1 edge cases selected in the revised package contract;
+  the broader product catalogue below does not reinstate excluded scenarios.
+  Keep expected interpretations and invalid inputs separate from valid records.
 - [ ] Validate references, chronology, roster counts, age progression, attendance
   eligibility, marks/components, fee arithmetic and transport memberships offline.
 - [ ] Document every generated record family and any deliberately missing data.
@@ -434,6 +417,11 @@ for every imported result and exception, and identify any remaining unsupported
 scope without describing it as shipped.
 
 ## Edge-case catalogue to include in the data design
+
+**NextGen v1 scope override:** revision 2 excludes manufactured pupil transfers,
+withdrawals, returns, repeat years and Section shuffles, as well as reserved-
+admission and alternative-medium scenarios. Keep this broader catalogue for
+future Rahat testing; the active package contract controls this demo.
 
 | Area | Required examples and expected distinction |
 | --- | --- |

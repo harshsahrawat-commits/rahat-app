@@ -1,8 +1,8 @@
 <!-- Selects the assessment rules for the offline simulation, with source conflicts bounded explicitly. -->
 # NextGen assessment specification
 
-**Part of the 29 September 2026 brief candidate; awaiting whole-brief confirmation.**
-This supersedes the historical suggestions in the earlier research notes. It is
+**Revision 2 after founder feedback, 29 September 2026. School-data generation is reserved for the next dedicated session.**
+This supersedes the historical suggestions in the earlier research notes. The founder accepted the assessment/reporting basis and examination windows. It is
 an offline record specification, not a new Rahat result-calculation implementation.
 
 ## Authority, versions and the simulation
@@ -49,9 +49,9 @@ marks and the calculation's intermediate contributions.
   retest or redistribution provision, with dated evidence and authority. Keep
   the missed event and the substitute assessment. Unexcused absence yields the
   prescribed no-credit result while retaining the absence state.
-- Preserve imported previous-school results separately when an arriving pupil's
-  applicable school-year result needs them. Do not make that child attend an
-  exam before joining or fabricate an exam at NextGen to fill a cell.
+- Transfers and mid-year arrivals are excluded from v1; do not manufacture
+  previous-school credit or pre-admission exam events. Keep the rule research
+  available for future coverage without adding those scenarios to this package.
 - Attendance eligibility and authorised condonation are separate from attendance
   marks and academic pass criteria. Store evidence for the applicable 75% rule
   where required; ordinary synthetic pupils remain safely above it. Include
@@ -96,8 +96,8 @@ subject, using the annual paper pattern (V 50 raw; VIII 60 raw), scaled to 70;
 carry the internal 30. Passing requires at least 18/70 and 33/100 overall, with
 no retest grace. Additional teaching and the dated result precede a repeat
 classification. Do not label a child “failed” on the first annual result and
-silently repeat them without the required opportunity. Canonical V/VIII cases
-in this package clear their retest; unsuccessful examples are separate fixtures.
+silently repeat them without the required opportunity. Any selected V/VIII retest cases clear their retest. Forced repeat-year examples
+are not required in the canonical history or fixtures for this version.
 
 Basis: [Delhi 7 October 2022 order](https://www.edudel.nic.in/upload/upload_2021_22/717_727_dt_07102022.pdf),
 §§1.12–1.13, 2–4, 6–11; [private-school endorsement, 22 August 2023](https://www.edudel.nic.in/upload/upload_2023_24/7435_39_dt_22082023.pdf).
@@ -116,8 +116,10 @@ formal 80-mark paper.
 For IX, the raw mid-year and annual major-subject papers are each 80; their
 annual theory contributions are respectively **30 and 50**. An 80-paper score
 is not overwritten with its weighted contribution. Internal assessment remains
-20. For continuing X, the Board paper contributes the external 80, not the
-school's mid-year or pre-board result.
+20. For continuing X, the Board paper supplies the external 80 and the prescribed
+school internal assessment supplies the other 20. Periodic school tests contribute
+through that internal rubric. Ordinary mid-year/pre-board practice scores are not
+automatically added as extra Board theory marks.
 
 Optional IT 402 is **50 theory + 50 practical**. For IX the Delhi annual scheme
 allocates mid-year theory/practical 20/20 and annual theory/practical 30/30.
@@ -178,8 +180,8 @@ Class X result is invented to demonstrate a regulation beyond the five sessions.
 **Earlier IX promotion:** apply the continuing five-main-subject scheme under
 Delhi's reinstated rules: 33 overall in each main subject and the 25% annual
 minimum, applicable component conditions for practical subjects, bounded grace,
-and compartment in no more than two failed main subjects. The canonical immediate
-repeat case fails at least three, avoiding a false pre-April retest outcome.
+and compartment in no more than two failed main subjects. These remain reference rules. The simplified canonical history does not include
+a forced repeat-year case; final outcomes must support normal progression.
 
 ## XI–XII subject components and XI weighting
 
@@ -223,9 +225,48 @@ The final IA total must still match the official full-year subject rubric.
 
 XI promotion follows the Delhi rule's subject/component and annual-minimum
 conditions, with at most one failed main subject eligible for compartment and
-no compartment grace. The ordinary repeat example fails two main subjects.
+no compartment grace. No compulsory repeat-year example is generated in this version.
 Additional-subject substitution must preserve the scheme of studies and English;
 no arbitrary “best five” aggregate is presented as a Board rule.
+
+## Class X and XII internal and external assessment clarified
+
+School-assessed work is part of the final result where the subject scheme says so.
+Class X major subjects combine Board theory 80 with school IA 20; the periodic-test
+contribution is 5, alongside the other three 5-mark components. Class XII Mathematics
+combines theory 80 with IA 20 (best-two-of-three tests 10 and activities 10). English
+Core combines theory 80 with listening 5, speaking 5 and project 10. These school
+contributions must be traceable to their underlying evidence and final submission.
+
+Practical subjects are different. For example, XII Physics is theory 70 plus
+practical 30: experiments, records, activity, project and viva are all within that
+30. Preserve ongoing school lab work and the final practical separately, without
+adding another invented 30 marks or automatically averaging practice exams into
+the Board practical result.
+
+[CBSE's 2026 practical SOP](https://www.cbse.gov.in/cbsenew/documents/Guidelines_SOP_Practical_Examination_01122025.pdf),
+PDF pp.5–6, distinguishes examiner arrangements: none is appointed externally by
+CBSE for X; specified XII practical/project subjects have a Board-appointed
+external and school-appointed internal examiner. A practice lab assessment and
+a final Board practical must have different event purposes. Record the submitted
+component, assessor role, appointment source and assessment date; no operational
+upload to CBSE is performed.
+
+The [official subject-wise table](https://www.cbse.gov.in/cbsenew/documents/Notice_Marks_Distributions_2025_XII_18112025.pdf),
+pp.1–4, supplies this NextGen mapping, read with the current subject syllabuses:
+
+| XII component | NextGen subjects | External examiner appointed by CBSE |
+| --- | --- | --- |
+| Practical 30 | Physics, Chemistry, Biology, CS, Psychology, PE | Yes |
+| Project 20 | Accountancy, Business Studies, Economics, History, Political Science | Yes |
+| Internal 20 | English Core, Mathematics | No |
+
+The SOP also keeps final submitted practical/IA marks from premature disclosure.
+School progress reports may contain the appropriate formative evidence, but must
+not automatically publish confidential Board submissions. After results are
+issued, a separately identified Board result supplies the official outcome.
+Retain school report corrections separately from the Board's restricted submission
+rules; do not invent a free edit of marks already submitted to CBSE.
 
 ## Board records, grades and bounded source uncertainty
 

@@ -687,3 +687,11 @@ the founder; no fresh questionnaire should repeat matters already agreed.
 Unbuilt application capabilities and unresolved pass-rule research remain in
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157). Do not mark
 them implemented because this offline brief or its data has been prepared.
+
+## Later review superseding this archived candidate
+
+The founder's Word/PDF feedback on 29 September 2026 is recorded in
+[nextgen-review-feedback.md](nextgen-review-feedback.md). It supersedes the
+pupil-churn design, reserved-entry allocation and alternative-medium acceptance
+in this archive. Active revision 2 uses normal progression and 3,325 distinct
+pupils. Do not restore superseded values from this history.

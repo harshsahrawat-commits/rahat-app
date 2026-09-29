@@ -1,6 +1,10 @@
 <!-- Keeps dated assessment evidence and research limits beside the NextGen brief so raw paper marks, result weights and board results are not conflated. -->
 # NextGen assessment research
 
+**Latest founder feedback:** [revision 2](nextgen-review-feedback.md) records the
+accepted settings and removes pupil-churn, reserved-admission and alternative-
+medium scenarios from NextGen v1. Earlier proposals below are research history.
+
 **29 September consolidation:** [the school brief](nextgen-school-brief.md),
 [assessment specification](nextgen-assessment-specification.md) and
 [completion review](nextgen-completion-research.md) now select the current candidate.

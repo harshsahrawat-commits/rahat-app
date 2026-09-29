@@ -7,7 +7,7 @@ The [consolidated brief](nextgen-school-brief.md),
 Earlier notes remain source history, not parallel lists of founder questions.
 Research is frozen against the agreed **28 September 2026 rulebook snapshot**.
 No canonical school data, database changes or imports were made.
-The [reference registry](nextgen-reference-sources.json) pins 46 reviewed PDF
+The [reference registry](nextgen-reference-sources.json) pins 49 reviewed PDF
 versions by URL and SHA-256; remaining web/template references must also be pinned
 before generation uses them.
 
@@ -112,11 +112,34 @@ founder preference questions. They remain visible in #157 and in delivery metada
 If later evidence changes a selected school rule, revise the candidate/approved
 version transparently before generating conflicting records.
 
+## Founder review and assessment clarification
+
+The [feedback record](nextgen-review-feedback.md) supersedes the earlier
+proposal status. The founder accepted the listed school settings, removed
+pupil-churn/quotas/alternative-medium scenarios, and requested a separate
+session for complete offline generation. The earlier Hindi-medium acceptance
+has been explicitly superseded; retain official research as reference rather
+than fabricating compliance or an exemption for the demo omission.
+
+The [2026 practical SOP](https://www.cbse.gov.in/cbsenew/documents/Guidelines_SOP_Practical_Examination_01122025.pdf)
+and [XII subject-wise marks table](https://www.cbse.gov.in/cbsenew/documents/Notice_Marks_Distributions_2025_XII_18112025.pdf)
+clarify the distinction raised by the founder. School IA/practical/project work
+can contribute to the final Board result. Class X has no CBSE-appointed external
+practical examiner; specified XII subjects do. The school internal and external
+examiner roles do not create additional marks beyond each subject's fixed scheme.
+The offered subject rows on XII table pp.1–4 were visually checked, including
+English Core 301 and Mathematics 041 (no external appointment), the six offered
+70+30 practical subjects and five offered 80+20 project subjects (external
+appointment). These references and the official X table are now checksum-pinned.
+
+The revised assessment specification preserves prescribed school-test and
+practical evidence, final submission and publication status separately from
+ordinary practice papers. There are no real Board uploads, contacts or account
+operations in this task.
+
 ## Status and next action
 
-The founder accepted the familiar-language bridge and Hindi-medium option on
-29 September. All earlier leadership, no-co-Class-teacher, individual language,
-subject-combination, PTM/report and current-rulebook decisions remain intact.
-The remaining routine values have now been proposed in one coherent brief;
-whole-brief confirmation is the next founder decision. Generation follows that
-confirmation, with the full coverage and delivery gates in the package contract.
+Feedback and requested explanations are incorporated. Use the revised
+[continuation prompt](nextgen-brief-and-data-prompt.md) in a new session to
+confirm the reviewed specification and generate the entire agreed offline
+package. This session generates only the revised review documents.

@@ -45,12 +45,21 @@ def report(plan):
     assert (section_count, class_size, pupils) == (75, 175, 2625)
     family_mix = plan["population"]["baseline_families_by_children"]
     assert sum(int(children) * count for children, count in family_mix.items()) == pupils
+    assert plan["population"]["flow_mode"] == "normal_annual_progression"
     annual_midyear = len(classes) * plan["population"]["midyear_withdrawals_per_class"]
     boundary_withdrawals = (len(classes) - 1) * plan["population"]["boundary_withdrawals_per_nonterminal_class"]
     boundary_entries = class_size + boundary_withdrawals
     midyear_returns = plan["population"]["midyear_returns_per_session"]
     boundary_returns = plan["population"]["boundary_returns_per_session"]
     unique_pupils = pupils + len(years) * (annual_midyear - midyear_returns) + (len(years) - 1) * (boundary_entries - boundary_returns)
+    assert (annual_midyear, midyear_returns, boundary_withdrawals, boundary_returns) == (0, 0, 0, 0), "Pupil-churn scenarios were removed by the founder."
+    assert plan["population"]["new_balvatika_i_per_later_session"] == class_size
+    assert not plan["population"]["repeat_classes"]
+    assert plan["population"]["repeats_per_class_per_boundary"] == 0
+    assert unique_pupils == 3325
+    assert not plan["language_policy"]["alternative_medium_option"]
+    assert plan["language_policy"]["non_language_instruction"] == "English"
+    assert "reserved_admission_quotas" in plan["demo_exclusions"]
     # Repeats move available places between adjacent Classes, not the school's total strength.
     repeat_counts = {name: int(name in plan["population"]["repeat_classes"]) * plan["population"]["repeats_per_class_per_boundary"] for name in classes}
     withdrawing = plan["population"]["boundary_withdrawals_per_nonterminal_class"]
@@ -79,7 +88,7 @@ def report(plan):
     lines = [
         "<!-- Reproduced by scripts/nextgen/validate_brief.py; planning checks, not package validation. -->",
         "# NextGen brief: planning validation", "",
-        f"Candidate: `{plan['version']}`. Whole-brief approval is pending.",
+        f"Reviewed version: `{plan['version']}`. Generation is reserved for the next dedicated session.",
         f"Input SHA-256: `{hashlib.sha256(PLAN.read_bytes()).hexdigest()}`.", "",
         "Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.",
         "No pupil identities, school records, database connections or package artifacts are created.", "",
@@ -107,17 +116,18 @@ def report(plan):
         "## Population, staffing and service arithmetic", "",
         f"- Opening places: {pupils:,} per session; {pupils * len(years):,} across five sessions.",
         f"- Initial families: {sum(family_mix.values()):,}; their children total {pupils:,}.",
-        f"- Mid-year entries: {annual_midyear} per session, including one returning pupil.",
-        f"- Entries at each later opening: {boundary_entries}, including one returning pupil.",
-        f"- Planned distinct pupils: {unique_pupils:,}; annual admission/return events remain separate from identity.",
-        f"- Eight repeat enrolments across the four internal boundaries; final-session decisions create no sixth-session enrolment.",
+        f"- Mid-year entries, transfers, withdrawals and returns: zero; no forced repeat enrolments.",
+        f"- Entries at each later opening: {boundary_entries} new Balvatika-I pupils.",
+        f"- Planned distinct pupils: {unique_pupils:,} = 2,625 + four intakes of 175.",
+        f"- All continuing pupils advance one Class; XII completion ends their school course without a withdrawal scenario. No sixth session is created.",
+        "- Reserved-admission allocations and the Hindi-medium option are excluded from this demo; English remains the teaching medium.",
         f"- Qualifying teaching posts: {staff['qualifying_teachers']} against floor {math.ceil(section_count * 1.5)}; {sum(staff.values())} total staffed posts, including contracted support.",
         f"- Wellness/career counsellors: {staff['wellness_counsellor']}/{staff['career_counsellor']}, against floors 6/2.",
         f"- Transport: 840 older pupils fit 864 seats; 105 Balvatika pupils fit 144 seats on separate trips.",
         f"- Formal report releases: 75 Sections × 35 active pupils × 2 × 5 = 26,250 initial reports, plus correction versions.",
         f"- Representative source files: {representative}; separate negative/ambiguity files: {negative}.",
-        f"- Pupil-day ceiling before vacancies and X/XII study leave: {full_capacity_days:,}; final attendance counts must be independently derived from dated enrolment and calendars.",
-        "", "Later-opening admission/return places by Class:", "",
+        f"- Pupil-day ceiling before X/XII study leave: {full_capacity_days:,}; final attendance counts must be independently derived from dated enrolment and calendars.",
+        "", "New-intake places at each later opening by Class:", "",
         "| Class | Places |", "| --- | ---: |",
     ])
     lines.extend(f"| {name} | {count} |" for name, count in entry_by_class.items())
