@@ -76,13 +76,13 @@ renumbered; the additions sit beside the four.
 | Layer | What it holds | Where it lives | Who owns it | Varies by | Today |
 | --- | --- | --- | --- | --- | --- |
 | **Applicable requirement** | Board, government and school-system rules, each with its authority, version and effective period | Recorded with the feature that enforces it; no central register is decided ([model](school-configuration-model.md#the-minimum-record-for-a-requirement)) | The Rahat team reviews; only the authority issues or exempts | Board, jurisdiction, Class, subject, session | Nothing enforced ([model §4](school-configuration-model.md#4-source-backed-foundations-and-research-limits)) |
-| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent will later use as tools | One codebase | The founder | Never per school | The set-up area, records, documents, Tasks, five bounded model calls (section 12) |
+| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent will later use as tools | One codebase | The founder | Never per school | The set-up area, records, documents, Tasks, five bounded model calls (section 13) |
 | **School configuration** | The school's choices within its capabilities: lists, schemes, calendars, responsibilities, report layouts, branding | Rahat's database; planned lifecycle draft → review when needed → active → superseded or retired ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) | The school's admin, always. At onboarding the Rahat team proposes; it never owns | School, session, Class, Section, subject, teaching group | The rows in section 2 |
 | **School record** | What happened to named people: admissions, places, attendance, marks, documents, events | Rahat's database, with provenance, an append-only ledger and write-once documents ([old design note 0006](old-repository-design-notes/0006-knowledge-base-architecture.md)) | The school's staff, within their access | School | Students, guardians, attendance, marks, documents; the ledger is written but never read back ([events](../lib/events.ts#L35)) |
-| **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope; product Supermemory, school scope; the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Not built; documents exist, memory does not (section 9) |
+| **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope; product Supermemory, school scope; the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Not built; documents exist, memory does not (section 10) |
 | **Personal** (added) | One person's memory, preferences and approved personal skills | Product Supermemory, one scope per school–person relationship; personal skills versioned in Rahat | The person | Person | Not built; the only per-person state is whether the tour was seen ([onboarding](../app/actions/onboarding.ts#L10)) |
-| **Execution** (added) | Direct model calls; managed-agent sessions that hold working state while a task runs | The provider; nothing durable lives here ([rules](ai-execution-rules.md#define-capabilities-without-rebuilding-the-runtime)) | Rahat chooses the provider, model, tools and instructions | Not per school | Direct calls only; no agent runtime (section 12) |
-| **Experience** (added) | The web app: what each person sees and does | One codebase; views follow account kind today, and responsibility-based access is undecided ([#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)) | The founder | Not per school; personalised by the layers above (section 7) | The staff, admin and parent screens; web first |
+| **Execution** (added) | Direct model calls; managed-agent sessions that hold working state while a task runs | The provider; nothing durable lives here ([rules](ai-execution-rules.md#define-capabilities-without-rebuilding-the-runtime)) | Rahat chooses the provider, model, tools and instructions | Not per school | Direct calls only; no agent runtime (section 13) |
+| **Experience** (added) | The web app: what each person sees and does | One codebase; views follow account kind today, and responsibility-based access is undecided ([#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)) | The founder | Not per school; personalised by the layers above (section 8) | The staff, admin and parent screens; web first |
 
 Two rules hold the layers together:
 
@@ -115,7 +115,7 @@ apart ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and
 | A proposed change | A proposal in the configuration lifecycle, reviewed before it is active | "From next session, two terms instead of three" |
 | Something we could not resolve | An open item; nothing activated ([model](school-configuration-model.md#which-rule-wins)) | Two circulars disagree; a source is unreadable |
 | Something the school does not use | A deliberate "unused" choice, not a gap ([model §5](school-configuration-model.md#shared-rules-across-the-catalogue)) | No transport; no houses |
-| Something Rahat cannot do | The unsupported route (section 10) | Automatic bus-route optimisation |
+| Something Rahat cannot do | The unsupported route (section 11) | Automatic bus-route optimisation |
 
 An unfamiliar name or value is never "unsupported": a house called Vikrant, a designation
 called Coordinator or a test called PT-3 are configuration
@@ -164,7 +164,71 @@ school is promoted by the admin, with versions kept and rollback possible
 capability is built once, for every school, through GitHub Flow; the school that asked then
 configures it. If the answer is no, the item stays visibly unsupported.
 
-## 7. Personalised without per-school code
+## 7. How a person's agent adapts to a school
+
+The founder raised the case on 29 September: a parent-teacher meeting at one school means
+the teacher walks the parent through a results analysis; at another it means a talk about
+overall performance and behaviour in class. If the agent's behaviour for "prepare for a
+parent-teacher meeting" is written into code, every school's variation becomes another
+branch. A tool server generated per school would not solve this either: generated code is
+still code, and both schools need the same operations. What differs is the script. So the
+agent adapts through data, in three parts.
+
+| Part | Same for every school? | What it is |
+| --- | --- | --- |
+| **The tools** | Yes | Rahat's checked operations (read a child's marks, attendance and remarks; draft a summary; record a meeting outcome), exposed to the agent as tools. Whether through the managed provider's tool definitions or an MCP server is a secondary choice; the [AI execution rules](ai-execution-rules.md#define-capabilities-without-rebuilding-the-runtime) allow either. Never a tool server per school |
+| **What the agent is told about this school** | No: data | A "this school" description the agent reads before acting: its words, its Classes and Sections, its houses, its assessment scheme, its PTM calendar, which capabilities it uses and which it has marked unused. Tool descriptions are rendered in the school's words, so a school that says Grade gets tools that say Grade |
+| **The procedure** | No: a school skill | A written, versioned procedure for this task at this school (section 3, "School knowledge"). The agent loads the skill that applies, then uses the same tools. "How we run a PTM" at the first school says: pull the results analysis, attendance and this term's remarks, prepare a one-page brief, record what was agreed. At the second it says: overall performance plus classroom behaviour, no analysis |
+
+A personal skill (section 6, "Learning") has the same shape at person scope. A skill that
+names a capability Rahat lacks becomes an unsupported item (section 11), not a broken
+skill. The one case where something school-specific sits outside Rahat is a system the
+school already uses, such as an existing fee or attendance system: connecting to it is a
+configured connection, which may well be that vendor's own MCP server. It is still not
+generated code.
+
+Still to decide before the first agent work: how fine the tools are (fine operations plus
+skills is the default; a composite tool only where a procedure proves stable across
+schools); how a skill is drafted from the onboarding interview, reviewed and activated by
+the admin, and versioned; how the agent finds the skill that applies (a small index per
+school of skill, when it applies and who may use it); and a test of one tool set with two
+PTM skills against the contrasting schools in section 12.
+
+### Where JEV fits
+
+JEV is TypeSafe's "System One" model, checked on 29 September 2026. It does not write text
+or run an agent. It takes a text state of up to 32k tokens and typed questions, and returns
+a **choice** from a fixed list with per-option probabilities, a **score** on a rubric the
+caller defines, or a 0–1 truth estimate for a statement, each with a confidence derived
+from how spread the probabilities are. Text only; English strongest; the vendor claims
+70–500 ms end to end and prices input at $0.042 per million tokens with free output, and
+says to decompose a decision into atomic questions and combine them in code
+([introduction](https://docs.typesafe.ai/introduction), [models](https://docs.typesafe.ai/models),
+[confidence](https://docs.typesafe.ai/confidence), [boundaries](https://docs.typesafe.ai/introduction/coding-agents),
+[launch post](https://typesafe.ai/blog/introducing-system-one-models-and-jev)). The vendor's
+speed and accuracy figures are its own; Rahat measures its own.
+
+The founder's rule: **use JEV only where a bounded judgement with a small answer space is
+measurably better than the simpler baseline**, whether faster, cheaper or more accurate,
+and never everywhere by default. The baseline is ordinary code where a rule is exact, or
+the direct model call Rahat already makes. Candidates worth measuring, in this order:
+
+1. Routing a parent's or teacher's free-text request to a fixed destination (attendance
+   question, document request, needs a person, unclear), before an agent or a screen acts.
+2. Choosing which school skill applies to a request, from that school's small skill index.
+3. Checking a drafted parent remark against stated criteria, beside the existing
+   [voice check](../lib/draft-parent-remark-voice.ts#L60), which tests mechanical rules
+   and leaves softer judgements to people.
+4. Sorting a document exception into a known review category for the Tasks queue.
+
+Not candidates: writing remarks, reading forms (images need the existing extraction first),
+anything with an exact rule such as an attendance percentage, and anything already
+deterministic. Each trial runs beside the baseline on Rahat's own examples, including Hindi
+and mixed-language text, with confidence thresholds set from the consequences of a wrong
+answer, as [onboarding plan item 10](school-onboarding-plan.md#10-connect-persistent-knowledge-and-selective-ai-assistance)
+already requires. Adopt only where the measurement shows a gain.
+
+## 8. Personalised without per-school code
 
 "Rahat fits itself to your school" means, concretely:
 
@@ -172,7 +236,7 @@ configures it. If the answer is no, the item stays visibly unsupported.
   wired ([terms](../lib/terms.ts#L1));
 - the school's own lists and names: its Classes, Sections, subjects, and later houses,
   designations and tests;
-- its report layouts and branding, as configuration (section 8);
+- its report layouts and branding, as configuration (section 9);
 - screens that follow the person's account kind, and later their responsibilities, with a
   home page that says "Class teacher of 8-B" ([architecture step 5](school-architecture.md#what-each-remaining-step-must-also-do));
 - later, a personal agent that knows this person's work and remembers their corrections.
@@ -180,7 +244,7 @@ configures it. If the answer is no, the item stays visibly unsupported.
 It does not mean per-school screens, code paths or workflows. If two schools look
 different in Rahat, it is because their data differs.
 
-## 8. Templates, documents and branding: three homes
+## 9. Templates, documents and branding: three homes
 
 | Kind | Home | Notes |
 | --- | --- | --- |
@@ -192,7 +256,7 @@ A shared Templates section the founder envisions (staff upload formats, the agen
 is the first row: uploaded formats are configuration and the outputs made from them are
 records.
 
-## 9. Memory tenancy: what must always hold
+## 10. Memory tenancy: what must always hold
 
 Product memory is not built. When it is (plan item 10), these hold regardless of provider
 or container naming:
@@ -210,7 +274,7 @@ or container naming:
 - The scopes are derived on the server from the signed-in person, never sent by the browser
   ([plan item 10](school-onboarding-plan.md#10-connect-persistent-knowledge-and-selective-ai-assistance)).
 
-## 10. The unsupported route
+## 11. The unsupported route
 
 1. Record the request as the school stated it, without pretending Rahat does it. A register
    may show a record kept elsewhere, clearly marked as not managed by Rahat
@@ -222,7 +286,7 @@ or container naming:
 4. The founder decides: build for every school, or leave unsupported.
 5. Until then the school works around it, and Rahat's screens say so where it matters.
 
-## 11. Five contrasting schools
+## 12. Five contrasting schools
 
 Each example uses only facts already in the repository's documents, and shows which layer
 absorbs the difference. NextGen is one reference configuration, not the product.
@@ -235,7 +299,7 @@ absorbs the difference. NextGen is one reference configuration, not the product.
 | A school that takes attendance every period | One mark per period per teaching group instead of one per day | Unsupported today: attendance is once a day and the `slot` column only holds `'day'` ([architecture](school-architecture.md#9-records-attendance-tests-and-marks)). A founder decision, then the school's period pattern is configuration and the marks are records. Its own marks such as "late" are planned per-school rows; the four basic marks stay the same everywhere |
 | Fabtech Public School, Sangola, run by a society, with Green, Red, Blue and Yellow houses, beside NextGen, private, in Delhi, with Udaigiri, Nilgiri, Himgiri and Vikrant ([model §8](school-configuration-model.md#8-worked-configurations)) | "Public" in the name; different house lists | The managing body is recorded configuration and decides which requirements apply; nothing is inferred from the name. Both house lists use one houses capability |
 
-## 12. What exists today, and what this document does not decide
+## 13. What exists today, and what this document does not decide
 
 Multi-tenancy is built: every table is walled off per school by row-level security, the
 admin is its own account kind ([migration](../supabase/migrations/20260922120000_admin_account.sql#L1)),
@@ -263,7 +327,7 @@ memory container naming; or any production operation. The applicable-requirement
 not a compliance service and passing a check is never a claim of compliance
 ([model](school-configuration-model.md#school-choices-and-rahats-response)).
 
-## 13. Decisions recorded on 29 September 2026
+## 14. Decisions recorded on 29 September 2026
 
 1. **Boundary.** Rahat is one product for many schools; only data differs per school. In the
    founder's words: all schools in India have foundations which are common with each other,
@@ -274,7 +338,11 @@ not a compliance service and passing a check is never a claim of compliance
    checked operations as the admin screens.
 3. **Workflows.** A workflow is a skill the person approves before it runs; school-wide
    promotion needs the admin; no workflow engine is built.
-4. **Sources.** The document draws on the #157 audit, the `taskorbit_rahat` product-vision
+4. **The agent adapts through data.** One tool surface for every school, a description of
+   this school read at run time, and the school's skills for procedures; no tool server
+   generated per school. JEV is used only where a bounded judgement measurably beats the
+   simpler baseline (section 7).
+5. **Sources.** The document draws on the #157 audit, the `taskorbit_rahat` product-vision
    space (read with the founder's permission in this session) and the shared development
    memory container. The vision space lags the newest work; the repository wins where they
    disagree.
