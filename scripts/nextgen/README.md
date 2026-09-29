@@ -16,9 +16,9 @@ The delivered files are:
 - `output/docx/nextgen-school-brief-review.docx`
 - `output/pdf/nextgen-school-brief-review.pdf`
 
-Both contain the same review text. The school specification and package contract were revised after founder feedback.
+Both contain the same review text. The complete school specification and package contract are final and approved.
 School-data generation is reserved for its own next session. The review copy's
-supporting links are pinned to source commit `eedc6b9be51884189f47aafe550c2219eb46827e`.
+supporting links are pinned to source commit `ec0adfe8f60517d7020de22ed760b1773cdc95e3`.
 
 Use the selected Codex bundled Python and document skill renderer, with the
 bundled LibreOffice and Poppler. Do not use an installed desktop office app.
@@ -38,7 +38,7 @@ successful conversion proves that tables and text are readable.
 ## Verification of the delivered edition
 
 The final Word-to-PDF render has 13 pages, 15 numbered sections and 16 tables.
-All 13 revision-2 page images were visually checked, including repeated table
+All final-edition page images were visually checked, including repeated table
 headers, wrapping, margins, footer numbering and source links.
 The Word document remains editable and the PDF has heading bookmarks.
 
