@@ -89,6 +89,7 @@ declare
   asm_clear constant uuid := 'de000000-0000-4000-8000-0000000000e1'; -- 4-A, nobody below 40%
   asm_mixed constant uuid := 'de000000-0000-4000-8000-0000000000e2'; -- 4-A, below / exactly at / above
   asm_8a    constant uuid := 'de000000-0000-4000-8000-0000000000e3'; -- 8-A
+  teacher_designation_id constant uuid := 'de000000-0000-4000-8000-0000000000d1'; -- TGT
 
   u record;
 begin
@@ -184,10 +185,18 @@ begin
 
   -- 3. The memberships. onboarded_at is left NULL so a first visit shows the
   --    onboarding tour, as a new user sees it.
-  insert into public.staff (id, school_id, user_id, role, full_name, email) values
-    (gen_random_uuid(), dev_school_id, principal_user_id, 'principal', 'Priya Principal Test', principal_email),
-    (teacher_staff_id,  dev_school_id, teacher_user_id,   'teacher',   'Tarun Teacher Test',   teacher_email),
-    (gen_random_uuid(), dev_school_id, admin_user_id,     'admin',     'Anita Admin Test',     admin_email);
+  --    Each row's kind of account is found from its role by the trigger
+  --    staff_a_kind_derives_role (step 4a): the school's default kinds were
+  --    written by the trigger on schools above. The teacher gets a designation
+  --    and a joining date, so the Staff screen has something to show.
+  insert into public.staff_designations (id, school_id, name, sort_order) values
+    (teacher_designation_id, dev_school_id, 'TGT', 1),
+    (gen_random_uuid(),      dev_school_id, 'PRT', 2);
+
+  insert into public.staff (id, school_id, user_id, role, full_name, email, designation_id, joined_on) values
+    (gen_random_uuid(), dev_school_id, principal_user_id, 'principal', 'Priya Principal Test', principal_email, null, '2020-04-01'),
+    (teacher_staff_id,  dev_school_id, teacher_user_id,   'teacher',   'Tarun Teacher Test',   teacher_email,   teacher_designation_id, '2023-04-01'),
+    (gen_random_uuid(), dev_school_id, admin_user_id,     'admin',     'Anita Admin Test',     admin_email,     null, '2026-04-01');
 
   -- 4. Two classes in different divisions. derive_division(): grades 6-12 are
   --    secondary, everything else primary.

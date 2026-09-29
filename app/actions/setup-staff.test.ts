@@ -1,0 +1,261 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+/**
+ * The Staff actions with Supabase, the admin gate, the admin client and the
+ * welcome email mocked. The database's own rules (only the admin writes, the
+ * role follows the kind, a kind that cannot sign in refuses a login) are
+ * proven in the RLS suite; here: the checks that come first, what is written,
+ * that a failed row insert undoes a sign-in Rahat created and never one that
+ * existed, the events ledger, and how each refusal is put into words.
+ */
+
+const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockResolve, mockWelcome, mockAdmin } = vi.hoisted(() => ({
+  mockGateAdmin: vi.fn(),
+  mockRevalidatePath: vi.fn(),
+  mockRecordEvent: vi.fn(),
+  mockResolve: vi.fn(),
+  mockWelcome: vi.fn(),
+  mockAdmin: { rpc: vi.fn(), auth: { admin: { deleteUser: vi.fn() } } },
+}));
+vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
+vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
+vi.mock("@/lib/auth/resolve-account", () => ({ resolveStaffAccount: mockResolve }));
+vi.mock("@/lib/email/staff-welcome", () => ({ sendStaffWelcome: mockWelcome }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => mockAdmin }));
+
+import {
+  addDesignation,
+  addStaffMember,
+  removeDesignation,
+  removeStaffMember,
+  signOutEverywhere,
+  updateStaffMember,
+} from "./setup-staff";
+
+const SCHOOL = "school-1";
+const STAFF = "staff-admin";
+const NOT_ADMIN = "Only your school's admin can change this.";
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const TEACHER_KIND = id(1);
+const SUPPORT_KIND = id(2);
+const TGT = id(3);
+const PERSON = id(4);
+
+function setup(responses: MockResponses = {}) {
+  const supabase = createMockSupabase({ user: { id: "admin-user" }, responses });
+  mockGateAdmin.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: STAFF } });
+  return supabase;
+}
+
+function callsOf(supabase: ReturnType<typeof setup>, table: string, method: string): CallRecord[] {
+  return supabase.callsFor(table).filter((c) => c.method === method);
+}
+
+const teacherKind = { data: { id: TEACHER_KIND, name: "Teacher", status: "active", no_sign_in: false } };
+const supportKind = { data: { id: SUPPORT_KIND, name: "Support", status: "active", no_sign_in: true } };
+const input = { name: "Ritu Sharma", email: "Ritu@Example.test", kindId: TEACHER_KIND, designationId: TGT, joinedOn: "2026-04-01" };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  mockWelcome.mockResolvedValue({ ok: true });
+  mockAdmin.auth.admin.deleteUser.mockResolvedValue({ error: null });
+});
+
+describe("addStaffMember", () => {
+  it("checks the form before asking anything", async () => {
+    setup();
+    expect(await addStaffMember("sunrise", { ...input, name: " " })).toMatchObject({ ok: false, field: "name" });
+    expect(await addStaffMember("sunrise", { ...input, kindId: "nope" })).toMatchObject({ ok: false, field: "kind" });
+    expect(await addStaffMember("sunrise", { ...input, joinedOn: "1/4/2026" })).toMatchObject({ ok: false, field: "joinedOn" });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("passes on the gate's refusal", async () => {
+    setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await addStaffMember("sunrise", input)).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(mockResolve).not.toHaveBeenCalled();
+  });
+
+  it("needs an email for a kind that signs in, and refuses one for a kind that does not", async () => {
+    setup({ "staff_kinds.select": teacherKind });
+    expect(await addStaffMember("sunrise", { ...input, email: "" })).toMatchObject({ ok: false, field: "email" });
+    expect(await addStaffMember("sunrise", { ...input, email: "not an email" })).toMatchObject({ ok: false, field: "email" });
+    setup({ "staff_kinds.select": supportKind });
+    expect(await addStaffMember("sunrise", { ...input, kindId: SUPPORT_KIND })).toMatchObject({
+      ok: false,
+      field: "email",
+      error: "This kind of account has no sign-in, so it needs no email address.",
+    });
+    expect(mockResolve).not.toHaveBeenCalled();
+  });
+
+  it("refuses a retired kind before creating any sign-in", async () => {
+    setup({ "staff_kinds.select": { data: { ...teacherKind.data, status: "retired" } } });
+    expect(await addStaffMember("sunrise", input)).toMatchObject({ ok: false, field: "kind" });
+    expect(mockResolve).not.toHaveBeenCalled();
+  });
+
+  it("creates the sign-in, inserts the row with the kind, emails the person and records it", async () => {
+    const supabase = setup({
+      "staff_kinds.select": teacherKind,
+      "staff.insert": { data: { id: PERSON } },
+      "schools.select": { data: { name: "Sunrise School" } },
+    });
+    mockResolve.mockResolvedValue({ kind: "created", userId: "user-9" });
+    expect(await addStaffMember("sunrise", input)).toEqual({ ok: true, id: PERSON, signIn: "created", emailed: true });
+    expect(mockResolve).toHaveBeenCalledWith(mockAdmin, "ritu@example.test");
+    expect(callsOf(supabase, "staff", "insert")[0]!.args[0]).toEqual({
+      school_id: SCHOOL,
+      user_id: "user-9",
+      role: "custom",
+      kind_id: TEACHER_KIND,
+      designation_id: TGT,
+      joined_on: "2026-04-01",
+      full_name: "Ritu Sharma",
+      email: "ritu@example.test",
+    });
+    expect(mockWelcome).toHaveBeenCalledWith({
+      to: "ritu@example.test",
+      name: "Ritu Sharma",
+      school: "Sunrise School",
+      existingAccount: false,
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff.created", entityId: PERSON, payload: { sign_in: "created", emailed: true } });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("undoes a sign-in it created when the row is refused, and never one that existed", async () => {
+    setup({
+      "staff_kinds.select": teacherKind,
+      "staff.insert": { error: { code: "23505", message: "duplicate key" } },
+    });
+    mockResolve.mockResolvedValue({ kind: "created", userId: "user-9" });
+    expect(await addStaffMember("sunrise", input)).toEqual({
+      ok: false,
+      error: "That email address is already on your school's staff.",
+      field: "email",
+    });
+    expect(mockAdmin.auth.admin.deleteUser).toHaveBeenCalledWith("user-9");
+    expect(mockWelcome).not.toHaveBeenCalled();
+
+    mockAdmin.auth.admin.deleteUser.mockClear();
+    mockResolve.mockResolvedValue({ kind: "existing", userId: "user-1" });
+    expect(await addStaffMember("sunrise", input)).toMatchObject({ ok: false, field: "email" });
+    expect(mockAdmin.auth.admin.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("adds a person on a kind with no sign-in without touching auth or email", async () => {
+    const supabase = setup({ "staff_kinds.select": supportKind, "staff.insert": { data: { id: PERSON } } });
+    expect(await addStaffMember("sunrise", { ...input, kindId: SUPPORT_KIND, email: "" })).toEqual({
+      ok: true,
+      id: PERSON,
+      signIn: "none",
+      emailed: false,
+    });
+    expect(mockResolve).not.toHaveBeenCalled();
+    expect(mockWelcome).not.toHaveBeenCalled();
+    expect(callsOf(supabase, "staff", "insert")[0]!.args[0]).toMatchObject({ user_id: null, email: null, kind_id: SUPPORT_KIND });
+  });
+
+  it("puts the database's refusals into words", async () => {
+    setup({ "staff_kinds.select": teacherKind, "staff.insert": { error: { code: "23514", hint: "kind_no_sign_in" } } });
+    mockResolve.mockResolvedValue({ kind: "existing", userId: "user-1" });
+    expect(await addStaffMember("sunrise", input)).toMatchObject({ ok: false, field: "kind" });
+    setup({ "staff_kinds.select": teacherKind, "staff.insert": { error: { code: "42501", message: "only an admin may add staff" } } });
+    expect(await addStaffMember("sunrise", input)).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+});
+
+describe("updateStaffMember", () => {
+  const edit = { name: "Ritu S", kindId: TEACHER_KIND, designationId: null, joinedOn: "2026-04-01", leftOn: null };
+
+  it("refuses a leaving date before the joining date without asking the database", async () => {
+    setup();
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: "2026-03-01" })).toMatchObject({ ok: false, field: "leftOn" });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("writes the kind, designation and dates, and records the change", async () => {
+    const supabase = setup({ "staff.update": { data: [{ id: PERSON }] } });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({ ok: true, id: PERSON });
+    expect(callsOf(supabase, "staff", "update")[0]!.args[0]).toEqual({
+      full_name: "Ritu S",
+      kind_id: TEACHER_KIND,
+      designation_id: null,
+      joined_on: "2026-04-01",
+      left_on: null,
+    });
+    expect(callsOf(supabase, "staff", "eq").map((c) => c.args)).toEqual([["id", PERSON], ["school_id", SCHOOL]]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff.updated" });
+  });
+
+  it("says when the last admin would be lost", async () => {
+    setup({ "staff.update": { error: { code: "42501", message: "a school's last admin cannot be removed" } } });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({
+      ok: false,
+      error: "Your school's last admin cannot be removed or changed to another kind.",
+    });
+  });
+
+  it("reports a row that is gone", async () => {
+    setup({ "staff.update": { data: [] } });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({ ok: false, error: "That is no longer there. Reload the page." });
+  });
+});
+
+describe("signOutEverywhere and removeStaffMember", () => {
+  it("ends the person's sessions through the admin client, only for a person of this school", async () => {
+    setup({ "staff.select": { data: { id: PERSON, user_id: "user-9" } } });
+    mockAdmin.rpc.mockResolvedValue({ data: 3, error: null });
+    expect(await signOutEverywhere("sunrise", PERSON)).toEqual({ ok: true, sessions: 3 });
+    expect(mockAdmin.rpc).toHaveBeenCalledWith("auth_end_sessions", { target: "user-9" });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff.signed_out_everywhere", payload: { sessions: 3 } });
+  });
+
+  it("does nothing for a person with no sign-in, and reports a person who is not there", async () => {
+    setup({ "staff.select": { data: { id: PERSON, user_id: null } } });
+    expect(await signOutEverywhere("sunrise", PERSON)).toEqual({ ok: true, sessions: 0 });
+    expect(mockAdmin.rpc).not.toHaveBeenCalled();
+    setup({ "staff.select": { data: null } });
+    expect(await signOutEverywhere("sunrise", PERSON)).toEqual({ ok: false, error: "That is no longer there. Reload the page." });
+  });
+
+  it("removes a person after ending their sessions, and keeps them if the sessions could not be ended", async () => {
+    const supabase = setup({ "staff.select": { data: { id: PERSON, user_id: "user-9" } }, "staff.delete": { data: [{ id: PERSON }] } });
+    mockAdmin.rpc.mockResolvedValue({ data: 1, error: null });
+    expect(await removeStaffMember("sunrise", PERSON)).toEqual({ ok: true, id: PERSON });
+    expect(callsOf(supabase, "staff", "delete")).toHaveLength(1);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff.removed", payload: { sessions_ended: 1 } });
+
+    const kept = setup({ "staff.select": { data: { id: PERSON, user_id: "user-9" } } });
+    mockAdmin.rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    expect(await removeStaffMember("sunrise", PERSON)).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
+    expect(callsOf(kept, "staff", "delete")).toHaveLength(0);
+  });
+});
+
+describe("designations", () => {
+  it("adds one at the end of the list and records it", async () => {
+    const supabase = setup({
+      "staff_designations.select": { data: null },
+      "staff_designations.insert": { data: { id: TGT } },
+    });
+    expect(await addDesignation("sunrise", "  TGT ")).toEqual({ ok: true, id: TGT });
+    expect(callsOf(supabase, "staff_designations", "insert")[0]!.args[0]).toEqual({ school_id: SCHOOL, name: "TGT", sort_order: 1 });
+    expect(await addDesignation("sunrise", "")).toMatchObject({ ok: false, field: "name" });
+  });
+
+  it("says when a designation is a repeat, or is still held", async () => {
+    setup({ "staff_designations.insert": { error: { code: "23505" } } });
+    expect(await addDesignation("sunrise", "TGT")).toEqual({ ok: false, error: "Your school already has that designation.", field: "name" });
+    setup({ "staff_designations.delete": { error: { code: "23503" } } });
+    expect(await removeDesignation("sunrise", TGT)).toEqual({
+      ok: false,
+      error: "Someone holds that designation. Change theirs first, or stop using it instead.",
+    });
+  });
+});

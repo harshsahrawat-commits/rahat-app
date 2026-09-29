@@ -9,6 +9,7 @@ import { ADMIN_COPY, findArea, setUpAreas } from "./copy";
 import { classesCopy } from "./classes/copy";
 import { sessionCopy } from "./session/copy";
 import { choiceHeading, settingsCopy } from "./settings/copy";
+import { staffCopy } from "./staff/copy";
 import { subjectsCopy } from "./subjects/copy";
 
 /**
@@ -30,6 +31,7 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   session: sessionCopy,
   classes: classesCopy,
   subjects: subjectsCopy,
+  staff: staffCopy,
   settings: settingsCopy,
 };
 
@@ -203,11 +205,11 @@ describe("the set-up areas", () => {
     );
   });
 
-  it("marks the four step 3 builds as ready, and Staff and Who teaches what as not yet", () => {
+  it("marks the step 3 builds and Staff as ready, and Who teaches what as not yet", () => {
     const ready = setUpAreas(DEFAULT_TERMS)
       .filter((a) => a.ready)
       .map((a) => a.slug);
-    expect(ready).toEqual(["session", "classes", "subjects", "settings"]);
+    expect(ready).toEqual(["session", "classes", "subjects", "staff", "settings"]);
   });
 
   it("gives each a unique, lowercase address and a one-line summary", () => {

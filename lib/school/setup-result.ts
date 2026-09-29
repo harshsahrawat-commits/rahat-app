@@ -15,7 +15,15 @@ export type SetupField =
   | "capacity"
   | "value"
   | "board"
-  | "udise";
+  | "udise"
+  // Staff (step 4a)
+  | "email"
+  | "kind"
+  | "designation"
+  | "joinedOn"
+  | "leftOn"
+  | "description"
+  | "codes";
 
 export type SetupResult =
   | { ok: true; id?: string }

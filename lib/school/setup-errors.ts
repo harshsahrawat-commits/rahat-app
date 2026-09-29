@@ -34,6 +34,14 @@ export const TRIGGER_HINTS = [
   "subject_not_offered",
   "subject_still_taught",
   "session_teaches_withdrawn_subject",
+  // Step 4a (20260929120000): kinds of account and designations.
+  "kind_required",
+  "kind_retired",
+  "kind_moves_school",
+  "kind_no_sign_in",
+  "kind_codes_invalid",
+  "designation_moves_school",
+  "staff_left_before_joined",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

@@ -5,7 +5,9 @@
 // pull request as the migration that changes the schema; the steps, and the
 // list of what to keep, are in README.md, "Regenerating the database types".
 // Compared with a fresh local regeneration on 2026-09-23 (37 migrations): it
-// matched apart from those entries, column order and formatting.
+// matched apart from those entries, column order and formatting. Step 4a
+// (migration 20260929120000, 38 migrations) added its tables and functions by
+// hand from a fresh generation on 2026-09-29.
 
 export type Json =
   | string
@@ -1155,9 +1157,13 @@ export type Database = {
       staff: {
         Row: {
           created_at: string
+          designation_id: string | null
           email: string | null
           full_name: string | null
           id: string
+          joined_on: string | null
+          kind_id: string | null
+          left_on: string | null
           onboarded_at: string | null
           role: string
           school_id: string
@@ -1166,9 +1172,13 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          designation_id?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
+          joined_on?: string | null
+          kind_id?: string | null
+          left_on?: string | null
           onboarded_at?: string | null
           role: string
           school_id: string
@@ -1177,9 +1187,13 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          designation_id?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
+          joined_on?: string | null
+          kind_id?: string | null
+          left_on?: string | null
           onboarded_at?: string | null
           role?: string
           school_id?: string
@@ -1188,7 +1202,184 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "staff_designation_school_fkey"
+            columns: ["designation_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_designations"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_kind_school_fkey"
+            columns: ["kind_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_kinds"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
             foreignKeyName: "staff_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_designations: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          id: string
+          name: string
+          school_id: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          school_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          school_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_designations_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_kind_proposals: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decided_codes: string[] | null
+          decision: string
+          description: string
+          id: string
+          kind_id: string | null
+          model: string | null
+          name: string
+          proposed_by: string | null
+          proposed_codes: string[]
+          reasons: Json
+          school_id: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_codes?: string[] | null
+          decision?: string
+          description: string
+          id?: string
+          kind_id?: string | null
+          model?: string | null
+          name: string
+          proposed_by?: string | null
+          proposed_codes?: string[]
+          reasons?: Json
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_codes?: string[] | null
+          decision?: string
+          description?: string
+          id?: string
+          kind_id?: string | null
+          model?: string | null
+          name?: string
+          proposed_by?: string | null
+          proposed_codes?: string[]
+          reasons?: Json
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_kind_proposals_kind_id_school_id_fkey"
+            columns: ["kind_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_kinds"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_kind_proposals_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_kinds: {
+        Row: {
+          approved_by: string | null
+          base_role: string
+          built_in_key: string | null
+          codes: string[]
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          name: string
+          no_sign_in: boolean
+          school_id: string
+          status: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          approved_by?: string | null
+          base_role?: string
+          built_in_key?: string | null
+          codes?: string[]
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          name: string
+          no_sign_in?: boolean
+          school_id: string
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          approved_by?: string | null
+          base_role?: string
+          built_in_key?: string | null
+          codes?: string[]
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          name?: string
+          no_sign_in?: boolean
+          school_id?: string
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_kinds_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -1759,6 +1950,9 @@ export type Database = {
       // revoked from anon and authenticated, because it answers about somebody
       // else's account rather than the caller's own. A typed entry here is not
       // a grant; the grant lives in the migration.
+      // Hand-added ahead of the production push (migration 20260929120000, step 4a):
+      // the sign-in behind an address, or null; service role only.
+      auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_account_exists: { Args: { addr: string }; Returns: boolean }
       commit_document_identity: {
         Args: {
@@ -1787,6 +1981,8 @@ export type Database = {
       in_division: { Args: { div: string; s: string }; Returns: boolean }
       // Hand-added: is_admin and is_school_staff (migration 20260922120000, step 2),
       // which step 2 did not add here; step 3 policies call them.
+      // Hand-added (migration 20260929120000, step 4a): ends one account's sessions; service role only.
+      auth_end_sessions: { Args: { target: string }; Returns: number }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -1843,10 +2039,14 @@ export type Database = {
         }[]
       }
       // Hand-added ahead of the production push (migration 20260922180000).
+      // Hand-added (migration 20260929120000, step 4a): the permission catalogue as the database knows it.
+      permission_code_is_known: { Args: { code: string }; Returns: boolean }
       school_setting_is_valid: {
         Args: { setting: string; value: Json }
         Returns: boolean
       }
+      // Hand-added (migration 20260929120000, step 4a): callable by no one; the trigger on schools uses it.
+      seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
       section_label: {
         Args: {
           class_name: string
@@ -1856,6 +2056,8 @@ export type Database = {
         Returns: string
       }
     }
+      // Hand-added (migration 20260929120000, step 4a): a kind's codes checked by the database.
+      staff_kind_codes_valid: { Args: { codes: string[]; base_role: string }; Returns: boolean }
     Enums: {
       [_ in never]: never
     }

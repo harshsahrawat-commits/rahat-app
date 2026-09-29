@@ -29,6 +29,9 @@ describe("FIELD_LIMITS", () => {
       choiceName: 40,
       schoolName: 100,
       board: 60,
+      designationName: 40,
+      kindName: 40,
+      kindDescription: 600,
     });
   });
 
