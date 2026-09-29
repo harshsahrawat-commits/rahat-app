@@ -398,9 +398,8 @@ the configuration model and worked examples as Rahat's product foundation on
 SQL tables, migrations or implemented CBSE enforcement. The atlas's proposed
 entities retain that distinction.
 
-The next focused task is to finish NextGen's school brief, then generate its
-complete agreed fake-data package offline. The
-[next-session prompt](nextgen-brief-and-data-prompt.md) preserves that scope.
-Backend remodelling follows the agreed brief; importing each record family waits
-for a supported, verified destination. This session closes with the foundation
-accepted and does not begin that next task.
+NextGen's [school brief](nextgen-school-brief.md) was approved on 29 September
+2026. The next focused task is to generate its complete agreed fake-data package
+offline, following the [generation contract](nextgen-generation-contract.md).
+Backend remodelling and database loading are separate tasks; importing each
+record family waits for a supported, verified destination.

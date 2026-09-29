@@ -484,7 +484,7 @@ follow the effective assignment, not the opening roster alone.
 ## 9. Next session and generation boundary
 
 The founder's final approval preserves the agreed school choices and
-simplify the selected demo coverage. Dates and timetable are explained above.
+simplifies the selected demo coverage. Dates and timetable are explained above.
 The complete-package contract now uses 3,325 distinct pupils and omits pupil
 churn, reserved admissions and alternative-medium scenarios. Source limitations
 remain visible; this is a CBSE-informed demo, not a claim that every real-school
@@ -492,8 +492,9 @@ regulatory requirement is represented.
 
 The founder explicitly requested a separate next session for generating the
 **entire offline package**. Do not begin generation in this closing session.
-Use the revised continuation prompt. A new explicit request to generate from
-this approved version authorises routine local generation and validation; do not
+Use this approved brief and the [generation contract](nextgen-generation-contract.md).
+A new explicit request to generate from this approved version authorises routine
+local generation and validation; do not
 restart the interview or ask permission for every script. Resolve only a genuine
 new conflict or a clarification the founder still disputes.
 

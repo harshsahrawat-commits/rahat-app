@@ -140,6 +140,6 @@ operations in this task.
 ## Status and next action
 
 The founder approved the full brief after the feedback and explanations. Use the
-[continuation prompt](nextgen-brief-and-data-prompt.md) in a new session to
-execute the already approved specification and generate the entire agreed offline
-package. Finalisation generates no school records.
+approved [school brief](nextgen-school-brief.md) and
+[generation contract](nextgen-generation-contract.md) in a new session to generate
+the entire agreed offline package. Finalisation generates no school records.

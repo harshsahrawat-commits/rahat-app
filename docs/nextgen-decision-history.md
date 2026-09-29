@@ -13,7 +13,6 @@ and its linked contract for the current proposal.
 item 4. The founder's acceptance of item 1 and its worked examples stands.
 
 Read this with the [onboarding checklist](school-onboarding-plan.md),
-[focused task prompt](nextgen-brief-and-data-prompt.md),
 [accepted configuration model](school-configuration-model.md) and
 [school architecture](school-architecture.md). This brief supplies NextGen's
 particular choices; it does not redesign Rahat or turn proposed diagram entities
