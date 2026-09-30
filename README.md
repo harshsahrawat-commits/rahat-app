@@ -465,6 +465,86 @@ select archived_count, last_archived_time, failed_count from pg_stat_archiver;
 That shows changes are being shipped to Supabase's backup store. It does not show
 that a backup can be restored; only a rehearsal does.
 
+### Wiping test-era data
+
+`scripts/wipe-school-data.mjs` clears one project of everything a school put there
+(#8): every stored file in the `documents` bucket, every row in every `public` table
+except the global `vocab` rows, and every sign-in account. The schema, the migration
+history, the bucket and its policies stay, so the project is ready for the first real
+school's package. `docs/school-onboarding-plan.md` says when it runs: after
+architecture step 4b is promoted and before step 5a.
+
+How it works, so a review can check it. The report comes first and is read-only. The
+destructive run downloads every object before removing it (uploaded files are in no
+backup), then runs one `truncate` over every `public` table in one transaction, with
+the global `vocab` rows set aside and put back inside it (`vocab` references
+`schools`, so it cannot be left out of the statement). `truncate` fires no row
+triggers, which is how the `events` and `consents` no-delete floors are passed
+without disabling anything; a `delete` is refused by them, and so is deleting a
+school, because its ledger rows cascade. Users go through the Auth admin API. Then
+the script re-reads everything and exits non-zero if any table other than `vocab` has
+a row, a user or an object remains, or `supabase_migrations.schema_migrations`
+differs from before. The refusals, the statement and the comparison are pure
+functions in `scripts/wipe-school-data-lib.mjs`, tested in
+`scripts/wipe-school-data.test.ts`.
+
+It cannot be aimed at the wrong database by mistake: `--local` is required for a
+local address and refused for a hosted one, and `--project-ref` must match both
+`SUPABASE_URL` and `DATABASE_URL`. Every write goes over `DATABASE_URL` as the
+migrations' role, because `service_role` has no grant on the structure tables.
+
+**Rehearsal on the local stack**, which is how the script's PR was verified and what
+to repeat before any hosted run:
+
+```sh
+supabase db reset
+export SUPABASE_URL=http://127.0.0.1:54321
+export SUPABASE_SECRET_KEY=$(supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"/\1/p')
+export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+npm run wipe:test-data -- --local --report
+npm run wipe:test-data -- --local --apply --i-understand-this-deletes-everything --keep-blobs /tmp/rahat-wipe-blobs
+# type   WIPE LOCAL   when asked
+supabase db reset   # the seed's tripwire passes only if no school and no user is left
+```
+
+**The hosted run** is a production write, so "How a change moves" in `AGENTS.md`
+applies in full: one approved operation, at one exact commit, with the backup taken
+first. The owner runs it in their own terminal. Everything typed stays there; no
+secret is ever pasted into a chat. The owner logs in nowhere new: the two secrets are
+the database password (Database → Settings) and the secret API key (Settings → API
+keys), both already theirs. An agent's own reads of production still go through the
+read-only connection, never through this script.
+
+1. The script's PR is merged. `git status` is clean and `git rev-parse HEAD` is that
+   commit on `main`; the approval names this SHA.
+2. In the terminal, export the three inputs. `DATABASE_URL` is the direct connection
+   from Database → Connect,
+   `postgresql://postgres:<password>@db.buyjohsdepphcghazcdj.supabase.co:5432/postgres`.
+   To have the server certificate verified, download the CA from the same page and
+   `export PGSSLROOTCERT=<path to it>`; without it the link is encrypted but the
+   certificate is not checked, and the report says so.
+3. Backup first. `pg_dump -Fc "$DATABASE_URL" -f rahat-before-wipe-$(date +%F).dump`
+   (a `pg_dump` matching Postgres 17: `brew install libpq`). The uploaded files are
+   the script's own copy, made in step 6 before anything is removed. Keep both outside
+   the repository; neither is ever committed.
+4. `npm run wipe:test-data -- --project-ref buyjohsdepphcghazcdj --report`, and paste
+   the report on #8. The counts it shows are what the approval covers.
+5. The one approval, immediately before the run, naming the commit SHA from step 1,
+   `scripts/wipe-school-data.mjs` and the project ref. A new commit on `main` in
+   between voids it: start again from step 1.
+6. `npm run wipe:test-data -- --project-ref buyjohsdepphcghazcdj --apply --i-understand-this-deletes-everything --keep-blobs ~/rahat-wipe-blobs`,
+   and type `WIPE buyjohsdepphcghazcdj` when asked. The script prints the table list,
+   downloads and removes the files, truncates, deletes the users and verifies. If it
+   stops part-way, stop too and diagnose from its output: storage is removed before
+   the database step, and its copies are in the `--keep-blobs` folder.
+7. Verify again over the read-only connection (`production-explorer`): every `public`
+   table has 0 rows except `vocab`, which has the same number of global rows as the
+   report in step 4; `auth.users` 0; `storage.objects` 0 for bucket `documents`;
+   `supabase_migrations.schema_migrations` has the same count and newest version as
+   that report; `GET /api/health` still answers 200. Paste the script's output and
+   this check on #8 and close it.
+8. `unset DATABASE_URL SUPABASE_SECRET_KEY`, or close the terminal.
+
 ### Hosted settings read in the dashboard
 
 The read-only connection cannot see these, so the owner read them in the Supabase

@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:voice": "SKIP_LLM=0 vitest run lib/draft-parent-remark.live.test.ts",
     "test:rls": "vitest run supabase/rls.integration.test.ts",
-    "migrations:checksums": "node scripts/migrations-checksums.mjs"
+    "migrations:checksums": "node scripts/migrations-checksums.mjs",
+    "wipe:test-data": "node scripts/wipe-school-data.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
