@@ -11,6 +11,7 @@ import { sessionCopy } from "./session/copy";
 import { choiceHeading, settingsCopy } from "./settings/copy";
 import { staffCopy } from "./staff/copy";
 import { subjectsCopy } from "./subjects/copy";
+import { teachingCopy } from "./teaching/copy";
 
 /**
  * Every word School set-up can show, checked for Rahat's voice and for the
@@ -32,6 +33,7 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   classes: classesCopy,
   subjects: subjectsCopy,
   staff: staffCopy,
+  teaching: teachingCopy,
   settings: settingsCopy,
 };
 
@@ -205,11 +207,11 @@ describe("the set-up areas", () => {
     );
   });
 
-  it("marks the step 3 builds and Staff as ready, and Who teaches what as not yet", () => {
+  it("marks every area as ready, Who teaches what included (step 4b)", () => {
     const ready = setUpAreas(DEFAULT_TERMS)
       .filter((a) => a.ready)
       .map((a) => a.slug);
-    expect(ready).toEqual(["session", "classes", "subjects", "staff", "settings"]);
+    expect(ready).toEqual(["session", "classes", "subjects", "staff", "teaching", "settings"]);
   });
 
   it("gives each a unique, lowercase address and a one-line summary", () => {

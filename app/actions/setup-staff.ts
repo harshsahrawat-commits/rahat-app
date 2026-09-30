@@ -95,6 +95,10 @@ function staffRefusal(error: { code?: string; message?: string; hint?: string },
       return { ok: false, error: copy.errors.leftBeforeJoined, field: "leftOn" };
     case "duplicate":
       return { ok: false, error: copy.errors.alreadyStaff, field: "email" };
+    case "in_use":
+      // A teaching assignment or a responsibility still points at the person
+      // (step 4b): those records stay, so the person cannot simply vanish.
+      return { ok: false, error: copy.errors.holdsAssignments };
     case "not_admin":
       return /last admin/i.test(error.message ?? "")
         ? { ok: false, error: copy.errors.lastAdmin }

@@ -34,6 +34,28 @@ export function checkRange(startsOn: string, endsOn: string, { allowSameDay }: {
   return { ok: true };
 }
 
+export type DayCheck = { ok: true; day: string } | { ok: false };
+
+/** A calendar day a form sent ("2026-04-01"), refused unless it is a real one. */
+export function checkDay(value: unknown): DayCheck {
+  const day = String(value ?? "").trim();
+  return isValidISODate(day) ? { ok: true, day } : { ok: false };
+}
+
+/**
+ * A responsibility's code from its label: "Head of department" becomes
+ * head_of_department, the shape vocab codes take. Letters and digits only,
+ * runs of anything else folded to one underscore.
+ */
+export function codeFor(label: string): string {
+  return cleanName(label)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40)
+    .replace(/_+$/g, "");
+}
+
 /** Whether two names are the same name to the database (case-insensitive). */
 export function sameName(a: string | null, b: string | null): boolean {
   return (a ?? "").toLowerCase() === (b ?? "").toLowerCase();

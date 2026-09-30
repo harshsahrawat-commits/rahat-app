@@ -32,6 +32,10 @@ describe("FIELD_LIMITS", () => {
       designationName: 40,
       kindName: 40,
       kindDescription: 600,
+      groupName: 60,
+      responsibilityLabel: 40,
+      responsibilityCode: 40,
+      assignmentNote: 200,
     });
   });
 

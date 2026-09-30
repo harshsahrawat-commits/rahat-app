@@ -42,6 +42,15 @@ export const TRIGGER_HINTS = [
   "kind_codes_invalid",
   "designation_moves_school",
   "staff_left_before_joined",
+  // Step 4b (20260930120000): teaching groups, assignments and responsibilities.
+  "group_moves",
+  "group_needs_name",
+  "group_closed",
+  "assignment_moves",
+  "responsibility_unknown",
+  "class_teacher_needs_section",
+  "responsibility_moves",
+  "subject_in_use",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

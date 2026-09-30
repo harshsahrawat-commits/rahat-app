@@ -69,6 +69,31 @@ function allCopy(copy: ReturnType<typeof staffCopy>): string[] {
     k.reasonFor("transport.manage"),
     k.approved("Bus conductor"),
   );
+  const ct = copy.classTeachers;
+  const r = copy.responsibilities;
+  out.push(
+    ct.noSections("2026-27"),
+    ct.listLabel("2026-27"),
+    ct.since("1 April 2026"),
+    ct.between("1 April 2026", "30 September 2026"),
+    ct.assignAria("8-B"),
+    ct.assignHeading("8-B"),
+    ct.assigned("Asha Verma", ct.kinds.class_teacher!, "8-B"),
+    ct.endAria("Asha Verma", "8-B"),
+    ct.ended("Asha Verma", "30 September 2026"),
+    ct.earlier(2),
+    r.kinds.added("Head of department"),
+    r.kinds.removeAria("Head of department"),
+    r.kinds.removeQuestion("Head of department"),
+    r.kinds.removed("Head of department"),
+    r.list.assigned("Asha Verma", "Head of department"),
+    r.list.where(["Head of department", "Mathematics", "from 1 April 2026"]),
+    r.list.since("1 April 2026"),
+    r.list.between("1 April 2026", "30 September 2026"),
+    r.list.endAria("Asha Verma", "Head of department"),
+    r.list.ended("Asha Verma", "30 September 2026"),
+    r.list.earlier(2),
+  );
   return out;
 }
 
@@ -106,7 +131,7 @@ describe("the Staff page's words", () => {
     it(`writes the school's words for Class and Section with capitals (${label})`, () => {
       for (const s of strings) {
         expect(s, s).not.toMatch(/\bsections?\b/);
-        expect(s, s).not.toMatch(/(?<!co-)\bclass(es)?\b/);
+        expect(s, s).not.toMatch(/(?<![Cc]o-)\bclass(es)?\b/);
       }
     });
 
@@ -154,6 +179,12 @@ describe("what the page pins", () => {
     expect(copy.errors.designationTooLong).toContain(String(FIELD_LIMITS.designationName));
     expect(copy.errors.kindNameTooLong).toContain(String(FIELD_LIMITS.kindName));
     expect(copy.errors.descriptionTooLong).toContain(String(FIELD_LIMITS.kindDescription));
+  });
+
+  it("keeps Class teacher and co-class teacher as Rahat's own words, and says a Class teacher is of one Section", () => {
+    expect(copy.classTeachers.kinds).toEqual({ class_teacher: "Class teacher", co_class_teacher: "Co-class teacher" });
+    expect(copy.errors.sectionRequired).toBe("Choose the Section.");
+    expect(copy.errors.responsibilityLabelTooLong).toContain(String(FIELD_LIMITS.responsibilityLabel));
   });
 
   it("keeps School set-up and managing staff with the Admin, in words", () => {

@@ -17,7 +17,7 @@ export type SetUpArea = {
   title: string;
   /** One line saying what the admin will set up here. */
   summary: string;
-  /** Built (step 3), or still "Not ready yet" (step 4 builds it). */
+  /** Built, or still "Not ready yet". Every area is built since step 4b; the flag stays for the next one. */
   ready: boolean;
 };
 
@@ -52,7 +52,7 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       slug: "teaching",
       title: "Who teaches what",
       summary: `Which teacher teaches each subject, to a whole ${t.Section} or to a teaching group.`,
-      ready: false,
+      ready: true,
     },
     {
       slug: "settings",
@@ -84,8 +84,7 @@ export const ADMIN_COPY = {
     listTitle: "What to set up",
     notReady: "Not ready yet",
     stepLabel: (n: number) => `Step ${n}`,
-    note:
-      "Who teaches what opens in the next part of the rebuild. Nothing here changes how teachers, the office or parents use Rahat today.",
+    note: "Nothing here changes how teachers, the office or parents use Rahat today; the staff pages move onto it in the next part of the rebuild.",
     /** One short status line per built area, in parts the page separates. */
     status: {
       noSession: "No session yet",
@@ -102,6 +101,10 @@ export const ADMIN_COPY = {
         `${set} of ${total} ${total === 1 ? t.Class : t.Classes} have subjects for ${session}`,
       staffCount: (n: number) => (n === 1 ? "1 staff member" : `${n} staff`),
       withoutSignIn: (n: number) => `${n} without a sign-in`,
+      sectionsWithClassTeacher: (t: Terms, n: number, total: number) =>
+        `${n} of ${total} ${total === 1 ? t.Section : t.Sections} ${total === 1 ? "has" : "have"} a Class teacher`,
+      subjectsWithoutTeacher: (n: number) =>
+        n === 0 ? "every subject has a teacher" : n === 1 ? "1 subject without a teacher" : `${n} subjects without a teacher`,
       words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
       passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%, not used yet`),
       done: "Set up",

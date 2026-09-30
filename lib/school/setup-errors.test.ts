@@ -8,6 +8,7 @@ import { TRIGGER_HINTS, setupErrorKind } from "./setup-errors";
 const STRUCTURE_MIGRATIONS = [
   "20260922180000_school_structure.sql",
   "20260929120000_staff_kinds_and_designations.sql",
+  "20260930120000_teaching_groups_and_responsibilities.sql",
 ];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
