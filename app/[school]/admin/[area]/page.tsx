@@ -7,8 +7,9 @@ import { ADMIN_COPY, findArea } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
 
-// One page stands in for every set-up area that is not built yet: after step 3,
-// Staff and Who teaches what. A built area has its own folder (admin/session/
+// One page stands in for every set-up area that is not built yet. Since step
+// 4b every area is built, so today it answers only "not found"; it stays for
+// the next area to be added. A built area has its own folder (admin/session/
 // and the rest), which Next serves instead of this page.
 export async function generateMetadata({
   params,

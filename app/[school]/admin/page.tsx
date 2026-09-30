@@ -8,8 +8,8 @@ import { schoolWords } from "./school-words";
 
 // Overview: what a school sets up in Rahat, in the order it is done, with each
 // built area's state in one line (step 3 built Session and terms, Classes and
-// Sections, Subjects and Settings; step 4a built Staff). Who teaches what
-// still says "Not ready yet"; step 4b builds it.
+// Sections, Subjects and Settings; step 4a built Staff; step 4b built Who
+// teaches what).
 export default async function AdminOverview({
   params,
 }: {
@@ -55,8 +55,12 @@ export default async function AdminOverview({
   // A Class with no Section in the current session is not running it, so the
   // area counts as set up only when every Class has one.
   let classesWithSections = 0;
+  // Who teaches what: Sections with a Class teacher, and Rahat's whole-Section
+  // groups with nobody teaching them, both in the current session.
+  let sectionsWithClassTeacher = 0;
+  let subjectsWithoutTeacher = 0;
   if (current) {
-    const [termsRes, sectionsRes, classSubjectsRes, classSectionsRes] = await Promise.all([
+    const [termsRes, sectionsRes, classSubjectsRes, classSectionsRes, classTeachersRes, groupsRes, assignmentsRes] = await Promise.all([
       supabase
         .from("session_terms")
         .select("id", { count: "exact", head: true })
@@ -68,12 +72,34 @@ export default async function AdminOverview({
         .eq("school_id", found.id)
         .eq("session_id", current.id),
       supabase.from("class_subjects").select("class_level_id").eq("school_id", found.id).eq("session_id", current.id),
-      supabase.from("sections").select("class_level_id").eq("school_id", found.id).eq("session_id", current.id),
+      supabase.from("sections").select("id, class_level_id").eq("school_id", found.id).eq("session_id", current.id),
+      supabase
+        .from("responsibility_assignments")
+        .select("section_id")
+        .eq("school_id", found.id)
+        .eq("code", "class_teacher")
+        .is("valid_to", null),
+      supabase
+        .from("teaching_groups")
+        .select("id")
+        .eq("school_id", found.id)
+        .eq("session_id", current.id)
+        .eq("kind", "whole_section")
+        .is("closed_on", null),
+      supabase.from("teaching_assignments").select("teaching_group_id").eq("school_id", found.id).is("valid_to", null),
     ]);
     termCount = readCount(termsRes);
     sectionCount = readCount(sectionsRes);
     classesWithSubjects = new Set((readData(classSubjectsRes) ?? []).map((r) => r.class_level_id)).size;
-    classesWithSections = new Set((readData(classSectionsRes) ?? []).map((r) => r.class_level_id)).size;
+    const sectionRows = readData(classSectionsRes) ?? [];
+    classesWithSections = new Set(sectionRows.map((r) => r.class_level_id)).size;
+    const sectionIds = new Set(sectionRows.map((r) => r.id));
+    const withClassTeacher = new Set(
+      (readData(classTeachersRes) ?? []).map((r) => r.section_id).filter((id): id is string => id !== null && sectionIds.has(id)),
+    );
+    sectionsWithClassTeacher = withClassTeacher.size;
+    const taught = new Set((readData(assignmentsRes) ?? []).map((r) => r.teaching_group_id));
+    subjectsWithoutTeacher = (readData(groupsRes) ?? []).filter((g) => !taught.has(g.id)).length;
   }
 
   const statusFor: Record<string, { parts: string[]; done: boolean }> = {
@@ -106,6 +132,17 @@ export default async function AdminOverview({
       parts: [status.staffCount(staffCount), ...(withoutSignIn > 0 ? [status.withoutSignIn(withoutSignIn)] : [])],
       done: staffCount > 0,
     },
+    teaching: !current
+      ? { parts: [status.noCurrentSession], done: false }
+      : sectionCount === 0
+        ? { parts: [status.sectionCount(terms, 0, current.name)], done: false }
+        : {
+            parts: [
+              status.sectionsWithClassTeacher(terms, sectionsWithClassTeacher, sectionCount),
+              status.subjectsWithoutTeacher(subjectsWithoutTeacher),
+            ],
+            done: sectionsWithClassTeacher === sectionCount && subjectsWithoutTeacher === 0,
+          },
     settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)], done: false },
   };
 

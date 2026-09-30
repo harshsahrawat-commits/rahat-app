@@ -23,7 +23,17 @@ export type SetupField =
   | "joinedOn"
   | "leftOn"
   | "description"
-  | "codes";
+  | "codes"
+  // Class teachers, responsibilities and teaching groups (step 4b)
+  | "staff"
+  | "responsibility"
+  | "section"
+  | "sections"
+  | "classLevel"
+  | "subject"
+  | "from"
+  | "endsOn"
+  | "label";
 
 export type SetupResult =
   | { ok: true; id?: string }

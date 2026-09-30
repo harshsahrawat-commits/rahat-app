@@ -52,3 +52,56 @@ export async function readAllStaff(supabase: ServerSupabase, schoolId: string): 
   }
   return rows;
 }
+
+export type ResponsibilityRow = {
+  id: string;
+  staff_id: string;
+  code: string;
+  section_id: string | null;
+  class_level_id: string | null;
+  subject_id: string | null;
+  valid_from: string;
+  valid_to: string | null;
+};
+
+/**
+ * Every responsibility the school has ever assigned, newest first, page by
+ * page for the same reason as readAllStaff: years of Class teachers pass
+ * 1,000 rows in a large school.
+ */
+export async function readResponsibilities(supabase: ServerSupabase, schoolId: string): Promise<ResponsibilityRow[]> {
+  const rows: ResponsibilityRow[] = [];
+  for (let from = 0; ; ) {
+    const page =
+      readData(
+        await supabase
+          .from("responsibility_assignments")
+          .select("id, staff_id, code, section_id, class_level_id, subject_id, valid_from, valid_to")
+          .eq("school_id", schoolId)
+          .order("valid_from", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, from + PAGE_SIZE - 1),
+      ) ?? [];
+    if (page.length === 0) break;
+    rows.push(...page);
+    from += page.length;
+  }
+  return rows;
+}
+
+export type ResponsibilityKindRow = { code: string; label: string; builtIn: boolean; sortOrder: number };
+
+/** Rahat's two responsibilities and the school's own, in order. */
+export async function readResponsibilityKinds(supabase: ServerSupabase, schoolId: string): Promise<ResponsibilityKindRow[]> {
+  const rows =
+    readData(
+      await supabase
+        .from("vocab")
+        .select("code, label, school_id, sort_order")
+        .eq("domain", "responsibility")
+        .or(`school_id.is.null,school_id.eq.${schoolId}`),
+    ) ?? [];
+  return rows
+    .map((r) => ({ code: r.code, label: r.label, builtIn: r.school_id === null, sortOrder: r.sort_order ?? 0 }))
+    .sort((a, b) => Number(b.builtIn) - Number(a.builtIn) || a.sortOrder - b.sortOrder || a.label.localeCompare(b.label));
+}

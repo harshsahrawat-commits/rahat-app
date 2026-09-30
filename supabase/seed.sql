@@ -91,6 +91,16 @@ declare
   asm_8a    constant uuid := 'de000000-0000-4000-8000-0000000000e3'; -- 8-A
   teacher_designation_id constant uuid := 'de000000-0000-4000-8000-0000000000d1'; -- TGT
 
+  -- The school as School set-up describes it (steps 3 and 4b): one session,
+  -- the usual Classes, a Section of Class IV and of Class VIII, and the
+  -- subjects each studies. Labelled 4-A and 8-A, like the old classes above.
+  session_2026 constant uuid := 'de000000-0000-4000-8000-000000000a01';
+  section_4a   constant uuid := 'de000000-0000-4000-8000-000000000a41';
+  section_8a   constant uuid := 'de000000-0000-4000-8000-000000000a81';
+  level_4 uuid;
+  level_8 uuid;
+  maths_4a_group uuid;
+
   u record;
 begin
   -- TRIPWIRE. A freshly reset local database has no schools and no users. Any
@@ -285,5 +295,80 @@ begin
     where extract(isodow from g) < 7
   ) as d
   cross join (values (stu_1), (stu_2), (stu_3)) as s(id);
+
+  -- 9. The school's structure (step 3): the session 2026-27, which the trigger
+  --    academic_sessions_first_is_current makes the current one; its two
+  --    terms; the usual Classes of lib/school/usual-classes.ts, written the
+  --    way the architecture document writes them ("Class VIII" with Sections
+  --    labelled "8-B"); one Section each of Class IV and Class VIII; the
+  --    subjects; and which are taught to the whole Section in each Class.
+  insert into public.academic_sessions (id, school_id, name, starts_on, ends_on)
+  values (session_2026, dev_school_id, '2026-27', '2026-04-01', '2027-03-31');
+
+  insert into public.session_terms (school_id, session_id, name, starts_on, ends_on) values
+    (dev_school_id, session_2026, 'Term I',  '2026-04-01', '2026-09-30'),
+    (dev_school_id, session_2026, 'Term II', '2026-10-01', '2027-03-31');
+
+  insert into public.class_levels (school_id, name, short_name, sort_order, standard_level)
+  select dev_school_id, c.name, c.short_name, c.sort_order, c.level
+  from (values
+    ('Nursery',    'Nursery', 1,  -2),
+    ('LKG',        'LKG',     2,  -1),
+    ('UKG',        'UKG',     3,   0),
+    ('Class I',    '1',       4,   1),
+    ('Class II',   '2',       5,   2),
+    ('Class III',  '3',       6,   3),
+    ('Class IV',   '4',       7,   4),
+    ('Class V',    '5',       8,   5),
+    ('Class VI',   '6',       9,   6),
+    ('Class VII',  '7',       10,  7),
+    ('Class VIII', '8',       11,  8),
+    ('Class IX',   '9',       12,  9),
+    ('Class X',    '10',      13, 10),
+    ('Class XI',   '11',      14, 11),
+    ('Class XII',  '12',      15, 12)
+  ) as c(name, short_name, sort_order, level);
+
+  select id into level_4 from public.class_levels where school_id = dev_school_id and name = 'Class IV';
+  select id into level_8 from public.class_levels where school_id = dev_school_id and name = 'Class VIII';
+
+  insert into public.sections (id, school_id, session_id, class_level_id, name, capacity) values
+    (section_4a, dev_school_id, session_2026, level_4, 'A', 40),
+    (section_8a, dev_school_id, session_2026, level_8, 'A', 40);
+
+  insert into public.subjects (school_id, name, short_name) values
+    (dev_school_id, 'English',     null),
+    (dev_school_id, 'Hindi',       null),
+    (dev_school_id, 'Mathematics', 'Maths'),
+    (dev_school_id, 'EVS',         null),
+    (dev_school_id, 'Science',     null);
+
+  -- Setting a subject as taught to the whole Section makes its teaching
+  -- groups by itself (sync_section_teaching, step 4b): "English for 4-A",
+  -- "Mathematics for 4-A", and so on.
+  insert into public.class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
+  select dev_school_id, session_2026, level_4, sj.id, 'whole_section'
+  from public.subjects sj
+  where sj.school_id = dev_school_id and sj.name in ('English', 'Hindi', 'Mathematics', 'EVS');
+
+  insert into public.class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
+  select dev_school_id, session_2026, level_8, sj.id, 'whole_section'
+  from public.subjects sj
+  where sj.school_id = dev_school_id and sj.name in ('English', 'Hindi', 'Mathematics', 'Science');
+
+  -- 10. Who teaches what (step 4b): the seeded teacher is Class teacher of 4-A
+  --     from the start of the session, and teaches Mathematics for 4-A.
+  insert into public.responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+  values (dev_school_id, teacher_staff_id, 'class_teacher', section_4a, '2026-04-01');
+
+  select g.id into maths_4a_group
+  from public.teaching_groups g
+  join public.teaching_group_sections gs on gs.teaching_group_id = g.id
+  join public.class_subjects cs on cs.id = g.class_subject_id
+  join public.subjects sj on sj.id = cs.subject_id
+  where gs.section_id = section_4a and sj.name = 'Mathematics' and g.closed_on is null;
+
+  insert into public.teaching_assignments (school_id, staff_id, teaching_group_id, valid_from)
+  values (dev_school_id, teacher_staff_id, maths_4a_group, '2026-04-01');
 end
 $$;

@@ -7,7 +7,8 @@
 // Compared with a fresh local regeneration on 2026-09-23 (37 migrations): it
 // matched apart from those entries, column order and formatting. Step 4a
 // (migration 20260929120000, 38 migrations) added its tables and functions by
-// hand from a fresh generation on 2026-09-29.
+// hand from a fresh generation on 2026-09-29, and step 4b (20260930120000, 39
+// migrations) did the same on 2026-09-30.
 
 export type Json =
   | string
@@ -1004,6 +1005,90 @@ export type Database = {
           },
         ]
       }
+      // Hand-added (migration 20260930120000, step 4b): responsibility_assignments,
+      // teaching_assignments, teaching_group_sections and teaching_groups, copied
+      // from `supabase gen types` run against the migrated local schema.
+      responsibility_assignments: {
+        Row: {
+          class_level_id: string | null
+          code: string
+          created_at: string
+          id: string
+          note: string | null
+          school_id: string
+          section_id: string | null
+          staff_id: string
+          subject_id: string | null
+          updated_at: string
+          valid_from: string
+          valid_to: string | null
+        }
+        Insert: {
+          class_level_id?: string | null
+          code: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          school_id: string
+          section_id?: string | null
+          staff_id: string
+          subject_id?: string | null
+          updated_at?: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          class_level_id?: string | null
+          code?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          school_id?: string
+          section_id?: string | null
+          staff_id?: string
+          subject_id?: string | null
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "responsibility_assignments_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "responsibility_assignments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "responsibility_assignments_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "responsibility_assignments_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "responsibility_assignments_subject_id_school_id_fkey"
+            columns: ["subject_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       schools: {
         Row: {
           academic_year_start_month: number | null
@@ -1823,6 +1908,181 @@ export type Database = {
           },
         ]
       }
+      teaching_assignments: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          school_id: string
+          staff_id: string
+          teaching_group_id: string
+          updated_at: string
+          valid_from: string
+          valid_to: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          school_id: string
+          staff_id: string
+          teaching_group_id: string
+          updated_at?: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          school_id?: string
+          staff_id?: string
+          teaching_group_id?: string
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teaching_assignments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teaching_assignments_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "teaching_assignments_teaching_group_id_school_id_fkey"
+            columns: ["teaching_group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      teaching_group_sections: {
+        Row: {
+          created_at: string
+          id: string
+          school_id: string
+          section_id: string
+          session_id: string
+          teaching_group_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          school_id: string
+          section_id: string
+          session_id: string
+          teaching_group_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          school_id?: string
+          section_id?: string
+          session_id?: string
+          teaching_group_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teaching_group_sections_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teaching_group_sections_section_id_session_id_school_id_fkey"
+            columns: ["section_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+          {
+            foreignKeyName: "teaching_group_sections_teaching_group_id_session_id_schoo_fkey"
+            columns: ["teaching_group_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+        ]
+      }
+      teaching_groups: {
+        Row: {
+          class_subject_id: string | null
+          closed_on: string | null
+          created_at: string
+          id: string
+          kind: string
+          name: string | null
+          school_id: string
+          session_id: string
+          subject_id: string
+          updated_at: string
+        }
+        Insert: {
+          class_subject_id?: string | null
+          closed_on?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          name?: string | null
+          school_id: string
+          session_id: string
+          subject_id: string
+          updated_at?: string
+        }
+        Update: {
+          class_subject_id?: string | null
+          closed_on?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string | null
+          school_id?: string
+          session_id?: string
+          subject_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teaching_groups_class_subject_id_school_id_fkey"
+            columns: ["class_subject_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_subjects"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "teaching_groups_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teaching_groups_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "teaching_groups_subject_id_school_id_fkey"
+            columns: ["subject_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       vocab: {
         Row: {
           code: string
@@ -2055,6 +2315,12 @@ export type Database = {
         }
         Returns: string
       }
+      // Hand-added (migration 20260930120000, step 4b): callable by no one; the
+      // triggers on sections and class_subjects use it.
+      sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
+      // Hand-added (migration 20260930120000, step 4b): whether the signed-in
+      // person holds an open teaching assignment on a group. For step 5's policies.
+      teaches_group: { Args: { g: string }; Returns: boolean }
     }
       // Hand-added (migration 20260929120000, step 4a): a kind's codes checked by the database.
       staff_kind_codes_valid: { Args: { codes: string[]; base_role: string }; Returns: boolean }

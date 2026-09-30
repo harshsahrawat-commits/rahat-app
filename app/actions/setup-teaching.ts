@@ -1,0 +1,300 @@
+"use server";
+
+/**
+ * School set-up: who teaches what (docs/school-architecture.md, parts 6 and
+ * 7; step 4b). The admin makes a teaching group of their own for a chosen
+ * subject, a practical batch or extra lessons, adds a Section to it, closes
+ * it, and assigns a teacher to any group, Rahat's whole-Section ones
+ * included, with a date; an assignment ends with a date. Nothing is deleted.
+ *
+ * Every action re-checks who is asking (gateAdmin) and writes through the
+ * admin's own Supabase session, so row-level security and the migration's
+ * triggers (20260930120000) still decide: a custom group has a name, a
+ * closed group takes no teacher, an assignment keeps its teacher and group,
+ * dates in order. A read that fails answers "couldn't reach", never "no
+ * longer there" (#142).
+ */
+
+import { revalidatePath } from "next/cache";
+import { gateAdmin } from "@/app/[school]/admin/action-gate";
+import { ADMIN_COPY } from "@/app/[school]/admin/copy";
+import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
+import { teachingCopy } from "@/app/[school]/admin/teaching/copy";
+import { recordEvent } from "@/lib/events";
+import { isUuid } from "@/lib/school/sessions";
+import { setupErrorKind } from "@/lib/school/setup-errors";
+import type { SetupField, SetupResult } from "@/lib/school/setup-result";
+import { checkDay, cleanName } from "@/lib/school/validate";
+import { COULDNT_REACH } from "@/lib/supabase/access";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
+
+const copy = teachingCopy(DEFAULT_TERMS);
+
+type Refusal = { ok: false; error: string; field?: SetupField };
+
+export type NewGroupInput = {
+  sessionId: string;
+  subjectId: string;
+  name: string;
+  sectionIds: string[];
+};
+
+export type TeacherInput = {
+  groupId: string;
+  staffId: string;
+  /** The day it starts, "2026-04-01". */
+  from: string;
+};
+
+function failed(where: string, error: unknown): Refusal {
+  console.error(`[setup-teaching] ${where} failed:`, error);
+  return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
+}
+
+// ─── groups ──────────────────────────────────────────────────────────────────
+
+function groupRefusal(error: { code?: string; message?: string; hint?: string }, where: string): Refusal {
+  switch (setupErrorKind(error)) {
+    case "group_needs_name":
+      return { ok: false, error: copy.errors.nameRequired, field: "name" };
+    case "group_moves":
+      return { ok: false, error: copy.errors.groupGone };
+    case "duplicate":
+      return { ok: false, error: copy.errors.sectionAlreadyIn, field: "sections" };
+    case "in_use":
+      // A key refused: the subject, the session or a Section has just gone.
+      return /subject/i.test(error.message ?? "")
+        ? { ok: false, error: copy.errors.subjectGone, field: "subject" }
+        : /section/i.test(error.message ?? "")
+          ? { ok: false, error: copy.errors.sectionGone, field: "sections" }
+          : { ok: false, error: copy.errors.sessionGone };
+    case "not_admin":
+      return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    default:
+      return failed(where, error);
+  }
+}
+
+export async function createGroup(slug: string, input: NewGroupInput): Promise<SetupResult> {
+  if (!isUuid(input?.sessionId ?? "")) return { ok: false, error: copy.errors.sessionGone };
+  if (!isUuid(input?.subjectId ?? "")) return { ok: false, error: copy.errors.subjectRequired, field: "subject" };
+  const name = cleanName(input?.name);
+  if (!name) return { ok: false, error: copy.errors.nameRequired, field: "name" };
+  if (tooLong(name, FIELD_LIMITS.groupName)) return { ok: false, error: copy.errors.nameTooLong, field: "name" };
+  const sectionIds = [...new Set(Array.isArray(input?.sectionIds) ? input.sectionIds : [])];
+  if (sectionIds.length === 0) return { ok: false, error: copy.errors.sectionsRequired, field: "sections" };
+  if (!sectionIds.every(isUuid)) return { ok: false, error: copy.errors.sectionGone, field: "sections" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  // The Sections must be this session's: checked first, so a group is not
+  // left without its Sections after a refused second write.
+  const sections = await actor.supabase
+    .from("sections")
+    .select("id")
+    .eq("school_id", actor.schoolId)
+    .eq("session_id", input.sessionId)
+    .in("id", sectionIds);
+  if (sections.error) return { ok: false, error: COULDNT_REACH };
+  if ((sections.data?.length ?? 0) !== sectionIds.length) {
+    return { ok: false, error: copy.errors.sectionGone, field: "sections" };
+  }
+
+  const group = await actor.supabase
+    .from("teaching_groups")
+    .insert({ school_id: actor.schoolId, session_id: input.sessionId, subject_id: input.subjectId, kind: "custom", name })
+    .select("id")
+    .single();
+  if (group.error) return groupRefusal(group.error, "group insert");
+
+  const links = await actor.supabase.from("teaching_group_sections").insert(
+    sectionIds.map((sectionId) => ({
+      school_id: actor.schoolId,
+      teaching_group_id: group.data.id,
+      session_id: input.sessionId,
+      section_id: sectionId,
+    })),
+  );
+  if (links.error) {
+    // Two writes, not one transaction: a group whose Sections were refused is
+    // closed at once, so it never shows as an open group with nobody in it.
+    const undone = await actor.supabase
+      .from("teaching_groups")
+      .update({ closed_on: todayInIndia() })
+      .eq("id", group.data.id)
+      .eq("school_id", actor.schoolId);
+    if (undone.error) console.error("[setup-teaching] could not close the half-made group:", undone.error);
+    return groupRefusal(links.error, "group sections insert");
+  }
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "teaching_group",
+    entityId: group.data.id,
+    action: "teaching_group.created",
+    payload: { session_id: input.sessionId, subject_id: input.subjectId, name, section_ids: sectionIds },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: group.data.id };
+}
+
+export async function addGroupSection(slug: string, groupId: string, sectionId: string): Promise<SetupResult> {
+  if (!isUuid(groupId)) return { ok: false, error: copy.errors.groupGone };
+  if (!isUuid(sectionId)) return { ok: false, error: copy.errors.sectionGone, field: "sections" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const group = await actor.supabase
+    .from("teaching_groups")
+    .select("id, session_id, closed_on")
+    .eq("id", groupId)
+    .eq("school_id", actor.schoolId)
+    .maybeSingle();
+  if (group.error) return { ok: false, error: COULDNT_REACH };
+  if (!group.data) return { ok: false, error: copy.errors.groupGone };
+  if (group.data.closed_on) return { ok: false, error: copy.errors.groupClosed };
+
+  const { error } = await actor.supabase.from("teaching_group_sections").insert({
+    school_id: actor.schoolId,
+    teaching_group_id: groupId,
+    session_id: group.data.session_id,
+    section_id: sectionId,
+  });
+  if (error) return groupRefusal(error, "group section insert");
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "teaching_group",
+    entityId: groupId,
+    action: "teaching_group.section_added",
+    payload: { section_id: sectionId },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: groupId };
+}
+
+/** Closes a group today. The database ends its open assignments on that day. */
+export async function closeGroup(slug: string, groupId: string): Promise<SetupResult> {
+  if (!isUuid(groupId)) return { ok: false, error: copy.errors.groupGone };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const today = todayInIndia();
+  const { data, error } = await actor.supabase
+    .from("teaching_groups")
+    .update({ closed_on: today })
+    .eq("id", groupId)
+    .eq("school_id", actor.schoolId)
+    .is("closed_on", null)
+    .select("id");
+  if (error) return groupRefusal(error, "group close");
+  if (!data || data.length === 0) return { ok: false, error: copy.errors.groupGone };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "teaching_group",
+    entityId: groupId,
+    action: "teaching_group.closed",
+    payload: { closed_on: today },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: groupId };
+}
+
+// ─── teachers ────────────────────────────────────────────────────────────────
+
+function teacherRefusal(error: { code?: string; message?: string; hint?: string }, where: string): Refusal {
+  switch (setupErrorKind(error)) {
+    case "group_closed":
+      return { ok: false, error: copy.errors.groupClosed };
+    case "assignment_moves":
+      return { ok: false, error: copy.errors.assignmentGone };
+    case "duplicate":
+      return { ok: false, error: copy.errors.alreadyTeaches, field: "staff" };
+    case "in_use":
+      return /staff/i.test(error.message ?? "")
+        ? { ok: false, error: copy.errors.staffGone, field: "staff" }
+        : { ok: false, error: copy.errors.groupGone };
+    case "invalid":
+      return { ok: false, error: copy.errors.endsBeforeStarts, field: "endsOn" };
+    case "not_admin":
+      return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    default:
+      return failed(where, error);
+  }
+}
+
+export async function assignTeacher(slug: string, input: TeacherInput): Promise<SetupResult> {
+  if (!isUuid(input?.groupId ?? "")) return { ok: false, error: copy.errors.groupGone };
+  if (!isUuid(input?.staffId ?? "")) return { ok: false, error: copy.errors.staffRequired, field: "staff" };
+  const from = checkDay(input?.from);
+  if (!from.ok) return { ok: false, error: copy.errors.fromRequired, field: "from" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data, error } = await actor.supabase
+    .from("teaching_assignments")
+    .insert({
+      school_id: actor.schoolId,
+      staff_id: input.staffId,
+      teaching_group_id: input.groupId,
+      valid_from: from.day,
+    })
+    .select("id")
+    .single();
+  if (error) return teacherRefusal(error, "assignment insert");
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "teaching_assignment",
+    entityId: data.id,
+    action: "teaching_assignment.created",
+    payload: { staff_id: input.staffId, teaching_group_id: input.groupId, valid_from: from.day },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: data.id };
+}
+
+export async function endAssignment(slug: string, assignmentId: string, on: string): Promise<SetupResult> {
+  if (!isUuid(assignmentId)) return { ok: false, error: copy.errors.assignmentGone };
+  const day = checkDay(on);
+  if (!day.ok) return { ok: false, error: copy.errors.badDate, field: "endsOn" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data, error } = await actor.supabase
+    .from("teaching_assignments")
+    .update({ valid_to: day.day })
+    .eq("id", assignmentId)
+    .eq("school_id", actor.schoolId)
+    .is("valid_to", null)
+    .select("id");
+  if (error) return teacherRefusal(error, "assignment end");
+  if (!data || data.length === 0) return { ok: false, error: copy.errors.assignmentGone };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "teaching_assignment",
+    entityId: assignmentId,
+    action: "teaching_assignment.ended",
+    payload: { valid_to: day.day },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: assignmentId };
+}

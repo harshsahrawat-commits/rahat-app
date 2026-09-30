@@ -1,22 +1,30 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PROSE } from "@/lib/page-frame";
 import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
+import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
+import { readSectionsWithLabels, readSessions, readTeachableStaff } from "../structure-reads";
+import SessionSwitcher from "../ui/SessionSwitcher";
+import ClassTeachersManager, { type ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy } from "./copy";
 import DesignationsManager, { type DesignationView } from "./DesignationsManager";
 import KindsManager, { type KindView } from "./KindsManager";
-import { readAllStaff } from "./read";
+import { readAllStaff, readResponsibilities, readResponsibilityKinds } from "./read";
+import ResponsibilitiesManager from "./ResponsibilitiesManager";
 import StaffManager, { type StaffView } from "./StaffManager";
 
 // Staff (docs/staff-kinds.md; docs/school-architecture.md, part 7): on the
 // left everyone who works at the school, on the right the school's own kinds
-// of account and then its designations. Changes are made by the client
-// components; this server page only reads.
+// of account and then its designations. Below, for the session shown
+// (?session=, else the current one), who is Class teacher of each Section,
+// and the school's other responsibilities (step 4b). Changes are made by the
+// client components; this server page only reads.
 export async function generateMetadata({
   params,
 }: {
@@ -42,8 +50,17 @@ function kindRank(builtInKey: string | null): number {
   return i === -1 ? DEFAULT_KIND_KEYS.length : i;
 }
 
-export default async function StaffPage({ params }: { params: Promise<{ school: string }> }) {
+const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
+
+export default async function StaffPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ session?: string | string[] }>;
+}) {
   const { school } = await params;
+  const { session: asked } = await searchParams;
   const found = await requireAdminSchool(school);
   const { terms } = await schoolWords(found.id);
   const copy = staffCopy(terms);
@@ -52,25 +69,36 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
   // Plain queries, no embeds: staff points at staff_kinds and
   // staff_designations by (id, school_id) pairs, and the page joins the three
   // lists itself, which also gives the holder counts in one pass.
-  const [staffRows, kindsRes, designationsRes] = await Promise.all([
-    readAllStaff(supabase, found.id),
-    supabase
-      .from("staff_kinds")
-      .select("id, name, description, codes, built_in_key, no_sign_in, status, version")
-      .eq("school_id", found.id),
-    supabase
-      .from("staff_designations")
-      .select("id, name, archived_at")
-      .eq("school_id", found.id)
-      .order("sort_order")
-      .order("name"),
-  ]);
+  const [staffRows, kindsRes, designationsRes, sessions, responsibilities, responsibilityKinds, subjectsRes, classesRes] =
+    await Promise.all([
+      readAllStaff(supabase, found.id),
+      supabase
+        .from("staff_kinds")
+        .select("id, name, description, codes, built_in_key, no_sign_in, status, version")
+        .eq("school_id", found.id),
+      supabase
+        .from("staff_designations")
+        .select("id, name, archived_at")
+        .eq("school_id", found.id)
+        .order("sort_order")
+        .order("name"),
+      readSessions(supabase, found.id, asked),
+      readResponsibilities(supabase, found.id),
+      readResponsibilityKinds(supabase, found.id),
+      supabase.from("subjects").select("id, name").eq("school_id", found.id).is("archived_at", null).order("name"),
+      supabase.from("class_levels").select("id, name").eq("school_id", found.id).order("sort_order").order("name"),
+    ]);
   const kindRows = (readData(kindsRes) ?? []).sort((a, b) => {
     const ra = kindRank(a.built_in_key);
     const rb = kindRank(b.built_in_key);
     return ra !== rb ? ra - rb : a.name.localeCompare(b.name);
   });
   const designationRows = readData(designationsRes) ?? [];
+  const subjects = readData(subjectsRes) ?? [];
+  const classes = readData(classesRes) ?? [];
+  const shown = sessions.shown;
+  const sections = shown ? await readSectionsWithLabels(supabase, found.id, shown.id) : [];
+  const teachable = await readTeachableStaff(supabase, found.id);
 
   const holders = new Map<string, number>();
   for (const s of staffRows) {
@@ -110,6 +138,34 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
     leftOn: s.left_on,
   }));
 
+  // Responsibilities in words: the person's name, the kind's label, and
+  // where it applies. A Section of another session is labelled by its id's
+  // absence: it is simply not shown under Class teachers, which lists only
+  // the shown session's Sections.
+  const staffName = new Map(staffRows.map((s) => [s.id, s.full_name ?? s.email ?? ""] as const));
+  const sectionLabel = new Map(sections.map((s) => [s.id, s.label] as const));
+  const className = new Map(classes.map((c) => [c.id, c.name] as const));
+  const subjectName = new Map(subjects.map((s) => [s.id, s.name] as const));
+  const kindLabel = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
+  const views: ResponsibilityView[] = responsibilities.map((r) => ({
+    id: r.id,
+    staffId: r.staff_id,
+    staffName: staffName.get(r.staff_id) ?? "",
+    code: r.code,
+    codeLabel: kindLabel.get(r.code) ?? r.code,
+    sectionId: r.section_id,
+    sectionLabel: r.section_id ? (sectionLabel.get(r.section_id) ?? null) : null,
+    classLevelId: r.class_level_id,
+    className: r.class_level_id ? (className.get(r.class_level_id) ?? null) : null,
+    subjectId: r.subject_id,
+    subjectName: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
+    from: r.valid_from,
+    to: r.valid_to,
+  }));
+  const classTeacherRows = views.filter((v) => isBuiltInResponsibility(v.code));
+  const otherRows = views.filter((v) => !isBuiltInResponsibility(v.code));
+  const schoolKinds = responsibilityKinds.filter((k) => !k.builtIn).map((k) => ({ code: k.code, label: k.label }));
+
   return (
     <div>
       <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
@@ -126,6 +182,67 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
           <KindsManager school={found.slug} terms={terms} kinds={kinds} />
           <DesignationsManager school={found.slug} terms={terms} designations={designations} />
         </div>
+      </div>
+
+      <div className="mt-16">
+        {!shown ? (
+          <section aria-labelledby="class-teachers">
+            <h2
+              id="class-teachers"
+              className="font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight"
+            >
+              {copy.classTeachers.heading}
+            </h2>
+            <p className="mt-3 text-[15px] leading-[1.55] text-muted">
+              {copy.classTeachers.noSession}{" "}
+              <Link href={`/${found.slug}/admin/session`} className={LINK}>
+                {copy.classTeachers.noSessionLink}
+              </Link>
+            </p>
+          </section>
+        ) : (
+          <>
+            {sessions.sessions.length > 1 ? (
+              <SessionSwitcher
+                sessions={sessions.sessions}
+                shownId={shown.id}
+                currentId={sessions.currentId}
+                basePath={`/${found.slug}/admin/staff`}
+                label={copy.classTeachers.sessionNav}
+                currentMark={copy.classTeachers.currentMark}
+                className="mb-6"
+              />
+            ) : null}
+            <ClassTeachersManager
+              school={found.slug}
+              terms={terms}
+              session={{ id: shown.id, name: shown.name }}
+              sections={sections}
+              staff={teachable}
+              assignments={classTeacherRows}
+            />
+            {sections.length === 0 ? (
+              <p className="mt-2 text-[15px] leading-[1.55] text-muted">
+                <Link href={`/${found.slug}/admin/classes?session=${encodeURIComponent(shown.id)}`} className={LINK}>
+                  {copy.classTeachers.noSectionsLink}
+                </Link>
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+
+      <div className="mt-16">
+        <ResponsibilitiesManager
+          school={found.slug}
+          terms={terms}
+          kinds={schoolKinds}
+          assignments={otherRows}
+          staff={teachable}
+          sections={sections}
+          classes={classes}
+          subjects={subjects}
+        />
       </div>
     </div>
   );

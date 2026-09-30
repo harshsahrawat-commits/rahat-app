@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkRange, cleanName, cleanOptionalName, sameName } from "./validate";
+import { checkRange, cleanName, cleanOptionalName, sameName, checkDay, codeFor } from "./validate";
 
 describe("cleanName", () => {
   it("trims and folds inner runs of spaces, as the database stores a name", () => {
@@ -29,5 +29,26 @@ describe("sameName", () => {
     expect(sameName("Class IV", "class iv")).toBe(true);
     expect(sameName(null, "")).toBe(true);
     expect(sameName("A", "B")).toBe(false);
+  });
+});
+
+describe("checkDay", () => {
+  it("accepts a real calendar day and refuses anything else", () => {
+    expect(checkDay("2026-04-01")).toEqual({ ok: true, day: "2026-04-01" });
+    expect(checkDay(" 2026-04-01 ")).toEqual({ ok: true, day: "2026-04-01" });
+    expect(checkDay("2026-02-30")).toEqual({ ok: false });
+    expect(checkDay("1/4/2026")).toEqual({ ok: false });
+    expect(checkDay("")).toEqual({ ok: false });
+    expect(checkDay(undefined)).toEqual({ ok: false });
+  });
+});
+
+describe("codeFor", () => {
+  it("writes a responsibility's code from its label, the way vocab codes are written", () => {
+    expect(codeFor("Head of department")).toBe("head_of_department");
+    expect(codeFor("  Examination  duty (half-yearly) ")).toBe("examination_duty_half_yearly");
+    expect(codeFor("House duty: Red")).toBe("house_duty_red");
+    expect(codeFor("---")).toBe("");
+    expect(codeFor("x".repeat(60)).length).toBe(40);
   });
 });

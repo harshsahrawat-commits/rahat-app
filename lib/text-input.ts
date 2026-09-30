@@ -81,6 +81,14 @@ export const FIELD_LIMITS = {
   designationName: 40,
   kindName: 40,
   kindDescription: 600,
+  // Who teaches what (step 4b, migration 20260930120000): a teaching group's
+  // name ("Physics practical, batch 2", 60), a responsibility's label ("Head
+  // of department", 40, the vocab label) and its code (40), and a note on an
+  // assignment (200), each matching the database's CHECK.
+  groupName: 60,
+  responsibilityLabel: 40,
+  responsibilityCode: 40,
+  assignmentNote: 200,
 } as const;
 
 /**

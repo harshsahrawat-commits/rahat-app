@@ -1,0 +1,250 @@
+"use server";
+
+/**
+ * School set-up: Class teachers and the school's other responsibilities
+ * (docs/school-architecture.md, part 7; step 4b). The admin assigns a
+ * responsibility to a member of staff with a date, ends one with a date
+ * (nothing is ever deleted), and keeps the school's own list of
+ * responsibilities beyond the two Rahat builds in, Class teacher and
+ * co-class teacher, as its own rows of the vocab table.
+ *
+ * Every action re-checks who is asking (gateAdmin) and writes through the
+ * admin's own Supabase session, so row-level security and the migration's
+ * triggers (20260930120000) still decide: a code Rahat or the school knows,
+ * a Section for a Class teacher, dates in order. A read that fails answers
+ * "couldn't reach", never "no longer there" (#142).
+ */
+
+import { revalidatePath } from "next/cache";
+import { gateAdmin } from "@/app/[school]/admin/action-gate";
+import { ADMIN_COPY } from "@/app/[school]/admin/copy";
+import { staffCopy } from "@/app/[school]/admin/staff/copy";
+import { recordEvent } from "@/lib/events";
+import { RESPONSIBILITY_CODE as CODE, isBuiltInResponsibility as isBuiltIn } from "@/lib/school/responsibilities";
+import { isUuid } from "@/lib/school/sessions";
+import { setupErrorKind } from "@/lib/school/setup-errors";
+import type { SetupField, SetupResult } from "@/lib/school/setup-result";
+import { checkDay, cleanName, codeFor } from "@/lib/school/validate";
+import { COULDNT_REACH } from "@/lib/supabase/access";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
+
+const copy = staffCopy(DEFAULT_TERMS);
+
+type Refusal = { ok: false; error: string; field?: SetupField };
+
+export type ResponsibilityInput = {
+  staffId: string;
+  code: string;
+  sectionId?: string | null;
+  classLevelId?: string | null;
+  subjectId?: string | null;
+  /** The day it starts, "2026-04-01". */
+  from: string;
+};
+
+function failed(where: string, error: unknown): Refusal {
+  console.error(`[setup-responsibilities] ${where} failed:`, error);
+  return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
+}
+
+function optionalId(value: string | null | undefined): { ok: true; id: string | null } | { ok: false } {
+  if (!value) return { ok: true, id: null };
+  return isUuid(value) ? { ok: true, id: value } : { ok: false };
+}
+
+function assignmentRefusal(error: { code?: string; message?: string; hint?: string }, where: string): Refusal {
+  switch (setupErrorKind(error)) {
+    case "responsibility_unknown":
+      return { ok: false, error: copy.errors.responsibilityUnknown, field: "responsibility" };
+    case "class_teacher_needs_section":
+      return { ok: false, error: copy.errors.sectionRequired, field: "section" };
+    case "duplicate":
+      return { ok: false, error: copy.errors.alreadyHolds, field: "staff" };
+    case "in_use":
+      // A key refused: the person, Section, Class or subject has just gone.
+      return { ok: false, error: copy.errors.gone };
+    case "invalid":
+      return { ok: false, error: copy.errors.endsBeforeStarts, field: "from" };
+    case "not_admin":
+      return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    default:
+      return failed(where, error);
+  }
+}
+
+// ─── assignments ─────────────────────────────────────────────────────────────
+
+export async function assignResponsibility(slug: string, input: ResponsibilityInput): Promise<SetupResult> {
+  if (!isUuid(input?.staffId ?? "")) return { ok: false, error: copy.errors.staffRequired, field: "staff" };
+  const code = String(input?.code ?? "").trim();
+  if (!CODE.test(code)) return { ok: false, error: copy.errors.responsibilityRequired, field: "responsibility" };
+  const section = optionalId(input?.sectionId);
+  if (!section.ok) return { ok: false, error: copy.errors.gone, field: "section" };
+  const classLevel = optionalId(input?.classLevelId);
+  if (!classLevel.ok) return { ok: false, error: copy.errors.gone, field: "classLevel" };
+  const subject = optionalId(input?.subjectId);
+  if (!subject.ok) return { ok: false, error: copy.errors.gone, field: "subject" };
+  if (isBuiltIn(code) && !section.id) return { ok: false, error: copy.errors.sectionRequired, field: "section" };
+  const from = checkDay(input?.from);
+  if (!from.ok) return { ok: false, error: copy.errors.fromRequired, field: "from" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data, error } = await actor.supabase
+    .from("responsibility_assignments")
+    .insert({
+      school_id: actor.schoolId,
+      staff_id: input.staffId,
+      code,
+      section_id: section.id,
+      class_level_id: classLevel.id,
+      subject_id: subject.id,
+      valid_from: from.day,
+    })
+    .select("id")
+    .single();
+  if (error) return assignmentRefusal(error, "responsibility insert");
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "responsibility_assignment",
+    entityId: data.id,
+    action: "responsibility.assigned",
+    payload: { staff_id: input.staffId, code, section_id: section.id, class_level_id: classLevel.id, subject_id: subject.id, valid_from: from.day },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: data.id };
+}
+
+export async function endResponsibility(slug: string, assignmentId: string, on: string): Promise<SetupResult> {
+  if (!isUuid(assignmentId)) return { ok: false, error: copy.errors.assignmentGone };
+  const day = checkDay(on);
+  if (!day.ok) return { ok: false, error: copy.errors.badDate, field: "endsOn" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data, error } = await actor.supabase
+    .from("responsibility_assignments")
+    .update({ valid_to: day.day })
+    .eq("id", assignmentId)
+    .eq("school_id", actor.schoolId)
+    .is("valid_to", null)
+    .select("id");
+  if (error) return assignmentRefusal(error, "responsibility end");
+  if (!data || data.length === 0) return { ok: false, error: copy.errors.assignmentGone };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "responsibility_assignment",
+    entityId: assignmentId,
+    action: "responsibility.ended",
+    payload: { valid_to: day.day },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: assignmentId };
+}
+
+// ─── the school's own responsibilities ───────────────────────────────────────
+
+export async function addResponsibilityKind(slug: string, input: { label: string; code?: string }): Promise<SetupResult> {
+  const label = cleanName(input?.label);
+  if (!label) return { ok: false, error: copy.errors.responsibilityLabelRequired, field: "label" };
+  if (tooLong(label, FIELD_LIMITS.responsibilityLabel)) {
+    return { ok: false, error: copy.errors.responsibilityLabelTooLong, field: "label" };
+  }
+  const code = input?.code ? String(input.code).trim() : codeFor(label);
+  if (!CODE.test(code)) return { ok: false, error: copy.errors.responsibilityLabelRequired, field: "label" };
+  if (isBuiltIn(code)) return { ok: false, error: copy.errors.responsibilityReserved, field: "label" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const existing = await actor.supabase
+    .from("vocab")
+    .select("id")
+    .eq("school_id", actor.schoolId)
+    .eq("domain", "responsibility");
+  if (existing.error) return { ok: false, error: COULDNT_REACH };
+  // After Rahat's two (sort 0 and 1), in the order the school adds them.
+  const sortOrder = (existing.data?.length ?? 0) + 2;
+
+  const { data, error } = await actor.supabase
+    .from("vocab")
+    .insert({ school_id: actor.schoolId, domain: "responsibility", code, label, sort_order: sortOrder })
+    .select("id")
+    .single();
+  if (error) {
+    switch (setupErrorKind(error)) {
+      case "duplicate":
+        return { ok: false, error: copy.errors.responsibilityDuplicate, field: "label" };
+      case "not_admin":
+        return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+      default:
+        return failed("responsibility kind insert", error);
+    }
+  }
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "responsibility_kind",
+    entityId: data.id,
+    action: "responsibility_kind.created",
+    payload: { code, label },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: data.id };
+}
+
+export async function removeResponsibilityKind(slug: string, code: string): Promise<SetupResult> {
+  const clean = String(code ?? "").trim();
+  if (!CODE.test(clean)) return { ok: false, error: copy.errors.gone };
+  if (isBuiltIn(clean)) return { ok: false, error: copy.errors.responsibilityReserved };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  // Held or ever held: the list keeps it, so the history keeps its words.
+  const held = await actor.supabase
+    .from("responsibility_assignments")
+    .select("id")
+    .eq("school_id", actor.schoolId)
+    .eq("code", clean)
+    .limit(1);
+  if (held.error) return { ok: false, error: COULDNT_REACH };
+  if (held.data && held.data.length > 0) return { ok: false, error: copy.errors.responsibilityInUse };
+
+  const { data, error } = await actor.supabase
+    .from("vocab")
+    .delete()
+    .eq("school_id", actor.schoolId)
+    .eq("domain", "responsibility")
+    .eq("code", clean)
+    .select("id");
+  if (error) {
+    return setupErrorKind(error) === "not_admin"
+      ? { ok: false, error: ADMIN_COPY.refusals.notAdmin }
+      : failed("responsibility kind delete", error);
+  }
+  if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "responsibility_kind",
+    entityId: data[0]!.id,
+    action: "responsibility_kind.removed",
+    payload: { code: clean },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: data[0]!.id };
+}

@@ -2765,6 +2765,474 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     });
   });
 
+  // ── teaching groups and responsibilities (step 4b, 20260930120000) ─────────
+  // Teaching groups, who teaches them, and the responsibilities a person holds
+  // (docs/school-architecture.md, parts 6 and 7). The step-3 block above gave
+  // each school a session, Class IV with Section A, and Mathematics taught to
+  // the whole Section in Class IV; the migration's triggers made "Mathematics
+  // for IV-A" from that by themselves. Fixtures that must outlive one test are
+  // written on the owner connection: asUser rolls back.
+  describe("teaching groups and responsibilities (step 4b)", () => {
+    const CUST = "00000000-1111-1111-1111-000000000009"; // school 1, on the Transport kind (4a)
+    const TABLES = ["teaching_groups", "teaching_group_sections", "teaching_assignments", "responsibility_assignments"] as const;
+    type Table = (typeof TABLES)[number];
+    type Fixture = Record<Table, string> & {
+      session: string;
+      level4: string;
+      sectionA: string;
+      mathsCs: string;
+      mathsGroup: string;
+      staff: string;
+    };
+    const fx = {} as { s1: Fixture; s2: Fixture; s1Next: string; tsec: string; remedial: string; closedGroup: string; remedialAssignment: string };
+
+    async function refusedWith(userId: string, sql: string, params: unknown[], pattern: RegExp) {
+      await expect(asUser(userId, (c) => c.query(sql, params))).rejects.toThrow(pattern);
+    }
+    /** The HINT a refusal carries, which the screens put into words. */
+    async function hintOf(userId: string, sql: string, params: unknown[]): Promise<string | undefined> {
+      try {
+        await asUser(userId, (c) => c.query(sql, params));
+      } catch (e) {
+        return (e as { hint?: string }).hint;
+      }
+      return undefined;
+    }
+    const id = async (sql: string, params: unknown[]) => one(await client.query<{ id: string }>(sql, params)).id;
+    /** The open whole-section groups of one Section, by subject. */
+    async function openGroupsOf(section: string): Promise<string[]> {
+      const res = await client.query<{ name: string }>(
+        `select sj.name from teaching_groups g
+           join teaching_group_sections gs on gs.teaching_group_id = g.id
+           join subjects sj on sj.id = g.subject_id
+          where gs.section_id = $1 and g.kind = 'whole_section' and g.closed_on is null
+          order by sj.name`,
+        [section],
+      );
+      return res.rows.map((r) => r.name);
+    }
+
+    beforeAll(async () => {
+      for (const [key, school, user] of [
+        ["s1", S1, TPRI],
+        ["s2", S2, P2],
+      ] as const) {
+        const session = await id("select id from academic_sessions where school_id = $1 and name = '2026-27'", [school]);
+        const level4 = await id("select id from class_levels where school_id = $1 and standard_level = 4", [school]);
+        const sectionA = await id("select id from sections where school_id = $1 and class_level_id = $2 and name = 'A'", [
+          school,
+          level4,
+        ]);
+        const mathsCs = await id(
+          `select cs.id from class_subjects cs join subjects sj on sj.id = cs.subject_id
+            where cs.school_id = $1 and cs.class_level_id = $2 and cs.session_id = $3 and sj.name = 'Mathematics'`,
+          [school, level4, session],
+        );
+        // Made by the trigger when the step-3 block set Mathematics for Class IV.
+        const mathsGroup = await id(
+          `select g.id from teaching_groups g join teaching_group_sections gs on gs.teaching_group_id = g.id
+            where g.class_subject_id = $1 and gs.section_id = $2 and g.kind = 'whole_section' and g.closed_on is null`,
+          [mathsCs, sectionA],
+        );
+        const sectionRow = await id("select id from teaching_group_sections where teaching_group_id = $1", [mathsGroup]);
+        const staff = await id("select id from staff where user_id = $1 and school_id = $2", [user, school]);
+        const assignment = await id(
+          `insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from)
+           values ($1, $2, $3, '2026-04-01') returning id`,
+          [school, staff, mathsGroup],
+        );
+        const classTeacher = await id(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           values ($1, $2, 'class_teacher', $3, '2026-04-01') returning id`,
+          [school, staff, sectionA],
+        );
+        fx[key] = {
+          teaching_groups: mathsGroup,
+          teaching_group_sections: sectionRow,
+          teaching_assignments: assignment,
+          responsibility_assignments: classTeacher,
+          session,
+          level4,
+          sectionA,
+          mathsCs,
+          mathsGroup,
+          staff,
+        };
+      }
+      fx.s1Next = await id("select id from academic_sessions where school_id = $1 and name = '2027-28'", [S1]);
+      fx.tsec = await id("select id from staff where user_id = $1", [TSEC]);
+      // School 1's own responsibility, and a custom group with a teacher, and
+      // one that has already closed.
+      await client.query(
+        "insert into vocab (school_id, domain, code, label, sort_order) values ($1, 'responsibility', 'hod', 'Head of department', 2)",
+        [S1],
+      );
+      fx.remedial = await id(
+        `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+         values ($1, $2, (select subject_id from class_subjects where id = $3), 'custom', 'Remedial Mathematics') returning id`,
+        [S1, fx.s1.session, fx.s1.mathsCs],
+      );
+      await client.query(
+        "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+        [S1, fx.remedial, fx.s1.session, fx.s1.sectionA],
+      );
+      fx.remedialAssignment = await id(
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-07-01') returning id",
+        [S1, fx.tsec, fx.remedial],
+      );
+      fx.closedGroup = await id(
+        `insert into teaching_groups (school_id, session_id, subject_id, kind, name, closed_on)
+         values ($1, $2, (select subject_id from class_subjects where id = $3), 'custom', 'Old batch', '2026-06-30') returning id`,
+        [S1, fx.s1.session, fx.s1.mathsCs],
+      );
+    });
+
+    it("every member of staff reads their own school's groups, assignments and responsibilities, and none of another's", async () => {
+      for (const uid of [ADM, P1, TPRI, TSEC, OFF, CNS, CUST]) {
+        for (const table of TABLES) {
+          const seen = await visibleIds(uid, table);
+          expect(seen, `${uid} reads ${table}`).toContain(fx.s1[table]);
+          expect(seen, `${uid} reads another school's ${table}`).not.toContain(fx.s2[table]);
+        }
+      }
+      for (const table of TABLES) {
+        const seen = await visibleIds(P2, table);
+        expect(seen, `school 2's principal reads ${table}`).toContain(fx.s2[table]);
+        expect(seen, `school 2's principal reads school 1's ${table}`).not.toContain(fx.s1[table]);
+      }
+    });
+
+    it("parents read none of it; anon and the service role hold no grant", async () => {
+      for (const uid of [PAR, GPAR, GPAR2, GPAR3, GPAR4]) {
+        for (const table of TABLES) {
+          expect(await visibleIds(uid, table), `${uid} reads ${table}`).toHaveLength(0);
+        }
+      }
+      for (const role of ["anon", "service_role"]) {
+        for (const table of TABLES) {
+          await expectDenied(role, `select id from ${table}`);
+        }
+      }
+    });
+
+    it("only the admin writes: everyone else is refused, and nobody deletes (no grant)", async () => {
+      const inserts: Array<[Table, string, unknown[]]> = [
+        [
+          "teaching_groups",
+          "insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, (select subject_id from class_subjects where id = $3), 'custom', 'Smuggled')",
+          [S1, fx.s1.session, fx.s1.mathsCs],
+        ],
+        [
+          "teaching_group_sections",
+          "insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)",
+          [S1, fx.closedGroup, fx.s1.session, fx.s1.sectionA],
+        ],
+        [
+          "teaching_assignments",
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
+          [S1, fx.tsec, fx.s1.mathsGroup],
+        ],
+        [
+          "responsibility_assignments",
+          "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'co_class_teacher', $3, '2026-04-01')",
+          [S1, fx.tsec, fx.s1.sectionA],
+        ],
+      ];
+      for (const uid of [P1, OFF, CNS, TPRI, TSEC, CUST, PAR]) {
+        for (const [table, sql, params] of inserts) {
+          await expect(asUser(uid, (c) => c.query(sql, params)), `${uid} inserts into ${table}`).rejects.toThrow(
+            /row-level security/i,
+          );
+        }
+        await asUser(uid, async (c) => {
+          for (const table of ["teaching_groups", "teaching_assignments", "responsibility_assignments"] as const) {
+            const upd = await c.query(`update ${table} set updated_at = now() where id = $1`, [fx.s1[table]]);
+            expect(upd.rowCount, `${uid} updates ${table}`).toBe(0);
+          }
+        });
+      }
+      await asUser(ADM, async (c) => {
+        for (const [table, sql, params] of inserts) {
+          const res = await c.query(`${sql} returning id`, params);
+          expect(res.rowCount, `admin inserts into ${table}`).toBe(1);
+        }
+      });
+      for (const uid of [ADM, P1]) {
+        for (const table of TABLES) {
+          await refusedWith(uid, `delete from ${table} where id = $1`, [fx.s1[table]], /permission denied/i);
+        }
+      }
+      // Nor across the wall.
+      await refusedWith(
+        ADM,
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
+        [S2, fx.s2.staff, fx.s2.mathsGroup],
+        /row-level security/i,
+      );
+    });
+
+    it("sync made Mathematics for IV-A by itself, once, and running it again changes nothing", async () => {
+      expect(await openGroupsOf(fx.s1.sectionA)).toEqual(["Mathematics"]);
+      await client.query("select public.sync_section_teaching($1)", [fx.s1.sectionA]);
+      await client.query("select public.sync_section_teaching($1)", [fx.s1.sectionA]);
+      expect(await openGroupsOf(fx.s1.sectionA)).toEqual(["Mathematics"]);
+      const all = await client.query(
+        "select count(*)::int as n from teaching_groups where class_subject_id = $1 and kind = 'whole_section'",
+        [fx.s1.mathsCs],
+      );
+      expect(one(all).n).toBe(1);
+    });
+
+    it("a new Section of the Class gets its whole-section groups; a subject newly set to the whole Section reaches every Section", async () => {
+      await asUser(ADM, async (c) => {
+        const b = one(
+          await c.query<{ id: string }>(
+            "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'B') returning id",
+            [S1, fx.s1.session, fx.s1.level4],
+          ),
+        ).id;
+        expect(await openGroupsOf(b)).toEqual(["Mathematics"]);
+        await c.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, (select id from subjects where school_id = $1 and name = 'Sanskrit'), 'whole_section')",
+          [S1, fx.s1.session, fx.s1.level4],
+        );
+        expect(await openGroupsOf(fx.s1.sectionA)).toEqual(["Mathematics", "Sanskrit"]);
+        expect(await openGroupsOf(b)).toEqual(["Mathematics", "Sanskrit"]);
+      });
+    });
+
+    it("a subject switched to chosen-by-each-child closes its groups and ends their open assignments; switched back, a new group opens", async () => {
+      await asUser(ADM, async (c) => {
+        await c.query("update class_subjects set taught_to = 'by_choice', choice_block = 'Elective' where id = $1", [
+          fx.s1.mathsCs,
+        ]);
+        const closed = one(
+          await c.query<{ closed_on: string | null }>("select closed_on from teaching_groups where id = $1", [fx.s1.mathsGroup]),
+        );
+        expect(closed.closed_on).not.toBeNull();
+        const ended = one(
+          await c.query<{ valid_to: string | null }>("select valid_to from teaching_assignments where id = $1", [
+            fx.s1.teaching_assignments,
+          ]),
+        );
+        expect(ended.valid_to).not.toBeNull();
+        expect(await openGroupsOf(fx.s1.sectionA)).toEqual([]);
+        // The custom group is never touched.
+        const remedial = one(
+          await c.query<{ closed_on: string | null }>("select closed_on from teaching_groups where id = $1", [fx.remedial]),
+        );
+        expect(remedial.closed_on).toBeNull();
+
+        await c.query("update class_subjects set taught_to = 'whole_section', choice_block = null where id = $1", [fx.s1.mathsCs]);
+        expect(await openGroupsOf(fx.s1.sectionA)).toEqual(["Mathematics"]);
+        const groups = await c.query<{ id: string; closed_on: string | null }>(
+          "select id, closed_on from teaching_groups where class_subject_id = $1 order by created_at",
+          [fx.s1.mathsCs],
+        );
+        expect(groups.rows.map((g) => g.closed_on !== null)).toEqual([true, false]);
+      });
+    });
+
+    it("removing a subject from a Class closes a group with no assignments, and is refused while one has any: subject_in_use", async () => {
+      // School 2's Mathematics has an assignment on record (beforeAll): refused, even on the owner connection.
+      await client.query("begin");
+      try {
+        await expect(client.query("delete from class_subjects where id = $1", [fx.s2.mathsCs])).rejects.toMatchObject({
+          hint: "subject_in_use",
+        });
+      } finally {
+        await client.query("rollback");
+      }
+      expect(await hintOf(ADM, "delete from class_subjects where id = $1", [fx.s1.mathsCs])).toBe("subject_in_use");
+      // Class IV's Sanskrit group has no teacher yet: its row can go, and the group closes rather than vanishing.
+      await asUser(ADM, async (c) => {
+        const cs = one(
+          await c.query<{ id: string }>(
+            "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, (select id from subjects where school_id = $1 and name = 'Sanskrit'), 'whole_section') returning id",
+            [S1, fx.s1.session, fx.s1.level4],
+          ),
+        ).id;
+        const group = one(await c.query<{ id: string }>("select id from teaching_groups where class_subject_id = $1", [cs])).id;
+        await c.query("delete from class_subjects where id = $1", [cs]);
+        const left = one(
+          await c.query<{ closed_on: string | null; class_subject_id: string | null }>(
+            "select closed_on, class_subject_id from teaching_groups where id = $1",
+            [group],
+          ),
+        );
+        expect(left.closed_on).not.toBeNull();
+        expect(left.class_subject_id).toBeNull();
+      });
+    });
+
+    it("the groups' rules: group_needs_name, group_moves, group_closed, assignment_moves", async () => {
+      expect(
+        await hintOf(
+          ADM,
+          "insert into teaching_groups (school_id, session_id, subject_id, kind) values ($1, $2, (select subject_id from class_subjects where id = $3), 'custom')",
+          [S1, fx.s1.session, fx.s1.mathsCs],
+        ),
+      ).toBe("group_needs_name");
+      expect(await hintOf(ADM, "update teaching_groups set session_id = $1 where id = $2", [fx.s1Next, fx.remedial])).toBe(
+        "group_moves",
+      );
+      expect(await hintOf(ADM, "update teaching_groups set kind = 'whole_section', name = null where id = $1", [fx.remedial])).toBe(
+        "group_moves",
+      );
+      expect(
+        await hintOf(
+          ADM,
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-07-01')",
+          [S1, fx.tsec, fx.closedGroup],
+        ),
+      ).toBe("group_closed");
+      expect(
+        await hintOf(ADM, "update teaching_assignments set staff_id = $1 where id = $2", [fx.tsec, fx.s1.teaching_assignments]),
+      ).toBe("assignment_moves");
+      expect(
+        await hintOf(ADM, "update teaching_assignments set teaching_group_id = $1 where id = $2", [fx.remedial, fx.s1.teaching_assignments]),
+      ).toBe("assignment_moves");
+      // A whole-section group's name stays empty whatever is written.
+      const named = await asUser(ADM, (c) =>
+        c.query<{ name: string | null }>("update teaching_groups set name = 'Maths' where id = $1 returning name", [fx.s1.mathsGroup]),
+      );
+      expect(one(named).name).toBeNull();
+      // Dates: an assignment cannot end before it began; one teacher is on a group once at a time.
+      await refusedWith(ADM, "update teaching_assignments set valid_to = '2026-03-01' where id = $1", [fx.s1.teaching_assignments], /teaching_assignments_dates_check/);
+      await refusedWith(
+        ADM,
+        "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-05-01')",
+        [S1, fx.s1.staff, fx.s1.mathsGroup],
+        /teaching_assignments_open_uq/,
+      );
+    });
+
+    it("closing a group ends its open assignments on that day, and the group can then be given no teacher", async () => {
+      await asUser(ADM, async (c) => {
+        await c.query("update teaching_groups set closed_on = '2026-09-30' where id = $1", [fx.remedial]);
+        const ended = one(
+          await c.query<{ valid_to: string }>("select valid_to::text from teaching_assignments where id = $1", [fx.remedialAssignment]),
+        );
+        expect(ended.valid_to).toBe("2026-09-30");
+        await expect(
+          c.query(
+            "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-10-01')",
+            [S1, fx.s1.staff, fx.remedial],
+          ),
+        ).rejects.toMatchObject({ hint: "group_closed" });
+      });
+    });
+
+    it("the responsibilities' rules: responsibility_unknown, class_teacher_needs_section, responsibility_moves", async () => {
+      expect(
+        await hintOf(
+          ADM,
+          "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'nonsense', '2026-04-01')",
+          [S1, fx.tsec],
+        ),
+      ).toBe("responsibility_unknown");
+      for (const code of ["class_teacher", "co_class_teacher"]) {
+        expect(
+          await hintOf(
+            ADM,
+            `insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, '${code}', '2026-04-01')`,
+            [S1, fx.tsec],
+          ),
+        ).toBe("class_teacher_needs_section");
+      }
+      expect(
+        await hintOf(ADM, "update responsibility_assignments set staff_id = $1 where id = $2", [fx.tsec, fx.s1.responsibility_assignments]),
+      ).toBe("responsibility_moves");
+      expect(
+        await hintOf(ADM, "update responsibility_assignments set code = 'co_class_teacher' where id = $1", [fx.s1.responsibility_assignments]),
+      ).toBe("responsibility_moves");
+      expect(
+        await hintOf(ADM, "update responsibility_assignments set section_id = null where id = $1", [fx.s1.responsibility_assignments]),
+      ).toBe("responsibility_moves");
+      // A Section may have a co-class teacher beside its Class teacher, and a
+      // second Class teacher; Rahat has no "exactly one" rule.
+      const ok = await asUser(ADM, (c) =>
+        c.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values
+             ($1, $2, 'co_class_teacher', $3, '2026-04-01'), ($1, $2, 'class_teacher', $3, '2026-04-01')`,
+          [S1, fx.tsec, fx.s1.sectionA],
+        ),
+      );
+      expect(ok.rowCount).toBe(2);
+      // Ending one: the row stays, dated.
+      const ended = await asUser(ADM, (c) =>
+        c.query<{ valid_to: string }>(
+          "update responsibility_assignments set valid_to = '2026-09-30' where id = $1 returning valid_to::text",
+          [fx.s1.responsibility_assignments],
+        ),
+      );
+      expect(one(ended).valid_to).toBe("2026-09-30");
+    });
+
+    it("a school's own responsibility is accepted once the admin has added it, and only in that school", async () => {
+      const ok = await asUser(ADM, (c) =>
+        c.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, subject_id, valid_from) values ($1, $2, 'hod', (select subject_id from class_subjects where id = $3), '2026-04-01') returning id",
+          [S1, fx.tsec, fx.s1.mathsCs],
+        ),
+      );
+      expect(ok.rowCount).toBe(1);
+      await client.query("begin");
+      try {
+        await expect(
+          client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'hod', '2026-04-01')",
+            [S2, fx.s2.staff],
+          ),
+        ).rejects.toMatchObject({ hint: "responsibility_unknown" });
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("teaches_group: true for the teacher with an open assignment, false for everyone else and across the wall", async () => {
+      const asks = async (uid: string, group: string) =>
+        one(await asUser(uid, (c) => c.query<{ t: boolean }>("select public.teaches_group($1) as t", [group]))).t;
+      expect(await asks(TPRI, fx.s1.mathsGroup)).toBe(true);
+      expect(await asks(TSEC, fx.s1.mathsGroup)).toBe(false);
+      expect(await asks(TSEC, fx.remedial)).toBe(true);
+      expect(await asks(ADM, fx.s1.mathsGroup)).toBe(false);
+      expect(await asks(P2, fx.s1.mathsGroup)).toBe(false);
+      expect(await asks(P2, fx.s2.mathsGroup)).toBe(true);
+      expect(await asks(TPRI, fx.s2.mathsGroup)).toBe(false);
+      // Once the assignment has ended, no longer.
+      await client.query("begin");
+      try {
+        await client.query("update teaching_assignments set valid_to = '2026-09-30' where id = $1", [fx.s1.teaching_assignments]);
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: TPRI, role: "authenticated" })]);
+        const after = one(await client.query<{ t: boolean }>("select public.teaches_group($1) as t", [fx.s1.mathsGroup]));
+        expect(after.t).toBe(false);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("an empty Section still goes, and takes its own whole-section groups; one with a teacher or a Class teacher on record stays", async () => {
+      await asUser(ADM, async (c) => {
+        const b = one(
+          await c.query<{ id: string }>(
+            "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'B') returning id",
+            [S1, fx.s1.session, fx.s1.level4],
+          ),
+        ).id;
+        const made = await c.query<{ id: string }>(
+          "select g.id from teaching_groups g join teaching_group_sections gs on gs.teaching_group_id = g.id where gs.section_id = $1",
+          [b],
+        );
+        expect(made.rowCount).toBe(1);
+        expect((await c.query("delete from sections where id = $1", [b])).rowCount).toBe(1);
+        expect((await c.query("select 1 from teaching_groups where id = $1", [one(made).id])).rowCount).toBe(0);
+      });
+      await refusedWith(ADM, "delete from sections where id = $1", [fx.s1.sectionA], /violates foreign key/i);
+    });
+  });
+
   // ── events ledger: write-only through the API, append-only, DB history ──────
   // Migration 20260801220000 dropped events_member_read and revoked the SELECT
   // grant, so no signed-in member reads the ledger at all — the cross-school
