@@ -8,8 +8,8 @@ import { schoolWords } from "./school-words";
 
 // Overview: what a school sets up in Rahat, in the order it is done, with each
 // built area's state in one line (step 3 built Session and terms, Classes and
-// Sections, Subjects and Settings). Staff and Who teaches what still say "Not
-// ready yet"; step 4 builds them.
+// Sections, Subjects and Settings; step 4a built Staff). Who teaches what
+// still says "Not ready yet"; step 4b builds it.
 export default async function AdminOverview({
   params,
 }: {
@@ -24,7 +24,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -33,11 +33,20 @@ export default async function AdminOverview({
       .select("id", { count: "exact", head: true })
       .eq("school_id", found.id)
       .is("archived_at", null),
+    supabase.from("staff").select("id", { count: "exact", head: true }).eq("school_id", found.id),
+    // People on a kind with no sign-in: on the record, never in the app.
+    supabase
+      .from("staff")
+      .select("id", { count: "exact", head: true })
+      .eq("school_id", found.id)
+      .is("user_id", null),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
   const classCount = readCount(classCountRes);
   const subjectCount = readCount(subjectCountRes);
+  const staffCount = readCount(staffCountRes);
+  const withoutSignIn = readCount(noSignInRes);
   const current = sessions.find((s) => s.id === currentId) ?? null;
 
   let termCount = 0;
@@ -93,6 +102,10 @@ export default async function AdminOverview({
             ],
             done: classCount > 0 && classesWithSubjects === classCount,
           },
+    staff: {
+      parts: [status.staffCount(staffCount), ...(withoutSignIn > 0 ? [status.withoutSignIn(withoutSignIn)] : [])],
+      done: staffCount > 0,
+    },
     settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)], done: false },
   };
 

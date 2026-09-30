@@ -18,8 +18,17 @@
 /** The admin account kind, as stored in staff.role. */
 export const ADMIN_ROLE = "admin";
 
-/** Rahat's five account kinds (the global 'role' vocabulary). */
-export const ACCOUNT_KINDS = ["admin", "principal", "teacher", "office", "counselor"] as const;
+/**
+ * The role words staff.role can hold. Since step 4a (docs/staff-kinds.md) the
+ * role is DERIVED from the person's kind of account: the five built-in kinds
+ * keep their old words, and every other kind, Rahat's other defaults and the
+ * school's own, derives "custom". The database keeps these as the global
+ * 'role' vocabulary.
+ */
+export const ACCOUNT_KINDS = ["admin", "principal", "teacher", "office", "counselor", "custom"] as const;
+
+/** The role every kind that is not one of the five built-in ones derives. */
+export const CUSTOM_ROLE = "custom";
 
 /** Whether a staff role satisfies a role list: it is on the list, or it is an
  * admin. Pure, so the app and its tests share it. */

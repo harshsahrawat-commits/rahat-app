@@ -75,6 +75,12 @@ export const FIELD_LIMITS = {
   // Secondary Education, Rajasthan" fits in 60.
   schoolName: 100,
   board: 60,
+  // Staff (step 4a, migration 20260929120000): a designation ("Laboratory
+  // Assistant", 40), a kind of account ("Bus conductor", 40) and its
+  // description (600), each matching the database's CHECK.
+  designationName: 40,
+  kindName: 40,
+  kindDescription: 600,
 } as const;
 
 /**

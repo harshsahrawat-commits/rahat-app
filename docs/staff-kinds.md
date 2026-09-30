@@ -119,7 +119,7 @@ sequenced right after step 5, because it needs Class teachers and teaching group
 Until then the catalogue's "enforced today by" column says which of the two applies, so the
 product never claims what the database does not yet do.
 
-## 7. In the code (step 4a)
+## 7. In the code (step 4a, migration `20260929120000_staff_kinds_and_designations.sql`)
 
 `staff_kinds` (school, name, description, codes, built-in key, status draft, active or
 retired, version, created by, approved by) and `staff_kind_proposals` (the model's proposal
@@ -128,3 +128,11 @@ transition, derived from the kind's built-in key or `custom`, so `has_role()`, `
 and every existing policy keep working until #64. `admin` remains the one kind the database
 knows by name. The catalogue lives in `lib/permissions/catalogue.ts`; `can(actor, code)` in
 `lib/permissions/check.ts` is the one check every page and action uses.
+
+Two more facts the migration settled: a school's own kind derives the role word
+`custom`, which `is_school_staff()` admits (so every member of staff reads the
+school's set-up) and the school-wide read of children's names admits (the owner's
+rule that any staff member sees every child's name); nothing else in the database
+opens to it. And a person on a kind that cannot sign in is refused a login by the
+database (`kind_no_sign_in`), not only by the screen. The tenant-isolation suite
+(`supabase/rls.integration.test.ts`, "staff kinds and designations") proves both.

@@ -60,6 +60,17 @@ create table if not exists auth.users (
   email text
 );
 
+-- Step 4a's auth_end_sessions deletes a person's sessions and refresh
+-- tokens; GoTrue keeps refresh_tokens.user_id as text.
+create table if not exists auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null
+);
+create table if not exists auth.refresh_tokens (
+  id bigint generated always as identity primary key,
+  user_id varchar(255)
+);
+
 create or replace function auth.uid() returns uuid language sql stable as $$
   select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid;
 $$;
@@ -1020,27 +1031,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   // schema reads that column. staff_role_vocab_check (20260801220000) validates
   // it against the GLOBAL role vocabulary, which the API cannot write, so
   // widening the role set is a migration rather than a data insert.
-  // Run as the admin: since 20260922120000 only an admin may give or change an
-  // account kind at all, so these pin the vocabulary's own refusal, which fires
-  // first (staff_role_vocab_check sorts before staff_role_write_guard).
+  // Since step 4a (20260929120000) a signed-in caller gives a KIND and the role
+  // word is derived from it, so an invented role can only arrive on the owner
+  // connection (the seed, the Rahat team), where the vocabulary check still
+  // refuses it: the derive trigger finds no kind for it and leaves it alone.
   it("a staff row with an out-of-vocabulary role is rejected on INSERT", async () => {
-    await expect(
-      asUser(ADM, (c) =>
-        c.query(
+    await client.query("begin");
+    try {
+      await expect(
+        client.query(
           `insert into staff (school_id, role, full_name) values ($1, 'gardener', 'Invented Role')`,
           [S1],
         ),
-      ),
-    ).rejects.toThrow(/not in the global role vocabulary/i);
+      ).rejects.toThrow(/not in the global role vocabulary/i);
+    } finally {
+      await client.query("rollback");
+    }
   });
 
   it("an existing staff row cannot be UPDATED to an out-of-vocabulary role", async () => {
     // The insert leg alone would leave the obvious back door open: create a
     // legitimate 'teacher', then rename the role afterwards.
     await expect(
-      asUser(ADM, (c) =>
-        c.query("update staff set role = 'gardener' where user_id = $1", [TPRI]),
-      ),
+      (async () => {
+        await client.query("begin");
+        try {
+          await client.query("update staff set kind_id = null, role = 'gardener' where user_id = $1", [TPRI]);
+        } finally {
+          await client.query("rollback");
+        }
+      })(),
     ).rejects.toThrow(/not in the global role vocabulary/i);
   });
 
@@ -1053,6 +1073,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   describe("the admin account", () => {
     const GUARD = /only an admin may/i;
     const LAST = /last admin cannot be removed/i;
+    // Since step 4a a person's kind of account is their kind_id; the role word
+    // follows it. These are S1's built-in kinds.
+    const kind = {} as Record<"admin" | "principal" | "teacher" | "office", string>;
+    beforeAll(async () => {
+      for (const key of ["admin", "principal", "teacher", "office"] as const) {
+        kind[key] = one(
+          await client.query<{ id: string }>(
+            "select id from staff_kinds where school_id = $1 and built_in_key = $2",
+            [S1, key],
+          ),
+        ).id;
+      }
+    });
 
     /** Expect one statement, as `userId`, to be refused with `pattern`. Each
      * refusal gets its own transaction: an error aborts the one it is in. */
@@ -1060,13 +1093,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       await expect(asUser(userId, (c) => c.query(sql, params))).rejects.toThrow(pattern);
     }
 
-    it("is one of the five account kinds in the global vocabulary", async () => {
+    it("is one of the six role words in the global vocabulary (five built-in kinds, and custom)", async () => {
       const res = await asUser(P1, (c) =>
         c.query<{ code: string }>(
           "select code from vocab where school_id is null and domain = 'role' and code <> 'parent' order by code",
         ),
       );
-      expect(res.rows.map((r) => r.code)).toEqual(["admin", "counselor", "office", "principal", "teacher"]);
+      expect(res.rows.map((r) => r.code)).toEqual(["admin", "counselor", "custom", "office", "principal", "teacher"]);
     });
 
     it("passes every role list; is_admin and is_school_staff tell who is who", async () => {
@@ -1184,17 +1217,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
 
     it("an admin adds, changes and removes staff, and can make another admin", async () => {
       await asUser(ADM, async (c) => {
-        const added = await c.query<{ id: string }>(
-          "insert into staff (school_id, role, full_name) values ($1, 'teacher', 'New Teacher') returning id",
-          [S1],
+        const added = await c.query<{ id: string; role: string }>(
+          "insert into staff (school_id, role, kind_id, full_name) values ($1, 'teacher', $2, 'New Teacher') returning id, role",
+          [S1, kind.teacher],
         );
         const id = one(added).id;
-        expect((await c.query("update staff set role = 'office' where id = $1", [id])).rowCount).toBe(1);
-        expect((await c.query("update staff set role = 'admin' where id = $1", [id])).rowCount).toBe(1);
+        expect(one(added).role).toBe("teacher");
+        const asOffice = await c.query<{ role: string }>("update staff set kind_id = $2 where id = $1 returning role", [id, kind.office]);
+        expect(one(asOffice).role).toBe("office");
+        const asAdmin = await c.query<{ role: string }>("update staff set kind_id = $2 where id = $1 returning role", [id, kind.admin]);
+        expect(one(asAdmin).role).toBe("admin");
         expect((await c.query("delete from staff where id = $1", [id])).rowCount).toBe(1);
         expect(
-          (await c.query("update staff set role = 'admin' where user_id = $1", [TPRI])).rowCount,
+          (await c.query("update staff set kind_id = $2 where user_id = $1", [TPRI, kind.admin])).rowCount,
         ).toBe(1);
+        // Writing the role word alone changes nothing: it follows the kind.
+        const unchanged = await c.query<{ role: string }>("update staff set role = 'office' where user_id = $1 returning role", [TPRI]);
+        expect(one(unchanged).role).toBe("admin");
       });
     });
 
@@ -1213,7 +1252,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
 
     it("a school's last admin cannot be removed, whichever way it is tried", async () => {
       await refused(ADM, "delete from staff where user_id = $1", [ADM], LAST);
-      await refused(ADM, "update staff set role = 'principal' where user_id = $1", [ADM], LAST);
+      await refused(ADM, "update staff set kind_id = $2 where user_id = $1", [ADM, kind.principal], LAST);
       await refused(ADM, "update staff set user_id = null where user_id = $1", [ADM], LAST);
       // Moving the row to a school where the caller is not an admin is refused first.
       await refused(ADM, "update staff set school_id = $2 where user_id = $1", [ADM, S2], GUARD);
@@ -1233,8 +1272,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         await client.query("select set_config('request.jwt.claims', $1, true)", [
           JSON.stringify({ sub: ADM, role: "authenticated" }),
         ]);
+        // Since step 4a a row's kind must belong to its school, so a bare move
+        // is refused for that reason first; moved with S2's admin kind, it is
+        // the removal of S1's last admin, as before.
         await expect(
           client.query("update staff set school_id = $2 where user_id = $1 and school_id = $3", [ADM, S2, S1]),
+        ).rejects.toThrow(/belongs to another school/i);
+        await client.query("rollback");
+        await client.query("begin");
+        await client.query(
+          "insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'admin', 'ADM in S2')",
+          [S2, ADM],
+        );
+        const s2Admin = one(
+          await client.query<{ id: string }>(
+            "select id from staff_kinds where school_id = $1 and built_in_key = 'admin'",
+            [S2],
+          ),
+        ).id;
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: ADM, role: "authenticated" }),
+        ]);
+        await expect(
+          client.query(
+            "update staff set school_id = $2, kind_id = $4 where user_id = $1 and school_id = $3",
+            [ADM, S2, S1, s2Admin],
+          ),
         ).rejects.toThrow(LAST);
       } finally {
         await client.query("rollback");
@@ -1261,19 +1325,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
 
     it("with two admins, either may leave; the one who stays is then the last", async () => {
       await asUser(ADM, async (c) => {
-        await c.query("update staff set role = 'admin' where user_id = $1", [TPRI]);
+        await c.query("update staff set kind_id = $2 where user_id = $1", [TPRI, kind.admin]);
         expect((await c.query("delete from staff where user_id = $1", [TPRI])).rowCount).toBe(1);
       });
       await asUser(ADM, async (c) => {
-        await c.query("update staff set role = 'admin' where user_id = $1", [TPRI]);
+        await c.query("update staff set kind_id = $2 where user_id = $1", [TPRI, kind.admin]);
         expect((await c.query("delete from staff where user_id = $1", [ADM])).rowCount).toBe(1);
       });
       // An admin row with no login does not count: it cannot sign in.
       await expect(
         asUser(ADM, async (c) => {
           await c.query(
-            "insert into staff (school_id, role, full_name) values ($1, 'admin', 'Login-less Admin')",
-            [S1],
+            "insert into staff (school_id, role, kind_id, full_name) values ($1, 'admin', $2, 'Login-less Admin')",
+            [S1, kind.admin],
           );
           await c.query("delete from staff where user_id = $1", [ADM]);
         }),
@@ -2388,6 +2452,316 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       } finally {
         await client.query("rollback");
       }
+    });
+  });
+
+  // ── staff kinds and designations (step 4a, 20260929120000) ─────────────────
+  // The school's own kinds of account, its designations, and the derived role
+  // (docs/staff-kinds.md). The default kinds were written into S1 and S2 by the
+  // trigger on schools when seedAll inserted them, and every staff row seeded
+  // by role was pointed at its kind by the derive trigger. Fixtures that must
+  // outlive one test are written on the owner connection: asUser rolls back.
+  describe("staff kinds and designations (step 4a)", () => {
+    const CUST = "00000000-1111-1111-1111-000000000009"; // school 1, on the Transport kind
+    const kinds = {} as Record<"s1Admin" | "s1Teacher" | "s1Support" | "s1Transport" | "s1Retired" | "s2Teacher", string>;
+    const desig = {} as { s1: string; s2: string };
+
+    async function refusedWith(userId: string, sql: string, params: unknown[], pattern: RegExp) {
+      await expect(asUser(userId, (c) => c.query(sql, params))).rejects.toThrow(pattern);
+    }
+    /** The HINT a refusal carries, which the screens put into words. */
+    async function hintOf(userId: string, sql: string, params: unknown[]): Promise<string | undefined> {
+      try {
+        await asUser(userId, (c) => c.query(sql, params));
+      } catch (e) {
+        return (e as { hint?: string }).hint;
+      }
+      return undefined;
+    }
+    const kindId = async (school: string, key: string) =>
+      one(
+        await client.query<{ id: string }>(
+          "select id from staff_kinds where school_id = $1 and built_in_key = $2",
+          [school, key],
+        ),
+      ).id;
+
+    beforeAll(async () => {
+      kinds.s1Admin = await kindId(S1, "admin");
+      kinds.s1Teacher = await kindId(S1, "teacher");
+      kinds.s1Support = await kindId(S1, "support");
+      kinds.s1Transport = await kindId(S1, "transport");
+      kinds.s2Teacher = await kindId(S2, "teacher");
+      kinds.s1Retired = one(
+        await client.query<{ id: string }>(
+          "insert into staff_kinds (school_id, name, codes, status) values ($1, 'Old kind', array['pupils.read_names'], 'retired') returning id",
+          [S1],
+        ),
+      ).id;
+      desig.s1 = one(
+        await client.query<{ id: string }>(
+          "insert into staff_designations (school_id, name, sort_order) values ($1, 'TGT', 1) returning id",
+          [S1],
+        ),
+      ).id;
+      desig.s2 = one(
+        await client.query<{ id: string }>(
+          "insert into staff_designations (school_id, name, sort_order) values ($1, 'PRT', 1) returning id",
+          [S2],
+        ),
+      ).id;
+      // A person on a custom kind. The role word given here is overwritten
+      // by the derive trigger, on the owner connection as through the API.
+      await client.query("insert into auth.users (id, email) values ($1, $2)", [CUST, "cust@example.test"]);
+      await client.query(
+        `insert into staff (school_id, user_id, role, kind_id, full_name, email, designation_id)
+         values ($1, $2, 'principal', $3, 'Transport in-charge', 'cust@example.test', $4)`,
+        [S1, CUST, kinds.s1Transport, desig.s1],
+      );
+    });
+
+    it("every school has the ten default kinds, and the admin kind alone carries the admin role", async () => {
+      for (const school of [S1, S2]) {
+        const res = await client.query<{ n: string; admins: string }>(
+          `select count(*) filter (where built_in_key is not null)::text as n,
+                  count(*) filter (where base_role = 'admin')::text as admins
+             from staff_kinds where school_id = $1`,
+          [school],
+        );
+        expect(one(res)).toEqual({ n: "10", admins: "1" });
+      }
+    });
+
+    it("every staff row seeded by role points at the kind its role names, and a custom kind derives 'custom'", async () => {
+      const res = await client.query<{ role: string; key: string | null }>(
+        `select st.role, k.built_in_key as key from staff st left join staff_kinds k on k.id = st.kind_id
+          where st.school_id = $1 and st.role <> 'parent'`,
+        [S1],
+      );
+      expect(res.rows.length).toBeGreaterThan(0);
+      for (const row of res.rows) expect(row.key).toBe(row.role === "custom" ? "transport" : row.role);
+      const cust = await client.query<{ role: string }>("select role from staff where user_id = $1", [CUST]);
+      expect(one(cust).role).toBe("custom");
+    });
+
+    it("staff read their own school's kinds and designations, never another school's; parents nothing", async () => {
+      for (const uid of [P1, TPRI, OFF, CNS, ADM, CUST]) {
+        const seen = await visibleIds(uid, "staff_kinds");
+        expect(seen, uid).toContain(kinds.s1Teacher);
+        expect(seen, uid).not.toContain(kinds.s2Teacher);
+        const d = await visibleIds(uid, "staff_designations");
+        expect(d, uid).toContain(desig.s1);
+        expect(d, uid).not.toContain(desig.s2);
+      }
+      expect(await visibleIds(P2, "staff_kinds")).not.toContain(kinds.s1Teacher);
+      expect(await visibleIds(PAR, "staff_kinds")).toEqual([]);
+      expect(await visibleIds(GPAR, "staff_designations")).toEqual([]);
+    });
+
+    it("only the admin writes kinds, designations and proposals", async () => {
+      for (const uid of [P1, OFF, CNS, TPRI, CUST]) {
+        await refusedWith(uid, "insert into staff_kinds (school_id, name) values ($1, 'Smuggled')", [S1], /row-level security/i);
+        await refusedWith(uid, "insert into staff_designations (school_id, name) values ($1, 'Smuggled')", [S1], /row-level security/i);
+        await refusedWith(
+          uid,
+          "insert into staff_kind_proposals (school_id, name, description) values ($1, 'Smuggled', 'x')",
+          [S1],
+          /row-level security/i,
+        );
+      }
+      const made = await asUser(ADM, (c) =>
+        c.query<{ id: string }>(
+          "insert into staff_kinds (school_id, name, description, codes) values ($1, 'Bus conductor', 'Rides the bus', array['pupils.read_names']) returning id",
+          [S1],
+        ),
+      );
+      expect(made.rowCount).toBe(1);
+      await refusedWith(ADM, "insert into staff_kinds (school_id, name) values ($1, 'Smuggled')", [S2], /row-level security/i);
+    });
+
+    it("anon and service_role hold no grant on the three tables", async () => {
+      for (const role of ["anon", "service_role"]) {
+        for (const table of ["staff_kinds", "staff_designations", "staff_kind_proposals"]) {
+          await expectDenied(role, `select * from ${table}`);
+        }
+      }
+    });
+
+    it("a signed-in insert of staff without a kind is refused: kind_required", async () => {
+      expect(
+        await hintOf(ADM, "insert into staff (school_id, role, full_name) values ($1, 'teacher', 'No kind')", [S1]),
+      ).toBe("kind_required");
+    });
+
+    it("the role follows the kind, whatever the client wrote", async () => {
+      const changed = await asUser(ADM, (c) =>
+        c.query<{ role: string }>(
+          "update staff set kind_id = $1, role = 'principal' where user_id = $2 returning role",
+          [kinds.s1Teacher, CUST],
+        ),
+      );
+      expect(one(changed).role).toBe("teacher");
+    });
+
+    it("a kind that cannot sign in refuses a login: kind_no_sign_in", async () => {
+      expect(
+        await hintOf(
+          ADM,
+          "insert into staff (school_id, user_id, role, kind_id, full_name) values ($1, $2, 'teacher', $3, 'Guard')",
+          [S1, GPAR4, kinds.s1Support],
+        ),
+      ).toBe("kind_no_sign_in");
+      const ok = await asUser(ADM, (c) =>
+        c.query("insert into staff (school_id, role, kind_id, full_name) values ($1, 'teacher', $2, 'Guard') returning id", [S1, kinds.s1Support]),
+      );
+      expect(ok.rowCount).toBe(1);
+      expect(await hintOf(ADM, "update staff_kinds set no_sign_in = true where id = $1", [kinds.s1Transport])).toBe(
+        "kind_no_sign_in",
+      );
+    });
+
+    it("a kind belongs to its school: kind_moves_school", async () => {
+      expect(
+        await hintOf(
+          ADM,
+          "insert into staff (school_id, role, kind_id, full_name) values ($1, 'teacher', $2, 'Wrong school')",
+          [S1, kinds.s2Teacher],
+        ),
+      ).toBe("kind_moves_school");
+    });
+
+    it("a retired kind cannot be given, and its holders keep it: kind_retired", async () => {
+      expect(
+        await hintOf(
+          ADM,
+          "insert into staff (school_id, role, kind_id, full_name) values ($1, 'teacher', $2, 'Late')",
+          [S1, kinds.s1Retired],
+        ),
+      ).toBe("kind_retired");
+      await client.query("begin");
+      try {
+        // A holder from before the retirement keeps the kind: an unrelated edit
+        // still saves, and nobody is given the kind after it is retired.
+        const fresh = one(
+          await client.query<{ id: string }>(
+            "insert into staff_kinds (school_id, name, codes) values ($1, 'Soon retired', array['pupils.read_names']) returning id",
+            [S1],
+          ),
+        ).id;
+        await client.query("update staff set kind_id = $1 where user_id = $2", [fresh, CUST]);
+        await client.query("update staff_kinds set status = 'retired' where id = $1", [fresh]);
+        const res = await client.query<{ role: string; kind_id: string }>(
+          "update staff set full_name = 'Still here' where user_id = $1 returning role, kind_id",
+          [CUST],
+        );
+        expect(one(res)).toEqual({ role: "custom", kind_id: fresh });
+        await expect(
+          client.query("update staff set kind_id = $1 where user_id = $2", [fresh, TPRI]),
+        ).rejects.toThrow(/has been retired/i);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("the codes are checked by the database: unknown and admin-only codes are refused", async () => {
+      await refusedWith(ADM, "insert into staff_kinds (school_id, name, codes) values ($1, 'Odd', array['fees.everything'])", [S1], /staff_kinds_codes_valid/);
+      await refusedWith(ADM, "insert into staff_kinds (school_id, name, codes) values ($1, 'Sneaky', array['staff.manage'])", [S1], /staff_kinds_codes_valid/);
+      await refusedWith(ADM, "insert into staff_kinds (school_id, name, codes) values ($1, 'Twice', array['marks.all', 'marks.all'])", [S1], /staff_kinds_codes_valid/);
+      await refusedWith(ADM, "insert into staff_kinds (school_id, name, base_role) values ($1, 'Second admin kind', 'admin')", [S1], /staff_kinds_admin_is_admin/);
+      expect(await hintOf(ADM, "update staff_kinds set base_role = 'custom' where id = $1", [kinds.s1Teacher])).toBe(
+        "kind_codes_invalid",
+      );
+    });
+
+    it("changing a kind's bundle makes a new version", async () => {
+      const res = await asUser(ADM, (c) =>
+        c.query<{ version: number }>(
+          "update staff_kinds set codes = array['pupils.read_names', 'transport.manage', 'documents.capture'] where id = $1 returning version",
+          [kinds.s1Transport],
+        ),
+      );
+      expect(one(res).version).toBe(2);
+    });
+
+    it("a custom kind reads every child's name and the school's set-up, and nothing else through the database", async () => {
+      expect(await visibleIds(CUST, "students")).toContain(s.stuPriA);
+      const session = one(
+        await client.query<{ id: string }>("select id from academic_sessions where school_id = $1 limit 1", [S1]),
+      ).id;
+      expect(await visibleIds(CUST, "academic_sessions")).toContain(session);
+      expect(await visibleIds(CUST, "marks")).toEqual([]);
+      expect(await visibleIds(CUST, "attendance")).toEqual([]);
+      expect(await visibleIds(CUST, "student_health")).toEqual([]);
+      const upd = await asUser(CUST, (c) => c.query("update students set full_name = 'X' where id = $1", [s.stuPriA]));
+      expect(upd.rowCount).toBe(0);
+      await refusedWith(
+        CUST,
+        "insert into attendance (school_id, class_id, student_id, day, status, division) values ($1, $2, $3, '2026-07-01', 'present', 'primary')",
+        [S1, s.clsPriA, s.stuPriA],
+        /row-level security/i,
+      );
+    });
+
+    it("proposals are the admin's alone and are never deleted", async () => {
+      const id = one(
+        await client.query<{ id: string }>(
+          "insert into staff_kind_proposals (school_id, name, description, proposed_codes, reasons) values ($1, 'Bus conductor', 'Rides the bus', array['pupils.read_names'], '{\"pupils.read_names\": \"to know the children\"}') returning id",
+          [S1],
+        ),
+      ).id;
+      expect(await visibleIds(P1, "staff_kind_proposals")).toEqual([]);
+      expect(await visibleIds(ADM, "staff_kind_proposals")).toContain(id);
+      await refusedWith(ADM, "delete from staff_kind_proposals where id = $1", [id], /permission denied/i);
+      await refusedWith(ADM, "delete from staff_kinds where id = $1", [kinds.s1Transport], /permission denied/i);
+    });
+
+    it("auth_account_id and auth_end_sessions are service_role only", async () => {
+      await refusedWith(ADM, "select public.auth_account_id('cust@example.test')", [], /permission denied for function auth_account_id/i);
+      await refusedWith(ADM, "select public.auth_end_sessions($1)", [CUST], /permission denied for function auth_end_sessions/i);
+      await client.query("begin");
+      try {
+        await client.query("insert into auth.sessions (user_id) values ($1), ($1)", [CUST]);
+        await client.query("set local role service_role");
+        const found = await client.query<{ id: string | null }>("select public.auth_account_id('CUST@example.test') as id");
+        expect(one(found).id).toBe(CUST);
+        const ended = await client.query<{ n: number }>("select public.auth_end_sessions($1) as n", [CUST]);
+        expect(one(ended).n).toBe(2);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("the school's lists are the admin's: a principal can no longer write school vocab", async () => {
+      await refusedWith(
+        P1,
+        "insert into vocab (school_id, domain, code, label, sort_order) values ($1, 'responsibility', 'hod', 'Head of department', 1)",
+        [S1],
+        /row-level security/i,
+      );
+      const ok = await asUser(ADM, (c) =>
+        c.query("insert into vocab (school_id, domain, code, label, sort_order) values ($1, 'responsibility', 'hod', 'Head of department', 1)", [S1]),
+      );
+      expect(ok.rowCount).toBe(1);
+    });
+
+    it("designations: only the admin gives one; another school's is refused; one in use cannot be deleted", async () => {
+      await refusedWith(P1, "update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI], /only an admin/i);
+      expect(await hintOf(ADM, "update staff set designation_id = $1 where user_id = $2", [desig.s2, TPRI])).toBe(
+        "designation_moves_school",
+      );
+      const ok = await asUser(ADM, (c) => c.query("update staff set designation_id = $1 where user_id = $2", [desig.s1, TPRI]));
+      expect(ok.rowCount).toBe(1);
+      // CUST holds desig.s1 (beforeAll), so it cannot be deleted.
+      await refusedWith(ADM, "delete from staff_designations where id = $1", [desig.s1], /foreign key/i);
+    });
+
+    it("joined and left: a person cannot leave before they joined, and only the admin sets the dates", async () => {
+      expect(
+        await hintOf(ADM, "update staff set joined_on = '2026-04-01', left_on = '2026-03-01' where user_id = $1", [TPRI]),
+      ).toBe("staff_left_before_joined");
+      await refusedWith(OFF, "update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI], /only an admin/i);
+      const ok = await asUser(ADM, (c) => c.query("update staff set joined_on = '2026-04-01' where user_id = $1", [TPRI]));
+      expect(ok.rowCount).toBe(1);
     });
   });
 

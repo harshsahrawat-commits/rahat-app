@@ -1,0 +1,54 @@
+/**
+ * Reads the Staff page shares. Server-only (it uses the request's Supabase
+ * client); what the page makes of the rows is in page.tsx.
+ */
+
+import type { createClient } from "@/lib/supabase/server";
+import { readData } from "@/lib/supabase/read-guard";
+
+type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
+
+export type StaffRow = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  role: string;
+  user_id: string | null;
+  kind_id: string | null;
+  designation_id: string | null;
+  joined_on: string | null;
+  left_on: string | null;
+};
+
+const PAGE_SIZE = 1000;
+
+/**
+ * Everyone on the school's staff, by name, read page by page. The API returns
+ * at most 1,000 rows a request (max_rows in supabase/config.toml), and a large
+ * school with its drivers, conductors and housekeeping on record can pass
+ * that; a list cut short would hide people the admin needs to see. So, as in
+ * admin/subjects/read.ts, the loop moves on by the rows actually received and
+ * stops only at an empty page, which is right whatever the cap. The id is the
+ * tie-break, so two people with one name never straddle a page boundary
+ * twice. A failed read throws (readData) to the set-up area's "couldn't load"
+ * screen, never a half list.
+ */
+export async function readAllStaff(supabase: ServerSupabase, schoolId: string): Promise<StaffRow[]> {
+  const rows: StaffRow[] = [];
+  for (let from = 0; ; ) {
+    const page =
+      readData(
+        await supabase
+          .from("staff")
+          .select("id, full_name, email, role, user_id, kind_id, designation_id, joined_on, left_on")
+          .eq("school_id", schoolId)
+          .order("full_name", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, from + PAGE_SIZE - 1),
+      ) ?? [];
+    if (page.length === 0) break;
+    rows.push(...page);
+    from += page.length;
+  }
+  return rows;
+}

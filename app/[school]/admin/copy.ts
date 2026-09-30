@@ -45,8 +45,8 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
     {
       slug: "staff",
       title: "Staff",
-      summary: `Each person's designation, and who is Class teacher or co-class teacher of each ${t.Section}.`,
-      ready: false,
+      summary: "Everyone who works at your school: their designation, their kind of account in Rahat, and when they joined.",
+      ready: true,
     },
     {
       slug: "teaching",
@@ -85,7 +85,7 @@ export const ADMIN_COPY = {
     notReady: "Not ready yet",
     stepLabel: (n: number) => `Step ${n}`,
     note:
-      "Staff and Who teaches what open in the next part of the rebuild. Nothing here changes how teachers, the office or parents use Rahat today.",
+      "Who teaches what opens in the next part of the rebuild. Nothing here changes how teachers, the office or parents use Rahat today.",
     /** One short status line per built area, in parts the page separates. */
     status: {
       noSession: "No session yet",
@@ -100,6 +100,8 @@ export const ADMIN_COPY = {
       subjectCount: (n: number) => (n === 1 ? "1 subject" : `${n} subjects`),
       classesWithSubjects: (t: Terms, set: number, total: number, session: string) =>
         `${set} of ${total} ${total === 1 ? t.Class : t.Classes} have subjects for ${session}`,
+      staffCount: (n: number) => (n === 1 ? "1 staff member" : `${n} staff`),
+      withoutSignIn: (n: number) => `${n} without a sign-in`,
       words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
       passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%, not used yet`),
       done: "Set up",

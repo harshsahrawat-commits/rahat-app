@@ -3,10 +3,15 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TRIGGER_HINTS, setupErrorKind } from "./setup-errors";
 
-const MIGRATION = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20260922180000_school_structure.sql"),
-  "utf8",
-);
+// Every migration whose triggers raise a hint the app puts into words. A new
+// structure migration is added here, and its hints to TRIGGER_HINTS.
+const STRUCTURE_MIGRATIONS = [
+  "20260922180000_school_structure.sql",
+  "20260929120000_staff_kinds_and_designations.sql",
+];
+const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
+  readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
+).join("\n");
 
 describe("setupErrorKind", () => {
   it("reads the database's own error codes", () => {
@@ -21,7 +26,7 @@ describe("setupErrorKind", () => {
     expect(setupErrorKind({ code: "42501", hint: "not_admin" })).toBe("not_admin");
   });
 
-  it("knows exactly the hints the migration raises", () => {
+  it("knows exactly the hints the structure migrations raise", () => {
     const raised = [...MIGRATION.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]);
     expect(new Set(raised)).toEqual(new Set(TRIGGER_HINTS));
   });
