@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { actorForAction } from "@/lib/supabase/access";
 import { recordEvent } from "@/lib/events";
+import { istToday } from "@/lib/dates";
 import {
   FIELD_KEYS,
   isExtractableIdentityType,
@@ -81,8 +82,9 @@ export async function runTriage(documentId: string): Promise<TriageRunResult> {
     return { ok: true, skipped: "not-ready" };
   }
 
-  // The capturer's divisions — a SET derived from class_assignments (staff
-  // carry no division column). Archived classes don't confer authority.
+  // The capturer's divisions — a SET derived from what they hold today: the
+  // teaching groups they teach and the Sections they are Class teacher of
+  // (step 5a; the same rule as the database's in_division()).
   const divisions = await staffDivisions(supabase, schoolId, actor.staffId);
   if (divisions === null) return { ok: false, reason: "triage-failed" };
 
@@ -148,27 +150,52 @@ export async function runTriage(documentId: string): Promise<TriageRunResult> {
   });
 }
 
-/** DISTINCT divisions of a staff member's class_assignments (unarchived).
+/** The halves of the hidden primary/secondary split a staff member holds
+ * TODAY (the day in India): the Sections of the open teaching groups they
+ * teach, and the Sections they are Class teacher or co-class teacher of. The
+ * same rule as the database's in_division() (migration 20261001120000), so a
+ * teacher's capture authority matches what the database lets them write.
  * Returns null on a query error — triage must not guess authority. */
 export async function staffDivisions(
   supabase: ServerSupabase,
   schoolId: string,
   staffId: string,
 ): Promise<string[] | null> {
-  const { data, error } = await supabase
-    .from("class_assignments")
-    .select("classes!inner(division, archived_at)")
-    .eq("school_id", schoolId)
-    .eq("staff_id", staffId);
-  if (error) {
-    console.error("[triage-engine] class_assignments lookup failed:", error);
+  const t = istToday();
+  const today = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
+  const currentToday = `valid_to.is.null,valid_to.gte.${today}`;
+  const [teaching, responsibilities] = await Promise.all([
+    supabase
+      .from("teaching_assignments")
+      .select("teaching_groups!inner(closed_on, teaching_group_sections(sections(division)))")
+      .eq("school_id", schoolId)
+      .eq("staff_id", staffId)
+      .lte("valid_from", today)
+      .or(currentToday),
+    supabase
+      .from("responsibility_assignments")
+      .select("sections!inner(division)")
+      .eq("school_id", schoolId)
+      .eq("staff_id", staffId)
+      .in("code", ["class_teacher", "co_class_teacher"])
+      .lte("valid_from", today)
+      .or(currentToday),
+  ]);
+  if (teaching.error || responsibilities.error) {
+    console.error("[triage-engine] who-teaches-what lookup failed:", teaching.error ?? responsibilities.error);
     return null;
   }
   const divisions = new Set<string>();
-  for (const row of data ?? []) {
-    // PostgREST types a to-one embed as an object; tolerate an array shape too.
-    const cls = Array.isArray(row.classes) ? row.classes[0] : row.classes;
-    if (cls && !cls.archived_at && cls.division) divisions.add(cls.division);
+  for (const row of teaching.data ?? []) {
+    const group = row.teaching_groups;
+    // A group counts until the day it closes, as in_division() counts it.
+    if (!group || (group.closed_on !== null && group.closed_on < today)) continue;
+    for (const gs of group.teaching_group_sections ?? []) {
+      if (gs.sections?.division) divisions.add(gs.sections.division);
+    }
+  }
+  for (const row of responsibilities.data ?? []) {
+    if (row.sections?.division) divisions.add(row.sections.division);
   }
   return [...divisions];
 }
@@ -229,7 +256,9 @@ type TaskInsertRow = {
   reason: DoubtReason;
   route_target: "clerk";
   created_by: string;
-  details: Json;
+  // The column is never empty (it defaults to {}), so the generated insert
+  // type refuses a bare null.
+  details: Exclude<Json, null>;
 };
 
 /** Shape one verification_tasks row from a doubt — the SAME non-PII details
@@ -271,7 +300,7 @@ function buildTaskRow(
     reason: doubt.reason,
     route_target: base.routeTarget,
     created_by: base.staffId,
-    details: details as Json,
+    details: details as Exclude<Json, null>,
   };
 }
 
@@ -369,8 +398,10 @@ async function executeCommit(
   }
 
   // The generated Args type can't express SQL nullability of function
-  // parameters — attach passes a null division, new passes a null student, and
-  // a no-key clerk commit passes a null normalized number. All legal in SQL.
+  // parameters — attach passes a null division, new passes a null student, the
+  // automatic path never names a Class (the office places the child later;
+  // ADR 0012, #77), and a no-key commit passes a null normalized number. All
+  // legal in SQL.
   const { data, error } = await supabase.rpc("commit_document_identity", {
     p_school_id: input.schoolId,
     p_document_id: input.documentId,
@@ -379,6 +410,7 @@ async function executeCommit(
     p_commit_key: input.documentId,
     p_mode: attach ? "attach" : "new",
     p_student_id: (attach ? decision.studentId : null) as string,
+    p_class_level_id: null as unknown as string,
     p_division: (attach ? null : decision.division) as string,
     p_fields: commitFields(input.fields) as Json,
     p_admission_normalized: normalizeAdmissionNo(input.fields.admission_no.value) as string,
@@ -423,33 +455,9 @@ async function executeCommit(
   }
 
   // A new student didn't exist when its residual tasks were written, so they
-  // carry a null student_id. Now that the commit created it, pin them to it so
-  // the queue's "committed forms to double-check" section links the student.
-  // Best-effort: a failed update is logged, never fatal — the tasks stay routed
-  // either way (only the student link is missed).
-  //
-  // KNOWN LIMITATION (accepted for now): the verification_tasks_update_privileged
-  // policy (migration 20260706120000) grants UPDATE to principal/office/counselor
-  // only — teacher is deliberately excluded until Phase 4's teacher-target policy
-  // lands. So for a TEACHER-captured residual commit this UPDATE matches zero rows
-  // under RLS; PostgREST reports success on a zero-row match, so the pin silently
-  // no-ops and the task stays unpinned — the review row just won't link the
-  // student. The task itself is still routed and visible either way. Widening
-  // the policy so a teacher can pin her own just-created residual tasks is step
-  // 5's job (#110, in docs/school-architecture.md); no RLS/migration change here.
-  if (!attach && residuals.length > 0 && result.student_id) {
-    const { error: pinError } = await supabase
-      .from("verification_tasks")
-      .update({ student_id: result.student_id })
-      .eq("school_id", input.schoolId)
-      .eq("document_id", input.documentId)
-      .eq("status", "open")
-      .eq("reason", "ungrounded_field")
-      .is("student_id", null);
-    if (pinError) {
-      console.error("[triage-engine] residual task student pin failed (soft):", pinError);
-    }
-  }
+  // carry a null student_id. The commit's link from the form to the child pins
+  // them in the same transaction (the document_links_pin_tasks trigger,
+  // migration 20261001120000), so a teacher's commit links them too (#110).
 
   // The provenance-fidelity SOFT check (plan 1.7): blind-re-read the crops
   // the committed values came from; a mismatch becomes a routed task, never

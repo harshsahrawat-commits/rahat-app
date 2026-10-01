@@ -39,6 +39,7 @@
     "20260922120000_admin_account.sql": "sha256:b8022a4168d03696ce18a4e4304aea3fd875b63718a5b835613829d0d8883503",
     "20260922180000_school_structure.sql": "sha256:5b8a10636b8a4034be3ae9cb678402170032c0d8c495399ae36c433ddb75d62f",
     "20260929120000_staff_kinds_and_designations.sql": "sha256:80370195d09bcd5afa8545bdc922b5a8cd97ae5ae044b3e1eb4d863cf2f81412",
-    "20260930120000_teaching_groups_and_responsibilities.sql": "sha256:1e61c15aac235cd9213bbf3c2f3542527368517f4fc3bf28f9324056be1ce2fa"
+    "20260930120000_teaching_groups_and_responsibilities.sql": "sha256:1e61c15aac235cd9213bbf3c2f3542527368517f4fc3bf28f9324056be1ce2fa",
+    "20261001120000_records_on_sections.sql": "sha256:9a1c6b43dbdea895c3f13c701bd46de2a0f44b296d35b51c78d67cebf6cd676c"
   }
 }

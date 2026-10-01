@@ -46,43 +46,43 @@ function tablesCreated(sql: string): Set<string> {
   return out;
 }
 
-function tablesWithRls(sql: string): Set<string> {
+// Tables a later migration drops (e.g. `teachers`, removed by the M1 re-pour)
+// needn't keep RLS or a cross-school isolation test, so the checks below run
+// against the NET live set, not every table that ever existed. A table can
+// also be dropped and created again: step 5a (20261001120000) rebuilds
+// enrollments, attendance, assessments and marks. So the statements are
+// walked in file order, and a table is live after its last create; only an
+// `enable row level security` that comes after that create counts for it.
+function tableStates(sql: string): Map<string, { rls: boolean }> {
   const re =
-    /alter\s+table\s+(?:if\s+exists\s+)?("?[\w.]+"?)\s+enable\s+row\s+level\s+security/gi;
-  const out = new Set<string>();
+    /\b(create\s+table|drop\s+table|alter\s+table)\s+(?:if\s+(?:not\s+)?exists\s+)?("?[\w.]+"?)(\s+enable\s+row\s+level\s+security)?/gi;
+  const live = new Map<string, { rls: boolean }>();
   for (const m of stripSqlComments(sql).matchAll(re)) {
-    const name = m[1];
-    if (name) out.add(normalizeTable(name));
+    const verb = (m[1] ?? "").toLowerCase().replace(/\s+/g, " ");
+    const name = m[2];
+    if (!name) continue;
+    const table = normalizeTable(name);
+    if (verb === "create table") live.set(table, { rls: false });
+    else if (verb === "drop table") live.delete(table);
+    else if (m[3]) {
+      const state = live.get(table);
+      if (state) state.rls = true;
+    }
   }
-  return out;
+  return live;
 }
 
-// Tables a later migration drops (e.g. `teachers`, removed by the M1 re-pour).
-// A table that no longer exists in the final schema needn't keep RLS or a
-// cross-school isolation test — so the checks below run against the NET live set
-// (created minus dropped), not every table that ever existed.
-function tablesDropped(sql: string): Set<string> {
-  const re = /drop\s+table\s+(?:if\s+exists\s+)?("?[\w.]+"?)/gi;
-  const out = new Set<string>();
-  for (const m of stripSqlComments(sql).matchAll(re)) {
-    const name = m[1];
-    if (name) out.add(normalizeTable(name));
-  }
-  return out;
-}
-
-// Net live tables: created and not subsequently dropped.
+// Net live tables: created, and not dropped since their last create.
 function liveTables(sql: string): Set<string> {
-  const dropped = tablesDropped(sql);
-  return new Set([...tablesCreated(sql)].filter((t) => !dropped.has(t)));
+  return new Set(tableStates(sql).keys());
 }
 
 // Pure core check — kept separate from the filesystem read so it can be
 // exercised with synthetic SQL, including the failure case.
 function tablesMissingRls(sql: string): string[] {
-  const withRls = tablesWithRls(sql);
-  return [...liveTables(sql)]
-    .filter((t) => !withRls.has(t) && !RLS_EXEMPT.has(t))
+  return [...tableStates(sql)]
+    .filter(([t, state]) => !state.rls && !RLS_EXEMPT.has(t))
+    .map(([t]) => t)
     .sort();
 }
 
@@ -137,6 +137,17 @@ describe("migration RLS parser", () => {
       "drop table public.temp;";
     expect(tablesMissingRls(sql)).toEqual([]);
     expect([...liveTables(sql)]).not.toContain("public.temp");
+  });
+
+  it("treats a table dropped and created again as live, needing its own enable", () => {
+    const rebuilt =
+      "create table public.marks (id uuid);\n" +
+      "alter table public.marks enable row level security;\n" +
+      "drop table public.marks;\n" +
+      "create table public.marks (id uuid);";
+    expect([...liveTables(rebuilt)]).toContain("public.marks");
+    expect(tablesMissingRls(rebuilt)).toEqual(["public.marks"]);
+    expect(tablesMissingRls(`${rebuilt}\nalter table public.marks enable row level security;`)).toEqual([]);
   });
 });
 

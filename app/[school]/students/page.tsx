@@ -9,9 +9,9 @@ export const metadata = { title: "Students — Rahat" };
 
 /**
  * The school-wide register (parent program P1.6): every student the school
- * knows, including ones the self-verifying pipeline committed before any
- * class placement exists — the roster pages can't show a class-less student,
- * this page can. Reads are school-wide for staff (ADR 0011).
+ * knows, including ones the self-verifying pipeline committed before they hold
+ * a place in a Section ("Not placed in a Section", step 5a). Reads are
+ * school-wide for staff (ADR 0011).
  *
  * Two things are deliberately not shown on a row. The hidden primary/secondary
  * split is an internal access rule, and in many schools "Division" means
@@ -77,8 +77,8 @@ export default async function StudentsPage({
           </ul>
         ) : (
           <p className={`mt-8 text-text text-[16px] ${PROSE}`}>
-            Photograph identity forms on the documents page, or add students
-            from a class roster — they all land here.
+            Photograph identity forms on the documents page, and the children
+            they name land here.
           </p>
         )}
       </div>

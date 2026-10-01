@@ -1,10 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
-  currentAcademicYear,
   formatDate,
   isValidISODate,
   istToday,
-  validateAcademicYear,
 } from "./dates";
 
 describe("istToday", () => {
@@ -45,74 +43,6 @@ describe("isValidISODate", () => {
     expect(isValidISODate("2026-02-30")).toBe(false);
     expect(isValidISODate("2026-13-01")).toBe(false);
     expect(isValidISODate("2025-02-29")).toBe(false); // not a leap year
-  });
-});
-
-describe("currentAcademicYear", () => {
-  it("returns 2026-27 in April (start of new academic year)", () => {
-    // Indian academic year starts April 1.
-    expect(currentAcademicYear(new Date("2026-04-01"))).toBe("2026-27");
-    expect(currentAcademicYear(new Date("2026-04-29"))).toBe("2026-27");
-  });
-
-  it("returns 2026-27 anywhere from April 2026 to March 2027", () => {
-    expect(currentAcademicYear(new Date("2026-12-15"))).toBe("2026-27");
-    expect(currentAcademicYear(new Date("2027-01-01"))).toBe("2026-27");
-    expect(currentAcademicYear(new Date("2027-03-31"))).toBe("2026-27");
-  });
-
-  it("rolls to the next year on April 1", () => {
-    expect(currentAcademicYear(new Date("2027-03-31"))).toBe("2026-27");
-    expect(currentAcademicYear(new Date("2027-04-01"))).toBe("2027-28");
-  });
-
-  it("zero-pads the last two digits when the new year starts with 0", () => {
-    // 1999-04 → year is 1999-00. Critical edge case for the millennium roll.
-    expect(currentAcademicYear(new Date("1999-04-15"))).toBe("1999-00");
-    expect(currentAcademicYear(new Date("2099-04-15"))).toBe("2099-00");
-  });
-
-  it("treats IST early-morning April 1 as the new academic year, even when UTC is still March 31", () => {
-    // Vercel runs in UTC. A teacher in India at 02:00 IST on April 1 sees
-    // 20:30 UTC March 31 on the server side. Without an Asia/Kolkata hint
-    // the function would hand them last year's prefilled value.
-    const istEarlyApril1 = new Date("2026-03-31T20:30:00Z"); // April 1 02:00 IST
-    expect(currentAcademicYear(istEarlyApril1)).toBe("2026-27");
-  });
-
-  it("treats UTC-April-1 / IST-still-March-31 as the prior academic year", () => {
-    // Symmetric edge: 14:00 UTC April 1 = 19:30 IST April 1 (already new year).
-    // 18:00 UTC March 31 = 23:30 IST March 31 (still old year). The case
-    // worth pinning is the latter — the IST instant should drive the math.
-    const istLateMarch31 = new Date("2026-03-31T18:00:00Z"); // March 31 23:30 IST
-    expect(currentAcademicYear(istLateMarch31)).toBe("2025-26");
-  });
-});
-
-describe("validateAcademicYear", () => {
-  it("accepts the canonical 4-2 format with consistent year math", () => {
-    expect(validateAcademicYear("2026-27")).toBeNull();
-    expect(validateAcademicYear("2025-26")).toBeNull();
-    expect(validateAcademicYear("2099-00")).toBeNull();
-  });
-
-  it("rejects malformed input", () => {
-    expect(validateAcademicYear("2026")).toMatch(/format/i);
-    expect(validateAcademicYear("2026/27")).toMatch(/format/i);
-    expect(validateAcademicYear("26-27")).toMatch(/format/i);
-    expect(validateAcademicYear("2026-2027")).toMatch(/format/i);
-    expect(validateAcademicYear("")).toMatch(/format/i);
-  });
-
-  it("catches the off-by-one mistake (most common typo)", () => {
-    // A teacher might type 2026-26 or 2025-27 — wrong by one. We surface
-    // a helpful suggestion rather than just rejecting the format.
-    const result = validateAcademicYear("2026-26");
-    expect(result).toContain("2026-27");
-  });
-
-  it("trims surrounding whitespace before validating", () => {
-    expect(validateAcademicYear("  2026-27  ")).toBeNull();
   });
 });
 

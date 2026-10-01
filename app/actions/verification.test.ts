@@ -49,6 +49,8 @@ import {
 const SCHOOL = "school-1";
 const STAFF = "clerk-1";
 const DOC = "d1";
+// A Class of the school, chosen on the Tasks screen for a new child (#84).
+const CLASS_IV = "c1a55000-0000-4000-8000-000000000004";
 
 // Synthetic values only.
 function extractedField(value: string | null, grounded = true) {
@@ -148,7 +150,7 @@ describe("commitFromQueue — the clerk's commit", () => {
   it("only the office (and principal) can act on the queue", async () => {
     mockRequireRole.mockResolvedValue(false);
     mockedCreateClient.mockResolvedValue(queueMock() as never);
-    expect(await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" })).toEqual({
+    expect(await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV })).toEqual({
       ok: false,
       error: "Only the office can do this.",
     });
@@ -161,17 +163,21 @@ describe("commitFromQueue — the clerk's commit", () => {
     const result = await commitFromQueue({
       documentId: DOC,
       mode: "new",
-      division: "primary",
+      classLevelId: CLASS_IV,
       fixes: { father_name: "KARTHIK IYER" },
     });
     expect(result).toEqual({ ok: true, studentId: "stu-new" });
 
     const args = rls.callsFor("rpc.commit_document_identity")[0]!.args[0] as {
       p_fields: Record<string, { source: string; status: string; confidence: number }>;
-      p_division: string;
+      p_class_level_id: string;
+      p_division: string | null;
       p_admission_normalized: string;
     };
-    expect(args.p_division).toBe("primary");
+    // The office names the Class the child joins (#84); only the automatic
+    // path ever passes a half of the hidden split.
+    expect(args.p_class_level_id).toBe(CLASS_IV);
+    expect(args.p_division).toBeNull();
     expect(args.p_admission_normalized).toBe("602001");
     // The clerk TYPED a parent-verifiable field: human-entered (so the wall's
     // grounded-only belt lets it through) but never verified by them — only the
@@ -196,11 +202,16 @@ describe("commitFromQueue — the clerk's commit", () => {
     expect(mockRevalidatePath).toHaveBeenCalled();
   });
 
-  it("a new student needs an explicit division — the queue never guesses a placement", async () => {
+  it("a new student needs the Class they join — the queue never guesses a placement", async () => {
     mockedCreateClient.mockResolvedValue(queueMock() as never);
     expect(await commitFromQueue({ documentId: DOC, mode: "new" })).toEqual({
       ok: false,
-      error: "Pick a division first.",
+      error: "Choose the Class the child joins first.",
+    });
+    // A half of the hidden split is no answer: the screen never shows it (#84).
+    expect(await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: "primary" })).toEqual({
+      ok: false,
+      error: "Choose the Class the child joins first.",
     });
   });
 
@@ -210,7 +221,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     const bad = await commitFromQueue({
       documentId: DOC,
       mode: "new",
-      division: "primary",
+      classLevelId: CLASS_IV,
       fixes: { date_of_birth: "01/06/2017" },
     });
     expect(bad).toEqual({ ok: false, error: "Enter the date of birth as YYYY-MM-DD." });
@@ -226,7 +237,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       }) as never,
     );
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: false, error: "That admission number is already on the register." });
   });
 
@@ -247,7 +258,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     const result = await commitFromQueue({
       documentId: DOC,
       mode: "new",
-      division: "primary",
+      classLevelId: CLASS_IV,
     });
     expect(result).toEqual({
       ok: false,
@@ -266,7 +277,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     const result = await commitFromQueue({
       documentId: DOC,
       mode: "new",
-      division: "primary",
+      classLevelId: CLASS_IV,
     });
     expect(result).toEqual({
       ok: false,
@@ -278,9 +289,10 @@ describe("commitFromQueue — the clerk's commit", () => {
     const cases: [string, string][] = [
       ["missing_name: a new student needs a name", "A student needs a name — fill it in first."],
       [
-        "missing_division: a new student needs a concrete division",
-        "Pick a division first.",
+        "missing_class: a new student needs the Class they join",
+        "Choose the Class the child joins first.",
       ],
+      ["unknown_class: no such Class in this school", "Choose the Class the child joins first."],
       [
         "invalid_mode: sideways",
         "Something's off with this form. Refresh the page and try again.",
@@ -307,7 +319,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       const result = await commitFromQueue({
         documentId: DOC,
         mode: "new",
-        division: "primary",
+        classLevelId: CLASS_IV,
       });
       expect(result, raise).toEqual({ ok: false, error: expected });
     }
@@ -321,7 +333,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       "invalid_fields: expected a jsonb object",
       "not_found: no such document in this school",
       "missing_name: a new student needs a name",
-      "missing_division: a new student needs a concrete division",
+      "missing_class: a new student needs the Class they join",
       "stale_resolution: the attach target no longer exists",
       "register_conflict: admission number already claimed in this school",
       "ungrounded_commit: field mother_mobile is not grounded and not human-entered",
@@ -335,7 +347,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       const result = await commitFromQueue({
         documentId: DOC,
         mode: "new",
-        division: "primary",
+        classLevelId: CLASS_IV,
       });
       expect(result.ok, raise).toBe(false);
       expect(
@@ -377,7 +389,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       }) as never,
     );
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: false, error: "That document was already handled." });
   });
 
@@ -390,7 +402,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     const result = await commitFromQueue({
       documentId: DOC,
       mode: "new",
-      division: "primary",
+      classLevelId: CLASS_IV,
       fixes: { father_name: "" },
     });
     expect(result).toEqual({ ok: true, studentId: "stu-new" });
@@ -417,7 +429,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     });
     mockedCreateClient.mockResolvedValue(rls as never);
 
-    const result = await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" });
+    const result = await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV });
     expect(result).toEqual({ ok: true, studentId: "stu-new" });
 
     const args = rls.callsFor("rpc.commit_document_identity")[0]!.args[0] as {
@@ -443,7 +455,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     const rls = queueMock();
     mockedCreateClient.mockResolvedValue(rls as never);
 
-    const result = await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" });
+    const result = await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV });
     expect(result).toEqual({ ok: true, studentId: "stu-new" });
 
     const args = rls.callsFor("rpc.commit_document_identity")[0]!.args[0] as {
@@ -462,7 +474,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     mockedCreateClient.mockResolvedValue(rls as never);
 
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: true, studentId: "stu-new" });
 
     const args = rls.callsFor("rpc.commit_document_identity")[0]!.args[0] as {
@@ -486,7 +498,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       await commitFromQueue({
         documentId: DOC,
         mode: "new",
-        division: "primary",
+        classLevelId: CLASS_IV,
         fixes: { father_name: "KARTHIK IYER" },
       }),
     ).toEqual({ ok: true, studentId: "stu-new" });
@@ -504,7 +516,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     mockedCreateClient.mockResolvedValue(rls as never);
 
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: true, studentId: "stu-new" });
     // no resolve at all (the student pin still runs — that one is harmless)
     expect(resolveUpdate(rls)).toBeUndefined();
@@ -520,7 +532,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     mockedCreateClient.mockResolvedValue(rls as never);
 
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: false, error: "That document was already handled." });
     const scoped = rls.callsFor("verification_tasks").find((c) => c.method === "in");
     expect(scoped!.args).toEqual(["id", ["t-doc"]]);
@@ -535,7 +547,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     mockedCreateClient.mockResolvedValue(rls as never);
 
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: true, studentId: "stu-new" });
 
     const pins = rls
@@ -561,7 +573,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     mockedCreateClient.mockResolvedValue(rls as never);
 
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: true, studentId: "stu-new" });
     // the doubts still settled — the pin failure is isolated
     const resolve = rls
@@ -585,7 +597,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     mockedCreateClient.mockResolvedValue(rls as never);
 
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: false, error: "That document was already handled." });
 
     const excluded = rls
@@ -610,7 +622,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     });
     mockedCreateClient.mockResolvedValue(rls as never);
 
-    const result = await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" });
+    const result = await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV });
     expect(result).toEqual({ ok: true, studentId: "stu-new" });
     const args = rls.callsFor("rpc.commit_document_identity")[0]!.args[0] as {
       p_fields: Record<string, unknown>;
@@ -625,7 +637,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     const result = await commitFromQueue({
       documentId: DOC,
       mode: "new",
-      division: "primary",
+      classLevelId: CLASS_IV,
       fixes: { admission_no: "602007" },
     });
     expect(result).toEqual({ ok: true, studentId: "stu-new" });
@@ -648,7 +660,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     mockedCreateClient.mockResolvedValue(rls as never);
 
     expect(
-      await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" }),
+      await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV }),
     ).toEqual({ ok: true, studentId: "stu-new" });
 
     const args = rls.callsFor("rpc.commit_document_identity")[0]!.args[0] as {
@@ -675,7 +687,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     const result = await commitFromQueue({
       documentId: DOC,
       mode: "new",
-      division: "primary",
+      classLevelId: CLASS_IV,
       fixes: { admission_no: " 602008 " },
     });
     expect(result).toEqual({ ok: true, studentId: "stu-new" });
@@ -694,7 +706,7 @@ describe("commitFromQueue — the clerk's commit", () => {
     const result = await commitFromQueue({
       documentId: DOC,
       mode: "new",
-      division: "primary",
+      classLevelId: CLASS_IV,
       fixes: { full_name: "   " }, // whitespace-only = explicitly emptied
     });
     expect(result).toEqual({ ok: false, error: "A student needs a name — fill it in first." });
@@ -707,7 +719,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       "documents.select": { data: docWithFields({ full_name: extractedField("A".repeat(90)) }) },
     });
     mockedCreateClient.mockResolvedValue(rls as never);
-    const result = await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" });
+    const result = await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV });
     // field-named, format-agnostic (compatible with Spec B's stricter isImplausible)
     expect(result).toEqual({ ok: false, error: "Check the Name — it doesn't look right." });
     expect(rls.callsFor("rpc.commit_document_identity")).toHaveLength(0);
@@ -718,7 +730,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       "documents.select": { data: docWithFields({ date_of_birth: extractedField("2017-13-40") }) },
     });
     mockedCreateClient.mockResolvedValue(rls as never);
-    const result = await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" });
+    const result = await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV });
     expect(result).toEqual({ ok: false, error: "Enter the date of birth as YYYY-MM-DD." });
     expect(rls.callsFor("rpc.commit_document_identity")).toHaveLength(0);
   });
@@ -727,7 +739,7 @@ describe("commitFromQueue — the clerk's commit", () => {
   it("a task-resolution failure after a good commit surfaces a calm retry, not a false success", async () => {
     const rls = queueMock({ "verification_tasks.update": { error: { message: "boom" } } });
     mockedCreateClient.mockResolvedValue(rls as never);
-    const result = await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" });
+    const result = await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV });
     expect(result).toEqual({
       ok: false,
       error: "Saved, but a check didn't close. Try it again in a moment.",
@@ -741,7 +753,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       "rpc.commit_document_identity": { data: { outcome: "already_committed" } },
     });
     mockedCreateClient.mockResolvedValue(rls as never);
-    const result = await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" });
+    const result = await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV });
     expect(result).toEqual({ ok: false, error: "That document was already handled." });
     const update = rls.callsFor("verification_tasks").find((c) => c.method === "update");
     expect(update!.args[0]).toMatchObject({ status: "resolved", resolution_action: "added" });
@@ -758,7 +770,7 @@ describe("commitFromQueue — the clerk's commit", () => {
       "documents.select": { data: docRow({ extraction_status: "committed" }) },
     });
     mockedCreateClient.mockResolvedValue(rls as never);
-    const result = await commitFromQueue({ documentId: DOC, mode: "new", division: "primary" });
+    const result = await commitFromQueue({ documentId: DOC, mode: "new", classLevelId: CLASS_IV });
     expect(result).toEqual({ ok: false, error: "That document was already handled." });
     const update = rls.callsFor("verification_tasks").find((c) => c.method === "update");
     expect(update!.args[0]).toMatchObject({ status: "resolved", resolution_action: "added" });

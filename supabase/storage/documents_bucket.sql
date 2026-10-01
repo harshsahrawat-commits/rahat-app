@@ -31,8 +31,18 @@
 -- PATH CONVENTION
 --   every object lives at   {school_id}/{document_id}/original.<ext>
 --   so the FIRST folder segment IS the owning school. Isolation rule: "you may
---   touch an object only if its top folder is a school you belong to"
---   (public.is_member, the same helper that guards every table).
+--   touch an object only if its top folder is a school where you hold a kind of
+--   account that uses forms".
+--
+-- WHO USES FORMS (step 5a, #187). Until 1 October 2026 these two rules asked
+--   public.is_member(), which every staff row passes, so since step 4a the
+--   school's own kinds (Accounts, Medical, Library and laboratory, Transport,
+--   and kinds a school adds) could read every scan and upload into the folder.
+--   They now ask public.has_original_kind() (migration
+--   20261001120000_records_on_sections.sql): the admin, principal, teacher,
+--   office and counsellor, the same kinds the `documents` and `document_links`
+--   rules admit. That function must exist before this file is run, so on
+--   hosted it is run after that migration is promoted.
 --
 -- IMMUTABLE EVIDENCE
 --   only SELECT + INSERT policies exist — no UPDATE/DELETE — so a stored blob can
@@ -45,22 +55,22 @@ insert into storage.buckets (id, name, public)
 values ('documents', 'documents', false)
 on conflict (id) do update set public = false;
 
--- 2) Read: a member of the owning school may read its objects; nobody else can
---    list or download them.
+-- 2) Read: the kinds that use forms in the owning school may read its objects;
+--    nobody else can list or download them.
 drop policy if exists "documents read own school" on storage.objects;
 create policy "documents read own school"
   on storage.objects for select to authenticated
   using (
     bucket_id = 'documents'
-    and public.is_member(((storage.foldername(name))[1])::uuid)
+    and public.has_original_kind(((storage.foldername(name))[1])::uuid)
   );
 
--- 3) Write: a member may upload only INTO its own school's folder. The WITH CHECK
---    makes a forged path into another school's folder fail at write time.
+-- 3) Write: those kinds may upload only INTO their own school's folder. The WITH
+--    CHECK makes a forged path into another school's folder fail at write time.
 drop policy if exists "documents insert own school" on storage.objects;
 create policy "documents insert own school"
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'documents'
-    and public.is_member(((storage.foldername(name))[1])::uuid)
+    and public.has_original_kind(((storage.foldername(name))[1])::uuid)
   );

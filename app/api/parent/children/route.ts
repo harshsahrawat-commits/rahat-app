@@ -23,17 +23,18 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * would hide the second school from a family with children at two.
  *
  * THE DISPLAY FIELDS come from a second, purpose-built source. `schools`,
- * `classes` and `enrollments` all gate on is_member(), which a parent fails by
- * design, so the school name and class label are not reachable through the
+ * `sections` and `enrollments` admit only staff, which a parent never is, so
+ * the school name and the Section's label are not reachable through the
  * parent's row-level reads at all. The ruling (2026-08-05) was a scoped read
  * function rather than three more policies: `parent_children_display()`
  * (migration 20260805130000) is SECURITY DEFINER, takes no arguments, and
  * returns exactly four columns for the CALLER'S OWN children. Two narrow reads,
  * not one wide grant.
  *
- * Both display fields are nullable: a child between enrolments has no current
- * class, and a projection row can be missing entirely if the two reads race a
- * write. The identity fields never depend on it.
+ * Both display fields are nullable: a child with no place in a Section in the
+ * school's current session has no label (since step 5a, migration
+ * 20261001120000), and a projection row can be missing entirely if the two
+ * reads race a write. The identity fields never depend on it.
  */
 export async function GET(req: Request) {
   const session = await resolveApiSession(req);

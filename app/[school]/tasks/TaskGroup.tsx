@@ -9,6 +9,7 @@ import { commitFromQueue, rejectFromQueue } from "@/app/actions/verification";
 import { CHECK_AGAINST_SCAN, fieldLabel, reasonLine } from "./task-copy";
 import { editableFields } from "./editable-fields";
 import ScanCrop from "./ScanCrop";
+import { SelectField } from "../admin/ui/fields";
 import { NEXT_TASK, focusAfterResolve } from "./focus-after-resolve";
 
 export type GroupTask = { id: string; reason: string; field: FieldKey | null };
@@ -27,7 +28,8 @@ export type GroupCandidate = {
 /**
  * One queued document: its doubts, each beside the scan region it was read
  * from, and the clerk's decisions — fix a value, pick a division, attach to
- * the matched student, add as new, or reject the document. Inline states, no
+ * the matched student, add as new (into the Class the child joins), or reject
+ * the document. Inline states, no
  * modals (the product pattern).
  *
  * The admission number is editable whether or not it was doubted (see
@@ -46,6 +48,8 @@ export default function TaskGroup({
   tasks,
   fields,
   candidates,
+  classes,
+  classWord,
 }: {
   documentId: string;
   docLabel: string;
@@ -59,10 +63,14 @@ export default function TaskGroup({
   tasks: GroupTask[];
   fields: Partial<Record<FieldKey, GroupField>>;
   candidates: GroupCandidate[];
+  /** The school's Classes, in its own order, for a new child to join. */
+  classes: { id: string; name: string }[];
+  /** The school's word for Class: Class, Grade or Standard. */
+  classWord: string;
 }) {
   const router = useRouter();
   const [fixes, setFixes] = useState<Partial<Record<FieldKey, string>>>({});
-  const [division, setDivision] = useState<string>("");
+  const [classLevelId, setClassLevelId] = useState<string>("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -94,7 +102,7 @@ export default function TaskGroup({
   async function addNew() {
     if (
       await run("add", () =>
-        commitFromQueue({ documentId, mode: "new", division: division || null, fixes }),
+        commitFromQueue({ documentId, mode: "new", classLevelId: classLevelId || null, fixes }),
       )
     ) {
       setDone("Added to the register.");
@@ -239,28 +247,28 @@ export default function TaskGroup({
         </div>
       ) : null}
 
-      {/* Division pick — required for a new student; the queue never guesses
-          a placement (ADR 0012). The one place the hidden primary/secondary
-          split still reaches the screen: step 5 replaces it with the Class
-          the child joins (docs/school-architecture.md part 13, issue #84). */}
-      <fieldset className="mt-5">
-        <legend className="text-[14px] font-medium text-text">Division</legend>
-        <div className="mt-2 flex gap-5">
-          {["primary", "secondary"].map((d) => (
-            <label key={d} className="flex items-center gap-2 text-[14px] text-text min-h-[40px]">
-              <input
-                type="radio"
-                name={`${documentId}-division`}
-                value={d}
-                checked={division === d}
-                onChange={() => setDivision(d)}
-                className="h-4 w-4 accent-[var(--color-primary)]"
-              />
-              {d === "primary" ? "Primary" : "Secondary"}
-            </label>
+      {/* The Class the child joins — required for a new child; the queue never
+          guesses a placement (ADR 0012). It replaced the hidden primary or
+          secondary question in step 5a (#84). The child is admitted into this
+          Class and placed in a Section later (#77). */}
+      {classes.length > 0 ? (
+        <SelectField
+          id={`${documentId}-class`}
+          label={`${classWord} the child joins`}
+          frameClassName="mt-5"
+          value={classLevelId}
+          onChange={(e) => setClassLevelId(e.target.value)}
+        >
+          <option value="">Choose one</option>
+          {classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
           ))}
-        </div>
-      </fieldset>
+        </SelectField>
+      ) : (
+        <p className="mt-5 text-muted text-[14px]">{`Add the school's ${classWord.toLowerCase()} list in School set-up first.`}</p>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button type="button" busy={busyNow} onClick={() => void addNew()} className="py-2">

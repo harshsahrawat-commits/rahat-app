@@ -28,10 +28,15 @@ import { roleSatisfies } from "@/lib/roles";
  *     person, under their own RLS — never a system superpower. Triage asks:
  *     could the capturer have written this record themselves? Privileged roles
  *     (principal/office/counselor — the roles whose writes are school-wide)
- *     always could; a teacher only within her own divisions, derived as a SET
- *     from her class_assignments. A new student additionally needs a concrete
- *     division to stamp (students.division is NOT NULL): unambiguous → use it;
- *     ambiguous or empty → a clerk task picks (no auto-placement, ADR 0012).
+ *     always could; a teacher only within their own divisions, derived as a
+ *     SET from what they hold today: the teaching groups they teach and the
+ *     Sections they are Class teacher of (staffDivisions in triage-engine.ts,
+ *     the same rule as the database's in_division()). A new student
+ *     additionally needs a concrete division to stamp (students.division is
+ *     NOT NULL): unambiguous → use it, and the child is admitted with no Class
+ *     yet, "Not placed in a Section"; ambiguous or empty → a clerk task, where
+ *     the office chooses the Class the child joins (no auto-placement, ADR
+ *     0012; #84).
  *
  * This module is pure and takes no options: there is no parameter that skips
  * exception routing, and any BLOCKING doubt forces the exception path regardless
@@ -69,7 +74,7 @@ export const DOUBT_REASONS = [
   "weak_name_match", // the number matched, but only an initial of the name lines up (no DOB to confirm)
   "dob_contradiction", // number and name matched, but the date of birth contradicts
   "value_conflict", // another fact on the form contradicts the matched record
-  "division_ambiguous", // no single division derivable from the capturer's classes
+  "division_ambiguous", // no single half derivable from what the capturer teaches; the office picks the Class
   "out_of_authority", // clean form, but the capturer couldn't write this record
   // commit-time (raised by the engine around the commit function)
   "stale_resolution", // the record changed between resolve and commit
@@ -133,8 +138,8 @@ export const LOW_CONFIDENCE_KEY_THRESHOLD = 0.5;
 export type CapturerAuthority = {
   /** The capturer's staff role in this school. */
   role: string;
-  /** DISTINCT divisions of the capturer's class_assignments (unarchived
-   * classes) — a SET, since a teacher can teach across both divisions. */
+  /** DISTINCT halves the capturer holds today (open teaching groups and
+   * Class-teacher Sections) — a SET, since a teacher can teach in both. */
   divisions: string[];
 };
 

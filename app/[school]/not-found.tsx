@@ -1,8 +1,8 @@
 import NotFoundView from "@/components/app/NotFoundView";
 
-// Catches notFound() raised by anything BENEATH the school layout: a class that
-// was removed (classes/[id]/layout.tsx), a student or assessment that is not
-// there. It renders inside the layout, so the app header stays. Without this
+// Catches notFound() raised by anything BENEATH the school layout: a student, a
+// task or a page that is not there. It renders inside the layout, so the app
+// header stays. Without this
 // file the throw climbed to the root boundary, tore the app header away and
 // showed the root not-found page instead.
 //

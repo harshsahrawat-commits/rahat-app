@@ -13,7 +13,7 @@ import { PAGE_GUTTER } from "@/lib/page-frame";
  * costs a school lookup, and a link sitting in the viewport would prefetch it.
  */
 export default function NotFoundView({
-  actionLabel = "Back to your classes",
+  actionLabel = "Back to your home page",
 }: {
   actionLabel?: string;
 }) {

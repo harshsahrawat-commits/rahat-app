@@ -17,30 +17,6 @@ export function isValidISODate(day: string): boolean {
 }
 
 /**
- * Indian academic year runs April → March.
- * "2026-27" = April 2026 through March 2027.
- *
- * Reads the date through Asia/Kolkata. Without the timezone hint, the
- * server-rendered default (Vercel runs in UTC) would roll to the new year
- * 5h30 late: between 00:00–05:30 IST on April 1, UTC is still March 31, so
- * a teacher creating a class right after midnight IST would see the prior
- * academic year prefilled.
- */
-export function currentAcademicYear(date: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(date);
-  const year = Number(parts.find((p) => p.type === "year")?.value);
-  const month = Number(parts.find((p) => p.type === "month")?.value);
-  if (month >= 4) {
-    return `${year}-${String((year + 1) % 100).padStart(2, "0")}`;
-  }
-  return `${year - 1}-${String(year % 100).padStart(2, "0")}`;
-}
-
-/**
  * Today's date in IST as { year, month (1-12), day }. Use for "today" / age
  * comparisons so they don't shift by a day during the 5h30 window where UTC
  * and IST disagree — Rahat's users are in India, and a UTC "now" can read a
@@ -59,27 +35,6 @@ export function istToday(now: Date = new Date()): {
   }).formatToParts(now);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
   return { year: get("year"), month: get("month"), day: get("day") };
-}
-
-const ACADEMIC_YEAR_REGEX = /^(\d{4})-(\d{2})$/;
-
-/**
- * Validates the "2026-27" format and that the second part is the next year's
- * last two digits. Returns null on success or a microcopy error string.
- */
-export function validateAcademicYear(value: string): string | null {
-  const trimmed = value.trim();
-  const match = trimmed.match(ACADEMIC_YEAR_REGEX);
-  if (!match) {
-    return "Use the format 2026-27.";
-  }
-  const startYear = Number(match[1]);
-  const endTwoDigits = Number(match[2]);
-  const expectedEnd = (startYear + 1) % 100;
-  if (endTwoDigits !== expectedEnd) {
-    return `Did you mean ${startYear}-${String(expectedEnd).padStart(2, "0")}?`;
-  }
-  return null;
 }
 
 /**

@@ -20,6 +20,8 @@ import { extractDocument } from "@/lib/ingestion/extract";
 import { extractFields } from "@/lib/ingestion/extract-fields";
 import { unreadStage } from "@/lib/ingestion/unread";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { termsFor } from "@/lib/terms";
 import { fieldLabel } from "@/app/[school]/tasks/task-copy";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -46,9 +48,7 @@ import type { Json } from "@/lib/supabase/database.types";
 
 const CLERK_ROLES = ["principal", "office"];
 
-// The two live divisions (global vocab, derive_division's range). Validated
-// here for calm microcopy; the RLS walls are the real gate.
-const DIVISIONS = ["primary", "secondary"];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type QueueActionResult =
   | { ok: true; studentId?: string; outcome?: string }
@@ -210,7 +210,9 @@ export async function commitFromQueue(input: {
   documentId: string;
   mode: "new" | "attach";
   studentId?: string | null;
-  division?: string | null;
+  /** For a new child: the Class they join (#84). The child is admitted into
+   * it and listed "Not placed in a Section" until someone places them. */
+  classLevelId?: string | null;
   fixes?: Partial<Record<FieldKey, string>>;
 }): Promise<QueueActionResult> {
   const gate = await clerkAndDoc(input.documentId);
@@ -251,8 +253,9 @@ export async function commitFromQueue(input: {
       return { ok: false, error: "That student no longer exists — take another look." };
     }
   }
-  if (input.mode === "new" && !DIVISIONS.includes(input.division ?? "")) {
-    return { ok: false, error: "Pick a division first." };
+  if (input.mode === "new" && !UUID_RE.test(input.classLevelId ?? "")) {
+    const t = termsFor(await readSchoolSettings(supabase, actor.schoolId));
+    return { ok: false, error: `Choose the ${t.Class} the child joins first.` };
   }
 
   const payload = (doc.extraction as { fields?: FieldsPayload } | null)?.fields;
@@ -382,7 +385,9 @@ export async function commitFromQueue(input: {
     p_commit_key: input.documentId,
     p_mode: input.mode,
     p_student_id: (input.mode === "attach" ? input.studentId : null) as string,
-    p_division: (input.mode === "new" ? input.division : null) as string,
+    p_class_level_id: (input.mode === "new" ? input.classLevelId : null) as string,
+    // The office always names a Class; only the automatic path passes a half.
+    p_division: null as unknown as string,
     p_fields: p_fields as Json,
     p_admission_normalized: normalizeAdmissionNo(admissionValue) as string,
   });
@@ -423,8 +428,9 @@ export async function commitFromQueue(input: {
     if (/missing_name/i.test(message)) {
       return { ok: false, error: "A student needs a name — fill it in first." };
     }
-    if (/missing_division/i.test(message)) {
-      return { ok: false, error: "Pick a division first." };
+    if (/missing_class|unknown_class/i.test(message)) {
+      const t = termsFor(await readSchoolSettings(supabase, actor.schoolId));
+      return { ok: false, error: `Choose the ${t.Class} the child joins first.` };
     }
     if (/invalid_mode|invalid_fields/i.test(message)) {
       return { ok: false, error: "Something's off with this form. Refresh the page and try again." };
