@@ -1,8 +1,18 @@
-<!-- Selects the assessment rules for the offline simulation, with source conflicts bounded explicitly. -->
+---
+purpose: The assessment and reporting rules the NextGen records follow, with their sources
+read_when: Generating or checking the NextGen package, or changing the NextGen plan
+kind: plan
+delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
+verified: 2026-10-01 at e8a220d
+---
 # NextGen assessment specification
 
-**Final version 1, approved 29 September 2026. School-data generation is reserved for the next dedicated session.**
-This supersedes the historical suggestions in the earlier research notes. The founder accepted the assessment/reporting basis and examination windows. It is
+**Final version 1, approved 29 September 2026. School-data generation runs in its
+own session after the pre-load done-gate in the [onboarding plan](school-onboarding-plan.md).**
+This supersedes the historical suggestions in the earlier research notes, whose
+sources and page locators are now in this document, the
+[current rulebook](nextgen-current-rulebook.md) and the
+[source registry](nextgen-reference-sources.json). The founder accepted the assessment/reporting basis and examination windows. It is
 an offline record specification, not a new Rahat result-calculation implementation.
 
 ## Authority, versions and the simulation
@@ -13,7 +23,9 @@ has its official publication/effective dates and its **separate simulated
 applicability**, with a source URL, page/section and checksum. Do not change the
 publication year printed on an official reference to fit the simulated dates.
 
-The new IX scheme applies to the final simulated 2025–26 IX cohort. Earlier IX
+The new IX scheme applies to the final simulated 2025–26 IX cohort, from 1 April
+2025 for every component, R3 included (the founder's decision of 1 October 2026,
+#191; officially R3 became compulsory from 1 July 2026). Earlier IX
 and every in-scope X cohort use their continuing-course version. Lower-stage
 and senior-secondary requirements are frozen across the five synthetic years.
 This preserves the founder's accepted transition rather than inventing a fresh
@@ -23,7 +35,26 @@ The July 2022 Delhi assessment table is the selected IX/XI weighting basis;
 the different weights in its 2019 promotion enclosure are not the operative
 assessment table. Delhi's August 2026 order changes **new IX** promotion and
 subject structure. It does not change XI's table into a school-selected formula.
-See the [completion source review](nextgen-completion-research.md) for provenance.
+
+Sources, each pinned in the [source registry](nextgen-reference-sources.json):
+
+- [Delhi assessment order 365–374, 1 July 2022](https://www.edudel.nic.in/upload/upload_2021_22/365_374_dt_01072022.pdf)
+  (`delhi-assessment-2022`), pp.5 and 8–11, tables checked visually: IX major
+  subjects theory 30 mid-year + 50 annual, plus internal 20; 50 + 50 subjects
+  20/20 mid-year and 30/30 annual; XI 70 + 30 splits 20/10 and 50/20; XI 80 + 20
+  splits 30/10 and 50/10. Its closing clause includes recognised unaided schools.
+- [Delhi promotion order 400–407, 7 July 2022](https://www.edudel.nic.in/upload/upload_2021_22/400_407_dt_07072022.pdf)
+  (`delhi-promotion-2022`), first two pages and the enclosed 2019 rules: reinstates
+  IX/XI promotion and is the basis of the earlier-IX and XI promotion rules below.
+  The August 2026 order incorporates it. Its elementary provisions, superseded by
+  the October 2022 order, are not revived.
+- [Delhi new-IX order 619–629, 17 August 2026](https://s3-noi.aces3.ai/franciscan/SchImg/LCSDLI/Notice/Notice_820133140665.pdf)
+  (`delhi-new-ix-2026`), 8 pages: the original department letter, hosted by
+  Loreto Convent Delhi; p.8 applies it to private schools. It settles new-IX
+  promotion, not every Class X Board interpretation.
+
+No later superseding private-school order was found. This was a bounded source
+review, not an exhaustive legal-compliance audit.
 
 ## Common record and calculation rules
 
@@ -50,8 +81,8 @@ marks and the calculation's intermediate contributions.
   the missed event and the substitute assessment. Unexcused absence yields the
   prescribed no-credit result while retaining the absence state.
 - Transfers and mid-year arrivals are excluded from v1; do not manufacture
-  previous-school credit or pre-admission exam events. Keep the rule research
-  available for future coverage without adding those scenarios to this package.
+  previous-school credit or pre-admission exam events. Transfer rules are
+  future coverage, not part of this package.
 - Attendance eligibility and authorised condonation are separate from attendance
   marks and academic pass criteria. Store evidence for the applicable 75% rule
   where required; ordinary synthetic pupils remain safely above it. Include
@@ -99,10 +130,19 @@ classification. Do not label a child “failed” on the first annual result and
 silently repeat them without the required opportunity. Any selected V/VIII retest cases clear their retest. Forced repeat-year examples
 are not required in the canonical history or fixtures for this version.
 
-Basis: [Delhi 7 October 2022 order](https://www.edudel.nic.in/upload/upload_2021_22/717_727_dt_07102022.pdf),
-§§1.12–1.13, 2–4, 6–11; [private-school endorsement, 22 August 2023](https://www.edudel.nic.in/upload/upload_2023_24/7435_39_dt_22082023.pdf).
+Basis: [Delhi 7 October 2022 order](https://www.edudel.nic.in/upload/upload_2021_22/717_727_dt_07102022.pdf)
+(`delhi-elementary-2022`), §§1.12–1.13, 2–4, 6–11; [private-school endorsement, 22 August 2023](https://www.edudel.nic.in/upload/upload_2023_24/7435_39_dt_22082023.pdf)
+(`delhi-private-endorsement-2023`), pp.1–2, with the 2022 order enclosed.
 These are identified older operative dependencies, corroborated in current
-school practice; their dates are not concealed.
+school practice; their dates are not concealed. All twelve pages of the 2022
+order were reviewed visually. Where its rules are: rounding §1.12;
+attendance-mark bands §4.1; co-scholastic grading §§6–7; V/VIII pass, grace and
+re-examination §8; repeat decisions §9; exam absence §10; attendance eligibility
+and condonation §11. Encode these precisely from the pinned PDF, not as a generic
+single pass mark. The order applies officially from 2023–24 and expressly
+includes recognised unaided schools; the endorsement confirms private-school
+application from 2023–24 and parent notification. Record 2023–24 as the official
+effective date, separate from the simulated applicability in all five sessions.
 
 ## IX and continuing X school/internal assessment
 
@@ -111,7 +151,11 @@ tests, multiple assessment, portfolio and subject enrichment, **5 each**.
 Conduct three periodic assessments and average the best two proportional scores
 for their contribution. The agreed school PT raw maximum is 25, with dates in
 July, November and January. This is a school test maximum, not a change to the
-formal 80-mark paper.
+formal 80-mark paper. Source: the
+[secondary curriculum 2026–27](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Curriculum_SecP1_2026-27.pdf)
+(`cbse-secondary-2026`), assessment section, PDF pp.24–28. The legacy IX version
+is in the 2025–26 secondary curriculum, §§4–4.2.4, PDF pp.23–27 (see the
+[current rulebook](nextgen-current-rulebook.md)).
 
 For IX, the raw mid-year and annual major-subject papers are each 80; their
 annual theory contributions are respectively **30 and 50**. An 80-paper score
@@ -121,13 +165,20 @@ school internal assessment supplies the other 20. Periodic school tests contribu
 through that internal rubric. Ordinary mid-year/pre-board practice scores are not
 automatically added as extra Board theory marks.
 
+The compulsory internally assessed areas of earlier IX and continuing X (Art
+Education, Health and Physical Education, Work Experience; [brief](nextgen-school-brief.md) section 3)
+follow their own legacy scheme, not the new IX Art Education or Physical Education
+and Well-being schemes. Take that scheme from the continuing course documents,
+pinned before generation uses them.
+
 Optional IT 402 is **50 theory + 50 practical**. For IX the Delhi annual scheme
 allocates mid-year theory/practical 20/20 and annual theory/practical 30/30.
 Preserve the course-specific practical-test, file, project and viva components
 from the current IX/X syllabuses; they are not four generic five-mark components.
 For X, Board theory and the prescribed submitted practical 50 are separate from
-school practice. [IX IT](https://cbseacademic.nic.in/web_material/Curriculum27/sec/402-IT-IX.pdf),
-[X IT](https://cbseacademic.nic.in/web_material/Curriculum27/sec/402-IT-X.pdf).
+school practice. The internal breakdowns differ: [IX IT](https://cbseacademic.nic.in/web_material/Curriculum27/sec/402-IT-IX.pdf)
+p.3 (`it402-ix-2026`); [X IT](https://cbseacademic.nic.in/web_material/Curriculum27/sec/402-IT-X.pdf)
+pp.2–3, not yet pinned: pin it before generation uses it.
 
 ### New IX compulsory areas in simulated 2025–26
 
@@ -172,7 +223,8 @@ second/third week. Basis: Delhi order 619–629, 17 August 2026, §§13–17, pr
 on [Loreto's official notice page](https://www.loretodelhi.com/menu/Notices/FullNotice.aspx?NId=396).
 
 Do **not** carry that order's original R3 Board-entry prohibition into the package.
-It conflicts with CBSE's [15 May clarification](https://cbseacademic.nic.in/web_material/Circulars/2026/33_Circular_2026.pdf)
+A 19 August 2026 Delhi correction was reported, but its original was never
+retrieved; do not claim it was verified. The prohibition conflicts with CBSE's [15 May clarification](https://cbseacademic.nic.in/web_material/Circulars/2026/33_Circular_2026.pdf)
 and is outside the new IX cohort's in-scope years. The [10 July circular](https://cbseacademic.nic.in/web_material/Circulars/2026/49_Circular_2026.pdf)
 separately governs later R3 qualification for the pass certificate. No future
 Class X result is invented to demonstrate a regulation beyond the five sessions.
@@ -200,9 +252,32 @@ a forced repeat-year case; final outcomes must support normal progression.
 | Economics | 80 + 20 | Topic relevance 3, content/research 6, presentation 3, viva 8 |
 | History / Political Science | 80 + 20 | Their distinct staged project rubrics and viva, retained from each Class's syllabus |
 
-The [current subject source matrix](nextgen-remaining-areas-research.md#assessment-evidence-and-the-limits-of-this-review)
-links every original syllabus. Class-specific subcomponents are incorporated by
-reference; the generator must transcribe them into its versioned scheme catalogue
+**XI–XII source matrix.** Each 2026–27 syllabus below is pinned in the
+[source registry](nextgen-reference-sources.json) under its file name.
+
+| Subject | Formal total | Syllabus and pages |
+| --- | --- | --- |
+| English Core 301 | 80 written + 20 internal | [English Core](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/English_core_SecP2_2026-27.pdf), XI pp.8–9 (listening, speaking and project) |
+| Mathematics 041 | 80 written + 20 internal | [Mathematics](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Maths_SecP2_2026-27.pdf), XI pp.2, 5 and XII scheme |
+| Physics 042 | 70 theory + 30 practical | [Physics](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Physics_SecP2_2026-27.pdf), XI pp.2, 7 and separate XII scheme |
+| Chemistry 043 | 70 + 30 | [Chemistry](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Chemistry_SecP2_2026-27.pdf), XI pp.2, 4 and separate XII scheme |
+| Biology 044 | 70 + 30 | [Biology](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Biology_SecP2_2026-27.pdf), XI pp.3, 6 and separate XII scheme |
+| Computer Science 083 | 70 + 30 | [Computer Science](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Computer_Science_SecP2_2026-27.pdf), pp.1, 3, 5, 7 |
+| Psychology 037 | 70 + 30 | [Psychology](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Psychology_SecP2_2026-27.pdf), XI pp.2, 5–6 |
+| Physical Education 048 | 70 + 30 | [Physical Education](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/PhysicalEducation_SecP2_2026-27.pdf), XI pp.3, 12 and XII scheme |
+| Accountancy 055 | 80 theory + 20 project | [Accountancy](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Accountancy_SecP2_2026-27.pdf), XI scheme p.2 and separate XII scheme |
+| Business Studies 054 | 80 + 20 project | [Business Studies](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/BusinessStudies_SecP2_2026-27.pdf), XI scheme p.2 and separate XII scheme |
+| Economics 030 | 80 + 20 project | [Economics](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Economics_SecP2_2026-27.pdf), XI scheme p.2 and separate XII scheme |
+| History 027 | 80 + 20 project | [History](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/History_SecP2_2026-27.pdf), XI p.3 and XII scheme |
+| Political Science 028 | 80 + 20 project | [Political Science](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/PoliticalScience_SecP2_2026-27.pdf), pp.3, 10, 17–18 |
+
+The [senior-secondary initial pages](https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Curriculum_SecP2_2026-27.pdf)
+(`cbse-senior-2026`), PDF pp.2 and 10–11, keep the compulsory internal areas
+(HPE, Work Experience, General Studies) separate from these subjects; a
+sixth-subject PE 048 enrolment does not replace HPE.
+
+Class-specific subcomponents are taken from these syllabuses; the generator must
+transcribe them into its versioned scheme catalogue
 and validate their totals against the preserved PDFs. Do not substitute a generic
 “practical score” or reuse XI's Psychology rubric for XII. Preserve the published
 subject-level experiment/activity/file minima as evidence entries, even though
@@ -284,8 +359,12 @@ Plan 20 X second-opportunity candidates per session (15 improvement and 5
 single-subject compartment) and five XII single-subject supplementary candidates.
 They are selected from eligible, coherently scored pupils; all finish their
 in-scope Board outcome by the September cutoff. Use the original [25 June 2025
-policy](https://www.cbse.gov.in/cbsenew/documents/PR_Two_Board_Examinations_Class_X_2026_25062025.pdf),
-not its earlier consultation draft. Exact dates are explicitly fictional, not
+policy](https://www.cbse.gov.in/cbsenew/documents/PR_Two_Board_Examinations_Class_X_2026_25062025.pdf)
+(`board-x-two-opportunities-2026`), English portion PDF pp.4–6,
+not its earlier consultation draft. It applies officially from the 2026
+examination; both opportunities cover the full year's syllabus, and internal
+assessment happens once. Record 2026 as its official effective examination,
+separate from its simulated use across the history. Exact dates are explicitly fictional, not
 purported actual CBSE examination dates for the old session labels.
 
 **Class X source ambiguity is retained, not voted away.** The current curriculum's
@@ -324,11 +403,20 @@ language, subjects and numerical annexures as needed:
 [Middle](https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Middle-Stage%29.pdf),
 [Secondary](https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Secondary-Stage%29.pdf).
 The Foundational reference is the August 2025 edition; preserve the edition and
-checksum of all four official downloads in the source registry. Record child/peer/parent
+checksum of all four official downloads in the source registry (none is pinned
+yet; pin them before generation uses them). Record child/peer/parent
 input as age-appropriate evidence, without fabricating unavailable input as a
 teacher's signed observation. The first report is a dated snapshot; the second
 is the school annual record. Stage-end summaries draw on the complete evidence.
 Board results, retest outcomes and corrections are separately issued supplements.
+
+Stage mapping: the Foundational card for Balvatika–II (PDF p.4, with profile and
+activity/feedback sections from p.7; no written-exam marks), Preparatory for
+III–V, Middle for VI–VIII, and Secondary for IX–XII, with separate IX–X and XI–XII
+assessment summaries that keep theory, internal, practical, project and R3 results
+distinct. Each report shows the pupil, Class/Section, session, reporting period,
+issue date, version and responsible staff, and records the card edition used and
+NextGen's adaptations.
 
 A corrected mark creates a dated correction and new report/result version. The
 previous issued artifact, source evidence and reason remain available. Six planned
@@ -337,7 +425,7 @@ attendance and narrative changes; none alters a person ID. A later correction
 cannot appear in an earlier as-of view.
 
 This specification is complete enough to generate the agreed bounded school
-history in the next dedicated session. It is not a claim to have resolved every possible
+history in the generation session after the pre-load done-gate. It is not a claim to have resolved every possible
 future Board case, implemented an assessment backend, or generated every exam
 answer booklet. The [package contract](nextgen-generation-contract.md) defines
 complete record coverage and the separately limited source fixtures precisely.

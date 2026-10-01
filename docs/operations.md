@@ -1,0 +1,330 @@
+---
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
+read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
+kind: living
+verified: 2026-10-01 at e8a220d
+---
+
+# Operations
+
+How Rahat's hosted services are read, changed, backed up and recovered, and the development chores that touch them. Every step that changes production follows `AGENTS.md`, "How a change moves": this file says how, never whether. Production is the Supabase project `buyjohsdepphcghazcdj` (Mumbai), served by Vercel at `app.userahat.com`.
+
+## Reading production
+
+`.mcp.json` gives Claude Code one route to the hosted Supabase project: Supabase's MCP server, scoped to that project, in read-only mode, with only the `docs`, `database` and `debugging` tool groups. It holds no secret; sign in once with `claude mcp login supabase` (or `claude /mcp` → `supabase` → Authenticate). The sign-in asks only for the four read permissions its tools use (`oauth.scopes` in `.mcp.json`, the same as Codex's; #153). `.claude/settings.json` denies the account-wide claude.ai Supabase connector in this repository, because that one can write. Changing the hosted database is a separate, approved step ("Promoting a migration"), never done through this connection.
+
+Checked on 20 September 2026: queries arrive as the Postgres role `supabase_read_only_user`, which holds no write privilege on any table, cannot create objects in any schema and cannot execute any `security definer` function. To check again, run these through the connection. Both insert zero rows, so neither can change anything even if a refusal ever fails to come:
+
+```sql
+-- refused with 25006: cannot execute INSERT in a read-only transaction
+insert into public.waitlist select * from public.waitlist where false;
+
+-- refused with 42501: permission denied for table waitlist
+set transaction read write;
+insert into public.waitlist select * from public.waitlist where false;
+```
+
+The role bypasses RLS, so it reads every school's rows. Agents read production through the `production-explorer` agent (`.claude/agents/production-explorer.md`), which has the connection's seven tools and nothing else, and whose instructions say how to keep personal data out of what it reports.
+
+Codex gets the same connection from `.codex/config.toml` (sign in once with `codex mcp login supabase`, which asks for the same read scopes, #153) and the same agent from `.codex/agents/production-explorer.toml`, with the same instructions and no shell. Codex cannot give an agent its own tool list, so its twin keeps the other tools of the session that starts it (web access, a Node REPL, Supermemory, file patching, image generation), and only its instructions forbid them (#154). The two agent files are twins; change them together.
+
+## Promoting a migration
+
+Migrations reach hosted through the Supabase CLI, `supabase db push`, and through nothing else.
+
+Not through the MCP server's `apply_migration` tool: it sends only a name and the SQL, so hosted would record the migration under a version of its own choosing, and the hosted history would stop matching the file names here. Read-only mode withdraws that tool, and `.claude/settings.json` denies it in case the mode is ever dropped. Not through the dashboard SQL editor either, which records nothing.
+
+By a person, in a real terminal window: `supabase login`, then `supabase link --project-ref buyjohsdepphcghazcdj`. Both fail where there is no terminal to talk to (Claude Code's `!` prefix, a script). The link lives in the git-ignored `supabase/.temp/` and holds no secret.
+
+**It is the login that makes this machine able to write**, not the database password. The CLI (checked at version 2.117) asks for no password: it has Supabase mint a temporary database role, `cli_login_postgres`, a member of `postgres` that expires in about five minutes, and connects as that over TLS (so it works with "Enforce SSL" on). The login is the owner's whole Supabase account, which can do far more than push a migration. So log in for a promotion and `supabase logout` when it is done. Reads keep going through the read-only connection.
+
+For each promotion, from a clean checkout of the approved commit:
+
+1. `supabase login` (the owner, in a terminal window).
+2. `git status` is clean, and `git rev-parse HEAD` is the approved SHA and equals `origin/main` or the PR head.
+3. `supabase db push --dry-run` lists exactly the approved migration, with no seeds and no roles. If it lists anything else, or nothing, stop: the history and the repository disagree.
+4. Stop for the owner's one approval, naming the SHA and the migration. Check step 2 again after it.
+5. `supabase db push`.
+6. Check the result over the read-only connection: the new version is in `supabase_migrations.schema_migrations` under the file's own name, and the change itself is there. A second `supabase db push --dry-run` must answer "Remote database is up to date." `GET /api/health` must still answer 200.
+7. `gh pr merge --match-head-commit <sha>`.
+8. `supabase logout` (the owner).
+
+First done on 21 September 2026 (#11).
+
+Never `supabase db reset --linked`, which erases the hosted database, and never `--include-seed`, which would load the fake local data; `.claude/settings.json` denies both to Claude Code. It also makes every `supabase db push` and `supabase migration repair` ask first, even in auto mode. Those rules match the command as it is usually written. They are a second check, not a security boundary.
+
+## Backups and recovery
+
+Checked on 21 September 2026, in the Supabase dashboard (Database → Backups, Database → Settings, Billing) and over the read-only connection. The hosted project is on the Pro plan, Micro compute.
+
+- **The database is backed up once a day**, at about 23:53 UTC, which is 05:23 in India, and the last seven backups are kept. They are physical backups: they can be restored, not downloaded. So the worst case is the loss of a whole school day (#43, now on the first-school checklist, #135).
+- **Point-in-time recovery is off.** It is a paid add-on that would replace the daily backups.
+- **Uploaded files are in no backup.** A restore brings back each file's entry but not the file, so restored documents cannot be opened (the drill below). A second copy is on the first-school checklist (#135, from #42).
+- **Every backup lives inside the project.** Deleting the project deletes them.
+- **"Restore to new project"** (Database → Backups) makes a separate project from any of the seven, without touching production. The new project costs money while it exists. It was rehearsed on 30 September 2026 (below).
+- Restoring in place makes the project unavailable while it runs. It has never been tried.
+
+Other settings read on 21 September: "Enforce SSL on incoming connections", off when first read, has since been switched on (#44), and the database accepts direct connections from any address, a choice recorded on #44; the spend cap is on, which keeps the bill fixed but lets Supabase make the project unresponsive or read-only if the organisation exceeds its included quota (#45); there are no edge functions, scheduled jobs, database webhooks or `pg_net` calls, which matches the repository.
+
+To check the database side again without the dashboard, over the read-only connection:
+
+```sql
+-- archiving should be on, with no failures and a recent last_archived_time
+select archived_count, last_archived_time, failed_count from pg_stat_archiver;
+```
+
+That shows changes are being shipped to Supabase's backup store. Only a restore shows that a backup can be brought back.
+
+### The restore drill, 30 September 2026
+
+The owner worked in the dashboard and the terminal. Production was only read, over the read-only connection. The full record is on #7.
+
+- **Backup used:** the daily backup of 29 September, 23:54:42 UTC (05:24 India time on 30 September), the newest at the time.
+- **Time:** "Restore to new project" was pressed at 13:58 to 13:59 India time, into `rahat-restore-drill-2026-09-30` (ref `xknidocwzsyjgbiyrpgs`, Mumbai, the same region as production). It was usable at about 14:05 to 14:08: **about 6 to 10 minutes from click to usable** for this small database. The owner deleted it at about 14:45.
+- **What came across**, checked against production as it was at the backup:
+  - 37 migrations, newest `20260922180000`. That is right: production's 38th and 39th were applied after the backup, on the morning of 30 September.
+  - All 28 tables of that time, each with exactly production's row count (for example schools 5, staff 5, students 23, documents 27, events 238).
+  - The contents, not just the counts: an md5 fingerprint of every row of `events`, `students`, `documents`, `schools`, `student_claims`, `waitlist` and the global `vocab` rows was identical on the drill and on production. `staff` was left out, because migration `20260929120000` added columns to it after the backup.
+  - The 5 sign-in accounts, and the `documents` bucket with its 27 file entries.
+- **What did not come across, or had to be done by hand.** Each is a step in "Making a restored project production".
+  1. The files. All 27 entries were listed, but downloading one answered "The resource was not found". A restored Rahat shows documents that cannot be opened.
+  2. The database password chosen when creating the project was refused. It had to be reset in Database → Settings.
+  3. There was no secret API key. One had to be created.
+  4. Sign-in settings came back as Supabase's defaults: Site URL `http://localhost:3000`, an empty redirect list, custom SMTP off (so codes would reach only the project's team members) and "Allow new users to sign up" on. A real sign-in was not tried; these settings already show why it would fail.
+  5. Connecting. The direct address `db.<ref>.supabase.co` is IPv6-only, and the owner's network has no IPv6. The Session pooler (`aws-0-ap-south-1.pooler.supabase.com:5432`, user `postgres.<ref>`) worked, with the server certificate checked against Supabase's CA.
+
+The wipe script and its `pg_dump` backup step were rehearsed on the drill project as well ("Wiping test-era data").
+
+### Making a restored project production
+
+For a real recovery, after "Restore to new project" (same region, Mumbai). Each step comes from the drill (#7), "Hosted settings read in the dashboard" or the repository's own settings. While the old project can still be opened (a restore to a new project leaves it in place), copy steps 2 to 4 from its Authentication pages: it is the only full record of them. Keep this order: the first step closes the door, and the app is pointed at the new project only once its schema is complete.
+
+1. **Sign-ups off, first.** Authentication → Sign In / Providers → "Allow new users to sign up" OFF. A restored project comes back with it on; Rahat keeps it off (`enable_signup = false` under `[auth]` in `supabase/config.toml` says why).
+2. **Sign-in email.** Authentication → custom SMTP on, through Resend, sending from `no-reply@mail.userahat.com`, with a Resend API key as the password (the `RESEND_API_KEY` notes in `.env.example`). The SMTP host, port, username and sender name were never recorded: copy them from the old project, or from Resend's SMTP settings page. Authentication → Rate Limits → emails per hour 150.
+3. **Site URL and redirect URLs.** Authentication → URL Configuration. Production's own values were never written down (#4). Copy them from the old project; if it cannot be opened, use what Rahat needs (a choice, not a record): Site URL `https://app.userahat.com`, and `https://app.userahat.com/**` in the redirect list. Only an emailed link, such as a parent invitation, uses them. Write the values used into "Hosted settings read in the dashboard".
+4. **Email templates and the code.** Authentication → Emails: paste `supabase/email-templates/magic-link.html` into Magic Link (subject "Your Rahat sign-in code") and `confirm-signup.html` into Confirm signup (subject "Welcome to Rahat: your sign-in code"). Then Authentication → Sign In / Providers → Email: OTP expiration 600 seconds, length 6.
+5. **Database password.** Database → Settings → reset it.
+6. **Keys.** Settings → API keys: create a secret key, and note the publishable key and the project's new address, `https://<new-ref>.supabase.co`.
+7. **The documents bucket.** Run `supabase/storage/documents_bucket.sql` by hand in the dashboard SQL editor. It is safe to run again. The bucket comes back with the backup, but the drill did not check its two policies ("The documents bucket").
+8. **The other dashboard settings.** Compare the new project with "Hosted settings read in the dashboard", and switch "Enforce SSL on incoming connections" on (#44). The drill did not check these.
+9. **The repository, in one pull request.** Replace `buyjohsdepphcghazcdj` with the new ref in `.mcp.json`, `.codex/config.toml`, `.env.example` and this file. (`lib/supabase/session-cookies.test.ts` uses the old ref only as a sample cookie name.) Then sign the read-only connection in again if asked (`claude mcp login supabase`, `codex mcp login supabase`).
+10. **Missing migrations.** The owner, in a terminal: `supabase login`, then `supabase link --project-ref <new-ref>`, then `supabase db push --dry-run`. Every migration applied after the backup is missing (the drill had 37 of production's 39), and the dry run must list exactly those. Apply them through "Promoting a migration", then `supabase logout`.
+11. **Vercel, Production only.** Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (type Config) and `SUPABASE_SECRET_KEY` (type Secret, which cannot be edited: delete it and create it again) to the new project's values. Never on Preview ("Deployments").
+12. **Redeploy Production**, because a changed variable reaches only the next build.
+13. **Verify.** `GET https://app.userahat.com/api/health` answers 200 with both checks `ok`. `production-explorer` compares the migrations and row counts with the last known numbers, and a second `supabase db push --dry-run` answers "Remote database is up to date." Then sign in on `app.userahat.com` with an account the backup holds, which tests the email, the templates and the sign-up switch together. If the backup holds no account (any backup taken after the wipe of 30 September 2026 and before the first school is loaded, #8), skip the sign-in and say so on the issue: the health check and the read-only comparison are then the evidence, and steps 2 to 4 stay untested. Never create an account on production just to test it; that is a production write and needs its own approval. Record the restore and its timings on an issue.
+
+**What cannot be recovered.** Uploaded files: their entries come back but the files do not, so those documents must be uploaded again (#42, now on #135). Everything written after the backup, up to a school day (#43). Keep the old project until the new one is verified and the owner agrees: its own backups are deleted with it.
+
+## Wiping test-era data
+
+`scripts/wipe-school-data.mjs` clears one project of everything a school put there (#8): every stored file in the `documents` bucket, every row in every `public` table except the global `vocab` rows, and every sign-in account. The schema, the migration history, the bucket and its policies stay.
+
+**It ran once on production**, on 30 September 2026 at about 20:10 India time, at commit `e8a220d`, with the owner's approval, after architecture step 4b and before step 5a. It copied the 27 stored files (13,314,184 bytes) to `~/rahat-wipe-blobs` and removed them, emptied the 35 `public` tables, put the 22 global `vocab` rows back with the same fingerprint, and deleted the 5 sign-in accounts; its own check and an independent read-only check both passed. The report and both checks are on #8. Before that it was rehearsed on the local stack (PR #180) and on the restore-drill project (#7). Any further run is a new production write with its own approval.
+
+**Left behind:** 23 expired sign-in handshake rows in `auth.flow_state`. The script deletes accounts through the Auth admin API, and that table has no link to `auth.users`, so they stay. They cannot be used to sign in and hold no school data. On 1 October 2026 the owner decided to remove them as their own approved operation (#8).
+
+How it works, so a review can check it. The report comes first and is read-only. The destructive run downloads every object before removing it (uploaded files are in no backup), then runs one `truncate` over every `public` table in one transaction, with the global `vocab` rows set aside and put back inside it (`vocab` references `schools`, so it cannot be left out of the statement). `truncate` fires no row triggers, which is how the `events` and `consents` no-delete floors are passed without disabling anything; a `delete` is refused by them, and so is deleting a school, because its ledger rows cascade. Accounts go through the Auth admin API. Then the script re-reads everything and exits non-zero if any table other than `vocab` has a row, an account or an object remains, or `supabase_migrations.schema_migrations` differs from before. The refusals, the statement and the comparison are pure functions in `scripts/wipe-school-data-lib.mjs`, tested in `scripts/wipe-school-data.test.ts`.
+
+It cannot be aimed at the wrong database by mistake: `--local` is required for a local address and refused for a hosted one, and `--project-ref` must match both `SUPABASE_URL` and `DATABASE_URL`. Every database write (the truncate and the vocab put-back) goes over `DATABASE_URL` as the migrations' role, because `service_role` has no grant on the structure tables; files and accounts go through the Storage and Auth admin APIs with `SUPABASE_SECRET_KEY`.
+
+**Rehearsal on the local stack**, which is how the script's PR was verified and what to repeat before any hosted run:
+
+```sh
+supabase db reset
+export SUPABASE_URL=http://127.0.0.1:54321
+export SUPABASE_SECRET_KEY=$(supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"/\1/p')
+export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+npm run wipe:test-data -- --local --report
+npm run wipe:test-data -- --local --apply --i-understand-this-deletes-everything --keep-blobs /tmp/rahat-wipe-blobs
+supabase db reset
+```
+
+Type `WIPE LOCAL` when asked; the script's "Verified" line and exit code 0 are the check. The last `supabase db reset` puts the local development data back.
+
+**The hosted run** is a production write, so "How a change moves" in `AGENTS.md` applies in full: one approved operation, at one exact commit, with the backup taken first. The owner runs it in their own terminal and logs in nowhere new: the two secrets are the database password (it cannot be read back: if you do not have it, reset it in Database → Settings, as was done on 30 September, #8) and the secret API key (Settings → API keys). Never paste the database password, the secret API key, or a `DATABASE_URL` that contains a password into a chat or an issue. The script's report prints the address with the password removed, so it may be pasted. An agent's own reads of production still go through the read-only connection, never through this script.
+
+1. **Commit.** After `git fetch`, `git status` is clean and `git rev-parse HEAD` equals `git rev-parse origin/main`, a commit that contains `scripts/wipe-school-data.mjs` as reviewed; the approval names this SHA.
+2. **Inputs.** In the terminal:
+
+   ```sh
+   export SUPABASE_URL=https://buyjohsdepphcghazcdj.supabase.co
+   export DATABASE_URL=postgresql://postgres.buyjohsdepphcghazcdj@aws-1-ap-south-1.pooler.supabase.com:5432/postgres
+   printf 'Database password: '; read -rs PGPASSWORD; echo; export PGPASSWORD
+   printf 'Secret API key: '; read -rs SUPABASE_SECRET_KEY; echo; export SUPABASE_SECRET_KEY
+   export PGSSLROOTCERT="$HOME/<Supabase's CA file>"
+   export PGSSLMODE=verify-full
+   ```
+
+   - Each `read` waits for you to paste the value; nothing shows as you type.
+   - `DATABASE_URL` is the Session pooler address from Database → Connect, with no password in it. Copy the host for the project in hand: production's is `aws-1-ap-south-1`, the drill project's was `aws-0-ap-south-1`. The direct address, `db.<ref>.supabase.co`, is IPv6-only, and the owner's network has none.
+   - The password goes in `PGPASSWORD`, which both the script and `pg_dump` read, so it is never inside `DATABASE_URL`, on screen or in the shell history. On 30 September the password was inside `DATABASE_URL`; this form was checked on the local stack on 1 October 2026 (the script's report and `pg_dump` both use `PGPASSWORD`, and both refuse a wrong one).
+   - Download Supabase's CA certificate from the same Connect page and keep it outside the repository. The script checks the server against it through `PGSSLROOTCERT`; `pg_dump` also needs `PGSSLMODE=verify-full`, because by default it does not check the server. Never add `?sslmode=` to `DATABASE_URL`: the script's database library then drops the CA (checked 1 October 2026). If the report says "server certificate not verified", `PGSSLROOTCERT` is missing: stop.
+   - Never `echo $DATABASE_URL`. Until #182 is fixed, a `DATABASE_URL` that starts with `postgresql://` but cannot be read is printed in full by the script's refusal; with the password in `PGPASSWORD`, that print holds no secret.
+3. **Backup first.**
+
+   ```sh
+   /opt/homebrew/opt/libpq/bin/pg_dump -Fc "$DATABASE_URL" -f "$HOME/rahat-before-wipe-$(date +%F).dump"
+   ```
+
+   It comes from `brew install libpq`, which does not put `pg_dump` on the PATH, so use the full path. It must be version 17 or newer (18.6 on 30 September: exit 0, 886 KB). The dump stays in your home folder, outside the repository, and is never committed. The uploaded files are the script's own copy, made in step 6 before anything is removed.
+4. **Report.** `npm run wipe:test-data -- --project-ref buyjohsdepphcghazcdj --report`. Its first lines show the address without a password (`postgres.<ref>@<pooler host>:5432/postgres`) and `current_user` `postgres`. Paste the report on the issue; the counts it shows are what the approval covers.
+5. **The one approval**, immediately before the run, naming the commit SHA from step 1, `scripts/wipe-school-data.mjs` and the project ref. On 30 September it read: "I approve running scripts/wipe-school-data.mjs at e8a220d against buyjohsdepphcghazcdj." A new commit on `main` in between voids it: start again from step 1.
+6. **Run.** `npm run wipe:test-data -- --project-ref buyjohsdepphcghazcdj --apply --i-understand-this-deletes-everything --keep-blobs ~/rahat-wipe-blobs`, and type `WIPE buyjohsdepphcghazcdj` when asked. The script prints the table list, downloads and removes the files, truncates, deletes the accounts and verifies. It ends with "Verified" and exit code 0; 1 means it refused or failed, 2 that its own check failed. If it stops part-way, stop too and diagnose from its output: storage is removed before the database step, and its copies are in the `--keep-blobs` folder. On a project restored from a backup the file entries come back without their files, so the first download fails ("not found") and the run stops before removing anything (#7). The drill cleared such entries with a separate one-off command, tested locally first; the script never removes a file it could not copy.
+7. **Check again over the read-only connection** (`production-explorer`), as on 30 September:
+   - every `public` table has 0 rows except `vocab`, which has the same number of global rows and the same md5 as the report in step 4, computed exactly as the script does, with the session time zone UTC (Supabase's default): `select count(*)::int as rows, md5(coalesce(string_agg(to_jsonb(v)::text, '|' order by id), '')) as fingerprint from public.vocab v where school_id is null;`
+   - `auth.users`, `auth.identities`, `auth.sessions`, `auth.refresh_tokens` and `auth.one_time_tokens` are 0;
+   - `storage.objects` is 0 for bucket `documents`, and the bucket is still there with `public = false`;
+   - `supabase_migrations.schema_migrations` has the same count and newest version as the report;
+   - the triggers `events_no_delete` and `schools_seed_staff_kinds` are present and enabled, and `events_id_seq` is restarted;
+   - `GET /api/health` still answers 200.
+
+   Report `auth.flow_state` separately: the script does not clear it. Paste the script's output and this check on the issue; close it only when every leftover is resolved.
+8. **Clean up.** `unset DATABASE_URL PGPASSWORD SUPABASE_SECRET_KEY SUPABASE_URL PGSSLMODE PGSSLROOTCERT`, or close the terminal. If the password was ever shown anywhere, reset it in Database → Settings, as was done on 30 September (#8, #182).
+
+## The documents bucket
+
+**What it is.** One private Storage bucket, `documents`, holding the original photographs and scans that document capture turns into records. Every file lives at `{school_id}/{document_id}/original.<ext>` (`lib/ingestion/path.ts`), so the first folder is the school that owns it.
+
+**Where it is defined.** `supabase/storage/documents_bucket.sql` is the one piece of schema that is not a migration. It creates the bucket as private (`public = false`: a public bucket would serve files at an address anyone can open, bypassing the policies) and two policies on `storage.objects`, both for `authenticated`, both limited to `bucket_id = 'documents'` and to `public.is_member()` of the school in the first folder:
+
+| Policy | Allows |
+| --- | --- |
+| `documents read own school` | select: a member of the school reads its files |
+| `documents insert own school` | insert: a member uploads only into the school's own folder |
+
+`is_member()` is true for anyone with a staff row in that school, whatever their kind of account, so since step 4a staff on the Accounts, Medical, Transport and school-added kinds pass it too (#187). Parents have no staff row, and access does not yet follow `staff.left_on` (#64). There is deliberately no update or delete policy: a stored file is write-once evidence. Removing files is an operator's job with the secret key, as `scripts/wipe-school-data.mjs` does.
+
+The app's Storage calls (capture, the document pipeline, the crop view) all run as the signed-in person, so without the bucket and both policies every document feature fails. The file is safe to run again: it upserts the bucket (`on conflict (id) do update set public = false`) and drops each policy before creating it.
+
+**Two tests hold it in place.** `supabase/storage.policy.test.ts`, part of every `npm test`, checks its shape: private, every policy scoped to the school's folder, select and insert only. The tenant-isolation suite (`supabase/rls.integration.test.ts`) builds a stand-in `storage` schema after the migrations, replays the file verbatim and proves one school can neither read nor write another school's files.
+
+### How it is applied
+
+| Where | How |
+| --- | --- |
+| Local stack | Automatically: `supabase/config.toml` lists it first in `[db.seed].sql_paths`, so `supabase start` and `supabase db reset` replay it. |
+| CI | The `RLS integration` job replays it onto the suite's stand-in `storage` schema. |
+| Hosted | By hand, in the dashboard SQL editor, which records nothing. It is in place: on 22 September 2026 production had exactly these two policies with the file's names and conditions (#14), and after the wipe of 30 September the bucket was still there, private, with 2 policies in `storage` (#8). Running it on hosted again is a production write: one approval naming the commit, as `AGENTS.md` requires, with a backup taken first ("Backups and recovery"). |
+| A restored project | The bucket and its file entries come back; the files do not (#7). Run the file by hand ("Making a restored project production"). |
+
+Not set on the bucket yet: a size limit and a list of allowed file types. The app accepts JPEG, PNG, HEIC and PDF up to 15 MB (`lib/ingestion/documents.ts`); the bucket enforces neither (#46).
+
+Read-only check of hosted, over the read-only connection:
+
+```sql
+show supautils.policy_grants;
+select policyname, cmd, roles from pg_policies where schemaname = 'storage';
+select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'documents';
+```
+
+### Promoting it to a migration (#14)
+
+The file's header says it cannot be a migration because the `postgres` role cannot manage policies on `storage.objects`. That is wrong: `supautils.policy_grants` lists `storage.objects` and `storage.buckets` for `postgres`, checked on the local stack on 19 September 2026 and on hosted, read-only, on 22 September (#14). Hosted's policy names match the file, so a migration would replace the two policies rather than add duplicates. It has not been done because the next `supabase db push` would run it on production. When it is done:
+
+1. Check first whether the grant also covers `cli_login_postgres`, the temporary role `supabase db push` connects as ("Promoting a migration"). A dry run does not show this.
+2. Add a new timestamped migration with the same SQL, and the bucket's size limit and allowed file types if #46 is done with it. Point `supabase/storage.policy.test.ts` at the migration, and make the tenant-isolation suite create its stand-in `storage` schema before the migration loop instead of after.
+3. Remove the file from `sql_paths` in `supabase/config.toml`, and update `AGENTS.md` and this section.
+4. Promote it like any migration ("Promoting a migration").
+
+## Hosted settings read in the dashboard
+
+The read-only connection cannot see these, so the owner read them in the Supabase and Resend dashboards on 23 September 2026 (#7, #4). Read them again there if any of them matters to a change. After a restore they are the list to re-apply ("Making a restored project production").
+
+**Data API and connections** (Supabase → Project Settings → Data API, and Database → Connection pooling):
+
+| Setting | Value | What it means |
+| --- | --- | --- |
+| Max rows | 1000 | One request returns at most 1,000 rows, and a longer list comes back cut short with no error. Rahat does not page through results yet; step 5 of `docs/school-architecture.md` makes every read bounded (#75). |
+| Exposed schemas | 2 of 2 | The defaults. |
+| Automatically expose new tables | Off | Matches `auto_expose_new_tables = false` in `supabase/config.toml`. |
+| Exposed tables and functions toggles | None switched on (the dashboard showed 0 of 29 and 0 of 39 on 23 September; its 29 counts the `class_roster` view with the 28 tables) | Unused. Access is granted table by table in the migrations; changing it here would drift from them. |
+| Extra search path | `public`, `extensions` | The default. |
+| Pooler pool size | 15 | The default for Micro compute. |
+| Pooler max client connections | 200 | Fixed for Micro compute. |
+
+**Sign-in** (Supabase → Authentication; Resend):
+
+| Setting | Value |
+| --- | --- |
+| Custom SMTP | On, through Resend, from `no-reply@mail.userahat.com` |
+| Supabase: emails per hour | 150 (raised from 30 on 23 September 2026) |
+| Resend plan | Free: 100 emails a day, 3,000 a month, 10 requests a second |
+| Email OTP Expiration and length | 600 seconds, 6 digits (Sign In / Providers → Email; set on 21 September 2026) |
+| Email templates | The two files in `supabase/email-templates/`, pasted by hand into Emails (Magic Link and Confirm signup). Hosted does not read `supabase/config.toml`, so a change to either file is pasted again. |
+| Allow new users to sign up | Off (Sign In / Providers), matching `enable_signup = false` locally (#59) |
+| Site URL and redirect list | Never recorded (#4) |
+
+Every sign-in sends one email, so the limit that applies first is Resend's 100 a day. That is enough for the demo and for staff, most of whom stay signed in through "Remember this device". It is not enough for a real school's parents or for a first morning when every teacher signs in at once, so Resend's paid plan (or another provider) is on the first-school checklist, #135.
+
+**Adding a person by hand.** With sign-ups off, Supabase also refuses a code to an account that exists but has never confirmed its address. So when adding someone in the dashboard, always tick **Auto Confirm User** (in code: `email_confirm` or `phone_confirm` true). The symptom of forgetting is "This account isn't ready to sign in yet" on the sign-in page; the fix is to confirm the user in the dashboard. Invitations and "Add user" are not affected by the sign-up switch.
+
+**Parents' phone sign-in** is built and off on production: `PHONE_SIGN_IN` is unset there and `/sign-in` does not mention it (the free local recipe is in `README.md`). Before switching it on (#135, from #60): a provider and its adapter in `lib/sms/providers.ts`, the Send SMS hook and `SEND_SMS_HOOK_SECRET` set together, a CAPTCHA (#58) so nobody can make Rahat pay for messages, the hosted SMS code life raised from its 60-second default, and a way for a school to create a parent's account from a phone number (#3).
+
+## Deployments
+
+The Vercel project `rahat` is connected to this repository. A pull request branch builds a Preview; a merge to `main` builds Production, which serves `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
+
+Every environment variable is scoped to Production only. Preview and Development hold none:
+
+| Variable | Vercel type |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Config |
+| `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY` | Secret |
+| `GOOGLE_DOCAI_*` (seven) | Secret |
+
+So a Preview shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up; `isPublicPath` in `lib/supabase/middleware.ts`), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`AGENTS.md`, "Tests and checks").
+
+Having no values on a Preview is deliberate: until 20 September 2026 one set of values served both environments, so every Preview, including those built from Dependabot branches, held the secret key, which bypasses RLS. Never add a production value to Preview. Previews that work need a second Supabase project holding made-up data, with its own values scoped to Preview.
+
+A `NEXT_PUBLIC_` variable has to be of type Config: the prefix ships the value to the browser, and Vercel refuses to save a Secret under it. A saved Secret cannot be read back or converted, only deleted and created again. A change to a variable reaches the next build, not the deployments that already exist.
+
+Vercel Authentication covers every deployment except the custom domain, so a Preview URL opens only for a signed-in member of the Vercel team.
+
+To check the scoping again, `vercel env ls` lists names, types and environments without showing a value.
+
+## Knowing when production is down
+
+`GET https://app.userahat.com/api/health` answers 200 with `{"ok":true,"checks":{"database":"ok","auth":"ok"}}` when Rahat is up **and** can reach Supabase, and 503 naming the failed half otherwise. It exists so that one outside uptime monitor can watch one address: `/sign-in` alone renders without touching Supabase, so it would stay green through a Supabase outage. Each check gives up after four seconds. The reason for a failure is logged (Vercel → Logs, search `[health]`), never returned. A healthy answer may be cached at the edge for 30 seconds; a failing one never is. On a Preview it answers 503 with both checks `unconfigured`, because Previews hold no Supabase values by design.
+
+Nothing in the repository calls it. An UptimeRobot monitor on the owner's account does (free plan: one check every five minutes, from North America) and emails the owner when the address goes down and again when it comes back. The alert was tested on 21 September 2026 by pointing the monitor at an address that does not exist: the "down" email arrived within the minute, and the "up" email after it was pointed back. Five minutes between checks means an outage can last that long before anyone is told. It does not watch sign-in failures or usage against the plan's quota (#45).
+
+## Regenerating the database types
+
+`lib/supabase/database.types.ts` tells TypeScript the shape of every table and function in `public`. A migration that adds or changes one updates this file in the same pull request. Regenerate it from the local stack, which needs no login:
+
+1. `supabase db reset`, so the local database is exactly the migrations.
+2. Copy the file's hand-kept parts somewhere safe, then run `supabase gen types typescript --local > lib/supabase/database.types.ts`.
+3. Put the hand-kept parts back:
+   - the header comment, and the `__InternalSupabase` block (the PostgREST version) at the top of `Database`, which the local generator leaves out;
+   - four columns that can be empty, which the generator types as never empty because Postgres records no "may be empty" for a column a function returns: `section` and `grade` in `parent_child_attendance`, and `class_label` in `parent_children_display` and in `parent_pending_confirmations` (each `| null`, with the comment that explains why);
+   - the explaining comments on the other entries marked "Hand-added".
+4. `git diff` the file: anything that changed beyond the migration's own tables and functions needs a reason. Then `npm run typecheck`.
+
+The diff is the real check. On 23 September 2026 (37 migrations) a fresh local regeneration matched the committed file apart from exactly those parts, the order of a few columns and formatting, and `npm run typecheck` passed against the raw generated file too: losing the four `| null` columns would not fail any check.
+
+## CI and branch protection
+
+`.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`, in two jobs: **Quality gates** (the check that every action is pinned to a commit, then typecheck, lint, `npm test` and the build) and **RLS integration** (the tenant-isolation suite against a throwaway PostgreSQL 17, the same major version as the local stack and the hosted project).
+
+`main` is protected on GitHub by the ruleset recorded in `.github/rulesets/main.json`: changes arrive only through a pull request that is up to date with `main` and has both checks green, and `main` can be neither force-pushed nor deleted. The file is the record, not the switch: a change to it takes effect only when the ruleset on GitHub is updated to match.
+
+## Agent tools: Supermemory and Codex
+
+**Supermemory (Claude Code).** `.claude/settings.json` enables the Supermemory plugin for this project and names the marketplace it comes from (`supermemoryai/claude-supermemory`), so Claude Code offers to install it when you open and trust this folder. Each person uses their own key: create one at console.supermemory.ai and add `export SUPERMEMORY_CC_API_KEY="sm_..."` to your shell profile, then start Claude Code from a new terminal. With no key the plugin opens a browser sign-in instead.
+
+Know what it sends. With the key set, the plugin uploads the text of every turn (yours and Claude's) to Supermemory after each reply, and sends the start of each prompt as a search. So never paste a secret into a Claude Code conversation here. To stop the uploads while keeping recall, create `~/.supermemory-claude/settings.json` containing `{"signalExtraction": true, "signalKeywords": []}`.
+
+Claude Code and Codex share one Supermemory container, `repo_rahat_app__2bb7fd7e7273f096`. Both plugins compute it from the git remote and both read `.claude/.supermemory-claude/config.json` first, which pins it, so it stays the same even if the repository is renamed. Other Supermemory spaces are used only when the owner asks (`AGENTS.md`, "Claude Code and Codex").
+
+**Codex CLI.** Rahat is also built with the Codex CLI, from the terminal. It reads `AGENTS.md` directly (Claude Code reads it through `CLAUDE.md`), and `.codex/` holds its project settings: the read-only Supabase connection and Codex's own memory (`config.toml`), the `production-explorer` agent (`agents/`), and guard rules for production commands (`rules/rahat.rules`; test one with `codex execpolicy check --pretty --rules .codex/rules/rahat.rules -- <command>`).
+
+To set it up on a Mac:
+
+1. `brew install --cask codex`, then `codex login` (ChatGPT sign-in; the ChatGPT desktop app shares it).
+2. `~/.codex/config.toml` holds the owner's own defaults: the model, `model_reasoning_effort = "xhigh"`, `approval_policy = "on-request"`, `approvals_reviewer = "auto_review"` and `sandbox_mode = "workspace-write"`.
+3. Run `codex` in this folder and trust it when asked. Codex ignores `.codex/` until the folder is trusted.
+4. `codex mcp login supabase` signs the read-only connection in.
+5. Browser checks: install the ChatGPT extension in Chrome (`hehggadaopoacecdllhhajmbjkdcmajg`), then in the ChatGPT desktop app open **Settings → Computer use → Google Chrome** until it shows **Installed**. On macOS 27 the app cannot see the extension until it has **Full Disk Access** (System Settings → Privacy & Security; see openai/codex#45449), because macOS 27 hides Chrome's profile from other apps. Quit and reopen the app and Chrome after granting it. Codex in the terminal then drives Chrome with `@Chrome`. Once Chrome shows **Installed**, Full Disk Access can be switched off again: the bridge stays and `@Chrome` keeps working (checked 24 September 2026, after a clean restart of Chrome). Turn it back on only to reinstall the extension.
+6. Supermemory: `npx codex-supermemory install`. Its browser sign-in on the first prompt waits only 25 seconds and failed on 24 September 2026, so give it a key instead: `"apiKey"` in `~/.codex/supermemory.json` (keep that file readable only by you), or `SUPERMEMORY_CODEX_API_KEY` in your shell profile. Then trust its hooks with `/hooks`. `~/.codex/supermemory.json` sets `"similarityThreshold": 0.55` so recall matches the Claude Code plugin; leave `projectContainerTag` unset, because that file applies to every repository. As with Claude Code, every turn is uploaded, so never paste a secret into Codex.
+
+Codex's own memory (`[features] memories = true` in `.codex/config.toml`) is on for this folder only. It summarises finished Rahat chats in the background into `~/.codex/memories/`, which uses some ChatGPT quota. Claude Code may read that summary (`CLAUDE.md`), and Codex may read Claude Code's memory notes (`AGENTS.md`).

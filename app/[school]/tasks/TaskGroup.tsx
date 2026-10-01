@@ -240,7 +240,7 @@ export default function TaskGroup({
       ) : null}
 
       {/* Division pick — required for a new student; the queue never guesses
-          a placement (ADR 0009). The one place the hidden primary/secondary
+          a placement (ADR 0012). The one place the hidden primary/secondary
           split still reaches the screen: step 5 replaces it with the Class
           the child joins (docs/school-architecture.md part 13, issue #84). */}
       <fieldset className="mt-5">

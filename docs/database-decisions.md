@@ -1,0 +1,298 @@
+---
+purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
+read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
+kind: living
+verified: 2026-10-01 at e8a220d
+---
+
+# Database decisions
+
+## About the numbers
+
+Finished migrations and code comments cite four decisions as "ADR 0006", "ADR
+0008", "ADR 0011" and "ADR 0012". Each means the section with that number
+below. They began as design notes (ADRs, "architecture decision records") in
+Rahat's first repository, `harshsahrawat-commits/rahat`, under `docs/adr/` at
+commit `95c203e`. The six notes this repository cited were copied here word for
+word on 23 September 2026, with the owner's permission (#100). On 1 October 2026
+the four still in force were checked against the code and merged into this
+file. The other numbers are not carried. 0001 to 0005 and 0010 are cited
+nowhere here. 0007 and 0009 were cited only by code comments: those that cited
+0007 now state their reason directly, and those that cited 0009 now cite ADR
+0012, because the "no auto-placement" rule they meant is ADR 0012's own. The
+word-for-word copies, with the debates and rejected options, are kept at the
+[last commit that has them](https://github.com/harshsahrawat-commits/rahat-app/blob/e8a220dd7f063320bd9daa5fbeb46c4c7e89a3d4/docs/old-repository-design-notes/README.md).
+
+A finished migration is never edited (`AGENTS.md`), so its ADR comments stay,
+and this file keeps their numbers. Other numbers in migrations and code comments
+belong to the old repository: its PRs and issues (code writes "old repository
+PR #N"), its milestones M0 to M6, Phase 1 to Phase 4 of its "parent program"
+(P1.2, P1.5 and so on are items of Phase 1, also written "plan 1.5"), the form
+reader's build stages "Phase A" and "Phase B" (Phase B made an untraceable
+parent's name or mobile number the one doubt that does not block, ADR 0012),
+its review "finding" numbers (a migration's "finding #8" is not this
+repository's #8), its "red-team" and "locked decision" numbers, and other
+labels from its plans and reviews ("F28", "B6", "ADDENDUM 2", "Fork (d)"). None
+of them match this repository's issues. Every #N in this file is this
+repository's issue.
+
+## ADR 0006: The school record is exact first, intelligent second
+
+Decided on 27 June 2026. Think of a hospital's records system: one exact,
+permanent file per patient, with a search layer on top. Rahat's school record
+is built the same way. Exact rows in Postgres (Supabase) are the authority.
+History goes into an append-only ledger, which can be added to but never
+changed. Uploaded documents are write-once evidence. Any AI search layer comes
+later, is built from the record, and is never the source of truth. The reason:
+a school's records must be exact, auditable, never silently overwritten and
+exportable before they are clever. A graph or vector database as the main
+store, and a full event-stream stack, were rejected.
+
+**What holds today**
+
+- **The ledger is append-only for the app.** The triggers `events_no_update`
+  and `events_no_delete` refuse every change and deletion, for every role
+  (`20260628130000`). Signed-in people can add rows but not read them back
+  (`20260801220000`), and nothing in the product reads the ledger. There is no
+  hash chain over it; `20260628130000` cites this decision for leaving one out.
+  The database owner's TRUNCATE is not blocked: the approved wipe of test-era
+  data (`scripts/wipe-school-data.mjs`, #8) emptied production's ledger with it
+  on 30 September 2026.
+- **Only marks and attendance keep every old value.** The triggers
+  `marks_history` and `attendance_history` copy the old row into the ledger on
+  every change or deletion. Other changes write an app event on a best-effort
+  basis (`lib/events.ts`), often without the old value. Keeping a child's old
+  details is planned for step 5 (#98).
+- **One permanent row per child.** `students` holds no class; a child's places
+  are `enrollments` rows (`20260629140000`), and rosters are read from the
+  `class_roster` view, added when `20260629150000` took the class off
+  `students`. Only an uploaded form looks for a child already on the register:
+  it matches the form's admission number against every child's
+  `students.admission_no` in the school (`lib/ingestion/resolve-document.ts`),
+  and at commit the unique `identity_claims (school_id, claim_type, value)`
+  refuses an admission number an earlier form already gave another child (ADR
+  0012). Adding or importing a child always makes a new row, so the same child
+  can be entered twice (#76, planned for step 5). Step 5 rebuilds places and
+  the roster around Sections (`docs/school-architecture.md`). Staff have no
+  such record.
+- **Where a fact came from.** The columns `source`, `entered_via`,
+  `confidence`, `verified_by` and `verified_at` exist on `students`,
+  `guardians`, `identity_claims` and `student_claims`. Only the last two name a
+  source document, and `student_claims.source_region` marks the place on the
+  scan. Nothing sets `students.verified_at`. Marks, attendance, classes and
+  tests carry no such columns.
+- **Evidence.** A stored file is write-once for signed-in people: the
+  `documents` bucket allows only reading and adding
+  (`supabase/storage/documents_bucket.sql`). A `documents` row is not: its
+  status and reading change by design, and any staff sign-in can change or
+  delete a `documents` or `document_links` row through a direct request.
+  Step 5 plans the fix (#146). Since step 4a "any staff sign-in" includes the
+  school's own kinds (#187).
+
+**Not built:** tapping a value to see the scan and who approved it; government
+exports (UDISE, CBSE), where the only export is one test's marks as CSV or Excel
+(`app/actions/exports.ts`); and the derived search layer (the database has no
+vector extension and the code makes no embeddings). How AI features use memory
+and records today is in `docs/ai-execution-rules.md`.
+
+**Recovery.** The hosted database is backed up once a day and the last seven
+backups are kept. Point-in-time recovery is off (a paid add-on). Uploaded files
+are in no backup (#42, parked on the first-school checklist, #135). A restore
+into a new project was rehearsed on 30 September 2026 (#7): the database came
+back complete, table by table, in about 6 to 10 minutes, and the uploaded files
+did not. The steps, and what has to be redone by hand, are in
+`docs/operations.md`, "Backups and recovery".
+
+**Reopen this decision if** cross-school analysis becomes a near-term need, if
+one Postgres database cannot keep up (move the derived views off it first, not
+the record), or if a regulator requires tamper-proof history (add a hash chain
+over the ledger).
+
+## ADR 0008: The internal "division" (transitional)
+
+Decided on 27 June 2026, and **superseded in direction**. Every old class is
+primary or secondary, and this "division" decides which children's records a
+teacher can reach. The current design is `docs/school-architecture.md`, part 14:
+the division is a hidden split (many schools use "Division" to mean Section),
+never shown on screen except in one place: the Tasks screen's choice of
+"Primary" or "Secondary" for a new child read from a form, which step 5
+replaces (ADR 0012 below, #84). It is retired when the access rule is rebuilt
+around Class teachers and teaching groups (#64). This section records what the
+database does until then.
+
+- **Worked out from a number.** `derive_division(grade)` (`20260627120001`,
+  mirrored by `lib/division.ts`) makes Classes VI to XII secondary and
+  everything else primary, including a blank and the pre-primary levels. The
+  app stamps it on an old class when the class is created; the database does
+  not check it. The new Classes and Sections get it by trigger (step 3), and
+  nothing reads theirs until step 5.
+- **Copied onto the records**, so the database's row rules need no joins:
+  `students`, `marks`, `attendance`, `enrollments`, `student_guardians`,
+  `identity_claims` and `student_claims`. Nothing keeps the copies in step if a
+  class's number changes.
+- **What it controls.** `in_division(school, division)` is true when the person
+  is linked by a `class_assignments` row to an old class of that division
+  (`20260627120002`). That teacher can see and change the marks, attendance,
+  places and parent links of every child in the division, and change their
+  details. The principal, office, counsellor and admin can for every child. No
+  screen writes `class_assignments`, and step 4b's teaching assignments do not
+  feed it. Step 5 drops the old classes and `class_assignments` outright and
+  works the division out from Sections and teaching groups instead.
+- **What it does not control.** Children's identity (school-wide, ADR 0011),
+  parents' contact details (every built-in staff kind), tests (any member of
+  staff until step 5, #73) and health (principal and counsellor only, never the
+  admin, until #64).
+- **Not built:** the record of who viewed what that was meant to justify this
+  wide reach, and a switch for a school to tighten it.
+
+## ADR 0011: Read wide, write narrow
+
+Decided on 4 July 2026. In a staff room anyone may look at the register, and
+the Class teacher is the one who keeps it. So **every member of staff may read
+every child's identity in their school, and what is controlled is who
+maintains each fact.** This is also why the form reader can match an admission
+number against the whole school under the capturer's own sign-in, with no
+privileged connection (`lib/ingestion/resolve-document.ts`). The five parts
+keep their original numbers, which migrations cite ("ADR 0011, decision 4").
+
+1. **Reads are school-wide.** `students_select_school_staff` lets the
+   principal, office, counsellor, teacher and admin (who passes every role list
+   in `has_role`) read every child in the school. Since step 4a the school's
+   own kinds read them too (`20260929120000`, §8), by the owner's rule that any
+   member of staff sees every child's name (#64; the kinds are in
+   `docs/staff-kinds.md`). A parent reads only their own confirmed children,
+   through a separate policy. Parents' contact details (`guardians`) and a
+   child's details in `student_claims` are read by the built-in kinds only.
+   `identity_claims` is read by the principal, office, counsellor and admin,
+   and by a teacher within her division.
+
+   Making reads wide split the one `for all` policy on `students` into a read
+   policy and separate write policies (`20260704120000`). Later migrations call
+   the hazard this exposed "the FOR-ALL bug class ADR 0011 caught": a single
+   `for all` policy written for reading also governs adding, changing and
+   deleting. `guardians` (`20260727120000`) and `identity_claims`
+   (`20260801220000`) were split the same way.
+2. **Marks and attendance are read by division** (ADR 0008) until step 5 and
+   #64. Marks have no draft-then-published stage yet. Parents see attendance and
+   their child's details, not marks.
+3. **Health** stays with the principal and the counsellor, never the admin
+   (`student_health_rw`, `20260922120000`). The owner decided on 22 September
+   2026 that a Class teacher will also read her own Section's children's health
+   information; that comes with #64.
+4. **Writes follow responsibility (the target).** Rights are to follow the
+   current assignment: the Class teacher maintains her Section's children's
+   details, subject teachers enter marks for the teaching groups they teach
+   (several teachers can share one group), and the office and principal are
+   permanent backstops. A substitute or a transfer is a change of assignment.
+   Step 4b built the records for this (`responsibility_assignments` for Class
+   teacher and co-class teacher, `teaching_assignments`, and `teaches_group()`,
+   `20260930120000`), kept by the admin rather than the office as first
+   planned. No rights follow them yet; that is step 5 and #64. Until then,
+   adding or changing a child follows the division-or-privileged rule
+   (`students_*_division_scope`, `20260704120000`), and any member of staff
+   may add or change a test (#73).
+5. **Accepted risk.** A stolen staff sign-in reads every child's identity in
+   its own school, never another school's. With a built-in kind it also reads
+   parents' contact details, and any staff sign-in reads every uploaded form,
+   because `documents` and the storage bucket admit any member of the school
+   (#187). Built protections: "Sign out of all my other devices" (#61)
+   and, since step 4a, the admin's "Sign out of all their devices" on the Staff
+   screen. There is no list of sessions, no record of who viewed what, and no
+   switch to tighten reads.
+
+`service_role` (the role behind the server's secret key) reads no child's
+record. Of the school's data it may read only two columns of `guardians` (`id`,
+`user_id`; `20260920120000`). Supabase's leftover default privileges on older
+tables are #46.
+
+## ADR 0012: The self-verifying form reader
+
+Decided on 6 July 2026. A good school clerk files a clean form at once and puts
+a sticky note on anything doubtful for the right person. So **there is no human
+review gate between a photographed form and a child's record.** Clean forms add
+or update the child by themselves, every doubt becomes a task for a person, and
+only the exceptions reach anyone. It replaced a design in which someone
+approved every form, which cannot keep up with a school photographing hundreds.
+Two invariants, rules that always hold, take the gate's place.
+
+- **Invariant 7a: nothing shows as verified unless a person verified it.**
+  Values read from a form are stored and shown with "unconfirmed" beside each
+  detail on the child's page under Students. The child's page reached through
+  a class (`app/[school]/classes/[id]/students/[studentId]/page.tsx`, through
+  `StudentIdentityBlock`) shows the same details with no tag (#190); step 5
+  rebuilds the class screens. The tag beside the child's name
+  is hidden until parents can confirm details (#106, #112). The pipeline never
+  sets `students.verified_by` or `verified_at`, and nothing else does yet. The
+  database floor is on `student_claims` only (`enforce_claim_confirm_floor`,
+  `20260706130000`): a confirmation must name the caller's own staff row and
+  carry a time, a confirmed detail is never rewritten, only replaced by a new
+  one, and a parent's confirmation is refused until parents can confirm (#112).
+- **Invariant 7b: no contradiction is resolved silently.** Every doubt becomes
+  a `verification_tasks` row for a person. The triage policy
+  (`lib/ingestion/triage.ts`) is pure and takes no options, so nothing can skip
+  the routing. Its `DOUBT_REASONS` is the one list of doubts for triage, for
+  the commit (`stale_resolution`, `register_conflict`) and for the check after
+  the commit (`crop_mismatch`), and its tests cover every doubt. One doubt does
+  not block: a parent's name or mobile number that cannot be traced to the
+  scan. The child is added without that value, with a task for it.
+
+**Corroboration merges, contradiction asks.** An admission-number match alone
+never attaches a form to a child already on the register: the numbers run in
+sequence, so one misread digit lands on a classmate. The name must agree too,
+allowing only differences of case, spacing and initials. A match on initials
+alone also needs the date of birth to agree, and Devanagari vowel signs count
+(कमल and कमला disagree). A contradicting date of birth, name or parent's name, a
+shaky read of the number, or a number several children already share sends the
+form to a person. At commit, the unique `identity_claims (school_id,
+claim_type, value)` is the backstop, but only for numbers that came in through
+forms; a number typed in by hand is not in it (#86, planned for step 5).
+
+**The capturer-authority rule: Rahat never places a child by itself.** A commit
+always runs as a real person, under their own database permissions
+(`commit_document_identity`, security invoker, one transaction that is safe to
+repeat, `20260706140000`). There is no system writer. Triage asks: could the
+person who photographed the form have written this record themselves? The
+principal, office, counsellor and admin always could. A teacher could only
+within the divisions of her `class_assignments` (ADR 0008). The school's own
+kinds are neither privileged nor teachers, so triage marks their forms
+`out_of_authority`. **The pipeline never guesses a placement:** a new child
+takes the capturer's division only when the capturer holds exactly one;
+otherwise the office chooses on the Tasks screen ("Primary" or "Secondary", then
+"Add as a new student"). Step 5 replaces that choice with the Class the child
+joins (#84).
+
+**Routing.** Every doubt goes to the clerk's desk, the Tasks screen, which the
+principal, office and admin see. The `route_target` list (`parent`, `clerk`,
+`teacher`) was fixed early so the table would not have to change, and only
+`clerk` is used. The planned reminder to the clerk after four days of silence
+is not built: `due_at` and `notified_at` are never written, and Rahat has no
+scheduled jobs. Tasks from a teacher's form are not linked to the new child
+(#110, planned for step 5).
+
+**What a commit writes, in one transaction:** the child (new, or the matched
+one) with where it came from and no verification; an `identity_claims` row for
+the admission number; one `student_claims` row per detail, either unconfirmed
+with the place on the scan it was read from (`source_region`), or confirmed in
+the name of the office person who has just reviewed it; a `document_links` row
+joining the form to the child; the form's switch from staged to committed,
+which also stops a second commit; and the ledger events. General facts (names,
+dates of birth, mobile numbers) stay out of `identity_claims`, because its
+uniqueness is right for admission numbers and wrong for facts two children can
+share. Ingestion events carry no personal details. The `reviewed` status is
+what the office's "Keep it on file" sets on a document Rahat judged not to be a
+form (#107).
+
+### The Phase-2 membership blocker
+
+The old plan made parents members of a school in "Phase 2". This decision
+recorded a blocker: anything gated only on `is_member()` (the readings stored
+on each form in `documents`, the events ledger, the storage bucket) would open
+to anyone holding a staff row. Those surfaces had to be limited by role, or
+parents kept out of staff, before the first parent signed up. On 1 August 2026
+the founder chose the second: a parent is never a staff row (`20260801220000`
+took `parent` out of the staff roles, and a trigger enforces it), so a parent
+fails `is_member()` and reads no forms, tasks or claims, and nobody signed in
+reads the ledger. Since step 4a the blocker applies again to the school's own
+staff kinds: they are staff rows, so they pass `is_member()`, and `documents`,
+`document_links`, the storage bucket, and the old `classes` and `assessments`
+admit them (#187).

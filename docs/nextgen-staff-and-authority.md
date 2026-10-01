@@ -1,21 +1,18 @@
-<!-- Grounds NextGen's staffing proposal in official requirements and dated school examples without turning basic authority into an execution workflow. -->
+---
+purpose: NextGen's staff posts and basic authority, grounded in official requirements
+read_when: Generating or checking the NextGen package, or changing the NextGen plan
+kind: plan
+delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
+verified: 2026-10-01 at e8a220d
+---
 # NextGen staff structure and basic authority
 
-**Latest founder feedback:** [revision 2](nextgen-review-feedback.md) records the
-accepted settings and removes pupil-churn, reserved-admission and alternative-
-medium scenarios from NextGen v1. Earlier proposals below are research history. The full revised brief was
-subsequently finalised and approved on 29 September; generation remains separate.
-
-**29 September consolidation:** [the school brief](nextgen-school-brief.md),
-[assessment specification](nextgen-assessment-specification.md) and
-[completion review](nextgen-completion-research.md) now select the current candidate.
-Open items below describe the earlier research stage; they are not additional
-founder questions. The final brief is approved; school-data generation remains for its separate session.
-
 **Research checked 28 September 2026. Leadership structure accepted; co-Class
-teachers rejected for NextGen.** Detailed qualified headcounts and staff
-assignments still need to be derived before whole-brief confirmation.
-This supports the [working brief](nextgen-school-brief.md). The founder requested
+teachers rejected for NextGen.** The final post counts (286 staffed posts) are
+in section 5 of the [school brief](nextgen-school-brief.md), approved on
+29 September 2026; where this document and the brief differ, the brief wins.
+Generation runs in its own session after the pre-load done-gate in the
+[onboarding plan](school-onboarding-plan.md). The founder requested
 public CBSE/school research before questions and explicitly excluded detailed
 procedural design. Keep the five simulated sessions and 2,625 opening pupils per
 session. Staff identities and appointments will be fictional and linked over time.
@@ -26,9 +23,9 @@ session. Staff identities and appointments will be fictional and linked over tim
 | --- | --- |
 | [CBSE Affiliation Circular 01/2026](https://saras.cbse.gov.in/SARAS/Circulars/Circular01_2026639038229508601060.pdf), 12 January, English pp.1–2; previously visually checked | Reiterates at most 30 pupils per teacher and 1.5 teachers per Section, excluding Principal, PE teachers and counsellors from the Section-ratio count. Applying this to all 75 Sections gives `ceil(75 × 1.5) = 113` qualifying teachers. The pupil-ratio calculation alone gives 88 and does not satisfy the Section rule. This is a planning minimum, not a complete staffing roster. |
 | [CBSE Affiliation Circular 02/2026](https://saras.cbse.gov.in/SARAS/Circulars/Circular02_2026639044402638061650.pdf), 19 January, pp.1–2; previously visually checked | Wellness counselling requires one per up-to-500 enrolled pupils: six for 2,625. Career counselling uses IX–XII enrolment: two for 700. Propose separately staffed coverage, with the required qualifications and training. The circular has a specified temporary trained-teacher route for unavailable career counsellors; do not replace qualified coverage with an unspecified extra duty. |
-| [CBSE's official affiliation guidance](https://www.cbse.gov.in/cbsenew/aff-bye-laws.html), clauses 2.4.10–11 | PE staffing is stage-specific at 1:500. Special-education provision includes a qualified full-time Special Educator; additional staffing depends on applicable norms and actual pupil needs. Do not assume one Special Educator is sufficient for 2,625 pupils. Final PE/Special Educator numbers are calculation and applicability work for the agent. |
+| [CBSE's official affiliation guidance](https://www.cbse.gov.in/cbsenew/aff-bye-laws.html), clauses 2.4.10–11 | PE staffing is stage-specific at 1:500. Special-education provision includes a qualified full-time Special Educator; additional staffing depends on applicable norms and actual pupil needs. Do not assume one Special Educator is sufficient for 2,625 pupils. The brief fixes 10 PE teachers and 6 Special Educators; later caseloads are checked against the Special Educator ratios in the [current rulebook](nextgen-current-rulebook.md). |
 | Same official guidance, clauses 9.1–9.3 and chapter 8 | Management provides governance and resources; the School Management Committee and Manager have their defined functions. The Principal leads academic and administrative school work and supervises teaching and non-teaching staff. The Manager is the management–school link and must respect the Principal's duties. This establishes authority without requiring a particular Vice Principal/coordinator hierarchy. |
-| [CBSE training statement](https://www.cbse.gov.in/cbsenew/documents/PRESS_RELEASE_STEM_17042025.pdf), 17 April 2025, p.1, referencing TRG-2/2025 and TRG-3/2025 | Teachers require 50 annual CPD hours, with the stated external/in-house allocation. Include dated training records and staff availability when preparing the final roster, not just names and posts. |
+| [CBSE training statement](https://www.cbse.gov.in/cbsenew/documents/PRESS_RELEASE_STEM_17042025.pdf), 17 April 2025, p.1, referencing TRG-2/2025 and TRG-3/2025 | Teachers require 50 annual CPD hours, with the stated external/in-house allocation. Include dated training records and staff availability in the generated staff records, not just names and posts. |
 | [CBSE CwSN guidelines](https://saras.cbse.gov.in/SARAS/Circulars/Circular11_2024638588111217016767.pdf), 9 August 2024, pp.1–2 | Inclusion and support must be based on pupils' needs. Staffing and qualifications require an explicit check; a generic counsellor is not automatically a Special Educator. |
 
 The affiliation guidance includes provisions originating in 2018. Its older
@@ -37,8 +34,8 @@ paragraph as today's staffing rule. Use current circulars over stale webpage
 summaries. A source being older does not alone repeal the provisions that remain
 applicable. Do not ask the founder to vote on a mandatory ratio.
 
-Minimum numbers do not establish timetable feasibility. Before generation, count
-active qualified employees once, validate the appropriate exclusions, and check
+Minimum numbers do not establish timetable feasibility. The package's validation
+must count active qualified employees once, validate the appropriate exclusions, and check
 lesson loads, practical batches, leave cover and staffing on each relevant date.
 
 ## What established schools publish
@@ -75,7 +72,7 @@ arrangements configurable for other schools.
 | Subject teachers | Whole-Section, option-group and practical-batch assignments already agreed | Own the accuracy and completeness of their assigned subject records and teaching. |
 | School Administrator — one operational lead | School office, records and operational services | Maintains school setup and staff assignments in Rahat under authorised school decisions; coordinates office services. Keep the separate Rahat admin account kind already agreed. |
 | Accounts / admissions / office staff | Named owners for fees, admissions and administrative records | Maintain records for their assigned area and act within delegated school authority. |
-| Wellness / career / learning-support staff | Six wellness counsellors and two career counsellors at opening strength; qualified Special Educators sized to need | Own their specialist work and related records; a nominated existing member can lead each team under the Principal. |
+| Wellness / career / learning-support staff | Six wellness counsellors, two career counsellors and six qualified Special Educators (brief section 5) | Own their specialist work and related records; a nominated existing member can lead each team under the Principal. |
 | PE / library / laboratories / IT / infirmary / transport / premises support | Named staff appropriate to facilities and services | Responsible for their operational or specialist area. Staff numbers follow service coverage, qualifications and workload. |
 
 Stage-coordinator scope is deliberately explicit:
@@ -113,14 +110,14 @@ the school configuration and assignments under the existing product model.
 A designation such as Vice Principal or HoD does not automatically create a new
 account kind or grant data access. This preserves
 [school architecture, sections 7 and 10](school-architecture.md#7-four-facts-about-a-teacher).
-The current [admin screen source](../app/[school]/admin/copy.ts#L88) still marks
-Staff and Who teaches what as future work; these proposed records do not
-implement those screens or change access policy.
+The admin's Staff and Who teaches what screens were built in steps 4a and 4b
+(PRs #178 and #179); NextGen's offline records do not change those screens or
+access policy.
 
 Managed agents are planned to coordinate the work within this authority. The
 withdrawn four-stage report-production workflow is not reinstated here.
 
-## Decisions recorded and separate product session
+## Decisions recorded
 
 1. **Leadership accepted:** one Principal, two Vice Principals split Junior/Senior,
    five stage-coordinator responsibilities, department heads, the School
@@ -131,18 +128,18 @@ withdrawn four-stage report-production workflow is not reinstated here.
 3. **School-specific choices:** the founder explicitly reaffirmed that Rahat must
    support different structures in other schools. NextGen's two Vice Principals,
    five stages and absence of co-Class teachers are not product-wide constants.
-4. **Separate session requested:** detailed work on Rahat's configurability,
-   adaptability and adoptability is recorded in the
-   [dedicated session note](rahat-configurability-session.md). It is separate from
-   finishing this brief and its offline package; it does not reopen accepted item 1.
+4. **Configurability decided:** the founder's session on Rahat's configurability,
+   adaptability and adoptability was held on 29 September 2026; its decisions are
+   in [rahat-product-architecture.md](rahat-product-architecture.md) (#171). It
+   does not reopen accepted item 1.
 
 No approval is required for each fake employee's name,
-routine qualifications formatting or each internal hand-off. The agent will
-prepare the concrete roster, post counts and dated assignments for the complete
-brief using the chosen structure, verified qualifications, timetable demand and
-specialist needs. Final numerical coverage must be established before generation;
-transport staffing depends on the later route/service specification. Required
-source interpretations remain the agent's responsibility.
+routine qualifications formatting or each internal hand-off. The post counts,
+including 20 drivers, 20 bus attendants, a transport manager and a dispatcher,
+are final in brief section 5. The generator prepares the person-level roster and
+dated assignments from the chosen structure, verified qualifications, timetable
+demand and specialist needs. Required source interpretations remain the agent's
+responsibility.
 
 Payroll, inventory and library transactions stay deferred even though the staff
 roster may include accounts personnel, laboratory assistants and librarians.

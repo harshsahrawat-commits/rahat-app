@@ -73,8 +73,8 @@ enabled = true
 # Rahat: the storage file runs first. It is not seed DATA — it is the documents
 # bucket + storage.objects policies, which are applied out-of-band on hosted and
 # so exist in no migration. Replaying the same file here keeps one source of
-# truth (see supabase/storage/README.md). Remove it from this list when it is
-# promoted to a real migration.
+# truth (see docs/operations.md, "The documents bucket"). Remove it from this
+# list when it is promoted to a real migration.
 sql_paths = ["./storage/documents_bucket.sql", "./seed.sql"]
 
 [db.network_restrictions]

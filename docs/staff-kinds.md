@@ -1,13 +1,19 @@
-<!-- Records what kinds of staff a CBSE school has and how a school defines its own kinds of Rahat account, so the fixed five kinds are replaced by data and never by per-school code. -->
+---
+purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
+read_when: Changing staff accounts, kinds, designations or permissions
+kind: living
+verified: 2026-10-01 at e8a220d
+---
 # Staff in a CBSE school, and the school's own kinds of account
 
 **Decided by the founder on 29 September 2026.** Rahat's fixed five kinds of staff account
-(admin, principal, teacher, office, counsellor) become a list the school owns, seeded from
+(admin, principal, teacher, office, counsellor) became a list the school owns, seeded from
 Rahat's defaults, with each kind's permissions drawn from one catalogue that is the same for
 every school. This document records the research behind that decision and the model that
-step 4a of the [school architecture](school-architecture.md#13-built-now-and-later) builds.
-It changes no code; the [product architecture](rahat-product-architecture.md) rule holds:
-only data differs per school.
+step 4a of the [school architecture](school-architecture.md#13-built-now-and-later) built
+(PR #178); step 4b (PR #179) added the dated responsibilities and teaching assignments.
+Section 7 says where each part is in the code. The
+[product architecture](rahat-product-architecture.md) rule holds: only data differs per school.
 
 ## 1. What a CBSE school's staff looks like
 
@@ -61,20 +67,27 @@ What this settles:
 ## 3. The permission catalogue
 
 One list for every school, part of the product. Each entry has a code, a plain sentence, and
-where it is enforced today.
+what refuses it today.
 
-| Code | Plain words | Enforced today by |
+| Code | Plain words | Refused today by |
 | --- | --- | --- |
 | `setup.manage` | School set-up | database and app; admin only, never granted to another kind |
 | `staff.manage` | Add, change and remove staff and kinds | database and app; admin only |
 | `pupils.read_names` | Every child's name and Section, school-wide | database (as today) |
-| `pupils.read_details` | Personal details and parents' contacts | app; database school-wide until #64 |
-| `pupils.write_details` | Correct details; place, move and withdraw | app; database by the hidden split until #64 |
-| `attendance.own_sections`, `attendance.all` | Mark and see attendance | app; database by the hidden split until #64 |
-| `marks.own_groups`, `marks.all` | Enter and see tests and marks | app; database by the hidden split until #64 |
+| `pupils.read_details` | Personal details and parents' contacts | not the app yet (see below); database school-wide until #64 |
+| `pupils.write_details` | Correct details; place, move and withdraw | not the app yet; database by the hidden split until #64 |
+| `attendance.own_sections`, `attendance.all` | Mark and see attendance | not the app yet; database by the hidden split until #64 |
+| `marks.own_groups`, `marks.all` | Enter and see tests and marks | not the app yet; database by the hidden split until #64 |
 | `health.read`, `health.write` | Children's health information | database: principal and counsellor only until #64 |
-| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | app |
+| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not the app yet |
 | `reports.issue`, `fees.*`, `transport.*`, `library.*` | Planned features | nothing yet; a kind may hold the code before the feature exists |
+
+**"Not the app yet."** The catalogue (`lib/permissions/catalogue.ts`) marks these codes as
+checked by the app, and the Kinds screen tells the admin "Checked by Rahat's screens", but no
+page or action reads a kind's codes yet, and no database rule does either. Screens and
+actions still decide by the role word each kind carries (section 7): the five original kinds
+keep their old screens, and every other kind gets what the role `custom` gets. So changing a
+kind's codes today changes nothing a person can do (#186).
 
 ## 4. The default kinds
 
@@ -83,16 +96,21 @@ grant, or switch it off.
 
 | Default kind | Typical designations | Permissions, in short |
 | --- | --- | --- |
-| Admin | School Administrator | everything, including set-up and staff |
+| Admin | School Administrator | everything, including set-up and staff; the database still keeps children's health information from the admin (#64) |
 | Principal | Principal, Vice Principal, Headmistress, in-charges | all pupils, attendance, marks, health read, tasks |
-| Teacher | PGT, TGT, PRT, NTT, PET | own Sections' attendance, own groups' marks, names school-wide, details for own Sections |
-| Counsellor | Counsellor & Wellness Teacher, career counsellor, Special Educator | names, details, health read and write; no marks entry |
-| Office | Administrative Officer, clerks, admissions, personnel | names, details read and write, place, move, withdraw, documents, tasks; no marks, no health |
+| Teacher | PGT, TGT, PRT, NTT, PET | own Sections' attendance, own groups' marks, names school-wide, details (every child until #64) |
+| Counsellor | Counsellor & Wellness Teacher, career counsellor, Special Educator | names, details, attendance for every Section, health read and write; no marks entry |
+| Office | Administrative Officer, clerks, admissions, personnel | names, details read and write, place, move, withdraw, attendance for every Section, documents, tasks; no marks, no health |
 | Accounts | Accountant, fee clerk | names; fees when built |
 | Medical | nurse, doctor | names; health read and write |
 | Library and laboratory | Librarian, laboratory staff | names; library when built |
 | Transport | transport in-charge, driver, conductor | names; transport when built |
 | Support, no access | housekeeping, security, estate | nothing; on record only; can never sign in |
+
+These are the codes each kind holds, not what its people can do today (section 3, #186).
+For example, the database lets a counsellor and the office enter marks for every Section,
+refuses health information to Medical (its role word is `custom`), and gives every teacher
+every child's details, not only their own Sections' (#64).
 
 ## 5. How a school adds a kind
 
@@ -111,28 +129,39 @@ kind later makes a new version, which the people on it follow.
 
 ## 6. Enforcement, staged honestly
 
-Step 4a enforces the catalogue in the app: every page and action checks the caller's kind.
-The database keeps today's rules as the floor, so no kind can reach more than the floor
-allows, and a kind with no entries is refused by both. The database rebuild that scopes marks
-and attendance to a teacher's own Sections and groups is [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64),
-sequenced right after step 5, because it needs Class teachers and teaching groups to scope by.
-Until then the catalogue's "enforced today by" column says which of the two applies, so the
-product never claims what the database does not yet do.
+Step 4a stores each kind's codes and shows them on the Staff screen. It was meant to check
+them in the app as well, through `can()`, but no page or action calls it yet (#186; the
+owner decided on 1 October 2026 that the Kinds screen is to say so plainly until step 5 wires
+the codes into the rebuilt pages and actions):
+the app still decides by the role word the kind carries (section 7). The database keeps
+today's rules as the floor, so no kind can reach more than the floor allows. The database
+rebuild that scopes marks and attendance to a teacher's own Sections and groups is
+[#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64), sequenced right after
+step 5, because it needs Class teachers and teaching groups to scope by. Until then the
+"refused today by" column in section 3 says what applies.
 
 ## 7. In the code (step 4a, migration `20260929120000_staff_kinds_and_designations.sql`)
 
 `staff_kinds` (school, name, description, codes, built-in key, status draft, active or
 retired, version, created by, approved by) and `staff_kind_proposals` (the model's proposal
 and the admin's decision). `staff.kind_id` points at the kind; `staff.role` stays through the
-transition, derived from the kind's built-in key or `custom`, so `has_role()`, `is_admin()`
-and every existing policy keep working until #64. `admin` remains the one kind the database
-knows by name. The catalogue lives in `lib/permissions/catalogue.ts`; `can(actor, code)` in
-`lib/permissions/check.ts` is the one check every page and action uses.
+transition, derived from the kind's base role, so `has_role()`, `is_admin()` and every
+existing policy keep working until #64. The five original kinds keep their role words; every
+other kind, Rahat's other defaults included, derives `custom`. The Admin kind is the one the
+database treats specially: only it carries the admin role and the two admin-only codes. The
+catalogue lives in `lib/permissions/catalogue.ts`; `can(actor, code)` in
+`lib/permissions/check.ts` is the check pages and actions are meant to use, but none calls it
+yet (#186).
 
-Two more facts the migration settled: a school's own kind derives the role word
-`custom`, which `is_school_staff()` admits (so every member of staff reads the
-school's set-up) and the school-wide read of children's names admits (the owner's
-rule that any staff member sees every child's name); nothing else in the database
-opens to it. And a person on a kind that cannot sign in is refused a login by the
+Two more facts the migration settled: the role word `custom` is admitted by
+`is_school_staff()` (so every member of staff reads the school's set-up) and by the
+school-wide read of `students`, which returns the whole row (date of birth, admission
+number, parents' names), not only the name and Section that `pupils.read_names` promises
+(#187, #64). The migration meant nothing else to open to it, but the older any-member rules
+also admit `custom`: read and write on the old classes, tests, documents and document
+links; adding to the ledger and to the documents bucket (and reading the bucket's scans);
+and reading the school, the staff list with email addresses, vocab and class assignments
+(#187). And a person on a kind that cannot sign in is refused a login by the
 database (`kind_no_sign_in`), not only by the screen. The tenant-isolation suite
-(`supabase/rls.integration.test.ts`, "staff kinds and designations") proves both.
+(`supabase/rls.integration.test.ts`, "staff kinds and designations") proves the set-up and
+names reads and the sign-in refusal; it does not test those older tables.

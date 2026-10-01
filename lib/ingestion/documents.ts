@@ -8,9 +8,10 @@
 export const DOCUMENTS_BUCKET = "documents";
 
 /**
- * Image/PDF types a teacher can capture. This is the PRIMARY (app-layer) guard;
- * the bucket's own `allowed_mime_types` is the defense-in-depth backstop that a
- * client can't bypass (set at apply time).
+ * Image/PDF types a teacher can capture. This app-layer list is today the ONLY
+ * guard: the bucket has no `allowed_mime_types` yet, so a client that uploads
+ * straight to Storage is not stopped by type. Setting the bucket to the same
+ * list is open on #46.
  */
 // Document OCR (post-HEIC-transcode) reads JPEG/PNG/PDF; HEIC is accepted and
 // transcoded to JPEG before OCR. webp is intentionally NOT here — Document OCR
@@ -26,7 +27,9 @@ export type AllowedMime = (typeof ALLOWED_MIME_TYPES)[number];
 
 /**
  * Max captured-file size — a generous phone-photo / multi-page-scan ceiling that
- * still bounds storage cost and abuse. Mirrored on the bucket's `file_size_limit`.
+ * still bounds storage cost and abuse. Enforced by the app only: the bucket has
+ * no `file_size_limit` yet, so only the project-wide upload limit applies to a
+ * direct upload (#46).
  */
 export const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024; // 15 MB
 

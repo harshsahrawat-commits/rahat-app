@@ -3,7 +3,8 @@
 // "Hand-added" or explained where it stands (chiefly four columns that can be
 // empty, which the generator would type as never empty). Update it in the same
 // pull request as the migration that changes the schema; the steps, and the
-// list of what to keep, are in README.md, "Regenerating the database types".
+// list of what to keep, are in docs/operations.md, "Regenerating the database
+// types".
 // Compared with a fresh local regeneration on 2026-09-23 (37 migrations): it
 // matched apart from those entries, column order and formatting. Step 4a
 // (migration 20260929120000, 38 migrations) added its tables and functions by
@@ -2286,7 +2287,7 @@ export type Database = {
       // child between enrolments has no current class. Postgres records no
       // nullability for a RETURNS TABLE column, so a regeneration types every
       // one of these non-null and would quietly undo this — the trap
-      // README.md, "Regenerating the database types", describes. The other four columns
+      // docs/operations.md, "Regenerating the database types", describes. The other four columns
       // come from inner joins and NOT NULL columns.
       parent_pending_confirmations: {
         Args: Record<PropertyKey, never>

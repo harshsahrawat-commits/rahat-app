@@ -22,10 +22,11 @@ export function isUnderPath(pathname: string, prefix: string): boolean {
 
 /**
  * The pages anyone may open. The product lives at the root under /[school]/…
- * (ADR 0007) plus the /app entry redirector, so we protect by EXCLUSION:
- * everything that isn't a known public surface is protected. Public = marketing
- * pages, the auth pages + callback, and /api (route handlers do their own auth
- * and must never be redirected to an HTML sign-in page).
+ * (every staff page's address starts with its school, so any top-level path may
+ * be a school), beside /parent and the /app entry redirector, so we protect by
+ * EXCLUSION: everything that isn't a known public surface is protected.
+ * Public = marketing pages, the auth pages + callback, and /api (route handlers
+ * do their own auth and must never be redirected to an HTML sign-in page).
  */
 function isPublicPath(path: string): boolean {
   return (
@@ -67,10 +68,10 @@ function signInAddress(request: NextRequest, why: string | null): URL {
  */
 export async function updateSession(request: NextRequest) {
   // A deployment with no Supabase settings cannot tell who is asking. Every
-  // Vercel Preview is one, on purpose (README "Deployments": every variable is
-  // scoped to Production). Making the client would throw, and a throw here
-  // fails every page, so step aside: the public pages open, and everything
-  // else goes to sign-in, as it would for a signed-out visitor.
+  // Vercel Preview is one, on purpose (docs/operations.md, "Deployments": every
+  // variable is scoped to Production). Making the client would throw, and a
+  // throw here fails every page, so step aside: the public pages open, and
+  // everything else goes to sign-in, as it would for a signed-out visitor.
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !supabaseKey) {

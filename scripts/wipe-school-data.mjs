@@ -18,8 +18,8 @@
 // destructive run needs the flag pair, a typed confirmation on stdin, and
 // ends with a read-only verification whose failure is the exit code.
 //
-// The hosted runbook is in README.md, "Wiping test-era data". The pure parts
-// live in wipe-school-data-lib.mjs and are unit-tested.
+// The hosted runbook is in docs/operations.md, "Wiping test-era data". The pure
+// parts live in wipe-school-data-lib.mjs and are unit-tested.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

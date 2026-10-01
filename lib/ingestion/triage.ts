@@ -31,8 +31,7 @@ import { roleSatisfies } from "@/lib/roles";
  *     always could; a teacher only within her own divisions, derived as a SET
  *     from her class_assignments. A new student additionally needs a concrete
  *     division to stamp (students.division is NOT NULL): unambiguous → use it;
- *     ambiguous or empty → a one-tap clerk task picks (no auto-placement,
- *     ADR 0009's spirit).
+ *     ambiguous or empty → a clerk task picks (no auto-placement, ADR 0012).
  *
  * This module is pure and takes no options: there is no parameter that skips
  * exception routing, and any BLOCKING doubt forces the exception path regardless
