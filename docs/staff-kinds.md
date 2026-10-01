@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-01 at 16ad9ec
+verified: 2026-10-01 at fca6113
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -76,13 +76,18 @@ what refuses it today, by kind (never by the tick; see below).
 | `pupils.read_names` | Every child's name and Section, school-wide | database (as today) |
 | `pupils.read_details` | Personal details and parents' contacts | database: every member of staff, school-wide, until #64 |
 | `pupils.write_details` | Correct details; place, move and withdraw | database by the hidden split until #64 |
-| `attendance.own_sections`, `attendance.all` | Mark and see attendance | database by the hidden split until #64; the five original kinds only, since step 5a |
+| `attendance.own_sections`, `attendance.all` | Mark and see attendance | database, since step 5b: anyone on the Teacher kind marks any Section's attendance, for the last seven days, and the five original kinds see it |
 | `marks.own_groups`, `marks.all` | Enter and see tests and marks | database by the hidden split until #64; the five original kinds only, since step 5a |
 | `health.read`, `health.write` | Children's health information | database: principal and counsellor only until #64 |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | database: the five original kinds only, since step 5a (#187) |
 | `reports.issue`, `fees.*`, `transport.*`, `library.*` | Planned features | nothing yet; a kind may hold the code before the feature exists |
 
 **No tick is in force yet (#186).** No page, action or database rule reads a kind's codes.
+The attendance register, step 5b's first page, reads none either: the owner decided on 1
+October 2026 that attendance is not private and any teacher takes any Section's, with Rahat
+recording who marked it, so the database decides it by the Teacher kind. The two attendance
+codes, which speak of a teacher's own Sections, are to be reshaped into "mark any Section's"
+and "see every Section's" when the ticks take effect.
 Screens and actions still decide by the role word each kind carries (section 7): the five
 original kinds keep their old screens, and every other kind gets what the role `custom` gets.
 So the column above says who refuses each code today by kind, and changing a kind's codes
@@ -115,7 +120,8 @@ Changing the codes of a default kind is paused until step 5b (section 6).
 | Support, no access | housekeeping, security, estate | nothing; on record only; can never sign in |
 
 These are the codes each kind holds, not what its people can do today (section 3, #186).
-For example, the database lets a counsellor and the office enter marks for every Section,
+For example, the database lets every teacher, not only a Class teacher, mark any Section's
+attendance, and none of the Principal, Counsellor and Office (the owner, 1 October 2026); it lets a counsellor and the office enter marks for every Section,
 refuses health information to Medical (its role word is `custom`), and gives every teacher
 every child's details, not only their own Sections' (#64).
 
@@ -172,7 +178,7 @@ or unticking changes what that person can do, and the pause on the default kinds
 checklist, "A kind's ticks take effect").
 
 The database keeps today's rules as the floor, so no kind can reach more than the floor
-allows. The database rebuild that scopes marks and attendance to a teacher's own Sections and
+allows. The database rebuild that scopes marks to a teacher's own Sections and
 groups is [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64), sequenced right
 after step 5, because it needs Class teachers and teaching groups to scope by. Until then the
 "refused today by" column in section 3 says what applies.

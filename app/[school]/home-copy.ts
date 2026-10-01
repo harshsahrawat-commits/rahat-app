@@ -1,9 +1,9 @@
 /**
- * The words of the staff home page (app/[school]/page.tsx). Every word for a
- * Section comes from the school's terms (lib/terms.ts); "Class teacher" stays
- * "Class teacher" whatever the school calls a Class
- * (docs/school-architecture.md, part 13, open question 3). Plain
- * apostrophes, sentence case, no exclamation marks.
+ * The words of the staff home page (app/[school]/page.tsx). "Class" is the
+ * everyday word a teacher uses for 8-B, as the owner wrote the heading ("Your
+ * class: 8-B"); "Class teacher" stays "Class teacher" whatever the school
+ * calls a Class (docs/school-architecture.md, part 13, open question 3).
+ * Plain apostrophes, sentence case, no exclamation marks.
  */
 
 import type { Terms } from "@/lib/terms";
@@ -11,9 +11,26 @@ import type { Terms } from "@/lib/terms";
 export function homeCopy(t: Terms) {
   return {
     title: (name: string | null) => (name ? `Hello, ${name}` : "Hello"),
-    classTeacherHeading: "Class teacher",
-    classTeacherOf: (section: string) => `Class teacher of ${section}`,
-    coClassTeacherOf: (section: string) => `Co-class teacher of ${section}`,
+    yourClass: (section: string) => `Your class: ${section}`,
+    /** Today's register of the teacher's own class, in one line. */
+    today: (marked: number, children: number) =>
+      children === 0
+        ? "No children are placed in this class today."
+        : marked === 0
+          ? "Today's attendance: not taken yet"
+          : marked >= children
+            ? `Today's attendance: all ${children} marked`
+            : `Today's attendance: ${marked} of ${children} marked`,
+    takeAttendance: "Take attendance",
+    takeAttendanceFor: (section: string) => `Take attendance for ${section}`,
+    another: {
+      heading: "Take attendance for another class",
+      hint: "When a class's teacher is away, any teacher can take its attendance, such as the teacher who has the class in the first period. Rahat records who took it.",
+      label: "Class",
+      choose: "Choose a class",
+      open: "Open the register",
+      none: `No ${t.Sections} are set up for this session yet.`,
+    },
     teachHeading: "What you teach",
     /** "Mathematics for 8-B", or "Mathematics for 9-A and 9-B" */
     wholeGroup: (subject: string, sections: readonly string[]) =>

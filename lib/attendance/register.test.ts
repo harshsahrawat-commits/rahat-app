@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import {
+  addDays,
+  changeableDays,
+  compareRoll,
+  countDay,
+  dayLabel,
+  isAttendanceStatus,
+  isChangeable,
+  longDay,
+  namesList,
+  takesAttendance,
+  todayInIndia,
+} from "./register";
+
+/**
+ * The register's rules (the owner's decisions of 1 October 2026): any
+ * teacher takes attendance, never the principal, office, counsellor or
+ * admin; today and the six days before can be changed, nothing older and
+ * nothing still to come.
+ */
+
+describe("who takes attendance", () => {
+  it("is the Teacher kind exactly: not the admin, principal, office, counsellor or a school's own kind", () => {
+    expect(takesAttendance("teacher")).toBe(true);
+    for (const role of ["admin", "principal", "office", "counselor", "custom", "", null, undefined]) {
+      expect(takesAttendance(role), String(role)).toBe(false);
+    }
+  });
+});
+
+describe("the four marks", () => {
+  it("knows Rahat's four and nothing else", () => {
+    for (const s of ["present", "absent", "approved_leave", "medical_leave"]) expect(isAttendanceStatus(s)).toBe(true);
+    for (const s of ["half_day", "late", "Present", ""]) expect(isAttendanceStatus(s)).toBe(false);
+  });
+});
+
+describe("today and the six days before it", () => {
+  it("reads today in India, not on the server's clock", () => {
+    // 20:00 UTC on 30 September is already 1 October in India.
+    expect(todayInIndia(new Date("2026-09-30T20:00:00Z"))).toBe("2026-10-01");
+    expect(todayInIndia(new Date("2026-09-30T18:00:00Z"))).toBe("2026-09-30");
+  });
+
+  it("moves across months and years", () => {
+    expect(addDays("2026-10-01", -1)).toBe("2026-09-30");
+    expect(addDays("2027-01-03", -6)).toBe("2026-12-28");
+    expect(addDays("2028-03-01", -1)).toBe("2028-02-29");
+  });
+
+  it("can change today and the six days before, nothing older and nothing to come", () => {
+    const today = "2026-10-08";
+    expect(isChangeable("2026-10-08", today)).toBe(true);
+    expect(isChangeable("2026-10-02", today)).toBe(true);
+    expect(isChangeable("2026-10-01", today)).toBe(false);
+    expect(isChangeable("2026-10-09", today)).toBe(false);
+    expect(isChangeable("8 Oct", today)).toBe(false);
+  });
+
+  it("lists those days newest first, inside the session only", () => {
+    const session = { startsOn: "2026-04-01", endsOn: "2027-03-31" };
+    expect(changeableDays("2026-10-08", session)).toEqual([
+      "2026-10-08",
+      "2026-10-07",
+      "2026-10-06",
+      "2026-10-05",
+      "2026-10-04",
+      "2026-10-03",
+      "2026-10-02",
+    ]);
+    expect(changeableDays("2026-04-03", session)).toEqual(["2026-04-03", "2026-04-02", "2026-04-01"]);
+    expect(changeableDays("2027-04-02", session)).toEqual(["2027-03-31", "2027-03-30", "2027-03-29", "2027-03-28", "2027-03-27"]);
+    expect(changeableDays("2026-03-20", session)).toEqual([]);
+  });
+
+  it("names the days the way a teacher says them", () => {
+    expect(dayLabel("2026-10-08", "2026-10-08")).toBe("Today");
+    expect(dayLabel("2026-10-07", "2026-10-08")).toBe("Yesterday");
+    expect(dayLabel("2026-10-05", "2026-10-08")).toMatch(/^Mon,? 5 Oct/);
+    expect(longDay("2026-10-01")).toMatch(/Thursday,? 1 October 2026/);
+  });
+});
+
+describe("the day's totals", () => {
+  it("counts each mark once, leave together, and who is still to be marked", () => {
+    expect(countDay(["present", "present", "absent", "approved_leave", "medical_leave", null])).toEqual({
+      present: 2,
+      absent: 1,
+      onLeave: 2,
+      notMarked: 1,
+      total: 6,
+    });
+    expect(countDay([])).toEqual({ present: 0, absent: 0, onLeave: 0, notMarked: 0, total: 0 });
+  });
+});
+
+describe("the order a register is called in", () => {
+  it("is by roll number read as a number, then name; no roll number comes last", () => {
+    const children = [
+      { rollNo: "10", name: "Kabir" },
+      { rollNo: null, name: "Aarav" },
+      { rollNo: "2", name: "Diya" },
+      { rollNo: "1", name: "Meera" },
+      { rollNo: null, name: "Zoya" },
+      { rollNo: "2", name: "Anaya" },
+    ];
+    expect([...children].sort(compareRoll).map((c) => c.name)).toEqual(["Meera", "Anaya", "Diya", "Kabir", "Aarav", "Zoya"]);
+  });
+});
+
+describe("who took the day", () => {
+  it("names one, two or several people in plain words", () => {
+    expect(namesList([])).toBe("");
+    expect(namesList(["Neeta"])).toBe("Neeta");
+    expect(namesList(["Neeta", "Ritu"])).toBe("Neeta and Ritu");
+    expect(namesList(["Neeta", "Ritu", "Asha"])).toBe("Neeta, Ritu and Asha");
+  });
+});

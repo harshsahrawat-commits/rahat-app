@@ -15,9 +15,8 @@ type AppHeaderProps = {
 };
 
 // Full width, inside the same gutters as the pages (lib/page-frame.ts): the web
-// version uses the whole screen (owner's rule, 2026-09-21). The staff home and
-// the class pages beneath still sit in centred columns until step 5 rebuilds
-// them on Sections (docs/school-architecture.md part 13).
+// version uses the whole screen (owner's rule, 2026-09-21), and every staff
+// page beneath sits in the same frame (#94).
 export default function AppHeader({
   email,
   school,
