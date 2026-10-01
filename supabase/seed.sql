@@ -18,7 +18,9 @@
 -- HOW TO SIGN IN LOCALLY
 --   1. `npm run dev`, open http://localhost:3000/sign-in
 --   2. enter   principal@dev-school.test   (sees everything)
---        or   teacher@dev-school.test     (assigned to Class 4-A only)
+--        or   teacher@dev-school.test     (Class teacher of 4-A: takes its attendance)
+--        or   teacher2@dev-school.test    (Class teacher of 8-A; 4-A's Class teacher
+--                                          can hand a day of 4-A to this teacher)
 --        or   admin@dev-school.test       (the school's admin: School set-up)
 --   3. open Mailpit at http://127.0.0.1:54324, read the six-digit code, type it in
 --   4. you land on http://localhost:3000/dev-school (the admin lands on
@@ -41,7 +43,9 @@
 -- be visible, so there is one PRIMARY Section (4-A, three children) and one
 -- SECONDARY Section (8-A, two children), in the academic session that holds
 -- today's date. The teacher is Class teacher of 4-A and teaches Mathematics
--- for 4-A, which places them in the primary half (public.in_division).
+-- for 4-A, which places them in the primary half (public.in_division). A
+-- second teacher is Class teacher of 8-A and teaches Science for 8-A, so a
+-- Class teacher has a colleague to hand a day's attendance to (step 5b).
 -- Children and their Sections are readable school-wide by design, so the
 -- teacher sees all six children, but marks follow the split: the teacher reads
 -- 6 of the 8 marks rows (8-A's two are hidden) while the principal reads all 8.
@@ -64,6 +68,9 @@ declare
   teacher_user_id   constant uuid := 'de000000-0000-4000-8000-000000000002';
   teacher_email     constant text := 'teacher@dev-school.test';
   teacher_staff_id  constant uuid := 'de000000-0000-4000-8000-0000000000b2';
+  teacher2_user_id  constant uuid := 'de000000-0000-4000-8000-000000000005';
+  teacher2_email    constant text := 'teacher2@dev-school.test';
+  teacher2_staff_id constant uuid := 'de000000-0000-4000-8000-0000000000b5';
   -- The admin is its own account, never a principal with extra powers
   -- (docs/school-architecture.md, part 10).
   admin_user_id     constant uuid := 'de000000-0000-4000-8000-000000000004';
@@ -124,6 +131,7 @@ begin
     select * from (values
       (principal_user_id, principal_email),
       (teacher_user_id,   teacher_email),
+      (teacher2_user_id,  teacher2_email),
       (admin_user_id,     admin_email)
     ) as t(id, email)
   loop
@@ -213,6 +221,7 @@ begin
   insert into public.staff (id, school_id, user_id, role, full_name, email, designation_id, joined_on) values
     (gen_random_uuid(), dev_school_id, principal_user_id, 'principal', 'Priya Principal Test', principal_email, null, '2020-04-01'),
     (teacher_staff_id,  dev_school_id, teacher_user_id,   'teacher',   'Tarun Teacher Test',   teacher_email,   teacher_designation_id, '2023-04-01'),
+    (teacher2_staff_id, dev_school_id, teacher2_user_id,  'teacher',   'Sunita Teacher Test',  teacher2_email,  teacher_designation_id, '2024-04-01'),
     (gen_random_uuid(), dev_school_id, admin_user_id,     'admin',     'Anita Admin Test',     admin_email,     null, '2026-04-01');
 
   -- 4. The school's structure (step 3): the session, which the trigger
@@ -293,12 +302,15 @@ begin
 
   -- 5. Who teaches what (step 4b): the seeded teacher is Class teacher of 4-A
   --    from the start of the session, and teaches Mathematics for 4-A. That
-  --    is what places them in the primary half (public.in_division).
-  insert into public.responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
-  values (dev_school_id, teacher_staff_id, 'class_teacher', section_4a, session_start);
+  --    is what places them in the primary half (public.in_division). The
+  --    second teacher is Class teacher of 8-A and teaches Science for 8-A.
+  insert into public.responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values
+    (dev_school_id, teacher_staff_id,  'class_teacher', section_4a, session_start),
+    (dev_school_id, teacher2_staff_id, 'class_teacher', section_8a, session_start);
 
-  insert into public.teaching_assignments (school_id, staff_id, teaching_group_id, valid_from)
-  values (dev_school_id, teacher_staff_id, maths_4a_group, session_start);
+  insert into public.teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values
+    (dev_school_id, teacher_staff_id,  maths_4a_group,   session_start),
+    (dev_school_id, teacher2_staff_id, science_8a_group, session_start);
 
   -- 6. The children (step 5a). Each is admitted into a Class and placed in a
   --    Section from the session's first day, by the same function the

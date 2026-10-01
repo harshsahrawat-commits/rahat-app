@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-01 at 16ad9ec
+verified: 2026-10-01 at fca6113
 ---
 
 # Database decisions
@@ -141,15 +141,16 @@ groups (#64). This section records what the database does until then.
   teaching assignment on an open group drawn from a Section of that division,
   or a Class-teacher or co-class-teacher responsibility for such a Section
   (step 5a; before it, a `class_assignments` row to an old class). That teacher
-  can see and change the marks and attendance of every child in the division,
+  can see and change the marks of every child in the division,
   and place, move and correct them and their parent links. The principal,
   office, counsellor and admin can for every child. An ended assignment
   confers nothing.
 - **What it does not control.** Children's identity and which Section each is
   in (school-wide, ADR 0011), parents' contact details (every built-in staff
   kind), tests (read by the five original kinds, changed by the group's
-  teachers and staff who see every child, #73) and health (principal and
-  counsellor only, never the admin, until #64).
+  teachers and staff who see every child, #73), attendance (read by the five
+  original kinds, recorded by teachers, since step 5b) and health (principal
+  and counsellor only, never the admin, until #64).
 - **Not built:** the record of who viewed what that was meant to justify this
   wide reach, and a switch for a school to tighten it.
 
@@ -183,8 +184,12 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    `for all` policy written for reading also governs adding, changing and
    deleting. `guardians` (`20260727120000`) and `identity_claims`
    (`20260801220000`) were split the same way.
-2. **Marks and attendance are read by division** (ADR 0008) until #64; since
-   step 5a the division comes from teaching assignments and Class teachers. Marks have no draft-then-published stage yet. Parents see attendance and
+2. **Marks are read by division** (ADR 0008) until #64; since
+   step 5a the division comes from teaching assignments and Class teachers.
+   Attendance left the division in step 5b (`20261001150000`, the owner's
+   decision of 1 October 2026): it is not private, so the five original kinds
+   read every Section's, only the Teacher kind records or changes it, for the
+   last seven days, and the database records who marked each child. Marks have no draft-then-published stage yet. Parents see attendance and
    their child's details, not marks.
 3. **Health** stays with the principal and the counsellor, never the admin
    (`student_health_rw`, `20260922120000`). The owner decided on 22 September

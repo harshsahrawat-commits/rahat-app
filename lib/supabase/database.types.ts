@@ -162,6 +162,8 @@ export type Database = {
           day: string
           division: string
           id: string
+          marked_at: string | null
+          marked_by: string | null
           notes: string | null
           school_id: string
           section_id: string
@@ -177,6 +179,8 @@ export type Database = {
           day: string
           division?: string
           id?: string
+          marked_at?: string | null
+          marked_by?: string | null
           notes?: string | null
           school_id: string
           section_id: string
@@ -192,6 +196,8 @@ export type Database = {
           day?: string
           division?: string
           id?: string
+          marked_at?: string | null
+          marked_by?: string | null
           notes?: string | null
           school_id?: string
           section_id?: string
@@ -203,6 +209,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "attendance_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "attendance_school_id_fkey"
             columns: ["school_id"]
@@ -2336,6 +2349,7 @@ export type Database = {
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
       is_school_staff: { Args: { s: string }; Returns: boolean }
+      is_teacher_in: { Args: { s: string }; Returns: boolean }
       may_change_child: { Args: { s: string; stu: string }; Returns: boolean }
       move_student: {
         Args: {
