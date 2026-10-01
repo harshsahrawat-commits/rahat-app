@@ -26,6 +26,7 @@ The owner is Rahat's founder and product owner, not an engineer, and reads this 
 - **All data is made up** until the first pilot school, locally and on hosted. The owner has parked privacy and AI-vendor legal questions; do not raise them unprompted.
 - **Ask before undoing the owner's choices.** A setting or file you did not change may be their decision: say what you see and ask before reverting or moving it.
 - **Never edit shell profiles** (`~/.zshrc`, `~/.zprofile`). The owner adds keys and exports themselves; never ask for a secret in the conversation.
+- **A command that touches a secret prints only facts about it.** A command that reads a password, a key or an address that carries one (`DATABASE_URL`, `PGPASSWORD`, `SUPABASE_SECRET_KEY`) prints only its length, its host or whether it parses, also when it fails; try it on a fake value first. On 30 September 2026 a failed check printed the production password (#182).
 - **Rules in this file are simple and specific:** a bold one-line rule in plain words, the concrete commands, files and hosts it covers, and the one reason it exists.
 
 ## How a change moves
@@ -71,7 +72,7 @@ High autonomy locally; stronger gates the closer a change gets to production.
 
 - Server Component reads go through `readData()` / `readCount()` in `lib/supabase/read-guard.ts`, never `result.data ?? []`: a failed read must surface as an error, not render as an empty state.
 - Server actions re-fetch the user with `supabase.auth.getUser()` before acting, even though RLS would also refuse.
-- A standalone "AI" in the marketing site or teacher-visible UI must carry a `brand-ai-allow: <reason>` comment, or `npm test` fails (`lib/brand-ai-lint.ts`; `app/api` is not scanned yet, #184). The marker attests that Rahat really ships the capability; never describe one it has not built.
+- A standalone "AI" in the marketing site or teacher-visible UI must carry a `brand-ai-allow: <reason>` comment, or `npm test` fails (`lib/brand-ai-lint.ts`). That includes error text from `app/api`, which screens show as it is. The marker attests that Rahat really ships the capability; never describe one it has not built.
 - Claude model ids live only in `lib/ai-models.ts`. Check an id against Anthropic's docs before changing it; never invent one.
 - There is no formatter: match the surrounding code (double quotes, semicolons, 2-space indent). `react/no-unescaped-entities` is off on purpose, so write plain apostrophes in copy.
 - Every `uses:` in `.github/workflows/` must be pinned to a 40-character commit SHA; CI fails otherwise.

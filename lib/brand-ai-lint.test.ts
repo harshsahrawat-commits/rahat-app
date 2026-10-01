@@ -42,6 +42,9 @@ const CUSTOMER_FACING_PATHSPECS = [
   "components/app/**",
   // The parent surface (slice 2b) — customer-facing in the most literal sense.
   "app/parent/**",
+  // Server replies that screens show as they are: the class-list import and the
+  // remark writer display the API's error text to the teacher (#184).
+  "app/api/**",
   "app/sign-in/**",
   "app/sign-up/**",
   "app/not-found.tsx",
@@ -56,9 +59,10 @@ const SOURCE_EXT_RE = /\.tsx?$/;
 /**
  * Excluded even inside the customer-facing dirs: test files (this file matches
  * "AI" all over the place on purpose) and any future internal-only helper that
- * earns a `*.internal.ts` name. Markdown docs, the AI libs (lib/draft-*,
- * lib/roster-*, lib/evals) and app/api are out of scope simply by not being
- * listed in CUSTOMER_FACING_PATHSPECS.
+ * earns a `*.internal.ts` name. Markdown docs and the AI libs (lib/draft-*,
+ * lib/roster-*, lib/evals) are out of scope simply by not being listed in
+ * CUSTOMER_FACING_PATHSPECS. app/api is listed: its error text reaches the
+ * teacher's screen as it is (#184).
  */
 const EXCLUDE_RE = /\.test\.tsx?$|\.internal\.tsx?$/;
 
@@ -204,6 +208,14 @@ describe("brand guard — every customer-facing 'AI' carries the marker", () => 
     expect(unmatchedPathspecs(["app/layout.tsx", "app/[school]/**"])).toEqual([
       "app/[school]/**",
     ]);
+  });
+
+  it("scans the server replies a screen shows as they are (#184)", () => {
+    const files = listCustomerFacingFiles();
+    expect(files).toContain("app/api/parse-roster/route.ts");
+    expect(files).toContain("app/api/draft-parent-remark/route.ts");
+    // An unmarked claim in a route's error reply is caught like one on a screen.
+    expect(findAiCopy(`return err("Our AI is busy. Try again.", 503);`, "app/api/x/route.ts")).toHaveLength(1);
   });
 
   it("scans every customer-facing file and finds zero unmarked mentions", () => {

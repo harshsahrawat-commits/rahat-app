@@ -35,6 +35,7 @@ import {
   checkNoTruncateTriggers,
   checkTarget,
   compareMigrations,
+  describeApiUrl,
   describeDatabaseUrl,
   expectedConfirmation,
   parseArgs,
@@ -276,7 +277,7 @@ function printReport(report, target) {
   heading("Auth");
   line("auth.users", report.authUsers);
   heading(`Storage bucket "${BUCKET}"`);
-  line("SUPABASE_URL", target.supabaseUrl);
+  line("SUPABASE_URL", describeApiUrl(target.supabaseUrl));
   line("bucket exists", report.hasBucket ? "yes" : "no");
   line("objects", report.objects.length);
 }

@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     // Our misconfiguration, not the teacher's request — don't spend her slot.
     limiter.forget(user.id);
     return err(
-      "AI roster import isn't wired up yet. Add students manually for now.",
+      "AI roster import isn't wired up yet. Add students manually for now.", // brand-ai-allow: the class-list import really sends the pasted list to Claude (lib/ai-models.ts); this text is shown to the teacher
       503,
     );
   }
@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
     }
     if (e instanceof Anthropic.APIError) {
       console.error("[parse-roster] Anthropic error:", e.status, e.message);
-      return err("Couldn't reach the AI. Try again in a moment.", 502);
+      return err("Couldn't reach the AI. Try again in a moment.", 502); // brand-ai-allow: the class-list import really sends the pasted list to Claude (lib/ai-models.ts); this text is shown to the teacher
     }
     // The SDK's zodOutputFormat helper throws a base AnthropicError — not an
     // APIError, and not a raw ZodError — when the model's structured output
@@ -168,7 +168,7 @@ export async function POST(req: NextRequest) {
     if (e instanceof AnthropicError) {
       console.error("[parse-roster] structured-output parse failed:", e.message);
       return err(
-        "The AI couldn't structure that cleanly. Try a smaller or tidier paste, or add students manually.",
+        "The AI couldn't structure that cleanly. Try a smaller or tidier paste, or add students manually.", // brand-ai-allow: the class-list import really sends the pasted list to Claude (lib/ai-models.ts); this text is shown to the teacher
         502,
       );
     }

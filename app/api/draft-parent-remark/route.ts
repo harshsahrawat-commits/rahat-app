@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
     // Our misconfiguration, not the teacher's request — don't spend her slot.
     limiter.forget(user.id);
     return err(
-      "AI drafting isn't wired up yet. Write your own remark for now.",
+      "AI drafting isn't wired up yet. Write your own remark for now.", // brand-ai-allow: the remark writer really sends the request to Claude (lib/ai-models.ts); this text is shown to the teacher
       503,
     );
   }
@@ -244,7 +244,7 @@ export async function POST(req: NextRequest) {
         e.status,
         e.message,
       );
-      return err("Couldn't reach the AI. Try again in a moment.", 502);
+      return err("Couldn't reach the AI. Try again in a moment.", 502); // brand-ai-allow: the remark writer really sends the request to Claude (lib/ai-models.ts); this text is shown to the teacher
     }
     // A base AnthropicError here means the model's structured output failed
     // schema validation, was invalid JSON, or was missing entirely (callModel
@@ -257,7 +257,7 @@ export async function POST(req: NextRequest) {
         e.message,
       );
       return err(
-        "The AI returned an unexpected response. Try again, or write your own remark.",
+        "The AI returned an unexpected response. Try again, or write your own remark.", // brand-ai-allow: the remark writer really sends the request to Claude (lib/ai-models.ts); this text is shown to the teacher
         502,
       );
     }
