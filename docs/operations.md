@@ -121,7 +121,7 @@ For a real recovery, after "Restore to new project" (same region, Mumbai). Each 
 
 **It ran once on production**, on 30 September 2026 at about 20:10 India time, at commit `e8a220d`, with the owner's approval, after architecture step 4b and before step 5a. It copied the 27 stored files (13,314,184 bytes) to `~/rahat-wipe-blobs` and removed them, emptied the 35 `public` tables, put the 22 global `vocab` rows back with the same fingerprint, and deleted the 5 sign-in accounts; its own check and an independent read-only check both passed. The report and both checks are on #8. Before that it was rehearsed on the local stack (PR #180) and on the restore-drill project (#7). Any further run is a new production write with its own approval.
 
-**Left behind:** 23 expired sign-in handshake rows in `auth.flow_state`. The script deletes accounts through the Auth admin API, and that table has no link to `auth.users`, so they stay. They cannot be used to sign in and hold no school data. On 1 October 2026 the owner decided to remove them as their own approved operation (#8).
+**Left behind:** 23 expired sign-in handshake rows in `auth.flow_state`. The script deletes accounts through the Auth admin API, and that table has no link to `auth.users`, so they stay. They cannot be used to sign in and hold no school data. On 1 October 2026 the owner decided to remove them as their own approved operation (#8); see "Removing leftover sign-in handshakes" below.
 
 How it works, so a review can check it. The report comes first and is read-only. The destructive run downloads every object before removing it (uploaded files are in no backup), then runs one `truncate` over every `public` table in one transaction, with the global `vocab` rows set aside and put back inside it (`vocab` references `schools`, so it cannot be left out of the statement). `truncate` fires no row triggers, which is how the `events` and `consents` no-delete floors are passed without disabling anything; a `delete` is refused by them, and so is deleting a school, because its ledger rows cascade. Accounts go through the Auth admin API. Then the script re-reads everything and exits non-zero if any table other than `vocab` has a row, an account or an object remains, or `supabase_migrations.schema_migrations` differs from before. The refusals, the statement and the comparison are pure functions in `scripts/wipe-school-data-lib.mjs`, tested in `scripts/wipe-school-data.test.ts`.
 
@@ -178,8 +178,27 @@ Type `WIPE LOCAL` when asked; the script's "Verified" line and exit code 0 are t
    - the triggers `events_no_delete` and `schools_seed_staff_kinds` are present and enabled, and `events_id_seq` is restarted;
    - `GET /api/health` still answers 200.
 
-   Report `auth.flow_state` separately: the script does not clear it. Paste the script's output and this check on the issue; close it only when every leftover is resolved.
+   Report `auth.flow_state` separately: the script does not clear it, so its leftovers are removed afterwards (next section). Paste the script's output and this check on the issue; close it only when every leftover is resolved.
 8. **Clean up.** `unset DATABASE_URL PGPASSWORD SUPABASE_SECRET_KEY SUPABASE_URL PGSSLMODE PGSSLROOTCERT`, or close the terminal. If the password was ever shown anywhere, reset it in Database → Settings, as was done on 30 September (#8, #182).
+
+
+### Removing leftover sign-in handshakes
+
+`auth.flow_state` keeps one row per sign-in handshake and has no link to `auth.users`, so a wipe that deletes the accounts leaves their handshakes behind (23 after the run of 30 September 2026). `scripts/remove-orphan-flow-state.sql` removes only handshakes whose user no longer exists, created more than a day ago, in one transaction, and only if exactly the expected number match; otherwise it removes nothing. It was rehearsed on the local stack on 1 October 2026 with planted rows: it refused with no number, a wrong number and a non-number, and with the right number removed only the leftovers, keeping a real user's handshake and a fresh one. No separate backup is taken: the rows cannot be used, and the daily backup holds them.
+
+1. **Commit.** As in the wipe's step 1: after `git fetch`, `git status` is clean and `git rev-parse HEAD` equals `git rev-parse origin/main`, at a commit that contains the script.
+2. **Count, read-only** (`production-explorer`): `select count(*) from auth.flow_state f where f.created_at < now() - interval '1 day' and (f.user_id is null or not exists (select 1 from auth.users u where u.id = f.user_id));` gives the expected number.
+3. **Connection.** Only the database settings of the wipe's step 2: `DATABASE_URL` (the Session pooler address, no password), `PGPASSWORD` read with `read -rs`, `PGSSLROOTCERT` and `PGSSLMODE=verify-full`.
+4. **The one approval**, naming the commit SHA from step 1, the script, the expected number and the project ref.
+5. **Run**, with the number from step 2:
+
+   ```sh
+   /opt/homebrew/opt/libpq/bin/psql -X -v expected=23 -f scripts/remove-orphan-flow-state.sql "$DATABASE_URL"
+   ```
+
+   It prints the count before, "Removed 23 leftover sign-in handshakes", the count after and `COMMIT`, and exits 0. Any other outcome prints "Refused", changes nothing and exits 3: stop and diagnose.
+6. **Check again, read-only:** the count from step 2 is 0, `auth.users` is unchanged, and `GET /api/health` answers 200. Paste the run's output and the check on the issue.
+7. **Clean up** as in the wipe's step 8.
 
 ## The documents bucket
 
