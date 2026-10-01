@@ -360,7 +360,7 @@ not a compliance service and passing a check is never a claim of compliance
 
 School-architecture step 4 (staff, designations, dated responsibilities and teaching groups)
 was finished on 30 September 2026, in steps 4a and 4b, and step 5a, the records schema, on
-1 October 2026 (PR #PR_5A). The next build step is step 5b, the rebuilt screens. It is
+1 October 2026 (PR #195). The next build step is step 5b, the rebuilt screens. It is
 phase 6 of the
 [pre-load sequence](school-onboarding-plan.md#the-sequence-before-loading-agreed-29-september-2026),
 whose phases 1 to 5 are done.
