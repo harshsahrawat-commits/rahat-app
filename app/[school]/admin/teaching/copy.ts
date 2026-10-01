@@ -55,7 +55,7 @@ export function teachingCopy(t: Terms) {
         name: "Name",
         nameHint: `Such as Sanskrit for ${t.Class} IX, or Physics practical, batch 2.`,
         sections: `${t.Sections} its children come from`,
-        sectionsHint: `Tick one or more. A group for a subject chosen by each child usually draws from every ${t.Section} of the ${t.Class}.`,
+        sectionsHint: `Tick one or more, all of one ${t.Class}. A group for a subject chosen by each child usually draws from every ${t.Section} of the ${t.Class}.`,
       },
       empty: "No groups of your own yet.",
       listLabel: (session: string) => `Groups in ${session}`,
@@ -117,6 +117,8 @@ export function teachingCopy(t: Terms) {
       sectionsRequired: `Choose at least one ${t.Section}.`,
       sectionGone: `That ${t.Section} is no longer there, or is in another session. Reload the page.`,
       sectionAlreadyIn: `That ${t.Section} is already part of the group.`,
+      /** #188: teaching Classes together is designed for later. */
+      oneClass: `A group's ${t.Sections} all come from one ${t.Class}. Teaching ${t.Classes} together is not set up in Rahat yet.`,
       groupGone: "That group is no longer there. Reload the page.",
       groupClosed: "That group has closed, so it cannot be given a teacher.",
       sessionGone: "That session no longer exists.",

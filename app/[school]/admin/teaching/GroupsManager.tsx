@@ -162,7 +162,11 @@ function GroupCard({
 }) {
   const words = copy.groups;
   const close = useSetupAction();
-  const notIn = sections.filter((s) => !group.sectionIds.includes(s.id));
+  // One Class per group (#188): only the group's own Class's other Sections.
+  const groupClass = sections.find((s) => group.sectionIds.includes(s.id))?.classLevelId;
+  const notIn = sections.filter(
+    (s) => !group.sectionIds.includes(s.id) && (groupClass === undefined || s.classLevelId === groupClass),
+  );
 
   return (
     <div className="min-w-0">
@@ -311,6 +315,17 @@ function MakeGroupForm({
     setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   }
 
+  // The Sections in the school's order of Classes, one row per Class. Once one
+  // is ticked, the other Classes' Sections are switched off: a group draws
+  // from one Class (#188).
+  const byClass: { id: string; name: string; sections: SectionWithLabel[] }[] = [];
+  for (const s of sections) {
+    const last = byClass[byClass.length - 1];
+    if (last && last.id === s.classLevelId) last.sections.push(s);
+    else byClass.push({ id: s.classLevelId, name: s.className, sections: [s] });
+  }
+  const chosenClass = sections.find((s) => chosen.includes(s.id))?.classLevelId;
+
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (action.pending) return;
@@ -390,19 +405,37 @@ function MakeGroupForm({
         <p id={`${idBase}-sections-hint`} className="mt-1 text-[13px] leading-[1.5] text-muted">
           {words.fields.sectionsHint}
         </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {sections.map((s) => {
-            const on = chosen.includes(s.id);
+        <div className="mt-2 flex flex-col gap-3">
+          {byClass.map((c) => {
+            const off = chosenClass !== undefined && chosenClass !== c.id;
             return (
-              <label
-                key={s.id}
-                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-[15px] transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-offset-2 ${
-                  on ? "border-text bg-text text-bg" : "border-muted/75 bg-bg text-text hover:border-muted"
-                }`}
-              >
-                <input type="checkbox" checked={on} onChange={() => toggle(s.id)} className="h-4 w-4 accent-primary" />
-                {s.label}
-              </label>
+              <div key={c.id} className="flex flex-wrap items-center gap-2">
+                <span className={`w-full text-[13px] font-medium sm:w-28 ${off ? "text-muted" : "text-text"}`}>{c.name}</span>
+                {c.sections.map((s) => {
+                  const on = chosen.includes(s.id);
+                  return (
+                    <label
+                      key={s.id}
+                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-md border px-3 py-2 text-[15px] transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-offset-2 ${
+                        on
+                          ? "cursor-pointer border-text bg-text text-bg"
+                          : off
+                            ? "cursor-not-allowed border-muted/40 bg-bg text-muted"
+                            : "cursor-pointer border-muted/75 bg-bg text-text hover:border-muted"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={off}
+                        onChange={() => toggle(s.id)}
+                        className="h-4 w-4 accent-primary"
+                      />
+                      {s.label}
+                    </label>
+                  );
+                })}
+              </div>
             );
           })}
         </div>

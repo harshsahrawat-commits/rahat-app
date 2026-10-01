@@ -8,17 +8,32 @@
  * may hold is limited here: the two codes marked adminOnly are never granted
  * to another kind, whatever a description says.
  *
- * "ENFORCED BY" IS HONEST. Step 4a checks the catalogue in the app (every page
- * and action asks can()); the database keeps today's rules as the floor until
- * the access rule is rebuilt (#64). So a code says whether the app, the
- * database, or both refuse it today, and a code whose feature does not exist
- * yet grants nothing.
+ * "ENFORCED BY" IS HONEST. No page, action or database rule reads a kind's
+ * codes yet (#186): can() in ./check.ts is written and tested, and step 5b's
+ * rebuilt pages and actions are to call it. Until then what a person can do
+ * follows the role word their kind carries (staff.role: the five original
+ * kinds keep their own, every other kind derives "custom"), and the database
+ * keeps today's rules as the floor until the access rule is rebuilt (#64).
+ * So a code says who refuses it today, BY KIND, whatever a kind has ticked;
+ * the Kinds screen says so beside every tick (docs/staff-kinds.md, section 3).
  *
  * Pure: no Supabase, no React. The app, the actions, the proposal route and
  * the tests share it, and the database keeps the same codes as text.
  */
 
-export type EnforcedBy = "app" | "database" | "both" | "nothing_yet";
+/**
+ * Who refuses a code today, by kind (never by the tick):
+ *   - "both": Rahat's screens and the database keep it to the Admin. Only the
+ *     two admin-only codes.
+ *   - "database": the database's rules decide who can, by the role word each
+ *     kind carries (names and details: every member of staff; health: the
+ *     principal and counsellor; records, forms and Tasks: the five original
+ *     kinds, since step 5a). Some screens also check the role word.
+ *   - "nothing_yet": the feature is not built; the code grants nothing.
+ * There is no "app" value: no page or action checks a kind's codes until
+ * step 5b wires can() in (#186).
+ */
+export type EnforcedBy = "database" | "both" | "nothing_yet";
 
 export type Permission = {
   code: string;
@@ -28,7 +43,7 @@ export type Permission = {
    * through permissionSentence().
    */
   sentence: string;
-  /** Who refuses it today. */
+  /** Who refuses it today, by kind (see EnforcedBy). */
   enforcedBy: EnforcedBy;
   /** Never granted to any kind but Admin. */
   adminOnly?: true;
@@ -40,16 +55,16 @@ export const PERMISSIONS = [
   { code: "setup.manage", sentence: "Set up the school: sessions, {Classes}, {Sections}, subjects and settings.", enforcedBy: "both", adminOnly: true },
   { code: "staff.manage", sentence: "Add, change and remove staff, and define kinds of account.", enforcedBy: "both", adminOnly: true },
   { code: "pupils.read_names", sentence: "See every child's name and {Section}, across the school.", enforcedBy: "database" },
-  { code: "pupils.read_details", sentence: "See a child's personal details and their parents' contacts.", enforcedBy: "app" },
-  { code: "pupils.write_details", sentence: "Correct a child's details; place, move and withdraw children.", enforcedBy: "app" },
-  { code: "attendance.own_sections", sentence: "Mark and see attendance for the {Sections} they are responsible for.", enforcedBy: "app" },
-  { code: "attendance.all", sentence: "Mark and see attendance for every {Section}.", enforcedBy: "app" },
-  { code: "marks.own_groups", sentence: "Enter and see tests and marks for the groups they teach.", enforcedBy: "app" },
-  { code: "marks.all", sentence: "Enter and see tests and marks for every group.", enforcedBy: "app" },
+  { code: "pupils.read_details", sentence: "See a child's personal details and their parents' contacts.", enforcedBy: "database" },
+  { code: "pupils.write_details", sentence: "Correct a child's details; place, move and withdraw children.", enforcedBy: "database" },
+  { code: "attendance.own_sections", sentence: "Mark and see attendance for the {Sections} they are responsible for.", enforcedBy: "database" },
+  { code: "attendance.all", sentence: "Mark and see attendance for every {Section}.", enforcedBy: "database" },
+  { code: "marks.own_groups", sentence: "Enter and see tests and marks for the groups they teach.", enforcedBy: "database" },
+  { code: "marks.all", sentence: "Enter and see tests and marks for every group.", enforcedBy: "database" },
   { code: "health.read", sentence: "See children's health information.", enforcedBy: "database" },
   { code: "health.write", sentence: "Record and change children's health information.", enforcedBy: "database" },
-  { code: "documents.capture", sentence: "Upload forms and other documents, and read what Rahat found in them.", enforcedBy: "app" },
-  { code: "tasks.review", sentence: "Review the Tasks queue: doubted readings and forms waiting for a decision.", enforcedBy: "app" },
+  { code: "documents.capture", sentence: "Upload forms and other documents, and read what Rahat found in them.", enforcedBy: "database" },
+  { code: "tasks.review", sentence: "Review the Tasks queue: doubted readings and forms waiting for a decision.", enforcedBy: "database" },
   { code: "reports.issue", sentence: "Prepare and issue report cards and certificates.", enforcedBy: "nothing_yet", planned: true },
   { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", enforcedBy: "nothing_yet", planned: true },
   { code: "transport.manage", sentence: "Keep routes, vehicles and which children ride which service.", enforcedBy: "nothing_yet", planned: true },
@@ -183,6 +198,15 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
 ];
 
 export const DEFAULT_KIND_KEYS: readonly string[] = DEFAULT_KINDS.map((k) => k.key);
+
+/**
+ * The five original kinds (Admin, Principal, Teacher, Counsellor, Office):
+ * the defaults that keep their own role word, the ones the database's
+ * has_original_kind() admits. Until step 5b checks a kind's codes (#186),
+ * these keep the access Rahat has always given them and every other kind gets
+ * what "custom" gets, whatever is ticked; the Kinds screen names them.
+ */
+export const ORIGINAL_KIND_KEYS: readonly string[] = DEFAULT_KINDS.filter((k) => k.role !== "custom").map((k) => k.key);
 
 /**
  * Whether a proposed set of codes is one a kind may hold: every code exists,

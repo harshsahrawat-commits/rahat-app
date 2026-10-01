@@ -51,6 +51,13 @@ export const TRIGGER_HINTS = [
   "class_teacher_needs_section",
   "responsibility_moves",
   "subject_in_use",
+  // Step 5a (20261001120000) re-poured the session guard: a session cannot be
+  // narrowed past its children's places, attendance or tests.
+  "session_would_strand_records",
+  // 20261001130000: a teaching group's Sections come from one Class (#188);
+  // a school's web address is fixed (#131).
+  "group_one_class",
+  "school_address_fixed",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

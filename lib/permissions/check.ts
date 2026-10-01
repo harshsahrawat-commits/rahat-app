@@ -1,13 +1,16 @@
 /**
- * The one question every page and action asks about the signed-in person:
+ * The one question pages and actions are to ask about the signed-in person:
  * does their kind of account hold this code? (docs/staff-kinds.md, part 6.)
  *
- * The answer comes from the person's kind, read with their staff row. The
- * database keeps today's rules as the floor underneath (a code the database
- * does not yet enforce is refused here; a code it does enforce is refused in
- * both places), so a "yes" here never reaches further than the database
- * allows. An admin holds every code, as has_role() admits an admin to every
- * list.
+ * NOT CALLED YET (#186). It is written and tested, but no page, action or API
+ * route calls it: they still decide by staff.role, the role word the kind
+ * carries (lib/roles.ts), so a kind's ticks change nothing today and the
+ * Kinds screen says so. Step 5b's rebuilt pages and actions call it.
+ *
+ * Once called, the answer comes from the person's kind, read with their staff
+ * row, and the database keeps today's rules as the floor underneath, so a
+ * "yes" here never reaches further than the database allows. An admin holds
+ * every code, as has_role() admits an admin to every list.
  *
  * Pure: the caller supplies the codes it read. No Supabase, no React.
  */

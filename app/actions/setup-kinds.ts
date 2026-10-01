@@ -5,7 +5,17 @@
  * parts 4 to 6). The admin names a kind and describes what the person does;
  * Rahat proposes what they should be able to do from the permission
  * catalogue; the admin ticks or unticks and approves. The admin can also
- * rename a kind, change what it can do, retire it and bring it back.
+ * rename a kind, describe it, retire it and bring it back, and change the
+ * ticks of the school's own kinds.
+ *
+ * THE TICKS ARE NOT IN FORCE YET (#186). No page or action checks a kind's
+ * codes until step 5b; what a person can do follows the role word their kind
+ * carries. So, by the owner's decision of 1 October 2026, the ticks of
+ * Rahat's default kinds (those with a built-in key) cannot be changed for
+ * now: an edit would change nothing and mislead. updateKind refuses a change
+ * to them and writes only the name and the description. The school's own
+ * kinds stay editable; their ticks are equally inert, and the Kinds screen
+ * says so.
  *
  * THE PROPOSAL IS A BOUNDED MODEL CALL (docs/ai-execution-rules.md): the
  * description and the catalogue go in, codes come out, and every code is
@@ -249,6 +259,17 @@ export async function approveKind(slug: string, input: ApproveKindInput): Promis
   return { ok: true, id: data.id };
 }
 
+/** The same codes, whatever their order: the database may hold a default kind's in its seed order. */
+function sameCodes(a: readonly string[], b: readonly string[]): boolean {
+  const left = new Set(a);
+  const right = new Set(b);
+  return left.size === right.size && [...left].every((c) => right.has(c));
+}
+
+/**
+ * Renames and describes a kind, and changes the ticks of one of the school's
+ * own. The ticks of Rahat's default kinds are refused for now (#186).
+ */
 export async function updateKind(slug: string, kindId: string, input: KindEdit): Promise<SetupResult> {
   const draft = checkDraft(input);
   if (!draft.ok) return draft;
@@ -263,7 +284,7 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
 
   const existing = await actor.supabase
     .from("staff_kinds")
-    .select("id, built_in_key, no_sign_in")
+    .select("id, built_in_key, no_sign_in, codes")
     .eq("id", kindId)
     .eq("school_id", actor.schoolId)
     .maybeSingle();
@@ -271,10 +292,22 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
   if (!existing.data) return { ok: false, error: copy.errors.gone };
   if (existing.data.built_in_key === "admin") return { ok: false, error: copy.errors.adminKindFixed };
   if (existing.data.no_sign_in && checked.codes.length > 0) return { ok: false, error: copy.errors.kindNoSignIn, field: "codes" };
+  // One of Rahat's default kinds: its ticks stay as they are (#186). No field,
+  // because its edit form shows no tick boxes to point at.
+  const ticksPaused = existing.data.built_in_key !== null;
+  if (ticksPaused && !sameCodes(checked.codes, existing.data.codes ?? [])) {
+    return { ok: false, error: copy.errors.builtInCodesPaused };
+  }
 
+  // A default kind's codes are not written at all, so renaming it never
+  // reorders them into a new version.
   const { data, error } = await actor.supabase
     .from("staff_kinds")
-    .update({ name: draft.name, description: draft.description, codes: checked.codes, approved_by: actor.staffId })
+    .update(
+      ticksPaused
+        ? { name: draft.name, description: draft.description, approved_by: actor.staffId }
+        : { name: draft.name, description: draft.description, codes: checked.codes, approved_by: actor.staffId },
+    )
     .eq("id", kindId)
     .eq("school_id", actor.schoolId)
     .select("id, version");

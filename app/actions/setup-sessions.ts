@@ -106,6 +106,8 @@ function sessionRefusal(error: { code?: string; message?: string; hint?: string 
       return { ok: false, error: copy.errors.overlapUnknown, field: "dates" };
     case "session_would_strand_term":
       return { ok: false, error: copy.errors.strandsTerm, field: "dates" };
+    case "session_would_strand_records":
+      return { ok: false, error: copy.errors.strandsRecords, field: "dates" };
     case "not_admin":
       return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
     case "invalid":

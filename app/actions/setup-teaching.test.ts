@@ -94,6 +94,18 @@ describe("createGroup", () => {
     expect(await createGroup("sunrise", group)).toEqual({ ok: false, error: COULDNT_REACH });
   });
 
+  it("refuses Sections of two Classes before writing anything (#188)", async () => {
+    const supabase = setup({
+      "sections.select": { data: [{ id: SECTION_A, class_level_id: "class-ix" }, { id: SECTION_B, class_level_id: "class-x" }] },
+    });
+    expect(await createGroup("sunrise", group)).toEqual({
+      ok: false,
+      error: "A group's Sections all come from one Class. Teaching Classes together is not set up in Rahat yet.",
+      field: "sections",
+    });
+    expect(callsOf(supabase, "teaching_groups", "insert")).toHaveLength(0);
+  });
+
   it("closes a half-made group when its Sections are refused", async () => {
     const supabase = setup({
       "sections.select": { data: [{ id: SECTION_A }, { id: SECTION_B }] },
@@ -115,7 +127,11 @@ describe("createGroup", () => {
 
 describe("addGroupSection and closeGroup", () => {
   it("adds a Section to an open group of this school, in the group's session", async () => {
-    const supabase = setup({ "teaching_groups.select": { data: { id: GROUP, session_id: SESSION, closed_on: null } } });
+    const supabase = setup({
+      "teaching_groups.select": { data: { id: GROUP, session_id: SESSION, closed_on: null } },
+      "teaching_group_sections.select": { data: [{ sections: { class_level_id: "class-ix" } }] },
+      "sections.select": { data: { class_level_id: "class-ix" } },
+    });
     expect(await addGroupSection("sunrise", GROUP, SECTION_B)).toEqual({ ok: true, id: GROUP });
     expect(callsOf(supabase, "teaching_group_sections", "insert")[0]!.args[0]).toEqual({
       school_id: SCHOOL,
@@ -133,11 +149,29 @@ describe("addGroupSection and closeGroup", () => {
     expect(await addGroupSection("sunrise", GROUP, SECTION_B)).toEqual({ ok: false, error: "That group has closed, so it cannot be given a teacher." });
     setup({
       "teaching_groups.select": { data: { id: GROUP, session_id: SESSION, closed_on: null } },
+      "sections.select": { data: { class_level_id: "class-ix" } },
       "teaching_group_sections.insert": { error: { code: "23505" } },
     });
     expect(await addGroupSection("sunrise", GROUP, SECTION_B)).toEqual({ ok: false, error: "That Section is already part of the group.", field: "sections" });
     setup({ "teaching_groups.select": { error: { code: "08006", message: "connection failure" } } });
     expect(await addGroupSection("sunrise", GROUP, SECTION_B)).toEqual({ ok: false, error: COULDNT_REACH });
+  });
+
+  it("refuses a Section of another Class, before writing and when the database refuses (#188)", async () => {
+    const oneClass = "A group's Sections all come from one Class. Teaching Classes together is not set up in Rahat yet.";
+    let supabase = setup({
+      "teaching_groups.select": { data: { id: GROUP, session_id: SESSION, closed_on: null } },
+      "teaching_group_sections.select": { data: [{ sections: { class_level_id: "class-ix" } }] },
+      "sections.select": { data: { class_level_id: "class-x" } },
+    });
+    expect(await addGroupSection("sunrise", GROUP, SECTION_B)).toEqual({ ok: false, error: oneClass, field: "sections" });
+    expect(callsOf(supabase, "teaching_group_sections", "insert")).toHaveLength(0);
+    supabase = setup({
+      "teaching_groups.select": { data: { id: GROUP, session_id: SESSION, closed_on: null } },
+      "sections.select": { data: { class_level_id: "class-x" } },
+      "teaching_group_sections.insert": { error: { code: "23514", hint: "group_one_class" } },
+    });
+    expect(await addGroupSection("sunrise", GROUP, SECTION_B)).toEqual({ ok: false, error: oneClass, field: "sections" });
   });
 
   it("closes a group today, only if it is still open, and records it", async () => {

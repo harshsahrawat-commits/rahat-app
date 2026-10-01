@@ -1,5 +1,12 @@
+// The test runner's configuration. An ES module (`.mts`) on purpose: Vite's
+// native configuration loader, planned to become the default, does not load
+// ES-module syntax from a file Node treats as CommonJS (#158). So `__dirname`
+// is worked out from `import.meta.url`.
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
-import path from "path";
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   test: {
@@ -14,7 +21,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "."),
+      "@": ROOT,
     },
   },
 });

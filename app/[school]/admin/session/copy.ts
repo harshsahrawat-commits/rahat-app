@@ -79,6 +79,8 @@ export function sessionCopy(t: Terms) {
         `These dates overlap ${other} (${range}). Sessions cannot overlap.`,
       overlapUnknown: "These dates overlap another session. Sessions cannot overlap.",
       strandsTerm: "A term would fall outside these dates. Change that term's dates first.",
+      /** Since step 5a: children's places, attendance or tests fall outside the new dates. */
+      strandsRecords: "Children's places, attendance or tests already fall outside these dates, so the session cannot be made shorter.",
       termOutside: (range: string) => `A term must fall inside its session (${range}).`,
       termOutsideUnknown: "A term must fall inside its session.",
       termOverlap: (other: string) => `These dates overlap ${other}. Terms cannot overlap.`,

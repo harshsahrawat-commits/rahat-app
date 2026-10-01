@@ -2,7 +2,7 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing), the waitlist or the Trust page
 kind: living
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-01 at 16ad9ec
 ---
 # The public Rahat website
 
@@ -43,7 +43,7 @@ The original artwork, prompts and design iterations are in the ZIP handed to the
 
 ## Website asset sources
 
-The original logo is `brand/Rahat_final_logo.png`. `scripts/build-favicons.js` builds the favicon set in `public/` from the source in `scripts/og-source/`, which also holds its previews; `scripts/compare-favicons.js` draws the candidate favicon lettering side by side, into the same folder. `scripts/build-og-image.js` expects a social-preview source, `scripts/og-source/og-source.png`, that is not in the repository, so it cannot run as it stands. All three are run by hand only: no install, development, test or build command runs them.
+The original logo is `brand/Rahat_final_logo.png`. `scripts/build-favicons.js` builds the favicon set in `public/` from the source in `scripts/og-source/`, which also holds its previews; `scripts/compare-favicons.js` draws the candidate favicon lettering side by side, into the same folder. Both are run by hand only: no install, development, test or build command runs them. The link preview's picture is `public/marketing/social.jpg`; no script builds it (the old `scripts/build-og-image.js`, whose source was never in the repository, was removed, #189).
 
 ## Release checks
 
