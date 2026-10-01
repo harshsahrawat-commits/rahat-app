@@ -105,18 +105,32 @@ export function parseArgs(argv) {
         flags.help = true;
         break;
       default:
-        throw new WipeRefusal(`unknown argument "${arg}"`);
+        // An address typed on the command line by mistake may carry a password,
+        // so anything that looks like one is named, never repeated (#182).
+        throw new WipeRefusal(
+          /:\/\/|@/.test(arg)
+            ? "unknown argument that looks like an address (not shown, as it may hold a password); set DATABASE_URL and SUPABASE_URL instead"
+            : `unknown argument "${arg}"`,
+        );
     }
   }
   return flags;
 }
 
-/** @param {string} raw */
-function parseUrl(raw) {
+/**
+ * Reads an address. A database address carries its password, so a refusal
+ * names the setting and never repeats the value: on 30 September 2026 a
+ * printed address put the production password on screen (#182).
+ * @param {string} raw
+ * @param {string} name  the setting it came from, for the refusal
+ */
+function parseUrl(raw, name) {
   try {
     return new URL(raw);
   } catch {
-    throw new WipeRefusal(`not a valid URL: "${raw}"`);
+    throw new WipeRefusal(
+      `${name} is not a valid address (${raw.length} characters, not shown, as it may hold a password)`,
+    );
   }
 }
 
@@ -126,7 +140,7 @@ function parseUrl(raw) {
  * @returns {string | null}
  */
 export function projectRefFromSupabaseUrl(supabaseUrl) {
-  const url = parseUrl(supabaseUrl);
+  const url = parseUrl(supabaseUrl, "SUPABASE_URL");
   const m = /^([a-z0-9]{20})\.supabase\.co$/.exec(url.hostname);
   return m ? m[1] : null;
 }
@@ -138,7 +152,7 @@ export function projectRefFromSupabaseUrl(supabaseUrl) {
  * @returns {string | null}
  */
 export function projectRefFromDatabaseUrl(databaseUrl) {
-  const url = parseUrl(databaseUrl);
+  const url = parseUrl(databaseUrl, "DATABASE_URL");
   const host = /^db\.([a-z0-9]{20})\.supabase\.co$/.exec(url.hostname);
   if (host) return host[1];
   const user = /^postgres\.([a-z0-9]{20})$/.exec(decodeURIComponent(url.username));
@@ -152,7 +166,7 @@ export function projectRefFromDatabaseUrl(databaseUrl) {
  * @param {string} raw  a postgresql:// or http(s):// URL
  */
 export function isLocalAddress(raw) {
-  const url = parseUrl(raw);
+  const url = parseUrl(raw, "an address");
   const port = Number(url.port);
   return (
     LOCAL_HOSTS.has(url.hostname) ||
@@ -166,9 +180,20 @@ export function isLocalAddress(raw) {
  * @param {string} databaseUrl
  */
 export function describeDatabaseUrl(databaseUrl) {
-  const url = parseUrl(databaseUrl);
+  const url = parseUrl(databaseUrl, "DATABASE_URL");
   const user = url.username ? `${decodeURIComponent(url.username)}@` : "";
   return `${url.protocol}//${user}${url.hostname}:${url.port || "5432"}${url.pathname}`;
+}
+
+/**
+ * The API address without anything secret, for a refusal: SUPABASE_URL holds
+ * none, but a swapped setting could put the database address (and its
+ * password) there.
+ * @param {string} supabaseUrl
+ */
+export function describeApiUrl(supabaseUrl) {
+  const url = parseUrl(supabaseUrl, "SUPABASE_URL");
+  return `${url.protocol}//${url.host}${url.pathname === "/" ? "" : url.pathname}`;
 }
 
 /**
@@ -200,6 +225,10 @@ export function checkTarget(flags, env) {
   if (!databaseUrl.startsWith("postgres://") && !databaseUrl.startsWith("postgresql://")) {
     throw new WipeRefusal("DATABASE_URL must be a postgresql:// URL");
   }
+  // Read both addresses before anything else, so an unreadable one is refused
+  // here, by name, without its value.
+  parseUrl(databaseUrl, "DATABASE_URL");
+  parseUrl(supabaseUrl, "SUPABASE_URL");
 
   if (flags.apply) {
     if (!flags.understood) {
@@ -225,7 +254,7 @@ export function checkTarget(flags, env) {
       );
     }
     if (!apiIsLocal) {
-      throw new WipeRefusal(`--local was given but SUPABASE_URL is not the local stack (${supabaseUrl})`);
+      throw new WipeRefusal(`--local was given but SUPABASE_URL is not the local stack (${describeApiUrl(supabaseUrl)})`);
     }
     return { databaseUrl, supabaseUrl, secretKey, projectRef: null, label: "LOCAL" };
   }
@@ -239,11 +268,11 @@ export function checkTarget(flags, env) {
     );
   }
   if (apiIsLocal) {
-    throw new WipeRefusal(`SUPABASE_URL points at the local stack (${supabaseUrl}); pass --local if that is intended`);
+    throw new WipeRefusal(`SUPABASE_URL points at the local stack (${describeApiUrl(supabaseUrl)}); pass --local if that is intended`);
   }
   const apiRef = projectRefFromSupabaseUrl(supabaseUrl);
   if (!apiRef) {
-    throw new WipeRefusal(`SUPABASE_URL is not a hosted project address (<ref>.supabase.co): ${supabaseUrl}`);
+    throw new WipeRefusal(`SUPABASE_URL is not a hosted project address (<ref>.supabase.co): ${describeApiUrl(supabaseUrl)}`);
   }
   if (apiRef !== flags.projectRef) {
     throw new WipeRefusal(

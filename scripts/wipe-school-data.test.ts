@@ -13,6 +13,7 @@ import {
   checkNoTruncateTriggers,
   checkTarget,
   compareMigrations,
+  describeApiUrl,
   describeDatabaseUrl,
   expectedConfirmation,
   isLocalAddress,
@@ -23,6 +24,7 @@ import {
 } from "./wipe-school-data-lib.mjs";
 
 const REF = "abcdefghijklmnopqrst";
+const PW = "Fake-Pw-7Q2x";
 const OTHER = "tsrqponmlkjihgfedcba";
 
 const hosted = {
@@ -80,6 +82,66 @@ describe("addresses", () => {
   it("hides the password when describing a database URL", () => {
     expect(describeDatabaseUrl(hosted.DATABASE_URL)).toBe(`postgresql://postgres@db.${REF}.supabase.co:5432/postgres`);
     expect(describeDatabaseUrl(hosted.DATABASE_URL)).not.toContain("pw");
+  });
+
+  it("describes the API address without credentials", () => {
+    expect(describeApiUrl(hosted.SUPABASE_URL)).toBe(`https://${REF}.supabase.co`);
+    expect(describeApiUrl(`postgresql://postgres:${PW}@db.${REF}.supabase.co:5432/postgres`)).not.toContain(PW);
+  });
+});
+
+// On 30 September 2026 a printed address put the production password on screen
+// (#182). Every refusal names the setting and never repeats a password: these
+// run each way an address can go wrong with a fake one and search the message.
+describe("a password never appears in a refusal", () => {
+  const pooler = `postgres.${REF}@aws-1-ap-south-1.pooler.supabase.com`;
+  const refusal = (fn: () => unknown): string => {
+    try {
+      fn();
+    } catch (err) {
+      expect(err).toBeInstanceOf(WipeRefusal);
+      return (err as Error).message;
+    }
+    throw new Error("expected a refusal");
+  };
+
+  it("names an unreadable DATABASE_URL without repeating it", () => {
+    for (const DATABASE_URL of [
+      `postgresql://${pooler.replace("@", `:${PW}@`)}:notaport/postgres`,
+      `postgresql://${pooler.replace("@", `:${PW}@`)}:99999/postgres`,
+      // A "#" in a password ends the address early, so it no longer reads.
+      `postgresql://${pooler.replace("@", `:Fake#${PW}@`)}:5432/postgres`,
+    ]) {
+      const message = refusal(() => checkTarget(args("--project-ref", REF), { ...hosted, DATABASE_URL }));
+      expect(message).toMatch(/^DATABASE_URL is not a valid address/);
+      expect(message).not.toContain(PW);
+      expect(message).not.toContain("pooler");
+    }
+  });
+
+  it("names an unreadable SUPABASE_URL without repeating it", () => {
+    const SUPABASE_URL = `https://user:${PW}@${REF}.supabase.co:notaport`;
+    const message = refusal(() => checkTarget(args("--project-ref", REF), { ...hosted, SUPABASE_URL }));
+    expect(message).toMatch(/^SUPABASE_URL is not a valid address/);
+    expect(message).not.toContain(PW);
+  });
+
+  it("does not repeat a database address put in SUPABASE_URL by mistake", () => {
+    const swapped = `postgresql://postgres:${PW}@127.0.0.1:54322/postgres`;
+    for (const [flags, env] of [
+      [args("--local"), { ...local, SUPABASE_URL: `postgresql://postgres:${PW}@db.${REF}.supabase.co:5432/postgres` }],
+      [args("--project-ref", REF), { ...hosted, SUPABASE_URL: swapped }],
+      [args("--project-ref", REF), { ...hosted, SUPABASE_URL: `postgresql://postgres:${PW}@db.${REF}.supabase.co/x` }],
+    ] as const) {
+      expect(refusal(() => checkTarget(flags, env))).not.toContain(PW);
+    }
+  });
+
+  it("does not repeat an address typed as an argument", () => {
+    const message = refusal(() => args(`postgresql://${pooler.replace("@", `:${PW}@`)}:5432/postgres`));
+    expect(message).toMatch(/looks like an address/);
+    expect(message).not.toContain(PW);
+    expect(refusal(() => args("--aply"))).toBe('unknown argument "--aply"');
   });
 });
 

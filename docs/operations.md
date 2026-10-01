@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-01 at 9bc55ad
 ---
 
 # Operations
@@ -157,9 +157,9 @@ Type `WIPE LOCAL` when asked; the script's "Verified" line and exit code 0 are t
 
    - Each `read` waits for you to paste the value; nothing shows as you type.
    - `DATABASE_URL` is the Session pooler address from Database → Connect, with no password in it. Copy the host for the project in hand: production's is `aws-1-ap-south-1`, the drill project's was `aws-0-ap-south-1`. The direct address, `db.<ref>.supabase.co`, is IPv6-only, and the owner's network has none.
-   - The password goes in `PGPASSWORD`, which both the script and `pg_dump` read, so it is never inside `DATABASE_URL`, on screen or in the shell history. On 30 September the password was inside `DATABASE_URL`; this form was checked on the local stack on 1 October 2026 (the script's report and `pg_dump` both use `PGPASSWORD`, and both refuse a wrong one).
+   - The password goes in `PGPASSWORD`, which both the script and `pg_dump` read, so it is never inside `DATABASE_URL`, on screen or in the shell history. On 30 September the password was inside `DATABASE_URL`; this form was rehearsed on the local stack on 1 October 2026: the script's report, a full `--apply` run and `pg_dump` all read `PGPASSWORD`, and each refuses a wrong one.
    - Download Supabase's CA certificate from the same Connect page and keep it outside the repository. The script checks the server against it through `PGSSLROOTCERT`; `pg_dump` also needs `PGSSLMODE=verify-full`, because by default it does not check the server. Never add `?sslmode=` to `DATABASE_URL`: the script's database library then drops the CA (checked 1 October 2026). If the report says "server certificate not verified", `PGSSLROOTCERT` is missing: stop.
-   - Never `echo $DATABASE_URL`. Until #182 is fixed, a `DATABASE_URL` that starts with `postgresql://` but cannot be read is printed in full by the script's refusal; with the password in `PGPASSWORD`, that print holds no secret.
+   - Never `echo $DATABASE_URL`. The script itself never repeats an address: a refusal names the setting that is wrong, and the report prints `DATABASE_URL` and `SUPABASE_URL` with any password removed (#182, fixed 1 October 2026).
 3. **Backup first.**
 
    ```sh
