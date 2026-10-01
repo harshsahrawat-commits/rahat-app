@@ -1,0 +1,4652 @@
+{
+ "about": "Rahat's screens in plain words, as the code builds them on the date of docs/product-map.md's verified line. See docs/product-map.md.",
+ "people": [
+  {
+   "id": "visitor",
+   "name": "Visitor",
+   "plain": "Anyone who is not signed in.",
+   "at": "lib/supabase/middleware.ts:31",
+   "text": "function isPublicPath(path: string): boolean {"
+  },
+  {
+   "id": "admin",
+   "name": "Admin",
+   "plain": "The school's own control account: sets the school up and manages staff.",
+   "at": "lib/roles.ts:28",
+   "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
+  },
+  {
+   "id": "principal",
+   "name": "Principal",
+   "plain": "Staff on the Principal kind of account.",
+   "at": "lib/roles.ts:28",
+   "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
+  },
+  {
+   "id": "teacher",
+   "name": "Teacher",
+   "plain": "Staff on the Teacher kind of account.",
+   "at": "lib/roles.ts:28",
+   "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
+  },
+  {
+   "id": "office",
+   "name": "Office",
+   "plain": "Staff on the Office kind of account.",
+   "at": "lib/roles.ts:28",
+   "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
+  },
+  {
+   "id": "counselor",
+   "name": "Counsellor",
+   "plain": "Staff on the Counsellor kind of account.",
+   "at": "lib/roles.ts:28",
+   "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
+  },
+  {
+   "id": "custom",
+   "name": "Other staff kinds",
+   "plain": "Accounts, Medical, Library and laboratory, Transport, and any kind the school adds.",
+   "at": "lib/roles.ts:28",
+   "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
+  },
+  {
+   "id": "parent",
+   "name": "Parent",
+   "plain": "A signed-in person with no staff account, linked to children as a guardian.",
+   "at": "lib/redirects.ts:69",
+   "text": "const home = schoolSlug ? (isAdmin ? `/${schoolSlug}/admin` : `/${schoolSlug}`) : \"/parent\";"
+  },
+  {
+   "id": "other-school-staff",
+   "name": "Staff of another school",
+   "plain": "A member of staff typing the address of a school they do not work at.",
+   "at": "app/[school]/layout.tsx:69",
+   "text": "const found = await schoolBySlug(school);"
+  }
+ ],
+ "layouts": [
+  {
+   "file": "components/app/AppHeader.tsx",
+   "name": "Staff header",
+   "leadsTo": [
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Every member of staff",
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up ('Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": "Admin only",
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students",
+     "to": "/[school]/students",
+     "when": "Every member of staff",
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks",
+     "to": "/[school]/tasks",
+     "when": "Admin, principal and office",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ]
+  },
+  {
+   "file": "app/[school]/admin/AdminRail.tsx",
+   "name": "School set-up side menu",
+   "leadsTo": [
+    {
+     "label": "Overview",
+     "to": "/[school]/admin",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:55"
+    },
+    {
+     "label": "Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:55"
+    },
+    {
+     "label": "Classes and Sections",
+     "to": "/[school]/admin/classes",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:55"
+    },
+    {
+     "label": "Subjects",
+     "to": "/[school]/admin/subjects",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:55"
+    },
+    {
+     "label": "Staff",
+     "to": "/[school]/admin/staff",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:55"
+    },
+    {
+     "label": "Who teaches what",
+     "to": "/[school]/admin/teaching",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:55"
+    },
+    {
+     "label": "Settings",
+     "to": "/[school]/admin/settings",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:55"
+    }
+   ]
+  },
+  {
+   "file": "components/marketing/MarketingSite.tsx",
+   "name": "Website header, menu and footer",
+   "leadsTo": [
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:70"
+    },
+    {
+     "label": "Why Rahat (menu)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Meet Rahat (menu)",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Our Journey (menu)",
+     "to": "/our-journey",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Trust & data (menu)",
+     "to": "/trust",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Rahat (footer wordmark) and the four pages again",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/privacy",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/terms",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ]
+  },
+  {
+   "file": "app/[school]/layout.tsx",
+   "name": "School frame",
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/sign-in",
+     "when": "Nobody is signed in",
+     "at": "app/[school]/layout.tsx:48"
+    }
+   ]
+  },
+  {
+   "file": "app/parent/layout.tsx",
+   "name": "Parent frame",
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/sign-in",
+     "when": "Nobody is signed in",
+     "at": "app/parent/layout.tsx:37"
+    }
+   ]
+  },
+  {
+   "file": "app/actions/auth.ts",
+   "name": "Signing out",
+   "leadsTo": [
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "Sign out (after an error)",
+     "to": "/sign-in",
+     "when": null,
+     "at": "app/actions/auth.ts:57"
+    }
+   ]
+  },
+  {
+   "file": "components/app/NotFoundView.tsx",
+   "name": "This page doesn't exist",
+   "leadsTo": [
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/app",
+     "when": "Parent, or staff of another school",
+     "at": "components/app/NotFoundView.tsx:51"
+    }
+   ]
+  }
+ ],
+ "screens": [
+  {
+   "route": "/",
+   "name": "Why Rahat — Rahat",
+   "area": "Public website",
+   "purpose": "The public home page. It explains why Rahat is being built and invites schools to join the waitlist.",
+   "shows": [
+    "Site header: the 'Rahat' wordmark, a light/dark switch, 'Draw', 'Menu' and 'Join Waitlist'",
+    "A menu panel with four links: Why Rahat, Meet Rahat, Our Journey, Trust & data",
+    "Main heading: 'Schools are now teaching AI. Yet they still run on broken old software and are drowning in paperwork.' over a classroom drawing. When motion is on, rain falls and the plants sway.",
+    "'India’s schools, in numbers.': Students enrolled 24.69 crore, Teachers 1.01 crore, Non-teaching staff 7.19 lakh, and a 1:14 line ('Roughly one non-teaching staff member for every 14 teachers across India.'), with the source 'UDISE+ 2024–25 · Ministry of Education' and a 'View source' button",
+    "'About these numbers' pop-up: a table of national totals for 2024–25, how the 1:14 was worked out, page references and a link to the official report",
+    "'Introducing Rahat, an AI-native operating system for your school to run on.' and 'Currently in development.', with 'Join Waitlist' and 'Meet Rahat →'",
+    "Join Waitlist pop-up: 'Rahat is in development. Leave your details and we’ll let you know when your school can try it.' The fields are Your name, Your role (Teacher, Principal / Head, Admin / Office staff, Trustee / Owner, Parent, Other), Email, School and City (optional).",
+    "Field problems: 'Please add your name.', 'Pick a role.', 'Enter a valid email.', 'Which school?'. Form problems: 'Please wait a moment before trying again.', 'Couldn’t save your details. Please try again in a moment.', 'Couldn’t connect. Check your connection and try again.'",
+    "After joining: 'You’re on the waitlist, [first name].' with the email it was saved under and a 'Back to the website' button",
+    "While drawing is on: 'Click and drag on the page. Your chalk marks will fade away.'",
+    "Footer: the wordmark, the four page links, Privacy, Terms, 'Display options' (Theme, Enable motion, Larger pointer), 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.' and 'Illustrations do not show the product interface.'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form from the header",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:76"
+    },
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form from the 'Introducing Rahat' section",
+     "calls": null,
+     "at": "components/marketing/HomeContent.tsx:140"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Close waitlist (× button)",
+     "does": "Closes the waitlist form",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:73"
+    },
+    {
+     "label": "Back to the website",
+     "does": "Closes the form after a successful join",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:74"
+    },
+    {
+     "label": "View source",
+     "does": "Opens the 'About these numbers' pop-up",
+     "calls": null,
+     "at": "components/marketing/HomeContent.tsx:119"
+    },
+    {
+     "label": "Back to the numbers",
+     "does": "Closes the 'About these numbers' pop-up",
+     "calls": null,
+     "at": "components/marketing/HomeContent.tsx:223"
+    },
+    {
+     "label": "Switch to dark mode / Switch to light mode (icon button)",
+     "does": "Switches the website between light and dark, and this browser remembers the choice",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:71"
+    },
+    {
+     "label": "Draw / Stop drawing",
+     "does": "Turns chalk drawing over the page on or off. The marks fade away.",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:74"
+    },
+    {
+     "label": "Menu / Close menu",
+     "does": "Opens or closes the page menu",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:75"
+    },
+    {
+     "label": "Display options: Theme (Use device theme / Light / Dark), Enable motion, Larger pointer",
+     "does": "Sets the website theme, turns the moving scenery on or off, and turns the larger pointer on or off, for this browser",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:70"
+    },
+    {
+     "label": "Why Rahat (menu and footer)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Meet Rahat (menu and footer)",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Our Journey (menu and footer)",
+     "to": "/our-journey",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Trust & data (menu and footer)",
+     "to": "/trust",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/privacy",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/terms",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    },
+    {
+     "label": "Meet Rahat →",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/HomeContent.tsx:144"
+    },
+    {
+     "label": "Read the official 2024–25 report ↗",
+     "to": "https://dashboard.udiseplus.gov.in/... (UDISE+ 2024–25 booklet PDF)",
+     "when": "inside the 'About these numbers' pop-up; opens in a new tab",
+     "at": "components/marketing/HomeContent.tsx:218"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "The home page is on the public list, so anyone can open it. Signed-in people are not moved on either. Only the sign-in and sign-up pages do that.",
+     "at": "lib/supabase/middleware.ts:33",
+     "text": "path === \"/\" ||"
+    }
+   ],
+   "differences": "None. Everyone sees the same page. Being signed in changes nothing, and the page shows no sign-in or account link.",
+   "asBuilt": "No page on the public website links to sign in. The numbers are fixed text. The waitlist API accepts one try per network address every 30 seconds (app/api/waitlist/route.ts:14). If the same contact joins again, it counts as a success (route.ts:140). A confirmation email goes only to a new entry, and only when the email service key is set (lib/waitlist-email.ts). The root layout loads the Plausible visit counter on every page (app/layout.tsx:98)."
+  },
+  {
+   "route": "/[school]",
+   "name": "Hello, [name] (tab title: Rahat)",
+   "area": "Staff",
+   "purpose": "A staff member's start page. It shows what they are responsible for today and, for a teacher, the way into the attendance register.",
+   "shows": [
+    "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
+    "One block for each Section the person is Class teacher of today: 'Your class: 8-B' with one line about today's attendance. The line reads 'No children are placed in this class today.', 'Today's attendance: not taken yet', 'Today's attendance: 3 of 40 marked' or 'Today's attendance: all 40 marked'",
+    "Teachers only: a 'Take attendance' button under each of their own classes",
+    "Teachers only: a 'Take attendance for another class' block with the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
+    "'What you teach', shown when the person teaches anything today: plain lines such as 'Mathematics for 9-A and 9-B' or 'Physics practical, batch 2 (Physics)'. These lines are not links",
+    "For a non-teacher with no class and no teaching: 'Nothing is assigned to you today. The admin chooses who teaches each subject, and who is Class teacher of each Section, in School set-up.'",
+    "The app header at the top: the Rahat wordmark, the links the person is allowed (see differences), their email or phone on wider screens, and 'Sign out'",
+    "'One moment…' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button"
+   ],
+   "actions": [
+    {
+     "label": "Take attendance",
+     "does": "Opens the register for that class",
+     "calls": null,
+     "at": "app/[school]/page.tsx:161"
+    },
+    {
+     "label": "Class (Choose a class)",
+     "does": "Picks any Section of the current session",
+     "calls": null,
+     "at": "app/[school]/AnotherClass.tsx:45"
+    },
+    {
+     "label": "Open the register",
+     "does": "Opens the chosen class's register. It ignores presses until a class is picked",
+     "calls": null,
+     "at": "app/[school]/AnotherClass.tsx:63"
+    },
+    {
+     "label": "Sign out",
+     "does": "Opens a small panel with two choices",
+     "calls": null,
+     "at": "components/app/SignOutButton.tsx:69"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out on this device only and goes to the sign-in page",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one. Then says 'Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.'",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:100"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Take attendance",
+     "to": "/[school]/sections/[sectionId]/attendance",
+     "when": "Teacher, under each class they are Class teacher of",
+     "at": "app/[school]/page.tsx:162"
+    },
+    {
+     "label": "Open the register",
+     "to": "/[school]/sections/[sectionId]/attendance",
+     "when": "Teacher, after picking a class",
+     "at": "app/[school]/AnotherClass.tsx:38"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Header, every staff member",
+     "at": "components/app/AppHeader.tsx:33"
+    },
+    {
+     "label": "School set-up ('Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": "Header, admin only",
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students",
+     "to": "/[school]/students",
+     "when": "Header, every staff member",
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks",
+     "to": "/[school]/tasks",
+     "when": "Header, admin, principal and office",
+     "at": "components/app/AppHeader.tsx:52"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Wrong school in the address (parent, staff of another school). /app then sends a parent to /parent and staff to their own school",
+     "at": "app/[school]/layout.tsx:75"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to the sign-in page, which keeps this address to return to after signing in",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they work at. They see 'This page doesn't exist.' with only the Rahat wordmark and a 'Go to your Rahat home' button",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "Opens with the attendance parts: 'Take attendance' under their own classes and 'Take attendance for another class'",
+     "at": "app/[school]/page.tsx:44",
+     "text": "const teacher = takesAttendance(actor.role);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Opens without any attendance buttons and without the 'another class' block. They see their class lines, what they teach, or the 'Nothing is assigned to you today' line",
+     "at": "app/[school]/page.tsx:44",
+     "text": "const teacher = takesAttendance(actor.role);"
+    }
+   ],
+   "differences": "Teachers get the attendance buttons and the 'Take attendance for another class' block. Every other kind of account sees only their own class lines (today's attendance count, no button) and what they teach, or the 'Nothing is assigned to you today' line. Header links: admin sees School set-up, Students and Tasks. Principal and office see Students and Tasks. Teacher, counselor and custom see only Students. Parents and staff of another school get the not-found view with only the wordmark.",
+   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, so a principal, counselor, custom account or admin can see 'Your class: 8-B' with today's count but no button, and cannot open that register. Only Class teachers are listed; co-class teachers are not. An admin without assignments is told 'The admin chooses ... in School set-up'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found — Rahat', because this page sets no title of its own."
+  },
+  {
+   "route": "/[school]/[...rest]",
+   "name": "This page doesn't exist. (tab title: Page not found — Rahat)",
+   "area": "Staff",
+   "purpose": "Catches a mistyped address inside a school and says the page doesn't exist, while keeping the app header.",
+   "shows": [
+    "For staff: the app header with their usual links",
+    "The heading 'This page doesn't exist.'",
+    "'The address may be mistyped, or the page may have been removed. Your work is safe.'",
+    "For staff, a 'Back to your home page' button. For a parent or staff of another school, the Rahat wordmark alone on top and a 'Go to your Rahat home' button"
+   ],
+   "actions": [
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in (staff only, in the header)",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:100"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff of this school. /app sends them to /[school], or the admin to /[school]/admin",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent (then /parent) or staff of another school (then their own school)",
+     "at": "app/[school]/layout.tsx:75"
+    },
+    {
+     "label": "Rahat (wordmark, not-found header)",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "components/app/NotFoundView.tsx:51"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Staff, app header",
+     "at": "components/app/AppHeader.tsx:33"
+    },
+    {
+     "label": "School set-up",
+     "to": "/[school]/admin",
+     "when": "Header, admin only",
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students",
+     "to": "/[school]/students",
+     "when": "Header, staff",
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks",
+     "to": "/[school]/tasks",
+     "when": "Header, admin, principal and office",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The layout's own not-found view, with only the wordmark and 'Go to your Rahat home'",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Always says the page doesn't exist, inside the app header, with 'Back to your home page'",
+     "at": "app/[school]/[...rest]/page.tsx:18",
+     "text": "notFound();"
+    }
+   ],
+   "differences": "Staff keep the app header with their own links (admin: School set-up, Students, Tasks; principal and office: Students, Tasks; teacher, counselor and custom: Students) and get 'Back to your home page'. Parents and staff of another school get only the wordmark and 'Go to your Rahat home'. Both buttons go to /app, which sends staff to their school's home (the admin to School set-up) and a parent to /parent.",
+   "asBuilt": "Every real page under the school wins over this one. Because any first part of an address can be a school, it also catches longer addresses whose first part is not a school (such as /login/x); those get the layout's wordmark-only view. All not-found answers here come back as a normal page that search engines are told not to index, not as a 404 error."
+  },
+  {
+   "route": "/[school]/admin",
+   "name": "School set-up",
+   "area": "School set-up",
+   "purpose": "The admin's starting point: what a school sets up in Rahat, in order, and how far each part has got.",
+   "shows": [
+    "Heading 'School set-up' and an intro on telling Rahat how the school works",
+    "'What to set up': six cards, Step 1 to Step 6, in the order a school is set up: Session and terms, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings",
+    "Each card has a one-line summary, a status line, and a tick when that part counts as set up",
+    "Session status: 'Current session: 2026-27 · 2 terms', or 'No session yet', or 'No current session chosen'",
+    "Classes status: 'No Classes yet', or '15 Classes · 30 Sections in 2026-27'",
+    "Subjects status: 'No subjects yet', or '12 subjects · 10 of 15 Classes have subjects for 2026-27'",
+    "Staff status: '1 staff member' or '24 staff', plus '3 without a sign-in' when any",
+    "Who teaches what status: 'No current session chosen', 'no Sections in 2026-27 yet', or '28 of 30 Sections have a Class teacher · 4 subjects without a teacher' (or 'every subject has a teacher')",
+    "Settings status: 'Words: Class and Section · Pass mark 33%, not used yet' or 'Pass mark not set'",
+    "A closing note: 'Nothing here changes how teachers, the office or parents use Rahat today; the staff pages move onto it in the next part of the rebuild.'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Session and terms (Step 1 card)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:165"
+    },
+    {
+     "label": "Classes and Sections (Step 2 card)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:165"
+    },
+    {
+     "label": "Subjects (Step 3 card)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:165"
+    },
+    {
+     "label": "Staff (Step 4 card)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:165"
+    },
+    {
+     "label": "Who teaches what (Step 5 card)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:165"
+    },
+    {
+     "label": "Settings (Step 6 card)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:165"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/page.tsx:19",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'. Only the exact admin kind gets in; a principal does not.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "This is the admin's home: after sign-in, /app sends an admin here instead of the staff home (lib/redirects.ts:69). The Staff card is always ticked, because it ticks when there is at least one staff member and the admin is one. The Settings card never gets a tick. The 'Not ready yet' line is never shown, since every area is marked built. The closing note says nothing here changes how staff use Rahat today, yet the staff home page already reads the Class teachers, teaching assignments, current session and school words set here. The Class teacher count ignores co-class teachers, and 'subjects without a teacher' counts only subjects taught to a whole Section."
+  },
+  {
+   "route": "/[school]/admin/[area]",
+   "name": "Page not found — Rahat",
+   "area": "School set-up",
+   "purpose": "A stand-in page for set-up areas that are not built yet; since every area is built, today it only says the address does not exist.",
+   "shows": [
+    "Reached only for one unknown word after /admin/ (such as /admin/clases): the six built areas have their own folders, which win",
+    "For the admin: the side menu stays, with 'This page doesn't exist.', 'The address may be mistyped, or the page may have been removed. Your work is safe.' and a 'Back to School set-up' button",
+    "Tab title 'Page not found — Rahat'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Back to School set-up",
+     "to": "/app",
+     "when": null,
+     "at": "app/[school]/admin/not-found.tsx:21"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/[school]/admin",
+     "when": "from /app, for a person whose first school role is admin",
+     "at": "app/app/page.tsx:40"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "not-found",
+     "note": "Every set-up area is built, so any word that lands here is not one of them: the admin sees the set-up area's own 'This page doesn't exist.' with the side menu kept.",
+     "at": "app/[school]/admin/[area]/page.tsx:38",
+     "text": "if (!setUpArea || setUpArea.ready) notFound();"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The page's own content (the area's title and summary, a 'Not ready yet.' panel and '← Back to the overview') can never show today, because every area is marked built. 'Back to School set-up' goes to /app, which sends an admin to the overview of their first school (the same school for a one-school admin). An address two or more words deep under /admin that is not a real page (such as /admin/session/x) is caught by the school's catch-all page instead, which shows 'This page doesn't exist.' without the side menu."
+  },
+  {
+   "route": "/[school]/admin/classes",
+   "name": "Classes and Sections",
+   "area": "School set-up",
+   "purpose": "The school's Classes in its own order, with each Class's Sections in a session: add Classes, put them in order, and give them Sections.",
+   "shows": [
+    "Heading in the school's own words ('Classes and Sections', or such as 'Grades and Divisions') and an intro explaining labels such as IV-B",
+    "Session pills (the current one marked '(current)') when the school has more than one session and some Classes",
+    "With no Classes yet: 'Start with the usual Classes.' (Nursery, LKG and UKG, then Class I to Class XII), choosing the school's word (Class, Grade or Standard), how numbers are written (three styles), From and To, a preview of the Classes to add and an example Section label; or 'Your school already has all of these Classes.'",
+    "Beside it: 'Or add a Class yourself' with Name, Short name and 'Which year of school is this?'",
+    "With Classes but no session: 'Sections belong to an academic session. Add your session first.'",
+    "When some Classes have no Sections in the shown session: a fold-away panel 'Add Sections to several Classes at once', with a tick box for each such Class, Select all / Select none, and 'Names of the Sections' (such as A, B, C; empty for one unnamed Section)",
+    "'Your Classes': each Class's name as a link, 'Short name: IV', and its Sections in the shown session as chips ('One Section, no name' for an unnamed one), or 'No Sections in 2026-27 yet'",
+    "While changing the order: a drag handle and up and down arrows on each row, 'Was 15th' beside a moved Class, and a count of Classes in a new place, 'Not saved yet.'",
+    "'Add a Class' button, and 'Add the usual Classes' while the school has fewer than the usual 15",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Add these 15 Classes (or Add this Class)",
+     "does": "Adds the chosen stretch of the usual Classes, skipping any the school already has, and saves the chosen word as the school's word for Class",
+     "calls": "app/actions/setup-classes.addUsualClasses",
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:597"
+    },
+    {
+     "label": "Add a Class",
+     "does": "Opens or closes the form to add one Class",
+     "calls": null,
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:422"
+    },
+    {
+     "label": "Add Class",
+     "does": "Adds one Class by hand with its name, short name and year of school, at the place chosen under 'Put it' (At the start, After a Class, At the end); the form empties to add the next",
+     "calls": "app/actions/setup-classes.addClass",
+     "at": "app/[school]/admin/classes/ClassForm.tsx:117"
+    },
+    {
+     "label": "Add the usual Classes",
+     "does": "Opens the usual list again for a school that has fewer than 15 Classes",
+     "calls": null,
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:452"
+    },
+    {
+     "label": "Add 3 Sections to each of 15 Classes (45 in all) / Add Sections",
+     "does": "Gives every ticked Class the same Sections in the shown session, all at once or none",
+     "calls": "app/actions/setup-classes.addSectionsToClasses",
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:808"
+    },
+    {
+     "label": "Change the order",
+     "does": "Starts putting the Classes in order; nothing is saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:283"
+    },
+    {
+     "label": "Drag handle",
+     "does": "Drags a Class to a new place with a mouse, pen or finger; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:332"
+    },
+    {
+     "label": "↑ and ↓ (Move up, Move down)",
+     "does": "Moves a Class one place up or down; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:381"
+    },
+    {
+     "label": "Put them in the usual order",
+     "does": "Rearranges the list: pre-primary first, then each year of school, Classes with no usual year last; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:288"
+    },
+    {
+     "label": "Save this order",
+     "does": "Saves the new order of Classes",
+     "calls": "app/actions/setup-classes.saveClassOrder",
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:235"
+    },
+    {
+     "label": "Cancel",
+     "does": "Drops the unsaved order",
+     "calls": null,
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:406"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A Class's name",
+     "to": "/[school]/admin/classes/[classId]",
+     "when": "keeps the shown session in the address",
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:338"
+    },
+    {
+     "label": "Add your session first.",
+     "to": "/[school]/admin/session",
+     "when": "the school has Classes but no session",
+     "at": "app/[school]/admin/classes/ClassesManager.tsx:271"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/classes",
+     "when": "the school has more than one session and some Classes",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/classes?session=<id>"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/classes/page.tsx:42",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Adding the usual Classes also changes the school's word for Class when another word is chosen in that card. The new order is written one Class at a time; if that stops part-way the admin is told 'The new order was not fully saved' and must save again. 'Add a Class' is hidden while the order is being changed. Dragging works only with a mouse, pen or finger; the arrows do the same job for a keyboard."
+  },
+  {
+   "route": "/[school]/admin/classes/[classId]",
+   "name": "<the Class's own name, such as Class IV>",
+   "area": "School set-up",
+   "purpose": "One Class: change its names and year of school, remove it, and add, change or remove its Sections in a session.",
+   "shows": [
+    "'← Classes and Sections' back link and the Class's name as the heading",
+    "'About this Class': Name, Short name, and Year of school (or 'None of the usual years')",
+    "Below it, a Remove button, or 'Remove its Sections first: 2026-27 (3).' listing the sessions where it still has Sections",
+    "'Sections in 2026-27', with session pills when the school has more than one session",
+    "Each Section's label (such as IV-A), 'Room for 40' or 'Room not recorded', and 'Its only Section, with no name.' for an unnamed one; or 'Class IV has no Sections in 2026-27 yet.'",
+    "'Add a Section' form: Name (optional for the first one), Capacity (optional, 'Rahat never turns a child away because a Section is full'), and, when adding a named Section beside the only unnamed one, 'Name for the Section you have'",
+    "With no session at all: 'Sections belong to an academic session. Add your session first.'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Edit, then Save",
+     "does": "Changes the Class's name, short name and year of school",
+     "calls": "app/actions/setup-classes.updateClass",
+     "at": "app/[school]/admin/classes/ClassForm.tsx:118"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, removes a Class that has no Sections in any session, with the subjects set for it, then returns to the list",
+     "calls": "app/actions/setup-classes.removeClass",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:231"
+    },
+    {
+     "label": "Add Section",
+     "does": "Adds a Section to this Class in the shown session; when asked, first names the Class's only unnamed Section",
+     "calls": "app/actions/setup-classes.addSection",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:537"
+    },
+    {
+     "label": "Edit, then Save (a Section)",
+     "does": "Changes a Section's name and capacity",
+     "calls": "app/actions/setup-classes.updateSection",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:536"
+    },
+    {
+     "label": "Remove, then Remove (a Section)",
+     "does": "After asking, removes a Section from the session; refused if it holds records",
+     "calls": "app/actions/setup-classes.removeSection",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:414"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Classes and Sections",
+     "to": "/[school]/admin/classes",
+     "when": "keeps the shown session in the address",
+     "at": "app/[school]/admin/classes/[classId]/page.tsx:100"
+    },
+    {
+     "label": "Add your session first.",
+     "to": "/[school]/admin/session",
+     "when": "the school has no session",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:110"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/classes/[classId]",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/classes/[classId]?session=<id>"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/[school]/admin/classes",
+     "when": "after the Class is removed",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:233"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, shown as the current item)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check, when the Class exists.",
+     "at": "app/[school]/admin/classes/[classId]/page.tsx:45",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "not-found",
+     "note": "An address that is not a Class's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "at": "app/[school]/admin/classes/[classId]/page.tsx:47",
+     "text": "if (!isUuid(classId)) notFound();"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "not-found",
+     "note": "A Class that is not this school's, or has been removed: the same set-up not-found message.",
+     "at": "app/[school]/admin/classes/[classId]/page.tsx:78",
+     "text": "if (!klass) notFound();"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Remove for a Section is always offered; whether it holds records is only found out when the removal is tried. The Class itself can be removed only once it has no Sections in any session."
+  },
+  {
+   "route": "/[school]/admin/session",
+   "name": "Session and terms",
+   "area": "School set-up",
+   "purpose": "Set the school's academic sessions with their dates, choose the current one, and give each session its terms.",
+   "shows": [
+    "Heading 'Session and terms' and an intro: a session is the school year, such as 2026-27; terms are its parts",
+    "With no session yet: a card 'Add your academic session.' saying 'Your first session becomes the current one.', with Name (such as 2026-27), Starts on and Ends on",
+    "Otherwise 'Your sessions', newest first: each session's name, a 'Current session' tag on the current one, and its dates in words",
+    "Under a session that can't be removed, why: 'It is the current session, so it cannot be removed.' or 'It has Sections, so it cannot be removed. Remove them in Classes and Sections first.'",
+    "Beside each session its 'Terms' with their dates, or 'No terms yet. A session does not need terms; add them if your school uses them.'",
+    "An 'Add a term' form under each session, with 'Inside the session: <dates>.'",
+    "An 'Add another session' button at the end",
+    "Plain-words confirmations ('2026-27 added.', 'Saved.') and refusals (overlapping dates, duplicate names, a term outside its session)",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Add session",
+     "does": "Adds the school's first academic session with its name and dates",
+     "calls": "app/actions/setup-sessions.addSession",
+     "at": "app/[school]/admin/session/SessionsManager.tsx:78"
+    },
+    {
+     "label": "Add another session",
+     "does": "Opens the form for another session",
+     "calls": null,
+     "at": "app/[school]/admin/session/SessionsManager.tsx:127"
+    },
+    {
+     "label": "Add session",
+     "does": "Adds another session; its dates may not overlap another session's",
+     "calls": "app/actions/setup-sessions.addSession",
+     "at": "app/[school]/admin/session/SessionsManager.tsx:118"
+    },
+    {
+     "label": "Edit, then Save",
+     "does": "Changes a session's name and dates; refused if a term, or children's places, attendance or tests, would fall outside the new dates",
+     "calls": "app/actions/setup-sessions.updateSession",
+     "at": "app/[school]/admin/session/SessionsManager.tsx:220"
+    },
+    {
+     "label": "Make this the current session",
+     "does": "Makes this session the school's current one",
+     "calls": "app/actions/setup-sessions.makeSessionCurrent",
+     "at": "app/[school]/admin/session/SessionsManager.tsx:247"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, removes a session that is not current and has no Sections, with its terms (and, as the question says, the subjects set for its Classes)",
+     "calls": "app/actions/setup-sessions.removeSession",
+     "at": "app/[school]/admin/session/SessionsManager.tsx:277"
+    },
+    {
+     "label": "Add term",
+     "does": "Adds a term inside the session's dates, not overlapping another term; the form empties so terms can be added in a run",
+     "calls": "app/actions/setup-sessions.addTerm",
+     "at": "app/[school]/admin/session/SessionsManager.tsx:332"
+    },
+    {
+     "label": "Edit, then Save (a term)",
+     "does": "Changes a term's name and dates",
+     "calls": "app/actions/setup-sessions.updateTerm",
+     "at": "app/[school]/admin/session/SessionsManager.tsx:377"
+    },
+    {
+     "label": "Remove, then Remove (a term)",
+     "does": "After asking, removes a term from its session",
+     "calls": "app/actions/setup-sessions.removeTerm",
+     "at": "app/[school]/admin/session/SessionsManager.tsx:410"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/session/page.tsx:28",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The first-session card promises 'Your first session becomes the current one', but no app code makes it current; that rests on the database. Remove is not offered for the current session or for one with Sections; a short reason shows instead."
+  },
+  {
+   "route": "/[school]/admin/settings",
+   "name": "Settings",
+   "area": "School set-up",
+   "purpose": "The school's details and choices for the whole school: its name, board and UDISE code, its words for Class and Section, and its pass mark.",
+   "shows": [
+    "Heading 'Settings' and an intro",
+    "'School details': School name ('Parents see it beside their child's details'), Board with one-tap suggestions (CBSE, CISCE, State board, IB, Cambridge, NIOS), UDISE code (11 digits), and a note that board and UDISE code are kept but not used yet",
+    "'Class, Grade or Standard': a choice of the school's word, a preview of how School set-up will read, and 'Also rename …' to rename Classes named with the old word (with a note if unticked)",
+    "'Section or Division': a choice of the word, with a preview; labels such as IV-A stay as they are",
+    "Both word cards: 'For now this changes the words in School set-up only. Other pages in Rahat still say Class and Section.'",
+    "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that Rahat does not use it yet",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
+     "does": "Fills the Board box; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:205"
+    },
+    {
+     "label": "Save (School details)",
+     "does": "Saves the school's name, board and UDISE code",
+     "calls": "app/actions/setup-settings.saveSchoolDetails",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:139"
+    },
+    {
+     "label": "Also rename … (tick box)",
+     "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
+     "calls": null,
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:332"
+    },
+    {
+     "label": "Save (word for Class)",
+     "does": "Saves the school's word for Class, and renames the Classes too when ticked",
+     "calls": "app/actions/setup-settings.saveClassWord",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:284"
+    },
+    {
+     "label": "Save (word for Section)",
+     "does": "Saves the school's word for Section",
+     "calls": "app/actions/setup-settings.saveSectionWord",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:383"
+    },
+    {
+     "label": "Save (Pass mark)",
+     "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
+     "calls": "app/actions/setup-settings.savePassMark",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:449"
+    },
+    {
+     "label": "Remove the pass mark",
+     "does": "Removes the pass mark (shown only when one is set)",
+     "calls": "app/actions/setup-settings.removePassMark",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:470"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/settings/page.tsx:32",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The word cards say other pages still say Class and Section, but the staff home page and the Tasks page already use the school's chosen word. Nothing outside School set-up reads the pass mark yet, and nothing reads the board or UDISE code. The Settings step on the overview never gets a tick, whatever is saved here."
+  },
+  {
+   "route": "/[school]/admin/staff",
+   "name": "Staff",
+   "area": "School set-up",
+   "purpose": "Everyone who works at the school with their kind of account and designation, the school's kinds of account and post titles, and who is Class teacher or holds other responsibilities.",
+   "shows": [
+    "Heading 'Staff' and an intro",
+    "'Your staff': an 'Add a staff member' form (Full name, Kind of account with Teacher chosen first, Email address unless the kind has no sign-in, Designation, Joined on)",
+    "Each person: name, 'designation · kind · Sign-in ready' (or 'No sign-in'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
+    "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add a kind of account' form (Name, 'What does this person do?'), then a card per kind",
+    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind says 'The Admin kind holds every tick and cannot be changed.'",
+    "'Designations': intro, an add box, the list, and 'No longer used' designations; empty: 'No designations yet.'",
+    "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher or co-class teacher 'from <date>', or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' (or 'Nobody on your staff can sign in yet. Add them above first.')",
+    "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
+    "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities' with an add box and the list",
+    "Responsibilities empty states: 'Add a responsibility first.', 'Nobody holds one yet.', 'None yet. Add one, such as Head of department.'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Add a staff member",
+     "does": "Adds a person with a kind of account; for a kind with sign-in, readies or reuses their Rahat sign-in and tries to email them",
+     "calls": "app/actions/setup-staff.addStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:213"
+    },
+    {
+     "label": "Edit, then Save",
+     "does": "Changes a person's name, kind of account, designation, joined and left dates",
+     "calls": "app/actions/setup-staff.updateStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:536"
+    },
+    {
+     "label": "Sign out of all their devices, then Sign out everywhere",
+     "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
+     "calls": "app/actions/setup-staff.signOutEverywhere",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:450"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
+     "calls": "app/actions/setup-staff.removeStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:470"
+    },
+    {
+     "label": "Suggest what they can do",
+     "does": "Records the new kind's name and description and asks Rahat which things it should be able to do, with a reason for each",
+     "calls": "app/actions/setup-kinds.proposeKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:271"
+    },
+    {
+     "label": "Tick boxes (Tick what this kind should be able to do)",
+     "does": "Ticks or unticks what the new kind may do; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/staff/KindsManager.tsx:373"
+    },
+    {
+     "label": "Approve this kind",
+     "does": "Makes the new kind with what is ticked, so staff can be put on it",
+     "calls": "app/actions/setup-kinds.approveKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:292"
+    },
+    {
+     "label": "Edit, then Save (a kind)",
+     "does": "Changes a kind's name and description, and the ticks of the school's own kinds; Rahat's default kinds keep their ticks",
+     "calls": "app/actions/setup-kinds.updateKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:582"
+    },
+    {
+     "label": "Retire, then Retire",
+     "does": "After asking, stops the kind being given to anyone new; people on it keep it",
+     "calls": "app/actions/setup-kinds.retireKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:523"
+    },
+    {
+     "label": "Use again (a kind)",
+     "does": "Lets a retired kind be given again",
+     "calls": "app/actions/setup-kinds.restoreKind",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:492"
+    },
+    {
+     "label": "Add a designation",
+     "does": "Adds a post title to the school's list",
+     "calls": "app/actions/setup-staff.addDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:138"
+    },
+    {
+     "label": "Rename, then Save",
+     "does": "Renames a designation",
+     "calls": "app/actions/setup-staff.renameDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:326"
+    },
+    {
+     "label": "Stop using",
+     "does": "Stops offering a designation for new staff; people who hold it keep it",
+     "calls": "app/actions/setup-staff.archiveDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:251"
+    },
+    {
+     "label": "Remove, then Remove (a designation)",
+     "does": "After asking, removes a designation nobody holds",
+     "calls": "app/actions/setup-staff.removeDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:268"
+    },
+    {
+     "label": "Use again (a designation)",
+     "does": "Offers a designation no longer used again",
+     "calls": "app/actions/setup-staff.restoreDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:390"
+    },
+    {
+     "label": "Remove, then Remove (a designation no longer used)",
+     "does": "After asking, removes a designation nobody holds from the No longer used list",
+     "calls": "app/actions/setup-staff.removeDesignation",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:407"
+    },
+    {
+     "label": "Assign, then Assign (Class teachers)",
+     "does": "Makes a person Class teacher or co-class teacher of a Section from a date",
+     "calls": "app/actions/setup-responsibilities.assignResponsibility",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:249"
+    },
+    {
+     "label": "Ends on, then End it (Class teachers)",
+     "does": "Ends a Class teacher's time on a chosen date; the record stays under Earlier",
+     "calls": "app/actions/setup-responsibilities.endResponsibility",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:158"
+    },
+    {
+     "label": "Assign (Other responsibilities)",
+     "does": "Gives a person one of the school's responsibilities from a date, optionally for a Section, a Class or a subject",
+     "calls": "app/actions/setup-responsibilities.assignResponsibility",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:209"
+    },
+    {
+     "label": "Ends on, then End it (Other responsibilities)",
+     "does": "Ends a responsibility on a chosen date; the record stays under Earlier",
+     "calls": "app/actions/setup-responsibilities.endResponsibility",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:122"
+    },
+    {
+     "label": "Add a responsibility",
+     "does": "Adds a responsibility, such as Head of department, to the school's list",
+     "calls": "app/actions/setup-responsibilities.addResponsibilityKind",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:356"
+    },
+    {
+     "label": "Remove, then Remove (a responsibility)",
+     "does": "After asking, removes a responsibility nobody has ever held",
+     "calls": "app/actions/setup-responsibilities.removeResponsibilityKind",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:427"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Go to Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "the school has no session",
+     "at": "app/[school]/admin/staff/page.tsx:198"
+    },
+    {
+     "label": "Go to Classes and Sections",
+     "to": "/[school]/admin/classes",
+     "when": "the shown session has no Sections",
+     "at": "app/[school]/admin/staff/page.tsx:226",
+     "toNote": "/[school]/admin/classes?session=<id>"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/staff",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/staff?session=<id>"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/staff/page.tsx:64",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest what they can do' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. The form offers Co-class teacher, but the staff home page shows a person's class only when they are Class teacher."
+  },
+  {
+   "route": "/[school]/admin/subjects",
+   "name": "Subjects",
+   "area": "School set-up",
+   "purpose": "The school's own list of subjects, and an overview of which are taught in each Class in a session.",
+   "shows": [
+    "Heading 'Subjects' and an intro",
+    "Left, 'Your subjects': an 'Add subjects' box (one per line, or separated by commas), then the list by name",
+    "Each subject: its name, 'Short name: Maths' if set, 'Taught in 3 Classes in 2026-27' or 'Not taught in any Class in 2026-27', and, while it is taught in a session that has not ended, 'Taught in … To stop offering it, set it to Not taught there first.'",
+    "Empty list: 'No subjects yet. Add the subjects your school teaches, named as your school names them.'",
+    "A fold-away 'No longer offered (2)' list, with a note that these stay in the sessions where they were taught",
+    "Right, 'Subjects taught in each Class': session pills (or the one session's name, '(current)'), then each Class as a link with 'To the whole Section: …', 'Second language, chosen by each child: …', or 'None set yet'",
+    "Right-hand empty states: 'Subjects are set for each academic session. Add your session first.', 'Add your Classes first.', or 'Add your subjects first.'",
+    "After adding: 'Added 3.' with any 'Already on your list: …' or 'under No longer offered' names",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Add subjects",
+     "does": "Adds several subjects at once; names already on the list, or under No longer offered, are reported instead of added",
+     "calls": "app/actions/setup-subjects.addSubjects",
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:145"
+    },
+    {
+     "label": "Edit, then Save",
+     "does": "Changes a subject's name and short name",
+     "calls": "app/actions/setup-subjects.updateSubject",
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:351"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, removes a subject taught in no Class in any session",
+     "calls": "app/actions/setup-subjects.removeSubject",
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:292"
+    },
+    {
+     "label": "Stop offering it, then Stop offering it",
+     "does": "After asking, stops offering a subject taught only in sessions that have ended; it stays there and is no longer listed for Classes",
+     "calls": "app/actions/setup-subjects.archiveSubject",
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:308"
+    },
+    {
+     "label": "No longer offered (N)",
+     "does": "Opens or closes the list of subjects no longer offered",
+     "calls": null,
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:428"
+    },
+    {
+     "label": "Offer it again",
+     "does": "Puts a subject back on the offered list",
+     "calls": "app/actions/setup-subjects.restoreSubject",
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:471"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A Class's name",
+     "to": "/[school]/admin/subjects/[classId]",
+     "when": "there is a session, Classes and subjects",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:98",
+     "toNote": "/[school]/admin/subjects/[classId]?session=<id>"
+    },
+    {
+     "label": "Go to Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "the school has no session",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:52"
+    },
+    {
+     "label": "Go to Classes and Sections",
+     "to": "/[school]/admin/classes",
+     "when": "the school has no Classes",
+     "at": "app/[school]/admin/subjects/TaughtInEachClass.tsx:77"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/subjects",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/subjects?session=<id>"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/subjects/page.tsx:48",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "A subject has at most one way out: Remove only when it is taught nowhere in any session, Stop offering only when every session teaching it has ended, and neither while a current or later session teaches it. The right-hand list only reads; subjects are set on each Class's own page. 'Add your subjects first.' has no link, as the box is on the same page."
+  },
+  {
+   "route": "/[school]/admin/subjects/[classId]",
+   "name": "Subjects taught in <Class name>",
+   "area": "School set-up",
+   "purpose": "Set, for one Class in one session, which subjects are taught to the whole Section and which are chosen by each child, and copy that set between Classes.",
+   "shows": [
+    "'← Subjects' back link and the heading 'Subjects taught in Class IV'",
+    "Session pills when there is more than one session, else the session's name with '(current)'",
+    "With no session: 'Subjects are set for each academic session. Add your session first.'",
+    "With no subjects to offer: 'Add your subjects first.'",
+    "For Classes from IX up, or with no usual year: a note that streams such as Science or Commerce are not set here",
+    "One row per offered subject (and any no-longer-offered one this Class still has, tagged 'No longer offered'), with Not taught / To the whole Section / Chosen by each child",
+    "For Chosen by each child: a 'Choice name' list (names already used, 'A new choice…') or a box for the new choice's name",
+    "'Save' and, when there is a next Class, 'Save and go to Class V'",
+    "Beside the form, 'Copy these subjects to other Classes' (when this Class has subjects saved and there are other Classes), with tick boxes, Select all / Select none, and a warning when the form has unsaved changes",
+    "And 'Start from another Class' (when another Class already has subjects in this session), with 'Class to copy from'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Not taught / To the whole Section / Chosen by each child",
+     "does": "Chooses how each subject is taught in this Class; not saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:266"
+    },
+    {
+     "label": "Save",
+     "does": "Saves how every subject is taught in this Class this session, changing only what differs",
+     "calls": "app/actions/setup-subjects.saveClassSubjects",
+     "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:200"
+    },
+    {
+     "label": "Save and go to Class V",
+     "does": "Saves, then opens the next Class's subjects in the same session",
+     "calls": "app/actions/setup-subjects.saveClassSubjects",
+     "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:324"
+    },
+    {
+     "label": "Copy to Class V (or Copy to 3 Classes), then Copy",
+     "does": "After asking, replaces the ticked Classes' subjects this session with this Class's saved subjects",
+     "calls": "app/actions/setup-subjects.copyClassSubjects",
+     "at": "app/[school]/admin/subjects/[classId]/CopySubjects.tsx:123"
+    },
+    {
+     "label": "Copy its subjects here",
+     "does": "Copies the chosen Class's subjects to this Class; asks first (Copy) when this Class already has subjects",
+     "calls": "app/actions/setup-subjects.copyClassSubjects",
+     "at": "app/[school]/admin/subjects/[classId]/CopySubjects.tsx:232"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Subjects",
+     "to": "/[school]/admin/subjects",
+     "when": "keeps the shown session in the address",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:100"
+    },
+    {
+     "label": "Go to Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "the school has no session",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:116"
+    },
+    {
+     "label": "Go to Subjects",
+     "to": "/[school]/admin/subjects",
+     "when": "no subjects to offer",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:167"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/subjects/[classId]",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/subjects/[classId]?session=<id>"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/[school]/admin/subjects/[classId]",
+     "when": "after 'Save and go to …', to the next Class",
+     "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:210",
+     "toNote": "/[school]/admin/subjects/[classId]?session=<id>"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu, shown as the current item)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check, when the Class exists.",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:57",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "not-found",
+     "note": "An address that is not a Class's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:60",
+     "text": "if (!isUuid(classId)) notFound();"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "not-found",
+     "note": "A Class that is not one of this school's: the same set-up not-found message.",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:82",
+     "text": "if (index === -1) notFound();"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Copying uses what is saved, never unsaved changes on the form (the panel warns when there are some). Streams are not a setting: the hint tells the admin to use a choice such as Elective and to name Sections such as XI-Science."
+  },
+  {
+   "route": "/[school]/admin/teaching",
+   "name": "Who teaches what",
+   "area": "School set-up",
+   "purpose": "Choose which teacher teaches each subject: to a whole Section, or to a teaching group the admin makes.",
+   "shows": [
+    "Heading 'Who teaches what' and an intro",
+    "With no session: only 'Teaching is set for each academic session. Add your session first.'",
+    "Session pills when more than one session, else the session's name with '(current)'",
+    "When nobody can sign in: 'Nobody on your staff can sign in yet. Add your teachers first.'",
+    "'Subjects taught to the whole Section': each Class, then each Section's card, then one row per whole-Section subject with its teachers 'from <date>', 'No teacher yet', an 'Earlier (N)' fold and 'Assign a teacher'",
+    "If Rahat's group for a row is missing: 'Rahat has not made this group yet. Reload the page.'",
+    "Whole-Section empty states: 'Add your Classes and Sections first.' or 'No subject is taught to a whole Section in 2026-27 yet. Set the subjects taught in each Class first.'",
+    "'Groups for chosen subjects and other groups': a 'Make a group' form (Subject, Name, and the Sections its children come from, ticked within one Class), then each open group with its subject, 'From 9-A and 9-B', teachers, 'Add a Section' and 'Close this group'",
+    "'No groups of your own yet.', and an 'Earlier (N)' fold of closed groups with 'Closed <date>'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Assign a teacher, then Assign",
+     "does": "Puts a teacher on a group (a whole Section's subject or the admin's own group) from a date; a group can have several teachers",
+     "calls": "app/actions/setup-teaching.assignTeacher",
+     "at": "app/[school]/admin/teaching/TeacherList.tsx:186"
+    },
+    {
+     "label": "Ends on, then End it",
+     "does": "Ends a teacher's assignment on a chosen date; it moves under Earlier",
+     "calls": "app/actions/setup-teaching.endAssignment",
+     "at": "app/[school]/admin/teaching/TeacherList.tsx:98"
+    },
+    {
+     "label": "Make a group",
+     "does": "Makes a teaching group for a subject, with a name and the Sections (of one Class) its children come from",
+     "calls": "app/actions/setup-teaching.createGroup",
+     "at": "app/[school]/admin/teaching/GroupsManager.tsx:336"
+    },
+    {
+     "label": "Add a Section, then Add a Section",
+     "does": "Adds another Section of the same Class to an open group",
+     "calls": "app/actions/setup-teaching.addGroupSection",
+     "at": "app/[school]/admin/teaching/GroupsManager.tsx:243"
+    },
+    {
+     "label": "Close this group, then Close it",
+     "does": "After asking, closes the group: its teachers' assignments end today and it moves under Earlier; nothing is deleted",
+     "calls": "app/actions/setup-teaching.closeGroup",
+     "at": "app/[school]/admin/teaching/GroupsManager.tsx:202"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Go to Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "the school has no session",
+     "at": "app/[school]/admin/teaching/page.tsx:74"
+    },
+    {
+     "label": "Go to Staff",
+     "to": "/[school]/admin/staff",
+     "when": "nobody on the staff can sign in",
+     "at": "app/[school]/admin/teaching/page.tsx:187"
+    },
+    {
+     "label": "Go to Classes and Sections",
+     "to": "/[school]/admin/classes",
+     "when": "the shown session has no Sections",
+     "at": "app/[school]/admin/teaching/page.tsx:201",
+     "toNote": "/[school]/admin/classes?session=<id>"
+    },
+    {
+     "label": "Go to Subjects",
+     "to": "/[school]/admin/subjects",
+     "when": "no subject is taught to a whole Section this session",
+     "at": "app/[school]/admin/teaching/page.tsx:213",
+     "toNote": "/[school]/admin/subjects?session=<id>"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/teaching",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/teaching?session=<id>"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:34"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks (header)",
+     "to": "/[school]/tasks",
+     "when": "shown to the admin, who passes the principal and office check",
+     "at": "components/app/AppHeader.tsx:52"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/teaching/page.tsx:48",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "This page never makes the whole-Section groups ('Mathematics for 8-B'); it only reads them, and no app code makes them, so they come from the database when a subject is set for a Class. A group draws from one Class only; teaching Classes together is not set up yet. 'Assign a teacher' still appears when nobody can sign in, with only 'Choose one' in its list. Closed groups list their teachers but offer no Assign or Ends on."
+  },
+  {
+   "route": "/[school]/documents",
+   "name": "Add a document. (tab title: Add a document — Rahat)",
+   "area": "Staff",
+   "purpose": "Upload photos or PDFs of school papers. Rahat stores them, reads them, and adds clean identity forms to the register.",
+   "shows": [
+    "The heading 'Add a document.'",
+    "The intro: 'Photograph an admission form, a certificate, a register — any school paper. Rahat keeps the original safe, reads the details, and files clean identity forms on the register by itself. Anything it isn't sure about goes to the office to check.'",
+    "A file picker labelled 'Documents' that takes several files at once, with the hint 'Photos or PDFs, up to 15 MB each. Pick as many as you like.'",
+    "After files are picked, a summary line: 'Saving 2 of 5…', then '4 saved, 1 already on file.' or '3 saved, 1 didn't save — try those again.'",
+    "Each file's name with one status line: 'Waiting.', 'Saving…', 'Already on file.', 'Saved. Reading the document…', 'Saved. Reading the details…', 'Saved. Checking the register…', 'Saved. Added to the register.', 'Saved. Matched to a student already on the register.', 'Saved. Needs a look — sent to the office.', 'Saved. We couldn't finish checking it this time; the office can try again from Tasks.', 'Saved. It doesn't look like an admission or ID-card form, so it wasn't added to the register. The office can see it in Tasks.', 'Saved. We couldn't read it this time; the office can try again from Tasks.' or 'Saved.'",
+    "File errors: 'That file type isn't supported. Use a photo or a PDF.', 'That file is too large. Keep it under 15 MB.', 'The upload didn't finish. Check your connection and try again.', 'Couldn't start the upload. Try again.', 'Couldn't verify the upload. Try again.', 'Couldn't save the document. Try again.', 'Please sign in again.', 'Something interrupted that. Try again.'",
+    "An 'Add more' button once the batch is done",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Documents (file picker)",
+     "does": "Starts the batch, one file at a time. First it checks the file and whether the school already holds it",
+     "calls": "app/actions/ingestion.prepareDocumentUpload",
+     "at": "app/[school]/documents/CaptureClient.tsx:73"
+    },
+    {
+     "label": "Documents (file picker)",
+     "does": "Sends the file straight from the device to secure storage",
+     "calls": null,
+     "at": "app/[school]/documents/CaptureClient.tsx:89"
+    },
+    {
+     "label": "Documents (file picker)",
+     "does": "Checks the file really arrived and records it as the school's document",
+     "calls": "app/actions/ingestion.finalizeDocument",
+     "at": "app/[school]/documents/CaptureClient.tsx:102"
+    },
+    {
+     "label": "Documents (file picker)",
+     "does": "Reads the page's text",
+     "calls": "POST /api/extract-document",
+     "at": "app/[school]/documents/CaptureClient.tsx:132"
+    },
+    {
+     "label": "Documents (file picker)",
+     "does": "Reads the form's details and what kind of document it is",
+     "calls": "POST /api/ingest-extract",
+     "at": "app/[school]/documents/CaptureClient.tsx:151"
+    },
+    {
+     "label": "Documents (file picker)",
+     "does": "For admission or ID-card forms: checks the register, then adds, matches, or sends the form to the office",
+     "calls": "POST /api/ingest-resolve",
+     "at": "app/[school]/documents/CaptureClient.tsx:189"
+    },
+    {
+     "label": "Add more",
+     "does": "Clears the list so more files can be picked",
+     "calls": null,
+     "at": "app/[school]/documents/CaptureClient.tsx:236"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:100"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:33"
+    },
+    {
+     "label": "School set-up",
+     "to": "/[school]/admin",
+     "when": "Header, admin only",
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students",
+     "to": "/[school]/students",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Tasks",
+     "to": "/[school]/tasks",
+     "when": "Header, admin, principal and office",
+     "at": "components/app/AppHeader.tsx:52"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:75"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Not staff of the school in the address. They see 'This page doesn't exist.' with only the wordmark",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Any staff kind can open it and upload. There is no role check",
+     "at": "app/[school]/documents/page.tsx:21",
+     "text": "const schoolId = await currentSchoolId();"
+    }
+   ],
+   "differences": "The screen looks the same for every staff kind, but what happens to a clean identity form depends on who uploaded it. For principal, office, counselor and admin it can be added or matched by itself. For a teacher it can be matched by itself only to a child in a part of the school they teach or are Class teacher in. A 'custom' account's forms always go to the office. A brand-new child is added by itself only when everything the uploader teaches or is Class teacher of falls in one part of the school. Otherwise, including for staff who teach nothing, the form goes to the office to pick the Class. Header links differ as on every staff page.",
+   "asBuilt": "Nothing in the app links here. The page opens only by typing the address; the Students page mentions it in words only. The page, its actions and the reading steps behind /api/extract-document, /api/ingest-extract and /api/ingest-resolve all take the school from the person's first staff record, not from the address. The picker accepts any image, but the server takes only JPEG, PNG, HEIC and PDF, so other image types get 'That file type isn't supported.' Files are processed one after another. Nothing retries a failed reading by itself. Status lines tell everyone 'the office can try again from Tasks', but teachers, counselors and custom accounts cannot open Tasks. Too many uploads in a short time are limited per person (the routes answer 'Too many at once'), and the screen then shows the 'couldn't read it this time' line."
+  },
+  {
+   "route": "/[school]/sections/[sectionId]/attendance",
+   "name": "Attendance, [class] (tab title: Attendance — Rahat)",
+   "area": "Staff",
+   "purpose": "Lets a teacher mark each child of one class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note.",
+   "shows": [
+    "A '← Home' link",
+    "The heading 'Attendance, 8-B'",
+    "'Class teacher: <names>' or 'No Class teacher yet', followed by the session name",
+    "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear",
+    "'Attendance can be changed for 7 days, today included. Days before <oldest day> can't be changed.'",
+    "If no day can be marked: 'This class's session has no days that can still be marked.'",
+    "The chosen day in full, such as 'Wednesday 1 October 2026'",
+    "A count line such as '30 present · 2 absent · 1 on leave · 7 not marked yet', ending in 'everyone marked' when all are marked",
+    "'Taken by A and B', or 'Nobody has marked this day yet.'",
+    "One row per child in roll-number order: the roll number (or '—'), the name, any note, and four buttons Present / Absent / Approved leave / Medical leave (P / A / AL / ML on a narrow screen)",
+    "'No children are placed in 8-B on this day.' when the class is empty",
+    "A refusal beside the child when a save fails, such as 'Only teachers take attendance.', 'Attendance older than 7 days can't be changed.', 'Attendance can't be taken for a day that hasn't come yet.', 'That child wasn't in this class on that day.', 'Couldn't save. Try again.', 'Couldn't reach Rahat just now. Try again.' or 'Sign in again.'. When that happens the mark goes back to what it was",
+    "Note messages: 'Note saved.', 'Note removed.', 'Mark the child first, then add a note.' and 'Keep the note under 500 characters.'",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Present / Absent / Approved leave / Medical leave",
+     "does": "Saves that child's mark for the chosen day as soon as it is tapped. The mark shows at once and is undone if the save is refused",
+     "calls": "app/actions/attendance.markAttendance",
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:155"
+    },
+    {
+     "label": "Add a note / Change note",
+     "does": "Opens a note box beside the child. It appears only once the child is marked or already has a note",
+     "calls": null,
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:252"
+    },
+    {
+     "label": "Save note",
+     "does": "Saves, changes or removes (when left empty) the note beside the child's mark",
+     "calls": "app/actions/attendance.saveAttendanceNote",
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:298"
+    },
+    {
+     "label": "Cancel",
+     "does": "Closes the note box without saving",
+     "calls": null,
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:301"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:100"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Home",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:130"
+    },
+    {
+     "label": "Today / Yesterday / day buttons",
+     "to": "/[school]/sections/[sectionId]/attendance",
+     "when": "Any day but today; today's button has no ?day",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:157",
+     "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:33"
+    },
+    {
+     "label": "Students",
+     "to": "/[school]/students",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:75"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Not staff of the school in the address. They see the layout's 'This page doesn't exist.' with only the wordmark",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "Any teacher can open any class of their school",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:51",
+     "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) notFound();"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "not-found",
+     "note": "Only when the class in the address is not one of this school's, or is malformed",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:62",
+     "text": "if (!section?.class_levels || !section.academic_sessions) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Only the Teacher kind takes attendance, and the admin is not let through here. They see 'This page doesn't exist.' under the app header",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:51",
+     "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) notFound();"
+    }
+   ],
+   "differences": "Only a teacher ever sees the register. Every other staff kind, the admin included, gets 'This page doesn't exist.' inside the app header. The header still differs by person (admin: School set-up, Students, Tasks; principal and office: Students, Tasks; others: Students).",
+   "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The tab title is always 'Attendance — Rahat': copy.ts has a title with the class name ('tabTitle'), but nothing uses it. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page."
+  },
+  {
+   "route": "/[school]/students",
+   "name": "Students",
+   "area": "Staff",
+   "purpose": "The whole school's list of children, so staff can open a child's record.",
+   "shows": [
+    "The heading 'Students'",
+    "A count: 'No students on the register yet.', '1 student on the register.' or 'N students on the register.'",
+    "Every child who is not archived, sorted by name, in two or three columns. Each shows the name and 'Adm <number>' when there is one",
+    "When there are none: 'Photograph identity forms on the documents page, and the children they name land here.' (plain text, not a link)",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "A child's name (Open <name>'s record)",
+     "does": "Opens that child's record",
+     "calls": null,
+     "at": "app/[school]/students/page.tsx:64"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:100"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A child's name",
+     "to": "/[school]/students/[studentId]",
+     "when": null,
+     "at": "app/[school]/students/page.tsx:64"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:33"
+    },
+    {
+     "label": "School set-up",
+     "to": "/[school]/admin",
+     "when": "Header, admin only",
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Tasks",
+     "to": "/[school]/tasks",
+     "when": "Header, admin, principal and office",
+     "at": "components/app/AppHeader.tsx:52"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:75"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Not staff of the school in the address. They see 'This page doesn't exist.' with only the wordmark",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every staff kind sees the same full list. There is no role check on this page",
+     "at": "app/[school]/students/page.tsx:35",
+     "text": "const schoolId = await currentSchoolId();"
+    }
+   ],
+   "differences": "The list is the same for every staff kind. Only the header links differ: admin sees School set-up, Students and Tasks; principal and office see Students and Tasks; teacher, counselor and custom see Students.",
+   "asBuilt": "The page still takes the school from the person's first staff record (currentSchoolId), not from the address. Someone who works at two schools could see the first school's children under the second school's address. Archived children are left out. There is no search, no filter and no class or Section on a row. The 'unconfirmed' tag beside names is deliberately turned off. The empty-state sentence mentions the documents page but does not link to it."
+  },
+  {
+   "route": "/[school]/students/[studentId]",
+   "name": "[child's full name] (tab title: Student — Rahat)",
+   "area": "Staff",
+   "purpose": "Shows one child's record and whether each detail has been confirmed.",
+   "shows": [
+    "A '← Students' link",
+    "The child's full name as the heading, with a small 'archived' tag if the record is archived",
+    "'From a photographed form' when the record came from a captured document",
+    "Details in columns: Admission number, Date of birth (shown as stored, year-month-day), Father's name, Mother's name, and Father's mobile and Mother's mobile when they are on file",
+    "'—' for a blank detail",
+    "Beside a detail read from a form: a small 'unconfirmed' tag, or the word 'confirmed'",
+    "'This page doesn't exist.' under the app header when the child is not in the person's school",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:100"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Students",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "app/[school]/students/[studentId]/page.tsx:92"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:33"
+    },
+    {
+     "label": "School set-up",
+     "to": "/[school]/admin",
+     "when": "Header, admin only",
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Tasks",
+     "to": "/[school]/tasks",
+     "when": "Header, admin, principal and office",
+     "at": "components/app/AppHeader.tsx:52"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff whose school has no such child",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:75"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Not staff of the school in the address. They see 'This page doesn't exist.' with only the wordmark",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every staff kind sees the same record. There is no role check",
+     "at": "app/[school]/students/[studentId]/page.tsx:37",
+     "text": "const schoolId = await currentSchoolId();"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "When the child in the address is not in the person's school. Shown under the app header",
+     "at": "app/[school]/students/[studentId]/page.tsx:50",
+     "text": "if (!student) notFound();"
+    }
+   ],
+   "differences": "The record is the same for every staff kind. Only the header links differ (admin: School set-up, Students, Tasks; principal and office: Students, Tasks; teacher, counselor and custom: Students).",
+   "asBuilt": "The page takes the school from the person's first staff record, not from the address. It is view-only: nothing can be edited. It shows no class or Section, no attendance and no parents. 'confirmed' does not say who confirmed it or when. Archived children are not in the Students list, so their records open only by typing the address. app/actions/guardians.ts has actions to create or unlink a parent's account (createParentAccount, unlinkParentAccount), but no screen calls them."
+  },
+  {
+   "route": "/[school]/tasks",
+   "name": "Tasks",
+   "area": "Staff",
+   "purpose": "The office's desk for documents Rahat wasn't sure about. Staff fix values, match or add the child, reject a form, mark a check reviewed, or re-run a reading or check.",
+   "shows": [
+    "The heading 'Tasks' and a count: 'Nothing needs a look right now.', '1 document needs a look.' or 'N documents need a look.'",
+    "One card per doubtful form: 'Admission form' or 'ID card form' with '1 doubt' or 'N doubts'",
+    "On each card: every doubted detail, plus the admission number always, with its label, a reason line (such as 'The admission number was hard to read — check the scan.', or 'Check this against the scan — correct it if it was read wrong.'), an editable box, and the cut-out of the scan it was read from (or an 'Open the original' link)",
+    "Reasons about the whole form, such as 'The admission number belongs to a student with a different name.' or 'A new child for the register: choose below where they join.'",
+    "'Already on the register': children a doubt points at, shown as name · 'adm <number>' or 'no admission number' · 'born <date>', each with 'This is the same student'",
+    "A '<Class> the child joins' dropdown starting at 'Choose one', or 'Add the school's class list in School set-up first.' when the school has no Classes",
+    "'Add as a new student' and 'Reject document' buttons. Afterwards the card shows 'Added to the register.', 'Attached to the student's record.' or 'Rejected. The photo stays on file.'",
+    "'Committed forms to double-check', with an explanation. Each row shows the form type · detail, a reason, the child's name as a link, and 'Mark reviewed' (then 'Marked reviewed.')",
+    "'Unfinished checks', with an explanation. Each row shows the form type and 'Run the check'. Results: 'Added to the register.', 'Matched to a student.', 'Needs a look — it's in the list above.', 'Saved. The check will finish shortly.' or 'Done.'",
+    "'Documents Rahat couldn't read', with an explanation. Each row shows the type ('Admission form', 'ID card form' or 'Document') · 'Saved on 30 Jun 2026', the problem ('Rahat couldn't read this page.', 'Rahat read the page, but couldn't read the details.' or 'This doesn't look like an admission or ID-card form, so it wasn't added to the register.'), an 'Open the original' link, 'Try again', and 'Keep it on file' for the not-a-form ones",
+    "When everything is empty: 'All caught up. New doubts from captured forms will appear here.'",
+    "Errors in place, such as 'Only the office can do this.', 'That document was already handled.', 'Choose the Class the child joins first.', 'That admission number is already on the register.', 'A student needs a name — fill it in first.', 'Too many tries at once. Wait a minute, then try again.', 'Still couldn't read it. Try again later, or photograph the page again.', 'Couldn't save. Try again in a moment.' and 'Sign in again.'",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Detail box (e.g. Admission number)",
+     "does": "Corrects a value before adding or matching the child",
+     "calls": null,
+     "at": "app/[school]/tasks/TaskGroup.tsx:185"
+    },
+    {
+     "label": "This is the same student",
+     "does": "Adds the form's details to that existing child's record and closes the doubts",
+     "calls": "app/actions/verification.commitFromQueue",
+     "at": "app/[school]/tasks/TaskGroup.tsx:239"
+    },
+    {
+     "label": "<Class> the child joins",
+     "does": "Picks the Class a new child joins",
+     "calls": null,
+     "at": "app/[school]/tasks/TaskGroup.tsx:255"
+    },
+    {
+     "label": "Add as a new student",
+     "does": "Puts the child on the register in the chosen Class and closes the doubts",
+     "calls": "app/actions/verification.commitFromQueue",
+     "at": "app/[school]/tasks/TaskGroup.tsx:274"
+    },
+    {
+     "label": "Reject document",
+     "does": "Sets the form aside. The photo stays on file and its doubts close",
+     "calls": "app/actions/verification.rejectFromQueue",
+     "at": "app/[school]/tasks/TaskGroup.tsx:277"
+    },
+    {
+     "label": "Mark reviewed",
+     "does": "Closes one doubt on a form already on the register, under the person's name",
+     "calls": "app/actions/verification.resolveReviewedTask",
+     "at": "app/[school]/tasks/ReviewedTask.tsx:59"
+    },
+    {
+     "label": "Run the check",
+     "does": "Runs the register check again for a form whose check never finished",
+     "calls": "app/actions/verification.rerunCheck",
+     "at": "app/[school]/tasks/RerunCheck.tsx:59"
+    },
+    {
+     "label": "Keep it on file",
+     "does": "Confirms a document is not a form. It stays stored and leaves the list",
+     "calls": "app/actions/verification.keepOnFile",
+     "at": "app/[school]/tasks/RetryReading.tsx:67"
+    },
+    {
+     "label": "Try again",
+     "does": "Reads the document again from the step that failed, then checks the register if it is a form",
+     "calls": "app/actions/verification.retryReading",
+     "at": "app/[school]/tasks/RetryReading.tsx:78"
+    },
+    {
+     "label": "Open the original",
+     "does": "Opens the stored scan in a new tab",
+     "calls": null,
+     "at": "app/[school]/tasks/ScanCrop.tsx:59"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:100"
+    },
+    {
+     "label": "Try again (page error)",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "The child's name",
+     "to": "/[school]/students/[studentId]",
+     "when": "On a 'Committed forms to double-check' row that names a child",
+     "at": "app/[school]/tasks/page.tsx:307"
+    },
+    {
+     "label": "Open the original",
+     "to": null,
+     "when": "PDFs, details with no marked spot, and unread documents",
+     "at": "app/[school]/tasks/ScanCrop.tsx:60",
+     "toNote": "the stored scan file (new tab, link valid 10 minutes)"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:33"
+    },
+    {
+     "label": "School set-up",
+     "to": "/[school]/admin",
+     "when": "Header, admin only",
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "Students",
+     "to": "/[school]/students",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:48"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Teacher, counselor or custom who typed the address",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:75"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Not staff of the school in the address. They see 'This page doesn't exist.' with only the wordmark",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    },
+    {
+     "people": [
+      "principal",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The page is for principal and office",
+     "at": "app/[school]/tasks/page.tsx:61",
+     "text": "if (!(await requireRole([\"principal\", \"office\"]))) notFound();"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The admin passes every role list, so it opens for the admin too",
+     "at": "lib/roles.ts:36",
+     "text": "return role === ADMIN_ROLE || roles.includes(role);"
+    },
+    {
+     "people": [
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Not principal, office or admin. They see 'This page doesn't exist.' under the app header, and the header has no Tasks link",
+     "at": "app/[school]/tasks/page.tsx:61",
+     "text": "if (!(await requireRole([\"principal\", \"office\"]))) notFound();"
+    }
+   ],
+   "differences": "Admin, principal and office see the same page and get the Tasks link in the header; the admin also sees School set-up. Teacher, counselor and custom have no Tasks link and get 'This page doesn't exist.' if they type the address.",
+   "asBuilt": "The page takes the school from the person's first staff record, not from the address. Its role check passes if the person is principal, office or admin in any school they work at. The header's Tasks link, by contrast, checks the role in the address's school. Every button's action does the same 'any school, first record' check and refuses others with 'Only the office can do this.' (the principal and admin are let through too). The 'Already on the register' list appears only when a doubt names an existing child. 'Add the school's class list in School set-up first.' is text, not a link. A document counts as unread only once 5 minutes have passed since it was saved. 'Try again' is limited to 20 presses per person in 5 minutes."
+  },
+  {
+   "route": "/app",
+   "name": "None (no heading; /app only redirects)",
+   "area": "Getting in",
+   "purpose": "The one entry point after signing in. It works out whether the person is staff or a parent and sends them to their own home.",
+   "shows": [
+    "Nothing of its own: it redirects straight away",
+    "If the person's school can't be read: 'Couldn't reach Rahat just now.' and 'Your work is safe. This is usually a brief hiccup; try again in a moment.' with a 'Try again' button ('Trying again…' while working)"
+   ],
+   "actions": [
+    {
+     "label": "Try again",
+     "does": "Retries the school look-up. Only on the 'Couldn't reach Rahat just now.' screen.",
+     "calls": null,
+     "at": "app/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": null,
+     "toNote": "the person's own home: /[school]/admin for an admin, /[school] for other staff, /parent for a parent, or the address they were sent from when it is theirs",
+     "when": null,
+     "at": "app/app/page.tsx:40"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/[school]/admin",
+     "when": "the person is an admin",
+     "at": "lib/redirects.ts:69"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/[school]",
+     "when": "the person is any other kind of staff",
+     "at": "lib/redirects.ts:69"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "the person has no staff row",
+     "at": "lib/redirects.ts:69"
+    },
+    {
+     "label": "automatic redirect",
+     "to": null,
+     "when": "the remembered address (next) is under /parent, for anyone",
+     "at": "lib/redirects.ts:81",
+     "toNote": "/parent/…"
+    },
+    {
+     "label": "automatic redirect",
+     "to": null,
+     "when": "the remembered address (next) is inside the person's own school",
+     "at": "lib/redirects.ts:85",
+     "toNote": "/[school]/…"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and /app is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:174",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "An admin's home is their school's set-up area.",
+     "at": "app/app/page.tsx:40",
+     "text": "redirect(destinationFor(next, school?.slug ?? null, school?.role === \"admin\"));"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "Any other staff member goes to their school's home page.",
+     "at": "lib/redirects.ts:69",
+     "text": "const home = schoolSlug ? (isAdmin ? `/${schoolSlug}/admin` : `/${schoolSlug}`) : \"/parent\";"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "No staff row means no school, so the person goes to the parent pages.",
+     "at": "lib/redirects.ts:69",
+     "text": "const home = schoolSlug ? (isAdmin ? `/${schoolSlug}/admin` : `/${schoolSlug}`) : \"/parent\";"
+    }
+   ],
+   "differences": "Admins go to their school's set-up area, other staff to their school's home, parents to /parent. A remembered address is used only when it is inside the person's own school or under /parent. Anything else goes home. A staff member sent with a /parent address goes to the parent pages. A person who is both staff and a parent goes to the staff side.",
+   "asBuilt": "It never shows a screen of its own. Only the first school a staff member belongs to is used. If that school's own record can't be found, the person is treated as a parent and sent to /parent (lib/supabase/access.ts:171). On a deployment with no Supabase settings, every non-public page, this one included, sends people to sign in (lib/supabase/middleware.ts:77)."
+  },
+  {
+   "route": "/meet-rahat",
+   "name": "Meet Rahat — Rahat",
+   "area": "Public website",
+   "purpose": "Describes the school outcomes Rahat is being built to support.",
+   "shows": [
+    "The shared site header, menu, footer and Join Waitlist form (same as the home page)",
+    "Label 'Meet Rahat', heading 'One system for the whole school.', an intro line and an 'In development' tag, over a courtyard drawing. When motion is on, leaves drift.",
+    "'Three ways to help your school do better.' with three tabs: Academic progress, Daily operations, Admissions & finances. Each tab shows a title, a description, a 'Planned capability · …' note and three points.",
+    "'Less chasing. More time for school.' with three points: 01 'Find what you need.', 02 'Know what needs attention.', 03 'Keep people in charge.'",
+    "'Why we’re building Rahat.' with 'Read our journey →' and 'Join Waitlist'"
+   ],
+   "actions": [
+    {
+     "label": "Academic progress / Daily operations / Admissions & finances (tabs)",
+     "does": "Switches which planned outcome is shown. Arrow keys, Home and End also move between tabs.",
+     "calls": null,
+     "at": "components/marketing/SchoolOutcomes.tsx:17"
+    },
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/MeetContent.tsx:134"
+    },
+    {
+     "label": "Join Waitlist (header)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:76"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves the person to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Switch to dark mode / Switch to light mode (icon button)",
+     "does": "Switches light and dark",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:71"
+    },
+    {
+     "label": "Draw / Stop drawing",
+     "does": "Turns chalk drawing on or off",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:74"
+    },
+    {
+     "label": "Menu / Close menu",
+     "does": "Opens or closes the page menu",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:75"
+    },
+    {
+     "label": "Display options: Theme, Enable motion, Larger pointer",
+     "does": "Sets the theme, motion and pointer size for this browser",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Read our journey →",
+     "to": "/our-journey",
+     "when": null,
+     "at": "components/marketing/MeetContent.tsx:128"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:70"
+    },
+    {
+     "label": "Why Rahat (menu and footer)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Meet Rahat (menu and footer)",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Our Journey (menu and footer)",
+     "to": "/our-journey",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Trust & data (menu and footer)",
+     "to": "/trust",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/privacy",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/terms",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "On the public list, so anyone can open it, signed in or not.",
+     "at": "lib/supabase/middleware.ts:34",
+     "text": "path === \"/meet-rahat\" ||"
+    }
+   ],
+   "differences": "None. Everyone sees the same page.",
+   "asBuilt": "Everything on this page is presented as planned. The tab panels say 'Planned capability'. Nothing here links into the app."
+  },
+  {
+   "route": "/our-journey",
+   "name": "Our Journey — Rahat",
+   "area": "Public website",
+   "purpose": "Tells the founder's story of why Rahat was started.",
+   "shows": [
+    "The shared site header, menu, footer and Join Waitlist form (same as the home page)",
+    "Label 'Our Journey', heading 'Why I started Rahat.', an intro about the founder's mother, and 'By Harsh Sahrawat · Founder', over a drawing",
+    "'01 · At home' — 'The work followed her home.'",
+    "'02 · Listening' — 'I asked other teachers.' with survey figures (19 of 26, 25 of 26, 19 of 26) and a note that they describe the first 26 responses",
+    "'03 · The turning point' — 'One question changed the plan.' with a teacher's quoted question",
+    "'04 · Building' — 'Rahat grew to include the whole school.' with the founder's sign-off",
+    "'See what we’re building.' with 'Meet Rahat →' and 'Join Waitlist'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/JourneyContent.tsx:209"
+    },
+    {
+     "label": "Join Waitlist (header)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:76"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves the person to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Switch to dark mode / Switch to light mode (icon button)",
+     "does": "Switches light and dark",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:71"
+    },
+    {
+     "label": "Draw / Stop drawing",
+     "does": "Turns chalk drawing on or off",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:74"
+    },
+    {
+     "label": "Menu / Close menu",
+     "does": "Opens or closes the page menu",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:75"
+    },
+    {
+     "label": "Display options: Theme, Enable motion, Larger pointer",
+     "does": "Sets the theme, motion and pointer size for this browser",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Meet Rahat →",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/JourneyContent.tsx:203"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:70"
+    },
+    {
+     "label": "Why Rahat (menu and footer)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Meet Rahat (menu and footer)",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Our Journey (menu and footer)",
+     "to": "/our-journey",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Trust & data (menu and footer)",
+     "to": "/trust",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/privacy",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/terms",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "On the public list, so anyone can open it, signed in or not.",
+     "at": "lib/supabase/middleware.ts:35",
+     "text": "path === \"/our-journey\" ||"
+    }
+   ],
+   "differences": "None. Everyone sees the same page.",
+   "asBuilt": null
+  },
+  {
+   "route": "/parent",
+   "name": "Your children",
+   "area": "Parents",
+   "purpose": "A parent's home: confirm the children a school has linked to them, then open each child's page.",
+   "shows": [
+    "Header: the 'Rahat' wordmark (plain text, not a link) and 'Sign out'",
+    "'One moment.' while loading",
+    "'Couldn't load' with the server's own message (for example 'Couldn't load right now. Try again in a moment.' or 'Couldn't reach Rahat. Check your connection and try again.') and 'Try again'",
+    "When a school is waiting for an answer, one school at a time: 'You've been invited as a parent at [school name].' and 'Is this your child's school?' with 'That's the school' and 'This isn't right'",
+    "Then 'Confirm your children' and 'The school linked these children to your email address. Confirm each one that belongs to your family.' Each child gets a card with name and class only (never date of birth) and a 'This is my child' button ('Saving…' while saving). An error line appears if a save fails, and 'These aren't my children' sits at the bottom.",
+    "Pop-up 'This isn't your family?' with 'You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.' and 'Go back' / 'Yes, this isn't my family'. An error line appears if the answer can't be saved.",
+    "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
+    "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class",
+    "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
+    "Sign-out panel: 'Sign out on this device' and 'Sign out of all my other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
+   ],
+   "actions": [
+    {
+     "label": "(page opens)",
+     "does": "Loads the schools waiting for an answer and the confirmed children",
+     "calls": "app/api/parent/pending and app/api/parent/children",
+     "at": "app/parent/ParentHome.tsx:29"
+    },
+    {
+     "label": "Try again",
+     "does": "Loads both lists again after a failure",
+     "calls": "app/api/parent/pending and app/api/parent/children",
+     "at": "app/parent/ParentHome.tsx:55"
+    },
+    {
+     "label": "That's the school",
+     "does": "Moves on to confirming the children at that school",
+     "calls": null,
+     "at": "app/parent/ConfirmationFlow.tsx:110"
+    },
+    {
+     "label": "This isn't right",
+     "does": "Opens the 'This isn't your family?' pop-up",
+     "calls": null,
+     "at": "app/parent/ConfirmationFlow.tsx:117"
+    },
+    {
+     "label": "This is my child",
+     "does": "Confirms that one child, then reloads the lists",
+     "calls": "app/api/parent/pending/confirm",
+     "at": "app/parent/ConfirmationFlow.tsx:152"
+    },
+    {
+     "label": "These aren't my children",
+     "does": "Opens the 'This isn't your family?' pop-up",
+     "calls": null,
+     "at": "app/parent/ConfirmationFlow.tsx:174"
+    },
+    {
+     "label": "Go back",
+     "does": "Closes the pop-up without saving. Escape does the same.",
+     "calls": null,
+     "at": "app/parent/ConfirmDialog.tsx:82"
+    },
+    {
+     "label": "Yes, this isn't my family",
+     "does": "Says no for the whole school, covering every child linked there",
+     "calls": "app/api/parent/pending/deny",
+     "at": "app/parent/ConfirmDialog.tsx:93"
+    },
+    {
+     "label": "Sign out (after a no)",
+     "does": "Signs out on this device",
+     "calls": "app/actions/auth.signOut",
+     "at": "app/parent/DeniedScreen.tsx:33"
+    },
+    {
+     "label": "Sign out (header)",
+     "does": "Opens the sign-out choices",
+     "calls": null,
+     "at": "components/app/SignOutButton.tsx:69"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here only",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:96"
+    },
+    {
+     "label": "[child's name and class] (card)",
+     "does": "Opens that child's page",
+     "calls": null,
+     "at": "app/parent/FamilyHome.tsx:62"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/parent/children/[studentId]",
+     "when": "exactly one confirmed child and nothing waiting",
+     "at": "app/parent/FamilyHome.tsx:33"
+    },
+    {
+     "label": "[child's name and class] (card)",
+     "to": "/parent/children/[studentId]",
+     "when": "two or more confirmed children",
+     "at": "app/parent/FamilyHome.tsx:62"
+    },
+    {
+     "label": "Sign out (after a no)",
+     "to": "/sign-in",
+     "when": "after saying no for a school",
+     "at": "app/parent/DeniedScreen.tsx:33"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:89"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and /parent is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:174",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Being signed in is the only check. The page then asks the parent endpoints what to show.",
+     "at": "app/parent/layout.tsx:37",
+     "text": "if (!user) redirect(\"/sign-in\");"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "There is no staff check here, only 'signed in'. /app sends staff elsewhere, but going to /parent directly opens it.",
+     "at": "app/parent/layout.tsx:37",
+     "text": "if (!user) redirect(\"/sign-in\");"
+    }
+   ],
+   "differences": "A parent with a school waiting for an answer sees only the confirmation questions, one school at a time. With one confirmed child they go straight to that child's page. With two or more they see the list grouped by school. With nothing linked they see 'Nothing linked yet'. Staff get whatever the parent endpoints return for their account. With nothing returned, that is 'Nothing linked yet'. A person who is both staff and a parent uses this page as a parent.",
+   "asBuilt": "No staff check. Whose children appear is left entirely to database rules: app/api/parent/children reads children with no family filter in the web code. A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. No screen in the app calls the action that creates a parent account and links children (createParentAccount in app/actions/guardians.ts), so parents are linked outside these screens. The header wordmark is not a link."
+  },
+  {
+   "route": "/parent/children/[studentId]",
+   "name": "The child's full name (the page heading)",
+   "area": "Parents",
+   "purpose": "One child's page for a parent, showing the attendance register and the child's recorded details.",
+   "shows": [
+    "Header: the 'Rahat' wordmark (plain text) and 'Sign out'",
+    "'One moment.' while the family and the child load",
+    "With more than one child: a row of the children's names to switch between them, with the current one highlighted",
+    "The child's full name as the heading, with class and school name under it when known",
+    "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo–Su",
+    "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
+    "'School year' picker, only when the child has more than one year",
+    "No attendance yet: 'Nothing marked yet. Attendance shows here as soon as the teacher marks it.' If attendance fails, the server's own message.",
+    "'Details': Date of birth, Father's name, Mother's name, Admission number, School, with 'Not recorded' where empty. Then 'Something wrong here? Your school can fix it — corrections from this screen come in a later update.'",
+    "If this child can't be loaded (not theirs, unknown, or an error): 'Couldn't load' with the server's words, for example 'That child isn't on your list.', and a 'Go to your children' link",
+    "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "(page opens)",
+     "does": "Loads the child's details, then the attendance for the newest school year",
+     "calls": "app/api/parent/children/[studentId] and app/api/parent/children/[studentId]/attendance",
+     "at": "app/parent/ChildDashboard.tsx:38"
+    },
+    {
+     "label": "[brother's or sister's name]",
+     "does": "Opens that child's page",
+     "calls": null,
+     "at": "app/parent/ChildDashboard.tsx:63"
+    },
+    {
+     "label": "School year",
+     "does": "Shows the register for the chosen year",
+     "calls": "app/api/parent/children/[studentId]/attendance",
+     "at": "app/parent/AttendanceSection.tsx:71"
+    },
+    {
+     "label": "Show earlier months",
+     "does": "Shows every month of the year",
+     "calls": null,
+     "at": "app/parent/AttendanceSection.tsx:176"
+    },
+    {
+     "label": "Try again",
+     "does": "Loads the family lists again after a failure",
+     "calls": "app/api/parent/pending and app/api/parent/children",
+     "at": "app/parent/FamilyGate.tsx:77"
+    },
+    {
+     "label": "Go to your children",
+     "does": "Goes back to the parent home",
+     "calls": null,
+     "at": "app/parent/ChildDashboard.tsx:86"
+    },
+    {
+     "label": "Sign out (header)",
+     "does": "Opens the sign-out choices",
+     "calls": null,
+     "at": "components/app/SignOutButton.tsx:69"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here only",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:96"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "[brother's or sister's name]",
+     "to": "/parent/children/[studentId]",
+     "when": "the parent has more than one confirmed child",
+     "at": "app/parent/ChildDashboard.tsx:63"
+    },
+    {
+     "label": "Go to your children",
+     "to": "/parent",
+     "when": "this child's record can't be loaded",
+     "at": "app/parent/ChildDashboard.tsx:86"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:56"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:89"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:174",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Couldn't load' and 'That child isn't on your list.'",
+     "at": "app/parent/parent-view.ts:236",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:56",
+     "text": "if (goHome) router.replace(\"/parent\");"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/parent",
+     "note": "This happens when the parent endpoints return no confirmed children for their account. The web code has no staff check here, so if database rules returned students to a staff account, the page would open instead.",
+     "at": "app/parent/FamilyGate.tsx:56",
+     "text": "if (goHome) router.replace(\"/parent\");"
+    }
+   ],
+   "differences": "The row of children's names shows only with two or more children. The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
+   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. There is no link back to the list of children: the words 'All children' exist in app/parent/copy.ts:69 but are never shown. With one child, /parent forwards straight back here. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. There is no staff check; what a staff account sees depends on database rules behind the parent endpoints."
+  },
+  {
+   "route": "/privacy",
+   "name": "Privacy — Rahat",
+   "area": "Public website",
+   "purpose": "Explains what the waitlist form collects and how it is used.",
+   "shows": [
+    "The shared site header, menu, footer and Join Waitlist form (same as the home page)",
+    "Label 'Privacy', heading 'What joining the waitlist means.', and an intro saying the full school-data policy will come before onboarding",
+    "Sections: 'What the form collects.', 'Why we collect it.', 'How the form works.', 'Questions or changes.' (with the email harsh@userahat.com)",
+    "Note: 'The full privacy policy, retention periods and school-data arrangements are still being finalised.'",
+    "'Understand the wider approach.' with 'Trust & data →' and 'Join Waitlist'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/PrivacyContent.tsx:91"
+    },
+    {
+     "label": "Join Waitlist (header)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:76"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves the person to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Switch to dark mode / Switch to light mode (icon button)",
+     "does": "Switches light and dark",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:71"
+    },
+    {
+     "label": "Draw / Stop drawing",
+     "does": "Turns chalk drawing on or off",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:74"
+    },
+    {
+     "label": "Menu / Close menu",
+     "does": "Opens or closes the page menu",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:75"
+    },
+    {
+     "label": "Display options: Theme, Enable motion, Larger pointer",
+     "does": "Sets the theme, motion and pointer size for this browser",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Trust & data →",
+     "to": "/trust",
+     "when": null,
+     "at": "components/marketing/PrivacyContent.tsx:85"
+    },
+    {
+     "label": "harsh@userahat.com",
+     "to": null,
+     "when": null,
+     "at": "components/marketing/PrivacyContent.tsx:65",
+     "toNote": "mailto:harsh@userahat.com"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:70"
+    },
+    {
+     "label": "Why Rahat (menu and footer)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Meet Rahat (menu and footer)",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Our Journey (menu and footer)",
+     "to": "/our-journey",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Trust & data (menu and footer)",
+     "to": "/trust",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/terms",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "On the public list, so anyone can open it, signed in or not.",
+     "at": "lib/supabase/middleware.ts:37",
+     "text": "path === \"/privacy\" ||"
+    }
+   ],
+   "differences": "None. Everyone sees the same page.",
+   "asBuilt": "It covers only the website and waitlist. The page itself says the full privacy policy is still being finalised."
+  },
+  {
+   "route": "/sign-in",
+   "name": "Sign in — Rahat",
+   "area": "Getting in",
+   "purpose": "Lets school staff and parents sign in with a six-digit code sent to their email. When phone sign-in is switched on, parents can use a mobile number instead.",
+   "shows": [
+    "Heading 'Sign in to Rahat.'",
+    "Step one: an 'Email' box (placeholder name@example.com), a 'Remember this device for 90 days' tick box with the hint 'Don't tick this on a shared computer.', and a 'Send code' button ('Sending…' while working)",
+    "With phone sign-in off (the default), the instruction line reads: 'Enter the email your school has for you and we'll send you a six-digit code. School staff and parents both sign in with email.'",
+    "With phone sign-in on: 'I am signing in as' with 'School staff' and 'Parent' choices. Staff see 'Enter your school email and we'll send you a six-digit code.' Parent switches the box to 'Mobile number' (placeholder 98765 43210).",
+    "Step two: 'Enter your code.' and 'We sent a six-digit code to [address].' plus 'It works for 10 minutes. You can read the email on any phone or computer.' (for a text: 'It works for a few minutes.'). Below are a 'Six-digit code' box, the remember tick box and a 'Sign in' button ('Signing in…' while working).",
+    "'Didn't arrive?' followed by either 'Send a new code' or the countdown 'You can ask for a new code in N seconds.'. After a resend: 'We sent a new code. Only the newest one works.'",
+    "'Use a different email' or 'Use a different number'",
+    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'Couldn't find an account for that email. Accounts are made by your school or by the Rahat team. Ask your school's office.', 'This account isn't ready to sign in yet. Ask your school's office to check it.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then send a new code.', 'Couldn't check the code. Check your connection and try again.'",
+    "Messages carried in the address. For a failed emailed link: already used or expired, opened in a different window or device, or not accepted, each ending 'Enter your email and we'll send you a six-digit code to type here.' For an ended session: signed out because this device isn't remembered, or signed out after 90 days on this device."
+   ],
+   "actions": [
+    {
+     "label": "School staff / Parent",
+     "does": "Chooses between signing in by email and by mobile number. Only shown when phone sign-in is switched on.",
+     "calls": null,
+     "at": "components/auth/AuthForm.tsx:371"
+    },
+    {
+     "label": "Email / Mobile number (box)",
+     "does": "Where the person types where the code should go",
+     "calls": null,
+     "at": "components/auth/AuthForm.tsx:385"
+    },
+    {
+     "label": "Remember this device for 90 days",
+     "does": "Keeps the sign-in for 90 days instead of 12 hours. Unticked at first.",
+     "calls": null,
+     "at": "components/auth/AuthForm.tsx:185"
+    },
+    {
+     "label": "Send code",
+     "does": "Checks the email or number and asks for a six-digit code. An unknown account is refused, not created.",
+     "calls": "Supabase Auth signInWithOtp, called from the browser (no app route)",
+     "at": "components/auth/AuthForm.tsx:409"
+    },
+    {
+     "label": "Six-digit code (box)",
+     "does": "Signs in by itself as soon as the sixth digit is typed or pasted",
+     "calls": "Supabase Auth verifyOtp, called from the browser",
+     "at": "components/auth/AuthForm.tsx:261"
+    },
+    {
+     "label": "Sign in",
+     "does": "Checks the typed code and signs the person in",
+     "calls": "Supabase Auth verifyOtp, called from the browser",
+     "at": "components/auth/AuthForm.tsx:283"
+    },
+    {
+     "label": "Send a new code",
+     "does": "Sends a fresh code. Only after a 60-second wait.",
+     "calls": "Supabase Auth signInWithOtp, called from the browser",
+     "at": "components/auth/AuthForm.tsx:298"
+    },
+    {
+     "label": "Use a different email / Use a different number",
+     "does": "Goes back to step one and keeps what was typed",
+     "calls": null,
+     "at": "components/auth/AuthForm.tsx:309"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "after the code is accepted; carries the remembered address as /app?next=… when there is one",
+     "at": "components/auth/AuthForm.tsx:176"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "when a signed-in person opens this page",
+     "at": "lib/supabase/middleware.ts:187"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "opens",
+     "note": "The sign-in page is on the public list.",
+     "at": "lib/supabase/middleware.ts:39",
+     "text": "path === \"/sign-in\" ||"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "redirect:/app",
+     "note": "A signed-in person has no use for this page, so it sends them to /app with any remembered address. /app then sends them to their own home.",
+     "at": "lib/supabase/middleware.ts:186",
+     "text": "if (isAuthPage && user) {"
+    }
+   ],
+   "differences": "Only signed-out people see it. With phone sign-in on, someone sent here from a parent page (the remembered address starts with /parent) starts on the 'Parent' choice. Everyone else starts on email.",
+   "asBuilt": "Parents' mobile-number sign-in is built but hidden unless the PHONE_SIGN_IN setting is 'on' (lib/feature-flags.ts:19). With it off, parents sign in by email too. A code request never creates an account. This page has no link to sign up. A code that was just asked for is remembered for this browser tab, so after a reload the page goes back to the code step. Without the remember tick, the sign-in ends after 12 hours."
+  },
+  {
+   "route": "/sign-up",
+   "name": "Getting an account — Rahat",
+   "area": "Getting in",
+   "purpose": "Explains that there is no public sign-up and points people who already have an account to sign in.",
+   "shows": [
+    "Heading 'Rahat accounts are created for you.'",
+    "'There is no public sign-up. Accounts are made by your school or by the Rahat team. When yours is ready, sign in with the email your school has for you and we'll send you a six-digit code.'",
+    "'Already have one? Sign in'"
+   ],
+   "actions": [
+    {
+     "label": "Sign in",
+     "does": "Goes to the sign-in page and keeps any remembered address",
+     "calls": null,
+     "at": "app/sign-up/page.tsx:48"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Sign in",
+     "to": "/sign-in",
+     "when": "adds ?next=… if this page was opened with one",
+     "at": "app/sign-up/page.tsx:48"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "when a signed-in person opens this page",
+     "at": "lib/supabase/middleware.ts:187"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "opens",
+     "note": "The sign-up page is on the public list.",
+     "at": "lib/supabase/middleware.ts:40",
+     "text": "path === \"/sign-up\" ||"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "redirect:/app",
+     "note": "It counts as a sign-in page, so a signed-in person is sent to /app and then on to their own home.",
+     "at": "lib/supabase/middleware.ts:186",
+     "text": "if (isAuthPage && user) {"
+    }
+   ],
+   "differences": "Only signed-out people see it.",
+   "asBuilt": "There is no sign-up form. Nothing in the app links to this page. It only explains and links to sign in."
+  },
+  {
+   "route": "/terms",
+   "name": "Terms — Rahat",
+   "area": "Public website",
+   "purpose": "Explains what using the website and joining the waitlist means while Rahat is still being built.",
+   "shows": [
+    "The shared site header, menu, footer and Join Waitlist form (same as the home page)",
+    "Label 'Terms', heading 'Rahat is still being built.' and an intro line",
+    "Sections: 'Joining the waitlist.', 'Planned capabilities.', 'Illustrations.', 'Before your school starts.' (with the email harsh@userahat.com)",
+    "'Get to know Rahat.' with 'Meet Rahat →' and 'Join Waitlist'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/TermsContent.tsx:88"
+    },
+    {
+     "label": "Join Waitlist (header)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:76"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves the person to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Switch to dark mode / Switch to light mode (icon button)",
+     "does": "Switches light and dark",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:71"
+    },
+    {
+     "label": "Draw / Stop drawing",
+     "does": "Turns chalk drawing on or off",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:74"
+    },
+    {
+     "label": "Menu / Close menu",
+     "does": "Opens or closes the page menu",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:75"
+    },
+    {
+     "label": "Display options: Theme, Enable motion, Larger pointer",
+     "does": "Sets the theme, motion and pointer size for this browser",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Meet Rahat →",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/TermsContent.tsx:82"
+    },
+    {
+     "label": "harsh@userahat.com",
+     "to": null,
+     "when": null,
+     "at": "components/marketing/TermsContent.tsx:65",
+     "toNote": "mailto:harsh@userahat.com"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:70"
+    },
+    {
+     "label": "Why Rahat (menu and footer)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Meet Rahat (menu and footer)",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Our Journey (menu and footer)",
+     "to": "/our-journey",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Trust & data (menu and footer)",
+     "to": "/trust",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/privacy",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "On the public list, so anyone can open it, signed in or not.",
+     "at": "lib/supabase/middleware.ts:38",
+     "text": "path === \"/terms\" ||"
+    }
+   ],
+   "differences": "None. Everyone sees the same page.",
+   "asBuilt": "It covers only the website and waitlist. The page itself says full terms will be provided before onboarding."
+  },
+  {
+   "route": "/trust",
+   "name": "Trust & data — Rahat",
+   "area": "Public website",
+   "purpose": "Explains how Rahat approaches school information and which services it uses.",
+   "shows": [
+    "The shared site header, menu, footer and Join Waitlist form (same as the home page)",
+    "Label 'Trust & data', heading 'Your school’s information deserves care.', the line 'We don’t sell school data or use it to train AI models. School records are kept private.' and an 'In development' tag, over a drawing",
+    "'Our approach to your data.' with 'Not for sale.', 'Not used to train AI.' and 'Kept private.', plus a note that some information is processed by service providers",
+    "'The services behind Rahat.' with outside links: Supabase, Anthropic, OpenAI, Google Cloud, Vercel, Supermemory",
+    "'Read the details.' with two cards: Privacy and Terms",
+    "'A question about your information?' with 'Write to Harsh ↗'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist (header)",
+     "does": "Opens the waitlist form (the page itself has no Join Waitlist button)",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:76"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves the person to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Switch to dark mode / Switch to light mode (icon button)",
+     "does": "Switches light and dark",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:71"
+    },
+    {
+     "label": "Draw / Stop drawing",
+     "does": "Turns chalk drawing on or off",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:74"
+    },
+    {
+     "label": "Menu / Close menu",
+     "does": "Opens or closes the page menu",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:75"
+    },
+    {
+     "label": "Display options: Theme, Enable motion, Larger pointer",
+     "does": "Sets the theme, motion and pointer size for this browser",
+     "calls": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Privacy (card)",
+     "to": "/privacy",
+     "when": null,
+     "at": "components/marketing/TrustContent.tsx:153"
+    },
+    {
+     "label": "Terms (card)",
+     "to": "/terms",
+     "when": null,
+     "at": "components/marketing/TrustContent.tsx:164"
+    },
+    {
+     "label": "Write to Harsh ↗",
+     "to": null,
+     "when": null,
+     "at": "components/marketing/TrustContent.tsx:186",
+     "toNote": "mailto:harsh@userahat.com"
+    },
+    {
+     "label": "Supabase / Anthropic / OpenAI / Google Cloud / Vercel / Supermemory ↗",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "components/marketing/TrustContent.tsx:105",
+     "toNote": "each provider's security or privacy page (outside sites)"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:70"
+    },
+    {
+     "label": "Why Rahat (menu and footer)",
+     "to": "/",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Meet Rahat (menu and footer)",
+     "to": "/meet-rahat",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Our Journey (menu and footer)",
+     "to": "/our-journey",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Trust & data (menu and footer)",
+     "to": "/trust",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:78"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/privacy",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/terms",
+     "when": null,
+     "at": "components/marketing/MarketingSite.tsx:81"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "On the public list, so anyone can open it, signed in or not.",
+     "at": "lib/supabase/middleware.ts:36",
+     "text": "path === \"/trust\" ||"
+    }
+   ],
+   "differences": "None. Everyone sees the same page.",
+   "asBuilt": null
+  }
+ ]
+}
