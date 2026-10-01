@@ -31,6 +31,18 @@ CLAUDE.local.md
 .githooks/
 docs-scratch/
 
+# NextGen's generated package (docs/nextgen-generation-contract.md): the bulky
+# school data stays out of Git; its README, manifest, checksums and validation
+# results do not.
+/artifacts/nextgen/*
+!/artifacts/nextgen/*/
+!/artifacts/nextgen/*.sha256
+/artifacts/nextgen/*/*
+!/artifacts/nextgen/*/README.md
+!/artifacts/nextgen/*/manifest.json
+!/artifacts/nextgen/*/manifest.json.sha256
+!/artifacts/nextgen/*/validation/
+
 # Local fixtures and miscellaneous files
 ID_card_forms/
 .DS_Store

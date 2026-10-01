@@ -1,8 +1,15 @@
-<!-- Reproduced by scripts/nextgen/validate_brief.py; planning checks, not package validation. -->
+---
+purpose: The planning arithmetic behind the NextGen brief, reproduced by scripts/nextgen/validate_brief.py
+read_when: Changing docs/nextgen-plan.json or the NextGen brief, or before generating the NextGen package
+kind: plan
+delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
+verified: 2026-10-01 at e8a220d
+---
+
 # NextGen brief: planning validation
 
-Approved version: `nextgen-brief-v1-final-2026-09-29`. Generation is reserved for the next dedicated session.
-Input SHA-256: `3d34088f23f6be156e6725768cb81ec8d94d43d8ad472a3bc5cc61e7462f3d20`.
+Approved version: `nextgen-brief-v1-final-2026-09-29`. Generation runs in its own session after the pre-load done-gate in docs/school-onboarding-plan.md.
+Input SHA-256: `543a28493de7f923cab0958c9e142016efdcadb1fa5a128e39404baa8f4adfab`.
 
 Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.
 No pupil identities, school records, database connections or package artifacts are created.

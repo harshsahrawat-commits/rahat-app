@@ -1,4 +1,9 @@
-<!-- Keeps future AI work focused on school capabilities rather than rebuilding agent infrastructure. -->
+---
+purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
+read_when: Designing or changing an AI feature
+kind: living
+verified: 2026-10-01 at e8a220d
+---
 # Choosing how Rahat uses AI
 
 This guide records the execution rules discussed with the owner on
@@ -24,12 +29,13 @@ This document does not replace either.
   Claude Managed Agents is the leading recommendation discussed so far.
   Earlier recommendations to assemble LangGraph and Deep Agents locally, or
   to build the core experience around a manual loop, are superseded proposals.
-- **The NextGen School dataset and database wipe are separate work.** This
-  guide neither specifies that dataset nor authorizes a database operation.
+- **The NextGen School dataset is separate work.** This guide neither
+  specifies that dataset nor authorizes a database operation.
 
-Current code has bounded Claude calls, including
-[remark generation](../app/api/draft-parent-remark/route.ts), with validation
-and a limited retry. The
+Current code has six bounded Claude calls, listed in
+[what Rahat is, section 13](rahat-product-architecture.md#13-what-exists-today-and-what-this-document-does-not-decide),
+each checked against a schema. [Remark generation](../app/api/draft-parent-remark/route.ts)
+also has a limited retry. Nothing in Rahat is agentic yet. The
 [remark screen](../components/app/DraftParentRemarkSection.tsx) holds the draft
 in page state. Personal agents, their persistent memory and communication
 are not implemented. The feature inventory and existing dependencies are in

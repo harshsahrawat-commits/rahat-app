@@ -2,7 +2,7 @@
 
 This file is the operating guidance for every coding agent working in this repository. Codex reads it directly; Claude Code reads it through `CLAUDE.md`, which imports it with `@AGENTS.md`.
 
-Setup, local sign-in and the detailed development and test recipes are in `README.md`; environment variables are in `.env.example`. Read the relevant section when a task needs it.
+Setup, local sign-in and the checks are in `README.md`. The runbooks (reading and promoting to production, regenerating the database types, deployments, backups and recovery, wiping test data, the documents bucket) are in `docs/operations.md`, and environment variables are in `.env.example`. Read the relevant section when a task needs it.
 
 How Rahat models a school (academic sessions, Classes, Sections, teaching groups, Class teachers and the admin) is described in `docs/school-architecture.md`; read it before changing any of them.
 
@@ -45,7 +45,7 @@ High autonomy locally; stronger gates the closer a change gets to production.
 ## Local stack
 
 - Run the app on port 3000. Signing in works on any port (the email carries a six-digit code that is typed into the page), but an emailed link that comes back through `/auth/callback`, such as a parent invitation, fails with no error on any other port, because the Auth redirect allow-list in `supabase/config.toml` names only `:3000`. Auth settings and email templates are read only when the stack starts: `supabase stop && supabase start`.
-- Sign in as the seeded `principal@dev-school.test` (sees everything), `teacher@dev-school.test` (one class) or `admin@dev-school.test` (the school's admin, who lands on School set-up). The six-digit code arrives in Mailpit at http://127.0.0.1:54324.
+- Sign in as the seeded `principal@dev-school.test` (sees everything), `teacher@dev-school.test` (Section 4-A only) or `admin@dev-school.test` (the school's admin, who lands on School set-up); parents sign in as `parent@dev-school.test`, who lands on `/parent`. The six-digit code arrives in Mailpit at http://127.0.0.1:54324.
 - `supabase db reset` rebuilds the local database from the migrations, the storage SQL and the seed.
 
 ## Database
@@ -55,7 +55,7 @@ High autonomy locally; stronger gates the closer a change gets to production.
 - **Every new table** enables RLS and gets coverage in `supabase/rls.integration.test.ts`; `npm test` fails otherwise.
 - **SQL style:** lowercase keywords; a header comment that says why the migration exists; `security definer` functions take `set search_path = ''`, then `revoke execute … from public, anon` and a grant to the one role that needs it. `npm run test:rls` fails if any function in `public` is left executable by everyone.
 - The `events` ledger is append-only and stored documents are write-once, by design. Do not add update or delete paths.
-- `supabase/storage/documents_bucket.sql` is the one piece of schema that is not a migration: the local stack replays it through `[db.seed].sql_paths`, and hosted received it by hand. Read `supabase/storage/README.md` before changing or promoting it.
+- `supabase/storage/documents_bucket.sql` is the one piece of schema that is not a migration: the local stack replays it through `[db.seed].sql_paths`, and hosted received it by hand. Read `docs/operations.md`, "The documents bucket", before changing or promoting it.
 - `supabase/seed.sql` is fake local data. Never pass `--include-seed` to `supabase db push`.
 
 ## Tests and checks
@@ -71,7 +71,7 @@ High autonomy locally; stronger gates the closer a change gets to production.
 
 - Server Component reads go through `readData()` / `readCount()` in `lib/supabase/read-guard.ts`, never `result.data ?? []`: a failed read must surface as an error, not render as an empty state.
 - Server actions re-fetch the user with `supabase.auth.getUser()` before acting, even though RLS would also refuse.
-- A standalone "AI" in the marketing site or teacher-visible UI must carry a `brand-ai-allow: <reason>` comment, or `npm test` fails (`lib/brand-ai-lint.ts`). The marker attests that Rahat really ships the capability; never describe one it has not built.
+- A standalone "AI" in the marketing site or teacher-visible UI must carry a `brand-ai-allow: <reason>` comment, or `npm test` fails (`lib/brand-ai-lint.ts`; `app/api` is not scanned yet, #184). The marker attests that Rahat really ships the capability; never describe one it has not built.
 - Claude model ids live only in `lib/ai-models.ts`. Check an id against Anthropic's docs before changing it; never invent one.
 - There is no formatter: match the surrounding code (double quotes, semicolons, 2-space indent). `react/no-unescaped-entities` is off on purpose, so write plain apostrophes in copy.
 - Every `uses:` in `.github/workflows/` must be pinned to a 40-character commit SHA; CI fails otherwise.
@@ -84,7 +84,10 @@ The owner wants the whole build documented: the process, the code and the issues
 - **Every problem found becomes a GitHub issue**, whether it is fixed now or later: a bug, a gap, a risk, a stale document, or screen text that promises something the app does not do. Search open and closed issues first; add to an existing issue rather than open a duplicate. Write it for the owner: what it is, how it affects schools, parents or staff, where it is (file and line), and the proposed fix.
 - **Close an issue only when it is fully done**: the fix is merged, and checked on production where that matters. The closing comment names the pull request and the evidence. A pull request that fixes an issue says `Fixes #N`. If only part is done, say what remains and leave the issue open.
 - **Every pull request says what changed, why, and how it was verified.**
-- **Design that outlives one change lives in `docs/`**, such as `docs/school-architecture.md`, and the change that alters the design updates the document in the same pull request.
+- **Documentation lives in `docs/`.** Only `AGENTS.md`, `CLAUDE.md` and a short `README.md` (setup, signing in, checks and links) stay at the root, agent definitions stay in `.claude/agents/`, and a generated NextGen package keeps its own README and validation results under `artifacts/nextgen/` (`docs/nextgen-generation-contract.md`); `npm test` fails on Markdown anywhere else (`lib/docs-front-matter.test.ts`). Design that outlives one change lives in a `docs/` file, and the change that alters the design updates that file in the same pull request. One home per topic stops a reader planning from a stale copy.
+- **Every Markdown file in `docs/` starts with a header:** `purpose`, `read_when`, `kind` (`living` or `plan`), `delete_when` (plans only) and `verified: <date> at <commit>`, in the format `lib/docs-front-matter.ts` shows; `npm test` fails without it. `AGENTS.md`, `CLAUDE.md` and `README.md` carry none: the first two are always read in full, and GitHub would show a header on the README as a table. The header tells a reader in six lines whether a document matters to the task and when it was last checked against the code.
+- **A plan is deleted in the pull request that finishes it.** Anything lasting, including research a living document cites, moves first into the living document it changed, and every link to the plan is repointed or removed in the same pull request, so `docs/` never holds a finished plan beside the truth.
+- **Check documents against the code at both ends of a session.** At the start, confirm in the code any document line you rely on. At the end, fix every line the session made untrue, set that document's `verified` to the date and the commit you checked against (in a pull request, its base commit, with the pull request's own changes checked too), and delete the plans the session finished. A document that has drifted from the code misleads the next agent.
 - **Code says why.** A new file opens with a short comment on what it is for, and a comment explains the reason wherever it is not obvious from the code.
 
 ## Claude Code and Codex
@@ -93,7 +96,7 @@ The owner builds Rahat with both agents and moves to the other one when one reac
 
 - **Both agents follow this file.** Put rules here, not in one tool's own files; `CLAUDE.md` holds only the import and Claude-only notes.
 - **Approvals do not carry across tools.** A production approval or a "go ahead" given in one agent's session does not count in the other's. Ask again, naming the commit SHA as "How a change moves" requires.
-- **Production reads go through `production-explorer` in both tools** (`.claude/agents/production-explorer.md` and `.codex/agents/production-explorer.toml`); change the two files together. In Claude Code it can use only seven read-only Supabase tools. Codex cannot take other tools away from an agent, so its twin still sees web access, a Node REPL and Supermemory, and only its instructions forbid them (#154). Either way the connection's database role cannot write.
+- **Production reads go through `production-explorer` in both tools** (`.claude/agents/production-explorer.md` and `.codex/agents/production-explorer.toml`); change the two files together. In Claude Code it can use only seven read-only Supabase tools. Codex cannot take other tools away from an agent, so its twin still sees web access, a Node REPL, Supermemory, file patching and image generation, and only its instructions forbid them (#154). Either way the connection's database role cannot write.
 - **Codex uses the ChatGPT app for browser checks only, and asks before anything else.** The ChatGPT app can control other apps on this Mac and read browser history, which reaches far beyond Rahat. For browser checks use `@Chrome` on Rahat's own pages. Ask the owner before using Computer Use (`@Computer` or any other app), browser history, or any file outside this repository other than the memory notes and summaries this file names.
 - **Guard rules for production commands exist in both tools** (`.claude/settings.json` and `.codex/rules/rahat.rules`). They are a second check, not the boundary; change the two together.
 - **Supermemory is the shared memory.** Both agents save to and recall from the container `repo_rahat_app__2bb7fd7e7273f096` automatically; it is pinned in `.claude/.supermemory-claude/config.json`. When you call a Supermemory tool yourself, pass that `containerTag`. Read or write any other space, including `taskorbit_rahat`, only when the owner asks for it in the current conversation, and never change the active space.

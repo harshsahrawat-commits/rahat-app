@@ -1,8 +1,15 @@
-<!-- Defines full offline coverage separately from representative documents and negative inputs. -->
+---
+purpose: What the offline NextGen package must contain and how it is checked
+read_when: Generating or checking the NextGen package, or changing the NextGen plan
+kind: plan
+delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
+verified: 2026-10-01 at e8a220d
+---
 # NextGen complete offline package contract
 
-**Final version 1, approved by the founder on 29 September 2026. Generation is
-reserved for its own next session.** Read with the [school brief](nextgen-school-brief.md) and
+**Final version 1, approved by the founder on 29 September 2026. Generation runs
+in its own session after the pre-load done-gate in the
+[onboarding plan](school-onboarding-plan.md).** Read with the [school brief](nextgen-school-brief.md) and
 [assessment specification](nextgen-assessment-specification.md). The pupil-churn,
 reserved-admission and alternative-medium scenarios below have been removed to
 match the founder's feedback. Names, marks and transactions are not generated now.
@@ -26,9 +33,30 @@ fictional official exemptions or proof that the real requirements do not apply.
 Validate the included data against the approved demo scope; do not claim full
 regulatory coverage or generate missing compliance evidence for excluded areas.
 
-Use `artifacts/nextgen/v1/` for generated output. Retain the approved brief,
-versioned specifications, scripts, source registry, manifest and validation evidence
-in version control; exclude the bulky generated school-data directory from Git.
+The package's `README.md` and `manifest.json` record, as delivery metadata, the
+demo exclusions (`demo_exclusions` in [nextgen-plan.json](nextgen-plan.json)) and
+four source limits:
+
+1. Class X's pass wording is ambiguous. Canonical outcomes agree under either
+   reading; the borderline case is a `requires_rule_clarification` fixture (#157).
+2. The Delhi new-IX order's R3 Board-entry clause is not encoded. A 19 August 2026
+   Delhi correction was reported, but its original was never retrieved; do not
+   claim it was verified.
+3. Individuals in Society and IX CT/AI have no retrieved official numeric scheme,
+   so their evidence is labelled school assessment.
+4. The package certifies no building, vehicle permit, fee increase or CBSE
+   affiliation. Fictional safety, staff-validity and school-authority records are
+   not real certificates.
+
+Never generate documents that claim to satisfy or exempt the omitted requirements.
+If later evidence changes a selected rule, revise the approved version openly
+before generating records that conflict with it.
+
+Use `artifacts/nextgen/v1/` for generated output. Git ignores everything in it
+except `README.md`, `manifest.json`, `manifest.json.sha256` and `validation/`,
+and keeps the archive's own `.sha256` beside the folder but not the archive
+(see `.gitignore`). The approved brief, specifications, scripts and source
+registry stay in version control under `docs/` and `scripts/nextgen/`.
 Supply a complete local archive plus its checksum. Do not create an archive that
 contains only links to missing school documents. Real official references and
 synthetic NextGen sources must remain visibly separate.
@@ -40,6 +68,17 @@ Downloading and preserving public reference documents during preparation is
 separate from generating school data. No database credentials or live school data
 are required. A future importer is a different task; making these files does not
 mark onboarding/interview software implemented.
+
+## The planning check
+
+`python3 scripts/nextgen/validate_brief.py` checks the planning arithmetic in
+[nextgen-plan.json](nextgen-plan.json): opening strength, calendar days and hours,
+population flow, teacher and counsellor floors, transport seats and fixture
+counts. It prints its report; with `--write` it rewrites
+[nextgen-planning-validation.md](nextgen-planning-validation.md) instead, stamping
+the header with the date and commit. The report records the plan's SHA-256, so
+re-run it after any edit to the plan. It creates no school records, opens no
+database and is not the package's validation.
 
 ## Reproducible structure
 
@@ -55,6 +94,7 @@ artifacts/nextgen/v1/
   expected/                  importer outcomes and private validation reference data
   validation/                coverage, arithmetic, document and reproducibility results
   manifest.json
+  manifest.json.sha256
 ```
 
 - Format version `nextgen.offline.v1`; seed `nextgen-school-2026-09-28-v1`.
@@ -78,7 +118,7 @@ artifacts/nextgen/v1/
 - Manifest entries have relative path, media type, byte size, SHA-256, record count
   where applicable, Class/session/domain/language scope, completeness category,
   provenance/source links, producer version and seed. Hash every payload; record
-  the manifest's own digest in a separate checksum file to avoid self-reference.
+  the manifest's own digest in `manifest.json.sha256` to avoid self-reference.
 
 ## Complete canonical records
 
@@ -243,8 +283,7 @@ It must not use “passed” as shorthand for merely completing a generator run.
     manifest/checksum, coverage inventory and result report. If any required domain
     or file is missing, label the package **incomplete** and continue fixing it.
 
-The next generation session executes this already approved contract and authorises
-routine local generation, document rendering, validation and corrections.
-The current closing session does not start that work. It does not authorise imports, database operations,
-backend changes, publishing a demo video or implementing the separate product
-configurability session.
+The generation session, held after the pre-load done-gate, executes this already
+approved contract and authorises routine local generation, document rendering,
+validation and corrections. It does not authorise imports, database operations,
+backend changes or publishing a demo video.

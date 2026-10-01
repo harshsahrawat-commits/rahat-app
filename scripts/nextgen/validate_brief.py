@@ -6,6 +6,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,10 +86,23 @@ def report(plan):
     representative = len(fixture["formats"]) * len(fixture["languages"]) * fixture["files_per_format_language"]
     negative = fixture["negative_case_families"] * fixture["files_per_negative_case_family"]
     reserve = plan["calendar"]["excluded_exam_and_event_hours_budget"]
+    # The header every docs/ file carries (lib/docs-front-matter.ts). A run is a
+    # fresh check of the arithmetic, so it stamps today's date and the commit it
+    # was checked against: on a branch, the base commit on main (AGENTS.md,
+    # "Documenting the work"), which equals HEAD when run on main itself.
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    commit = git("rev-parse", "--short", git("merge-base", "HEAD", "origin/main"))
     lines = [
-        "<!-- Reproduced by scripts/nextgen/validate_brief.py; planning checks, not package validation. -->",
+        "---",
+        "purpose: The planning arithmetic behind the NextGen brief, reproduced by scripts/nextgen/validate_brief.py",
+        "read_when: Changing docs/nextgen-plan.json or the NextGen brief, or before generating the NextGen package",
+        "kind: plan",
+        "delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents",
+        f"verified: {dt.date.today().isoformat()} at {commit}",
+        "---", "",
         "# NextGen brief: planning validation", "",
-        f"{'Approved' if plan['approved'] else 'Reviewed'} version: `{plan['version']}`. Generation is reserved for the next dedicated session.",
+        f"{'Approved' if plan['approved'] else 'Reviewed'} version: `{plan['version']}`. Generation runs in its own session after the pre-load done-gate in docs/school-onboarding-plan.md.",
         f"Input SHA-256: `{hashlib.sha256(PLAN.read_bytes()).hexdigest()}`.", "",
         "Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.",
         "No pupil identities, school records, database connections or package artifacts are created.", "",

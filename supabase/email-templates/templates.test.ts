@@ -2,7 +2,8 @@
 // to agree for that to stay true, and they live in three different places: the
 // two HTML files, the local stack's config, and the sentence on the screen. This
 // file is where they meet. (Hosted does not read config.toml: the owner pastes
-// these same two files into the dashboard. See README, "Signing in locally".)
+// these same two files into the dashboard. See docs/operations.md, "Hosted
+// settings read in the dashboard".)
 
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";

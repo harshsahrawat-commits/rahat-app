@@ -50,9 +50,9 @@ export default async function SchoolLayout({
 
   // The [school] in the address must be one this person belongs to. `schools`
   // RLS is is_member(id), so a slug that is another school's, mistyped, or not a
-  // school at all (`/login`) comes back null, and the three are indistinguishable
-  // by design (ADR 0007: a wrong school in the path shows nothing, and does not
-  // reveal whether that school exists).
+  // school at all (`/login`) comes back null, and all three get the same
+  // not-found view on purpose: a wrong school in the address shows nothing, and
+  // the answer never reveals whether some other school exists.
   //
   // The not-found view is RETURNED here, never raised with notFound(). A
   // notFound() thrown from a layout with no Suspense above it escapes the server

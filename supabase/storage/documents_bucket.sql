@@ -6,8 +6,9 @@
 --   storage.objects is owned by the platform role `supabase_storage_admin`; the
 --   `postgres`/migration role can't own policies on it, so `supabase db push`
 --   cannot carry this. It is applied OUT-OF-BAND (Supabase dashboard SQL editor,
---   or the Storage → Policies UI / Management API) — founder go-ahead + a prod
---   snapshot FIRST (see supabase/storage/README.md). This file is the single
+--   or the Storage → Policies UI / Management API) — a production write under
+--   AGENTS.md, "How a change moves", with a backup taken FIRST (see
+--   docs/operations.md, "The documents bucket"). This file is the single
 --   source of truth: the RLS integration suite replays it VERBATIM against a
 --   shimmed storage schema to prove cross-school isolation red-first
 --   (supabase/rls.integration.test.ts), and supabase/storage.policy.test.ts
@@ -18,13 +19,14 @@
 --   can still manage policies on it: Supabase's supautils.policy_grants setting
 --   lists storage.objects and storage.buckets under "postgres". Verified on the
 --   local stack (postgres image 17.6.1.167) by replaying this file verbatim as
---   the non-superuser `postgres` role. Hosted is NOT yet verified — run
---   `show supautils.policy_grants;` in the dashboard SQL editor to confirm.
+--   the non-superuser `postgres` role. Hosted was verified read-only on
+--   22 September 2026 (#14): the same grant, and exactly these two policy names.
 --   So this file CAN be a migration. Promoting it is a PENDING, SUPERVISED
 --   change (the next `db push` would run it against production) and has not
 --   been done. Until then: hosted = still applied by hand, as described above;
 --   local = replayed on every `supabase start` / `db reset` through
---   [db.seed].sql_paths in supabase/config.toml. See supabase/storage/README.md.
+--   [db.seed].sql_paths in supabase/config.toml. See docs/operations.md,
+--   "The documents bucket".
 --
 -- PATH CONVENTION
 --   every object lives at   {school_id}/{document_id}/original.<ext>

@@ -61,7 +61,7 @@
       "bytes": 229048,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "New IX Art Education, pp.15-17: theory 40, practical 60 averaged across Visual Arts, Music, Theatre and Dance; each art form keeps its own practical and internal breakdown."
     },
     {
       "id": "PEWB_SecP1_2026-27",
@@ -71,7 +71,7 @@
       "bytes": 426456,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "New IX Physical Education and Well-being, p.10: theory/viva 20, project/sports file 40, practical skills 40. Distinct from XI-XII elective PE 048 and the continuing-X HPE arrangement."
     },
     {
       "id": "holiday-dates-2021",
@@ -81,7 +81,7 @@
       "bytes": 1390146,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4."
     },
     {
       "id": "holiday-dates-2022",
@@ -91,7 +91,7 @@
       "bytes": 2054023,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4."
     },
     {
       "id": "holiday-dates-2023",
@@ -101,7 +101,7 @@
       "bytes": 1203748,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4."
     },
     {
       "id": "holiday-dates-2024",
@@ -111,7 +111,7 @@
       "bytes": 154606,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4."
     },
     {
       "id": "holiday-dates-2025",
@@ -121,7 +121,7 @@
       "bytes": 1213158,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Delhi notification of 13 November 2024, p.1."
     },
     {
       "id": "holiday-dates-2026",
@@ -131,7 +131,7 @@
       "bytes": 1749722,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Delhi notification of 4 December 2025, p.1; only January-March is used."
     },
     {
       "id": "cbse-secondary-2026",
@@ -141,7 +141,7 @@
       "bytes": 22529690,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Assessment section PDF pp.24-28: IX-X major subjects 80 + 20, three periodic assessments with the best two averaged. Its 33% pass sentence (printed p.21 / PDF p.24) is ambiguous; see #157."
     },
     {
       "id": "cbse-senior-2026",
@@ -151,7 +151,7 @@
       "bytes": 3555112,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Senior-secondary initial pages, PDF pp.2 and 10-11: the compulsory internal areas (HPE, Work Experience, General Studies) stay separate from the academic subjects."
     },
     {
       "id": "cbse-parenting-2026",
@@ -161,7 +161,7 @@
       "bytes": 31290141,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Section 1, printed pp.11-12 / PDF pp.16-17, and section 6, printed p.53 / PDF p.58: a regular, structured PTM calendar plus need-based meetings. Fixes no number of PTMs or report releases."
     },
     {
       "id": "Accountancy_SecP2_2026-27",
@@ -171,7 +171,7 @@
       "bytes": 206804,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Accountancy 055: 80 theory + 20 project; XI scheme p.2 and a separate XII scheme."
     },
     {
       "id": "Biology_SecP2_2026-27",
@@ -181,7 +181,7 @@
       "bytes": 414058,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Biology 044: 70 theory + 30 practical; XI pp.3, 6 and a separate XII scheme."
     },
     {
       "id": "BusinessStudies_SecP2_2026-27",
@@ -191,7 +191,7 @@
       "bytes": 311404,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Business Studies 054: 80 theory + 20 project; XI scheme p.2 and a separate XII scheme."
     },
     {
       "id": "Chemistry_SecP2_2026-27",
@@ -201,7 +201,7 @@
       "bytes": 639598,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Chemistry 043: 70 theory + 30 practical; XI pp.2, 4 and a separate XII scheme."
     },
     {
       "id": "Computer_Science_SecP2_2026-27",
@@ -211,7 +211,7 @@
       "bytes": 627936,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Computer Science 083: 70 theory + 30 practical; pp.1, 3, 5, 7."
     },
     {
       "id": "Economics_SecP2_2026-27",
@@ -221,7 +221,7 @@
       "bytes": 226045,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Economics 030: 80 theory + 20 project; XI scheme p.2 and a separate XII scheme."
     },
     {
       "id": "English_core_SecP2_2026-27",
@@ -231,7 +231,7 @@
       "bytes": 849440,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "English Core 301: 80 written + 20 internal; XI pp.8-9 (listening, speaking, project)."
     },
     {
       "id": "History_SecP2_2026-27",
@@ -241,7 +241,7 @@
       "bytes": 706235,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "History 027: 80 theory + 20 project; XI p.3 and the XII scheme."
     },
     {
       "id": "Maths_SecP2_2026-27",
@@ -251,7 +251,7 @@
       "bytes": 452732,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Mathematics 041: 80 written + 20 internal; XI pp.2, 5 and the XII scheme."
     },
     {
       "id": "PhysicalEducation_SecP2_2026-27",
@@ -261,7 +261,7 @@
       "bytes": 411653,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Physical Education 048: 70 theory + 30 practical; XI pp.3, 12 and the XII scheme."
     },
     {
       "id": "Physics_SecP2_2026-27",
@@ -271,7 +271,7 @@
       "bytes": 345709,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Physics 042: 70 theory + 30 practical; XI pp.2, 7 and a separate XII scheme."
     },
     {
       "id": "PoliticalScience_SecP2_2026-27",
@@ -281,7 +281,7 @@
       "bytes": 603854,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Political Science 028: 80 theory + 20 project; pp.3, 10, 17-18."
     },
     {
       "id": "Psychology_SecP2_2026-27",
@@ -291,7 +291,7 @@
       "bytes": 470069,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Psychology 037: 70 theory + 30 practical; XI pp.2, 5-6."
     },
     {
       "id": "English_LL_SecP1IX_2026-27",
@@ -331,7 +331,7 @@
       "bytes": 1768401,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "CBSE Acad-33/2026, 15 May 2026, pp.1-2: compulsory R3 in IX from 1 July 2026; supersedes the April 2026 R3 deferral."
     },
     {
       "id": "language-r3-46-2026",
@@ -341,7 +341,7 @@
       "bytes": 3163480,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "CBSE Acad-46/2026, 2 July 2026, annexure / PDF pp.3-5: IX R3 is 100 school-assessed marks (listening/speaking 40, creative writing 15, reading 20, writing 10, project 15), not a 100-mark paper."
     },
     {
       "id": "language-r3-49-2026",
@@ -351,7 +351,7 @@
       "bytes": 936622,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "CBSE Acad-49/2026, 10 July 2026, pp.1-4: three languages in IX, normally two native Indian languages, continuing the VIII combination; continuing X keeps two in 2026-27; transitional assessment and exemptions."
     },
     {
       "id": "teacher-ratios-2026",
@@ -361,7 +361,7 @@
       "bytes": 1939689,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "CBSE Affiliation Circular 01/2026, 12 January 2026, pp.1-2, visually checked: at most 30 pupils per teacher and 1.5 teachers per Section, excluding the Principal, PE teachers and counsellors. Gives NextGen's floor of 113 qualifying teachers."
     },
     {
       "id": "counsellor-ratios-2026",
@@ -371,7 +371,7 @@
       "bytes": 1552853,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "CBSE Affiliation Circular 02/2026, 19 January 2026, pp.1-2, visually checked: one wellness counsellor per up to 500 pupils and one career counsellor per up to 500 IX-XII pupils, with qualifications and training. Gives NextGen's six and two."
     },
     {
       "id": "school-safety-2024",
@@ -381,7 +381,7 @@
       "bytes": 952439,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "CBSE Affiliation Circular 01/2024, 1 January 2024: points schools to the school-safety guidance, which a Ministry of Education statement of 23 August 2024 calls advisory and implemented by each State/UT, including during school transport. Sets no route count, bus size or fare."
     },
     {
       "id": "delhi-age-transition-2025",
@@ -391,7 +391,7 @@
       "bytes": 1866627,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Delhi DoE, 24 October 2025, pp.1, 3-5: phased move to Balvatika-I/II/III and Class I at 6+, rolled out through 2028-29. NextGen uses the completed sequence as a simulated steady state."
     },
     {
       "id": "delhi-admissions-2026",
@@ -401,7 +401,7 @@
       "bytes": 3115092,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Delhi DoE entry-level admission circular, 22 November 2025, for 2026-27: admission procedure, published criteria and categories. Para 4 / p.2 restates 25% reserved EWS/DG/disability seats; NextGen v1 excludes reserved admissions as a demo coverage limit, so use the circular only for the general procedure and generate no quota allocation."
     },
     {
       "id": "ctai-iii-viii-2026",
@@ -411,7 +411,7 @@
       "bytes": 1852288,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "CT/AI framework 2026-27, printed pp.8, 17-18, 22 / PDF pp.10, 19-20, 24: III-V 50 hours integrated with subjects; VI-VIII 100 hours = CT 40 + introductory AI 20 + interdisciplinary projects 40; activity and project assessment."
     },
     {
       "id": "it402-ix-2026",
@@ -421,7 +421,7 @@
       "bytes": 278478,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "IX IT 402, p.3: 50 theory + 50 practical; its internal breakdown differs from the X syllabus (402-IT-X.pdf, pp.2-3, not yet pinned)."
     },
     {
       "id": "delhi-fee-court-2026",
@@ -431,7 +431,7 @@
       "bytes": 496982,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Delhi High Court order of 28 February 2026, paras 20-28 / pp.31-33: holds specified accelerated-timeline provisions of Delhi's 2025 fee Act in abeyance and addresses previous-year collection and later refund or adjustment. Context only: NextGen records a fictional approved fee schedule and settles no litigation or fee-fixation procedure."
     },
     {
       "id": "delhi-elementary-2022",
@@ -441,7 +441,7 @@
       "bytes": 2668459,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Delhi III-VIII order 717-727, 7 October 2022, all twelve pages visually reviewed; applies from 2023-24 and includes recognised unaided schools. Sections: 1.12 rounding, 4.1 attendance bands, 6-7 co-scholastic grading, 8 V/VIII pass, grace and re-examination, 9 repeats, 10 exam absence, 11 attendance eligibility and condonation."
     },
     {
       "id": "delhi-private-endorsement-2023",
@@ -451,7 +451,7 @@
       "bytes": 2900821,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "Delhi Private School Branch order 7435-7439, 22 August 2023, pp.1-2, with the 2022 order enclosed: private-school application from 2023-24 and parent notification."
     },
     {
       "id": "board-x-two-opportunities-2026",
@@ -461,7 +461,7 @@
       "bytes": 3238735,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": ""
+      "note": "CBSE policy of 25 June 2025, English portion PDF pp.4-6, visually checked: two Class X Board opportunities from the 2026 examination; both cover the full year's syllabus, and internal assessment happens once."
     },
     {
       "id": "cbse-practical-sop-2026",

@@ -1,18 +1,28 @@
-<!-- Shared working checklist for configurable school onboarding and the NextGen rehearsal; prevents school-specific examples becoming product rules. -->
+---
+purpose: The agreed work before any school's data is loaded, and the configurable onboarding checklist
+read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
+kind: plan
+delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
+verified: 2026-10-01 at e8a220d
+---
 # Configurable school onboarding and the NextGen rehearsal
 
 Working plan from the founder's discussion on 28 September 2026. This records
 agreed requirements, open decisions and an implementation order. Unchecked work
-is not implemented. The remaining school choices are not finalized, and creating
-this checklist does not generate data or change a database.
+is not implemented. This checklist does not itself generate data or change a
+database.
 
 **Focus update, 28 September 2026:** item 1 now targets CBSE schools in India
 across private, public and government management. Its
 [configuration blueprint](school-configuration-model.md) separates applicable
 requirements from school discretion. The founder accepted the written model and
 worked examples as Rahat's product foundation on 28 September 2026, recorded in
-[#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166). Item 1 is
-complete. Other checklist items have not started through this work.
+[#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166).
+
+**Status, 1 October 2026:** item 1 is complete, and item 2 (NextGen's school brief)
+was completed on 29 September. Of the [pre-load sequence](#the-sequence-before-loading-agreed-29-september-2026),
+phases 1 to 4 are done: the restore drill, steps 4a and 4b, and the wipe. Phase 5
+has not started.
 
 [AGENTS.md](../AGENTS.md) governs delivery and production operations.
 [school-architecture.md](school-architecture.md) governs the school model;
@@ -81,13 +91,13 @@ Static code review, not a fresh runtime verification:
 
 | Foundation | Current evidence | Remaining boundary |
 | --- | --- | --- |
-| Admin School set-up | `app/[school]/admin/copy.ts`, `app/actions/setup-*.ts` | Sessions, Classes, Sections, subjects and settings exist; Staff and Who teaches what are placeholders |
+| Admin School set-up | `app/[school]/admin/copy.ts`, `app/actions/setup-*.ts` | Sessions, Classes, Sections, subjects, settings, Staff (kinds, designations, Class teachers and other responsibilities; steps 4a and 4b) and Who teaches what (step 4b) exist; outside School set-up, nothing reads the staff and teaching arrangements until step 5 |
 | Structured school setup | `supabase/migrations/20260922180000_school_structure.sql` | Everyday student records still need the transition onto Sections and teaching groups |
 | Document capture | `app/[school]/documents/CaptureClient.tsx`, `app/actions/ingestion.ts` | File picker, duplicate-file detection and image/PDF processing; browser drives the sequence |
 | Source evidence | `supabase/migrations/20260629120000_documents_evidence.sql`, `lib/ingestion/source-region.ts` | Reuse provenance; extend source locations for native documents, spreadsheets and interview turns |
 | Identity extraction and matching | `lib/ingestion/identity-form.ts`, `lib/ingestion/triage.ts` | Admission and ID-card application forms only; other document types do not become school configuration |
 | Hindi groundwork | `lib/ingestion/triage.ts`, `lib/ingestion/source-region.test.ts` | Unicode-aware matching and some Devanagari tests; comprehensive bilingual intake is not proven |
-| Direct AI helpers | `app/api/parse-roster/route.ts`, `app/api/draft-parent-remark/route.ts` | No product onboarding agent or Supermemory integration |
+| Direct AI calls (six, each bounded and checked against a schema) | `app/api/parse-roster/route.ts`, `app/api/draft-parent-remark/route.ts`, `lib/ingestion/identity-form.ts`, `lib/ingestion/region-read.ts` (the blind second reading and the fidelity check after commit), `app/actions/setup-kinds.ts` | No product onboarding agent or Supermemory integration |
 
 ## NextGen requirements agreed in this session
 
@@ -107,7 +117,7 @@ Static code review, not a fresh runtime verification:
 | Core history | Pupils, families, staff, attendance, assessments and results |
 | Additional included history | Houses, activities, fees and transport |
 | Deferred scope | Payroll, inventory and library transactions |
-| Procedures and documents | Fictional operational rules and documents will be generated after the relevant school choices are agreed |
+| Procedures and documents | Fictional operational rules and documents, generated with the rest of the package in its own session after the done-gate (phase 8 below) |
 
 There are 75 Sections per session and 375 Section-session combinations. The
 13,125 opening student places across five years are neither the number of unique
@@ -122,8 +132,8 @@ came from personal school experience; they are not school requirements and are
 superseded as the basis for the brief. Raw paper marks and result weight remain
 separate concepts. Complete the dated Class/subject assessment matrix from
 official requirements, then ask only about permitted school choices. The
-[assessment research](nextgen-assessment-research.md) records the evidence and
-remaining historical checks. The founder also retired the earlier primary-paper
+[assessment specification](nextgen-assessment-specification.md), approved on
+29 September 2026, records the rules chosen. The founder also retired the earlier primary-paper
 limit after reviewing the Delhi rule; official maxima apply in their relevant
 sessions. Both examples remain discussion history, not generation constraints.
 
@@ -137,16 +147,16 @@ carries nothing across; a practice restore of the production backup is done now,
 pre-pilot checklist; and staff account kinds become the school's own list
 ([staff-kinds.md](staff-kinds.md)).
 
-| # | Phase | Changes production? | Founder needed |
-| --- | --- | --- | --- |
-| 1 | Restore drill (#7): "Restore to new project", verified, kept as the wipe rehearsal target, then deleted | No (a separate project) | In the dashboard, about an hour |
-| 2 | Architecture step 4a: account kinds, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere | Migration, on approval | Approval; #64's six questions |
-| 3 | Step 4b: teaching groups, teaching assignments, Class-teacher and other responsibilities, Who teaches what | Migration, on approval | Approval |
-| 4 | The wipe (#8): a reviewed script, rehearsed locally and on the drill project, one approved run after 4b is promoted and before 5a | One approved operation | Present, with the backup taken first |
-| 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval |
-| 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check |
-| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval |
-| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then the separate generation session | No | Go or no-go |
+| # | Phase | Changes production? | Founder needed | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Restore drill (#7): "Restore to new project", verified, kept as the wipe rehearsal target, then deleted | No (a separate project) | In the dashboard, about an hour | Done 30 September 2026 (#7): usable about 6–10 minutes after the click; the wipe was rehearsed there; the project was then deleted |
+| 2 | Architecture step 4a: account kinds, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere | Migration, on approval | Approval; #64's six questions | Done 30 September (PR #178), on production. #64's six questions were put to the founder in that PR; the answers are still open |
+| 3 | Step 4b: teaching groups, teaching assignments, Class-teacher and other responsibilities, Who teaches what | Migration, on approval | Approval | Done 30 September (PR #179), on production |
+| 4 | The wipe (#8): a reviewed script, rehearsed locally and on the drill project, one approved run after 4b is promoted and before 5a | One approved operation | Present, with the backup taken first | Done 30 September at e8a220d (#8). Left: on 1 October the founder chose to remove 23 expired sign-in handshake rows (`auth.flow_state`), as its own approved step |
+| 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval | Not started |
+| 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check | Not started |
+| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Not started |
+| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; the NextGen brief's open questions (#191) are answered; then the separate generation session | No | Go or no-go | Not started |
 
 The loader is the "apply" step of item 9: it takes an already-reviewed package and writes
 it through the same checks the screens use, over a direct database connection, never
@@ -157,11 +167,11 @@ is safe. It is a Rahat-team tool, not a school door.
 
 Each item below becomes a small feature brief and reviewable PR, or several
 small PRs where needed. Finish a complete usable slice before expanding it.
-Existing issue numbers are dependencies, not new duplicate issues. Data files
-can be generated before every database feature exists; loading each part waits
-for a supported, tested destination. Reusable capability design and deciding
-NextGen's values can progress alongside each other; the latter is a prerequisite
-for its full data generation, not for general configurability work.
+Existing issue numbers are dependencies, not new duplicate issues. NextGen's
+data is generated in its own session after the done-gate (phase 8 above), as the
+founder ordered on 29 September 2026. It does not wait for later features such as
+fees or transport; loading each part waits for a supported, tested destination.
+Reusable capability design continues alongside.
 
 ### 1. Define Rahat's reusable configuration model
 
@@ -195,13 +205,13 @@ the same model; the founder has accepted the worked examples.
 ### 2. Finish NextGen's example school brief
 
 **29 September 2026: final version 1 approved; item 2 complete.** Read
-[the school brief](nextgen-school-brief.md), [feedback record](nextgen-review-feedback.md),
+[the school brief](nextgen-school-brief.md),
 [assessment specification](nextgen-assessment-specification.md) and
 [package contract](nextgen-generation-contract.md). The founder accepted the
-operating choices listed in the feedback record, rejected the pupil-churn,
+operating choices now recorded in the brief, rejected the pupil-churn,
 reserved-admission and alternative-medium scenarios, and requested explanations
 of record dates, timetable and internal/external marks. Those explanations are
-now in the brief and readable review copy.
+now in the brief.
 
 The history now has 3,325 distinct pupils and unchanged 2,625 opening places per
 session. English remains the medium throughout; Hindi explanations and mixed
@@ -215,11 +225,12 @@ as demo coverage limits, not official exceptions.
 - [x] Clarify school internal/practical contributions and examiner roles from CBSE sources.
 - [x] Record final whole-brief approval, including the requested explanations and linked package scope.
 
-The founder wants a separate next session for full offline generation. Use the
-approved [school brief](nextgen-school-brief.md) and
+By the founder's order of 29 September 2026, full offline generation runs in its
+own session after the done-gate (phase 8 above). That session uses the approved
+[school brief](nextgen-school-brief.md) and
 [generation contract](nextgen-generation-contract.md) without reopening the
-school interview. Do not begin generation in this closing review session. The separate
-[configurability session](rahat-configurability-session.md) and #171 remain separate.
+school interview. Rahat's configurability was decided on 29 September 2026 in
+[what Rahat is](rahat-product-architecture.md) (#171).
 
 ### 3. Design the onboarding brief and interview method
 
@@ -271,12 +282,14 @@ silently reset, replace or load an existing database.
 
 ### 5. Complete the existing school-model foundations
 
-- [ ] Deliver school-architecture step 4: staff accounts, designations, dated
+- [x] Deliver school-architecture step 4: staff accounts, designations, dated
   responsibilities, Class teachers and teaching groups, including its existing
-  account-management requirements.
+  account-management requirements. Done on 30 September 2026: 4a (PR #178) and
+  4b (PR #179), both on production.
 - [ ] Resolve the responsibility-based access decisions in
   [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64) before broadening
-  access through onboarding or agent tools.
+  access through onboarding or agent tools. The six questions were put to the
+  founder in step 4a's pull request (#178); the answers are still open.
 - [ ] Deliver step 5: one child identity, dated admissions and Section placements,
   family links, moves/withdrawals, history and attendance/tests tied to the new model.
 - [ ] Preserve every existing requirement in school-architecture steps 4-5,
@@ -432,9 +445,10 @@ separate platform to build.
   rehearsal establishes configurability as well as NextGen correctness.
 - [ ] Deliver each implementation through GitHub Flow and the checks in AGENTS.md;
   new schemas need grants/RLS coverage and the required migration verification.
-- [ ] Keep hosted cleanup/import separate: reconcile
-  [#8](https://github.com/harshsahrawat-commits/rahat-app/issues/8) against the then-current
-  state and prepare a reviewed operation if needed. This plan is not a wipe approval.
+- [x] Hosted cleanup: the test-era data was wiped on 30 September 2026 by the reviewed
+  script `scripts/wipe-school-data.mjs` at e8a220d, with the founder's approval
+  ([#8](https://github.com/harshsahrawat-commits/rahat-app/issues/8)). Loading NextGen to
+  hosted is a separate, reviewed operation with its own approval.
 - [ ] Promote schema/code/data only through the applicable exact-commit approval
   and release procedure; verify production after the authorised deployment.
 

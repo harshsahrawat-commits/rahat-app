@@ -1,4 +1,10 @@
-<!-- Final approved NextGen specification; school-data generation begins only in its separate session. -->
+---
+purpose: The approved description of NextGen, the fictional CBSE school whose made-up records Rahat is tested with
+read_when: Generating or checking the NextGen package, or changing the NextGen plan
+kind: plan
+delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
+verified: 2026-10-01 at e8a220d
+---
 # NextGen school brief
 
 **Final version 1 — approved by the founder on 29 September 2026.**
@@ -8,17 +14,21 @@ This approval covers the complete school brief and its linked assessment,
 planning and package specifications, including the retained school settings and
 explicit demo exclusions. The agreed values are now final for version 1.
 
-**Generation remains reserved for a separate dedicated session.** Finalising this
-brief does not start generation, database loading or backend work in this session.
-The next session should execute the approved package scope without reopening
-settled school choices or requesting whole-brief confirmation again.
+**Generation runs in its own session after the pre-load done-gate.** As the
+founder ordered on 29 September 2026, the offline package is generated in its own
+session after the done-gate (phase 8 of "The sequence before loading" in the
+[onboarding plan](school-onboarding-plan.md)). Finalising this brief started no
+generation, database loading or backend work. The generation session executes the
+approved package scope without reopening settled school choices or requesting
+whole-brief confirmation again.
 
 This brief, the [assessment specification](nextgen-assessment-specification.md),
 the [package contract](nextgen-generation-contract.md) and the small
-[planning configuration](nextgen-plan.json) form the approved specification for the next generation session.
+[planning configuration](nextgen-plan.json) form the approved specification for the generation session.
 [Planning validation](nextgen-planning-validation.md) checks its arithmetic.
-The earlier conversations are retained in the [decision history](nextgen-decision-history.md).
-Where earlier research says an item is still open, this final brief
+The earlier conversations are archived in the
+[decision history](https://github.com/harshsahrawat-commits/rahat-app/blob/e8a220dd7f063320bd9daa5fbeb46c4c7e89a3d4/docs/nextgen-decision-history.md).
+Where it or earlier research says an item is still open, this final brief
 and its explicit source limitations take precedence.
 
 ## Latest direction: current guidance for the demo
@@ -47,9 +57,9 @@ remain included; rejecting a reserved-seat allocation does not remove support.
 This task produces a school specification and offline records. It does not
 implement Rahat's configuration screens, managed agents, onboarding system or
 backend, and does not load or wipe a database. Item 1's configuration foundation
-is already accepted. The requested separate session on
-[configurability, adaptability and adoptability](rahat-configurability-session.md)
-remains separate. Any work entering those areas must be flagged as scope drift.
+is already accepted. Rahat's configurability was decided separately on
+29 September 2026 ([product architecture](rahat-product-architecture.md), #171).
+Any work entering those areas must be flagged as scope drift.
 
 ## 1. School, sessions and people
 
@@ -71,7 +81,8 @@ pre-2021 session dataset. School and Board identifiers are visibly fictional.
 
 **Agreed starting population:** 2,625 children in 2,000 families: 1,425 one-child,
 525 two-child and 50 three-child families. Keep coherent sibling/guardian links,
-twins, staff children, home languages and spelling variations.
+twins, non-parent guardians, different surnames within a family, staff children,
+home languages and spelling variations.
 
 **Simplified five-year history:** remove the manufactured mid-year arrivals,
 withdrawals, transfers, returns, repeat-year and Section-shuffle cases. Pupils
@@ -182,9 +193,15 @@ remain a pupil/family fact without changing the teaching medium.
 | VI–VIII | English, Hindi and Sanskrit; Mathematics, Science, Social Science, Computing, Art, Music, Physical Education and Work/Skill Education |
 
 Current CT/AI provision sits within Computing and integrated work: **50 annual
-hours in III–V; 100 in VI–VIII**, including the framework's CT/AI/project split.
-Count integrated minutes once in the school day. VI–VIII also have **110 hours
-of Kaushal Bodh**, with three projects covering work with life, materials/machines
+hours in III–V, integrated with subjects; 100 in VI–VIII: computational thinking 40,
+introductory AI 20 and interdisciplinary projects 40**
+([CT/AI framework](https://cbseacademic.nic.in/web_material/CurriculumMain27/CTAI_Pri_2026-27.pdf),
+printed pp.8, 17–18, 22 / PDF pp.10, 19–20, 24). Subject and Computer teachers
+share the work, and assessment is by activity and project. Count integrated
+minutes once in the school day; do not count these hours again as a separate
+Computing subject. VI–VIII also have **110 hours of Kaushal Bodh** (CBSE
+Skill-81/2025; see the [current rulebook](nextgen-current-rulebook.md)),
+with three projects covering work with life, materials/machines
 and human services. Use gardening, simple making/repair and community-service
 projects suited to the fictional facilities. Computing and optional IT do not
 replace vocational education. These current lower-stage arrangements are frozen
@@ -197,8 +214,20 @@ across the five simulated sessions.
 | 2021–22 to 2024–25 | English plus individually chosen Hindi or Sanskrit; legacy course version | Continue each pupil's two main languages from IX |
 | 2025–26 | English R1; chosen Hindi or Sanskrit R2; the other Indian language as school-assessed R3 | Continue the two-language course from IX in 2024–25 |
 
+For example, a pupil who chose Hindi in IX in 2024–25 keeps English and Hindi in
+X in 2025–26. A pupil entering IX in 2025–26 who chooses Hindi also studies
+Sanskrit as R3; that pupil's X year (2026–27) is not generated. Placing the
+change in 2025–26 is fictional: record the real circular dates (Acad-33/2026,
+15 May 2026; Acad-49/2026, 10 July 2026) separately from the simulated effective
+date, which is still open (section 9).
+
 Earlier/continuing courses retain English Language and Literature 184, Hindi B
-085 or Sanskrit 122 as applicable. New IX course/level versions are identified
+085 or Sanskrit 122 as applicable, with Mathematics, Science 086 and Social
+Science 087. These pupils also have the compulsory internally assessed areas Art
+Education, Health and Physical Education and Work Experience, with Work Experience
+integrated as their scheme prescribes. These areas are separate from the new IX
+Art Education and Physical Education and Well-being courses, and from XI–XII
+PE 048. New IX course/level versions are identified
 separately; do not relabel the new English course “English Language and Literature”
 or automatically assign the old Hindi B code. Use verified official codes where
 published and a stable local course ID otherwise, with a reason for a blank
@@ -211,12 +240,23 @@ This whole course transition accompanies the already accepted language transitio
 The founder accepted using the common curriculum without the optional Advanced
 Mathematics/Science courses for this first package; no pupil is denied the compulsory common curriculum. Continuing X retains
 its Basic/Standard Mathematics arrangements. Optional **IT 402** starts in IX and
-continues in X; it is additional to the compulsory areas.
+continues in X; it is additional to the compulsory areas. Computer Applications 165
+and Artificial Intelligence 417 are not offered alongside it, and IT 402 is a
+different course from XI–XII Computer Science 083.
 
 **Agreed initial choices:** 140 Hindi / 35 Sanskrit per IX/X Class, with 70 pupils
 opting for IT. These are starting distributions, not yearly quotas: continuation and new cohort choices determine later totals. Continuing X starts with 140 Standard
 and 35 Basic Mathematics choices; later cohorts have individually recorded choices.
 The final IX cohort does not create an unrequested 2026–27 session.
+
+Standard (041) or Basic (241) Mathematics is the pupil's Class X Board-paper
+choice, made at X registration
+([CBSE Acad-03/2019](https://www.cbse.gov.in/cbsenew/Examination_Circular/2019/03_Circular_2019.pdf),
+10 January 2019, PDF p.1; to pin before generation uses it). Syllabus, classroom
+teaching and internal assessment are common, and IX has no two-level examination,
+so the Board-paper choice does not create separate school Mathematics groups.
+Record each course with its stage: secondary Basic 241 is not senior-secondary
+Applied Mathematics 241, which NextGen does not offer.
 
 ### XI–XII: accepted combinations
 
@@ -241,7 +281,9 @@ Agreed initial combinations: PCM 30, PCB 30, PCMB 10; Commerce Maths 35 and
 without Maths 35; Humanities 35. Start with 15 PE and 15 CS sixth-subject pupils
 per Class, selected from eligible combinations. Individual choices continue
 XI→XII; subsequent totals are derived, never forced by switching continuing pupils.
-New XI admissions balance vacancies in the accepted Section/stream arrangement.
+The school's own X pupils are allocated to the accepted XI Section/stream
+arrangement; v1 has no new XI admissions (see the
+[package contract](nextgen-generation-contract.md)).
 
 ### Timetable, groups and facilities
 
@@ -250,6 +292,10 @@ with cross-Section language/option groups. XI–XII English uses Sections; other
 subjects combine pupils across compatible Sections where useful. Theory groups
 are at most **35**, and Science/CS/Psychology/IT practical batches at most **18**.
 Batch membership and the practical teacher are dated independently of the Section.
+Main-five and sixth-subject pupils may share one course group, within the 35 cap.
+A full 35-pupil practical group splits 17 + 18. PE activities use their own
+spaces and are not laboratory batches. Different combinations may share a Section;
+a pupil's Section does not determine their subjects.
 
 **Timetable explanation:** eight 40-minute periods each Monday–Friday means
 40 lesson slots per Section per week, not 40 hours and not one teacher teaching
@@ -270,8 +316,9 @@ and vocational hours explicitly before filling discretionary enrichment slots.
 
 **Agreed facilities:** 75 home classrooms; separate Physics, Chemistry, Biology
 and Psychology labs; four computer labs with 36 workstations each; two skill
-workshops; art/music spaces, library, sports areas, counselling/support rooms,
-infirmary and accessible circulation/toilets. Practical batches remain at most
+workshops, which are NextGen's fictional composite skill lab (Skill-13/2026 in the
+[current rulebook](nextgen-current-rulebook.md)); art/music spaces, library,
+sports areas, counselling/support rooms, infirmary and accessible circulation/toilets. Practical batches remain at most
 18 even where the room has more seats. Facility records cover teaching/service
 availability, not an inventory or fabricated real affiliation certificate.
 
@@ -386,7 +433,9 @@ external/in-house allocation. Stage leaders are not automatically extra hires.
 Six Special Educators cover the agreed initial needs of 10 Balvatika, 20 primary,
 12 middle and 12 secondary/senior pupils, with two primary and two older-stage
 specialists among them. Later caseloads are derived from actual histories and
-checked against the applicable 1:10/1:15 norms and required competence. Six
+checked against the Special Educator norms of 1:10 (primary) and 1:15 (upper
+primary), sourced in the [current rulebook](nextgen-current-rulebook.md), and
+required competence. Six
 wellness and two career counsellors are separate appointments. Support provision
 is tied to need; marks and behaviour must not be assigned from disability labels.
 
@@ -440,7 +489,8 @@ pro-rate changes and charge no transport before a service starts or after it end
 No development charge, capitation, compulsory donation, automatic late fine or
 fictional annual fee increase is needed for this package. Rates are made up;
 CBSE does not prescribe this tariff. Record a fictional existing approved schedule
-without pretending to settle current Delhi fee litigation or fee-fixation procedures.
+without pretending to settle current Delhi fee litigation or fee-fixation procedures
+(sources in the [current rulebook](nextgen-current-rulebook.md)).
 
 Reserved-category entitlement billing is excluded from this demo.
 Voluntary school concessions remain 10% tuition for an eligible younger sibling, 50%
@@ -450,7 +500,7 @@ Allocate fee relief to individual children even when siblings share a payer.
 
 Keep charges, concessions, payments, receipt numbers, allocations, credit notes,
 refunds and arrears separate. Use integer paise and half-up rounding at the charge
-line. Include UPI/bank/cash/cheque receipts, partial and advance payments, a returned
+line. Include UPI/bank/cash/cheque receipts, partial, late and advance payments, a returned
 cheque, duplicate bank-notification handling and a corrected allocation.
 Never turn unpaid fees into a pupil's absence, failed result or a missing report.
 Maintain complete ledgers for every liable pupil through the cutoff, with complete
@@ -463,7 +513,8 @@ Payroll, general accounts, vendor procurement and inventory are outside this pac
 Rohini catchment, with ordered stops, pupil seating capacity, licensed driver,
 attendant and dated vehicle validity/safety records. No real vehicle or employee
 identifiers are copied. Recorded school safety responsibilities and adult handover
-are based on the official guidance and school examples in the research register.
+are based on the official guidance and school example in the
+[current rulebook](nextgen-current-rulebook.md).
 
 Opening uptake: 840 I–XII pupils on 18 routes, plus 105 Balvatika pupils on three
 separate services. Use 18 operating buses and one spare, each with **48 pupil
@@ -481,7 +532,7 @@ Transport attendance and classroom attendance are separate records. Fleet capaci
 staff cover and valid service dates are required throughout; transport charges
 follow the effective assignment, not the opening roster alone.
 
-## 9. Next session and generation boundary
+## 9. Generation boundary
 
 The founder's final approval preserves the agreed school choices and
 simplifies the selected demo coverage. Dates and timetable are explained above.
@@ -490,14 +541,39 @@ churn, reserved admissions and alternative-medium scenarios. Source limitations
 remain visible; this is a CBSE-informed demo, not a claim that every real-school
 regulatory requirement is represented.
 
-The founder explicitly requested a separate next session for generating the
-**entire offline package**. Do not begin generation in this closing session.
+The founder asked for the **entire offline package** to be generated in its own
+session, after the pre-load done-gate in the [onboarding plan](school-onboarding-plan.md).
 Use this approved brief and the [generation contract](nextgen-generation-contract.md).
-A new explicit request to generate from this approved version authorises routine
-local generation and validation; do not
+In that session, an explicit request to generate from this approved version
+authorises routine local generation and validation; do not
 restart the interview or ask permission for every script. Resolve only a genuine
 new conflict or a clarification the founder still disputes.
 
-**Current status:** final brief approved; onboarding item 2 complete; school-data
-generation deferred to the next dedicated session (item 4). No database loading or backend
-work is authorised. The separate configurability session remains separate.
+**Current status:** final brief approved; onboarding item 2 complete. School-data
+generation (item 4) waits for the pre-load done-gate. No database loading or backend
+work is authorised.
+
+**Open questions for the founder** (#191), found on 1 October 2026 while folding the
+earlier research into this brief. Neither changes an approved value; both must be
+settled before generation reaches them.
+
+1. **When does the new IX scheme start within 2025–26?** The earlier research
+   (the decision history linked above) left the simulated effective date open. The assessment specification applies
+   the new scheme to the whole 2025–26 IX cohort, which points to the session
+   start, 1 April 2025. In reality the new IX course began with the 2026–27
+   session, but Acad-33/2026 made R3 compulsory only from 1 July 2026, so
+   1 July 2025 is the matching simulated date for R3 alone. Confirm 1 April for
+   everything, or 1 July for R3.
+2. **Where do Class X Basic Mathematics (241) pupils go in XI?** Whether they may
+   take Mathematics 041 is a CBSE rule, not a school choice. CBSE sets it in
+   year-specific permission circulars: the
+   [examination-circular index](https://www.cbse.gov.in/cbsenew/examination_Circular.html)
+   lists ones of 8 August 2022, 25 May 2023, 2 May 2024 and a 2025 entry. Before
+   placing XI pupils, the generation session reads and pins the
+   [2025 circular](https://www.cbse.gov.in/cbsenew/documents/Circular27052025_041.pdf);
+   do not infer a rule from a blanket ban in a curriculum paragraph. 75 of the 175
+   XI places include Mathematics 041 (PCM 30, PCMB 10, Commerce with Mathematics
+   35); the other 100 do not, so they can hold the 35 Basic pupils of the opening
+   X cohort. If the circular leaves this unclear, should Basic pupils go only to
+   the 100 XI places without Mathematics 041 (PCB 30, Commerce without
+   Mathematics 35, Humanities 35)?

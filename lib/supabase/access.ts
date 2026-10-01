@@ -75,11 +75,12 @@ export async function actorForAction(
 }
 
 /**
- * The active school for this request. In M1 every user belongs to exactly one
- * school (auto-provisioned at signup / backfilled at cutover), so this returns
- * that one. The /[school]/ route segment (ADR 0007) will pass an explicit slug
- * in the routing pass; it resolves membership the same way and returns null for
- * a school the user is not a member of. For pages: a failed read throws to the
+ * The active school for this request: the school of the person's first staff
+ * row, not the school in the page's address. For someone in one school the two
+ * are the same. Only the [school] layout and the admin's School set-up read the
+ * address (schoolBySlug below); step 5 makes every staff page and action take
+ * the school from the address, tested with one person in two schools (#34,
+ * docs/school-architecture.md). For pages: a failed read throws to the
  * "couldn't load" screen. A server action uses actorForAction() instead.
  */
 export async function currentSchoolId(): Promise<string | null> {
@@ -128,12 +129,13 @@ export async function staffRoleIn(schoolId: string): Promise<string | null> {
 /**
  * Resolve a /[school] route slug to its id, scoped to the signed-in user's
  * membership. `schools` RLS is `is_member(id)`, so a slug the user does not
- * belong to (or a forged/typo slug) returns null — a wrong school in the path
- * yields nothing rather than another tenant's data (ADR 0007). A failed read
- * throws instead of returning null, so it shows "couldn't load, try again", not
- * "Page not found" on the person's own school (issue #33). Cached per request
- * so the layout's guard and a page's read share one query (RSC-only; not used
- * in the action path, so the cross-test cache concern doesn't apply).
+ * belong to (or a forged/typo slug) returns null — a wrong school in the address
+ * yields nothing rather than another school's data, and never reveals whether
+ * that school exists. A failed read throws instead of returning null, so it
+ * shows "couldn't load, try again", not "Page not found" on the person's own
+ * school (issue #33). Cached per request so the layout's guard and a page's
+ * read share one query (RSC-only; not used in the action path, so the
+ * cross-test cache concern doesn't apply).
  */
 export const schoolBySlug = cache(
   async (slug: string): Promise<{ id: string; slug: string } | null> => {
