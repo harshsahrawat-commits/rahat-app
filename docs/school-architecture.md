@@ -19,7 +19,7 @@ verified: 2026-10-01 at fca6113
 > and withdraw a child; the old one-subject classes and their pages are
 > gone. Step 5b, the rebuilt screens, is built one page at a time (the
 > owner's decision, 1 October 2026); its first page, the attendance
-> register, is PR_5B1. Step 5c, the database tidy-up, follows. The live system's test-era data was wiped on 30 September 2026
+> register, is PR #199. Step 5c, the database tidy-up, follows. The live system's test-era data was wiped on 30 September 2026
 > (#8); it holds no school.
 > [Part 13](#13-built-now-and-later) lists the steps, what each one changes,
 > and what each remaining step must also do (from the owner's review of every
@@ -547,7 +547,7 @@ next Section. A year-end promotion screen is designed but not built yet
 - There is no "mark everyone present": a teacher calls each child's name.
   Each tap is saved at once, and a note beside a mark is saved on its own, so
   a tap never wipes it.
-- Built in step 5b's first page (PR_5B1, migration
+- Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
   `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" on
   the home page or from "Take attendance for another class".
@@ -803,7 +803,7 @@ starts. When a step is finished, it updates this table and marks the lines of
 | 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | Done (PR #117) |
 | 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Done (PR #124); the school's details and putting Classes in order followed without a database change (PR #134) |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, a "Who teaches what" screen, and a Staff screen where the admin adds staff | Yes, with the owner's approval | Done, both on the live system since 30 September 2026. 4a (PR #178): the school's own kinds of account, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere ([staff-kinds.md](staff-kinds.md)). 4b (PR #179): teaching groups made by Rahat for every subject taught to a whole Section and by the admin for the rest, teaching assignments, Class teachers and the school's other responsibilities on the Staff screen, and the "Who teaches what" screen (migration `20260930120000_teaching_groups_and_responsibilities.sql`) |
-| 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval, in three parts: 5a, the records, which drops the old classes and carries nothing across; 5b, the rebuilt screens, one page at a time, each page with the database change it needs; 5c, the database tidy-up (#47) | 5a done (PR #195, migration `20261001120000_records_on_sections.sql`): admissions, places, subject memberships, attendance and tests on the new model, the old class tables and pages removed. 5b's first page, the attendance register and the home page that leads to it (PR_5B1, migration `20261001150000_attendance_by_any_teacher.sql`). 5c not started |
+| 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval, in three parts: 5a, the records, which drops the old classes and carries nothing across; 5b, the rebuilt screens, one page at a time, each page with the database change it needs; 5c, the database tidy-up (#47) | 5a done (PR #195, migration `20261001120000_records_on_sections.sql`): admissions, places, subject memberships, attendance and tests on the new model, the old class tables and pages removed. 5b's first page, the attendance register and the home page that leads to it (PR #199, migration `20261001150000_attendance_by_any_teacher.sql`). 5c not started |
 | 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. Applicable reviewed assessment schemes replace both built-in pass marks (40% in results analysis, 33% in the remark drafter); the existing scalar alone is insufficient. Exports and the remark drafter use the Section and subjects. | Reassess when scoped schemes are implemented | Not started |
 | 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
 | 8 | A complete NextGen rehearsal on the local copy: a private CBSE school in Delhi, Balvatika-I to Class XII, with five sessions of history (2021-22 through 2025-26). Each Class has Sections A-E, starting with 35 children each. The [onboarding checklist](school-onboarding-plan.md) records the agreed scope and open choices. Putting it on the live system would be a separate, approved step. | No | Not started |
@@ -854,7 +854,7 @@ from, where the history and the code references are kept.
 5a built the database half of each line below; what is left for a screen is
 5b's, named on the line. The owner decided on 1 October 2026 that 5b is built
 one page at a time, each finished and shown before the next is chosen; the
-first page is the attendance register (PR_5B1).
+first page is the attendance register (PR #199).
 
 Children and their records:
 
@@ -922,12 +922,12 @@ Attendance, tests and marks:
   5a.
 - **Notes.** The attendance and marks screens let a teacher add a short note.
   Saving without a note keeps the note already there (#99). Built for
-  attendance on the register (PR_5B1): a note is saved on its own, so a tap
+  attendance on the register (PR #199): a note is saved on its own, so a tap
   never wipes it. Marks: with the marks page.
 - **Counting days.** Attendance on the staff screens counts one answer per
   child per day, for the current session, by the rule the parents' page uses
   (#83). Since 5a the database holds one mark per child per day; the register
-  counts the day's answers (PR_5B1). A child's totals for the session come
+  counts the day's answers (PR #199). A child's totals for the session come
   with the child's page.
 
 Who reaches what:
@@ -966,7 +966,7 @@ Screens (5b, except where a line says otherwise):
   school in its address. Step 5 makes every other staff page and action do
   the same, never using the signed-in person's first school, with a test of
   one person in two schools (#34). The home page, the attendance register and
-  their actions do since PR_5B1 (`lib/school/staff-actor.ts`, tested with one
+  their actions do since PR #199 (`lib/school/staff-actor.ts`, tested with one
   person in two schools); the list of children, a child's page, Documents and
   Tasks change as their pages are rebuilt.
 - **Reads that cannot be cut short.** A page reads only what it shows (a
@@ -984,7 +984,7 @@ Screens (5b, except where a line says otherwise):
   Teachers no longer create classes: the admin assigns them in step 4's "Who
   teaches what". The old tour and the empty "Add your first class" page go
   (#80). 5a: the home page says what the person holds today, as plain text,
-  and the tour and "Add your first class" are gone. 5b's first page (PR_5B1):
+  and the tour and "Add your first class" are gone. 5b's first page (PR #199):
   "Your class: 8-B" (the owner's heading) with today's attendance so far and
   "Take attendance"; for every teacher, "Take attendance for another class";
   no co-class teacher. "What you teach" stays plain text until the
@@ -1357,7 +1357,7 @@ It comes in three parts:
   new home page ("Your class: 8-B", "What you teach"), and Section and
   teaching-group pages in place of old-class pages. Exports and the remark
   drafter come back on the new model. Built one page at a time (the owner,
-  1 October 2026); the first is the attendance register (PR_5B1).
+  1 October 2026); the first is the attendance register (PR #199).
 - **5c, the tidy-up** of the database (#47), described in
   [part 13](#what-each-remaining-step-must-also-do).
 
