@@ -156,7 +156,7 @@ pre-pilot checklist; and staff account kinds become the school's own list
 | 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval | Not started |
 | 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check | Not started |
 | 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Not started |
-| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; the NextGen brief's open questions (#191) are answered; then the separate generation session | No | Go or no-go | Not started |
+| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then the separate generation session | No | Go or no-go | Not started |
 
 The loader is the "apply" step of item 9: it takes an already-reviewed package and writes
 it through the same checks the screens use, over a direct database connection, never

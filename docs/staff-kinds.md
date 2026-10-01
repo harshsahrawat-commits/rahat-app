@@ -130,7 +130,9 @@ kind later makes a new version, which the people on it follow.
 ## 6. Enforcement, staged honestly
 
 Step 4a stores each kind's codes and shows them on the Staff screen. It was meant to check
-them in the app as well, through `can()`, but no page or action calls it yet (#186):
+them in the app as well, through `can()`, but no page or action calls it yet (#186; the
+owner decided on 1 October 2026 that the Kinds screen is to say so plainly until step 5 wires
+the codes into the rebuilt pages and actions):
 the app still decides by the role word the kind carries (section 7). The database keeps
 today's rules as the floor, so no kind can reach more than the floor allows. The database
 rebuild that scopes marks and attendance to a teacher's own Sections and groups is

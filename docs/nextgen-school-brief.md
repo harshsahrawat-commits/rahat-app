@@ -553,18 +553,18 @@ new conflict or a clarification the founder still disputes.
 generation (item 4) waits for the pre-load done-gate. No database loading or backend
 work is authorised.
 
-**Open questions for the founder** (#191), found on 1 October 2026 while folding the
-earlier research into this brief. Neither changes an approved value; both must be
-settled before generation reaches them.
+**Two later decisions** (#191). Two questions came up on 1 October 2026 while the
+earlier research was folded into this brief; the founder answered both that day.
+Neither changes an approved value.
 
-1. **When does the new IX scheme start within 2025–26?** The earlier research
-   (the decision history linked above) left the simulated effective date open. The assessment specification applies
-   the new scheme to the whole 2025–26 IX cohort, which points to the session
-   start, 1 April 2025. In reality the new IX course began with the 2026–27
-   session, but Acad-33/2026 made R3 compulsory only from 1 July 2026, so
-   1 July 2025 is the matching simulated date for R3 alone. Confirm 1 April for
-   everything, or 1 July for R3.
-2. **Where do Class X Basic Mathematics (241) pupils go in XI?** Whether they may
+1. **The new IX scheme starts on 1 April 2025, for everything.** The earlier
+   research (the decision history linked above) left the simulated effective
+   date open. In reality the new IX course began with the 2026–27 session, and
+   Acad-33/2026 made R3 compulsory only from 1 July 2026. In the simulation the
+   whole scheme, R3 included, applies from the start of the 2025–26 session, as
+   the assessment specification already applies it to the whole 2025–26 IX
+   cohort.
+2. **Where Class X Basic Mathematics (241) pupils go in XI.** Whether they may
    take Mathematics 041 is a CBSE rule, not a school choice. CBSE sets it in
    year-specific permission circulars: the
    [examination-circular index](https://www.cbse.gov.in/cbsenew/examination_Circular.html)
@@ -574,6 +574,6 @@ settled before generation reaches them.
    do not infer a rule from a blanket ban in a curriculum paragraph. 75 of the 175
    XI places include Mathematics 041 (PCM 30, PCMB 10, Commerce with Mathematics
    35); the other 100 do not, so they can hold the 35 Basic pupils of the opening
-   X cohort. If the circular leaves this unclear, should Basic pupils go only to
-   the 100 XI places without Mathematics 041 (PCB 30, Commerce without
-   Mathematics 35, Humanities 35)?
+   X cohort. If the circular leaves this unclear, Basic pupils go only to the 100
+   XI places without Mathematics 041 (PCB 30, Commerce without Mathematics 35,
+   Humanities 35), which can never break a CBSE rule.

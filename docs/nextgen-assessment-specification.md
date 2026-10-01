@@ -23,7 +23,9 @@ has its official publication/effective dates and its **separate simulated
 applicability**, with a source URL, page/section and checksum. Do not change the
 publication year printed on an official reference to fit the simulated dates.
 
-The new IX scheme applies to the final simulated 2025–26 IX cohort. Earlier IX
+The new IX scheme applies to the final simulated 2025–26 IX cohort, from 1 April
+2025 for every component, R3 included (the founder's decision of 1 October 2026,
+#191; officially R3 became compulsory from 1 July 2026). Earlier IX
 and every in-scope X cohort use their continuing-course version. Lower-stage
 and senior-secondary requirements are frozen across the five synthetic years.
 This preserves the founder's accepted transition rather than inventing a fresh

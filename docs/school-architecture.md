@@ -867,6 +867,20 @@ Attendance, tests and marks:
   child per day, for the current session, by the rule the parents' page uses
   (#83).
 
+Who reaches what:
+
+- **The school's own kinds reach only what they need.** Since step 4a, staff on
+  the Accounts, Medical, Library and laboratory, Transport and school-added
+  kinds pass the older "any member of the school" rules on old classes, tests,
+  uploaded-form records, their links and the documents bucket. The rebuilt
+  rules admit only the kinds that need each record, with tenant-isolation tests
+  for a school-added kind (the owner's decision of 1 October 2026: fixed in
+  step 5, before any school's data is loaded; #187).
+- **A kind's ticks take effect.** The rebuilt pages and actions check the
+  person's kind with `can()`, so ticking or unticking a permission on the Kinds
+  screen changes what that person can do (the owner's decision of 1 October
+  2026; until then the screen is to say plainly that it does not, #186).
+
 Screens:
 
 - **The school comes from the address.** Every staff page's address already
@@ -1010,7 +1024,7 @@ their intended shape.
 | **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps from step 5 |
 | **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
-| **Multigrade teaching** | A teaching group that draws from Sections of different Classes. Today nothing stops the admin making such a group on Who teaches what (#188) |
+| **Multigrade teaching** | A teaching group that draws from Sections of different Classes. Today nothing stops the admin making such a group on Who teaches what; the owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed (#188) |
 | **Grade scales** | A school list. From step 5 each test records whether it is scored in marks or grades; today every test is scored in marks. |
 | **Report cards** | Tests, terms, parts of assessment and attendance, laid out by the school's own template |
 | **Starting a new session from the last one** | A new session's Sections and subjects taught in each Class, copied in one step from the session before it; until then each session is set up on its own |
@@ -1400,6 +1414,6 @@ Sketches only. Each is confirmed or corrected when it is built.
 | Promotion | A year-end screen that ends this session's places (`promoted` or `repeated`) and creates the next session's places, with each child's next Section chosen by the school |
 | Period-wise attendance | `attendance` rows with `slot` set to a period and `teaching_group_id` filled in |
 | A school's own attendance marks | `vocab` rows in `attendance_status` for the school, each with what it counts as (`present`, `absent` or `leave`); totals and `lib/parent/attendance.ts` fold by that instead of dropping an unknown code |
-| Multigrade teaching | `teaching_group_sections` rows drawn from Sections of different Classes (`createGroup` in `app/actions/setup-teaching.ts` does not refuse them yet, #188) |
+| Multigrade teaching | `teaching_group_sections` rows drawn from Sections of different Classes (`createGroup` in `app/actions/setup-teaching.ts` does not refuse them yet; the owner decided on 1 October 2026 that it will, #188) |
 | Grade scales | `grade_scales` and their bands (label, lowest and highest percentage); tests with `grading = 'grade'`, and a place on `marks` for the grade given |
 | Report cards | `report_templates` for each school, filled from tests, terms, parts of assessment and attendance |
