@@ -60,6 +60,8 @@ function groupRefusal(error: { code?: string; message?: string; hint?: string },
       return { ok: false, error: copy.errors.nameRequired, field: "name" };
     case "group_moves":
       return { ok: false, error: copy.errors.groupGone };
+    case "group_one_class":
+      return { ok: false, error: copy.errors.oneClass, field: "sections" };
     case "duplicate":
       return { ok: false, error: copy.errors.sectionAlreadyIn, field: "sections" };
     case "in_use":
@@ -90,17 +92,21 @@ export async function createGroup(slug: string, input: NewGroupInput): Promise<S
   if (!gate.ok) return gate;
   const { actor } = gate;
 
-  // The Sections must be this session's: checked first, so a group is not
-  // left without its Sections after a refused second write.
+  // The Sections must be this session's, and of one Class (#188): checked
+  // first, so a group is not left without its Sections after a refused
+  // second write.
   const sections = await actor.supabase
     .from("sections")
-    .select("id")
+    .select("id, class_level_id")
     .eq("school_id", actor.schoolId)
     .eq("session_id", input.sessionId)
     .in("id", sectionIds);
   if (sections.error) return { ok: false, error: COULDNT_REACH };
   if ((sections.data?.length ?? 0) !== sectionIds.length) {
     return { ok: false, error: copy.errors.sectionGone, field: "sections" };
+  }
+  if (new Set((sections.data ?? []).map((s) => s.class_level_id)).size > 1) {
+    return { ok: false, error: copy.errors.oneClass, field: "sections" };
   }
 
   const group = await actor.supabase
@@ -159,6 +165,25 @@ export async function addGroupSection(slug: string, groupId: string, sectionId: 
   if (group.error) return { ok: false, error: COULDNT_REACH };
   if (!group.data) return { ok: false, error: copy.errors.groupGone };
   if (group.data.closed_on) return { ok: false, error: copy.errors.groupClosed };
+
+  // One Class per group (#188): the new Section's Class is the Class of the
+  // Sections the group already draws from. The database refuses it too.
+  const classes = await actor.supabase
+    .from("teaching_group_sections")
+    .select("sections(class_level_id)")
+    .eq("school_id", actor.schoolId)
+    .eq("teaching_group_id", groupId);
+  const added = await actor.supabase
+    .from("sections")
+    .select("class_level_id")
+    .eq("id", sectionId)
+    .eq("school_id", actor.schoolId)
+    .maybeSingle();
+  if (classes.error || added.error) return { ok: false, error: COULDNT_REACH };
+  if (!added.data) return { ok: false, error: copy.errors.sectionGone, field: "sections" };
+  if ((classes.data ?? []).some((gs) => gs.sections && gs.sections.class_level_id !== added.data!.class_level_id)) {
+    return { ok: false, error: copy.errors.oneClass, field: "sections" };
+  }
 
   const { error } = await actor.supabase.from("teaching_group_sections").insert({
     school_id: actor.schoolId,

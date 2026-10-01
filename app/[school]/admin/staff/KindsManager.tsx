@@ -4,13 +4,21 @@
  * The school's own kinds of account (docs/staff-kinds.md, parts 4 and 5), on
  * the right of the Staff page. Each kind is a card: its name, its marks (one
  * of Rahat's defaults, no sign-in, retired), its version and who is on it,
- * what the person does, and what the kind can do in Rahat with who checks
- * each thing today (the catalogue's honest "enforced by"). The admin renames
- * a kind, changes what it can do, retires it and brings it back; the Admin
- * kind is fixed. A new kind starts from a name and a plain description: Rahat
- * proposes what it should be able to do, the admin ticks or unticks, and
- * approves. Every change goes through app/actions/setup-kinds.ts, which the
- * database checks again.
+ * what the person does, and what is ticked for it, with who refuses each
+ * thing today (the catalogue's honest "enforced by").
+ *
+ * THE TICKS ARE NOT IN FORCE YET (#186). No page or action checks a kind's
+ * ticks until step 5b; what a person can do follows the role word their kind
+ * carries. So the screen says so once under the intro and beside every tick,
+ * and the ticks of Rahat's default kinds cannot be edited for now (the
+ * owner's decision of 1 October 2026): the edit form shows them read-only and
+ * updateKind refuses a change. The school's own kinds keep their tick boxes.
+ *
+ * The admin renames a kind, describes it, retires it and brings it back; the
+ * Admin kind is fixed. A new kind starts from a name and a plain description:
+ * Rahat proposes what it should be able to do, the admin ticks or unticks,
+ * and approves. Every change goes through app/actions/setup-kinds.ts, which
+ * the database checks again.
  *
  * Keyboard and screen readers (see ui/buttons.tsx): opening an edit form
  * focuses its first field, and saving or cancelling returns to Edit. A
@@ -21,7 +29,7 @@
 
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { approveKind, proposeKind, restoreKind, retireKind, updateKind } from "@/app/actions/setup-kinds";
-import { PERMISSIONS, type EnforcedBy, permissionSentence } from "@/lib/permissions/catalogue";
+import { ORIGINAL_KIND_KEYS, PERMISSIONS, type EnforcedBy, permissionSentence } from "@/lib/permissions/catalogue";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
@@ -62,8 +70,6 @@ const GRANTABLE = PERMISSIONS.filter((p) => !("adminOnly" in p));
 
 function enforcedBy(copy: StaffCopy, by: EnforcedBy): string {
   switch (by) {
-    case "app":
-      return copy.kinds.enforcedApp;
     case "database":
       return copy.kinds.enforcedDatabase;
     case "both":
@@ -108,6 +114,8 @@ export default function KindsManager({
 }) {
   const copy = staffCopy(terms);
   const [announce, setAnnounce] = useState<string | null>(null);
+  // The school's names for the five original kinds, which a school may rename.
+  const originals = kinds.filter((k) => k.builtInKey !== null && ORIGINAL_KIND_KEYS.includes(k.builtInKey)).map((k) => k.name);
 
   return (
     <section aria-labelledby="your-kinds" className="min-w-0">
@@ -115,6 +123,9 @@ export default function KindsManager({
         {copy.kinds.heading}
       </h2>
       <p className="mt-3 text-[15px] leading-[1.55] text-muted">{copy.kinds.intro}</p>
+      <p className="mt-3 rounded-md border border-border border-l-4 border-l-accent bg-surface px-4 py-3 text-[14px] leading-[1.55] text-text">
+        {copy.kinds.ticksNotice(originals)}
+      </p>
 
       <AddKindForm school={school} copy={copy} onApproved={() => setAnnounce(null)} />
 
@@ -197,6 +208,31 @@ function CodeChecklist({
         </p>
       ) : null}
     </fieldset>
+  );
+}
+
+/**
+ * What is ticked for a kind, each with who refuses it today. On the card, and
+ * read-only in the edit form of one of Rahat's default kinds.
+ */
+function TickedList({ copy, kind }: { copy: StaffCopy; kind: KindView }) {
+  const ticked = PERMISSIONS.filter((p) => kind.codes.includes(p.code));
+  return (
+    <>
+      <h4 className={`mt-3 ${H4}`}>{copy.kinds.ticked}</h4>
+      {ticked.length === 0 ? (
+        <p className="mt-1 text-[14px] leading-[1.5] text-muted">{kind.noSignIn ? copy.kinds.nothing : copy.kinds.noneTicked}</p>
+      ) : (
+        <ul className="mt-1 flex flex-col gap-1.5">
+          {ticked.map((p) => (
+            <li key={p.code} className="text-[14px] leading-[1.45]">
+              <span className="text-text">{permissionSentence(p, copy.terms)}</span>{" "}
+              <span className="text-muted">{enforcedBy(copy, p.enforcedBy)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -406,7 +442,6 @@ function KindCard({
     copy.kinds.version(kind.version),
     copy.kinds.holders(kind.holders),
   ].filter((p): p is string => Boolean(p));
-  const canDo = PERMISSIONS.filter((p) => kind.codes.includes(p.code));
 
   function closeEdit() {
     setEditing(false);
@@ -443,19 +478,7 @@ function KindCard({
       ) : (
         <>
           <p className="mt-2 text-[15px] leading-[1.5] text-text">{kind.description}</p>
-          <h4 className={`mt-3 ${H4}`}>{copy.kinds.canDo}</h4>
-          {canDo.length === 0 ? (
-            <p className="mt-1 text-[14px] leading-[1.5] text-muted">{copy.kinds.nothing}</p>
-          ) : (
-            <ul className="mt-1 flex flex-col gap-1.5">
-              {canDo.map((p) => (
-                <li key={p.code} className="text-[14px] leading-[1.45]">
-                  <span className="text-text">{permissionSentence(p, copy.terms)}</span>{" "}
-                  <span className="text-muted">{enforcedBy(copy, p.enforcedBy)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <TickedList copy={copy} kind={kind} />
           {kind.isAdmin ? (
             <p className="mt-3 text-[14px] leading-[1.5] text-muted">{copy.kinds.adminFixed}</p>
           ) : (
@@ -535,6 +558,9 @@ function KindEditForm({
   const [name, setName] = useState(kind.name);
   const [description, setDescription] = useState(kind.description);
   const [codes, setCodes] = useState<Set<string>>(() => new Set(kind.codes));
+  // Rahat's default kinds keep their ticks for now (#186): only the name and
+  // the description change, and the ticks go back exactly as they are.
+  const ticksPaused = kind.builtInKey !== null;
   const [field, setField] = useState<KindField | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -556,7 +582,7 @@ function KindEditForm({
         const result = await updateKind(school, kind.id, {
           name,
           description,
-          codes: kind.noSignIn ? [] : [...codes],
+          codes: kind.noSignIn ? [] : ticksPaused ? [...kind.codes] : [...codes],
         });
         if (!result.ok) {
           const at = kindField(result.field);
@@ -597,6 +623,11 @@ function KindEditForm({
       />
       {kind.noSignIn ? (
         <p className="text-[14px] leading-[1.5] text-muted">{copy.kinds.nothing}</p>
+      ) : ticksPaused ? (
+        <div>
+          <TickedList copy={copy} kind={kind} />
+          <p className="mt-2 text-[14px] leading-[1.5] text-muted">{copy.kinds.codesPaused}</p>
+        </div>
       ) : (
         <CodeChecklist
           copy={copy}

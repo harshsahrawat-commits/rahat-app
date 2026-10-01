@@ -461,8 +461,8 @@ it cannot be changed or retired. The research and the model are in
 Today Rahat's screens and database still decide by the older account word
 each kind carries: the five original kinds keep their own (admin, principal,
 teacher, office, counsellor), and every other kind counts as "custom". The
-check of a kind's own permissions is written but no screen uses it yet
-(#186).
+check of a kind's own permissions is written but no screen uses it yet,
+and the Kinds screen says so plainly (#186; the ticks take effect in step 5b).
 
 ### Class teachers
 
@@ -599,7 +599,12 @@ its UDISE code. The name is the one parents see beside their child. The board
 is the school's own words, typed, with a few one-tap suggestions (CBSE, CISCE,
 State board, IB, Cambridge, NIOS); no list of boards is built in. The UDISE
 code is optional and, when given, is its 11 digits. Rahat records the board
-and the UDISE code but uses neither yet, and the screen says so.
+and the UDISE code but uses neither yet, and the screen says so. Only the
+admin changes the school's details (#131). The school's web address
+(app.userahat.com/dev-school) is set when the Rahat team creates the school
+and never changes after, because every link and bookmark depends on it; it is
+lowercase letters, digits and hyphens, and never one of Rahat's own page
+names, such as `parent` or `sign-in` (#32).
 
 **2. The school's own lists.** Things the school names and orders itself:
 
@@ -911,7 +916,8 @@ Who reaches what:
 - **A kind's ticks take effect.** The rebuilt pages and actions check the
   person's kind with `can()`, so ticking or unticking a permission on the Kinds
   screen changes what that person can do (the owner's decision of 1 October
-  2026; until then the screen is to say plainly that it does not, #186). 5b.
+  2026; until then the screen says plainly that it does not, and the ticks of
+  Rahat's default kinds cannot be edited, #186). 5b.
 
 Screens (5b, except where a line says otherwise):
 
@@ -1070,7 +1076,7 @@ their intended shape.
 | **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps since step 5a |
 | **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
-| **Multigrade teaching** | A teaching group that draws from Sections of different Classes. Today nothing stops the admin making such a group on Who teaches what; the owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed (#188) |
+| **Multigrade teaching** | A teaching group that draws from Sections of different Classes. The owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed; Who teaches what offers the Sections Class by Class and refuses a group of two Classes (#188) |
 | **Grade scales** | A school list. Since step 5a each test records how it is scored (`assessments.grading`); only marks so far, and grade scales widen it. |
 | **Report cards** | Tests, terms, parts of assessment and attendance, laid out by the school's own template |
 | **Starting a new session from the last one** | A new session's Sections and subjects taught in each Class, copied in one step from the session before it; until then each session is set up on its own |
@@ -1503,6 +1509,6 @@ Sketches only. Each is confirmed or corrected when it is built.
 | Promotion | A year-end screen that ends this session's places (`promoted` or `repeated`) and creates the next session's places, with each child's next Section chosen by the school |
 | Period-wise attendance | `attendance` rows with `slot` set to a period and `teaching_group_id` filled in |
 | A school's own attendance marks | `vocab` rows in `attendance_status` for the school, each with what it counts as (`present`, `absent` or `leave`); totals and `lib/parent/attendance.ts` fold by that instead of dropping an unknown code |
-| Multigrade teaching | `teaching_group_sections` rows drawn from Sections of different Classes (`createGroup` in `app/actions/setup-teaching.ts` does not refuse them yet; the owner decided on 1 October 2026 that it will, #188) |
+| Multigrade teaching | `teaching_group_sections` rows drawn from Sections of different Classes, refused today by `teaching_group_sections_one_class` (hint `group_one_class`, migration `20261001130000_small_rules_before_the_first_school.sql`) and by `createGroup` and `addGroupSection` in `app/actions/setup-teaching.ts` (#188) |
 | Grade scales | `grade_scales` and their bands (label, lowest and highest percentage); tests with `grading = 'grade'`, and a place on `marks` for the grade given |
 | Report cards | `report_templates` for each school, filled from tests, terms, parts of assessment and attendance |

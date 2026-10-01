@@ -5,9 +5,9 @@
 // that changes the schema; the steps, and the list of what to keep, are in
 // docs/operations.md, "Regenerating the database types".
 // Regenerated in full from the local stack on 2026-10-01 for step 5a
-// (migration 20261001120000, 40 migrations): Supabase CLI 2.118 writes the
-// file unformatted, so it was formatted with `npx oxfmt` and the trailing
-// semicolons removed, which keeps the earlier layout.
+// (migration 20261001120000, 40 migrations; 41 with 20261001130000):
+// Supabase CLI 2.118 writes the file unformatted, so it was formatted with
+// `npx oxfmt` and the trailing semicolons removed, which keeps the layout.
 
 export type Json =
   | string
@@ -2394,6 +2394,7 @@ export type Database = {
         Returns: string
       }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
+      school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       section_label: {
         Args: { class_name: string; class_short_name: string; section_name: string }
         Returns: string

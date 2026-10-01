@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   ADMIN_ONLY_CODES,
   DEFAULT_KINDS,
+  ORIGINAL_KIND_KEYS,
   PERMISSION_CODES,
   checkKindCodes,
   isPermissionCode,
@@ -14,6 +15,12 @@ import { can, firstHeld } from "./check";
 
 const MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20260929120000_staff_kinds_and_designations.sql"),
+  "utf8",
+);
+// Step 5a, where the database's floor for records, forms and Tasks became the
+// five original kinds (has_original_kind).
+const RECORDS_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261001120000_records_on_sections.sql"),
   "utf8",
 );
 
@@ -37,7 +44,7 @@ describe("the permission catalogue", () => {
     for (const code of PERMISSION_CODES) {
       const p = permission(code)!;
       expect(p.sentence.length).toBeGreaterThan(15);
-      expect(["app", "database", "both", "nothing_yet"]).toContain(p.enforcedBy);
+      expect(["database", "both", "nothing_yet"]).toContain(p.enforcedBy);
       if (p.planned) expect(p.enforcedBy).toBe("nothing_yet");
     }
     expect(permission("nope")).toBeNull();
@@ -50,6 +57,25 @@ describe("the permission catalogue", () => {
     for (const code of PERMISSION_CODES) expect(permissionSentence(permission(code)!, terms)).not.toMatch(/[{}]/);
     expect(isPermissionCode("marks.all")).toBe(true);
     expect(isPermissionCode("marks.everything")).toBe(false);
+  });
+});
+
+describe("who refuses a code today (#186)", () => {
+  it("claims no check in Rahat's screens: no page or action reads a kind's codes yet", () => {
+    // "app" was the value for "Rahat's screens check the tick"; none does
+    // until step 5b wires can() in.
+    for (const code of PERMISSION_CODES) expect(permission(code)!.enforcedBy).not.toBe("app");
+  });
+
+  it("says both only of the two admin-only codes, which Rahat's screens and the database keep to the Admin", () => {
+    const both = PERMISSION_CODES.filter((c) => permission(c)!.enforcedBy === "both");
+    expect([...both].sort()).toEqual([...ADMIN_ONLY_CODES].sort());
+  });
+
+  it("leaves forms and the Tasks queue to the database, which admits only the five original kinds since step 5a", () => {
+    expect(permission("documents.capture")!.enforcedBy).toBe("database");
+    expect(permission("tasks.review")!.enforcedBy).toBe("database");
+    expect(permission("health.read")!.enforcedBy).toBe("database");
   });
 });
 
@@ -79,6 +105,14 @@ describe("the default kinds", () => {
       expect(codes, key).toEqual([...kind!.codes]);
       expect(noSignIn === "true").toBe(kind!.noSignIn === true);
     }
+  });
+
+  it("names the five original kinds, the role words the database's floor admits", () => {
+    expect([...ORIGINAL_KIND_KEYS].sort()).toEqual(["admin", "counselor", "office", "principal", "teacher"]);
+    const body = RECORDS_MIGRATION.match(/function public\.has_original_kind[\s\S]*?\$\$;/)?.[0] ?? "";
+    const roles = body.match(/st\.role in \(([^)]*)\)/)?.[1] ?? "";
+    expect(new Set([...roles.matchAll(/'([a-z]+)'/g)].map((m) => m[1]))).toEqual(new Set(ORIGINAL_KIND_KEYS));
+    for (const key of ORIGINAL_KIND_KEYS) expect(DEFAULT_KINDS.find((k) => k.key === key)!.role).toBe(key);
   });
 
   it("only the admin kind holds an admin-only code", () => {

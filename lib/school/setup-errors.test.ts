@@ -9,7 +9,14 @@ const STRUCTURE_MIGRATIONS = [
   "20260922180000_school_structure.sql",
   "20260929120000_staff_kinds_and_designations.sql",
   "20260930120000_teaching_groups_and_responsibilities.sql",
+  "20261001130000_small_rules_before_the_first_school.sql",
 ];
+// Step 5a's records migration raises many hints for the screens 5b rebuilds;
+// of them, only its re-poured session guard's reaches School set-up.
+const RECORDS_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261001120000_records_on_sections.sql"),
+  "utf8",
+);
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -29,7 +36,8 @@ describe("setupErrorKind", () => {
 
   it("knows exactly the hints the structure migrations raise", () => {
     const raised = [...MIGRATION.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]);
-    expect(new Set(raised)).toEqual(new Set(TRIGGER_HINTS));
+    expect(RECORDS_MIGRATION).toMatch(/hint = 'session_would_strand_records'/);
+    expect(new Set([...raised, "session_would_strand_records"])).toEqual(new Set(TRIGGER_HINTS));
   });
 
   it("calls anything else unknown", () => {

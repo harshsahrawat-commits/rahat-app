@@ -1877,16 +1877,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       ], FK);
     });
 
-    it("only the admin chooses the current session; the principal can still rename the school", async () => {
-      // The principal's update policy admits her to the row; the trigger stops her.
-      await refused(
-        P1,
-        "update schools set current_session_id = $1 where id = $2",
-        [st.s1Next, S1],
-        /only an admin may choose the current session/i,
-      );
-      // Office, counsellor and teachers have no update policy on schools at all.
-      for (const uid of [OFF, CNS, TPRI]) {
+    it("only the admin chooses the current session, or changes the school's row at all (#131)", async () => {
+      // Since 20261001130000 only the admin's update policy admits anyone to
+      // the row: principal, office, counsellor and teachers match no row.
+      for (const uid of [P1, OFF, CNS, TPRI]) {
         await asUser(uid, async (c) => {
           const res = await c.query("update schools set current_session_id = $1 where id = $2", [st.s1Next, S1]);
           expect(res.rowCount, `${uid} changes the current session`).toBe(0);
@@ -1894,9 +1888,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       }
       await asUser(P1, async (c) => {
         const res = await c.query("update schools set name = 'School One (renamed)' where id = $1", [S1]);
-        expect(res.rowCount).toBe(1);
+        expect(res.rowCount).toBe(0);
       });
       await asUser(ADM, async (c) => {
+        const renamed = await c.query("update schools set name = 'School One (renamed)' where id = $1", [S1]);
+        expect(renamed.rowCount).toBe(1);
         const res = await c.query("update schools set current_session_id = $1 where id = $2", [st.s1Next, S1]);
         expect(res.rowCount).toBe(1);
       });
@@ -2289,9 +2285,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           [S1, st.s1.academic_sessions, st.s1.level8],
         ),
       ).toBe("name_unnamed_first");
+      // Since 20261001130000 (#131) a principal is not admitted to the school's
+      // row at all, so the current-session guard's not_admin is the floor
+      // under the policy, no longer the first refusal: the update matches no row.
       expect(
         await hintOf(P1, "update schools set current_session_id = $1 where id = $2", [st.s1Next, S1]),
-      ).toBe("not_admin");
+      ).toBe("no error");
     });
 
     it("a school's first session becomes its current one; a later one does not take over", async () => {
@@ -2493,7 +2492,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         try {
           await client.query(`set local timezone = '${zone}'`);
           const school = await id(
-            `insert into schools (slug, name) values ('s7-${zone.replace(/[^a-z]/gi, "")}', 'School Seven') returning id`,
+            `insert into schools (slug, name) values ('s7-${zone.replace(/[^a-z]/gi, "").toLowerCase()}', 'School Seven') returning id`,
             [],
           );
           const session = await id(
@@ -8451,6 +8450,97 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   // switch its transaction to read-write and is safe only because it can
   // execute none of these (#10, #25). AGENTS.md states the convention; this is
   // what enforces it.
+  describe("small rules before the first school (20261001130000)", () => {
+    /** Inside a rolled-back transaction: the HINT a statement is refused with. */
+    async function hintAs(uid: string | null, sql: string, params: unknown[] = []): Promise<string> {
+      await client.query("begin");
+      try {
+        if (uid !== null) {
+          await client.query("set local role authenticated");
+          await client.query("select set_config('request.jwt.claims', $1, true)", [
+            JSON.stringify({ sub: uid, role: "authenticated" }),
+          ]);
+        }
+        await client.query(sql, params);
+        return "no error";
+      } catch (e) {
+        return (e as { hint?: string }).hint ?? (e as { code?: string }).code ?? "no hint";
+      } finally {
+        await client.query("rollback");
+      }
+    }
+
+    it("a teaching group draws from Sections of one Class only (#188)", async () => {
+      // A group of the admin's own, from 3-A (Class III), cannot also take 7-A
+      // (Class VII); 3-B, of the same Class, is fine.
+      await client.query("begin");
+      try {
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: ADM, role: "authenticated" }),
+        ]);
+        const group = one(
+          await client.query<{ id: string }>(
+            `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+             values ($1, $2, $3, 'custom', 'Remedial English') returning id`,
+            [S1, s.sess1, s.subjS1],
+          ),
+        ).id;
+        const link = (section: string) =>
+          client.query(
+            `insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id)
+             values ($1, $2, $3, $4)`,
+            [S1, group, s.sess1, section],
+          );
+        await link(s.secPriA);
+        await link(s.secPriB);
+        await client.query("savepoint mixed");
+        const err = await link(s.secSec).then(
+          () => null,
+          (e: { hint?: string }) => e,
+        );
+        expect(err?.hint).toBe("group_one_class");
+        await client.query("rollback to savepoint mixed");
+        // Both at once, in one statement, are refused the same way.
+        const other = one(
+          await client.query<{ id: string }>(
+            `insert into teaching_groups (school_id, session_id, subject_id, kind, name)
+             values ($1, $2, $3, 'custom', 'Mixed') returning id`,
+            [S1, s.sess1, s.subjS1],
+          ),
+        ).id;
+        const both = await client
+          .query(
+            `insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id)
+             values ($1, $2, $3, $4), ($1, $2, $3, $5)`,
+            [S1, other, s.sess1, s.secPriA, s.secSec],
+          )
+          .then(
+            () => null,
+            (e: { hint?: string }) => e,
+          );
+        expect(both?.hint).toBe("group_one_class");
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("a school's web address is fixed once it exists, except to the Rahat team (#131)", async () => {
+      expect(await hintAs(ADM, "update schools set slug = 's1-renamed' where id = $1", [S1])).toBe("school_address_fixed");
+      // The principal is not admitted to the row at all.
+      expect(await hintAs(P1, "update schools set slug = 's1-renamed' where id = $1", [S1])).toBe("no error");
+      expect(one(await client.query<{ slug: string }>("select slug from schools where id = $1", [S1])).slug).toBe("s1");
+      expect(await hintAs(null, "update schools set slug = 's1-renamed' where id = $1", [S1])).toBe("no error");
+    });
+
+    it("a school's web address is never one of Rahat's own page names (#32)", async () => {
+      for (const slug of ["parent", "app", "sign-in", "api", "Mixed-Case", "two--hyphens", "-edge", "with space"]) {
+        expect(await hintAs(null, "insert into schools (slug, name) values ($1, 'Reserved')", [slug]), slug).toBe("23514");
+      }
+      expect(await hintAs(null, "insert into schools (slug, name) values ('nextgen-school', 'Fine')")).toBe("no error");
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

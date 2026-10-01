@@ -152,6 +152,21 @@ describe("updateSession", () => {
     });
   });
 
+  it("says when children's places, attendance or tests would fall outside the new dates (step 5a)", async () => {
+    setup({
+      "academic_sessions.select": { data: [] },
+      "session_terms.select": { data: [] },
+      "academic_sessions.update": {
+        error: { code: "23514", message: "records of this session would fall outside its dates", hint: "session_would_strand_records" },
+      },
+    });
+    expect(await updateSession("sunrise", "s1", { ...SESSION, endsOn: "2027-02-28" })).toEqual({
+      ok: false,
+      error: "Children's places, attendance or tests already fall outside these dates, so the session cannot be made shorter.",
+      field: "dates",
+    });
+  });
+
   it("does not count the session against itself when checking for overlaps", async () => {
     const supabase = setup({
       "academic_sessions.select": { data: [{ id: "s1", name: "2026-27", starts_on: "2026-04-01", ends_on: "2027-03-31" }] },

@@ -5,7 +5,7 @@
 // that door — it must explain, not enrol.
 //
 // SOURCE SCAN, deliberately. The repo runs vitest in a node environment with no
-// JSX/DOM renderer (`vitest.config.ts`: environment "node", include
+// JSX/DOM renderer (`vitest.config.mts`: environment "node", include
 // "**/*.test.ts"), so a server component's rendered output cannot be asserted
 // here. The rule this file guards — "no account-creating form on this route" —
 // is a property of the SOURCE, and the source is exactly where a regression

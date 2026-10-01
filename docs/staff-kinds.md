@@ -67,32 +67,39 @@ What this settles:
 ## 3. The permission catalogue
 
 One list for every school, part of the product. Each entry has a code, a plain sentence, and
-what refuses it today.
+what refuses it today, by kind (never by the tick; see below).
 
 | Code | Plain words | Refused today by |
 | --- | --- | --- |
 | `setup.manage` | School set-up | database and app; admin only, never granted to another kind |
 | `staff.manage` | Add, change and remove staff and kinds | database and app; admin only |
 | `pupils.read_names` | Every child's name and Section, school-wide | database (as today) |
-| `pupils.read_details` | Personal details and parents' contacts | not the app yet (see below); database school-wide until #64 |
-| `pupils.write_details` | Correct details; place, move and withdraw | not the app yet; database by the hidden split until #64 |
-| `attendance.own_sections`, `attendance.all` | Mark and see attendance | not the app yet; database by the hidden split until #64 |
-| `marks.own_groups`, `marks.all` | Enter and see tests and marks | not the app yet; database by the hidden split until #64 |
+| `pupils.read_details` | Personal details and parents' contacts | database: every member of staff, school-wide, until #64 |
+| `pupils.write_details` | Correct details; place, move and withdraw | database by the hidden split until #64 |
+| `attendance.own_sections`, `attendance.all` | Mark and see attendance | database by the hidden split until #64; the five original kinds only, since step 5a |
+| `marks.own_groups`, `marks.all` | Enter and see tests and marks | database by the hidden split until #64; the five original kinds only, since step 5a |
 | `health.read`, `health.write` | Children's health information | database: principal and counsellor only until #64 |
-| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not the app yet; database: the five original kinds only, since step 5a (#187) |
+| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | database: the five original kinds only, since step 5a (#187) |
 | `reports.issue`, `fees.*`, `transport.*`, `library.*` | Planned features | nothing yet; a kind may hold the code before the feature exists |
 
-**"Not the app yet."** The catalogue (`lib/permissions/catalogue.ts`) marks these codes as
-checked by the app, and the Kinds screen tells the admin "Checked by Rahat's screens", but no
-page or action reads a kind's codes yet, and no database rule does either. Screens and
-actions still decide by the role word each kind carries (section 7): the five original kinds
-keep their old screens, and every other kind gets what the role `custom` gets. So changing a
-kind's codes today changes nothing a person can do (#186).
+**No tick is in force yet (#186).** No page, action or database rule reads a kind's codes.
+Screens and actions still decide by the role word each kind carries (section 7): the five
+original kinds keep their old screens, and every other kind gets what the role `custom` gets.
+So the column above says who refuses each code today by kind, and changing a kind's codes
+changes nothing a person can do. The catalogue (`lib/permissions/catalogue.ts`) says the same
+with its `enforcedBy` values: `both` only for the two admin-only codes (Rahat's screens and
+the database keep them to the Admin), `database` for every other code whose feature exists,
+and `nothing_yet` for planned features. There is no `app` value until step 5b checks the
+codes. The Kinds screen says it to the admin beside every tick: "Not in force yet: today the
+database decides this by kind, whatever is ticked", "Only the Admin: Rahat's screens and the
+database both check this" for the admin-only codes, and "Not built yet: grants nothing today"
+for planned features. Section 6 gives the notice under the list's intro and the pause on the
+default kinds' ticks.
 
 ## 4. The default kinds
 
-Shipped to every school. A school may rename a kind, adjust it within what the admin may
-grant, or switch it off.
+Shipped to every school. A school may rename a kind, change its description, or retire it.
+Changing the codes of a default kind is paused until step 5b (section 6).
 
 | Default kind | Typical designations | Permissions, in short |
 | --- | --- | --- |
@@ -121,7 +128,10 @@ reason for each. This is a bounded model call, as the [AI execution rules](ai-ex
 define one: the description and the catalogue go in, codes come out, and the answer is
 checked against the catalogue before anyone sees it. The proposal is a draft. The admin ticks
 or unticks entries and approves; the kind becomes active. Rahat keeps the proposal and the
-decision, so a later reader can see what was suggested, what was changed, and by whom.
+decision, so a later reader can see what was suggested, what was changed, and by whom. Until
+step 5b the new kind's ticks, like every kind's, change nothing a person can do: its people
+get what the role `custom` gets (sections 3 and 6). The admin can still change the ticks of
+the school's own kinds later, and the screen labels them as not in force.
 
 Three limits hold whatever the description says: a kind never receives `setup.manage` or
 `staff.manage`; a kind never reaches past what the database allows that day; and changing a
@@ -130,14 +140,41 @@ kind later makes a new version, which the people on it follow.
 ## 6. Enforcement, staged honestly
 
 Step 4a stores each kind's codes and shows them on the Staff screen. It was meant to check
-them in the app as well, through `can()`, but no page or action calls it yet (#186; the
-owner decided on 1 October 2026 that the Kinds screen is to say so plainly until step 5b wires
-the codes into the rebuilt pages and actions):
-the app still decides by the role word the kind carries (section 7). The database keeps
-today's rules as the floor, so no kind can reach more than the floor allows. The database
-rebuild that scopes marks and attendance to a teacher's own Sections and groups is
-[#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64), sequenced right after
-step 5, because it needs Class teachers and teaching groups to scope by. Until then the
+them in the app as well, through `can()`, but no page or action calls it yet (#186): the app
+still decides by the role word the kind carries (section 7). The owner decided on 1 October
+2026 to make the Kinds screen honest first and to wire the codes in with step 5b.
+
+**Now: the honest screen.** In School set-up, Staff, Kinds:
+
+- Under the list's intro, one notice, naming the school's own names for the five original
+  kinds (`ORIGINAL_KIND_KEYS` in the catalogue): "The ticks are not in force yet. For now
+  Rahat decides what a person can do from their kind alone: Admin, Principal, Teacher,
+  Counsellor and Office keep the access Rahat has always given them, and every other kind,
+  including the ones you add, gets the same limited access, whatever is ticked. Ticking or
+  unticking takes effect when the pages your staff use are rebuilt." No date is promised.
+- Beside every tick, on a kind's card and in its tick boxes, the label from section 3. A
+  card lists its codes under "Ticked for this kind", not "Can do"; a kind that can sign in
+  with nothing ticked says "Nothing ticked.", not "on the school's record only".
+- The ticks of Rahat's default kinds (every kind with a built-in key, not only the five
+  original ones) cannot be changed. Their edit form shows the ticks read-only with the
+  reason, "For now the ticks of Rahat's default kinds stay as they are: editing them would not
+  change what anyone can do yet.", and sends the ticks back unchanged. `updateKind`
+  (`app/actions/setup-kinds.ts`) checks again: a different set of codes for a default kind is
+  refused with the same words, and an accepted edit writes only the name and the description,
+  so renaming a default kind never makes a new version.
+- Renaming, describing, retiring and restoring a kind work as before, and so do adding a
+  kind (description, proposal, approval) and changing the ticks of a school's own kind. Those
+  ticks are just as inert, and the notice and the labels say so.
+
+**Step 5b.** The rebuilt pages and actions check the person's kind with `can()`, so ticking
+or unticking changes what that person can do, and the pause on the default kinds' ticks ends
+([school architecture](school-architecture.md#what-each-remaining-step-must-also-do), step 5's
+checklist, "A kind's ticks take effect").
+
+The database keeps today's rules as the floor, so no kind can reach more than the floor
+allows. The database rebuild that scopes marks and attendance to a teacher's own Sections and
+groups is [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64), sequenced right
+after step 5, because it needs Class teachers and teaching groups to scope by. Until then the
 "refused today by" column in section 3 says what applies.
 
 ## 7. In the code (step 4a, migration `20260929120000_staff_kinds_and_designations.sql`)
@@ -151,7 +188,8 @@ other kind, Rahat's other defaults included, derives `custom`. The Admin kind is
 database treats specially: only it carries the admin role and the two admin-only codes. The
 catalogue lives in `lib/permissions/catalogue.ts`; `can(actor, code)` in
 `lib/permissions/check.ts` is the check pages and actions are meant to use, but none calls it
-yet (#186).
+yet (#186). The Kinds screen is `app/[school]/admin/staff/KindsManager.tsx`, with its words
+in `copy.ts` beside it.
 
 Two more facts the migration settled: the role word `custom` is admitted by
 `is_school_staff()` (so every member of staff reads the school's set-up) and by the
