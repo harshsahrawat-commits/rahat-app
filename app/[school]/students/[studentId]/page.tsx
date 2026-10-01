@@ -11,8 +11,8 @@ export const metadata = { title: "Student — Rahat" };
 
 /**
  * The school-level student record (parent program P1.6) — the golden record a
- * committed identity form becomes, viewable even before any class placement
- * exists (the class-scoped profile needs an enrollment; this page doesn't).
+ * committed identity form becomes, viewable before the child holds any place
+ * in a Section.
  * Every fact carries its confirm-state: per-field marks driven by the claims
  * layer where the pipeline wrote them. Values a person confirmed show who and
  * when — everything else says so honestly (invariant 7a).

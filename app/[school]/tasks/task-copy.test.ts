@@ -37,7 +37,7 @@ describe("reasonLine — one calm line per doubt (brand: sentence case, no alarm
     expect(reasonLine("dob_contradiction")).toBe(
       "The date of birth doesn't match that student's record.",
     );
-    expect(reasonLine("division_ambiguous")).toBe("Pick a division for this student.");
+    expect(reasonLine("division_ambiguous")).toBe("A new child for the register: choose below where they join.");
     expect(reasonLine("out_of_authority")).toBe(
       "Checked and ready — adding students needs the office.",
     );

@@ -43,7 +43,7 @@ const CUSTOMER_FACING_PATHSPECS = [
   // The parent surface (slice 2b) — customer-facing in the most literal sense.
   "app/parent/**",
   // Server replies that screens show as they are: the class-list import and the
-  // remark writer display the API's error text to the teacher (#184).
+  // remark writer displayed the API's error text to the teacher (#184).
   "app/api/**",
   "app/sign-in/**",
   "app/sign-up/**",
@@ -212,8 +212,11 @@ describe("brand guard — every customer-facing 'AI' carries the marker", () => 
 
   it("scans the server replies a screen shows as they are (#184)", () => {
     const files = listCustomerFacingFiles();
-    expect(files).toContain("app/api/parse-roster/route.ts");
-    expect(files).toContain("app/api/draft-parent-remark/route.ts");
+    // Two routes whose error text the capture screen shows as it is. (The
+    // roster parser and the remark writer left with the old class pages in
+    // step 5a; step 5b brings the remark writer back on Sections.)
+    expect(files).toContain("app/api/extract-document/route.ts");
+    expect(files).toContain("app/api/ingest-resolve/route.ts");
     // An unmarked claim in a route's error reply is caught like one on a screen.
     expect(findAiCopy(`return err("Our AI is busy. Try again.", 503);`, "app/api/x/route.ts")).toHaveLength(1);
   });

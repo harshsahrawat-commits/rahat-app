@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-01 at 16ad9ec
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -79,7 +79,7 @@ what refuses it today.
 | `attendance.own_sections`, `attendance.all` | Mark and see attendance | not the app yet; database by the hidden split until #64 |
 | `marks.own_groups`, `marks.all` | Enter and see tests and marks | not the app yet; database by the hidden split until #64 |
 | `health.read`, `health.write` | Children's health information | database: principal and counsellor only until #64 |
-| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not the app yet |
+| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not the app yet; database: the five original kinds only, since step 5a (#187) |
 | `reports.issue`, `fees.*`, `transport.*`, `library.*` | Planned features | nothing yet; a kind may hold the code before the feature exists |
 
 **"Not the app yet."** The catalogue (`lib/permissions/catalogue.ts`) marks these codes as
@@ -131,7 +131,7 @@ kind later makes a new version, which the people on it follow.
 
 Step 4a stores each kind's codes and shows them on the Staff screen. It was meant to check
 them in the app as well, through `can()`, but no page or action calls it yet (#186; the
-owner decided on 1 October 2026 that the Kinds screen is to say so plainly until step 5 wires
+owner decided on 1 October 2026 that the Kinds screen is to say so plainly until step 5b wires
 the codes into the rebuilt pages and actions):
 the app still decides by the role word the kind carries (section 7). The database keeps
 today's rules as the floor, so no kind can reach more than the floor allows. The database
@@ -158,10 +158,19 @@ Two more facts the migration settled: the role word `custom` is admitted by
 school-wide read of `students`, which returns the whole row (date of birth, admission
 number, parents' names), not only the name and Section that `pupils.read_names` promises
 (#187, #64). The migration meant nothing else to open to it, but the older any-member rules
-also admit `custom`: read and write on the old classes, tests, documents and document
+also admitted `custom`: read and write on the old classes, tests, documents and document
 links; adding to the ledger and to the documents bucket (and reading the bucket's scans);
 and reading the school, the staff list with email addresses, vocab and class assignments
-(#187). And a person on a kind that cannot sign in is refused a login by the
-database (`kind_no_sign_in`), not only by the screen. The tenant-isolation suite
-(`supabase/rls.integration.test.ts`, "staff kinds and designations") proves the set-up and
-names reads and the sign-in refusal; it does not test those older tables.
+(#187). Step 5a (migration `20261001120000_records_on_sections.sql`) closed the records
+half: tests, uploaded forms, their links, the scans in the documents bucket and every new
+record table admit only the five original kinds (`has_original_kind()`), and
+`in_division()` counts only those kinds, so a teaching assignment gives a school's own kind
+no attendance, marks or tests. Since 5a a school's own kind reads every child's name and
+details (as before) and which Section each child is in (`enrollments`), and nothing else
+among the children's records. Still open to it, as to every member of staff: adding to the
+ledger, and reading the school, the staff list with email addresses and vocab (#64). And a
+person on a kind that cannot sign in is refused a login by the database
+(`kind_no_sign_in`), not only by the screen. The tenant-isolation suite
+(`supabase/rls.integration.test.ts`) proves the set-up and names reads and the sign-in
+refusal ("staff kinds and designations"), and since step 5a what a school-added kind
+reaches on every record table and in the bucket.

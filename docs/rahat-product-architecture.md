@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-01 at 16ad9ec
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -300,7 +300,7 @@ absorbs the difference. NextGen is one reference configuration, not the product.
 | A small CBSE school with one unnamed Section per Class, no houses, no transport, and a lower-Class rubric of Beginning / Developing / Secure ([model §8](school-configuration-model.md#8-worked-configurations)) | Fewer things, and descriptive assessment | Unnamed Sections: configuration, built ([architecture](school-architecture.md#sections)). Houses and transport: configuration marked unused, no dummy rows. The rubric: a planned descriptive-assessment capability, then this school's own scheme. No code |
 | A Kendriya Vidyalaya, such as the two KV examples in the model | KVS instructions on top of CBSE; PRT, TGT and PGT posts; its own four houses; Shift I; holistic progress cards for the youngest Classes | KVS is a separate authority in the applicable-requirement layer, never applied to an independent school. Designations and the house list: configuration ([architecture §11](school-architecture.md#11-never-hard-coded)). The shift: a label until shifts are designed, or a separate school if it is run as one. Progress cards: the descriptive capability plus a scheme configured only once the KVS rubric is obtained |
 | DAV Public School, Ara, which names a Class teacher and a co-class teacher for every Section ([staff note](nextgen-staff-and-authority.md#what-established-schools-publish)) | Two people responsible for one Section; one person main for one Section and supporting for another | Co-class teacher is a built-in responsibility ([architecture §7](school-architecture.md#7-four-facts-about-a-teacher)); the dated assignments are configuration; how the two share the work is school knowledge; what each may see is #64. NextGen's choice of none is that school's choice, not Rahat's |
-| A school that takes attendance every period | One mark per period per teaching group instead of one per day | Unsupported today: attendance is one mark per child per day; step 5 adds a `slot` column that defaults to `'day'` ([architecture](school-architecture.md#9-records-attendance-tests-and-marks)). A founder decision, then the school's period pattern is configuration and the marks are records. Its own marks such as "late" are planned per-school rows; the four basic marks stay the same everywhere |
+| A school that takes attendance every period | One mark per period per teaching group instead of one per day | Unsupported today: attendance is one mark per child per day; since step 5a each mark has a `slot` column that is `'day'` for now ([architecture](school-architecture.md#9-records-attendance-tests-and-marks)). A founder decision, then the school's period pattern is configuration and the marks are records. Its own marks such as "late" are planned per-school rows; the four basic marks stay the same everywhere |
 | Fabtech Public School, Sangola, run by a society, with Green, Red, Blue and Yellow houses, beside NextGen, private, in Delhi, with Udaigiri, Nilgiri, Himgiri and Vikrant ([model §8](school-configuration-model.md#8-worked-configurations)) | "Public" in the name; different house lists | The managing body is recorded configuration and decides which requirements apply; nothing is inferred from the name. Both house lists use one houses capability |
 
 ## 13. What exists today, and what this document does not decide
@@ -359,7 +359,8 @@ not a compliance service and passing a check is never a claim of compliance
    disagree.
 
 School-architecture step 4 (staff, designations, dated responsibilities and teaching groups)
-was finished on 30 September 2026, in steps 4a and 4b. The next build step is step 5a, the
-records schema. It is phase 5 of the
+was finished on 30 September 2026, in steps 4a and 4b, and step 5a, the records schema, on
+1 October 2026 (PR #PR_5A). The next build step is step 5b, the rebuilt screens. It is
+phase 6 of the
 [pre-load sequence](school-onboarding-plan.md#the-sequence-before-loading-agreed-29-september-2026),
-whose phases 1 to 4 are done.
+whose phases 1 to 5 are done.

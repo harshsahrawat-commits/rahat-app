@@ -19,7 +19,9 @@ const REASON_LINES: Record<string, string> = {
     "The number matched a student, but only an initial of the name lines up — please confirm it's the same child.",
   dob_contradiction: "The date of birth doesn't match that student's record.",
   value_conflict: "This detail differs from that student's record.",
-  division_ambiguous: "Pick a division for this student.",
+  // The capturer holds no single half, so the office chooses the Class the
+  // child joins below (#84); the hidden split itself never reaches the screen.
+  division_ambiguous: "A new child for the register: choose below where they join.",
   out_of_authority: "Checked and ready — adding students needs the office.",
   stale_resolution: "The register changed while this was being processed.",
   register_conflict: "This admission number is already on the register.",

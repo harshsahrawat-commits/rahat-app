@@ -37,16 +37,18 @@
 -- And `.test` is a reserved TLD that can never receive mail, so outside this
 -- stack (where Mailpit catches everything) nobody could sign in as them.
 --
--- WHAT THE DATA IS FOR. Division scoping needs a contrast to be visible, so there
--- is one PRIMARY class (4-A, three students) and one SECONDARY class (8-A, two
--- students). The teacher is assigned to 4-A only, which places them in the
--- primary division. Classes and students are readable school-wide by design, so
--- the teacher sees both classes and all five students — but marks are
--- division-scoped: the teacher reads 6 of the 8 marks rows (8-A's two are
--- hidden) while the principal reads all 8. Class 4-A has two
--- assessments chosen for the analysis page — one where nobody is below the 40%
--- pass mark (35, 37, 48 of 50) and one with a student below it, one exactly on
--- it and one above (12, 20, 45 of 50).
+-- WHAT THE DATA IS FOR. The hidden primary/secondary split needs a contrast to
+-- be visible, so there is one PRIMARY Section (4-A, three children) and one
+-- SECONDARY Section (8-A, two children), in the academic session that holds
+-- today's date. The teacher is Class teacher of 4-A and teaches Mathematics
+-- for 4-A, which places them in the primary half (public.in_division).
+-- Children and their Sections are readable school-wide by design, so the
+-- teacher sees all six children, but marks follow the split: the teacher reads
+-- 6 of the 8 marks rows (8-A's two are hidden) while the principal reads all 8.
+-- Mathematics for 4-A has two tests chosen for the analysis page: one where
+-- nobody is below the 40% pass mark (35, 37, 48 of 50) and one with a child
+-- below it, one exactly on it and one above (12, 20, 45 of 50). A sixth child,
+-- Ishaan Test, is admitted into Class IV but "Not placed in a Section" yet.
 -- Every person's name ends in "Test". None of it describes a real person or school.
 --
 -- What never belongs in this file: schema (that is a migration) or real data
@@ -77,29 +79,34 @@ declare
   parent_phone    constant text := '919800000001';
   parent_guardian constant uuid := 'de000000-0000-4000-8000-0000000000f1';
 
-  class_4a constant uuid := 'de000000-0000-4000-8000-0000000000c1'; -- primary
-  class_8a constant uuid := 'de000000-0000-4000-8000-0000000000c2'; -- secondary
-
   stu_1 constant uuid := 'de000000-0000-4000-8000-0000000000d1'; -- 4-A
   stu_2 constant uuid := 'de000000-0000-4000-8000-0000000000d2'; -- 4-A
   stu_3 constant uuid := 'de000000-0000-4000-8000-0000000000d3'; -- 4-A
   stu_4 constant uuid := 'de000000-0000-4000-8000-0000000000d4'; -- 8-A
   stu_5 constant uuid := 'de000000-0000-4000-8000-0000000000d5'; -- 8-A
+  stu_6 constant uuid := 'de000000-0000-4000-8000-0000000000d6'; -- Class IV, not placed
 
-  asm_clear constant uuid := 'de000000-0000-4000-8000-0000000000e1'; -- 4-A, nobody below 40%
-  asm_mixed constant uuid := 'de000000-0000-4000-8000-0000000000e2'; -- 4-A, below / exactly at / above
-  asm_8a    constant uuid := 'de000000-0000-4000-8000-0000000000e3'; -- 8-A
-  teacher_designation_id constant uuid := 'de000000-0000-4000-8000-0000000000d1'; -- TGT
+  asm_clear constant uuid := 'de000000-0000-4000-8000-0000000000e1'; -- Maths 4-A, nobody below 40%
+  asm_mixed constant uuid := 'de000000-0000-4000-8000-0000000000e2'; -- Maths 4-A, below / exactly at / above
+  asm_8a    constant uuid := 'de000000-0000-4000-8000-0000000000e3'; -- Science 8-A
+  teacher_designation_id constant uuid := 'de000000-0000-4000-8000-0000000000c1'; -- TGT
 
-  -- The school as School set-up describes it (steps 3 and 4b): one session,
-  -- the usual Classes, a Section of Class IV and of Class VIII, and the
-  -- subjects each studies. Labelled 4-A and 8-A, like the old classes above.
-  session_2026 constant uuid := 'de000000-0000-4000-8000-000000000a01';
-  section_4a   constant uuid := 'de000000-0000-4000-8000-000000000a41';
-  section_8a   constant uuid := 'de000000-0000-4000-8000-000000000a81';
+  -- The school as School set-up describes it (steps 3 and 4b): the session
+  -- that holds today, the usual Classes, a Section of Class IV and of Class
+  -- VIII, and the subjects each studies.
+  session_id constant uuid := 'de000000-0000-4000-8000-000000000a01';
+  section_4a constant uuid := 'de000000-0000-4000-8000-000000000a41';
+  section_8a constant uuid := 'de000000-0000-4000-8000-000000000a81';
+  -- An April-to-March session holding today, so the attendance and tests
+  -- below always fall inside it, whenever the seed runs.
+  session_start constant date := make_date(
+    extract(year from current_date)::int - case when extract(month from current_date) < 4 then 1 else 0 end, 4, 1);
+  -- The twelve weeks before today, or as much of them as the session holds.
+  window_start constant date := greatest(current_date - 84, session_start);
   level_4 uuid;
   level_8 uuid;
   maths_4a_group uuid;
+  science_8a_group uuid;
 
   u record;
 begin
@@ -208,106 +215,22 @@ begin
     (teacher_staff_id,  dev_school_id, teacher_user_id,   'teacher',   'Tarun Teacher Test',   teacher_email,   teacher_designation_id, '2023-04-01'),
     (gen_random_uuid(), dev_school_id, admin_user_id,     'admin',     'Anita Admin Test',     admin_email,     null, '2026-04-01');
 
-  -- 4. Two classes in different divisions. derive_division(): grades 6-12 are
-  --    secondary, everything else primary.
-  insert into public.classes (id, school_id, name, section, grade, division, subject, academic_year) values
-    (class_4a, dev_school_id, 'Class 4', 'A', 4, 'primary',   'Mathematics', '2026-27'),
-    (class_8a, dev_school_id, 'Class 8', 'A', 8, 'secondary', 'Science',     '2026-27');
-
-  -- 5. The teacher is assigned to the PRIMARY class only. That assignment is
-  --    what places them in the primary division (public.in_division).
-  insert into public.class_assignments (school_id, staff_id, class_id)
-  values (dev_school_id, teacher_staff_id, class_4a);
-
-  -- 6. Students, and their enrollments (position is the roster order).
-  insert into public.students (id, school_id, division, full_name, admission_no) values
-    (stu_1, dev_school_id, 'primary',   'Aarav Test', 'DEV-001'),
-    (stu_2, dev_school_id, 'primary',   'Diya Test',  'DEV-002'),
-    (stu_3, dev_school_id, 'primary',   'Kabir Test', 'DEV-003'),
-    (stu_4, dev_school_id, 'secondary', 'Meera Test', 'DEV-004'),
-    (stu_5, dev_school_id, 'secondary', 'Rohan Test', 'DEV-005');
-
-  -- Aarav Test is the child the seeded parent opens, so his record is filled in:
-  -- a details card reading "Not recorded" three times is not what a parent sees.
-  update public.students
-     set date_of_birth = date '2017-03-14',
-         father_name   = 'Amit Parent Test',
-         mother_name   = 'Pooja Parent Test'
-   where id = stu_1;
-
-  insert into public.enrollments (school_id, student_id, class_id, division, roll_no, position) values
-    (dev_school_id, stu_1, class_4a, 'primary',   '1', 1),
-    (dev_school_id, stu_2, class_4a, 'primary',   '2', 2),
-    (dev_school_id, stu_3, class_4a, 'primary',   '3', 3),
-    (dev_school_id, stu_4, class_8a, 'secondary', '1', 1),
-    (dev_school_id, stu_5, class_8a, 'secondary', '2', 2);
-
-  -- 6b. The parent of Aarav Test: a guardian row that signs in as the parent
-  --     account above, and a link the parent has ALREADY confirmed, so /parent shows the
-  --     child straight away. A school can never create a link already confirmed
-  --     (student_guardians_confirmation_gate); a seed can, because this
-  --     connection carries no sign-in at all, which is that trigger's one
-  --     exemption. confirmed_by must be the guardian's own user_id or the
-  --     confirmation does not count.
-  insert into public.guardians (id, school_id, full_name, phone, email, user_id)
-  values (parent_guardian, dev_school_id, 'Pooja Parent Test', '9800000001', parent_email, parent_user_id);
-
-  insert into public.student_guardians
-    (school_id, student_id, guardian_id, division, relation, is_primary_contact, confirmed_at, confirmed_by)
-  values
-    (dev_school_id, stu_1, parent_guardian, 'primary', 'mother', true, now(), parent_user_id);
-
-  -- 7. Assessments and marks. 40% of 50 is 20.
-  insert into public.assessments (id, school_id, class_id, name, max_marks, conducted_on) values
-    (asm_clear, dev_school_id, class_4a, 'Sample test 1 — nobody below 40%',      50, current_date - 14),
-    (asm_mixed, dev_school_id, class_4a, 'Sample test 2 — below, exactly at, above', 50, current_date - 7),
-    (asm_8a,    dev_school_id, class_8a, 'Sample test (secondary)',               50, current_date - 7);
-
-  insert into public.marks (school_id, assessment_id, student_id, division, obtained_marks, status) values
-    (dev_school_id, asm_clear, stu_1, 'primary',   35, 'submitted'),
-    (dev_school_id, asm_clear, stu_2, 'primary',   37, 'submitted'),
-    (dev_school_id, asm_clear, stu_3, 'primary',   48, 'submitted'),
-    (dev_school_id, asm_mixed, stu_1, 'primary',   12, 'submitted'), -- below the pass mark
-    (dev_school_id, asm_mixed, stu_2, 'primary',   20, 'submitted'), -- exactly 40%: passed
-    (dev_school_id, asm_mixed, stu_3, 'primary',   45, 'submitted'),
-    (dev_school_id, asm_8a,    stu_4, 'secondary', 41, 'submitted'),
-    (dev_school_id, asm_8a,    stu_5, 'secondary', 29, 'submitted');
-
-  -- 8. Attendance for Class 4-A: the last twelve weeks, Monday to Saturday, so
-  --    the parent's register has something to draw. Everyone is in school
-  --    unless named below. Days are picked by their place in the run (rn), not
-  --    by date, so the pattern is the same whenever the seed runs and never
-  --    lands on a Sunday. Aarav Test, the seeded parent's child, has three
-  --    absences, a medical leave right after one of them, and an approved leave.
-  insert into public.attendance (school_id, class_id, student_id, division, day, status)
-  select dev_school_id, class_4a, s.id, 'primary', d.day,
-    case
-      when s.id = stu_1 and d.rn in (7, 23, 41) then 'absent'
-      when s.id = stu_1 and d.rn = 24 then 'medical_leave'
-      when s.id = stu_1 and d.rn = 50 then 'approved_leave'
-      when s.id = stu_2 and d.rn in (12, 33) then 'absent'
-      when s.id = stu_3 and d.rn = 5 then 'approved_leave'
-      else 'present'
-    end
-  from (
-    select g::date as day, row_number() over (order by g) as rn
-    from generate_series(current_date - 84, current_date - 1, interval '1 day') as g
-    where extract(isodow from g) < 7
-  ) as d
-  cross join (values (stu_1), (stu_2), (stu_3)) as s(id);
-
-  -- 9. The school's structure (step 3): the session 2026-27, which the trigger
+  -- 4. The school's structure (step 3): the session, which the trigger
   --    academic_sessions_first_is_current makes the current one; its two
   --    terms; the usual Classes of lib/school/usual-classes.ts, written the
   --    way the architecture document writes them ("Class VIII" with Sections
-  --    labelled "8-B"); one Section each of Class IV and Class VIII; the
+  --    labelled "8-A"); one Section each of Class IV and Class VIII; the
   --    subjects; and which are taught to the whole Section in each Class.
   insert into public.academic_sessions (id, school_id, name, starts_on, ends_on)
-  values (session_2026, dev_school_id, '2026-27', '2026-04-01', '2027-03-31');
+  values (
+    session_id, dev_school_id,
+    extract(year from session_start)::int || '-' || lpad(((extract(year from session_start)::int + 1) % 100)::text, 2, '0'),
+    session_start, (session_start + interval '1 year' - interval '1 day')::date
+  );
 
   insert into public.session_terms (school_id, session_id, name, starts_on, ends_on) values
-    (dev_school_id, session_2026, 'Term I',  '2026-04-01', '2026-09-30'),
-    (dev_school_id, session_2026, 'Term II', '2026-10-01', '2027-03-31');
+    (dev_school_id, session_id, 'Term I',  session_start, (session_start + interval '6 months' - interval '1 day')::date),
+    (dev_school_id, session_id, 'Term II', (session_start + interval '6 months')::date, (session_start + interval '1 year' - interval '1 day')::date);
 
   insert into public.class_levels (school_id, name, short_name, sort_order, standard_level)
   select dev_school_id, c.name, c.short_name, c.sort_order, c.level
@@ -333,8 +256,8 @@ begin
   select id into level_8 from public.class_levels where school_id = dev_school_id and name = 'Class VIII';
 
   insert into public.sections (id, school_id, session_id, class_level_id, name, capacity) values
-    (section_4a, dev_school_id, session_2026, level_4, 'A', 40),
-    (section_8a, dev_school_id, session_2026, level_8, 'A', 40);
+    (section_4a, dev_school_id, session_id, level_4, 'A', 40),
+    (section_8a, dev_school_id, session_id, level_8, 'A', 40);
 
   insert into public.subjects (school_id, name, short_name) values
     (dev_school_id, 'English',     null),
@@ -347,28 +270,117 @@ begin
   -- groups by itself (sync_section_teaching, step 4b): "English for 4-A",
   -- "Mathematics for 4-A", and so on.
   insert into public.class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
-  select dev_school_id, session_2026, level_4, sj.id, 'whole_section'
+  select dev_school_id, session_id, level_4, sj.id, 'whole_section'
   from public.subjects sj
   where sj.school_id = dev_school_id and sj.name in ('English', 'Hindi', 'Mathematics', 'EVS');
 
   insert into public.class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
-  select dev_school_id, session_2026, level_8, sj.id, 'whole_section'
+  select dev_school_id, session_id, level_8, sj.id, 'whole_section'
   from public.subjects sj
   where sj.school_id = dev_school_id and sj.name in ('English', 'Hindi', 'Mathematics', 'Science');
-
-  -- 10. Who teaches what (step 4b): the seeded teacher is Class teacher of 4-A
-  --     from the start of the session, and teaches Mathematics for 4-A.
-  insert into public.responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
-  values (dev_school_id, teacher_staff_id, 'class_teacher', section_4a, '2026-04-01');
 
   select g.id into maths_4a_group
   from public.teaching_groups g
   join public.teaching_group_sections gs on gs.teaching_group_id = g.id
-  join public.class_subjects cs on cs.id = g.class_subject_id
-  join public.subjects sj on sj.id = cs.subject_id
+  join public.subjects sj on sj.id = g.subject_id
   where gs.section_id = section_4a and sj.name = 'Mathematics' and g.closed_on is null;
 
+  select g.id into science_8a_group
+  from public.teaching_groups g
+  join public.teaching_group_sections gs on gs.teaching_group_id = g.id
+  join public.subjects sj on sj.id = g.subject_id
+  where gs.section_id = section_8a and sj.name = 'Science' and g.closed_on is null;
+
+  -- 5. Who teaches what (step 4b): the seeded teacher is Class teacher of 4-A
+  --    from the start of the session, and teaches Mathematics for 4-A. That
+  --    is what places them in the primary half (public.in_division).
+  insert into public.responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+  values (dev_school_id, teacher_staff_id, 'class_teacher', section_4a, session_start);
+
   insert into public.teaching_assignments (school_id, staff_id, teaching_group_id, valid_from)
-  values (dev_school_id, teacher_staff_id, maths_4a_group, '2026-04-01');
+  values (dev_school_id, teacher_staff_id, maths_4a_group, session_start);
+
+  -- 6. The children (step 5a). Each is admitted into a Class and placed in a
+  --    Section from the session's first day, by the same function the
+  --    screens use; placing them fills in their whole-Section subjects
+  --    (sync_student_subjects). Ishaan Test is admitted into Class IV and not
+  --    placed yet, as a child from an uploaded form waits for the office.
+  insert into public.students (id, school_id, division, full_name, admission_no) values
+    (stu_1, dev_school_id, 'primary',   'Aarav Test',  'DEV-001'),
+    (stu_2, dev_school_id, 'primary',   'Diya Test',   'DEV-002'),
+    (stu_3, dev_school_id, 'primary',   'Kabir Test',  'DEV-003'),
+    (stu_4, dev_school_id, 'secondary', 'Meera Test',  'DEV-004'),
+    (stu_5, dev_school_id, 'secondary', 'Rohan Test',  'DEV-005'),
+    (stu_6, dev_school_id, 'primary',   'Ishaan Test', 'DEV-006');
+
+  -- Aarav Test is the child the seeded parent opens, so his record is filled in:
+  -- a details card reading "Not recorded" three times is not what a parent sees.
+  update public.students
+     set date_of_birth = date '2017-03-14',
+         father_name   = 'Amit Parent Test',
+         mother_name   = 'Pooja Parent Test'
+   where id = stu_1;
+
+  perform public.admit_student(stu_1, null, session_start, section_4a, '1');
+  perform public.admit_student(stu_2, null, session_start, section_4a, '2');
+  perform public.admit_student(stu_3, null, session_start, section_4a, '3');
+  perform public.admit_student(stu_4, null, session_start, section_8a, '1');
+  perform public.admit_student(stu_5, null, session_start, section_8a, '2');
+  perform public.admit_student(stu_6, level_4, current_date, null, null);
+
+  -- 6b. The parent of Aarav Test: a guardian row that signs in as the parent
+  --     account above, and a link the parent has ALREADY confirmed, so /parent shows the
+  --     child straight away. A school can never create a link already confirmed
+  --     (student_guardians_confirmation_gate); a seed can, because this
+  --     connection carries no sign-in at all, which is that trigger's one
+  --     exemption. confirmed_by must be the guardian's own user_id or the
+  --     confirmation does not count.
+  insert into public.guardians (id, school_id, full_name, phone, email, user_id)
+  values (parent_guardian, dev_school_id, 'Pooja Parent Test', '9800000001', parent_email, parent_user_id);
+
+  insert into public.student_guardians
+    (school_id, student_id, guardian_id, division, relation, is_primary_contact, confirmed_at, confirmed_by)
+  values
+    (dev_school_id, stu_1, parent_guardian, 'primary', 'mother', true, now(), parent_user_id);
+
+  -- 7. Tests and marks. 40% of 50 is 20. A test belongs to a teaching group;
+  --    a mark needs the child's membership of it, which step 6 made.
+  insert into public.assessments (id, school_id, teaching_group_id, name, max_marks, conducted_on) values
+    (asm_clear, dev_school_id, maths_4a_group,   'Sample test 1 — nobody below 40%',         50, greatest(current_date - 14, session_start)),
+    (asm_mixed, dev_school_id, maths_4a_group,   'Sample test 2 — below, exactly at, above', 50, greatest(current_date - 7, session_start)),
+    (asm_8a,    dev_school_id, science_8a_group, 'Sample test (secondary)',                  50, greatest(current_date - 7, session_start));
+
+  insert into public.marks (school_id, assessment_id, student_id, obtained_marks, status) values
+    (dev_school_id, asm_clear, stu_1, 35, 'submitted'),
+    (dev_school_id, asm_clear, stu_2, 37, 'submitted'),
+    (dev_school_id, asm_clear, stu_3, 48, 'submitted'),
+    (dev_school_id, asm_mixed, stu_1, 12, 'submitted'), -- below the pass mark
+    (dev_school_id, asm_mixed, stu_2, 20, 'submitted'), -- exactly 40%: passed
+    (dev_school_id, asm_mixed, stu_3, 45, 'submitted'),
+    (dev_school_id, asm_8a,    stu_4, 41, 'submitted'),
+    (dev_school_id, asm_8a,    stu_5, 29, 'submitted');
+
+  -- 8. Attendance for Section 4-A: up to the last twelve weeks, Monday to
+  --    Saturday, so the parent's register has something to draw. Everyone is
+  --    in school unless named below. Days are picked by their place in the run
+  --    (rn), not by date, so the pattern is the same whenever the seed runs and
+  --    never lands on a Sunday. Aarav Test, the seeded parent's child, has three
+  --    absences, a medical leave right after one of them, and an approved leave.
+  insert into public.attendance (school_id, section_id, student_id, day, status)
+  select dev_school_id, section_4a, s.id, d.day,
+    case
+      when s.id = stu_1 and d.rn in (7, 23, 41) then 'absent'
+      when s.id = stu_1 and d.rn = 24 then 'medical_leave'
+      when s.id = stu_1 and d.rn = 50 then 'approved_leave'
+      when s.id = stu_2 and d.rn in (12, 33) then 'absent'
+      when s.id = stu_3 and d.rn = 5 then 'approved_leave'
+      else 'present'
+    end
+  from (
+    select g::date as day, row_number() over (order by g) as rn
+    from generate_series(window_start, current_date - 1, interval '1 day') as g
+    where extract(isodow from g) < 7
+  ) as d
+  cross join (values (stu_1), (stu_2), (stu_3)) as s(id);
 end
 $$;

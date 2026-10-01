@@ -74,14 +74,26 @@ function docRow(over: Record<string, unknown> = {}) {
   };
 }
 
+/** One teaching assignment row as staffDivisions reads it: the group, whether
+ * it has closed, and the halves of the Sections it draws from. */
+function teaches(...divisions: string[]) {
+  return {
+    teaching_groups: {
+      closed_on: null as string | null,
+      teaching_group_sections: divisions.map((division) => ({ sections: { division } })),
+    },
+  };
+}
+
 function engineMock(responses: MockResponses = {}) {
   return createMockSupabase({
     user: { id: "u1" },
     responses: {
       "documents.select": { data: docRow() },
-      "class_assignments.select": {
-        data: [{ classes: { division: "primary", archived_at: null } }],
-      },
+      // What the capturer holds today (step 5a): one open group drawn from a
+      // primary Section, so a new child takes the primary half.
+      "teaching_assignments.select": { data: [teaches("primary")] },
+      "responsibility_assignments.select": { data: [] },
       "students.select": { data: [] },
       "verification_tasks.select": { data: [] },
       "verification_tasks.insert": { error: null },
@@ -158,6 +170,9 @@ describe("runTriage — the clean commit path", () => {
     const args = rpc[0]!.args[0] as Record<string, unknown>;
     expect(args.p_mode).toBe("new");
     expect(args.p_division).toBe("primary");
+    // The automatic path never chooses a Class: the child is admitted and
+    // listed "Not placed in a Section" for the office (ADR 0012, #77).
+    expect(args.p_class_level_id).toBeNull();
     expect(args.p_commit_key).toBe(DOC);
     expect(args.p_admission_normalized).toBe("501234");
     const fields = args.p_fields as Record<string, { status: string; source: string }>;
@@ -278,12 +293,7 @@ describe("runTriage — the exception path (invariant 7b)", () => {
   it("a teacher with two divisions routes a new student to the clerk (division ambiguous)", async () => {
     mockCurrentStaff.mockResolvedValue([{ id: STAFF, school_id: SCHOOL, role: "teacher" }]);
     const rls = engineMock({
-      "class_assignments.select": {
-        data: [
-          { classes: { division: "primary", archived_at: null } },
-          { classes: { division: "secondary", archived_at: null } },
-        ],
-      },
+      "teaching_assignments.select": { data: [teaches("primary"), teaches("secondary")] },
     });
     mockedCreateClient.mockResolvedValue(rls as never);
 
@@ -293,23 +303,46 @@ describe("runTriage — the exception path (invariant 7b)", () => {
     expect(rows[0]!.reason).toBe("division_ambiguous");
   });
 
-  it("an archived class confers no authority", async () => {
+  it("a closed teaching group confers no authority", async () => {
     mockCurrentStaff.mockResolvedValue([{ id: STAFF, school_id: SCHOOL, role: "teacher" }]);
+    const closed = teaches("secondary");
+    closed.teaching_groups.closed_on = "2026-01-01";
     const rls = engineMock({
-      "class_assignments.select": {
-        data: [
-          { classes: { division: "primary", archived_at: null } },
-          { classes: { division: "secondary", archived_at: "2026-01-01T00:00:00Z" } },
-        ],
-      },
+      "teaching_assignments.select": { data: [teaches("primary"), closed] },
     });
     mockedCreateClient.mockResolvedValue(rls as never);
-    // only the unarchived primary assignment counts → unambiguous → commit
+    // only the open primary group counts → unambiguous → commit
     expect(await runTriage(DOC)).toEqual({
       ok: true,
       outcome: "committed",
       studentId: "new-student",
     });
+  });
+
+  it("being Class teacher of a Section gives the capturer that Section's half", async () => {
+    mockCurrentStaff.mockResolvedValue([{ id: STAFF, school_id: SCHOOL, role: "teacher" }]);
+    const rls = engineMock({
+      "teaching_assignments.select": { data: [] },
+      "responsibility_assignments.select": { data: [{ sections: { division: "secondary" } }] },
+    });
+    mockedCreateClient.mockResolvedValue(rls as never);
+    expect(await runTriage(DOC)).toEqual({
+      ok: true,
+      outcome: "committed",
+      studentId: "new-student",
+    });
+    const args = rls.callsFor("rpc.commit_document_identity")[0]!.args[0] as Record<string, unknown>;
+    expect(args.p_division).toBe("secondary");
+  });
+
+  it("a failed read of who teaches what fails closed: triage never guesses authority", async () => {
+    mockCurrentStaff.mockResolvedValue([{ id: STAFF, school_id: SCHOOL, role: "teacher" }]);
+    const rls = engineMock({
+      "responsibility_assignments.select": { data: null, error: { message: "connection refused" } },
+    });
+    mockedCreateClient.mockResolvedValue(rls as never);
+    expect(await runTriage(DOC)).toEqual({ ok: false, reason: "triage-failed" });
+    expect(rls.callsFor("rpc.commit_document_identity")).toHaveLength(0);
   });
 
   it("a commit refused by the wall becomes a routed doubt, not a silent failure", async () => {
@@ -435,7 +468,7 @@ function residualEvent(rls: ReturnType<typeof engineMock>) {
 }
 
 describe("runTriage — the residual-commit path (Phase B)", () => {
-  it("an ungrounded non-key value commits new: residual task first, student pinned after, one extra event", async () => {
+  it("an ungrounded non-key value commits new: residual task first, pinned by the commit, one extra event", async () => {
     const rls = engineMock({
       "documents.select": {
         data: docRow({
@@ -461,13 +494,8 @@ describe("runTriage — the residual-commit path (Phase B)", () => {
       (c) => c.table === "verification_tasks" && c.method === "insert",
     );
     const rpcIdx = calls.findIndex((c) => c.table === "rpc.commit_document_identity");
-    const updateIdx = calls.findIndex(
-      (c) => c.table === "verification_tasks" && c.method === "update",
-    );
     expect(insertIdx).toBeGreaterThanOrEqual(0);
     expect(rpcIdx).toBeGreaterThan(insertIdx);
-    // the new student didn't exist at insert time → the pin runs after commit.
-    expect(updateIdx).toBeGreaterThan(rpcIdx);
 
     const insert = rls
       .callsFor("verification_tasks")
@@ -481,9 +509,10 @@ describe("runTriage — the residual-commit path (Phase B)", () => {
     // details carry ids/enums only — never the doubted value itself
     expect(JSON.stringify(rows[0]!.details)).not.toContain("RAKESH VERMA");
 
-    // the post-commit pin back-fills the created student id onto the null tasks
-    const update = rls.callsFor("verification_tasks").find((c) => c.method === "update");
-    expect(update!.args[0]).toEqual({ student_id: "new-student" });
+    // No follow-up update: the commit's link from the form to the new child
+    // pins the null tasks in the database (document_links_pin_tasks, #110), so
+    // a teacher's commit pins them too.
+    expect(rls.callsFor("verification_tasks").filter((c) => c.method === "update")).toHaveLength(0);
 
     // exactly one extra ledger line, non-PII, describing the residual commit
     const payload = residualEvent(rls);

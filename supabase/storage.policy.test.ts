@@ -24,12 +24,12 @@ describe("storage documents bucket policy", () => {
     expect(POLICY_SQL).not.toMatch(/values[\s\S]*?'documents'[\s\S]*?,\s*true\s*\)/i);
   });
 
-  it("scopes every policy to the owning school via is_member on the path prefix", () => {
+  it("scopes every policy to the owning school's form-using kinds on the path prefix (#187)", () => {
     const policies = POLICY_SQL.match(/create\s+policy[\s\S]*?;/gi) ?? [];
     expect(policies.length).toBeGreaterThanOrEqual(2);
     for (const p of policies) {
       expect(p).toMatch(
-        /is_member\(\s*\(\(storage\.foldername\(name\)\)\[1\]\)::uuid\s*\)/i,
+        /has_original_kind\(\s*\(\(storage\.foldername\(name\)\)\[1\]\)::uuid\s*\)/i,
       );
       expect(p).toMatch(/bucket_id\s*=\s*'documents'/i);
     }

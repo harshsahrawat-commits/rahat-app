@@ -172,89 +172,13 @@ export async function currentSchool(): Promise<{ id: string; slug: string; role:
 }
 
 /**
- * Whether the currently signed-in user can access a given class.
- *
- * Used by the class layout (which calls `notFound()` when this returns false)
- * and by each protected page's `generateMetadata()`. Wrapped in `cache()` so
- * multiple call sites in one request hit Supabase once.
- *
- * Returns false on: no user, no active school, the class doesn't exist in the
- * user's school (RLS catches this too — defense in depth), or it's archived.
- * A failed read throws rather than returning false (issue #33): "not found"
- * would tell a teacher her class is gone.
- * Classes are school-wide visible (is_member), so any member of the school can
- * open any of its classes; the roster/marks bodies are then division-scoped by
- * RLS.
+ * Ownership predicate used by write actions as a clean-error layer in front of
+ * the database's composite-FK tenancy guard (keyed on school_id). It verifies
+ * the child a row points at exists in the active school, so a row can't be
+ * attached to another school's child, and returns the child's `division` (or
+ * null when the child isn't in this school). The DB FK is the real guarantee;
+ * this turns a would-be FK violation into friendly microcopy.
  */
-export const canAccessClass = cache(async (classId: string): Promise<boolean> => {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return false;
-
-  const schoolId = await currentSchoolId();
-  if (!schoolId) return false;
-
-  const row = readData(
-    await supabase
-      .from("classes")
-      .select("id, archived_at")
-      .eq("id", classId)
-      .eq("school_id", schoolId)
-      .maybeSingle(),
-  );
-
-  return !!row && !row.archived_at;
-});
-
-/**
- * Ownership predicates used by write actions as a clean-error layer in front of
- * the database's composite-FK tenancy guard (now keyed on school_id). RLS scopes
- * a row to the caller's school/role/division; these verify the *parent* a child
- * row points at exists in the active school, so a child can't be attached to
- * another school's record. They return the parent's `division` (or null when the
- * parent doesn't exist in this school) so the caller can stamp the child's
- * denormalized `division` without a second query. The DB FK is the real
- * guarantee; these turn a would-be FK violation into friendly microcopy.
- */
-export async function ownsClass(
-  supabase: ServerSupabase,
-  schoolId: string,
-  classId: string,
-): Promise<{ division: string } | null> {
-  const { data } = await supabase
-    .from("classes")
-    .select("division")
-    .eq("id", classId)
-    .eq("school_id", schoolId)
-    .maybeSingle();
-  return data ?? null;
-}
-
-export async function ownsStudentInClass(
-  supabase: ServerSupabase,
-  schoolId: string,
-  studentId: string,
-  classId: string,
-): Promise<{ division: string } | null> {
-  // Membership now lives in enrollments: the student must hold an ACTIVE
-  // enrollment (valid_to is null) in this class. Returns the enrollment's
-  // division to stamp on the child row (e.g. attendance). Unlike the school
-  // check above, no database rule backs this one: the composite FKs keep an
-  // attendance or mark row inside its school, not inside the class, so this
-  // lookup is the only guard until step 5 of docs/school-architecture.md.
-  const { data } = await supabase
-    .from("enrollments")
-    .select("division")
-    .eq("student_id", studentId)
-    .eq("class_id", classId)
-    .eq("school_id", schoolId)
-    .is("valid_to", null)
-    .maybeSingle();
-  return data ?? null;
-}
-
 export async function ownsStudent(
   supabase: ServerSupabase,
   schoolId: string,

@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-01 at 16ad9ec
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -153,7 +153,7 @@ pre-pilot checklist; and staff account kinds become the school's own list
 | 2 | Architecture step 4a: account kinds, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere | Migration, on approval | Approval; #64's six questions | Done 30 September (PR #178), on production. #64's six questions were put to the founder in that PR; the answers are still open |
 | 3 | Step 4b: teaching groups, teaching assignments, Class-teacher and other responsibilities, Who teaches what | Migration, on approval | Approval | Done 30 September (PR #179), on production |
 | 4 | The wipe (#8): a reviewed script, rehearsed locally and on the drill project, one approved run after 4b is promoted and before 5a | One approved operation | Present, with the backup taken first | Done 30 September at e8a220d (#8). Left: on 1 October the founder chose to remove 23 expired sign-in handshake rows (`auth.flow_state`), as its own approved step |
-| 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval | Not started |
+| 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval | Done 1 October 2026 (PR #PR_5A, migration `20261001120000_records_on_sections.sql`): 5a also removed the old class pages (the founder's decision that day), narrowed what the school's own kinds reach (#187), and changed the documents bucket's two rules, run on production by hand after the migration |
 | 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check | Not started |
 | 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Not started |
 | 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then the separate generation session | No | Go or no-go | Not started |
@@ -292,6 +292,7 @@ silently reset, replace or load an existing database.
   founder in step 4a's pull request (#178); the answers are still open.
 - [ ] Deliver step 5: one child identity, dated admissions and Section placements,
   family links, moves/withdrawals, history and attendance/tests tied to the new model.
+  The database half is done (5a, PR #PR_5A, 1 October 2026); the screens are 5b.
 - [ ] Preserve every existing requirement in school-architecture steps 4-5,
   including duplicate detection, date-correct membership and bounded data reads.
 - [ ] Deliver step 6 subject choices and combination labels; remove the existing

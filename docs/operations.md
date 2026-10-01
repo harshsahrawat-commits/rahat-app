@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-01 at 9bc55ad
+verified: 2026-10-01 at 16ad9ec
 ---
 
 # Operations
@@ -204,14 +204,14 @@ Type `WIPE LOCAL` when asked; the script's "Verified" line and exit code 0 are t
 
 **What it is.** One private Storage bucket, `documents`, holding the original photographs and scans that document capture turns into records. Every file lives at `{school_id}/{document_id}/original.<ext>` (`lib/ingestion/path.ts`), so the first folder is the school that owns it.
 
-**Where it is defined.** `supabase/storage/documents_bucket.sql` is the one piece of schema that is not a migration. It creates the bucket as private (`public = false`: a public bucket would serve files at an address anyone can open, bypassing the policies) and two policies on `storage.objects`, both for `authenticated`, both limited to `bucket_id = 'documents'` and to `public.is_member()` of the school in the first folder:
+**Where it is defined.** `supabase/storage/documents_bucket.sql` is the one piece of schema that is not a migration. It creates the bucket as private (`public = false`: a public bucket would serve files at an address anyone can open, bypassing the policies) and two policies on `storage.objects`, both for `authenticated`, both limited to `bucket_id = 'documents'` and to `public.has_original_kind()` of the school in the first folder:
 
 | Policy | Allows |
 | --- | --- |
-| `documents read own school` | select: a member of the school reads its files |
-| `documents insert own school` | insert: a member uploads only into the school's own folder |
+| `documents read own school` | select: the admin, principal, teacher, office and counsellor of the school read its files |
+| `documents insert own school` | insert: they upload only into the school's own folder |
 
-`is_member()` is true for anyone with a staff row in that school, whatever their kind of account, so since step 4a staff on the Accounts, Medical, Transport and school-added kinds pass it too (#187). Parents have no staff row, and access does not yet follow `staff.left_on` (#64). There is deliberately no update or delete policy: a stored file is write-once evidence. Removing files is an operator's job with the secret key, as `scripts/wipe-school-data.mjs` does.
+`has_original_kind()` (migration `20261001120000`, step 5a) is true for a staff row on one of the five original kinds of account, the same kinds the `documents` and `document_links` rules admit. Until step 5a the two policies asked `is_member()`, which every staff row passes, so staff on the Accounts, Medical, Transport and school-added kinds could read every scan and upload into the folder (#187). Parents have no staff row, and access does not yet follow `staff.left_on` (#64). There is deliberately no update or delete policy: a stored file is write-once evidence. Removing files is an operator's job with the secret key, as `scripts/wipe-school-data.mjs` does.
 
 The app's Storage calls (capture, the document pipeline, the crop view) all run as the signed-in person, so without the bucket and both policies every document feature fails. The file is safe to run again: it upserts the bucket (`on conflict (id) do update set public = false`) and drops each policy before creating it.
 
@@ -223,7 +223,7 @@ The app's Storage calls (capture, the document pipeline, the crop view) all run 
 | --- | --- |
 | Local stack | Automatically: `supabase/config.toml` lists it first in `[db.seed].sql_paths`, so `supabase start` and `supabase db reset` replay it. |
 | CI | The `RLS integration` job replays it onto the suite's stand-in `storage` schema. |
-| Hosted | By hand, in the dashboard SQL editor, which records nothing. It is in place: on 22 September 2026 production had exactly these two policies with the file's names and conditions (#14), and after the wipe of 30 September the bucket was still there, private, with 2 policies in `storage` (#8). Running it on hosted again is a production write: one approval naming the commit, as `AGENTS.md` requires, with a backup taken first ("Backups and recovery"). |
+| Hosted | By hand, in the dashboard SQL editor, which records nothing. On 22 September 2026 production had exactly these two policies with the file's names and conditions (#14), and after the wipe of 30 September the bucket was still there, private, with 2 policies in `storage` (#8), both still asking `is_member()`. Step 5a's version must be run there after its migration is promoted, because the policies call `has_original_kind()`, which the migration creates. Running it on hosted is a production write: one approval naming the commit, as `AGENTS.md` requires, with a backup taken first ("Backups and recovery"). Afterwards the read-only check below must show both policies calling `has_original_kind`. |
 | A restored project | The bucket and its file entries come back; the files do not (#7). Run the file by hand ("Making a restored project production"). |
 
 Not set on the bucket yet: a size limit and a list of allowed file types. The app accepts JPEG, PNG, HEIC and PDF up to 15 MB (`lib/ingestion/documents.ts`); the bucket enforces neither (#46).
@@ -232,7 +232,7 @@ Read-only check of hosted, over the read-only connection:
 
 ```sql
 show supautils.policy_grants;
-select policyname, cmd, roles from pg_policies where schemaname = 'storage';
+select policyname, cmd, roles, qual, with_check from pg_policies where schemaname = 'storage';
 select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'documents';
 ```
 
@@ -312,14 +312,14 @@ Nothing in the repository calls it. An UptimeRobot monitor on the owner's accoun
 `lib/supabase/database.types.ts` tells TypeScript the shape of every table and function in `public`. A migration that adds or changes one updates this file in the same pull request. Regenerate it from the local stack, which needs no login:
 
 1. `supabase db reset`, so the local database is exactly the migrations.
-2. Copy the file's hand-kept parts somewhere safe, then run `supabase gen types typescript --local > lib/supabase/database.types.ts`.
+2. Copy the file's hand-kept parts somewhere safe, then run `supabase gen types typescript --local > lib/supabase/database.types.ts`. Since CLI 2.118 the output is unformatted: format it with `npx oxfmt lib/supabase/database.types.ts`, then remove the semicolons at the ends of lines, which keeps the file's earlier layout.
 3. Put the hand-kept parts back:
-   - the header comment, and the `__InternalSupabase` block (the PostgREST version) at the top of `Database`, which the local generator leaves out;
-   - four columns that can be empty, which the generator types as never empty because Postgres records no "may be empty" for a column a function returns: `section` and `grade` in `parent_child_attendance`, and `class_label` in `parent_children_display` and in `parent_pending_confirmations` (each `| null`, with the comment that explains why);
-   - the explaining comments on the other entries marked "Hand-added".
+   - the header comment, the multi-line `Json` type, and the `__InternalSupabase` block (the PostgREST version) at the top of `Database`, which the local generator leaves out;
+   - the columns that can be empty, which the generator types as never empty because Postgres records no "may be empty" for a column a function returns: `section`, `grade` and `subject` in `parent_child_attendance`, `class_label` in `parent_children_display` and in `parent_pending_confirmations`, and the result of `auth_account_id` (each `| null`, with the comment that explains why);
+   - the explaining comments on the parent-confirmation columns of `student_guardians`, on the three service-role-only `auth_*` functions and on `guardian_has_confirmed_link`.
 4. `git diff` the file: anything that changed beyond the migration's own tables and functions needs a reason. Then `npm run typecheck`.
 
-The diff is the real check. On 23 September 2026 (37 migrations) a fresh local regeneration matched the committed file apart from exactly those parts, the order of a few columns and formatting, and `npm run typecheck` passed against the raw generated file too: losing the four `| null` columns would not fail any check.
+The diff is the real check. On 23 September 2026 (37 migrations) a fresh local regeneration matched the committed file apart from exactly those parts, the order of a few columns and formatting, and `npm run typecheck` passed against the raw generated file too: losing the `| null` columns would not fail any check. On 1 October 2026 (step 5a, 40 migrations) the file was regenerated in full this way; the generator now types a never-empty `jsonb` column's insert as `NonNullable<Json>`.
 
 ## CI and branch protection
 

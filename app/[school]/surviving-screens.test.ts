@@ -1,8 +1,8 @@
 // The screens that stay after the school rebuild: what the backlog decisions
 // of 23 September 2026 fixed on them, held in place (PR C). SOURCE SCANS, as
-// app/sign-up/page.test.ts explains: vitest here has no DOM. The class screens
-// are not listed: step 5 rebuilds them, with these rules in its plan
-// (docs/school-architecture.md part 13).
+// app/sign-up/page.test.ts explains: vitest here has no DOM. The old class
+// screens went in step 5a; step 5b rebuilds them on Sections, with these rules
+// (and #105's named tab bar) in its plan (docs/school-architecture.md part 13).
 
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -57,7 +57,6 @@ describe("no tag that can never clear (issue #106)", () => {
   it("shows no record-level 'unconfirmed' beside a child's name", () => {
     expect(code(REGISTER)).not.toMatch(/UnconfirmedChip/);
     expect(code(STUDENT)).not.toMatch(/verified_at/);
-    expect(code("components/app/RosterRow.tsx")).not.toMatch(/UnconfirmedChip/);
   });
 
   it("keeps the tag beside single details that came from a form", () => {
@@ -132,18 +131,11 @@ describe("the keyboard keeps its place (issue #121)", () => {
   });
 });
 
-describe("the header and the class tab bar", () => {
+describe("the header", () => {
   it("gives every header link a 44px tap height (issue #123)", () => {
     const header = code("components/app/AppHeader.tsx");
     expect(header).toMatch(/linkClass =\s*"inline-flex items-center min-h-\[44px\]/);
     expect(header).toMatch(/aria-label="Rahat — dashboard"\s+className="inline-flex items-center min-h-\[44px\]/);
     expect(code("components/app/SignOutButton.tsx")).toMatch(/min-h-\[44px\]/);
-  });
-
-  it("names the class tab bar 'Class pages' and marks the page you are on (issue #105)", () => {
-    const tabs = code("components/app/ClassTabs.tsx");
-    expect(tabs).toMatch(/aria-label="Class pages"/);
-    expect(tabs).not.toMatch(/Class sections/);
-    expect(tabs).toMatch(/aria-current=\{isActive \? "page" : undefined\}/);
   });
 });

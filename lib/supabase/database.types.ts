@@ -1,15 +1,13 @@
 // The database's shape for TypeScript: every table and function in `public`.
-// Made by `supabase gen types`, with a few entries kept by hand, each marked
-// "Hand-added" or explained where it stands (chiefly four columns that can be
-// empty, which the generator would type as never empty). Update it in the same
-// pull request as the migration that changes the schema; the steps, and the
-// list of what to keep, are in docs/operations.md, "Regenerating the database
-// types".
-// Compared with a fresh local regeneration on 2026-09-23 (37 migrations): it
-// matched apart from those entries, column order and formatting. Step 4a
-// (migration 20260929120000, 38 migrations) added its tables and functions by
-// hand from a fresh generation on 2026-09-29, and step 4b (20260930120000, 39
-// migrations) did the same on 2026-09-30.
+// Made by `supabase gen types`, with a few entries kept by hand, each explained
+// where it stands (chiefly columns that can be empty, which the generator would
+// type as never empty). Update it in the same pull request as the migration
+// that changes the schema; the steps, and the list of what to keep, are in
+// docs/operations.md, "Regenerating the database types".
+// Regenerated in full from the local stack on 2026-10-01 for step 5a
+// (migration 20261001120000, 40 migrations): Supabase CLI 2.118 writes the
+// file unformatted, so it was formatted with `npx oxfmt` and the trailing
+// semicolons removed, which keeps the earlier layout.
 
 export type Json =
   | string
@@ -34,12 +32,7 @@ export type Database = {
     }
     Functions: {
       graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json }
         Returns: Json
       }
     }
@@ -52,10 +45,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      // Hand-added ahead of the production push (migration 20260922180000, step 3):
-      // academic_sessions, class_levels, class_subjects, school_settings, sections,
-      // session_terms and subjects, and schools.current_session_id. Copied from
-      // `supabase gen types` run against the migrated schema, not typed by hand.
       academic_sessions: {
         Row: {
           archived_at: string | null
@@ -100,158 +89,147 @@ export type Database = {
       assessments: {
         Row: {
           archived_at: string | null
-          class_id: string
+          component: string | null
           conducted_on: string | null
           created_at: string
+          grading: string
           id: string
           max_marks: number
           name: string
           school_id: string
+          session_id: string
+          teaching_group_id: string
+          term_id: string | null
           updated_at: string
         }
         Insert: {
           archived_at?: string | null
-          class_id: string
+          component?: string | null
           conducted_on?: string | null
           created_at?: string
+          grading?: string
           id?: string
           max_marks: number
           name: string
           school_id: string
+          session_id: string
+          teaching_group_id: string
+          term_id?: string | null
           updated_at?: string
         }
         Update: {
           archived_at?: string | null
-          class_id?: string
+          component?: string | null
           conducted_on?: string | null
           created_at?: string
+          grading?: string
           id?: string
           max_marks?: number
           name?: string
           school_id?: string
+          session_id?: string
+          teaching_group_id?: string
+          term_id?: string | null
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "assessments_class_school_fkey"
-            columns: ["class_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id", "school_id"]
-          },
-          {
-            foreignKeyName: "assessments_school_fkey"
+            foreignKeyName: "assessments_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "assessments_teaching_group_id_session_id_school_id_fkey"
+            columns: ["teaching_group_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+          {
+            foreignKeyName: "assessments_term_id_session_id_school_id_fkey"
+            columns: ["term_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "session_terms"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
         ]
       }
       attendance: {
         Row: {
-          class_id: string
           created_at: string
           day: string
           division: string
           id: string
           notes: string | null
           school_id: string
+          section_id: string
+          session_id: string
+          slot: string
           status: string
           student_id: string
+          teaching_group_id: string | null
           updated_at: string
         }
         Insert: {
-          class_id: string
           created_at?: string
           day: string
-          division: string
+          division?: string
           id?: string
           notes?: string | null
           school_id: string
+          section_id: string
+          session_id: string
+          slot?: string
           status: string
           student_id: string
+          teaching_group_id?: string | null
           updated_at?: string
         }
         Update: {
-          class_id?: string
           created_at?: string
           day?: string
           division?: string
           id?: string
           notes?: string | null
           school_id?: string
+          section_id?: string
+          session_id?: string
+          slot?: string
           status?: string
           student_id?: string
+          teaching_group_id?: string | null
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "attendance_class_school_fkey"
-            columns: ["class_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id", "school_id"]
-          },
-          {
-            foreignKeyName: "attendance_school_fkey"
+            foreignKeyName: "attendance_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "attendance_student_school_fkey"
+            foreignKeyName: "attendance_section_id_session_id_school_id_fkey"
+            columns: ["section_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+          {
+            foreignKeyName: "attendance_student_id_school_id_fkey"
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id", "school_id"]
           },
-        ]
-      }
-      class_assignments: {
-        Row: {
-          class_id: string
-          created_at: string
-          id: string
-          school_id: string
-          staff_id: string
-        }
-        Insert: {
-          class_id: string
-          created_at?: string
-          id?: string
-          school_id: string
-          staff_id: string
-        }
-        Update: {
-          class_id?: string
-          created_at?: string
-          id?: string
-          school_id?: string
-          staff_id?: string
-        }
-        Relationships: [
           {
-            foreignKeyName: "class_assignments_class_school_fkey"
-            columns: ["class_id", "school_id"]
+            foreignKeyName: "attendance_teaching_group_id_session_id_school_id_fkey"
+            columns: ["teaching_group_id", "session_id", "school_id"]
             isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id", "school_id"]
-          },
-          {
-            foreignKeyName: "class_assignments_school_id_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "class_assignments_staff_id_school_id_fkey"
-            columns: ["staff_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "staff"
-            referencedColumns: ["id", "school_id"]
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "session_id", "school_id"]
           },
         ]
       }
@@ -361,56 +339,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "subjects"
             referencedColumns: ["id", "school_id"]
-          },
-        ]
-      }
-      classes: {
-        Row: {
-          academic_year: string
-          archived_at: string | null
-          created_at: string
-          division: string
-          grade: number | null
-          id: string
-          name: string
-          school_id: string
-          section: string | null
-          subject: string
-          updated_at: string
-        }
-        Insert: {
-          academic_year: string
-          archived_at?: string | null
-          created_at?: string
-          division: string
-          grade?: number | null
-          id?: string
-          name: string
-          school_id: string
-          section?: string | null
-          subject: string
-          updated_at?: string
-        }
-        Update: {
-          academic_year?: string
-          archived_at?: string | null
-          created_at?: string
-          division?: string
-          grade?: number | null
-          id?: string
-          name?: string
-          school_id?: string
-          section?: string | null
-          subject?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "classes_school_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -625,54 +553,57 @@ export type Database = {
       }
       enrollments: {
         Row: {
-          class_id: string
+          admission_id: string
           created_at: string
           division: string
           id: string
-          position: number
           roll_no: string | null
           school_id: string
+          section_id: string
+          session_id: string
           status: string
           student_id: string
           updated_at: string
-          valid_from: string | null
+          valid_from: string
           valid_to: string | null
         }
         Insert: {
-          class_id: string
-          created_at?: string
-          division: string
-          id?: string
-          position: number
-          roll_no?: string | null
-          school_id: string
-          status?: string
-          student_id: string
-          updated_at?: string
-          valid_from?: string | null
-          valid_to?: string | null
-        }
-        Update: {
-          class_id?: string
+          admission_id: string
           created_at?: string
           division?: string
           id?: string
-          position?: number
+          roll_no?: string | null
+          school_id: string
+          section_id: string
+          session_id: string
+          status?: string
+          student_id: string
+          updated_at?: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          admission_id?: string
+          created_at?: string
+          division?: string
+          id?: string
           roll_no?: string | null
           school_id?: string
+          section_id?: string
+          session_id?: string
           status?: string
           student_id?: string
           updated_at?: string
-          valid_from?: string | null
+          valid_from?: string
           valid_to?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "enrollments_class_id_school_id_fkey"
-            columns: ["class_id", "school_id"]
+            foreignKeyName: "enrollments_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
             isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id", "school_id"]
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
           },
           {
             foreignKeyName: "enrollments_school_id_fkey"
@@ -680,6 +611,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollments_section_id_session_id_school_id_fkey"
+            columns: ["section_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "session_id", "school_id"]
           },
           {
             foreignKeyName: "enrollments_student_id_school_id_fkey"
@@ -698,7 +636,7 @@ export type Database = {
           entity_id: string | null
           entity_type: string
           id: number
-          payload: Json
+          payload: NonNullable<Json>
           school_id: string
           source_document_id: string | null
         }
@@ -709,7 +647,7 @@ export type Database = {
           entity_id?: string | null
           entity_type: string
           id?: never
-          payload?: Json
+          payload?: NonNullable<Json>
           school_id: string
           source_document_id?: string | null
         }
@@ -720,7 +658,7 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string
           id?: never
-          payload?: Json
+          payload?: NonNullable<Json>
           school_id?: string
           source_document_id?: string | null
         }
@@ -916,7 +854,7 @@ export type Database = {
         Insert: {
           assessment_id: string
           created_at?: string
-          division: string
+          division?: string
           id?: string
           notes?: string | null
           obtained_marks?: number | null
@@ -939,21 +877,21 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "marks_assessment_school_fkey"
+            foreignKeyName: "marks_assessment_id_school_id_fkey"
             columns: ["assessment_id", "school_id"]
             isOneToOne: false
             referencedRelation: "assessments"
             referencedColumns: ["id", "school_id"]
           },
           {
-            foreignKeyName: "marks_school_fkey"
+            foreignKeyName: "marks_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "marks_student_school_fkey"
+            foreignKeyName: "marks_student_id_school_id_fkey"
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
@@ -961,54 +899,6 @@ export type Database = {
           },
         ]
       }
-      school_settings: {
-        Row: {
-          created_at: string
-          id: string
-          key: string
-          school_id: string
-          updated_at: string
-          updated_by: string | null
-          value: Json
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          key: string
-          school_id: string
-          updated_at?: string
-          updated_by?: string | null
-          value: Json
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          key?: string
-          school_id?: string
-          updated_at?: string
-          updated_by?: string | null
-          value?: Json
-        }
-        Relationships: [
-          {
-            foreignKeyName: "school_settings_school_id_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "school_settings_updated_by_school_id_fkey"
-            columns: ["updated_by", "school_id"]
-            isOneToOne: false
-            referencedRelation: "staff"
-            referencedColumns: ["id", "school_id"]
-          },
-        ]
-      }
-      // Hand-added (migration 20260930120000, step 4b): responsibility_assignments,
-      // teaching_assignments, teaching_group_sections and teaching_groups, copied
-      // from `supabase gen types` run against the migrated local schema.
       responsibility_assignments: {
         Row: {
           class_level_id: string | null
@@ -1086,6 +976,51 @@ export type Database = {
             columns: ["subject_id", "school_id"]
             isOneToOne: false
             referencedRelation: "subjects"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      school_settings: {
+        Row: {
+          created_at: string
+          id: string
+          key: string
+          school_id: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key: string
+          school_id: string
+          updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key?: string
+          school_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_settings_updated_by_school_id_fkey"
+            columns: ["updated_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -1362,7 +1297,7 @@ export type Database = {
           name: string
           proposed_by: string | null
           proposed_codes: string[]
-          reasons: Json
+          reasons: NonNullable<Json>
           school_id: string
         }
         Insert: {
@@ -1378,7 +1313,7 @@ export type Database = {
           name: string
           proposed_by?: string | null
           proposed_codes?: string[]
-          reasons?: Json
+          reasons?: NonNullable<Json>
           school_id: string
         }
         Update: {
@@ -1394,7 +1329,7 @@ export type Database = {
           name?: string
           proposed_by?: string | null
           proposed_codes?: string[]
-          reasons?: Json
+          reasons?: NonNullable<Json>
           school_id?: string
         }
         Relationships: [
@@ -1470,6 +1405,64 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_admissions: {
+        Row: {
+          admitted_on: string
+          class_level_id: string | null
+          created_at: string
+          id: string
+          leaving_reason: string | null
+          left_on: string | null
+          school_id: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          admitted_on: string
+          class_level_id?: string | null
+          created_at?: string
+          id?: string
+          leaving_reason?: string | null
+          left_on?: string | null
+          school_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          admitted_on?: string
+          class_level_id?: string | null
+          created_at?: string
+          id?: string
+          leaving_reason?: string | null
+          left_on?: string | null
+          school_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_admissions_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_admissions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_admissions_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -1570,13 +1563,10 @@ export type Database = {
         ]
       }
       student_guardians: {
-        // The four confirmation columns are hand-added ahead of the production
-        // push (migration 20260806120000). All four are nullable: a link is
-        // born pending and stays that way until the parent answers. They carry
-        // NO foreign key to auth.users by design — the stamp is a historical
-        // fact that must survive the account — so nothing appears in
-        // Relationships for them either.
         Row: {
+          // The confirmation columns carry NO foreign key to auth.users by
+          // design: the stamp is a historical fact that must survive the
+          // account (migration 20260806120000).
           confirmed_at: string | null
           confirmed_by: string | null
           created_at: string
@@ -1765,6 +1755,87 @@ export type Database = {
           },
         ]
       }
+      subject_enrollments: {
+        Row: {
+          created_at: string
+          id: string
+          school_id: string
+          session_id: string
+          source: string
+          status: string
+          student_id: string
+          subject_id: string
+          teaching_group_id: string | null
+          updated_at: string
+          valid_from: string
+          valid_to: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          school_id: string
+          session_id: string
+          source: string
+          status?: string
+          student_id: string
+          subject_id: string
+          teaching_group_id?: string | null
+          updated_at?: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          school_id?: string
+          session_id?: string
+          source?: string
+          status?: string
+          student_id?: string
+          subject_id?: string
+          teaching_group_id?: string | null
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subject_enrollments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subject_enrollments_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "subject_enrollments_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "subject_enrollments_subject_id_school_id_fkey"
+            columns: ["subject_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "subject_enrollments_teaching_group_id_session_id_school_id_fkey"
+            columns: ["teaching_group_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+        ]
+      }
       subjects: {
         Row: {
           archived_at: string | null
@@ -1800,112 +1871,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
-          },
-        ]
-      }
-      verification_tasks: {
-        Row: {
-          claim_id: string | null
-          created_at: string
-          created_by: string | null
-          details: Json
-          document_id: string | null
-          due_at: string | null
-          field: string | null
-          id: string
-          notified_at: string | null
-          reason: string
-          resolution_action: string | null
-          resolved_at: string | null
-          resolved_by: string | null
-          route_target: string
-          school_id: string
-          status: string
-          student_id: string | null
-          updated_at: string
-        }
-        Insert: {
-          claim_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          details?: Json
-          document_id?: string | null
-          due_at?: string | null
-          field?: string | null
-          id?: string
-          notified_at?: string | null
-          reason: string
-          resolution_action?: string | null
-          resolved_at?: string | null
-          resolved_by?: string | null
-          route_target?: string
-          school_id: string
-          status?: string
-          student_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          claim_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          details?: Json
-          document_id?: string | null
-          due_at?: string | null
-          field?: string | null
-          id?: string
-          notified_at?: string | null
-          reason?: string
-          resolution_action?: string | null
-          resolved_at?: string | null
-          resolved_by?: string | null
-          route_target?: string
-          school_id?: string
-          status?: string
-          student_id?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "verification_tasks_claim_fk"
-            columns: ["claim_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "student_claims"
-            referencedColumns: ["id", "school_id"]
-          },
-          {
-            foreignKeyName: "verification_tasks_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "staff"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "verification_tasks_document_id_school_id_fkey"
-            columns: ["document_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "documents"
-            referencedColumns: ["id", "school_id"]
-          },
-          {
-            foreignKeyName: "verification_tasks_resolved_by_fkey"
-            columns: ["resolved_by"]
-            isOneToOne: false
-            referencedRelation: "staff"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "verification_tasks_school_id_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "verification_tasks_student_id_school_id_fkey"
-            columns: ["student_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "students"
-            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -2084,6 +2049,112 @@ export type Database = {
           },
         ]
       }
+      verification_tasks: {
+        Row: {
+          claim_id: string | null
+          created_at: string
+          created_by: string | null
+          details: NonNullable<Json>
+          document_id: string | null
+          due_at: string | null
+          field: string | null
+          id: string
+          notified_at: string | null
+          reason: string
+          resolution_action: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          route_target: string
+          school_id: string
+          status: string
+          student_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          claim_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          details?: NonNullable<Json>
+          document_id?: string | null
+          due_at?: string | null
+          field?: string | null
+          id?: string
+          notified_at?: string | null
+          reason: string
+          resolution_action?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          route_target?: string
+          school_id: string
+          status?: string
+          student_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          claim_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          details?: NonNullable<Json>
+          document_id?: string | null
+          due_at?: string | null
+          field?: string | null
+          id?: string
+          notified_at?: string | null
+          reason?: string
+          resolution_action?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          route_target?: string
+          school_id?: string
+          status?: string
+          student_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_tasks_claim_fk"
+            columns: ["claim_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_claims"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "verification_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_tasks_document_id_school_id_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "verification_tasks_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_tasks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_tasks_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       vocab: {
         Row: {
           code: string
@@ -2091,7 +2162,7 @@ export type Database = {
           domain: string
           id: string
           label: string
-          meta: Json
+          meta: NonNullable<Json>
           school_id: string | null
           sort_order: number | null
         }
@@ -2101,7 +2172,7 @@ export type Database = {
           domain: string
           id?: string
           label: string
-          meta?: Json
+          meta?: NonNullable<Json>
           school_id?: string | null
           sort_order?: number | null
         }
@@ -2111,7 +2182,7 @@ export type Database = {
           domain?: string
           id?: string
           label?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           school_id?: string | null
           sort_order?: number | null
         }
@@ -2167,7 +2238,6 @@ export type Database = {
         Row: {
           admission_no: string | null
           archived_at: string | null
-          class_id: string | null
           confidence: number | null
           date_of_birth: string | null
           division: string | null
@@ -2176,20 +2246,15 @@ export type Database = {
           full_name: string | null
           id: string | null
           mother_name: string | null
-          position: number | null
           roll_no: string | null
           school_id: string | null
+          section_id: string | null
+          session_id: string | null
           source: string | null
+          valid_from: string | null
           verified_at: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "enrollments_class_id_school_id_fkey"
-            columns: ["class_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id", "school_id"]
-          },
           {
             foreignKeyName: "enrollments_school_id_fkey"
             columns: ["school_id"]
@@ -2197,27 +2262,54 @@ export type Database = {
             referencedRelation: "schools"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "enrollments_section_id_session_id_school_id_fkey"
+            columns: ["section_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
         ]
       }
     }
     Functions: {
-      // Hand-added ahead of the production push (migration 20260805140000).
-      // The push HAS since been applied (2026-08-05, all five parent
-      // migrations), so a regeneration would now keep this rather than strip
-      // it — the hand-edit is no longer load-bearing, only unverified against
-      // generator formatting.
-      //
-      // Reachable ONLY through the service-role admin client — EXECUTE is
-      // revoked from anon and authenticated, because it answers about somebody
-      // else's account rather than the caller's own. A typed entry here is not
-      // a grant; the grant lives in the migration.
-      // Hand-added ahead of the production push (migration 20260929120000, step 4a):
-      // the sign-in behind an address, or null; service role only.
-      auth_account_id: { Args: { addr: string }; Returns: string | null }
+      admit_and_place_student: {
+        Args: {
+          p_admission_no: string
+          p_admitted_on: string
+          p_class_level_id: string
+          p_date_of_birth: string
+          p_father_name: string
+          p_full_name: string
+          p_mother_name: string
+          p_roll_no?: string
+          p_school_id: string
+          p_section_id?: string
+        }
+        Returns: Json
+      }
+      admit_student: {
+        Args: {
+          p_admitted_on: string
+          p_class_level_id: string
+          p_roll_no?: string
+          p_section_id?: string
+          p_student_id: string
+        }
+        Returns: Json
+      }
+      // auth_account_exists, auth_account_id and auth_end_sessions are
+      // reachable ONLY through the service-role admin client: EXECUTE is
+      // revoked from anon and authenticated, because they answer about
+      // somebody else's account. A typed entry here is not a grant.
+      // auth_account_id is kept by hand as nullable: no sign-in, no id.
       auth_account_exists: { Args: { addr: string }; Returns: boolean }
+      auth_account_id: { Args: { addr: string }; Returns: string | null }
+      auth_end_sessions: { Args: { target: string }; Returns: number }
       commit_document_identity: {
         Args: {
           p_admission_normalized: string
+          p_class_level_id: string
           p_commit_key: string
           p_division: string
           p_document_id: string
@@ -2229,102 +2321,95 @@ export type Database = {
         Returns: Json
       }
       derive_division: { Args: { grade: number }; Returns: string }
-      // Hand-added ahead of the production push (migration 20260806120000).
-      // Nothing in TypeScript calls it: it exists so guardians_select_parent
-      // can ask about student_guardians without the two parent policies
-      // reading each other's table and recursing. Typed here because the
-      // generator would list it — EXECUTE is granted to authenticated.
-      guardian_has_confirmed_link: {
-        Args: { gdn: string; sch: string }
-        Returns: boolean
+      end_enrollment: {
+        Args: { p_enrollment_id: string; p_on: string; p_status: string }
+        Returns: undefined
       }
+      // Nothing in TypeScript calls it: it exists so guardians_select_parent
+      // can ask about student_guardians without two parent policies reading
+      // each other's table and recursing (migration 20260806120000).
+      guardian_has_confirmed_link: { Args: { gdn: string; sch: string }; Returns: boolean }
+      has_original_kind: { Args: { s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       in_division: { Args: { div: string; s: string }; Returns: boolean }
-      // Hand-added: is_admin and is_school_staff (migration 20260922120000, step 2),
-      // which step 2 did not add here; step 3 policies call them.
-      // Hand-added (migration 20260929120000, step 4a): ends one account's sessions; service role only.
-      auth_end_sessions: { Args: { target: string }; Returns: number }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
       is_school_staff: { Args: { s: string }; Returns: boolean }
-      // Hand-added ahead of the production push (migration 20260921120000).
-      // section and grade are nullable columns on `classes`; Postgres records
-      // no nullability for a RETURNS TABLE column, so a regeneration would type
-      // them non-null and quietly undo this. The rest come from NOT NULL
-      // columns through inner joins.
-      parent_child_attendance: {
-        Args: { stu: string }
-        Returns: {
-          day: string
-          status: string
-          class_label: string
-          section: string | null
-          subject: string
-          grade: number | null
-          academic_year: string
-        }[]
-      }
-      // Hand-added ahead of the production push (migration 20260805130000);
-      // that push was applied 2026-08-05, so this is now in production too.
-      // class_label is nullable by construction — the enrolment join is a LEFT
-      // join, so a child between enrolments has no current class.
-      parent_children_display: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          student_id: string
-          school_id: string
-          school_name: string
-          class_label: string | null
-        }[]
-      }
-      // Hand-added ahead of the production push (migration 20260806120000) —
-      // the confirmation gate's three parent-facing functions.
-      parent_confirm_child: { Args: { sch: string; stu: string }; Returns: boolean }
-      parent_deny_links: { Args: { sch: string }; Returns: boolean }
-      // class_label is nullable by construction, for the same reason
-      // parent_children_display's is: the enrolment join is a LEFT join, so a
-      // child between enrolments has no current class. Postgres records no
-      // nullability for a RETURNS TABLE column, so a regeneration types every
-      // one of these non-null and would quietly undo this — the trap
-      // docs/operations.md, "Regenerating the database types", describes. The other four columns
-      // come from inner joins and NOT NULL columns.
-      parent_pending_confirmations: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          school_id: string
-          school_name: string
-          student_id: string
-          student_full_name: string
-          class_label: string | null
-        }[]
-      }
-      // Hand-added ahead of the production push (migration 20260922180000).
-      // Hand-added (migration 20260929120000, step 4a): the permission catalogue as the database knows it.
-      permission_code_is_known: { Args: { code: string }; Returns: boolean }
-      school_setting_is_valid: {
-        Args: { setting: string; value: Json }
-        Returns: boolean
-      }
-      // Hand-added (migration 20260929120000, step 4a): callable by no one; the trigger on schools uses it.
-      seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
-      section_label: {
+      may_change_child: { Args: { s: string; stu: string }; Returns: boolean }
+      move_student: {
         Args: {
-          class_name: string
-          class_short_name: string
-          section_name: string
+          p_enrollment_id: string
+          p_on: string
+          p_roll_no?: string
+          p_to_section_id: string
         }
         Returns: string
       }
-      // Hand-added (migration 20260930120000, step 4b): callable by no one; the
-      // triggers on sections and class_subjects use it.
+      normalize_admission_no: { Args: { raw: string }; Returns: string }
+      // Kept by hand: section, grade and subject can be empty (an unnamed
+      // Section, a Class with no level, and attendance carries no subject
+      // since step 5a), but Postgres records no nullability for a RETURNS
+      // TABLE column, so a regeneration types them non-null.
+      parent_child_attendance: {
+        Args: { stu: string }
+        Returns: {
+          academic_year: string
+          class_label: string
+          day: string
+          grade: number | null
+          section: string | null
+          status: string
+          subject: string | null
+        }[]
+      }
+      // Kept by hand: class_label is empty for a child with no open place in
+      // the school's current session (a LEFT join); Postgres records no
+      // nullability for a RETURNS TABLE column.
+      parent_children_display: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_label: string | null
+          school_id: string
+          school_name: string
+          student_id: string
+        }[]
+      }
+      parent_confirm_child: { Args: { sch: string; stu: string }; Returns: boolean }
+      parent_deny_links: { Args: { sch: string }; Returns: boolean }
+      // Kept by hand, for the same reason as parent_children_display.
+      parent_pending_confirmations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_label: string | null
+          school_id: string
+          school_name: string
+          student_full_name: string
+          student_id: string
+        }[]
+      }
+      permission_code_is_known: { Args: { code: string }; Returns: boolean }
+      place_student: {
+        Args: { p_from: string; p_roll_no?: string; p_section_id: string; p_student_id: string }
+        Returns: string
+      }
+      school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
+      section_label: {
+        Args: { class_name: string; class_short_name: string; section_name: string }
+        Returns: string
+      }
+      seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
+      sees_every_child: { Args: { s: string }; Returns: boolean }
+      staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
+      student_division_follows: { Args: { p_student: string }; Returns: undefined }
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
-      // Hand-added (migration 20260930120000, step 4b): whether the signed-in
-      // person holds an open teaching assignment on a group. For step 5's policies.
+      sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
       teaches_group: { Args: { g: string }; Returns: boolean }
+      withdraw_student: {
+        Args: { p_on: string; p_reason: string; p_student_id: string }
+        Returns: undefined
+      }
     }
-      // Hand-added (migration 20260929120000, step 4a): a kind's codes checked by the database.
-      staff_kind_codes_valid: { Args: { codes: string[]; base_role: string }; Returns: boolean }
     Enums: {
       [_ in never]: never
     }
@@ -2342,25 +2427,21 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -2371,14 +2452,12 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
@@ -2396,14 +2475,12 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
@@ -2421,14 +2498,12 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -2438,14 +2513,12 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]

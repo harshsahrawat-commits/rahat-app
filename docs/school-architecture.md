@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-01 at 16ad9ec
 ---
 
 # How Rahat understands a school
@@ -13,9 +13,13 @@ verified: 2026-10-01 at e8a220d
 > subjects and settings; 4a, the school's own kinds of staff account,
 > designations and the Staff screen; 4b, teaching groups, teaching
 > assignments, Class teachers and other responsibilities, and Who teaches
-> what. Step 5 is next and has not started, so nothing step 5 or a later step
-> builds is in the app yet. The live system's test-era data was wiped on 30
-> September 2026 (#8); it holds no school.
+> what. Step 5a, the records, is done too: children's admissions, their
+> dated places in Sections, their subject memberships, attendance on
+> Sections and tests on teaching groups, and the functions that place, move
+> and withdraw a child; the old one-subject classes and their pages are
+> gone. Step 5b (the rebuilt screens) and 5c (the database tidy-up) are
+> next. The live system's test-era data was wiped on 30 September 2026
+> (#8); it holds no school.
 > [Part 13](#13-built-now-and-later) lists the steps, what each one changes,
 > and what each remaining step must also do (from the owner's review of every
 > open issue on 23 September 2026).
@@ -242,20 +246,20 @@ identifying something different. Rahat keeps each one where it belongs.
 |---|---|---|---|
 | PEN (Permanent Education Number) | UDISE+, the national school data system | The child, across schools | The child's identifiers |
 | APAAR ID | Ministry of Education | The child, across schools | The child's identifiers |
-| Admission number, SR number | The school | The child at this school. A child who comes back keeps the same number. | The admission |
+| Admission number, SR number | The school | The child at this school. A child who comes back keeps the same number. | The child (one number for every admission; step 5a) |
 | Roll number | The school | A place in one Section's register for one session | The place in the Section |
 | Board registration number | The board (CBSE, CISCE …) | The child as a candidate for a board course | The child's identifiers |
 | Exam roll number | The board | One sitting of one exam | Designed, not built yet |
 
-Today Rahat records the admission number, on the child, and a roll number, on
-each old class the child is in. The others each have a place in the design and
+Rahat records the admission number on the child, and a roll number on each
+place in a Section (step 5a). The others each have a place in the design and
 arrive with the screens that need them.
 
 Two children of the same school never share an admission number. A child may
 have none yet; a blank is not a clash. Rahat keeps a child's numbers as one of
 a fixed set of kinds, so they are recorded the same way in every school:
 admission number, PEN, APAAR ID and board registration number (issue #86,
-built in step 5).
+built in step 5a).
 
 ## 5. Classes and Sections
 
@@ -315,7 +319,7 @@ hold different children.
   session that has Sections cannot be removed; the admin removes the Sections
   first. Since step 4b, a Section cannot be removed once one of its
   whole-Section teaching groups has had a teacher, or once anyone has held a
-  responsibility for it, such as its Class teacher. From step 5, a Section
+  responsibility for it, such as its Class teacher. Since step 5a, a Section
   that holds children, attendance or tests cannot be removed at all
   ([part 9](#9-records-attendance-tests-and-marks)).
 - A Section's label is the Class's short name and the Section's name: IV-A in a
@@ -388,7 +392,7 @@ EVS and more:
 - For each Section of Class IV, Rahat creates a teaching group for each of those
   subjects: "English for 4-A", "Hindi for 4-A", and so on. When a subject stops
   being taught that way, its group is closed, never deleted. This part is built
-  (step 4b); children join the groups from step 5.
+  (step 4b); children join the groups since step 5a.
 - Every child placed in 4-A joins each of those groups.
 - When a child joins the Section, they join its groups. When they leave, their
   memberships end on that date. Nothing is deleted.
@@ -623,9 +627,9 @@ work:
   leave.
 
 A school cannot add attendance marks of its own yet. The owner decided on 23
-September 2026 to keep these four (issue #88). Today the database would accept
-a mark the admin added, which the app then refuses or drops, so step 5 makes
-the database accept only these four. A school's own marks are designed for
+September 2026 to keep these four (issue #88). Until step 5a the database
+would accept a mark the admin added, which the app then refused or dropped;
+since 5a it accepts only these four. A school's own marks are designed for
 later ([part 13](#designed-now-built-later)).
 
 ### How changes are saved
@@ -697,7 +701,7 @@ them through dated versions. Current storage and planned enforcement differ.
 | Behaviour from a board name alone | CBSE is the current focus, but text alone cannot identify affiliation, Class/course applicability or the correct historical version. | Board text remains in Settings; verified requirement context and course mapping are planned. |
 | A timeless board subject scheme | CBSE schemes and transitional provisions change by Class, course and session. | Dated requirements constrain Class/session offerings and individual choices; school labels remain separate. |
 | PRT, TGT and PGT | Formal in some systems, such as Kendriya Vidyalayas, not everywhere | The school's list of designations |
-| Test names (Unit Test, PT, Half-Yearly) | Every school has its own assessment calendar | Typed by the teacher. From step 5, parts of assessment come from a list the school can extend. |
+| Test names (Unit Test, PT, Half-Yearly) | Every school has its own assessment calendar | Typed by the teacher. Since step 5a, parts of assessment come from a list the school can extend. |
 | A universal pass mark | One percentage cannot express all subject components, school promotion criteria and board results. Code still uses 40% and 33% ([part 15](#15-the-transition)). | Reviewed scoped schemes; the existing scalar cannot override mandatory requirements. See the unresolved source interpretation in the configuration model. |
 | A universal attendance threshold for all Classes and years | The checked 4 August 2025 circular reiterates 75% for Class X/XII board eligibility in 2025–26, with a shortage process. | [Configuration foundation F4](school-configuration-model.md#the-five-cbse-foundations): versioned eligibility rules and authority decisions; preserve actual attendance and submitted evidence. |
 | One report-card format | Required content and permitted layouts depend on the applicable scheme. | School templates within applicable requirements, with stable issued versions. |
@@ -766,7 +770,7 @@ starts. When a step is finished, it updates this table and marks the lines of
 | 2 | The admin account, and a "School set-up" area for it | Yes, with the owner's approval | Done (PR #117) |
 | 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Done (PR #124); the school's details and putting Classes in order followed without a database change (PR #134) |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, a "Who teaches what" screen, and a Staff screen where the admin adds staff | Yes, with the owner's approval | Done, both on the live system since 30 September 2026. 4a (PR #178): the school's own kinds of account, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere ([staff-kinds.md](staff-kinds.md)). 4b (PR #179): teaching groups made by Rahat for every subject taught to a whole Section and by the admin for the rest, teaching assignments, Class teachers and the school's other responsibilities on the Staff screen, and the "Who teaches what" screen (migration `20260930120000_teaching_groups_and_responsibilities.sql`) |
-| 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval, in three parts: 5a, the records, which drops the old classes and carries nothing across; 5b, the rebuilt screens; 5c, the database tidy-up (#47) | Not started |
+| 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval, in three parts: 5a, the records, which drops the old classes and carries nothing across; 5b, the rebuilt screens; 5c, the database tidy-up (#47) | 5a done (PR #PR_5A, migration `20261001120000_records_on_sections.sql`): admissions, places, subject memberships, attendance and tests on the new model, the old class tables and pages removed. 5b and 5c not started |
 | 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. Applicable reviewed assessment schemes replace both built-in pass marks (40% in results analysis, 33% in the remark drafter); the existing scalar alone is insufficient. Exports and the remark drafter use the Section and subjects. | Reassess when scoped schemes are implemented | Not started |
 | 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
 | 8 | A complete NextGen rehearsal on the local copy: a private CBSE school in Delhi, Balvatika-I to Class XII, with five sessions of history (2021-22 through 2025-26). Each Class has Sections A-E, starting with 35 children each. The [onboarding checklist](school-onboarding-plan.md) records the agreed scope and open choices. Putting it on the live system would be a separate, approved step. | No | Not started |
@@ -812,76 +816,104 @@ from, where the history and the code references are kept.
   open questions of the access rule to the owner; the answers are still open
   on #64.
 
-**Step 5**
+**Step 5 (5a done, PR #PR_5A; 5b and 5c to come)**
+
+5a built the database half of each line below; what is left for a screen is
+5b's, named on the line.
 
 Children and their records:
 
 - **Finding a child before adding one.** Adding a child looks for them among
   the school's children first, and the same real child entered twice is listed
-  for someone to decide ([part 4](#4-five-facts-about-a-student); #76).
+  for someone to decide ([part 4](#4-five-facts-about-a-student); #76). 5a:
+  an admission number another child holds is refused, and a child already on
+  the list is admitted again rather than added twice (`admit_student`). The
+  search before adding, and the list of possible duplicates, are 5b.
 - **Children not yet in a Section.** The school's list shows who is "Not placed
   in a Section", with a "Place in a Section" action. A child who arrived from an
-  uploaded form is placed this way (#77).
+  uploaded form is placed this way (#77). 5a: a child can be admitted with no
+  place, and `place_student` places them; the list and the action are 5b.
 - **Leaving a Section is not leaving the school.** Taking a child out of a
   Section ends only that place, with its date. Withdrawing a child from the
   school is a separate action that asks for a date and a reason. A parent still
-  sees a child whose place has ended (#78).
+  sees a child whose place has ended (#78). Built in 5a: `end_enrollment` ends
+  a place, marked "withdrawn" from that Section while the admission stays
+  open; `withdraw_student` ends the place and the admission with the last day
+  and the reason; the parent functions still list the child. The screens are
+  5b.
 - **A child is never deleted.** Adding a child becomes one database step, so
   Rahat never has to delete a child it added only half way. Then nobody signed
   in may delete a child: a child leaves the school by the dated withdrawal
   above. A child's marks, attendance, places and parent links are no longer
   deleted along with the child (`on delete restrict`), as for tests below. A
   form's record can be changed only by the form reader and the Tasks screen,
-  and never deleted (#146).
+  and never deleted (#146). Built in 5a. The form reader runs under the
+  person's own sign-in, so the database cannot tell it from a direct request
+  by the same person: it admits only the kinds that use forms, and nobody
+  deletes a form or changes its link to a child.
 - **Admission numbers.** Two children of one school never share one (blanks
   are allowed); a child who comes back keeps theirs; a child's numbers are one
   of a fixed set of kinds ([part 4](#numbers-that-identify-a-child); #86).
+  Built in 5a: the number stays on the child, compared the way the form
+  reader compares it (spaces and capitals do not make a new number).
 - **Old values are kept.** Correcting a child's details keeps the old values in
-  Rahat's history, as corrected marks and attendance already do (#98).
+  Rahat's history, as corrected marks and attendance already do (#98). Built
+  in 5a, for a child's details, admissions and places.
 - **The Class a child joins, not "primary or secondary".** When a new child
   arrives from an uploaded form, the office chooses the Class the child joins,
   in place of today's primary-or-secondary question
-  ([part 14](#14-the-internal-division); #84).
+  ([part 14](#14-the-internal-division); #84). Built in 5a, on the Tasks
+  screen.
 - **One place per child in a parent's list.** A parent confirming their
   children sees each child once, by the child's place in the school's current
-  session, with a test in the tenant-isolation suite (#66).
+  session, with a test in the tenant-isolation suite (#66). Built in 5a.
 - **A teacher's uploaded form.** When a teacher's upload creates a new child,
-  the form's double-check tasks are linked to that child, which today silently
-  fails. Fixed when `commit_document_identity` is rewritten for places (#110).
+  the form's double-check tasks are linked to that child (#110). Built in 5a:
+  the link from the form to the child pins them in the database, so a
+  teacher's commit links them too.
 
 Attendance, tests and marks:
 
 - **The child must be in the Section.** The database checks that a child being
   given attendance or a mark is in that Section or teaching group, not only in
-  the same school (#87).
+  the same school (#87). Built in 5a.
 - **Four attendance marks.** The database accepts only the four basic
   attendance marks and the two mark statuses (a mark given, or absent), so it
   can no longer accept a mark the app would refuse or drop
-  ([part 10](#10-what-the-admin-controls); #88).
+  ([part 10](#10-what-the-admin-controls); #88). Built in 5a.
 - **Tests are not deleted.** A test cannot be deleted, and marks cannot be lost
   by removing their test. Only a teacher of the test's teaching group, or staff
-  who see every child's records, can add or change its tests (#73).
+  who see every child's records, can add or change its tests (#73). Built in
+  5a.
 - **Notes.** The attendance and marks screens let a teacher add a short note.
-  Saving without a note keeps the note already there (#99).
+  Saving without a note keeps the note already there (#99). 5b; the database
+  keeps a note on each attendance mark and each mark.
 - **Counting days.** Attendance on the staff screens counts one answer per
   child per day, for the current session, by the rule the parents' page uses
-  (#83).
+  (#83). 5b; since 5a the database holds one mark per child per day.
 
 Who reaches what:
 
 - **The school's own kinds reach only what they need.** Since step 4a, staff on
   the Accounts, Medical, Library and laboratory, Transport and school-added
-  kinds pass the older "any member of the school" rules on old classes, tests,
+  kinds passed the older "any member of the school" rules on old classes, tests,
   uploaded-form records, their links and the documents bucket. The rebuilt
   rules admit only the kinds that need each record, with tenant-isolation tests
   for a school-added kind (the owner's decision of 1 October 2026: fixed in
-  step 5, before any school's data is loaded; #187).
+  step 5, before any school's data is loaded; #187). Built in 5a: tests, forms,
+  their links, the scans in the documents bucket, and every new record table
+  admit only the five original kinds, and a teaching assignment gives a
+  school's own kind no records. The bucket's two rules are applied to the live
+  system by hand ([operations](operations.md#the-documents-bucket)). Still open
+  to every member of staff, as before: the school's name, the staff list with
+  email addresses, the school's lists (vocab) and adding a line to the ledger
+  (#64).
 - **A kind's ticks take effect.** The rebuilt pages and actions check the
   person's kind with `can()`, so ticking or unticking a permission on the Kinds
   screen changes what that person can do (the owner's decision of 1 October
-  2026; until then the screen is to say plainly that it does not, #186).
+  2026; until then the screen is to say plainly that it does not, #186). 5b.
 
-Screens:
+Screens (5b, except where a line says otherwise):
 
 - **The school comes from the address.** Every staff page's address already
   names the school. An address with a mistyped school, or a school the person
@@ -904,13 +936,27 @@ Screens:
   clear, with **no tour** (the owner's decision, 23 September 2026; #81).
   Teachers no longer create classes: the admin assigns them in step 4's "Who
   teaches what". The old tour and the empty "Add your first class" page go
-  (#80).
+  (#80). 5a: the home page says what the person holds today, as plain text,
+  and the tour and "Add your first class" are gone; 5b links each line to its
+  Section and group pages.
 - **The old class screens go**, with their untrue sentences and the old
-  new-class form that let a Class number be left blank (#85, #79).
+  new-class form that let a Class number be left blank (#85, #79). Done in
+  5a: the owner decided on 1 October 2026 that 5a's pull request removes the
+  old class pages, their actions, the marks export, the results analysis, the
+  roster import and the remark drafter, so the app builds without the old
+  tables. 5b brings Section and teaching-group pages, the export and the
+  remark drafter back on the new model; importing a list of children is step
+  7.
 - **The rebuilt screens follow School set-up.** They use the whole width, with
   the shared page gutter (#94); error text and form-field edges are dark enough
   to read against the pink backgrounds (#120); and after a save or a removal,
-  the keyboard focus stays where the person was working (#121).
+  the keyboard focus stays where the person was working (#121). A row of tabs
+  across a Section's pages is named for a screen reader and marks the page the
+  person is on, as the old class tabs were (#105).
+- **A detail read from a form says so everywhere.** Every page that shows a
+  child's details marks a value read from an uploaded form "unconfirmed", as
+  the child's page under Students does. The old class pages showed them with
+  no tag; they went in 5a (#190).
 
 Step 5c, the database's tidy-up: index the foreign keys that are left
 without one, merge the overlapping read rules, make every rule apply only to
@@ -1001,7 +1047,7 @@ The child's own details on build 1's page come from `students` through the
 
 - **The access rule (#64):** which staff see which children's records. It keeps
   today's primary/secondary split ([part 14](#14-the-internal-division)), fed by
-  the admin's set-up from step 5. It is not one of this rebuild's steps (the
+  the admin's set-up since step 5a. It is not one of this rebuild's steps (the
   owner's decision); since 29 September 2026 it is sequenced right after step 5,
   when Class teachers and teaching groups exist to scope by
   ([staff-kinds.md](staff-kinds.md#6-enforcement-staged-honestly)).
@@ -1021,11 +1067,11 @@ their intended shape.
 | **Wings, campuses and shifts within one school** | Labels on Classes, Sections and staff, with their own timings |
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
-| **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps from step 5 |
+| **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps since step 5a |
 | **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
 | **Multigrade teaching** | A teaching group that draws from Sections of different Classes. Today nothing stops the admin making such a group on Who teaches what; the owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed (#188) |
-| **Grade scales** | A school list. From step 5 each test records whether it is scored in marks or grades; today every test is scored in marks. |
+| **Grade scales** | A school list. Since step 5a each test records how it is scored (`assessments.grading`); only marks so far, and grade scales widen it. |
 | **Report cards** | Tests, terms, parts of assessment and attendance, laid out by the school's own template |
 | **Starting a new session from the last one** | A new session's Sections and subjects taught in each Class, copied in one step from the session before it; until then each session is set up on its own |
 | **Using the school's board and UDISE code** (on exports and report cards) | The school's details in Settings, which record both from 23 September 2026 |
@@ -1082,27 +1128,32 @@ decision list are not substitutes for checking the relevant curriculum version.
 
 Inside Rahat there is an old, hidden split of children into two groups,
 **primary** and **secondary**, which the code calls a "division". Today it
-limits who can see and change each child's roster, attendance and marks, and who
-can change a child's details or their link to a parent:
+limits who can see and change each child's attendance and marks, and who can
+change a child's details, admission, places, subjects or their link to a
+parent:
 
-- A teacher linked to any old class marked primary can see and change the
-  roster, attendance and marks of every primary child in the school. She sees
-  none of the secondary children's unless she is also linked to a secondary old
-  class. Links to archived old classes count too.
+- A teacher who today teaches a teaching group drawn from a primary Section,
+  or is Class teacher or co-class teacher of a primary Section, can see and
+  change the attendance and marks of every primary child in the school, and
+  place, move and correct every primary child. They reach none of the
+  secondary children's unless they also teach or look after a secondary
+  Section. An ended assignment counts for nothing (since step 5a; before it,
+  links to old classes decided, archived ones included).
 - The principal, the office, the counsellor and, from step 2, the admin can see
   and change them for every child.
 
 Other things are not split this way. The admin, and staff on the Principal,
 Teacher, Office and Counsellor kinds, can see every child's name and personal
-details and the parents' contact details. Since step 4a, staff on any other
-kind (Accounts, Medical, Library and laboratory, Transport, or one the school
-adds) can see every child's name and personal details but not the parents'
-contact details. Any member of staff can see and change any test (only the
-marks are split). Since step 4a that includes staff on every kind, and the same
-older database rules also let them read and change old classes and uploaded
-forms (#187). Only the principal and the counsellor can see children's
-health information. This is not the rule the
-owner wants. That rule is issue #64, and it includes one decision already made
+details, which Section each child is in, their admissions and subjects, every
+test, the uploaded forms, and the parents' contact details. Since step 4a,
+staff on any other kind (Accounts, Medical, Library and laboratory, Transport,
+or one the school adds) can see every child's name and personal details and
+which Section each child is in, and since step 5a nothing else among the
+children's records: no tests, forms, attendance or marks, even when the admin
+gives them a teaching assignment (#187). Tests are added and changed only by a
+teacher of the test's group, or staff who see every child (#73). Only the
+principal and the counsellor can see children's health information. This is
+not the rule the owner wants. That rule is issue #64, and it includes one decision already made
 (22 September 2026): a child's Class teacher will also see that child's health
 information.
 
@@ -1117,23 +1168,27 @@ exactly the people Rahat is for. Therefore:
 
 - **It is never shown on screen.** Since 23 September 2026 (issue #84) the
   student list, a student's page and the tasks queue's list of matching
-  children no longer show it. One place still asks about it: the tasks queue
-  asks the principal or the office to pick "Primary" or "Secondary" for a new
-  child found in an uploaded form. Step 5 replaces that question with the Class
-  the child joins.
+  children no longer show it. Since step 5a the tasks queue no longer asks the
+  principal or the office to pick "Primary" or "Secondary" for a new child
+  found in an uploaded form: it asks for the Class the child joins.
 - **During the rebuild it is worked out by one rule**, from each Class's level
   number. Classes I to V, all pre-primary Classes and any Class without a level
   number are primary. Classes VI to XII are secondary. A child's split follows
-  their current place in a Section. A child who is not placed in any Section
-  keeps the split they have today. A new child who arrives from an uploaded
-  form without a Section follows the Class the office chooses for them, which
-  replaces today's primary-or-secondary question (step 5, #84).
-- **Until #64, what a teacher sees still follows this split.** From step 5,
+  their current place in a Section: their place in the school's current
+  session (the one that covers today, else the latest), or else their latest
+  place. A place made in advance for next session moves the child only when
+  the admin makes that session current. A child who is not placed in any
+  Section keeps the split they have. A new child who arrives from an uploaded form
+  without a Section follows the Class the office chooses for them (#84), or,
+  on the automatic path, the one half of the teacher who photographed the
+  form. Attendance and marks keep the split of the Section they were recorded
+  in.
+- **Until #64, what a teacher sees still follows this split.** Since step 5a,
   whether a teacher counts as primary or secondary comes from the admin's set-up
-  instead of from the old classes. A teacher who teaches any teaching group, or
-  is Class teacher or co-class teacher of any Section, in a primary Class sees
-  every primary child's roster, attendance and marks. Being Class teacher of 8-B
-  does not yet limit her to 8-B.
+  instead of from the old classes. A teacher who today teaches any teaching
+  group, or is Class teacher or co-class teacher of any Section, in a primary
+  Class sees every primary child's attendance and marks. Being Class teacher of
+  8-B does not yet limit them to 8-B.
 - **It will be retired** when the access rule is rebuilt around Class teachers
   and teaching groups (#64).
 
@@ -1142,7 +1197,9 @@ exactly the people Rahat is for. Therefore:
 ### What Rahat does today
 
 As checked in the code and on the live system on 22 September 2026 (the live
-system has held no school data since the wipe of 30 September 2026, #8):
+system has held no school data since the wipe of 30 September 2026, #8). Step
+5a removed the old classes on 1 October 2026; each line below says, in
+brackets, what replaced it.
 
 - **An old class is one Section's one subject.** Each old class has a name, a
   subject, an optional number (labelled "Grade" on screen; only the app limits it
@@ -1150,7 +1207,9 @@ system has held no school data since the wipe of 30 September 2026, #8):
   text, like "2026-27". Staff see its name, subject and year ("Class 4C",
   "Mathematics · 2026-27"); parents see only its name. The number and the Section
   are never shown. A Section taught Mathematics and Hindi needs two old classes,
-  whether one teacher teaches both subjects or two do.
+  whether one teacher teaches both subjects or two do. *(Step 5a removes old
+  classes: a child holds a dated place in a Section, and studies each subject
+  in a teaching group.)*
 - **There is no academic session, Class, Section or Class teacher of its own.**
   The year is only text written on each old class. Nursery, LKG and UKG have no
   number, so Rahat cannot tell them apart or put them in order. Before the
@@ -1159,32 +1218,40 @@ system has held no school data since the wipe of 30 September 2026, #8):
   gives the admin academic sessions, terms, Classes (Nursery, LKG and UKG
   included, in the school's order) and Sections in School set-up. Step 4b adds
   each Section's Class teachers, as dated responsibilities on the Staff
-  screen. Nothing outside School set-up uses them yet: old classes keep their
-  text year and their own number until step 5.)*
+  screen. Step 5a puts the children and their records on them.)*
 - **Adding a child by hand, or importing a list of children into an old class,
   always makes a new child**, even if that child is already on the school's list.
   Only uploaded forms look for an existing child, by admission number. A child
-  who arrives from an uploaded form is placed in no old class at all.
+  who arrives from an uploaded form is placed in no old class at all. *(Step
+  5a: an admission number another child holds is refused, a returning child is
+  admitted again rather than added, and a child from a form is admitted and
+  waits as "Not placed in a Section". Adding by hand and the search before it
+  return with 5b's screens; importing a list is step 7.)*
 - **Nothing moves, promotes or withdraws a child, and no screen decides which
   teacher teaches which old class.** The Rahat team links teachers to old classes
   by hand. "Remove" on a roster hides the child from the whole school. It records
   when, but not a leaving date or a reason, and "Restore" undoes it. *(Step 4b's
-  "Who teaches what" puts teachers on teaching groups, but nothing outside
-  School set-up uses that yet: what a teacher sees still comes from her links
-  to old classes until step 5.)*
+  "Who teaches what" puts teachers on teaching groups, and since step 5a what a
+  teacher reaches comes from it and from Class teachers. Step 5a adds the
+  database's place, move, end-a-place and withdraw; their screens are 5b.
+  "Remove" and its roster went with the old class pages; nothing archives a
+  child any more.)*
 - **Every member of staff sees every old class in the list, and can add or
   archive (hide) any of them.** What is inside an old class is limited by the
-  hidden split ([part 14](#14-the-internal-division)).
+  hidden split ([part 14](#14-the-internal-division)). *(Gone with step 5a.)*
 - **Records hang off the old class.** Attendance is one mark per child, per old
   class, per day. Tests belong to an old class. Deleting an old class would
   delete its attendance, tests and marks. The app has no delete button, but the
-  database would allow it.
+  database would allow it. *(Step 5a: attendance is one mark per child per day
+  on their Section, a test belongs to a teaching group, and a Section, group,
+  test or child that holds records cannot be deleted.)*
 - **Two different pass marks are built in:** 40% on the results-analysis page
   and 33% in the remark drafter. *(Step 3 lets the admin store the school's pass
-  mark; nothing reads it until step 6.)*
+  mark; nothing reads it until step 6. Both pages left with the old class
+  pages in step 5a and return in 5b with the same lines until step 6.)*
 - **The session is assumed to start in April** when Rahat suggests the current
-  year. *(Step 3's sessions carry the school's own dates. The old new-class form
-  still suggests an April year until step 5 retires it.)*
+  year. *(Step 3's sessions carry the school's own dates. Step 5a retired the
+  old new-class form and the April guess with it.)*
 - **There is no admin, and no screen for managing staff.** The Rahat team adds
   staff by hand. The database would still let a principal or an office member
   change any staff member's account kind, including their own, through a direct
@@ -1206,9 +1273,10 @@ rebuild only:
   that read the old classes would be out of action for longer than a few
   minutes. Nobody would notice, since the live system holds no school and
   nobody can sign in (#8), but it is longer than the window the owner agreed.
-  5a's pull request must also build without the old tables, so step 5's brief
-  puts to the owner whether 5a removes the old-class pages or 5a and 5b are
-  promoted together.
+  5a's pull request must also build without the old tables. The owner decided
+  on 1 October 2026 that 5a removes the old-class pages: between 5a and 5b the
+  staff can use the home page, the register, a child's page, capture, Tasks
+  and School set-up, but cannot take attendance or enter marks.
 - Everything else stays strict. Every database change is written as a numbered
   file, rehearsed on a local copy first, and applied from one exact version of
   the code, with the owner's approval naming that version and that change. It is
@@ -1236,18 +1304,20 @@ It comes in three parts:
 - **5b, the screens:** the staff pages move to Sections and teaching groups: a
   new home page ("Class teacher of…", "What you teach"), and Section and
   teaching-group pages in place of old-class pages. Exports and the remark
-  drafter keep working.
+  drafter come back on the new model.
 - **5c, the tidy-up** of the database (#47), described in
   [part 13](#what-each-remaining-step-must-also-do).
 
-The parents' pages work again as soon as step 5's new version of the app is
-live: the parent functions keep their names and signatures and read the new
-tables ([appendix](#appendix-names-in-the-code)).
+The parents' pages keep working through 5a: the parent functions keep their
+names and signatures and read the new tables
+([appendix](#appendix-names-in-the-code)).
 
 The live system holds no school data. The wipe removed every test school,
 member of staff, child, uploaded form and sign-in account; only Rahat's 22
-built-in list entries, such as the four attendance marks, remain. Nobody can sign in until the loading tools
-(phase 7 of the pre-load sequence) create the first school and its admin.
+built-in list entries, such as the four attendance marks, remained, and 5a
+adds five more (the parts of a subject's assessment). Nobody can sign in until
+the loading tools (phase 7 of the pre-load sequence) create the first school
+and its admin.
 
 ## 16. Sources
 
@@ -1322,7 +1392,7 @@ The main primary sources cited by the report:
 
 This appendix is for engineers, and the rest of the document does not depend on
 it. It lists the database names behind each word used above: built for steps
-2 to 4, planned for step 5 and later. Each step corrects this appendix if a
+2 to 5a, planned for later steps. Each step corrects this appendix if a
 name changes when it is built. None of these names
 ever appears on screen.
 
@@ -1359,16 +1429,32 @@ As built in step 3 (migration `20260922180000_school_structure.sql`):
   term names are unique case-insensitively.
 
 For steps 4 and 5: `sections` also has `unique (id, session_id, school_id)`, so a
-place in a Section or a teaching group can be made to share the Section's
-session. Step 5 extends `academic_sessions_guard` so a session's dates cannot
-be narrowed past its places and attendance days. The set-up screens keep each
+place in a Section or a teaching group shares the Section's session. Step 5a
+extends `academic_sessions_guard` so a session's dates cannot be narrowed past
+its places, subject memberships, attendance days or tests
+(`session_would_strand_records`). The set-up screens keep each
 `class_subjects` row's identity (they update in place and delete only what the
 admin removed), because step 4b hangs teaching groups on those rows. Step 4b's
 triggers on `sections` fire only when a Section is added
 (`sections_sync_teaching`) or removed (`sections_remove_teaching`). Any later
 trigger on `sections` should use `update of … when (…)`, because
 `class_levels_division_follows` updates every Section of a Class whose level
-changes.
+changes; step 5a's `sections_division_follows_records` does, carrying a
+corrected split onto the Section's places, attendance and marks.
+
+As built in step 5a (migration `20261001120000_records_on_sections.sql`): every
+record table follows the rules above, with explicit grants and one policy per
+command; nothing is deleted through the API except a mark, which a teacher may
+clear and the ledger keeps. The rules are BEFORE triggers with stable HINTs
+(listed in the migration's header), each stepping aside for a signed-in caller
+who holds none of the five original kinds in the row's school, so the policy
+refuses them. Places, admissions and memberships are dated, never overwritten:
+once made, they can only be ended (and a roll number, the Class admitted into
+or a leaving reason corrected); the last day is inclusive (`valid_to`,
+`left_on`). Three helpers make the rules readable: `has_original_kind(s)` (the
+admin, principal, teacher, office or counsellor, the floor for every record
+until #64), `sees_every_child(s)` (the admin, principal, office and counsellor)
+and `may_change_child(s, stu)`.
 
 | Word in this document | Name in the code (built, or planned for its step) | Step |
 |---|---|---|
@@ -1384,19 +1470,22 @@ changes.
 | Kind of account | `staff_kinds` (name, description, `codes` from the permission catalogue, `built_in_key` for Rahat's ten defaults, `base_role`, `no_sign_in`, status draft/active/retired, `version`), `staff_kind_proposals` (what Rahat proposed and what the admin decided), `staff.kind_id`; `staff.role` is DERIVED from the kind by `staff_a_kind_derives_role` (a signed-in caller gives a kind, never a role word; the five built-in kinds keep their words, every other kind derives `custom`); `seed_default_staff_kinds()` runs from a trigger on `schools`; `staff.joined_on`, `staff.left_on`; `auth_account_id()` and `auth_end_sessions()`, service role only. `is_school_staff()` and `students_select_school_staff` admit `custom`; `staff_role_write_guard` re-poured so the kind, the designation and the joined and left dates are the admin's too; `vocab_admin_write` narrowed from the principal to the admin. The catalogue is `lib/permissions/catalogue.ts`; the check `can()` in `lib/permissions/check.ts` is written and tested, but no page or action calls it yet: they still decide by `staff.role` (`lib/roles.ts`; #186) ([staff-kinds.md](staff-kinds.md)) | 4a |
 | Responsibility, including Class teacher | `responsibility_assignments` (`staff_id`, `code`, optional `section_id`, `class_level_id` and `subject_id`, `valid_from`, `valid_to`, `note`); the codes are the vocab domain `responsibility`: the global rows `class_teacher` and `co_class_teacher`, which require a Section (`class_teacher_needs_section`), and the school's own rows, added from the Staff screen. One open row per person, code and Section; a row keeps its person, code and Section (`responsibility_moves`) and is ended, never deleted (no delete policy or grant). Migration `20260930120000_teaching_groups_and_responsibilities.sql` | 4b |
 | Teaching group | `teaching_groups` (`session_id`, `subject_id`, `kind` `whole_section` or `custom`, `class_subject_id` for a whole-section group, `name` for a custom one, `closed_on`) and `teaching_group_sections` (one row per Section the group draws from, sharing the group's session through `unique (id, session_id, school_id)`). A group keeps its session, subject, kind and school (`group_moves`); a custom group needs a name (`group_needs_name`); a group is closed, never deleted by a person (no delete grant or policy); the one exception is an empty Section's own whole-section groups, which go with the Section (`sections_remove_teaching`, below), and closing a group ends its open assignments on that day (`teaching_groups_closed_ends_assignments`). Migration `20260930120000` | 4b |
-| Teaching assignment | `teaching_assignments` (`staff_id`, `teaching_group_id`, `valid_from`, `valid_to`, `note`); one open row per teacher and group; keeps its teacher and group (`assignment_moves`), is not made on a closed group (`group_closed`), and is ended, never deleted. `teaches_group(g)` says whether the signed-in person holds an open assignment on a group; step 5 scopes marks and attendance with it. Migration `20260930120000` | 4b |
-| How whole-Section subjects fill themselves | `sync_section_teaching(section)`, trigger-only, called after a Section is added and after a `class_subjects` row is added, changes `taught_to` or is removed: one open whole-section group per subject taught to the whole Section, closed (on the day in India) when the subject stops being taught that way, never touching a custom group. Removing a `class_subjects` row whose group has any teaching assignment is refused (`subject_in_use`); an empty Section still goes and takes its own whole-section groups with it (`sections_remove_teaching`), and one with a teacher or a Class teacher on record refuses through its foreign key. Step 5 adds the children: it never touches `chosen` or `exempt` rows | 4b and 5 |
-| Admission | `student_admissions`; the admission number moves here from `students.admission_no`. What happens to the `admission_no` rows in `identity_claims`, and how the uploaded-form matching is reused, is decided in step 5. The number is unique per child within a school, not per admission, because a returning child's new admission keeps it; blanks are ignored (#86) | 5 |
-| Place in a Section | `enrollments`, rebuilt around `section_id`, with `status`, `valid_from`, `valid_to`, `roll_no`, `position` and `combination_label`; one current place per student per session | 5 |
-| Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, source `section_default` or `chosen`, status `active`, `exempt` or `dropped`) | 5 |
-| Attendance mark | `attendance`, keyed by `section_id`, with `slot` (default `'day'`) and a null `teaching_group_id` kept for period-wise attendance. An attendance mark requires the child's place in that Section on that day (#87). `validate_status_vocab` accepts only the global `attendance_status` and `marks_status` codes, not a school's own rows (#88) | 5 |
-| Test | `assessments`, keyed by `teaching_group_id`, with `term_id`, `component` and `grading`. Read and write policies are separate, there is no delete policy, writes are limited to the group's teachers and to staff who see every child, and `marks` references `assessments` `on delete restrict` (#73). A mark requires the child's membership of the test's teaching group (#87) | 5 |
-| Placing and moving children | `admit_and_place_student`, `place_student`, `move_student`, `end_enrollment` | 5 |
-| Re-poured with the same signatures | `in_division()`, and the parent functions `parent_children_display()`, `parent_pending_confirmations()` and `parent_child_attendance(stu)` | 5 |
-| A Section's roster | the `class_roster` view, rebuilt around `section_id` (its old `class_id` column goes) | 5 |
-| The child's identifiers | `identity_claims` (exists today); step 5 checks `claim_type` against a fixed list: `admission_no`, `pen`, `apaar`, `board_registration` (#86) | 5 |
-| The internal division | `derive_division()`, fed by `class_levels.standard_level`; `class_levels.division` and `sections.division` set by trigger (step 3); `students.division` follows the current place (step 5); retired by #64 | 3 to 5 |
-| Today's old class, removed | `classes`, `class_assignments` | 5 |
+| Teaching assignment | `teaching_assignments` (`staff_id`, `teaching_group_id`, `valid_from`, `valid_to`, `note`); one open row per teacher and group; keeps its teacher and group (`assignment_moves`), is not made on a closed group (`group_closed`), and is ended, never deleted. `teaches_group(g)` says whether the signed-in person holds, today, an assignment on a group (date-aware since step 5a); it decides who adds and changes a group's tests (#73). Migration `20260930120000` | 4b |
+| How whole-Section subjects fill themselves | `sync_section_teaching(section)`, trigger-only, called after a Section is added and after a `class_subjects` row is added, changes `taught_to` or is removed: one open whole-section group per subject taught to the whole Section, closed (on the day in India) when the subject stops being taught that way, never touching a custom group. Removing a `class_subjects` row whose group has any teaching assignment is refused (`subject_in_use`); an empty Section still goes and takes its own whole-section groups with it (`sections_remove_teaching`), and one with a teacher or a Class teacher on record refuses through its foreign key. Step 5a adds the children: `sync_student_subjects(student, session)`, trigger-only, run when a place is made or ended, when a whole-section group gains a Section (`teaching_group_sections_follow`) and when an exemption is recorded or ended, keeps one open `section_default` membership per open whole-section group of each Section the child holds an open place in, ending it with the place, with the group (`teaching_groups_closed_ends_memberships`) or the day before an exemption; it never touches a `chosen` row, and a signed-in person cannot write a `section_default` one (`membership_section_default`) | 4b and 5a |
+| Admission | `student_admissions` (`admitted_on`, `class_level_id`, the Class admitted into, empty only for a child a form added by itself until their first place fills it, `left_on`, `leaving_reason`); one open admission per child, never overlapping. The admission number stays on the child (`students.admission_no`), not on the admission: the owner's decision that a returning child keeps it (23 September 2026) makes it the child's. It is unique per school through `students_admission_no_uq` on `normalize_admission_no()`, which compares it the way the form reader's `normalizeAdmissionNo` does; blanks are ignored (#86). An uploaded form still writes its number to `identity_claims` too, as the register alarm and as provenance | 5a |
+| Place in a Section | `enrollments`, rebuilt: `admission_id`, `section_id`, `session_id` (from the Section), `status` (`active`, `section_changed`, `promoted`, `repeated`, `withdrawn`, `completed`; open means active), `valid_from`, `valid_to`, `roll_no`, `division` (the Section's); one open place per child per session (`enrollments_open_uq`), places never overlap and lie inside their admission and session; an open place lasts at most to its session's last day, so next session's places can be made before this session's are ended. No `position`: a roster is ordered by roll number. The stream or combination label arrives with step 6. Read by every member of staff (the catalogue's "every child's name and Section"); written by staff who see every child or a teacher in the Section's half | 5a |
+| Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, `source` `section_default` or `chosen`, `status` `active` or `exempt`, `valid_from`, `valid_to`); the end date says a subject was dropped. An exemption, or a choice not yet in a group, stands alone for its subject; grouped memberships (theory and a practical batch) may sit side by side | 5a |
+| Attendance mark | `attendance`, rebuilt: `section_id`, `session_id`, `day`, `slot` (only `'day'` for now), `teaching_group_id` (empty, kept for period-wise attendance), `status`, `notes`, `division` (the Section's); unique by child, day and slot. A mark requires the child's place in that Section on that day (`attendance_needs_place`, #87). `validate_status_vocab` accepts only Rahat's own rows, so attendance takes only the four global marks (#88) | 5a |
+| Test | `assessments`, rebuilt: `teaching_group_id`, `session_id` (the group's), `term_id` (a term of that session), `name`, `component` (the vocab domain `assessment_component`: theory, practical, internal assessment, project and oral, and a school's own rows), `grading` (only `marks` until grade scales), `max_marks`, `conducted_on` (inside the session), `archived_at`. Read by the five original kinds; added and changed only by a teacher of the group (`teaches_group`) or staff who see every child; no delete grant; `marks` references it `on delete restrict` (#73). A mark requires the child's active membership of the test's group on the day it was held (`mark_needs_membership`, #87), and is never above the maximum | 5a |
+| Placing and moving children | `admit_and_place_student` (a new child, their admission and, given a Section, their place, in one transaction), `admit_student` (a child already on the list, coming back), `place_student`, `move_student` (the old place ends the day before, `section_changed`), `end_enrollment` (`promoted`, `repeated`, `completed`, or `withdrawn` from the Section while the admission stays open) and `withdraw_student` (the place and the admission end with the last day and the reason). Security invoker, so the table rules decide; each writes a ledger line | 5a |
+| Re-poured with the same signatures | `in_division()` (from today's teaching assignments on open groups and Class-teacher and co-class-teacher responsibilities, for the five original kinds only), `teaches_group()` (date-aware), and the parent functions `parent_children_display()`, `parent_pending_confirmations()` (both label a child by the open place in the school's current session, so each child appears once, #66) and `parent_child_attendance(stu)` (one row per day: `class_label` is the Section's label, `section` its name, `subject` empty, `grade` the Class's level, `academic_year` the session's name) | 5a |
+| A Section's roster | the `class_roster` view, rebuilt: the open places of each Section (`section_id`, `session_id`, `enrollment_id`, `roll_no`, `valid_from`) with the child's details; security invoker | 5a |
+| The child's identifiers | `identity_claims`, with `claim_type` checked against `admission_no`, `pen`, `apaar`, `board_registration` (#86) | 5a |
+| The form reader's commit | `commit_document_identity(…, p_class_level_id, p_division, …)`: a new child is admitted into the Class the office chose (#84), or on the automatic path into no Class yet with the capturer's one half; a number another child holds is `register_conflict`. Its link from the form to the child fires `document_links_pin_tasks`, which pins the form's open tasks to the child (#110) | 5a |
+| Forms, their links and the scans | `documents` (read, add and change by the five original kinds; no delete), `document_links` (read and add only) and the documents bucket's two rules (`has_original_kind` on the school's folder, applied to the live system by hand, `supabase/storage/documents_bucket.sql`) (#187, #146) | 5a |
+| A child is never deleted | no delete policy or grant on `students`; `marks`, `attendance`, `enrollments`, `student_admissions`, `subject_enrollments` and `student_guardians` refer to the child `on delete restrict`; changes to a child, an admission or a place are copied to the ledger (`students_history`, `student_admissions_history`, `enrollments_history`, #98) | 5a |
+| The internal division | `derive_division()`, fed by `class_levels.standard_level`; `class_levels.division` and `sections.division` set by trigger (step 3); `students.division` follows the current place, and the copies on the child's parent links and claims follow it (`student_division_follows`, step 5a); retired by #64 | 3 to 5a |
+| Today's old class, removed | `classes`, `class_assignments`, dropped in step 5a with nothing carried across | 5a |
 
 ### Designed later: intended shapes
 

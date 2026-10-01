@@ -1,12 +1,14 @@
 /**
  * One attendance answer per day, for a parent.
  *
- * In Rahat a class is one SUBJECT's class ("Class 4 A, Mathematics") and each
- * has its own attendance sheet, so a child taught two subjects through Rahat has
- * two rows for the same day — and they can disagree. A parent is asking a
- * different question from the teacher who marked them: was my child in school?
+ * Since step 5a attendance is marked once a day on the child's Section, so the
+ * database already holds one mark per child per day (migration 20261001120000).
+ * The fold stays because a school may later take attendance more than once a
+ * day, even period by period (docs/school-architecture.md, part 9), and a
+ * parent is asking a different question from the teacher who marked them: was
+ * my child in school?
  *
- * THE RULE: present in any class that day counts as present for the day. After
+ * THE RULE: present in any mark that day counts as present for the day. After
  * that, a leave outranks a plain absence, because a leave is the school having
  * been told, and medical outranks approved because it is the more specific
  * thing to show a parent who sent the note. It is a product rule, stated once,
@@ -35,7 +37,7 @@ function isStatus(value: unknown): value is AttendanceStatus {
 }
 
 /**
- * Fold per-class rows into one row per day, newest first. A status this module
+ * Fold the day's rows into one row per day, newest first. A status this module
  * does not know is dropped rather than guessed at: a day the parent cannot be
  * told about truthfully is better absent from the list than mislabelled.
  */

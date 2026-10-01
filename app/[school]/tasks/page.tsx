@@ -27,6 +27,8 @@ import {
 } from "@/lib/ingestion/unread";
 import { TASKS_HEADING_ID } from "./focus-after-resolve";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { termsFor } from "@/lib/terms";
 
 export const metadata = { title: "Tasks — Rahat" };
 
@@ -122,6 +124,19 @@ export default async function TasksPage({
         )
       : []) ?? [];
   const candidatesById = new Map(candidates.map((c) => [c.id, c]));
+
+  // A new child from a form joins a Class the office chooses (step 5a, #84),
+  // in the school's own order and its own word for Class.
+  const [classes, settings] = await Promise.all([
+    supabase
+      .from("class_levels")
+      .select("id, name")
+      .eq("school_id", schoolId)
+      .order("sort_order", { ascending: true }),
+    readSchoolSettings(supabase, schoolId),
+  ]);
+  const classOptions = readData(classes) ?? [];
+  const classWord = termsFor(settings).Class;
 
   // Assemble one group per document, in first-doubt order.
   const groups: {
@@ -256,7 +271,7 @@ export default async function TasksPage({
           <ul className="mt-8 grid gap-6 xl:grid-cols-2 items-start">
             {groups.map((g) => (
               <li key={g.documentId}>
-                <TaskGroup {...g} />
+                <TaskGroup {...g} classes={classOptions} classWord={classWord} />
               </li>
             ))}
           </ul>

@@ -46,8 +46,9 @@ the seed creates the accounts. Open http://localhost:3000/sign-in and enter:
 - `teacher@dev-school.test`: assigned to 4-A only, as its Class teacher and its
   Mathematics teacher; lands on `/dev-school`.
 - `admin@dev-school.test`: the school's admin; lands on School set-up,
-  `/dev-school/admin`, which the seed has filled in (the 2026-27 session, Classes
-  Nursery to XII, Sections 4-A and 8-A, five subjects).
+  `/dev-school/admin`, which the seed has filled in (the session that holds
+  today's date, Classes Nursery to XII, Sections 4-A and 8-A, five subjects, six
+  children: three in 4-A, two in 8-A and one not yet placed in a Section).
 - `parent@dev-school.test`: a parent; lands on `/parent`, which opens Aarav Test.
 
 Then read the code in Mailpit at http://127.0.0.1:54324 and type it into the page.
