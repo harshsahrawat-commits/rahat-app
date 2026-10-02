@@ -125,6 +125,14 @@ button { cursor: pointer; }
 .elabel.l-sent { border-color: var(--away); color: var(--away); }
 .elabel.is-sel { box-shadow: 0 0 0 4px var(--wine); }
 #stage[data-zoom="far"] .elabel { display: none; }
+/* A name tag: where an arrow leads when that screen is in a part not shown. Tapping it goes there. */
+.elabel.tag { display: grid; gap: 2px; text-align: left; padding: 7px 14px 8px; border-radius: 12px; cursor: pointer; }
+.elabel.tag .to { font: 700 20px/1.15 var(--hand); }
+.elabel.tag .to i { font: 400 15px/1 var(--body); font-style: normal; color: var(--muted); }
+.elabel.tag small { font-size: 13.5px; color: var(--muted); }
+#stage[data-zoom="far"] .elabel.tag { display: grid; padding: 10px 20px; border-width: 4px; }
+#stage[data-zoom="far"] .elabel.tag .to { font-size: 44px; }
+#stage[data-zoom="far"] .elabel.tag .to i, #stage[data-zoom="far"] .elabel.tag small { display: none; }
 
 .note {
   position: absolute; width: 280px; min-height: 120px; padding: 18px 20px; background: var(--note); color: var(--note-ink);
@@ -145,6 +153,12 @@ button { cursor: pointer; }
   padding: 10px 12px 10px 18px; display: flex; align-items: center; gap: 14px; font: 700 20px/1.2 var(--hand); max-width: calc(100% - 40px - var(--panel-w));
   background: var(--plan-bg); border: 2px solid var(--plan-rule); color: var(--plan);
 }
+#focusbar {
+  position: absolute; left: 14px; top: 70px; z-index: 10; padding: 6px 6px 6px 18px; display: flex; align-items: center; gap: 14px;
+  font: 700 20px/1.2 var(--hand); max-width: calc(100% - 28px - var(--panel-w));
+}
+#focusbar[hidden] { display: none; }
+#app.focusing #hint { top: 132px; }
 #marquee { position: absolute; z-index: 9; border: 2px dashed var(--wine); background: #c4456918; border-radius: 6px; pointer-events: none; }
 #groupbar {
   position: absolute; left: calc((100% - var(--panel-w)) / 2); bottom: calc(92px + var(--sheet-h)); transform: translateX(-50%); z-index: 10;
@@ -152,17 +166,20 @@ button { cursor: pointer; }
 }
 #toolbar {
   position: absolute; left: calc((100% - var(--panel-w)) / 2); bottom: calc(14px + var(--sheet-h)); transform: translateX(-50%); z-index: 10;
-  display: flex; align-items: center; gap: 4px; padding: 6px; max-width: calc(100% - 16px - var(--panel-w)); overflow-x: auto;
+  display: flex; align-items: center; gap: 4px; padding: 6px; width: max-content; max-width: calc(100% - 16px - var(--panel-w)); overflow-x: auto;
 }
 .tb { min-width: 50px; min-height: 50px; padding: 4px 10px; border: 0; background: none; border-radius: 12px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--ink); flex: none; }
 .tb svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tb small { font: 400 13.5px/1 var(--hand); }
+.tb small { font: 400 13.5px/1 var(--hand); white-space: nowrap; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
 .tb[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .tb:disabled { opacity: .35; cursor: default; }
 .tb .count { font: 600 11px/1 var(--body); background: var(--wine); color: var(--card); border-radius: 9px; padding: 2px 6px; margin-top: 2px; }
+@media (max-width: 900px) { .tb { min-width: 46px; padding: 4px 6px; } .sep { margin: 6px 2px; } }
 .sep { width: 1px; align-self: stretch; background: var(--rule); margin: 6px 4px; flex: none; }
 
 #popover { position: absolute; z-index: 12; padding: 10px; display: grid; gap: 4px; min-width: 260px; max-height: 70%; overflow: auto; }
+#popover .opt .muted { margin-left: auto; font-size: 14px; }
+#popover .opt[aria-pressed="true"] .muted { color: inherit; opacity: .75; }
 #popover .opt { min-height: 46px; text-align: left; border: 0; background: none; border-radius: 10px; padding: 8px 12px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
 #popover .opt[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 #popover .legend { display: grid; gap: 6px; padding: 10px 12px 4px; border-top: 1px solid var(--rule); margin-top: 6px; font-size: 13.5px; color: var(--muted); }
@@ -267,8 +284,9 @@ td .muted { display: block; margin-top: 4px; }
 
   <div id="brand" class="chip-ui"><b>Rahat product map</b><span id="asof"></span><span id="sync">Connecting…</span></div>
   <div id="hint" class="chip-ui" hidden><span id="hint-text"></span><button class="btn" id="hint-cancel">Cancel</button></div>
+  <div id="focusbar" class="chip-ui" hidden><span id="focus-text"></span><button class="btn" id="focus-clear">Show everything</button></div>
   <div id="marquee" hidden></div>
-  <div id="groupbar" class="chip-ui" hidden><span id="group-text"></span><button class="btn" id="group-clear">Clear</button></div>
+  <div id="groupbar" class="chip-ui" hidden><span id="group-text"></span><button class="btn" id="group-focus" hidden></button><button class="btn" id="group-clear">Clear</button></div>
 
   <nav id="toolbar" class="chip-ui" aria-label="Map tools">
     <button class="tb" id="t-move" aria-pressed="true" title="Move and open"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><small>Move</small></button>
@@ -281,6 +299,7 @@ td .muted { display: block; margin-top: 4px; }
     <button class="tb" id="t-fit" title="See the whole map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><small>All</small></button>
     <button class="tb" id="t-zoomin" title="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
     <span class="sep"></span>
+    <button class="tb" id="t-parts" title="Show one part of Rahat alone"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg><small id="parts-label">All parts</small></button>
     <button class="tb" id="t-see" title="See the map as one kind of person"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><small id="see-label">Everyone</small></button>
     <button class="tb" id="t-gaps" title="Gaps found in the screens"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><small>Gaps</small></button>
     <button class="tb" id="t-changes" title="Your proposed changes"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><small>Changes</small></button>
@@ -363,6 +382,11 @@ const drag = new Map();  // node id -> {x, y} while being dragged
 
 let seeAs = local.get("map.seeAs");
 if (seeAs && !personBy[seeAs]) seeAs = null;
+// One part shown alone (the owner's iPad feedback, 2 October 2026): every other part's screens, notes and arrows
+// are hidden, and an arrow to or from one of them ends at a name tag that goes there when tapped.
+let focus = local.get("map.focus");
+if (focus && !MAP.areas.some((a) => a.id === focus)) focus = null;
+let tagBoxes = [];       // where the name tags were drawn, so "See the whole map" takes them in
 let tool = "move";
 let arrowFrom = null;
 let selected = null;     // {type: "screen"|"edge"|"note", id}
@@ -384,6 +408,14 @@ function posOf(n) {
   return { x: n.change.x ?? 0, y: n.change.y ?? 0 };
 }
 const nodeById = (id) => nodes().find((n) => n.id === id);
+const shownNodes = () => focus ? nodes().filter((n) => n.area === focus) : nodes();
+// The notes shown: all of them, or those lying in or near the part shown.
+function shownNotes() {
+  if (!focus) return notes;
+  const z = zoneBoxes()[0];
+  if (!z) return [];
+  return notes.filter((nt) => { const p = drag.get("n-" + nt.id) ?? nt, cx = p.x + 140, cy = p.y + 60; return cx > z.x0 - 400 && cx < z.x1 + 400 && cy > z.y0 - 400 && cy < z.y1 + 400; });
+}
 const nameOf = (id) => id && id.startsWith("c-") ? (changes.find((c) => "c-" + c.id === id)?.name || "a new screen") : (screenBy[id]?.short ?? id);
 const shortOf = (route) => screenBy[route]?.short ?? route;
 
@@ -397,7 +429,8 @@ function applyView() {
   stage.style.backgroundSize = `${g}px ${g}px`;
   stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
   const zoom = view.s < 0.42 ? "far" : view.s < 0.8 ? "mid" : "near";
-  if (stage.dataset.zoom === "far" && zoom !== "far") redrawSoon(); // labels were hidden, so were placed by a guess
+  // Labels are hidden and name tags grow when zoomed far out, so both are placed again when that changes.
+  if (stage.dataset.zoom && stage.dataset.zoom !== zoom && (stage.dataset.zoom === "far" || zoom === "far")) redrawSoon();
   stage.dataset.zoom = zoom;
   clearTimeout(viewSaved);
   viewSaved = setTimeout(() => local.set("map.view", view), 300);
@@ -432,8 +465,9 @@ function animateTo(target) {
 }
 function boundsOf(ids) {
   const boxes = [];
-  for (const n of nodes()) if (!ids || ids.includes(n.id)) { const p = posOf(n); boxes.push([p.x, p.y, p.x + CW, p.y + CH]); }
-  if (!ids) for (const nt of notes) boxes.push([nt.x, nt.y, nt.x + 280, nt.y + 160]);
+  for (const n of ids ? nodes() : shownNodes()) if (!ids || ids.includes(n.id)) { const p = posOf(n); boxes.push([p.x, p.y, p.x + CW, p.y + CH]); }
+  if (!ids) for (const nt of shownNotes()) boxes.push([nt.x, nt.y, nt.x + 280, nt.y + 160]);
+  if (!ids) for (const t of tagBoxes) boxes.push([t.x0, t.y0, t.x1, t.y1]);
   if (!boxes.length) return null;
   return boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 }
@@ -467,7 +501,7 @@ function render() {
 // Each part of Rahat is drawn around its screens, wherever they have been moved.
 function zoneBoxes() {
   const groups = new Map();
-  for (const n of nodes()) {
+  for (const n of shownNodes()) {
     if (!groups.has(n.area)) groups.set(n.area, []);
     groups.get(n.area).push(posOf(n));
   }
@@ -521,7 +555,7 @@ const cardEls = new Map();
 function renderCards() {
   const box = $("#cards");
   const seen = new Set();
-  for (const n of nodes()) {
+  for (const n of shownNodes()) {
     seen.add(n.id);
     let c = cardEls.get(n.id);
     if (!c) { c = el("div", { class: "card", "data-id": n.id }); cardEls.set(n.id, c); box.append(c); }
@@ -582,7 +616,7 @@ const noteEls = new Map();
 function renderNotes() {
   const box = $("#notes");
   const seen = new Set();
-  for (const nt of notes) {
+  for (const nt of shownNotes()) {
     const id = "n-" + nt.id;
     seen.add(id);
     let e = noteEls.get(id);
@@ -632,7 +666,22 @@ function edges() {
       if (o.startsWith("redirect:") && screenBy[o.slice(9)]) list.push({ id: `s|${s.route}`, kind: "sent", from: s.route, to: o.slice(9), text: `${personBy[seeAs].name} is sent here` });
     }
   }
-  return list.filter((e) => nodeById(e.from) && nodeById(e.to));
+  // With one part shown, an arrow to or from another part becomes a name tag: one per screen shown and screen
+  // hidden, whichever way the arrows between them go. A tag's arrow leaves from the screen shown (its "from").
+  const shown = new Set(shownNodes().map((n) => n.id)), out = [], tags = new Map();
+  for (const e of list) {
+    if (!nodeById(e.from) || !nodeById(e.to)) continue;
+    const a = shown.has(e.from), b = shown.has(e.to);
+    if (a && b) { out.push(e); continue; }
+    if (!a && !b) continue;
+    const near = a ? e.from : e.to, k = `t|${near}>${a ? e.to : e.from}`, t = tags.get(k);
+    if (!t) { const tag = { ...e, id: k, from: near, to: a ? e.to : e.from, stub: a ? "out" : "in", texts: [e.text] }; tags.set(k, tag); out.push(tag); continue; }
+    if ((t.stub === "out") !== a) t.stub = "both";
+    if (!t.texts.includes(e.text)) t.texts.push(e.text);
+    if (t.kind === "menu" && e.kind !== "menu") t.kind = e.kind;
+  }
+  for (const t of tags.values()) t.text = t.texts.join(" · ");
+  return out;
 }
 // The four sides of a screen: [x, y, outward x, outward y] at each side's middle.
 const SIDES = (r) => [[r.x, r.y + r.h / 2, -1, 0], [r.x + r.w, r.y + r.h / 2, 1, 0], [r.x + r.w / 2, r.y, 0, -1], [r.x + r.w / 2, r.y + r.h, 0, 1]];
@@ -751,8 +800,8 @@ function renderEdges() {
   const rects = new Map();
   const rect = (id) => { if (!rects.has(id)) { const p = posOf(nodeById(id)); rects.set(id, { id, x: p.x, y: p.y, w: CW, h: CH }); } return rects.get(id); };
   const centre = (r) => [r.x + r.w / 2, r.y + r.h / 2];
-  // What arrows and labels keep clear of: every screen, and every note.
-  const boxes = nodes().map((n) => rect(n.id));
+  // What arrows and labels keep clear of: every screen shown, and every note.
+  const boxes = shownNodes().map((n) => rect(n.id));
   for (const [id, e] of noteEls) { const p = drag.get(id) ?? notes.find((x) => "n-" + x.id === id); if (p) boxes.push({ id, x: p.x, y: p.y, w: e.offsetWidth || 280, h: e.offsetHeight || 140 }); }
   const route = makeRouter(boxes);
   // Each arrow gets its own point on the border: the arrows on one side are spread along it,
@@ -774,6 +823,7 @@ function renderEdges() {
   // Each arrow's way: its curve when that passes no screen or note, otherwise the way round them.
   const corners = new Map();
   for (const e of list) {
+    if (e.stub) continue; // drawn once its name tag has a place
     const a = rect(e.from), b = rect(e.to), pa = portAt(a, e.sa, e.ta), pb = portAt(b, e.sb, e.tb);
     const c = curveOf(pa, pb), samples = [];
     for (let k = 0; k <= 24; k++) { const [x, y] = onCurve(c, k / 24); samples.push({ x, y }); }
@@ -796,26 +846,30 @@ function renderEdges() {
   }
   for (const e of list) if (e.via) e.pts = [e.ends[0], e.stubs[0], ...e.via, e.stubs[1], e.ends[1]];
 
+  // The labels' words; a name tag says which screen, in which part, and what takes a person there.
   const selId = selected?.type === "screen" ? selected.id : null;
   const relCards = new Set();
-  const paths = [];
   const box = $("#labels");
   const seen = new Set();
   for (const e of list) {
-    const c = e.curve, f = (v) => Math.round(v * 10) / 10;
-    const d = c ? `M${f(c[0][0])},${f(c[0][1])} C${f(c[1][0])},${f(c[1][1])} ${f(c[2][0])},${f(c[2][1])} ${f(c[3][0])},${f(c[3][1])}` : roundedPath(e.pts);
-    const rel = (selId && (e.from === selId || e.to === selId)) || (selected?.type === "edge" && selected.id === e.id);
-    if (rel && selId) relCards.add(e.from === selId ? e.to : e.from);
-    paths.push(`<path class="e-${e.kind}${rel ? " rel" : ""}" d="${d}" marker-end="url(#m-${e.kind})"></path>`);
+    e.rel = (selId && (e.from === selId || e.to === selId)) || (selected?.type === "edge" && selected.id === e.id);
+    if (e.rel && selId && !e.stub) relCards.add(e.from === selId ? e.to : e.from);
     seen.add(e.id);
     let lab = labelEls.get(e.id);
     if (!lab) { lab = el("div", { class: "elabel", "data-edge": e.id }); labelEls.set(e.id, lab); box.append(lab); }
-    lab.className = `elabel l-${e.kind}${rel ? " rel" : ""}${selected?.type === "edge" && selected.id === e.id ? " is-sel" : ""}`;
-    lab.textContent = e.text.length > 64 ? e.text.slice(0, 62) + "…" : e.text;
+    lab.className = `elabel l-${e.kind}${e.stub ? " tag" : ""}${e.rel ? " rel" : ""}${selected?.type === "edge" && selected.id === e.id ? " is-sel" : ""}`;
+    const words = e.text.length > 64 ? e.text.slice(0, 62) + "…" : e.text;
+    if (e.stub) {
+      lab.dataset.goto = e.to;
+      lab.title = `Go to ${nameOf(e.to)}`;
+      fill(lab, el("span", { class: "to" }, nameOf(e.to), el("i", { text: ` · ${nodeById(e.to).area}` })), el("small", { text: words }));
+    } else {
+      delete lab.dataset.goto;
+      lab.removeAttribute("title");
+      lab.textContent = words;
+    }
   }
-  g.innerHTML = paths.join("");
   for (const [id, lab] of labelEls) if (!seen.has(id)) { lab.remove(); labelEls.delete(id); }
-  // Labels go where they cover no screen, no note and no other label, trying the middle of the arrow first.
   const sizes = list.map((e) => {
     const lab = labelEls.get(e.id), w = lab.offsetWidth, h = lab.offsetHeight;
     if (w) return { w, h };
@@ -823,16 +877,48 @@ function renderEdges() {
     return { w: Math.min(300, chars * 8.6 + 28), h: 30 * Math.ceil((chars * 8.6) / 272) };
   });
   const walls = boxes.map((r) => grow(r, 8)), placed = [];
-  list.map((e, k) => ({ e, k, len: e.len ?? Math.hypot(e.ends[1].x - e.ends[0].x, e.ends[1].y - e.ends[0].y) }))
+  const cost = (r) => walls.reduce((s, b) => s + overlap(r, b), 0) + placed.reduce((s, b) => s + 2 * overlap(r, b), 0);
+  // Name tags first: each sits a short way out from its screen, on the side facing the part it leads to,
+  // moved further out or along the side until it covers no screen, no other tag and no arrow.
+  tagBoxes = [];
+  const lines = list.filter((e) => !e.stub).flatMap((e) => e.pts.slice(1).map((q, k) => [e.pts[k], q]));
+  const lineCost = (r) => lines.reduce((s, [a, b]) => s + (crosses(a.x, a.y, b.x, b.y, r) ? 3000 : 0), 0);
+  list.forEach((e, k) => {
+    if (!e.stub) return;
+    const [px, py, nx, ny] = portAt(rect(e.from), e.sa, e.ta), { w, h } = sizes[k];
+    let best = null;
+    for (const d of [70, 140, 220, 310, 410]) for (const s of [0, 1, -1, 2, -2, 3, -3]) {
+      const shift = s * (nx ? h + 14 : w + 14), cx = px + nx * (d + w / 2) + (nx ? 0 : shift), cy = py + ny * (d + h / 2) + (nx ? shift : 0);
+      const r = { x0: cx - w / 2 - 6, y0: cy - h / 2 - 6, x1: cx + w / 2 + 6, y1: cy + h / 2 + 6 };
+      const c = cost(r) + lineCost(r) + d + Math.abs(s) * 60; // the nearest free place wins
+      if (!best || c < best.c) best = { c, r, cx, cy };
+    }
+    placed.push(best.r); tagBoxes.push(best.r);
+    const lab = labelEls.get(e.id);
+    lab.style.left = best.cx + "px"; lab.style.top = best.cy + "px";
+    const port = [px, py, nx, ny], tag = [best.cx - nx * w / 2, best.cy - ny * h / 2, -nx, -ny];
+    e.curve = e.stub === "in" ? curveOf(tag, port) : curveOf(port, tag);
+    e.pts = [];
+    for (let t = 0; t <= 24; t++) { const [x, y] = onCurve(e.curve, t / 24); e.pts.push({ x, y }); }
+  });
+  const f = (v) => Math.round(v * 10) / 10;
+  g.innerHTML = list.map((e) => {
+    const c = e.curve;
+    const d = c ? `M${f(c[0][0])},${f(c[0][1])} C${f(c[1][0])},${f(c[1][1])} ${f(c[2][0])},${f(c[2][1])} ${f(c[3][0])},${f(c[3][1])}` : roundedPath(e.pts);
+    return `<path class="e-${e.kind}${e.rel ? " rel" : ""}" d="${d}" marker-end="url(#m-${e.kind})"${e.stub === "both" ? ` marker-start="url(#m-${e.kind})"` : ""}></path>`;
+  }).join("");
+  // Labels go where they cover no screen, no note, no tag and no other label, trying the middle of the arrow first.
+  list.map((e, k) => ({ e, k })).filter(({ e }) => !e.stub)
+    .map((x) => ({ ...x, len: x.e.len ?? Math.hypot(x.e.ends[1].x - x.e.ends[0].x, x.e.ends[1].y - x.e.ends[0].y) }))
     .sort((p, q) => p.len - q.len)
     .forEach(({ e, k }) => {
       const { w, h } = sizes[k];
       let best = null;
       for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.15, 0.85]) {
         const p = along(e.pts, t), r = { x0: p.x - w / 2 - 4, y0: p.y - h / 2 - 4, x1: p.x + w / 2 + 4, y1: p.y + h / 2 + 4 };
-        const cost = walls.reduce((s, b) => s + overlap(r, b), 0) + placed.reduce((s, b) => s + 2 * overlap(r, b), 0);
-        if (!best || cost < best.cost) best = { p, r, cost };
-        if (!cost) break;
+        const c = cost(r);
+        if (!best || c < best.c) best = { p, r, c };
+        if (!c) break;
       }
       placed.push(best.r);
       const lab = labelEls.get(e.id);
@@ -849,6 +935,11 @@ function renderGroupbar() {
   if (!group.size) { bar.hidden = true; return; }
   const screensN = [...group].filter((id) => !id.startsWith("n-")).length, notesN = group.size - screensN;
   $("#group-text").textContent = `${screensN} screen${screensN === 1 ? "" : "s"}${notesN ? ` and ${notesN} note${notesN === 1 ? "" : "s"}` : ""} selected · drag any of them to move them together`;
+  // A whole part picked by its title can be shown alone.
+  const whole = focus ? null : MAP.areas.find((a) => { const m = zoneMembers(a.id); return m.length === group.size && m.every((id) => group.has(id)); });
+  const btn = $("#group-focus");
+  btn.hidden = !whole;
+  if (whole) { btn.textContent = `Show only ${whole.id}`; btn.onclick = () => setFocus(whole.id); }
   bar.hidden = false;
 }
 $("#group-clear").addEventListener("click", () => { group.clear(); render(); });
@@ -857,6 +948,11 @@ function renderToolbar() {
   for (const t of ["move", "select", "screen", "arrow", "note"]) $(`#t-${t}`).setAttribute("aria-pressed", String(tool === t));
   for (const t of ["screen", "arrow", "note"]) $(`#t-${t}`).disabled = !canSave;
   $("#see-label").textContent = seeAs ? personBy[seeAs].name : "Everyone";
+  $("#parts-label").textContent = focus ?? "All parts";
+  $("#t-parts").setAttribute("aria-pressed", String(!!focus));
+  $("#focusbar").hidden = !focus;
+  $("#app").classList.toggle("focusing", !!focus);
+  if (focus) $("#focus-text").textContent = `Only ${focus}`;
   const n = draftChanges().length;
   const ch = $("#t-changes");
   ch.querySelector(".count")?.remove();
@@ -881,7 +977,7 @@ stage.addEventListener("pointerdown", (e) => {
   try { stage.setPointerCapture(e.pointerId); } catch {}
   if (pointers.size === 1) {
     const card = e.target.closest(".card"), note = e.target.closest(".note"), label = e.target.closest(".elabel"), zone = e.target.closest("[data-zone]");
-    gesture = { kind: "press", id: e.pointerId, start: p, last: p, t: performance.now(), card: card?.dataset.id, note: note?.dataset.note, label: label?.dataset.edge, zone: zone?.dataset.zone, type: e.pointerType, track: [] };
+    gesture = { kind: "press", id: e.pointerId, start: p, last: p, t: performance.now(), card: card?.dataset.id, note: note?.dataset.note, label: label?.dataset.edge, tag: label?.dataset.goto, zone: zone?.dataset.zone, type: e.pointerType, track: [] };
   } else if (pointers.size === 2) {
     if (gesture?.kind === "drag") endDrag(false, gesture);
     $("#marquee").hidden = true;
@@ -1029,8 +1125,8 @@ function endMarquee(g, cancelled) {
   const a = toWorld(g.start), b = toWorld(g.last);
   const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
   const hit = (x, y, w, h) => x < x1 && x + w > x0 && y < y1 && y + h > y0;
-  for (const n of nodes()) { const p = posOf(n); if (hit(p.x, p.y, CW, CH)) group.add(n.id); }
-  for (const nt of notes) if (hit(nt.x, nt.y, 280, 140)) group.add("n-" + nt.id);
+  for (const n of shownNodes()) { const p = posOf(n); if (hit(p.x, p.y, CW, CH)) group.add(n.id); }
+  for (const nt of shownNotes()) if (hit(nt.x, nt.y, 280, 140)) group.add("n-" + nt.id);
   render();
 }
 
@@ -1060,6 +1156,7 @@ function tap(g) {
   }
   if (g.card) { openScreen(g.card); return; }
   if (g.note) { openNote(g.note); return; }
+  if (g.tag) { goTo(g.tag); return; }
   if (g.label) { openEdge(g.label); return; }
   if (double) { zoomAt(g.start.x, g.start.y, 1.8); return; }
   if (selected || group.size) { selected = null; group.clear(); closePanel(); render(); }
@@ -1086,27 +1183,60 @@ $("#t-fit").addEventListener("click", fitAll);
 $("#t-gaps").addEventListener("click", () => openGaps());
 $("#t-changes").addEventListener("click", () => openChanges());
 $("#t-see").addEventListener("click", (e) => { e.stopPropagation(); togglePopover(); });
+$("#t-parts").addEventListener("click", (e) => { e.stopPropagation(); toggleParts(); });
+$("#focus-clear").addEventListener("click", () => setFocus(null));
+
+/* One part alone */
+function setFocus(area, fit = true) {
+  focus = area;
+  local.set("map.focus", area);
+  closePopover();
+  group.clear();
+  const shown = new Set(shownNodes().map((n) => n.id));
+  if (selected && !(selected.type === "screen" && shown.has(selected.id))) { selected = null; closePanel(); }
+  render();
+  if (fit) requestAnimationFrame(fitAll);
+}
+// Before showing screens, makes sure their part is shown: that part alone, or every part when they span several.
+function reveal(ids) {
+  if (!focus) return;
+  const areas = new Set(ids.map((id) => nodeById(id)?.area).filter(Boolean));
+  if ([...areas].every((a) => a === focus)) return;
+  setFocus(areas.size === 1 ? [...areas][0] : null, false);
+}
+function toggleParts() {
+  const count = (a) => nodes().filter((n) => n.area === a).length;
+  showMenu($("#t-parts"), [
+    el("button", { class: "opt", "aria-pressed": String(!focus), onclick: () => setFocus(null) }, "All parts"),
+    MAP.areas.map((a) => el("button", { class: "opt", "aria-pressed": String(focus === a.id), onclick: () => setFocus(a.id) },
+      a.id, el("span", { class: "muted", text: `${count(a.id)} screens` }))),
+    el("div", { class: "legend" }, el("span", {}, "Arrows to and from other parts end at a name tag. Tap a tag to go there."))]);
+}
 
 /* See it as */
-function togglePopover() {
+function showMenu(anchor, kids) {
   const pop = $("#popover");
-  if (!pop.hidden) { closePopover(); return; }
+  if (!pop.hidden && pop.dataset.for === anchor.id) { closePopover(); return; }
+  fill(pop, kids);
+  pop.dataset.for = anchor.id;
+  pop.hidden = false;
+  const b = anchor.getBoundingClientRect(), r = $("#app").getBoundingClientRect();
+  pop.style.left = clamp(b.left - r.left + b.width / 2 - pop.offsetWidth / 2, 8, r.width - pop.offsetWidth - 8) + "px";
+  pop.style.top = Math.max(8, b.top - r.top - pop.offsetHeight - 10) + "px";
+}
+function togglePopover() {
   const set = (id) => { seeAs = id; local.set("map.seeAs", id); closePopover(); render(); refreshPanel(); };
-  fill(pop,
+  showMenu($("#t-see"), [
     el("button", { class: "opt", "aria-pressed": String(!seeAs), onclick: () => set(null) }, "Everyone (a dot for each)"),
     MAP.people.map((p) => el("button", { class: "opt", "aria-pressed": String(seeAs === p.id), onclick: () => set(p.id) }, p.name)),
     el("div", { class: "legend" },
       el("span", {}, el("i", { class: "dot o-ok" }), "Opens"),
       el("span", {}, el("i", { class: "dot o-away" }), "Sent somewhere else"),
       el("span", {}, el("i", { class: "dot o-gone" }), "Says the page doesn't exist"),
-      el("span", {}, el("i", { class: "dot o-bad" }), "Shows an error")));
-  pop.hidden = false;
-  const b = $("#t-see").getBoundingClientRect(), r = $("#app").getBoundingClientRect();
-  pop.style.left = clamp(b.left - r.left + b.width / 2 - pop.offsetWidth / 2, 8, r.width - pop.offsetWidth - 8) + "px";
-  pop.style.top = Math.max(8, b.top - r.top - pop.offsetHeight - 10) + "px";
+      el("span", {}, el("i", { class: "dot o-bad" }), "Shows an error"))]);
 }
 function closePopover() { $("#popover").hidden = true; }
-document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#popover") && !e.target.closest("#t-see")) closePopover(); });
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#popover") && !e.target.closest("#t-see, #t-parts")) closePopover(); });
 
 /* ---------- the panel ---------- */
 function openPanel(title, sub, content, viewKey) {
@@ -1204,7 +1334,7 @@ function openScreen(id, keep) {
   ], ["screen", id]);
   if (!keep) ensureVisible(id);
 }
-function goTo(id) { openScreen(id); focusOn([id], 0.9); }
+function goTo(id) { reveal([id]); openScreen(id); focusOn([id], 0.9); }
 
 /* A change, shown on the screens it touches */
 function changeSummary(c) {
@@ -1444,7 +1574,7 @@ function openNote(id, focus) {
 function openGaps(keep) {
   openPanel("Gaps", "Problems found in the screens as they are built (issue #202)", MAP.gaps.map((g) => el("div", { class: "item" },
     el("span", { class: "muted", text: `Gap ${g.n}` }), el("span", { class: "what", text: g.title }), el("p", { text: g.plain }),
-    el("div", { class: "row" }, el("button", { class: "btn", onclick: () => { focusOn(g.screens); } }, "Show on the map"),
+    el("div", { class: "row" }, el("button", { class: "btn", onclick: () => { reveal(g.screens); focusOn(g.screens); } }, "Show on the map"),
       g.screens.map((r) => el("button", { class: "link", onclick: () => goTo(r) }, shortOf(r)))))), ["gaps"]);
 }
 
@@ -1458,7 +1588,7 @@ function openChanges(keep) {
     el("section", {}, el("h3", { text: `Not sent yet (${drafts.length})` }),
       drafts.length ? drafts.map((c) => el("div", { class: "item plan" }, el("span", { class: "what", text: changeSummary(c) }),
         c.what || c.details || c.purpose ? el("p", { style: "white-space:pre-wrap", text: (c.what || c.details || c.purpose).slice(0, 400) }) : null,
-        el("div", { class: "row" }, el("button", { class: "btn", onclick: () => { const ids = where(c).filter((x) => nodeById(x)); if (ids.length) focusOn(ids); } }, "Show"),
+        el("div", { class: "row" }, el("button", { class: "btn", onclick: () => { const ids = where(c).filter((x) => nodeById(x)); if (ids.length) { reveal(ids); focusOn(ids); } } }, "Show"),
           canSave ? el("button", { class: "btn", onclick: () => editChange(c) }, "Edit") : null,
           canSave ? el("button", { class: "btn danger", onclick: () => deleteChange(c) }, "Delete") : null)))
         : el("p", { class: "muted", text: "Nothing yet. Use Screen, Arrow and Note on the toolbar, or open a screen and propose a change." }),
