@@ -2,7 +2,7 @@
 purpose: What the product map is, where its facts come from, and how it stays true to the code
 read_when: Adding, removing or changing a screen, a link between screens, or who can open a screen; or working from a change request made on the map
 kind: living
-verified: 2026-10-02 at 15a709c
+verified: 2026-10-02 at 7f1f512
 ---
 # The product map
 
@@ -47,4 +47,6 @@ The script drives the Google Chrome installed on the computer through `playwrigh
 
 ## The page
 
-The interactive page is drawn from these two files and from screenshots of each screen taken on the local stack, signed in as each sample person. The page is republished after the code changes; its address is kept with the owner. The page itself is not in this repository.
+The interactive page is a private claude.ai page that only the owner sees; its address is kept with the owner. It lays the screens out left to right in the order people move through Rahat (the website, getting in, then the parent, staff and set-up sides), each with its screenshot. The owner can see the map as any one kind of person, open a screen to see what it shows, where it leads, what reaches it and who can open it, and read the gaps still open (issue #202) and the changes decided but not built.
+
+`scripts/product-map/page/build.mjs` builds it from the two files above and a screenshot run: it puts the map's data into `template.html` and makes one small picture per distinct screenshot, in a folder outside the repository. Claude Code publishes that folder with its Artifact tool; Codex can build it but cannot publish it. The page is rebuilt and republished after a change to the screens. Until the page can be edited, the gaps and decided changes it shows are written in `build.mjs`, and are updated there when one is fixed or decided.
