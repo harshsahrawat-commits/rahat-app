@@ -66,7 +66,6 @@ export const PARENT_COPY = {
 
   family: {
     heading: "Your children",
-    back: "All children",
     /** The way out of a child's page that would not open. */
     home: "Go to your children",
     /** Names the row of links between brothers and sisters, for a screen reader. */

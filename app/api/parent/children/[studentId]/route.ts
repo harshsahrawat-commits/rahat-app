@@ -18,8 +18,12 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
  * zero rows for a foreign child and for a made-up id alike, and this handler
  * keeps those two indistinguishable on the wire.
  *
- * Read through the RLS client only. `students_select_parent` (migration
- * 20260805120000) is the boundary; nothing here re-checks or re-implements it.
+ * Read through the RLS client only, and only for the caller's OWN child: the
+ * id must be one `parent_children_display()` names. Row-level security alone
+ * was the boundary until 2 October 2026, but a member of staff reads every
+ * child of their school through it, so a teacher could open any child's parent
+ * page (#202, gap 5). A child not on the caller's list answers exactly like a
+ * made-up id.
  */
 export async function GET(
   req: Request,
@@ -46,7 +50,9 @@ export async function GET(
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  const { data, error } = await session.supabase
+  const [{ data: own, error: ownError }, { data, error }] = await Promise.all([
+    session.supabase.rpc("parent_children_display"),
+    session.supabase
     .from("students")
     .select(
       "id, full_name, date_of_birth, father_name, mother_name, admission_no, school_id, verified_at",
@@ -61,15 +67,16 @@ export async function GET(
     // children" view can arrive with its own reasoning; silent divergence is
     // what gets removed here.
     .is("archived_at", null)
-    .maybeSingle();
+    .maybeSingle(),
+  ]);
 
-  if (error) {
+  if (error || ownError) {
     limiter.forget(session.user.id);
-    console.error("[parent/children/:id] read failed:", error);
+    console.error("[parent/children/:id] read failed:", error ?? ownError);
     return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
   }
 
-  if (!data) {
+  if (!data || !(own ?? []).some((row) => row.student_id === studentId)) {
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 

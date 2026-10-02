@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { fetchChildren, fetchPending } from "./parent-api";
 import { homeModel, type HomeModel } from "./parent-view";
 import { PARENT_COPY } from "./copy";
@@ -23,18 +24,26 @@ import FamilyHome from "./FamilyHome";
  * child whether this is really their school.
  */
 export default function ParentHome() {
+  const router = useRouter();
   const [model, setModel] = useState<HomeModel | null>(null);
 
   const refresh = useCallback(async () => {
     const [pending, children] = await Promise.all([fetchPending(), fetchChildren()]);
-    setModel(homeModel(pending, children));
+    setModel(homeModel(pending, children, children.staff));
   }, []);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  if (model === null) {
+  // A member of staff with no family here goes to their own home: /app sends
+  // them to their school's (the owner's decision, #202).
+  const isStaff = model?.kind === "staff";
+  useEffect(() => {
+    if (isStaff) router.replace("/app");
+  }, [isStaff, router]);
+
+  if (model === null || model.kind === "staff") {
     return (
       <Shell>
         <p role="status" aria-live="polite" className="text-muted text-[17px]">

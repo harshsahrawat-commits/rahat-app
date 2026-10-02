@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-02 at b319879
+verified: 2026-10-02 at 19a7392
 ---
 
 # How Rahat understands a school
@@ -1093,7 +1093,11 @@ and will read marks, results and remarks the same way. None of these record
 tables gets a rule for parents, so a teacher's own notes never reach a family.
 The child's own details on build 1's page come from `students` through the
 `students_select_parent` rule, which makes the same link check
-(`is_guardian_of`).
+(`is_guardian_of`). Since 2 October 2026 the parent endpoints also ask
+`parent_children_display()` which children are the caller's own, because a
+member of staff reads every child of their school through the staff rules:
+the parent side shows only a person's own children, and a member of staff
+with no family there is sent to their own home (#202, gap 5).
 
 ### Not part of this rebuild
 

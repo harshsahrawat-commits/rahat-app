@@ -28,6 +28,11 @@ function childRow(over: Record<string, unknown> = {}) {
   };
 }
 
+/** The caller's own children, as parent_children_display() names them. */
+const OWN: MockResponses = {
+  "rpc.parent_children_display": { data: [{ student_id: STUDENT, school_id: "school-1", school_name: "Sunrise", class_label: "Class 4" }] },
+};
+
 function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
   const supabase = createMockSupabase({ user: { id: userId }, responses });
   mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "bearer" });
@@ -56,7 +61,7 @@ describe("GET /api/parent/children/[studentId]", () => {
   });
 
   it("returns the identity fields the family holds the pen on", async () => {
-    signedIn({ "students.select": { data: childRow() } });
+    signedIn({ "students.select": { data: childRow() }, ...OWN });
 
     const res = await GET(req(), params(STUDENT));
 
@@ -79,6 +84,7 @@ describe("GET /api/parent/children/[studentId]", () => {
 
   it("reports a human-verified record as confirmed", async () => {
     signedIn({
+      ...OWN,
       "students.select": { data: childRow({ verified_at: "2026-07-01T00:00:00Z" }) },
     });
     const res = await GET(req(), params(STUDENT));
@@ -99,6 +105,18 @@ describe("GET /api/parent/children/[studentId]", () => {
       ok: false,
       error: "That child isn't on your list.",
     });
+  });
+
+  it("404s for a child the caller can read but who is not theirs, such as staff reading their school (#202)", async () => {
+    // Row-level security hands a member of staff every child of their school;
+    // the parent record answers only for the caller's own child.
+    signedIn({
+      "students.select": { data: childRow() },
+      "rpc.parent_children_display": { data: [] },
+    });
+    const res = await GET(req(), params(STUDENT));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ ok: false, error: "That child isn't on your list." });
   });
 
   it("answers a malformed id exactly as it answers a stranger's, and never queries", async () => {

@@ -84,6 +84,7 @@ describe("GET /api/parent/children", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       ok: true,
+      staff: false,
       children: [
         {
           id: "stu-1",
@@ -135,22 +136,48 @@ describe("GET /api/parent/children", () => {
     ]);
   });
 
-  it("applies NO school or guardian filter — RLS is the boundary, not the query", async () => {
-    // The absence of a filter is the security-relevant fact here: a hard-coded
-    // school would hide a second school's child, and a hand-rolled guardian
-    // filter would be a second, drift-prone copy of the policy.
-    const supabase = signedIn({ "students.select": { data: [] } });
+  it("lists only the caller's own children, by the display function, never a whole school (#202)", async () => {
+    // A member of staff reads every child of their school through row-level
+    // security, so "every student I can read" is not "my children". The list
+    // is limited to the ids parent_children_display() names, and no school is
+    // hard-coded: a second school's child still comes through.
+    const supabase = signedIn({
+      "staff.select": { data: [{ id: "staff-1" }] },
+      "rpc.parent_children_display": {
+        data: [label(), label({ student_id: "stu-9", school_id: "school-2" })],
+      },
+      "students.select": { data: [row()] },
+    });
 
-    await GET(req());
+    const res = await GET(req());
 
-    const methods = supabase.callsFor("students").map((c) => c.method);
-    expect(methods).toContain("select");
-    expect(methods).not.toContain("eq");
-    expect(methods).not.toContain("filter");
+    const calls = supabase.callsFor("students");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "in", args: ["id", ["stu-1", "stu-9"]] }));
+    expect(calls.map((c) => c.method)).not.toContain("eq");
+    const body = (await res.json()) as { staff: boolean; children: Array<{ id: string }> };
+    expect(body.staff).toBe(true);
+    expect(body.children.map((c) => c.id)).toEqual(["stu-1"]);
+  });
+
+  it("reads no students at all for someone with no children of their own, and says whether they are staff", async () => {
+    const supabase = signedIn({
+      "staff.select": { data: [{ id: "staff-1" }] },
+      "rpc.parent_children_display": { data: [] },
+      // Row-level security would hand a member of staff their whole school.
+      "students.select": { data: [row(), row({ id: "stu-2" })] },
+    });
+
+    const res = await GET(req());
+
+    expect(await res.json()).toEqual({ ok: true, staff: true, children: [] });
+    expect(supabase.callsFor("students")).toHaveLength(0);
   });
 
   it("hides archived students and orders by name", async () => {
-    const supabase = signedIn({ "students.select": { data: [] } });
+    const supabase = signedIn({
+      "rpc.parent_children_display": { data: [label()] },
+      "students.select": { data: [] },
+    });
 
     await GET(req());
 
@@ -170,7 +197,7 @@ describe("GET /api/parent/children", () => {
     signedIn({ "students.select": { data: null } });
     const res = await GET(req());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, children: [] });
+    expect(await res.json()).toEqual({ ok: true, staff: false, children: [] });
   });
 
   it("gives an unconfirmed parent an empty list — the gate is the database, not this handler", async () => {
@@ -191,14 +218,15 @@ describe("GET /api/parent/children", () => {
     const res = await GET(req());
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, children: [] });
-    const methods = supabase.callsFor("students").map((c) => c.method);
-    expect(methods).not.toContain("eq");
-    expect(methods).not.toContain("filter");
+    expect(await res.json()).toEqual({ ok: true, staff: false, children: [] });
+    expect(supabase.callsFor("students")).toHaveLength(0);
   });
 
   it("502s with calm microcopy when the read fails", async () => {
-    signedIn({ "students.select": { error: { message: "boom" } } });
+    signedIn({
+      "rpc.parent_children_display": { data: [label()] },
+      "students.select": { error: { message: "boom" } },
+    });
     const res = await GET(req());
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({
@@ -232,25 +260,13 @@ describe("GET /api/parent/children", () => {
     expect(rpc[0]!.args).toEqual([undefined]);
   });
 
-  it("carries null labels for a child the projection has no row for", async () => {
-    // The two reads are separate statements; a child added between them has no
-    // label yet. Identity must never depend on the display projection.
+  it("502s when the staff read fails rather than guessing who is asking", async () => {
     signedIn({
-      "students.select": { data: [row()] },
-      "rpc.parent_children_display": { data: [] },
+      "staff.select": { error: { message: "boom" } },
+      "rpc.parent_children_display": { data: [label()] },
     });
-
     const res = await GET(req());
-    const body = (await res.json()) as {
-      children: Array<{ fullName: string; schoolName: string | null; classLabel: string | null }>;
-    };
-    expect(body.children).toEqual([
-      expect.objectContaining({
-        fullName: "Meera Iyer",
-        schoolName: null,
-        classLabel: null,
-      }),
-    ]);
+    expect(res.status).toBe(502);
   });
 
   it("marks every response private and uncacheable", async () => {

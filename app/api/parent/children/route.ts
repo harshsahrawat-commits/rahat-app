@@ -11,30 +11,33 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
  * GET /api/parent/children — every child the signed-in parent is a guardian of,
- * across every school. The child switcher's data source, and the first endpoint
- * all three surfaces (web, Android, iOS) share.
+ * across every school, and whether the person is also on a school's staff. The
+ * child switcher's data source, and the first endpoint all three surfaces
+ * (web, Android, iOS) share.
  *
- * The security boundary is `students_select_parent` (migration 20260805120000),
- * not this handler: the query below carries NO school filter and NO guardian
- * filter, because RLS already answers "which students are this caller's
- * children?" through is_guardian_of(). That absence is deliberate and is the
- * opposite of the staff read pattern, where an explicit `.eq("school_id", …)`
- * sits on top of RLS — a parent has no single active school, and hard-coding one
- * would hide the second school from a family with children at two.
+ * WHOSE CHILDREN. The list is the children `parent_children_display()`
+ * returns: the CALLER'S OWN confirmed children, by their guardian rows,
+ * across every school (a parent has no single active school, so no school is
+ * hard-coded). Until 2 October 2026 the list was every student the caller's
+ * row-level rules let them read, on the reasoning that for a parent the two
+ * are the same. For a member of staff they are not: staff read their whole
+ * school, so a teacher who opened the parent pages saw every child of the
+ * school as "Your children" (#202, gap 5). The owner decided the parent side
+ * shows only a person's own children, so the students read is now limited to
+ * the ids the display function names, and row-level security still applies
+ * underneath it.
  *
- * THE DISPLAY FIELDS come from a second, purpose-built source. `schools`,
- * `sections` and `enrollments` admit only staff, which a parent never is, so
- * the school name and the Section's label are not reachable through the
- * parent's row-level reads at all. The ruling (2026-08-05) was a scoped read
- * function rather than three more policies: `parent_children_display()`
- * (migration 20260805130000) is SECURITY DEFINER, takes no arguments, and
- * returns exactly four columns for the CALLER'S OWN children. Two narrow reads,
- * not one wide grant.
+ * THE DISPLAY FIELDS come from the same function. `schools`, `sections` and
+ * `enrollments` admit only staff, which a parent never is, so the school name
+ * and the Section's label are not reachable through the parent's own reads.
+ * `parent_children_display()` (migration 20260805130000) is SECURITY DEFINER,
+ * takes no arguments, and returns exactly four columns for the caller's own
+ * children. Both display fields are nullable: a child with no place in a
+ * Section in the school's current session has no label.
  *
- * Both display fields are nullable: a child with no place in a Section in the
- * school's current session has no label (since step 5a, migration
- * 20261001120000), and a projection row can be missing entirely if the two
- * reads race a write. The identity fields never depend on it.
+ * STAFF. `staff` says whether the caller holds a staff row (row-level rules let
+ * a member of staff read their own). The parent pages send a member of staff
+ * with no family here back to their own home (the owner's decision, #202).
  */
 export async function GET(req: Request) {
   const session = await resolveApiSession(req);
@@ -50,28 +53,11 @@ export async function GET(req: Request) {
     });
   }
 
-  const [
-    { data, error },
-    { data: display, error: displayError },
-  ] = await Promise.all([
-    session.supabase
-      .from("students")
-      .select("id, full_name, school_id, verified_at")
-      .is("archived_at", null)
-      .order("full_name", { ascending: true }),
+  const [{ data: display, error: displayError }, { data: staffRows, error: staffError }] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
+    session.supabase.from("staff").select("id").eq("user_id", session.user.id).limit(1),
   ]);
-
-  // A failed projection fails the whole request rather than degrading to
-  // nulls: for a family with children at two schools an unlabelled switcher is
-  // two identical-looking rows, and "couldn't load" is the honest answer.
-  if (error || displayError) {
-    // Never the parent's fault — give the rate slot back so a genuine retry
-    // isn't locked out behind a transient database hiccup.
-    limiter.forget(session.user.id);
-    console.error("[parent/children] read failed:", error ?? displayError);
-    return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
-  }
+  if (displayError || staffError) return failed(session.user.id, displayError ?? staffError);
 
   const labels = new Map(
     (display ?? []).map((row) => [
@@ -79,9 +65,20 @@ export async function GET(req: Request) {
       { schoolName: row.school_name, classLabel: row.class_label },
     ]),
   );
+  const staff = (staffRows ?? []).length > 0;
+  if (labels.size === 0) return json({ ok: true, staff, children: [] });
+
+  const { data, error } = await session.supabase
+    .from("students")
+    .select("id, full_name, school_id, verified_at")
+    .in("id", [...labels.keys()])
+    .is("archived_at", null)
+    .order("full_name", { ascending: true });
+  if (error) return failed(session.user.id, error);
 
   return json({
     ok: true,
+    staff,
     children: (data ?? []).map((row) => ({
       id: row.id,
       fullName: row.full_name,
@@ -94,6 +91,14 @@ export async function GET(req: Request) {
       identityConfirmedAt: row.verified_at,
     })),
   });
+}
+
+/** A read failed: never the parent's fault, so the rate slot goes back and the
+ *  answer is "couldn't load", never an empty family. */
+function failed(userId: string, error: unknown) {
+  limiter.forget(userId);
+  console.error("[parent/children] read failed:", error);
+  return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
 }
 
 /** Every parent response is private and uncacheable — one family's register. */

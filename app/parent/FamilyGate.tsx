@@ -44,19 +44,21 @@ export default function FamilyGate({ children }: { children: React.ReactNode }) 
 
   const refresh = useCallback(async () => {
     const [pending, list] = await Promise.all([fetchPending(), fetchChildren()]);
-    setDecision(gateDecision(homeModel(pending, list)));
+    setDecision(gateDecision(homeModel(pending, list, list.staff)));
   }, []);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  const goHome = decision?.kind === "home";
+  // A pending question or an empty sign-in goes to the parent home; a member
+  // of staff with no family here goes to their own home, through /app (#202).
+  const leaveFor = decision?.kind === "home" ? "/parent" : decision?.kind === "staff" ? "/app" : null;
   useEffect(() => {
-    if (goHome) router.replace("/parent");
-  }, [goHome, router]);
+    if (leaveFor) router.replace(leaveFor);
+  }, [leaveFor, router]);
 
-  if (decision === null || decision.kind === "home") {
+  if (decision === null || decision.kind === "home" || decision.kind === "staff") {
     return (
       <Column>
         <p role="status" aria-live="polite" className="text-muted text-[17px]">
