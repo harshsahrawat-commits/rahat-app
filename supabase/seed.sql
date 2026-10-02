@@ -22,6 +22,11 @@
 --        or   teacher2@dev-school.test    (Class teacher of 8-A; 4-A's Class teacher
 --                                          can hand a day of 4-A to this teacher)
 --        or   admin@dev-school.test       (the school's admin: School set-up)
+--        or   office@dev-school.test      (the Office kind)
+--        or   counsellor@dev-school.test  (the Counsellor kind)
+--        or   accounts@dev-school.test    (the Accounts kind, one of the school's other kinds)
+--        or   staff@other-school.test     (a principal at a SECOND school, Other School:
+--                                          what staff of another school see at /dev-school)
 --   3. open Mailpit at http://127.0.0.1:54324, read the six-digit code, type it in
 --   4. you land on http://localhost:3000/dev-school (the admin lands on
 --      http://localhost:3000/dev-school/admin)
@@ -71,6 +76,17 @@ declare
   teacher2_user_id  constant uuid := 'de000000-0000-4000-8000-000000000005';
   teacher2_email    constant text := 'teacher2@dev-school.test';
   teacher2_staff_id constant uuid := 'de000000-0000-4000-8000-0000000000b5';
+  -- One person on each remaining kind the product map shows (docs/product-map.md),
+  -- and a member of staff at a second school.
+  office_user_id     constant uuid := 'de000000-0000-4000-8000-000000000006';
+  office_email       constant text := 'office@dev-school.test';
+  counsellor_user_id constant uuid := 'de000000-0000-4000-8000-000000000007';
+  counsellor_email   constant text := 'counsellor@dev-school.test';
+  accounts_user_id   constant uuid := 'de000000-0000-4000-8000-000000000008';
+  accounts_email     constant text := 'accounts@dev-school.test';
+  other_user_id      constant uuid := 'de000000-0000-4000-8000-000000000009';
+  other_email        constant text := 'staff@other-school.test';
+  other_school_id    constant uuid := 'de000000-0000-4000-8000-0000000000a2';
   -- The admin is its own account, never a principal with extra powers
   -- (docs/school-architecture.md, part 10).
   admin_user_id     constant uuid := 'de000000-0000-4000-8000-000000000004';
@@ -132,7 +148,11 @@ begin
       (principal_user_id, principal_email),
       (teacher_user_id,   teacher_email),
       (teacher2_user_id,  teacher2_email),
-      (admin_user_id,     admin_email)
+      (admin_user_id,     admin_email),
+      (office_user_id,     office_email),
+      (counsellor_user_id, counsellor_email),
+      (accounts_user_id,   accounts_email),
+      (other_user_id,      other_email)
     ) as t(id, email)
   loop
     insert into auth.users (
@@ -222,7 +242,22 @@ begin
     (gen_random_uuid(), dev_school_id, principal_user_id, 'principal', 'Priya Principal Test', principal_email, null, '2020-04-01'),
     (teacher_staff_id,  dev_school_id, teacher_user_id,   'teacher',   'Tarun Teacher Test',   teacher_email,   teacher_designation_id, '2023-04-01'),
     (teacher2_staff_id, dev_school_id, teacher2_user_id,  'teacher',   'Sunita Teacher Test',  teacher2_email,  teacher_designation_id, '2024-04-01'),
-    (gen_random_uuid(), dev_school_id, admin_user_id,     'admin',     'Anita Admin Test',     admin_email,     null, '2026-04-01');
+    (gen_random_uuid(), dev_school_id, admin_user_id,     'admin',     'Anita Admin Test',     admin_email,     null, '2026-04-01'),
+    (gen_random_uuid(), dev_school_id, office_user_id,    'office',    'Omkar Office Test',    office_email,    null, '2021-06-01'),
+    (gen_random_uuid(), dev_school_id, counsellor_user_id,'counselor', 'Chitra Counsellor Test', counsellor_email, null, '2022-07-01');
+
+  -- On the school's Accounts kind, one of Rahat's other default kinds: its
+  -- people carry the role word 'custom'.
+  insert into public.staff (school_id, user_id, role, kind_id, full_name, email, joined_on)
+  select dev_school_id, accounts_user_id, 'custom', k.id, 'Arun Accounts Test', accounts_email, '2024-01-15'
+  from public.staff_kinds k
+  where k.school_id = dev_school_id and k.built_in_key = 'accounts';
+
+  -- A second school, so the map can show what staff of another school see.
+  insert into public.schools (id, slug, name)
+  values (other_school_id, 'other-school', 'Other School (local only)');
+  insert into public.staff (school_id, user_id, role, full_name, email) values
+    (other_school_id, other_user_id, 'principal', 'Omar Other Test', other_email);
 
   -- 4. The school's structure (step 3): the session, which the trigger
   --    academic_sessions_first_is_current makes the current one; its two
