@@ -1,0 +1,630 @@
+<!-- The product map page (docs/product-map.md, "The page"): every screen of Rahat as built,
+     seen as each kind of person. build.mjs puts the map's data where MAP_DATA stands. -->
+<title>Rahat Product Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Kalam:wght@400;700&family=Source+Code+Pro:wght@400;500&display=swap">
+<style>
+/* Layout: a left-to-right journey board. Five columns in the order people move through Rahat
+   (the website, getting in, then the three places people land); one screen opens in a sheet over it. */
+:root {
+  --paper: #FBF1F1;
+  --ink: #2A1518;
+  --wine: #C44569;
+  --action: #B33A5A;
+  --muted: #7A5C5F;
+  --rule: #E7CED1;
+  --card: #FFF8F7;
+  --sunk: #F4E4E4;
+  --ok: #23704F;   --ok-bg: #DCEFE4;
+  --away: #8A5A00; --away-bg: #FBEFCF;
+  --gone: #6E5457; --gone-bg: #EEE1E2;
+  --bad: #B42318;  --bad-bg: #FBE1DD;
+  --plan: #8A5A00; --plan-bg: #FFF4D6; --plan-rule: #F0C75E;
+  --shadow: 0 1px 2px #2a15180f, 0 8px 24px #2a151814;
+  --grain-opacity: .06;
+  --hand: "Kalam", "Bradley Hand", "Segoe Print", cursive;
+  --body: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Source Code Pro", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #24120F; --ink: #FBF1F1; --wine: #E7A0B4; --action: #F2B3C4; --muted: #D3BCC0; --rule: #4E3236;
+    --card: #2F1A1D; --sunk: #3A2326;
+    --ok: #86D6AE; --ok-bg: #1D3A2D; --away: #F2C55C; --away-bg: #3D3016; --gone: #CDB6BA; --gone-bg: #3A2A2D;
+    --bad: #FF9C8C; --bad-bg: #4A211E; --plan: #F2C55C; --plan-bg: #352A12; --plan-rule: #8A6A1E;
+    --shadow: 0 1px 2px #0006, 0 8px 24px #0008; --grain-opacity: .05; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #24120F; --ink: #FBF1F1; --wine: #E7A0B4; --action: #F2B3C4; --muted: #D3BCC0; --rule: #4E3236;
+  --card: #2F1A1D; --sunk: #3A2326;
+  --ok: #86D6AE; --ok-bg: #1D3A2D; --away: #F2C55C; --away-bg: #3D3016; --gone: #CDB6BA; --gone-bg: #3A2A2D;
+  --bad: #FF9C8C; --bad-bg: #4A211E; --plan: #F2C55C; --plan-bg: #352A12; --plan-rule: #8A6A1E;
+  --shadow: 0 1px 2px #0006, 0 8px 24px #0008; --grain-opacity: .05; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--paper); color: var(--ink);
+  font: 15px/1.55 var(--body);
+  padding-inline: clamp(16px, 2.2vw, 40px); padding-block: 0 48px;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.5' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; border-radius: 4px; }
+code, .route { font-family: var(--mono); font-size: .82em; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+p { margin: 0; }
+
+/* Top */
+.top {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 8px 32px;
+  padding-block: 22px 14px; border-bottom: 1px solid var(--rule);
+}
+.brand { font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -.01em; }
+.brand span { color: var(--wine); font-weight: 400; }
+.asof { color: var(--muted); font-size: 13.5px; max-width: 70ch; }
+.asof b { color: var(--ink); font-weight: 600; }
+.tabs { display: flex; gap: 4px; }
+.tab {
+  font-family: var(--hand); font-size: 19px; padding: 6px 14px 4px; border: 0; background: none; cursor: pointer;
+  border-bottom: 3px solid transparent; color: var(--muted); min-height: 44px;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-color: var(--wine); }
+.tab .n { font-family: var(--body); font-size: 12px; background: var(--sunk); border-radius: 99px; padding: 1px 7px; margin-left: 4px; vertical-align: 2px; }
+
+/* See it as */
+.seeas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-block: 16px 10px; }
+.seeas-label { font-family: var(--hand); font-size: 19px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--rule); background: var(--card); border-radius: 99px; padding: 6px 13px; cursor: pointer;
+  font-size: 14px; min-height: 36px; display: inline-flex; align-items: center; gap: 7px;
+}
+.chip:hover { border-color: var(--wine); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.who { color: var(--muted); font-size: 13.5px; flex-basis: 100%; min-height: 21px; }
+.who b { color: var(--ink); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-left: auto; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.o-ok { --c: var(--ok); --cb: var(--ok-bg); }
+.o-away { --c: var(--away); --cb: var(--away-bg); }
+.o-gone { --c: var(--gone); --cb: var(--gone-bg); }
+.o-bad { --c: var(--bad); --cb: var(--bad-bg); }
+.dot.o-ok, .dot.o-away, .dot.o-gone, .dot.o-bad { background: var(--c); }
+.dot.o-gone { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; line-height: 1.3;
+  color: var(--c); background: var(--cb); border-radius: 6px; padding: 3px 8px;
+}
+
+.summary { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13.5px; color: var(--muted); padding-block: 0 14px; }
+.summary b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Board */
+.board { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr 2fr 2fr; gap: 28px; align-items: start; }
+.area { min-width: 0; }
+.area-head { padding-block: 4px 12px; border-bottom: 1px dashed var(--rule); margin-bottom: 14px; }
+.area-head h2 { font-family: var(--hand); font-weight: 700; font-size: 22px; line-height: 1.15; }
+.area-head p { color: var(--muted); font-size: 13px; }
+.cards { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 14px; }
+.card {
+  position: relative; display: flex; flex-direction: column; text-align: left; padding: 0; cursor: pointer;
+  background: var(--card); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden;
+  transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease, border-color .15s ease;
+}
+.card:hover, .card.is-current { box-shadow: var(--shadow); border-color: var(--wine); transform: translateY(-1px); }
+.card.is-target { border-color: var(--wine); box-shadow: 0 0 0 2px var(--wine); }
+.card.is-dim { opacity: .5; }
+.card.is-dim:hover, .card.is-dim.is-current, .card.is-dim.is-target { opacity: 1; }
+.thumb { aspect-ratio: 16 / 10; width: 100%; max-width: 100%; display: block; object-fit: cover; object-position: top; background: var(--sunk); border-bottom: 1px solid var(--rule); }
+.card-body { display: grid; gap: 6px; padding: 10px 11px 11px; min-width: 0; }
+.card-name { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+.card .route { color: var(--muted); overflow-wrap: anywhere; font-size: 11.5px; }
+.strip { display: flex; gap: 4px; flex-wrap: wrap; }
+.badges { display: flex; flex-wrap: wrap; gap: 5px; position: absolute; top: 7px; left: 7px; right: 7px; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; box-shadow: 0 1px 2px #2a151826; }
+.badge.gap { background: var(--bad-bg); color: var(--bad); }
+.badge.plan { background: var(--plan-bg); color: var(--plan); }
+.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
+.links path { fill: none; stroke-width: 2; }
+.links .lead { stroke: var(--wine); }
+.links .sent { stroke: var(--away); stroke-dasharray: 6 5; }
+
+/* Lists: gaps and proposals */
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; padding-block: 18px; }
+.item { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.item h3 { font-size: 17px; line-height: 1.3; }
+.item .eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.item p { color: var(--ink); max-width: 68ch; }
+.screen-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.slink { border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 13px; min-height: 32px; }
+.slink:hover { border-color: var(--wine); color: var(--action); }
+.proposal { border-color: var(--plan-rule); background: var(--plan-bg); }
+.proposal ul, .sheet ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.note { color: var(--muted); font-size: 13.5px; max-width: 80ch; padding-block: 4px 0; }
+
+/* Sheet */
+.sheet-back { position: fixed; inset: 0; background: #2a151859; z-index: 20; }
+.sheet {
+  position: fixed; z-index: 21; inset: max(16px, env(safe-area-inset-top, 0px)) clamp(12px, 2vw, 36px) 16px;
+  background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow);
+  display: grid; grid-template-rows: auto auto 1fr; overflow: hidden;
+}
+.sheet-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 18px 10px; border-bottom: 1px solid var(--rule); }
+.sheet-top h2 { font-family: var(--hand); font-weight: 700; font-size: 28px; line-height: 1.1; }
+.sheet-top .route { color: var(--muted); }
+.sheet-top .area-tag { font-size: 12.5px; color: var(--muted); }
+.sheet-tools { margin-left: auto; display: flex; gap: 8px; }
+.btn { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 7px 13px; cursor: pointer; min-height: 40px; font-size: 14px; }
+.btn:hover { border-color: var(--wine); }
+.sheet-people { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 18px; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.sheet-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 0; }
+.shot-pane { overflow: auto; padding: 16px 18px 24px; border-right: 1px solid var(--rule); background: var(--sunk); display: grid; gap: 12px; align-content: start; }
+.shot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13.5px; }
+.shot-head b { font-weight: 600; }
+.shot { width: 100%; max-width: 100%; display: block; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.variants { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.info-pane { overflow: auto; padding: 18px 22px 32px; display: grid; gap: 22px; align-content: start; }
+.info-pane section { display: grid; gap: 8px; min-width: 0; }
+.info-pane h3 { font-family: var(--hand); font-size: 20px; font-weight: 700; line-height: 1.2; }
+.info-pane p, .info-pane li { max-width: 72ch; }
+.purpose { font-size: 16px; }
+.callout { border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
+.callout.gap { background: var(--bad-bg); }
+.callout.gap h4, .callout.plan h4 { margin: 0; font-size: 14px; }
+.callout.gap h4 { color: var(--bad); }
+.callout.plan { background: var(--plan-bg); border: 1px solid var(--plan-rule); }
+.callout.plan h4 { color: var(--plan); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+td, th { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-top: 1px solid var(--rule); }
+th { font-weight: 600; white-space: nowrap; padding-right: 14px; }
+tr.me th, tr.me td { background: var(--paper); }
+td .muted { color: var(--muted); display: block; margin-top: 4px; }
+.leads { display: grid; gap: 6px; }
+.lead-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 14px; }
+.lead-row .when { color: var(--muted); font-size: 13px; }
+.muted { color: var(--muted); }
+.frame-name { font-weight: 600; }
+
+@media (max-width: 1180px) {
+  .board { grid-template-columns: 1fr; gap: 26px; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .links { display: none; }
+  .top { grid-template-columns: 1fr; align-items: start; }
+  .legend { margin-left: 0; }
+}
+@media (max-width: 860px) {
+  .sheet { inset: 0; border-radius: 0; }
+  .sheet-body { grid-template-columns: 1fr; overflow: auto; }
+  .shot-pane, .info-pane { overflow: visible; }
+  .shot-pane { border-right: 0; border-bottom: 1px solid var(--rule); }
+}
+@media (max-width: 520px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .brand { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+</style>
+
+<header class="top">
+  <div class="brand">Rahat <span>product map</span></div>
+  <p class="asof" id="asof"></p>
+  <nav class="tabs" role="tablist" aria-label="Map views">
+    <button class="tab" role="tab" id="tab-screens" aria-controls="view-screens" aria-selected="true">Screens</button>
+    <button class="tab" role="tab" id="tab-gaps" aria-controls="view-gaps" aria-selected="false">Gaps <span class="n" id="n-gaps"></span></button>
+    <button class="tab" role="tab" id="tab-proposals" aria-controls="view-proposals" aria-selected="false">Proposed <span class="n" id="n-proposals"></span></button>
+  </nav>
+</header>
+
+<main>
+  <section id="view-screens" role="tabpanel" aria-labelledby="tab-screens">
+    <div class="seeas">
+      <span class="seeas-label">See it as</span>
+      <div class="chips" id="people" role="group" aria-label="See the map as one kind of person"></div>
+      <div class="legend" aria-label="What each colour means">
+        <span><i class="dot o-ok"></i>Opens</span>
+        <span><i class="dot o-away"></i>Sent somewhere else</span>
+        <span><i class="dot o-gone"></i>Says the page doesn't exist</span>
+        <span><i class="dot o-bad"></i>Shows an error</span>
+      </div>
+      <p class="who" id="who" aria-live="polite"></p>
+    </div>
+    <div class="summary" id="summary"></div>
+    <div class="board" id="board">
+      <svg class="links" id="links" aria-hidden="true">
+        <defs>
+          <marker id="arrow-lead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--wine)"/></marker>
+          <marker id="arrow-sent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--away)"/></marker>
+        </defs>
+        <g id="link-paths"></g>
+      </svg>
+    </div>
+  </section>
+
+  <section id="view-gaps" role="tabpanel" aria-labelledby="tab-gaps" hidden>
+    <p class="note">Problems the map found in the screens as they are built today, from issue #202. Each is fixed by a proposed change, one at a time.</p>
+    <div class="list" id="gaps"></div>
+  </section>
+
+  <section id="view-proposals" role="tabpanel" aria-labelledby="tab-proposals" hidden>
+    <p class="note">Changes you have decided on that are not built yet. Once one is built, its screens on the map change to match, and it leaves this list. Editing the map yourself, with Save writing the build prompt for Claude Code or Codex, comes next.</p>
+    <div class="list" id="proposals"></div>
+  </section>
+</main>
+
+<div class="sheet-back" id="sheet-back" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="sheet-top">
+    <h2 id="sheet-title"></h2>
+    <span class="route" id="sheet-route"></span>
+    <span class="area-tag" id="sheet-area"></span>
+    <div class="sheet-tools">
+      <button class="btn" id="sheet-backbtn" hidden>← Back</button>
+      <button class="btn" id="sheet-close">Close</button>
+    </div>
+  </div>
+  <div class="sheet-people" id="sheet-people" role="group" aria-label="See this screen as"></div>
+  <div class="sheet-body">
+    <div class="shot-pane" id="shot-pane"></div>
+    <div class="info-pane" id="info-pane"></div>
+  </div>
+</div>
+
+<script>
+const MAP = /*MAP_DATA*/null;
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, attrs = {}, ...kids) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) node.append(kid);
+  return node;
+};
+// Replace a node's contents, skipping empty parts (a section that has nothing to say).
+const fill = (node, ...kids) => {
+  node.replaceChildren();
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) node.append(kid);
+};
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+
+const screenBy = Object.fromEntries(MAP.screens.map((s) => [s.route, s]));
+const personBy = Object.fromEntries(MAP.people.map((p) => [p.id, p]));
+const mainVisit = (route, person) => MAP.visits.find((v) => v.screen === route && v.person === person && !v.variant);
+const variantsOf = (route, person) => MAP.visits.filter((v) => v.screen === route && v.person === person && v.variant);
+const shortOf = (route) => screenBy[route]?.short ?? route;
+const imgSrc = (hash) => `img/${hash}.jpg`;
+
+function outcomeClass(o) {
+  if (o === "opens") return "o-ok";
+  if (o.startsWith("redirect:")) return "o-away";
+  if (o === "not-found") return "o-gone";
+  return "o-bad";
+}
+function outcomeText(o) {
+  if (o === "opens") return "Opens";
+  if (o.startsWith("redirect:")) return `Sent to ${shortOf(o.slice(9))}`;
+  if (o === "not-found") return "Says the page doesn't exist";
+  return "Shows an error";
+}
+const pill = (o) => el("span", { class: `pill ${outcomeClass(o)}` }, el("i", { class: `dot ${outcomeClass(o)}` }), outcomeText(o));
+const noteFor = (s, person, outcome) =>
+  (s.access.find((a) => a.people.includes(person) && a.result === outcome) ?? s.access.find((a) => a.people.includes(person)))?.note ?? "";
+const gapsOf = (route) => MAP.gaps.filter((g) => g.screens.includes(route));
+const proposalsOf = (route) => MAP.proposals.filter((p) => p.screens.includes(route));
+
+// The picture a card shows for everyone: someone for whom the screen opens.
+const PREFER = ["teacher", "principal", "admin", "parent", "visitor", "office", "counselor", "custom", "other-school-staff"];
+function coverFor(route, person) {
+  if (person) return mainVisit(route, person);
+  for (const p of PREFER) { const v = mainVisit(route, p); if (v?.outcome === "opens") return v; }
+  return mainVisit(route, "teacher");
+}
+
+let seeAs = store.get("map.seeAs");
+if (seeAs && !personBy[seeAs]) seeAs = null;
+let current = null;
+
+/* Header */
+const when = new Date(MAP.taken).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+$("#asof").innerHTML = "";
+$("#asof").append("Rahat as it is built, read from the code at ", el("b", { text: MAP.commit }),
+  ". Screenshots taken on ", el("b", { text: when }), " on the local copy, signed in as a sample person of each kind. Nothing here comes from a plan.");
+$("#n-gaps").textContent = MAP.gaps.length;
+$("#n-proposals").textContent = MAP.proposals.length;
+
+/* Tabs */
+const TABS = ["screens", "gaps", "proposals"];
+function showTab(name) {
+  for (const t of TABS) {
+    $(`#tab-${t}`).setAttribute("aria-selected", String(t === name));
+    $(`#view-${t}`).hidden = t !== name;
+  }
+  if (name === "screens") requestAnimationFrame(drawLinks);
+}
+for (const t of TABS) $(`#tab-${t}`).addEventListener("click", () => { showTab(t); history.replaceState(null, "", t === "screens" ? location.pathname : `#${t}`); });
+if (TABS.includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+
+/* See it as */
+function renderPeople() {
+  const box = $("#people");
+  box.replaceChildren(
+    el("button", { class: "chip", "aria-pressed": String(!seeAs), onclick: () => setSeeAs(null) }, "Everyone"),
+    ...MAP.people.map((p) => el("button", { class: "chip", "aria-pressed": String(seeAs === p.id), onclick: () => setSeeAs(p.id) }, p.name)),
+  );
+  const who = $("#who");
+  who.replaceChildren();
+  if (!seeAs) {
+    who.append("Each card's dots are the nine kinds of person, in the order above. Pick one to see the map through their eyes.");
+  } else {
+    const p = personBy[seeAs];
+    who.append(el("b", { text: p.name }), ` · ${p.plain} Sample person: ${p.sample}.`);
+    if (p.home) who.append(` After signing in they land on `, el("b", { text: shortOf(routeOfPath(p.home)) }), ".");
+  }
+}
+// The screen an address belongs to: the most specific route that matches it.
+function routeOfPath(path) {
+  const fixed = (r) => r.split("/").filter((x) => x && !x.startsWith("[")).length;
+  const found = MAP.screens.map((s) => s.route).filter((r) => {
+    if (r === "/") return path === "/";
+    const re = new RegExp("^" + r.replace(/\[\.\.\.[^\]]+\]/g, ".+").replace(/\[[^\]]+\]/g, "[^/]+") + "/?$");
+    return re.test(path);
+  });
+  found.sort((a, b) => fixed(b) - fixed(a) || (a.includes("[...") ? 1 : 0) - (b.includes("[...") ? 1 : 0));
+  return found[0] ?? path;
+}
+function setSeeAs(id) {
+  seeAs = id;
+  store.set("map.seeAs", id ?? "");
+  renderPeople();
+  renderBoard();
+}
+
+/* Board */
+function renderSummary() {
+  const s = $("#summary");
+  const opens = seeAs ? MAP.screens.filter((x) => mainVisit(x.route, seeAs)?.outcome === "opens").length : null;
+  fill(s,
+    el("span", {}, el("b", { text: MAP.screens.length }), " screens"),
+    el("span", {}, el("b", { text: MAP.people.length }), " kinds of person"),
+    el("span", {}, el("b", { text: MAP.visitsTotal }), " visits checked, ", el("b", { text: MAP.visitsMatching }), " exactly as the map says"),
+    seeAs ? el("span", {}, el("b", { text: opens }), ` screens open for ${personBy[seeAs].name.toLowerCase() === "visitor" ? "a visitor" : personBy[seeAs].name}`) : null,
+  );
+}
+function card(s) {
+  const v = coverFor(s.route, seeAs);
+  const gaps = gapsOf(s.route);
+  const plans = proposalsOf(s.route);
+  const dim = seeAs && v && v.outcome !== "opens";
+  const c = el("button", {
+    class: `card${dim ? " is-dim" : ""}${current === s.route ? " is-current" : ""}`,
+    "data-route": s.route,
+    "aria-label": `${s.short}. ${seeAs ? outcomeText(v.outcome) + "." : ""} Open details`,
+    onclick: () => openSheet(s.route),
+    onmouseenter: () => drawLinks(s.route),
+    onmouseleave: () => drawLinks(),
+    onfocus: () => drawLinks(s.route),
+    onblur: () => drawLinks(),
+  },
+    el("img", { class: "thumb", src: imgSrc(v.img), alt: "", loading: "lazy", decoding: "async" }),
+    (gaps.length || plans.length) ? el("div", { class: "badges" },
+      gaps.map((g) => el("span", { class: "badge gap", text: `Gap ${g.n}` })),
+      plans.map(() => el("span", { class: "badge plan", text: "Proposed" })),
+    ) : null,
+    el("div", { class: "card-body" },
+      el("span", { class: "card-name", text: s.short }),
+      el("span", { class: "route", text: s.route }),
+      seeAs ? pill(v.outcome) : el("span", { class: "strip" },
+        MAP.people.map((p) => { const o = mainVisit(s.route, p.id)?.outcome ?? "error"; return el("i", { class: `dot ${outcomeClass(o)}`, title: `${p.name}: ${outcomeText(o)}` }); }),
+      ),
+    ),
+  );
+  return c;
+}
+function renderBoard() {
+  const board = $("#board");
+  board.querySelectorAll(".area").forEach((n) => n.remove());
+  const cols = { "Staff": 2, "School set-up": 2 };
+  for (const a of MAP.areas) {
+    const list = MAP.screens.filter((s) => s.area === a.id);
+    board.append(el("section", { class: "area", "aria-label": a.id },
+      el("div", { class: "area-head" }, el("h2", { text: a.id }), el("p", { text: `${a.say} · ${list.length} screens` })),
+      el("div", { class: "cards", style: `--cols:${cols[a.id] ?? 1}` }, list.map(card)),
+    ));
+  }
+  renderSummary();
+  requestAnimationFrame(() => drawLinks());
+}
+
+/* Lines between screens: where one leads (solid), and where it sends the chosen person (dashed). */
+function drawLinks(route = current) {
+  const g = $("#link-paths");
+  g.replaceChildren();
+  document.querySelectorAll(".card.is-target").forEach((n) => n.classList.remove("is-target"));
+  if (!route || $("#view-screens").hidden || getComputedStyle($("#links")).display === "none") return;
+  const board = $("#board").getBoundingClientRect();
+  const from = document.querySelector(`.card[data-route="${CSS.escape(route)}"]`);
+  if (!from) return;
+  const s = screenBy[route];
+  const targets = new Map();
+  for (const l of s.leadsTo) if (l.to && screenBy[l.to] && l.to !== route) targets.set(l.to, "lead");
+  if (seeAs) { const o = mainVisit(route, seeAs)?.outcome ?? ""; if (o.startsWith("redirect:") && screenBy[o.slice(9)]) targets.set(o.slice(9), "sent"); }
+  const a = from.getBoundingClientRect();
+  const sides = (r) => [
+    [r.left, r.top + r.height / 2, -1, 0], [r.right, r.top + r.height / 2, 1, 0],
+    [r.left + r.width / 2, r.top, 0, -1], [r.left + r.width / 2, r.bottom, 0, 1],
+  ];
+  for (const [to, kind] of targets) {
+    const t = document.querySelector(`.card[data-route="${CSS.escape(to)}"]`);
+    if (!t) continue;
+    t.classList.add("is-target");
+    const b = t.getBoundingClientRect();
+    // The pair of edges that face each other: shortest, and leaving each card outward.
+    let best = null;
+    for (const s1 of sides(a)) for (const s2 of sides(b)) {
+      const dx = s2[0] - s1[0], dy = s2[1] - s1[1];
+      const d = Math.hypot(dx, dy);
+      const away = (s1[2] * dx + s1[3] * dy < 0 ? 400 : 0) + (s2[2] * -dx + s2[3] * -dy < 0 ? 400 : 0);
+      if (!best || d + away < best.score) best = { s1, s2, d, score: d + away };
+    }
+    const { s1, s2, d } = best;
+    const k = Math.max(36, d * 0.42);
+    const ox = board.left, oy = board.top;
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("class", kind);
+    p.setAttribute("d", `M${s1[0] - ox},${s1[1] - oy} C${s1[0] + s1[2] * k - ox},${s1[1] + s1[3] * k - oy} ${s2[0] + s2[2] * k - ox},${s2[1] + s2[3] * k - oy} ${s2[0] - ox},${s2[1] - oy}`);
+    p.setAttribute("marker-end", `url(#arrow-${kind})`);
+    g.append(p);
+  }
+}
+window.addEventListener("resize", () => drawLinks());
+
+/* Sheet: one screen in full */
+let sheetPerson = null;
+const trail = [];
+// From the board or a list: a fresh sheet. From a link inside the sheet: remember the way back.
+function openSheet(route, person, viaLink = false) {
+  if (viaLink && !$("#sheet").hidden) trail.push({ route: current, person: sheetPerson });
+  else trail.length = 0;
+  showScreen(route, person);
+}
+function showScreen(route, person) {
+  current = route;
+  const s = screenBy[route];
+  sheetPerson = person ?? seeAs ?? PREFER.find((p) => mainVisit(route, p)?.outcome === "opens") ?? "teacher";
+  $("#sheet-title").textContent = s.short;
+  $("#sheet-route").textContent = s.route;
+  $("#sheet-area").textContent = s.area;
+  $("#sheet-backbtn").hidden = trail.length === 0;
+  if (trail.length) $("#sheet-backbtn").textContent = `← ${shortOf(trail.at(-1).route)}`;
+  renderSheetPeople(s);
+  renderShot(s, mainVisit(route, sheetPerson));
+  renderInfo(s);
+  const wasHidden = $("#sheet").hidden;
+  $("#sheet").hidden = false; $("#sheet-back").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("#info-pane").scrollTop = 0; $("#shot-pane").scrollTop = 0;
+  if (wasHidden) $("#sheet-close").focus();
+  document.querySelectorAll(".card").forEach((c) => c.classList.toggle("is-current", c.dataset.route === route));
+}
+function closeSheet() {
+  $("#sheet").hidden = true; $("#sheet-back").hidden = true;
+  document.body.style.overflow = "";
+  const c = document.querySelector(`.card[data-route="${CSS.escape(current)}"]`);
+  c?.focus({ preventScroll: true });
+  drawLinks();
+}
+$("#sheet-close").addEventListener("click", closeSheet);
+$("#sheet-back").addEventListener("click", closeSheet);
+$("#sheet-backbtn").addEventListener("click", () => { const last = trail.pop(); if (last) showScreen(last.route, last.person); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
+
+function renderSheetPeople(s) {
+  $("#sheet-people").replaceChildren(...MAP.people.map((p) => {
+    const o = mainVisit(s.route, p.id)?.outcome ?? "error";
+    return el("button", {
+      class: "chip", "aria-pressed": String(p.id === sheetPerson), title: outcomeText(o),
+      onclick: () => { sheetPerson = p.id; renderSheetPeople(s); renderShot(s, mainVisit(s.route, p.id)); renderInfo(s); },
+    }, el("i", { class: `dot ${outcomeClass(o)}` }), p.name);
+  }));
+}
+function renderShot(s, v) {
+  const p = personBy[v.person];
+  const main = mainVisit(s.route, v.person);
+  const variants = variantsOf(s.route, v.person);
+  const pane = $("#shot-pane");
+  fill(pane,
+    el("div", { class: "shot-head" },
+      el("span", {}, "As ", el("b", { text: p.name }), v.variant ? ` · ${v.variant}` : "", " · opened at ", el("code", { text: v.address })),
+      pill(v.outcome),
+    ),
+    v.outcome.startsWith("redirect:") ? el("p", { class: "muted", text: `Rahat sent them on. This is where they ended up: ${shortOf(routeOfPath(v.landed))}.` }) : null,
+    el("img", { class: "shot", src: imgSrc(v.img), alt: `${s.short} as ${p.name}: ${v.heading || outcomeText(v.outcome)}` }),
+    variants.length ? el("div", { class: "variants" }, "Also tried:",
+      [main, ...variants].map((x) => el("button", {
+        class: "chip", "aria-pressed": String(x === v),
+        onclick: () => renderShot(s, x),
+      }, el("i", { class: `dot ${outcomeClass(x.outcome)}` }), x.variant ?? "The usual address")),
+    ) : null,
+  );
+}
+function screenButton(route, label) {
+  return el("button", { class: "slink", onclick: () => openSheet(route, sheetPerson, true) }, label ?? shortOf(route));
+}
+function renderInfo(s) {
+  const pane = $("#info-pane");
+  const me = mainVisit(s.route, sheetPerson);
+  const reachedFrom = MAP.screens.filter((x) => x.route !== s.route && x.leadsTo.some((l) => l.to === s.route));
+  const frameLinks = MAP.frames.flatMap((f) => f.leadsTo.filter((l) => l.to === s.route).map((l) => ({ ...l, frame: f.name })));
+  const gaps = gapsOf(s.route), plans = proposalsOf(s.route);
+  const rows = MAP.people.map((p) => {
+    const v = mainVisit(s.route, p.id);
+    const vs = variantsOf(s.route, p.id);
+    return el("tr", { class: p.id === sheetPerson ? "me" : null },
+      el("th", { scope: "row", text: p.name }),
+      el("td", {}, pill(v.outcome), el("span", { class: "muted", text: noteFor(s, p.id, v.outcome) }),
+        vs.length ? el("span", { class: "muted", text: vs.map((x) => `${x.variant}: ${outcomeText(x.outcome).toLowerCase()}`).join(" · ") }) : null),
+    );
+  });
+  fill(pane,
+    el("section", {}, el("p", { class: "purpose", text: s.purpose })),
+    plans.map((pl) => el("div", { class: "callout plan" },
+      el("h4", { text: `Proposed change · ${pl.title}` }), el("p", { text: pl.status }),
+      el("ul", {}, pl.decisions.map((d) => el("li", { text: d }))))),
+    gaps.map((g) => el("div", { class: "callout gap" }, el("h4", { text: `Gap ${g.n} · ${g.title}` }), el("p", { text: g.plain }))),
+    el("section", {}, el("h3", { text: `For ${personBy[sheetPerson].name}${variantsOf(s.route, sheetPerson).length ? ", at the usual address" : ""}` }),
+      el("div", {}, pill(me.outcome)), el("p", { text: noteFor(s, sheetPerson, me.outcome) })),
+    el("section", {}, el("h3", { text: "What it shows" }), el("ul", {}, s.shows.map((x) => el("li", { text: x })))),
+    s.actions.length ? el("section", {}, el("h3", { text: "What a person can do here" }),
+      el("ul", {}, s.actions.map((a) => el("li", {}, el("b", { text: a.label }), ` · ${a.does}`)))) : null,
+    el("section", {}, el("h3", { text: "Where it leads" }),
+      s.leadsTo.length ? el("div", { class: "leads" }, s.leadsTo.map((l) => el("div", { class: "lead-row" },
+        el("span", { text: l.label }), l.to && screenBy[l.to] ? screenButton(l.to) : el("span", { class: "muted", text: l.to ?? "outside Rahat" }),
+        l.when ? el("span", { class: "when", text: l.when }) : null))) : el("p", { class: "muted", text: "Nowhere on its own: only the frame around it." }),
+      s.frames.length ? el("p", { class: "muted", text: `Around it: ${s.frames.join(", ")}.` }) : null),
+    (reachedFrom.length || frameLinks.length) ? el("section", {}, el("h3", { text: "Reached from" }),
+      el("div", { class: "screen-links" }, reachedFrom.map((x) => screenButton(x.route))),
+      frameLinks.length ? el("p", { class: "muted", text: frameLinks.map((l) => `${l.frame}: “${l.label}”${l.when ? ` (${l.when})` : ""}`).join(" · ") }) : null) : null,
+    el("section", {}, el("h3", { text: "Who can open it" }), el("div", { class: "table-wrap" }, el("table", {}, el("tbody", {}, rows)))),
+    s.differences ? el("section", {}, el("h3", { text: "How it differs between people" }), el("p", { text: s.differences })) : null,
+    s.asBuilt ? el("section", {}, el("h3", { text: "As built today" }), el("p", { text: s.asBuilt })) : null,
+  );
+}
+
+/* Gaps and proposals */
+function renderLists() {
+  $("#gaps").replaceChildren(...MAP.gaps.map((g) => el("article", { class: "item" },
+    el("span", { class: "eyebrow", text: `Gap ${g.n} · issue #202` }),
+    el("h3", { text: g.title }), el("p", { text: g.plain }),
+    el("div", { class: "screen-links" }, g.screens.map((r) => el("button", { class: "slink", onclick: () => { showTab("screens"); openSheet(r); } }, shortOf(r))),
+      g.proposal ? el("button", { class: "slink", onclick: () => showTab("proposals") }, "See the proposed change") : null),
+  )));
+  $("#proposals").replaceChildren(...MAP.proposals.map((p) => el("article", { class: "item proposal" },
+    el("span", { class: "eyebrow", text: p.status }),
+    el("h3", { text: p.title }), el("p", { text: p.why }),
+    el("ul", {}, p.decisions.map((d) => el("li", { text: d }))),
+    el("div", { class: "screen-links" }, "Screens it changes:", p.screens.map((r) => el("button", { class: "slink", onclick: () => { showTab("screens"); openSheet(r); } }, shortOf(r)))),
+  )));
+}
+
+renderPeople();
+renderBoard();
+renderLists();
+</script>
