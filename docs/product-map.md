@@ -2,7 +2,7 @@
 purpose: What the product map is, where its facts come from, and how it stays true to the code
 read_when: Adding, removing or changing a screen, a link between screens, or who can open a screen; or working from a change request made on the map
 kind: living
-verified: 2026-10-02 at 7f1f512
+verified: 2026-10-02 at 8ca0703
 ---
 # The product map
 
@@ -47,6 +47,10 @@ The script drives the Google Chrome installed on the computer through `playwrigh
 
 ## The page
 
-The interactive page is a private claude.ai page that only the owner sees; its address is kept with the owner. It lays the screens out left to right in the order people move through Rahat (the website, getting in, then the parent, staff and set-up sides), each with its screenshot. The owner can see the map as any one kind of person, open a screen to see what it shows, where it leads, what reaches it and who can open it, and read the gaps still open (issue #202) and the changes decided but not built.
+The interactive page is a private claude.ai page that only the owner sees; its address is kept with the owner. It is made for the owner's iPad: one large sheet on which one finger moves around, two fingers zoom, and any screen can be dragged to a new place. The website and getting in sit on the left; three lanes (parents, staff, school set-up) run to the right. Each screen shows its screenshot, and labelled arrows show how a person gets from one screen to the next. A link written in a file that three or more screens share (a header, a side menu, the website's menu and footer) is drawn only while its screen is selected, so the sheet is not buried in arrows. The owner can see the map as any one kind of person, open a screen to see what it shows, where it leads, what reaches it and who can open it, and read the gaps still open (issue #202).
 
-`scripts/product-map/page/build.mjs` builds it from the two files above and a screenshot run: it puts the map's data into `template.html` and makes one small picture per distinct screenshot, in a folder outside the repository. Claude Code publishes that folder with its Artifact tool; Codex can build it but cannot publish it. The page is rebuilt and republished after a change to the screens. Until the page can be edited, the gaps and decided changes it shows are written in `build.mjs`, and are updated there when one is fixed or decided.
+The owner also proposes changes on it: a new screen, a change to one, a screen to remove, a new arrow, an arrow renamed or removed, a change across several screens, and notes. Proposals are drawn in yellow, dashed, until they are built. Save turns every proposal not yet sent into one change request: a build prompt that says what the owner wants, screen by screen, what each screen does today, and how to build it. The owner copies the prompt into Claude Code or Codex, or asks Claude Code to build the change request on the map.
+
+What the owner does on the page lives in the page's own store, not in this repository: `layout/positions` (where screens have been moved), `changes` (each proposal, with `status` draft, requested or built), `notes`, and `requests` (each change request and its prompt). Claude Code reads and writes them with its ArtifactData tool, and marks a request and its changes `built` once everything in it is merged.
+
+`scripts/product-map/page/build.mjs` builds the page from the two files above and a screenshot run: it puts the map's data into `template.html` and makes one small picture per distinct screenshot, in a folder outside the repository. Claude Code publishes that folder with its Artifact tool; Codex can build it but cannot publish it. The page is rebuilt and republished after a change to the screens. The gaps it shows are written in `build.mjs` and are updated there when one is fixed.
