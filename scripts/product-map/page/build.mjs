@@ -101,13 +101,10 @@ const VARIANT = {
 };
 
 // The open gaps of issue #202 (1 and 2 went with the parked paperwork pipeline,
-// #210; 3, 4 and 9 are fixed). Update these when one is fixed. (The owner's
+// #210; 3, 4, 6, 7, 8 and 9 are fixed). Update these when one is fixed. (The owner's
 // proposed changes live in the page's own store, not here.)
 const GAPS = [
-  { n: 5, title: "Staff can open the parent pages", plain: "Staff who type the parent address see every child of their school as 'Your children', can open each child's parent page, see 'Nothing marked yet' for attendance whatever was marked, and have no way back. Confirmed in the browser on 2 October 2026. Your decision: the staff-and-parent switch.", screens: ["/parent", "/parent/children/[studentId]"] },
-  { n: 6, title: "A parent's child page has no way back to the list", plain: "Decided: no change. A parent with one child has no list, and a parent with two or more already has the row of names. The unused 'All children' words go.", screens: ["/parent/children/[studentId]"] },
-  { n: 7, title: "The register's browser tab doesn't name the class", plain: "It always says 'Attendance — Rahat'. Decided: name the class ('Attendance, 4-A — Rahat') with the next change to the register.", screens: ["/[school]/sections/[sectionId]/attendance"] },
-  { n: 8, title: "Two staff pages take the school from the person, not the address", plain: "Students and a child's record use the person's first staff record. Nobody notices while each person works at one school; it must be fixed before the first pilot school (#209).", screens: ["/[school]/students", "/[school]/students/[studentId]"] },
+  { n: 5, title: "No switch yet between the staff and parent sides", plain: "Done: staff who are not parents are sent to their own home, and the parent side shows only a person's own children. Still to build: the 'switch account type' for staff who are also parents (your proposed change).", screens: ["/parent", "/parent/children/[studentId]", "/[school]"] },
 ];
 
 const missing = words.screens.map((s) => s.route).filter((r) => !SHORT[r]);

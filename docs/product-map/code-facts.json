@@ -4400,13 +4400,9 @@
     },
     {
      "kind": "push",
-     "written": "/parent",
-     "pattern": "/parent",
-     "at": "app/parent/FamilyGate.tsx:56",
-     "from": "screen",
-     "targets": [
-      "/parent"
-     ]
+     "computed": "leaveFor",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -4503,6 +4499,16 @@
      "computed": "childPath(onlyChildId)",
      "at": "app/parent/FamilyHome.tsx:33",
      "from": "screen"
+    },
+    {
+     "kind": "push",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "app/parent/ParentHome.tsx:43",
+     "from": "screen",
+     "targets": [
+      "/app"
+     ]
     },
     {
      "kind": "redirect",

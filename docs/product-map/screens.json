@@ -3465,6 +3465,12 @@
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:89"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/ParentHome.tsx:43"
     }
    ],
    "access": [
@@ -3497,7 +3503,15 @@
     },
     {
      "people": [
-      "admin",
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/ParentHome.tsx:43",
+     "text": "if (isStaff) router.replace(\"/app\");"
+    },
+    {
+     "people": [
       "principal",
       "teacher",
       "office",
@@ -3505,14 +3519,14 @@
       "custom",
       "other-school-staff"
      ],
-     "result": "opens",
-     "note": "There is no staff check, only 'signed in'. The list asks for every child the person may read, and staff may read their whole school, so staff see every child of their own school under 'Your children', without class or school. Staff of a school with no children see 'Nothing linked yet'. /app sends staff elsewhere, so they reach this only by typing the address. Seen in the browser on 2 October 2026 (#202).",
-     "at": "app/api/parent/children/route.ts:58",
-     "text": ".from(\"students\")"
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app. The owner's decision, 2 October 2026 (#202). A member of staff who is also a parent sees only their own children instead.",
+     "at": "app/parent/ParentHome.tsx:43",
+     "text": "if (isStaff) router.replace(\"/app\");"
     }
    ],
-   "differences": "A parent with a school waiting for an answer sees only the confirmation questions, one school at a time. With one confirmed child they go straight to that child's page. With two or more they see the list grouped by school. With nothing linked they see 'Nothing linked yet'. Staff see every child of their own school listed as 'Your children', without class or school, or 'Nothing linked yet' when their school has no children. A person who is both staff and a parent would see that same whole-school list, not only their own children.",
-   "asBuilt": "No staff check. Whose children appear is left entirely to database rules: app/api/parent/children reads children with no family filter in the web code, so a member of staff gets their whole school (seen in the browser on 2 October 2026, #202). A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. No screen in the app calls the action that creates a parent account and links children (createParentAccount in app/actions/guardians.ts), so parents are linked outside these screens. The header wordmark is not a link."
+   "differences": "A parent with a school waiting for an answer sees only the confirmation questions, one school at a time. With one confirmed child they go straight to that child's page. With two or more they see the list grouped by school. With nothing linked they see 'Nothing linked yet'. A member of staff with no family here is taken to their own home; a member of staff who is also a parent sees only their own children, and has no switch between the two sides yet.",
+   "asBuilt": "The list is the person's own confirmed children only (parent_children_display), never everyone their rules let them read; a member of staff with no family here is sent to /app (#202, gap 5). The 'switch account type' between the staff and parent sides is decided but not built. A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. No screen in the app calls the action that creates a parent account and links children (createParentAccount in app/actions/guardians.ts), so parents are linked outside these screens. The header wordmark is not a link."
   },
   {
    "route": "/parent/children/[studentId]",
@@ -3605,7 +3619,13 @@
      "label": "automatic redirect",
      "to": "/parent",
      "when": "a school is still waiting for an answer, or nothing is linked",
-     "at": "app/parent/FamilyGate.tsx:56"
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
     },
     {
      "label": "Sign out on this device",
@@ -3630,7 +3650,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Couldn't load' and 'That child isn't on your list.'",
-     "at": "app/parent/parent-view.ts:236",
+     "at": "app/parent/parent-view.ts:245",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -3639,35 +3659,35 @@
      ],
      "result": "redirect:/parent",
      "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
-     "at": "app/parent/FamilyGate.tsx:56",
-     "text": "if (goHome) router.replace(\"/parent\");"
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
     },
     {
      "people": [
-      "admin",
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
       "principal",
       "teacher",
       "office",
       "counselor",
-      "custom"
-     ],
-     "result": "opens",
-     "note": "No staff check: staff can open any child of their own school here. The name, date of birth, parents' names and admission number show, with a row of every child of the school to switch between. Attendance always says 'Nothing marked yet', because the attendance read returns only a parent's own children's days, and School says 'Not recorded'. Seen in the browser on 2 October 2026 (#202).",
-     "at": "app/api/parent/children/[studentId]/route.ts:50",
-     "text": ".from(\"students\")"
-    },
-    {
-     "people": [
+      "custom",
       "other-school-staff"
      ],
-     "result": "redirect:/parent",
-     "note": "The sample of another school has no children, so nothing is linked and the page sends them to /parent, which says 'Nothing linked yet'. Staff of a school with children get the page instead, as above.",
-     "at": "app/parent/FamilyGate.tsx:56",
-     "text": "if (goHome) router.replace(\"/parent\");"
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app; a child who is not the person's own answers 'That child isn't on your list.' (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
     }
    ],
    "differences": "The row of children's names shows only with two or more children. The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
-   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. There is no link back to the list of children: the words 'All children' exist in app/parent/copy.ts:69 but are never shown. With one child, /parent forwards straight back here. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. There is no staff check: staff can open any child of their own school here, and attendance then says 'Nothing marked yet' whatever has been marked (seen in the browser on 2 October 2026, #202). The header has no way back to the staff pages."
+   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202)."
   },
   {
    "route": "/privacy",

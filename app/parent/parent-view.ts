@@ -174,10 +174,11 @@ export type HomeModel =
   | { kind: "failed"; message: string }
   | { kind: "confirm"; school: PendingSchool }
   | { kind: "children"; groups: ChildGroup[]; total: number }
+  | { kind: "staff" }
   | { kind: "empty" };
 
 /**
- * Which of the four screens the parent gets, from the two list reads.
+ * Which screen the parent gets, from the two list reads.
  *
  * The order is the ruling, not a preference:
  *
@@ -188,11 +189,16 @@ export type HomeModel =
  *     renders beside it — the parent has not yet said this family is theirs,
  *     and until they do the endpoints return nothing about it anyway.
  *  3. Then the children.
- *  4. Then the calm empty state.
+ *  4. Then, for a member of staff with no family here, their own home: the
+ *     owner decided on 2 October 2026 that staff who are not parents are
+ *     taken back to it (#202, gap 5). A member of staff who is also a parent
+ *     gets their own children above, or the question in rule 2.
+ *  5. Then the calm empty state.
  */
 export function homeModel(
   pending: Loaded<PendingRow[]>,
   children: Loaded<ChildRow[]>,
+  staff = false,
 ): HomeModel {
   if (!pending.ok) return { kind: "failed", message: pending.error };
   if (!children.ok) return { kind: "failed", message: children.error };
@@ -208,6 +214,7 @@ export function homeModel(
     };
   }
 
+  if (staff) return { kind: "staff" };
   return { kind: "empty" };
 }
 
@@ -215,6 +222,7 @@ export function homeModel(
 
 export type GateDecision =
   | { kind: "home" }
+  | { kind: "staff" }
   | { kind: "failed"; message: string }
   | { kind: "family"; groups: ChildGroup[]; total: number };
 
@@ -232,6 +240,7 @@ export type GateDecision =
  */
 export function gateDecision(model: HomeModel): GateDecision {
   if (model.kind === "failed") return { kind: "failed", message: model.message };
+  if (model.kind === "staff") return { kind: "staff" };
   if (model.kind === "children") {
     return { kind: "family", groups: model.groups, total: model.total };
   }

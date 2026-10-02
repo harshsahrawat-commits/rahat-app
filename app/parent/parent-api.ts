@@ -79,9 +79,17 @@ export function fetchPending(): Promise<Loaded<PendingRow[]>> {
   return request("/api/parent/pending", (b) => (b.pending ?? []) as PendingRow[]);
 }
 
-/** Every child this parent has already confirmed, across every school. */
-export function fetchChildren(): Promise<Loaded<ChildRow[]>> {
-  return request("/api/parent/children", (b) => (b.children ?? []) as ChildRow[]);
+/** Every child this parent has already confirmed, across every school, and
+ *  whether the person is also on a school's staff (the parent pages send a
+ *  member of staff with no family here to their own home, #202). */
+export async function fetchChildren(): Promise<Loaded<ChildRow[]> & { staff: boolean }> {
+  const answer = await request("/api/parent/children", (b) => ({
+    children: (b.children ?? []) as ChildRow[],
+    staff: b.staff === true,
+  }));
+  return answer.ok
+    ? { ok: true, value: answer.value.children, staff: answer.value.staff }
+    : { ...answer, staff: false };
 }
 
 /** One child's identity record. 404s for anyone else's child and for an id

@@ -176,6 +176,15 @@ describe("the home state machine", () => {
     expect(homeModel(noPending, noChildren)).toEqual({ kind: "empty" });
   });
 
+  it("sends a member of staff with no family here to their own home (#202)", () => {
+    expect(homeModel(noPending, noChildren, true)).toEqual({ kind: "staff" });
+    expect(gateDecision(homeModel(noPending, noChildren, true))).toEqual({ kind: "staff" });
+  });
+
+  it("gives a member of staff who is also a parent their own children, or the question first", () => {
+    expect(homeModel(noPending, { ok: true, value: [childRow()] }, true).kind).toBe("children");
+  });
+
   it("reports the pending endpoint's own words when it fails", () => {
     const model = homeModel(
       { ok: false, error: "Couldn't load right now. Try again in a moment." },

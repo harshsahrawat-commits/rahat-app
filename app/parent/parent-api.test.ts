@@ -99,8 +99,13 @@ describe("reading the family", () => {
 
   it("asks /api/parent/children for the switcher", async () => {
     respond({ ok: true, children: [] });
-    expect(await fetchChildren()).toEqual({ ok: true, value: [] });
+    expect(await fetchChildren()).toEqual({ ok: true, value: [], staff: false });
     expect(calls[0]!.url).toBe("/api/parent/children");
+  });
+
+  it("passes on whether the person is also on a school's staff (#202)", async () => {
+    respond({ ok: true, staff: true, children: [] });
+    expect(await fetchChildren()).toEqual({ ok: true, value: [], staff: true });
   });
 
   it("asks /api/parent/children/<id> for one child's record", async () => {
