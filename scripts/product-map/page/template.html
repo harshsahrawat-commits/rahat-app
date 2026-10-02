@@ -160,10 +160,12 @@ button { cursor: pointer; }
 #focusbar[hidden] { display: none; }
 #app.focusing #hint { top: 132px; }
 #marquee { position: absolute; z-index: 9; border: 2px dashed var(--wine); background: #c4456918; border-radius: 6px; pointer-events: none; }
-#groupbar {
+#groupbar, #tidybar {
   position: absolute; left: calc((100% - var(--panel-w)) / 2); bottom: calc(92px + var(--sheet-h)); transform: translateX(-50%); z-index: 10;
   padding: 8px 8px 8px 18px; display: flex; align-items: center; gap: 14px; font: 700 19px/1.2 var(--hand); max-width: calc(100% - 24px - var(--panel-w));
 }
+#tidybar { bottom: calc(160px + var(--sheet-h)); }
+#tidybar[hidden] { display: none; }
 #toolbar {
   position: absolute; left: calc((100% - var(--panel-w)) / 2); bottom: calc(14px + var(--sheet-h)); transform: translateX(-50%); z-index: 10;
   display: flex; align-items: center; gap: 4px; padding: 6px; width: max-content; max-width: calc(100% - 16px - var(--panel-w)); overflow-x: auto;
@@ -286,6 +288,7 @@ td .muted { display: block; margin-top: 4px; }
   <div id="hint" class="chip-ui" hidden><span id="hint-text"></span><button class="btn" id="hint-cancel">Cancel</button></div>
   <div id="focusbar" class="chip-ui" hidden><span id="focus-text"></span><button class="btn" id="focus-clear">Show everything</button></div>
   <div id="marquee" hidden></div>
+  <div id="tidybar" class="chip-ui" hidden><span id="tidy-text"></span><button class="btn" id="tidy-undo">Undo</button><button class="btn primary" id="tidy-keep">Keep</button></div>
   <div id="groupbar" class="chip-ui" hidden><span id="group-text"></span><button class="btn" id="group-focus" hidden></button><button class="btn" id="group-clear">Clear</button></div>
 
   <nav id="toolbar" class="chip-ui" aria-label="Map tools">
@@ -298,6 +301,7 @@ td .muted { display: block; margin-top: 4px; }
     <button class="tb" id="t-zoomout" title="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16 16l4 4"/></svg></button>
     <button class="tb" id="t-fit" title="See the whole map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><small>All</small></button>
     <button class="tb" id="t-zoomin" title="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
+    <button class="tb" id="t-tidy" title="Line the screens up in the order people move through them"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6.5h6M18 9v6"/></svg><small>Tidy</small></button>
     <span class="sep"></span>
     <button class="tb" id="t-parts" title="Show one part of Rahat alone"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg><small id="parts-label">All parts</small></button>
     <button class="tb" id="t-see" title="See the map as one kind of person"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><small id="see-label">Everyone</small></button>
@@ -946,7 +950,7 @@ $("#group-clear").addEventListener("click", () => { group.clear(); render(); });
 function renderToolbar() {
   renderGroupbar();
   for (const t of ["move", "select", "screen", "arrow", "note"]) $(`#t-${t}`).setAttribute("aria-pressed", String(tool === t));
-  for (const t of ["screen", "arrow", "note"]) $(`#t-${t}`).disabled = !canSave;
+  for (const t of ["screen", "arrow", "note", "tidy"]) $(`#t-${t}`).disabled = !canSave;
   $("#see-label").textContent = seeAs ? personBy[seeAs].name : "Everyone";
   $("#parts-label").textContent = focus ?? "All parts";
   $("#t-parts").setAttribute("aria-pressed", String(!!focus));
@@ -1095,6 +1099,7 @@ function startDrag(g, ids) {
 async function endDrag(cancelled, g = gesture) {
   const ids = (g?.ids ?? []).filter((id) => drag.has(id));
   if (!ids.length) return;
+  if (!cancelled) hideTidyBar(); // a screen moved by hand: the tidied layout is now the owner's
   const at = Object.fromEntries(ids.map((id) => [id, drag.get(id)]));
   for (const id of ids) drag.delete(id);
   if (cancelled) { render(); return; }
@@ -1161,6 +1166,127 @@ function tap(g) {
   if (double) { zoomAt(g.start.x, g.start.y, 1.8); return; }
   if (selected || group.size) { selected = null; group.clear(); closePanel(); render(); }
 }
+
+/* ---------- Tidy ---------- */
+/* Tidy lines up the screens of each part shown in the order people move through them (the owner's iPad feedback,
+   2 October 2026): the screen a part is entered by on the left, each screen one step further on to its right,
+   with room between for arrows and labels. Each part keeps its top-left corner; a part that would then overlap
+   another moves down. Undo puts the layout back, and a copy of it is kept in the store as layout/before-tidy. */
+const GX = 400, GY = 170, PART_GAP = 140;
+let lastTidy = null;     // the layout before the last Tidy, while Undo is offered
+function tidyLayout(areaIds) {
+  const all = nodes(), at = {};
+  for (const n of all) at[n.id] = { ...posOf(n) };
+  const links = [];
+  for (const s of MAP.screens) for (const l of s.leadsTo) if (l.to && screenBy[l.to] && l.to !== s.route) links.push([s.route, l.to, !!l.menu]);
+  for (const c of liveChanges()) if (c.kind === "add-link" && nodeById(c.from) && nodeById(c.to)) links.push([c.from, c.to, false]);
+  const box = (ids, p) => ({ x0: Math.min(...ids.map((id) => p[id].x)) - 70, y0: Math.min(...ids.map((id) => p[id].y)) - 150,
+    x1: Math.max(...ids.map((id) => p[id].x + CW)) + 70, y1: Math.max(...ids.map((id) => p[id].y + CH)) + 70 });
+  const parts = MAP.areas.map((a) => ({ id: a.id, members: all.filter((n) => n.area === a.id).map((n) => n.id) })).filter((p) => p.members.length);
+  // The notes lying in each part move with it.
+  for (const p of parts) { const b = box(p.members, at); p.notes = notes.filter((nt) => nt.x + 140 > b.x0 && nt.x + 140 < b.x1 && nt.y + 60 > b.y0 && nt.y + 60 < b.y1).map((nt) => nt.id); }
+  const out = { ...at };
+  for (const part of parts.filter((p) => areaIds.includes(p.id))) {
+    const members = part.members, inside = new Set(members);
+    const next = new Map(members.map((id) => [id, []]));
+    for (const [f, t, menu] of links) if (!menu && inside.has(f) && inside.has(t) && !next.get(f).includes(t)) next.get(f).push(t);
+    // The way in: the screen most often reached from outside the part by a link on a page or a redirect (not a menu),
+    // the first in the map's order on a tie. Each screen's column is how many steps it is from there; screens it
+    // never reaches start their own rows, in the map's order.
+    const fromOutside = (id) => links.filter(([f, t, menu]) => t === id && !menu && !inside.has(f)).length;
+    const entry = members.reduce((b, id) => fromOutside(id) > fromOutside(b) ? id : b, members[0]);
+    const rank = new Map(), order = [];
+    const walk = (root) => {
+      rank.set(root, 0); order.push(root);
+      for (const q = [root]; q.length;) { const u = q.shift(); for (const v of next.get(u)) if (!rank.has(v)) { rank.set(v, rank.get(u) + 1); order.push(v); q.push(v); } }
+    };
+    walk(entry);
+    for (const id of members) if (!rank.has(id)) walk(id);
+    const cols = [];
+    for (const id of order) (cols[rank.get(id)] ??= []).push(id);
+    // Rows: each screen level with the screens that lead to it, then each with the screens it leads to.
+    const y = new Map(), step = CH + GY, mean = (xs) => xs.reduce((s, v) => s + v, 0) / xs.length;
+    const stack = (col, want) => { let last = null; for (const id of col) { const v = last === null ? want(id) : Math.max(want(id), last + step); y.set(id, v); last = v; } };
+    const before = (id) => members.filter((m) => rank.get(m) < rank.get(id) && next.get(m).includes(id)).map((m) => y.get(m));
+    cols.forEach((col, r) => {
+      if (!r) { stack(col, () => 0); return; }
+      const want = (id) => mean(before(id));
+      col.sort((p, q) => want(p) - want(q) || order.indexOf(p) - order.indexOf(q));
+      stack(col, want);
+    });
+    for (let r = cols.length - 2; r >= 0; r--) {
+      stack(cols[r], (id) => { const kids = next.get(id).filter((k) => rank.get(k) > r).map((k) => y.get(k)); return kids.length ? mean(kids) : y.get(id); });
+    }
+    const top = Math.min(...members.map((id) => y.get(id))), x0 = Math.min(...members.map((id) => at[id].x)), y0 = Math.min(...members.map((id) => at[id].y));
+    for (const id of members) out[id] = { x: Math.round(x0 + rank.get(id) * (CW + GX)), y: Math.round(y0 + y.get(id) - top) };
+  }
+  // A part that now overlaps one above it moves down, with its notes.
+  const noteAt = Object.fromEntries(notes.map((nt) => [nt.id, { x: nt.x, y: nt.y }]));
+  const placed = [];
+  for (const part of parts.map((p) => ({ ...p, b: box(p.members, out) })).sort((p, q) => p.b.y0 - q.b.y0 || p.b.x0 - q.b.x0)) {
+    let dy = 0;
+    for (let guard = 0; guard < parts.length * 2; guard++) {
+      const hit = placed.find((o) => part.b.x0 < o.x1 + PART_GAP && part.b.x1 + PART_GAP > o.x0 && part.b.y0 + dy < o.y1 + PART_GAP && part.b.y1 + dy + PART_GAP > o.y0);
+      if (!hit) break;
+      dy = hit.y1 + PART_GAP - part.b.y0;
+    }
+    if (dy) { for (const id of part.members) out[id] = { ...out[id], y: out[id].y + dy }; for (const id of part.notes) noteAt[id] = { ...noteAt[id], y: noteAt[id].y + dy }; }
+    placed.push({ ...part.b, y0: part.b.y0 + dy, y1: part.b.y1 + dy });
+  }
+  return { nodes: out, notes: noteAt };
+}
+async function tidy() {
+  if (!canSave) return;
+  const areas = focus ? [focus] : MAP.areas.map((a) => a.id);
+  const before = {
+    positions: { ...positions },
+    changes: Object.fromEntries(changes.filter((c) => c.kind === "add-screen").map((c) => [c.id, { x: c.x ?? 0, y: c.y ?? 0 }])),
+    notes: Object.fromEntries(notes.map((nt) => [nt.id, { x: nt.x, y: nt.y }])),
+    savedAt: now(),
+  };
+  const after = tidyLayout(areas);
+  const live = new Set(MAP.screens.map((s) => slug(s.route)));
+  const next = Object.fromEntries(Object.entries(positions).filter(([k]) => live.has(k))); // screens no longer built drop out
+  const changed = [];
+  for (const [id, p] of Object.entries(after.nodes)) {
+    if (!id.startsWith("c-")) { next[slug(id)] = p; continue; }
+    const c = changes.find((x) => "c-" + x.id === id);
+    if (c && (c.x !== p.x || c.y !== p.y)) { Object.assign(c, p); changed.push(["changes/" + c.id, p]); }
+  }
+  for (const [id, p] of Object.entries(after.notes)) { const nt = notes.find((x) => x.id === id); if (nt && (nt.x !== p.x || nt.y !== p.y)) { Object.assign(nt, p); changed.push(["notes/" + id, p]); } }
+  positions = next;
+  group.clear(); selected = null; closePanel();
+  lastTidy = before;
+  render();
+  fitAll();
+  showTidyBar(focus ? `${focus} tidied` : "Every part tidied");
+  try {
+    await save(() => db.doc("layout/before-tidy").set(before));
+    await save(() => db.doc("layout/positions").set(positions));
+    positionsExist = true;
+    for (const [path, p] of changed) await save(() => db.doc(path).update(p));
+  } catch {}
+}
+async function undoTidy() {
+  const b = lastTidy;
+  hideTidyBar();
+  if (!b) return;
+  positions = { ...b.positions };
+  const changed = [];
+  for (const [id, p] of Object.entries(b.changes)) { const c = changes.find((x) => x.id === id); if (c) { Object.assign(c, p); changed.push(["changes/" + id, p]); } }
+  for (const [id, p] of Object.entries(b.notes)) { const nt = notes.find((x) => x.id === id); if (nt) { Object.assign(nt, p); changed.push(["notes/" + id, p]); } }
+  render();
+  fitAll();
+  try {
+    await save(() => db.doc("layout/positions").set(b.positions));
+    for (const [path, p] of changed) await save(() => db.doc(path).update(p));
+  } catch {}
+}
+function showTidyBar(text) { $("#tidy-text").textContent = text; $("#tidybar").hidden = false; }
+function hideTidyBar() { $("#tidybar").hidden = true; lastTidy = null; }
+$("#t-tidy").addEventListener("click", tidy);
+$("#tidy-undo").addEventListener("click", undoTidy);
+$("#tidy-keep").addEventListener("click", hideTidyBar);
 
 /* ---------- tools and hints ---------- */
 function setTool(t) {
