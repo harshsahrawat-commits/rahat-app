@@ -20,16 +20,10 @@ function code(file: string): string {
 
 const REGISTER = "app/[school]/students/page.tsx";
 const STUDENT = "app/[school]/students/[studentId]/page.tsx";
-const TASKS = "app/[school]/tasks/page.tsx";
-const TASK_GROUP = "app/[school]/tasks/TaskGroup.tsx";
-const REVIEWED = "app/[school]/tasks/ReviewedTask.tsx";
-const RERUN = "app/[school]/tasks/RerunCheck.tsx";
-const RETRY = "app/[school]/tasks/RetryReading.tsx";
-const DOCUMENTS = "app/[school]/documents/page.tsx";
 const LOADING = "app/[school]/loading.tsx";
 
 describe("the whole width (issue #94)", () => {
-  for (const file of [REGISTER, STUDENT, TASKS, DOCUMENTS, LOADING]) {
+  for (const file of [REGISTER, STUDENT, LOADING]) {
     it(`${file} sits in the shared page frame, not a centred column`, () => {
       const src = code(file);
       expect(src).toMatch(/PAGE_GUTTER/);
@@ -41,15 +35,13 @@ describe("the whole width (issue #94)", () => {
   it("spends the width on columns: the register and a student's details", () => {
     expect(code(REGISTER)).toMatch(/lg:grid-cols-2 2xl:grid-cols-3/);
     expect(code(STUDENT)).toMatch(/lg:grid-cols-3 2xl:grid-cols-4/);
-    expect(code(TASKS)).toMatch(/xl:grid-cols-2/);
   });
 });
 
 describe("the hidden primary/secondary split stays hidden (issue #84)", () => {
-  it("is not printed on the register, a student's page, or a matching child in Tasks", () => {
+  it("is not printed on the register or a student's page", () => {
     expect(code(REGISTER)).not.toMatch(/\.division\b/);
     expect(code(STUDENT)).not.toMatch(/\.division\b/);
-    expect(code(TASK_GROUP)).not.toMatch(/c\.division/);
   });
 });
 
@@ -59,8 +51,8 @@ describe("no tag that can never clear (issue #106)", () => {
     expect(code(STUDENT)).not.toMatch(/verified_at/);
   });
 
-  it("keeps the tag beside single details that came from a form", () => {
-    expect(code(STUDENT)).toMatch(/fieldMark\(field\) === "unconfirmed" \? \(\s*<UnconfirmedChip \/>/);
+  it("reads nothing the parked paperwork pipeline wrote (#210)", () => {
+    expect(code(STUDENT)).not.toMatch(/student_claims|UnconfirmedChip|"document"/);
   });
 });
 
@@ -75,11 +67,6 @@ describe("error text and links in the darker wine (issue #120)", () => {
     "app/parent/ConfirmDialog.tsx",
     "app/parent/ConfirmationFlow.tsx",
     "app/parent/AttendanceSection.tsx",
-    TASKS,
-    TASK_GROUP,
-    REVIEWED,
-    RETRY,
-    "app/[school]/tasks/ScanCrop.tsx",
   ];
   for (const file of FILES) {
     it(`${file} has no text in the everyday wine`, () => {
@@ -99,7 +86,7 @@ describe("error text and links in the darker wine (issue #120)", () => {
 
 describe("the keyboard keeps its place (issue #121)", () => {
   const NEVER_DISABLED = /(?<![-\w])disabled=\{/;
-  for (const file of [TASK_GROUP, REVIEWED, RERUN, RETRY, "app/parent/ConfirmDialog.tsx", "app/parent/ConfirmationFlow.tsx"]) {
+  for (const file of ["app/parent/ConfirmDialog.tsx", "app/parent/ConfirmationFlow.tsx"]) {
     it(`${file} never disables a button that may hold the focus`, () => {
       expect(code(file)).not.toMatch(NEVER_DISABLED);
     });
@@ -108,20 +95,6 @@ describe("the keyboard keeps its place (issue #121)", () => {
   it("the scan's positive control: the pattern does catch a disabled button", () => {
     expect(NEVER_DISABLED.test("<button disabled={busy}>")).toBe(true);
     expect(NEVER_DISABLED.test("aria-disabled={busy}")).toBe(false);
-  });
-
-  it("moves the focus on before a resolved task leaves the list", () => {
-    expect(code(TASK_GROUP)).toMatch(/focusAfterResolve\(rootRef\.current, NEXT_TASK\.group\)/);
-    expect(code(REVIEWED)).toMatch(/focusAfterResolve\(rowRef\.current, NEXT_TASK\.review\)/);
-    expect(code(RERUN)).toMatch(/focusAfterResolve\(rowRef\.current, NEXT_TASK\.rerun\)/);
-    expect(code(RETRY)).toMatch(/focusAfterResolve\(rowRef\.current, NEXT_TASK\.unread\)/);
-    expect(code(TASKS)).toMatch(/id=\{TASKS_HEADING_ID\}\s+tabIndex=\{-1\}/);
-  });
-
-  it("keeps a document that failed 'Try again' in the list: the wait counts from the save (issue #107)", () => {
-    const tasks = code(TASKS);
-    expect(tasks).toMatch(/\.in\("extraction_status", \["pending", "extracted"\]\)\s*\.lt\("uploaded_at", unreadCutoff\)/);
-    expect(tasks).not.toMatch(/\.lt\("updated_at"/);
   });
 
   it("puts the focus back on the button that opened the parent's dialog", () => {

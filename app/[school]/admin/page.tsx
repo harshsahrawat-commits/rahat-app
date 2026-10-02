@@ -53,9 +53,6 @@ export default async function AdminOverview({
   let termCount = 0;
   let sectionCount = 0;
   let classesWithSubjects = 0;
-  // A Class with no Section in the current session is not running it, so the
-  // area counts as set up only when every Class has one.
-  let classesWithSections = 0;
   // Who teaches what: Sections with a Class teacher, and Rahat's whole-Section
   // groups with nobody teaching them, both in the current session.
   let sectionsWithClassTeacher = 0;
@@ -93,7 +90,6 @@ export default async function AdminOverview({
     sectionCount = readCount(sectionsRes);
     classesWithSubjects = new Set((readData(classSubjectsRes) ?? []).map((r) => r.class_level_id)).size;
     const sectionRows = readData(classSectionsRes) ?? [];
-    classesWithSections = new Set(sectionRows.map((r) => r.class_level_id)).size;
     const sectionIds = new Set(sectionRows.map((r) => r.id));
     const withClassTeacher = new Set(
       (readData(classTeachersRes) ?? []).map((r) => r.section_id).filter((id): id is string => id !== null && sectionIds.has(id)),

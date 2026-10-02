@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-01 at fca6113
+verified: 2026-10-02 at 7c3f53a
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -79,7 +79,7 @@ what refuses it today, by kind (never by the tick; see below).
 | `attendance.own_sections`, `attendance.all` | Mark and see attendance | database, since step 5b: anyone on the Teacher kind marks any Section's attendance, for the last seven days, and the five original kinds see it |
 | `marks.own_groups`, `marks.all` | Enter and see tests and marks | database by the hidden split until #64; the five original kinds only, since step 5a |
 | `health.read`, `health.write` | Children's health information | database: principal and counsellor only until #64 |
-| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | database: the five original kinds only, since step 5a (#187) |
+| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | database: the five original kinds only, since step 5a (#187). The feature itself is parked (#210): no screen uses these codes, and step 2 of #210 makes them grant nothing |
 | `reports.issue`, `fees.*`, `transport.*`, `library.*` | Planned features | nothing yet; a kind may hold the code before the feature exists |
 
 **No tick is in force yet (#186).** No page, action or database rule reads a kind's codes.

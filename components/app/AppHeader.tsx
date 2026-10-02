@@ -5,9 +5,6 @@ import { PAGE_GUTTER } from "@/lib/page-frame";
 type AppHeaderProps = {
   email: string;
   school: string;
-  /** Show the Tasks link (the exceptions queue) — office and principal only;
-   * the page itself 404s for everyone else, this is just visibility. */
-  showTasks?: boolean;
   /** The signed-in person is the school's admin: a "School set-up" link
    * appears. The wordmark still leads to the school's home, so the admin can
    * reach every page a principal can. */
@@ -20,7 +17,6 @@ type AppHeaderProps = {
 export default function AppHeader({
   email,
   school,
-  showTasks = false,
   isAdmin = false,
 }: AppHeaderProps) {
   // 44px tall, like every button in the pages, so a link is easy to hit with
@@ -48,11 +44,6 @@ export default function AppHeader({
           <Link href={`/${school}/students`} className={linkClass}>
             Students
           </Link>
-          {showTasks ? (
-            <Link href={`/${school}/tasks`} className={linkClass}>
-              Tasks
-            </Link>
-          ) : null}
           <span
             className={`hidden ${isAdmin ? "md:inline" : "sm:inline"} text-muted text-[14px] truncate max-w-[260px]`}
             title={email}

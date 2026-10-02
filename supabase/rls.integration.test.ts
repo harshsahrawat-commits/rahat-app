@@ -21,7 +21,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { normalizeAdmissionNo } from "../lib/ingestion/resolution";
+import { normalizeAdmissionNo } from "../lib/admission-no";
 import {
   CLASS_WORDS,
   SECTION_WORDS,

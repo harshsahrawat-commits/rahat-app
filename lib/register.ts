@@ -22,9 +22,8 @@ const PAGE_SIZE = 1000;
  * array ("N students on the register."), so a truncated read there is not a
  * missing tail: it is a confident wrong number about a school's own children.
  * Indian schools routinely exceed 1000 students, which is exactly where the
- * silent cap bites. Same paged-accumulate shape as the resolution lookup in
- * `lib/ingestion/resolve-document.ts` — both loops stop only on an EMPTY page
- * (see the termination paragraph below; a short page proves nothing).
+ * silent cap bites. The loop stops only on an EMPTY page (see the
+ * termination paragraph below; a short page proves nothing).
  *
  * Ordering is `full_name` then `id`: the name ordering is the display order the
  * page has always had (Postgres collation governs it — never re-sorted in JS, so

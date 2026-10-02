@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-01 at 16ad9ec
+verified: 2026-10-02 at 7c3f53a
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -86,6 +86,11 @@ with fictional 2021–26 dates; it must not claim those requirements applied in 
 real historical years. Preserve actual source dates and the simulated mapping.
 
 ## Existing foundations: reuse and extend
+
+The document capture, source-evidence and identity-extraction rows below were parked
+on 2 October 2026 (#210): the owner cut the paperwork pipeline off from Rahat, and
+its code is kept at the git tag `ingestion-pipeline-parked`. Steps that build on it
+start by restoring it from there.
 
 Static code review, not a fresh runtime verification:
 

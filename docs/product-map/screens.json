@@ -74,25 +74,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up ('Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks",
-     "to": "/[school]/tasks",
-     "when": "Admin, principal and office",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ]
   },
@@ -500,25 +494,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header, every staff member",
-     "at": "components/app/AppHeader.tsx:33"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up ('Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header, every staff member",
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks",
-     "to": "/[school]/tasks",
-     "when": "Header, admin, principal and office",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     },
     {
      "label": "Sign out on this device",
@@ -576,7 +564,7 @@
      "text": "const teacher = takesAttendance(actor.role);"
     }
    ],
-   "differences": "Teachers get the attendance buttons and the 'Take attendance for another class' block. Every other kind of account sees only their own class lines (today's attendance count, no button) and what they teach, or the 'Nothing is assigned to you today' line. Header links: admin sees School set-up, Students and Tasks. Principal and office see Students and Tasks. Teacher, counselor and custom see only Students. Parents and staff of another school get the not-found view with only the wordmark.",
+   "differences": "Teachers get the attendance buttons and the 'Take attendance for another class' block. Every other kind of account sees only their own class lines (today's attendance count, no button) and what they teach, or the 'Nothing is assigned to you today' line. Header links: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark.",
    "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, so a principal, counselor, custom account or admin can see 'Your class: 8-B' with today's count but no button, and cannot open that register. Only Class teachers are listed; co-class teachers are not. An admin without assignments is told 'The admin chooses ... in School set-up'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found — Rahat', because this page sets no title of its own."
   },
   {
@@ -627,25 +615,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Staff, app header",
-     "at": "components/app/AppHeader.tsx:33"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header, staff",
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks",
-     "to": "/[school]/tasks",
-     "when": "Header, admin, principal and office",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -683,7 +665,7 @@
      "text": "notFound();"
     }
    ],
-   "differences": "Staff keep the app header with their own links (admin: School set-up, Students, Tasks; principal and office: Students, Tasks; teacher, counselor and custom: Students) and get 'Back to your home page'. Parents and staff of another school get only the wordmark and 'Go to your Rahat home'. Both buttons go to /app, which sends staff to their school's home (the admin to School set-up) and a parent to /parent.",
+   "differences": "Staff keep the app header with their own links (admin: School set-up and Students; everyone else on staff: Students) and get 'Back to your home page'. Parents and staff of another school get only the wordmark and 'Go to your Rahat home'. Both buttons go to /app, which sends staff to their school's home (the admin to School set-up) and a parent to /parent.",
    "asBuilt": "Every real page under the school wins over this one. Because any first part of an address can be a school, it also catches longer addresses whose first part is not a school (such as /login/x); those get the layout's wordmark-only view. All not-found answers here come back as a normal page that search engines are told not to index, not as a 404 error."
   },
   {
@@ -710,37 +692,37 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:162"
+     "at": "app/[school]/admin/page.tsx:158"
     },
     {
      "label": "Classes and Sections (Step 2 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:162"
+     "at": "app/[school]/admin/page.tsx:158"
     },
     {
      "label": "Subjects (Step 3 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:162"
+     "at": "app/[school]/admin/page.tsx:158"
     },
     {
      "label": "Staff (Step 4 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:162"
+     "at": "app/[school]/admin/page.tsx:158"
     },
     {
      "label": "Who teaches what (Step 5 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:162"
+     "at": "app/[school]/admin/page.tsx:158"
     },
     {
      "label": "Settings (Step 6 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:162"
+     "at": "app/[school]/admin/page.tsx:158"
     },
     {
      "label": "Overview (side menu)",
@@ -788,25 +770,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -925,25 +901,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1143,25 +1113,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1329,25 +1293,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1533,25 +1491,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1705,25 +1657,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1991,25 +1937,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -2185,25 +2125,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -2381,25 +2315,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -2595,25 +2523,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:34"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks (header)",
-     "to": "/[school]/tasks",
-     "when": "shown to the admin, who passes the principal and office check",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -2661,153 +2583,6 @@
    ],
    "differences": null,
    "asBuilt": "This page never makes the whole-Section groups ('Mathematics for 8-B'); it only reads them, and no app code makes them, so they come from the database when a subject is set for a Class. A group draws from one Class only; teaching Classes together is not set up yet. 'Assign a teacher' still appears when nobody can sign in, with only 'Choose one' in its list. Closed groups list their teachers but offer no Assign or Ends on."
-  },
-  {
-   "route": "/[school]/documents",
-   "name": "Add a document. (tab title: Add a document — Rahat)",
-   "area": "Staff",
-   "purpose": "Upload photos or PDFs of school papers. Rahat stores them, reads them, and adds clean identity forms to the register.",
-   "shows": [
-    "The heading 'Add a document.'",
-    "The intro: 'Photograph an admission form, a certificate, a register — any school paper. Rahat keeps the original safe, reads the details, and files clean identity forms on the register by itself. Anything it isn't sure about goes to the office to check.'",
-    "A file picker labelled 'Documents' that takes several files at once, with the hint 'Photos or PDFs, up to 15 MB each. Pick as many as you like.'",
-    "After files are picked, a summary line: 'Saving 2 of 5…', then '4 saved, 1 already on file.' or '3 saved, 1 didn't save — try those again.'",
-    "Each file's name with one status line: 'Waiting.', 'Saving…', 'Already on file.', 'Saved. Reading the document…', 'Saved. Reading the details…', 'Saved. Checking the register…', 'Saved. Added to the register.', 'Saved. Matched to a student already on the register.', 'Saved. Needs a look — sent to the office.', 'Saved. We couldn't finish checking it this time; the office can try again from Tasks.', 'Saved. It doesn't look like an admission or ID-card form, so it wasn't added to the register. The office can see it in Tasks.', 'Saved. We couldn't read it this time; the office can try again from Tasks.' or 'Saved.'",
-    "File errors: 'That file type isn't supported. Use a photo or a PDF.', 'That file is too large. Keep it under 15 MB.', 'The upload didn't finish. Check your connection and try again.', 'Couldn't start the upload. Try again.', 'Couldn't verify the upload. Try again.', 'Couldn't save the document. Try again.', 'Please sign in again.', 'Something interrupted that. Try again.'",
-    "An 'Add more' button once the batch is done",
-    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
-   ],
-   "actions": [
-    {
-     "label": "Documents (file picker)",
-     "does": "Starts the batch, one file at a time. First it checks the file and whether the school already holds it",
-     "calls": "app/actions/ingestion.prepareDocumentUpload",
-     "at": "app/[school]/documents/CaptureClient.tsx:73"
-    },
-    {
-     "label": "Documents (file picker)",
-     "does": "Sends the file straight from the device to secure storage",
-     "calls": null,
-     "at": "app/[school]/documents/CaptureClient.tsx:89"
-    },
-    {
-     "label": "Documents (file picker)",
-     "does": "Checks the file really arrived and records it as the school's document",
-     "calls": "app/actions/ingestion.finalizeDocument",
-     "at": "app/[school]/documents/CaptureClient.tsx:102"
-    },
-    {
-     "label": "Documents (file picker)",
-     "does": "Reads the page's text",
-     "calls": "POST /api/extract-document",
-     "at": "app/[school]/documents/CaptureClient.tsx:132"
-    },
-    {
-     "label": "Documents (file picker)",
-     "does": "Reads the form's details and what kind of document it is",
-     "calls": "POST /api/ingest-extract",
-     "at": "app/[school]/documents/CaptureClient.tsx:151"
-    },
-    {
-     "label": "Documents (file picker)",
-     "does": "For admission or ID-card forms: checks the register, then adds, matches, or sends the form to the office",
-     "calls": "POST /api/ingest-resolve",
-     "at": "app/[school]/documents/CaptureClient.tsx:189"
-    },
-    {
-     "label": "Add more",
-     "does": "Clears the list so more files can be picked",
-     "calls": null,
-     "at": "app/[school]/documents/CaptureClient.tsx:236"
-    },
-    {
-     "label": "Sign out on this device",
-     "does": "Signs out here and goes to sign-in",
-     "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
-    },
-    {
-     "label": "Sign out of all my other devices",
-     "does": "Ends every other sign-in and keeps this one",
-     "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:100"
-    },
-    {
-     "label": "Try again",
-     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
-     "calls": null,
-     "at": "app/[school]/error.tsx:45"
-    }
-   ],
-   "leadsTo": [
-    {
-     "label": "Rahat (wordmark)",
-     "to": "/[school]",
-     "when": "Header",
-     "at": "components/app/AppHeader.tsx:33"
-    },
-    {
-     "label": "School set-up",
-     "to": "/[school]/admin",
-     "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:43"
-    },
-    {
-     "label": "Students",
-     "to": "/[school]/students",
-     "when": "Header",
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Tasks",
-     "to": "/[school]/tasks",
-     "when": "Header, admin, principal and office",
-     "at": "components/app/AppHeader.tsx:52"
-    },
-    {
-     "label": "Go to your Rahat home",
-     "to": "/app",
-     "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:75"
-    }
-   ],
-   "access": [
-    {
-     "people": [
-      "visitor"
-     ],
-     "result": "redirect:/sign-in",
-     "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:179",
-     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
-    },
-    {
-     "people": [
-      "parent",
-      "other-school-staff"
-     ],
-     "result": "not-found",
-     "note": "Not staff of the school in the address. They see 'This page doesn't exist.' with only the wordmark",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
-    },
-    {
-     "people": [
-      "admin",
-      "principal",
-      "teacher",
-      "office",
-      "counselor",
-      "custom"
-     ],
-     "result": "opens",
-     "note": "Any staff kind can open it and upload. There is no role check",
-     "at": "app/[school]/documents/page.tsx:21",
-     "text": "const schoolId = await currentSchoolId();"
-    }
-   ],
-   "differences": "The screen looks the same for every staff kind, but what happens to a clean identity form depends on who uploaded it. For principal, office, counselor and admin it can be added or matched by itself. For a teacher it can be matched by itself only to a child in a part of the school they teach or are Class teacher in. A 'custom' account's forms always go to the office. A brand-new child is added by itself only when everything the uploader teaches or is Class teacher of falls in one part of the school. Otherwise, including for staff who teach nothing, the form goes to the office to pick the Class. Header links differ as on every staff page.",
-   "asBuilt": "Nothing in the app links here. The page opens only by typing the address; the Students page mentions it in words only. The page, its actions and the reading steps behind /api/extract-document, /api/ingest-extract and /api/ingest-resolve all take the school from the person's first staff record, not from the address. The picker accepts any image, but the server takes only JPEG, PNG, HEIC and PDF, so other image types get 'That file type isn't supported.' Files are processed one after another. Nothing retries a failed reading by itself. Status lines tell everyone 'the office can try again from Tasks', but teachers, counselors and custom accounts cannot open Tasks. Too many uploads in a short time are limited per person (the routes answer 'Too many at once'), and the screen then shows the 'couldn't read it this time' line."
   },
   {
    "route": "/[school]/sections/[sectionId]/attendance",
@@ -2892,13 +2667,13 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:33"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:48"
+     "at": "components/app/AppHeader.tsx:44"
     },
     {
      "label": "Back to your home page",
@@ -2965,7 +2740,7 @@
      "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) notFound();"
     }
    ],
-   "differences": "Only a teacher ever sees the register. Every other staff kind, the admin included, gets 'This page doesn't exist.' inside the app header. The header still differs by person (admin: School set-up, Students, Tasks; principal and office: Students, Tasks; others: Students).",
+   "differences": "Only a teacher ever sees the register. Every other staff kind, the admin included, gets 'This page doesn't exist.' inside the app header. The header still differs by person (admin: School set-up and Students; everyone else on staff: Students).",
    "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The tab title is always 'Attendance — Rahat': copy.ts has a title with the class name ('tabTitle'), but nothing uses it. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page."
   },
   {
@@ -2977,7 +2752,7 @@
     "The heading 'Students'",
     "A count: 'No students on the register yet.', '1 student on the register.' or 'N students on the register.'",
     "Every child who is not archived, sorted by name, in two or three columns. Each shows the name and 'Adm <number>' when there is one",
-    "When there are none: 'Photograph identity forms on the documents page, and the children they name land here.' (plain text, not a link)",
+    "When there are none: 'No children are on the register yet.'",
     "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
@@ -3011,25 +2786,19 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/students/page.tsx:64"
+     "at": "app/[school]/students/page.tsx:63"
     },
     {
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:33"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:43"
-    },
-    {
-     "label": "Tasks",
-     "to": "/[school]/tasks",
-     "when": "Header, admin, principal and office",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Go to your Rahat home",
@@ -3069,12 +2838,12 @@
      ],
      "result": "opens",
      "note": "Every staff kind sees the same full list. There is no role check on this page",
-     "at": "app/[school]/students/page.tsx:35",
+     "at": "app/[school]/students/page.tsx:34",
      "text": "const schoolId = await currentSchoolId();"
     }
    ],
-   "differences": "The list is the same for every staff kind. Only the header links differ: admin sees School set-up, Students and Tasks; principal and office see Students and Tasks; teacher, counselor and custom see Students.",
-   "asBuilt": "The page still takes the school from the person's first staff record (currentSchoolId), not from the address. Someone who works at two schools could see the first school's children under the second school's address. Archived children are left out. There is no search, no filter and no class or Section on a row. The 'unconfirmed' tag beside names is deliberately turned off. The empty-state sentence mentions the documents page but does not link to it."
+   "differences": "The list is the same for every staff kind. Only the header links differ: the admin sees School set-up and Students; everyone else on staff sees Students.",
+   "asBuilt": "The page still takes the school from the person's first staff record (currentSchoolId), not from the address (#209). Someone who works at two schools could see the first school's children under the second school's address. Archived children are left out. There is no search, no filter and no class or Section on a row. There is no way in the app to add a child: the paperwork pipeline that did it was parked on 2 October 2026 (#210)."
   },
   {
    "route": "/[school]/students/[studentId]",
@@ -3084,11 +2853,9 @@
    "shows": [
     "A '← Students' link",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
-    "'From a photographed form' when the record came from a captured document",
-    "Details in columns: Admission number, Date of birth (shown as stored, year-month-day), Father's name, Mother's name, and Father's mobile and Mother's mobile when they are on file",
+    "Details in columns: Admission number, Date of birth (shown as stored, year-month-day), Father's name and Mother's name",
     "'—' for a blank detail",
-    "Beside a detail read from a form: a small 'unconfirmed' tag, or the word 'confirmed'",
-    "'This page doesn't exist.' under the app header when the child is not in the person's school",
+    "'This page doesn't exist.' under the app header when the child is not in the person's school, or the address is not a child's at all",
     "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
@@ -3116,25 +2883,19 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:92"
+     "at": "app/[school]/students/[studentId]/page.tsx:62"
     },
     {
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:33"
+     "at": "components/app/AppHeader.tsx:30"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:43"
-    },
-    {
-     "label": "Tasks",
-     "to": "/[school]/tasks",
-     "when": "Header, admin, principal and office",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:39"
     },
     {
      "label": "Back to your home page",
@@ -3180,7 +2941,7 @@
      ],
      "result": "opens",
      "note": "Every staff kind sees the same record. There is no role check",
-     "at": "app/[school]/students/[studentId]/page.tsx:37",
+     "at": "app/[school]/students/[studentId]/page.tsx:45",
      "text": "const schoolId = await currentSchoolId();"
     },
     {
@@ -3194,7 +2955,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown under the app header",
-     "at": "app/[school]/students/[studentId]/page.tsx:50",
+     "at": "app/[school]/students/[studentId]/page.tsx:56",
      "text": "if (!student) notFound();"
     },
     {
@@ -3206,213 +2967,14 @@
       "counselor",
       "custom"
      ],
-     "result": "error",
-     "note": "An address that is not a child's id at all (mistyped or cut short) breaks the look-up, so they see 'Couldn't load this.', 'Something went wrong loading your data. Your work is safe.' and 'Try again', which fails the same way every time. Other screens answer such an address with 'This page doesn't exist.'. Seen in the browser on 2 October 2026 (#202).",
-     "at": "app/[school]/students/[studentId]/page.tsx:46",
-     "text": ".eq(\"id\", studentId)"
-    }
-   ],
-   "differences": "The record is the same for every staff kind. Only the header links differ (admin: School set-up, Students, Tasks; principal and office: Students, Tasks; teacher, counselor and custom: Students).",
-   "asBuilt": "The page takes the school from the person's first staff record, not from the address. It is view-only: nothing can be edited. It shows no class or Section, no attendance and no parents. 'confirmed' does not say who confirmed it or when. Archived children are not in the Students list, so their records open only by typing the address. app/actions/guardians.ts has actions to create or unlink a parent's account (createParentAccount, unlinkParentAccount), but no screen calls them. A mistyped address shows an error with 'Try again' instead of 'This page doesn't exist.' (#202)."
-  },
-  {
-   "route": "/[school]/tasks",
-   "name": "Tasks",
-   "area": "Staff",
-   "purpose": "The office's desk for documents Rahat wasn't sure about. Staff fix values, match or add the child, reject a form, mark a check reviewed, or re-run a reading or check.",
-   "shows": [
-    "The heading 'Tasks' and a count: 'Nothing needs a look right now.', '1 document needs a look.' or 'N documents need a look.'",
-    "One card per doubtful form: 'Admission form' or 'ID card form' with '1 doubt' or 'N doubts'",
-    "On each card: every doubted detail, plus the admission number always, with its label, a reason line (such as 'The admission number was hard to read — check the scan.', or 'Check this against the scan — correct it if it was read wrong.'), an editable box, and the cut-out of the scan it was read from (or an 'Open the original' link)",
-    "Reasons about the whole form, such as 'The admission number belongs to a student with a different name.' or 'A new child for the register: choose below where they join.'",
-    "'Already on the register': children a doubt points at, shown as name · 'adm <number>' or 'no admission number' · 'born <date>', each with 'This is the same student'",
-    "A '<Class> the child joins' dropdown starting at 'Choose one', or 'Add the school's class list in School set-up first.' when the school has no Classes",
-    "'Add as a new student' and 'Reject document' buttons. Afterwards the card shows 'Added to the register.', 'Attached to the student's record.' or 'Rejected. The photo stays on file.'",
-    "'Committed forms to double-check', with an explanation. Each row shows the form type · detail, a reason, the child's name as a link, and 'Mark reviewed' (then 'Marked reviewed.')",
-    "'Unfinished checks', with an explanation. Each row shows the form type and 'Run the check'. Results: 'Added to the register.', 'Matched to a student.', 'Needs a look — it's in the list above.', 'Saved. The check will finish shortly.' or 'Done.'",
-    "'Documents Rahat couldn't read', with an explanation. Each row shows the type ('Admission form', 'ID card form' or 'Document') · 'Saved on 30 Jun 2026', the problem ('Rahat couldn't read this page.', 'Rahat read the page, but couldn't read the details.' or 'This doesn't look like an admission or ID-card form, so it wasn't added to the register.'), an 'Open the original' link, 'Try again', and 'Keep it on file' for the not-a-form ones",
-    "When everything is empty: 'All caught up. New doubts from captured forms will appear here.'",
-    "Errors in place, such as 'Only the office can do this.', 'That document was already handled.', 'Choose the Class the child joins first.', 'That admission number is already on the register.', 'A student needs a name — fill it in first.', 'Too many tries at once. Wait a minute, then try again.', 'Still couldn't read it. Try again later, or photograph the page again.', 'Couldn't save. Try again in a moment.' and 'Sign in again.'",
-    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
-   ],
-   "actions": [
-    {
-     "label": "Detail box (e.g. Admission number)",
-     "does": "Corrects a value before adding or matching the child",
-     "calls": null,
-     "at": "app/[school]/tasks/TaskGroup.tsx:185"
-    },
-    {
-     "label": "This is the same student",
-     "does": "Adds the form's details to that existing child's record and closes the doubts",
-     "calls": "app/actions/verification.commitFromQueue",
-     "at": "app/[school]/tasks/TaskGroup.tsx:239"
-    },
-    {
-     "label": "<Class> the child joins",
-     "does": "Picks the Class a new child joins",
-     "calls": null,
-     "at": "app/[school]/tasks/TaskGroup.tsx:255"
-    },
-    {
-     "label": "Add as a new student",
-     "does": "Puts the child on the register in the chosen Class and closes the doubts",
-     "calls": "app/actions/verification.commitFromQueue",
-     "at": "app/[school]/tasks/TaskGroup.tsx:274"
-    },
-    {
-     "label": "Reject document",
-     "does": "Sets the form aside. The photo stays on file and its doubts close",
-     "calls": "app/actions/verification.rejectFromQueue",
-     "at": "app/[school]/tasks/TaskGroup.tsx:277"
-    },
-    {
-     "label": "Mark reviewed",
-     "does": "Closes one doubt on a form already on the register, under the person's name",
-     "calls": "app/actions/verification.resolveReviewedTask",
-     "at": "app/[school]/tasks/ReviewedTask.tsx:59"
-    },
-    {
-     "label": "Run the check",
-     "does": "Runs the register check again for a form whose check never finished",
-     "calls": "app/actions/verification.rerunCheck",
-     "at": "app/[school]/tasks/RerunCheck.tsx:59"
-    },
-    {
-     "label": "Keep it on file",
-     "does": "Confirms a document is not a form. It stays stored and leaves the list",
-     "calls": "app/actions/verification.keepOnFile",
-     "at": "app/[school]/tasks/RetryReading.tsx:67"
-    },
-    {
-     "label": "Try again",
-     "does": "Reads the document again from the step that failed, then checks the register if it is a form",
-     "calls": "app/actions/verification.retryReading",
-     "at": "app/[school]/tasks/RetryReading.tsx:78"
-    },
-    {
-     "label": "Open the original",
-     "does": "Opens the stored scan in a new tab",
-     "calls": null,
-     "at": "app/[school]/tasks/ScanCrop.tsx:59"
-    },
-    {
-     "label": "Sign out on this device",
-     "does": "Signs out here and goes to sign-in",
-     "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
-    },
-    {
-     "label": "Sign out of all my other devices",
-     "does": "Ends every other sign-in and keeps this one",
-     "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:100"
-    },
-    {
-     "label": "Try again (page error)",
-     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
-     "calls": null,
-     "at": "app/[school]/error.tsx:45"
-    }
-   ],
-   "leadsTo": [
-    {
-     "label": "The child's name",
-     "to": "/[school]/students/[studentId]",
-     "when": "On a 'Committed forms to double-check' row that names a child",
-     "at": "app/[school]/tasks/page.tsx:307"
-    },
-    {
-     "label": "Open the original",
-     "to": null,
-     "when": "PDFs, details with no marked spot, and unread documents",
-     "at": "app/[school]/tasks/ScanCrop.tsx:60",
-     "toNote": "the stored scan file (new tab, link valid 10 minutes)"
-    },
-    {
-     "label": "Rahat (wordmark)",
-     "to": "/[school]",
-     "when": "Header",
-     "at": "components/app/AppHeader.tsx:33"
-    },
-    {
-     "label": "School set-up",
-     "to": "/[school]/admin",
-     "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:43"
-    },
-    {
-     "label": "Students",
-     "to": "/[school]/students",
-     "when": "Header",
-     "at": "components/app/AppHeader.tsx:48"
-    },
-    {
-     "label": "Back to your home page",
-     "to": "/app",
-     "when": "Teacher, counselor or custom who typed the address",
-     "at": "components/app/NotFoundView.tsx:31"
-    },
-    {
-     "label": "Go to your Rahat home",
-     "to": "/app",
-     "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:75"
-    }
-   ],
-   "access": [
-    {
-     "people": [
-      "visitor"
-     ],
-     "result": "redirect:/sign-in",
-     "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:179",
-     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
-    },
-    {
-     "people": [
-      "parent",
-      "other-school-staff"
-     ],
      "result": "not-found",
-     "note": "Not staff of the school in the address. They see 'This page doesn't exist.' with only the wordmark",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
-    },
-    {
-     "people": [
-      "principal",
-      "office"
-     ],
-     "result": "opens",
-     "note": "The page is for principal and office",
-     "at": "app/[school]/tasks/page.tsx:61",
-     "text": "if (!(await requireRole([\"principal\", \"office\"]))) notFound();"
-    },
-    {
-     "people": [
-      "admin"
-     ],
-     "result": "opens",
-     "note": "The admin passes every role list, so it opens for the admin too",
-     "at": "lib/roles.ts:36",
-     "text": "return role === ADMIN_ROLE || roles.includes(role);"
-    },
-    {
-     "people": [
-      "teacher",
-      "counselor",
-      "custom"
-     ],
-     "result": "not-found",
-     "note": "Not principal, office or admin. They see 'This page doesn't exist.' under the app header, and the header has no Tasks link",
-     "at": "app/[school]/tasks/page.tsx:61",
-     "text": "if (!(await requireRole([\"principal\", \"office\"]))) notFound();"
+     "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' under the app header (#202, gap 9).",
+     "at": "app/[school]/students/[studentId]/page.tsx:38",
+     "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "Admin, principal and office see the same page and get the Tasks link in the header; the admin also sees School set-up. Teacher, counselor and custom have no Tasks link and get 'This page doesn't exist.' if they type the address.",
-   "asBuilt": "The page takes the school from the person's first staff record, not from the address. Its role check passes if the person is principal, office or admin in any school they work at. The header's Tasks link, by contrast, checks the role in the address's school. Every button's action does the same 'any school, first record' check and refuses others with 'Only the office can do this.' (the principal and admin are let through too). The 'Already on the register' list appears only when a doubt names an existing child. 'Add the school's class list in School set-up first.' is text, not a link. A document counts as unread only once 5 minutes have passed since it was saved. 'Try again' is limited to 20 presses per person in 5 minutes."
+   "differences": "The record is the same for every staff kind. Only the header links differ (admin: School set-up and Students; everyone else on staff: Students).",
+   "asBuilt": "The page takes the school from the person's first staff record, not from the address (#209). It is view-only: nothing can be edited. It shows no class or Section, no attendance and no parents. Archived children are not in the Students list, so their records open only by typing the address. app/actions/guardians.ts has actions to create or unlink a parent's account (createParentAccount, unlinkParentAccount), but no screen calls them. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
    "route": "/app",

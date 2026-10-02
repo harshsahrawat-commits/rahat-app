@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-01 at 16ad9ec
+verified: 2026-10-02 at 7c3f53a
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -223,7 +223,8 @@ the direct model call Rahat already makes. Candidates worth measuring, in this o
 3. Checking a drafted parent remark against stated criteria, beside the existing
    [voice check](../lib/draft-parent-remark-voice.ts#L60), which tests mechanical rules
    and leaves softer judgements to people.
-4. Sorting a document exception into a known review category for the Tasks queue.
+4. Sorting a document exception into a known review category for the Tasks queue (when the
+   paperwork pipeline returns; it was parked on 2 October 2026, #210).
 
 Not candidates: writing remarks, reading forms (images need the existing extraction first),
 anything with an exact rule such as an attendance percentage, and anything already
@@ -316,17 +317,13 @@ flags are one environment variable for every school at once ([flags](../lib/feat
 Designations, responsibilities and teaching groups are stored, but nothing outside School
 set-up reads them yet; no school type or assessment scheme is stored.
 
-The AI in the product is six bounded calls, each checked against a schema and started from
-a screen: roster parsing ([route](../app/api/parse-roster/route.ts#L117)), the parent-remark
-draft ([route](../app/api/draft-parent-remark/route.ts#L278)), identity-form reading
-([extractor](../lib/ingestion/identity-form.ts#L140)), a blind second reading of doubtful
-crops ([reader](../lib/ingestion/region-read.ts#L160), called from
-[extraction](../lib/ingestion/extract-fields.ts#L182)), a fidelity check after commit
-([check](../lib/ingestion/crop-fidelity.ts#L132), through the same reader) and the
-permissions Rahat proposes for a school's new kind of staff account
-([action](../app/actions/setup-kinds.ts#L134)). Form reading first sends the page to Google
-Document AI for OCR (#185). Doubted readings become tasks for a person
-([Tasks](../app/[school]/tasks/page.tsx)). There is no agent runtime, no tool definitions,
+The AI in the product today is one bounded call, checked against a schema and started from a
+screen: the permissions Rahat proposes for a school's new kind of staff account
+([action](../app/actions/setup-kinds.ts#L134)). Roster parsing and the parent-remark draft
+left with the old class pages in step 5a. Reading identity forms (with Google Document AI for
+OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the
+Tasks queue left with the paperwork pipeline, parked on 2 October 2026 (#210); its code is kept
+at the git tag `ingestion-pipeline-parked`. There is no agent runtime, no tool definitions,
 no product memory, no background jobs and no voice input. Every "planned" item in this
 document is design, not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).

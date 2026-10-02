@@ -2,7 +2,7 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing), the waitlist or the Trust page
 kind: living
-verified: 2026-10-01 at 16ad9ec
+verified: 2026-10-02 at 7c3f53a
 ---
 # The public Rahat website
 
@@ -22,7 +22,7 @@ The founder approved the paper-and-chalk design for publication on 27 September 
 
 The public site describes school outcomes, not the internal execution architecture. The intended operating-system experience and unbuilt capabilities are explicitly labelled as development/planned work. The standalone model-related wording is attested beside its copy; current remark drafting and document processing already use models. No certification, audit, region or blanket zero-retention claim is made.
 
-The Trust page states the founder's no-sale/no-model-training commitments and private records, with a short explanation of necessary service-provider processing. Its provider list (`components/marketing/TrustContent.tsx`) names Supabase, Anthropic, OpenAI, Google Cloud, Vercel and Supermemory, without describing each one's role or implying that every one is already integrated. On 1 October 2026 the owner decided that the list changes together with #185, the work that takes Google out of form reading: Google Cloud comes off, OpenAI and Supermemory stay, and Resend, which sends every sign-in and welcome email, goes on. The pre-pilot follow-up remains #135.
+The Trust page states the founder's no-sale/no-model-training commitments and private records, with a short explanation of necessary service-provider processing. Its provider list (`components/marketing/TrustContent.tsx`) names Supabase, Anthropic, OpenAI, Vercel, Supermemory and Resend, without describing each one's role or implying that every one is already integrated. The owner decided on 1 October 2026 that Google Cloud comes off the list when Google leaves form reading, and Resend, which sends every sign-in and welcome email, goes on; that happened on 2 October 2026, when the paperwork pipeline, Rahat's only use of Google Cloud, was parked (#210). The pre-pilot follow-up remains #135.
 
 TaskOrbit Technologies Private Limited is identified in the footer. The main page copy remains about Rahat. There is no Hindi wordmark on these pages. The homepage has no lesson popup or visible pause controls; Display options contains the shared motion control.
 

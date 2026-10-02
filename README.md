@@ -30,9 +30,8 @@ Create a git-ignored `.env.local` from the values `supabase status -o env` print
 
 Use `PUBLISHABLE_KEY` and `SECRET_KEY`, not `ANON_KEY` or `SERVICE_ROLE_KEY`: the
 CLI's fixed local demo credentials, not secrets. `.env.example` explains every other
-variable. Each is optional locally: with no `ANTHROPIC_API_KEY` the roster and
-remark routes answer 503 and the other model calls are skipped; with no Document AI
-credentials, uploaded documents are stored but stay at `pending`.
+variable. Each is optional locally: with no `ANTHROPIC_API_KEY` the staff-kind proposal
+skips the model and proposes nothing.
 
 Run `npm run dev`, or `npm run build` then `npm start` for a production build. The
 website starts at `/`; the application lives under `/[school]` and `/parent`.

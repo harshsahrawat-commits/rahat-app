@@ -212,11 +212,11 @@ describe("brand guard — every customer-facing 'AI' carries the marker", () => 
 
   it("scans the server replies a screen shows as they are (#184)", () => {
     const files = listCustomerFacingFiles();
-    // Two routes whose error text the capture screen shows as it is. (The
-    // roster parser and the remark writer left with the old class pages in
-    // step 5a; step 5b brings the remark writer back on Sections.)
-    expect(files).toContain("app/api/extract-document/route.ts");
-    expect(files).toContain("app/api/ingest-resolve/route.ts");
+    // Two routes whose error text a screen shows as it is: the waitlist form's
+    // and the parent pages'. (The paperwork pipeline's routes were parked with
+    // it, #210.)
+    expect(files).toContain("app/api/waitlist/route.ts");
+    expect(files).toContain("app/api/parent/children/route.ts");
     // An unmarked claim in a route's error reply is caught like one on a screen.
     expect(findAiCopy(`return err("Our AI is busy. Try again.", 503);`, "app/api/x/route.ts")).toHaveLength(1);
   });
