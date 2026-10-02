@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-02 at 7c3f53a
+verified: 2026-10-02 at b319879
 ---
 
 # How Rahat understands a school
@@ -968,8 +968,9 @@ Screens (5b, except where a line says otherwise):
   the same, never using the signed-in person's first school, with a test of
   one person in two schools (#34). The home page, the attendance register and
   their actions do since PR #199 (`lib/school/staff-actor.ts`, tested with one
-  person in two schools); the list of children, a child's page, Documents and
-  Tasks change as their pages are rebuilt.
+  person in two schools), and the list of children and a child's page since
+  #209. Documents and Tasks went with the parked paperwork pipeline (#210), so
+  no staff page uses the person's first school any more.
 - **Reads that cannot be cut short.** A page reads only what it shows (a
   child's page reads that child's marks, not the whole school's), so the
   database's 1,000-row limit on one request never quietly cuts a list short, and every

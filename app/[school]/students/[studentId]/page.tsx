@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { currentSchoolId } from "@/lib/supabase/access";
+import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { isUuid } from "@/lib/school/sessions";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -19,6 +18,10 @@ export const metadata = { title: "Student — Rahat" };
  *
  * Not shown: the hidden primary/secondary split, which is an internal access
  * rule, not a fact about the child (issue #84).
+ *
+ * The school is the one in the address, never the person's first staff
+ * record, so a child of another school the person works at is not found here
+ * (#209).
  */
 const DETAILS: { label: string; key: "admission_no" | "date_of_birth" | "father_name" | "mother_name" }[] = [
   { label: "Admission number", key: "admission_no" },
@@ -36,14 +39,9 @@ export default async function StudentRecordPage({
   // A mistyped or cut-short address names no child: say so, rather than let
   // the look-up fail and offer a "Try again" that can never work (#202).
   if (!isUuid(studentId)) notFound();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) notFound();
-
-  const schoolId = await currentSchoolId();
-  if (!schoolId) notFound();
+  const actor = await staffForPage(school);
+  if (!actor) notFound();
+  const { supabase, schoolId } = actor;
 
   const student = readData(
     await supabase

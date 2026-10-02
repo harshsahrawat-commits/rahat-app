@@ -38,6 +38,15 @@ describe("the whole width (issue #94)", () => {
   });
 });
 
+describe("the school comes from the address (#209)", () => {
+  it("the register and a student's page read the school named in the address, not the person's first staff record", () => {
+    for (const file of [REGISTER, STUDENT]) {
+      expect(code(file), file).toMatch(/staffForPage\(school\)/);
+      expect(code(file), file).not.toMatch(/currentSchoolId|currentSchool\(/);
+    }
+  });
+});
+
 describe("the hidden primary/secondary split stays hidden (issue #84)", () => {
   it("is not printed on the register or a student's page", () => {
     expect(code(REGISTER)).not.toMatch(/\.division\b/);

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { currentSchoolId } from "@/lib/supabase/access";
+import { staffForPage } from "@/lib/school/staff-actor";
 import { fetchRegisterRows } from "@/lib/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 
@@ -18,6 +17,10 @@ export const metadata = { title: "Students — Rahat" };
  * "unconfirmed" tag stays off until a parent's confirmation can clear it: today
  * nothing sets students.verified_at, so it would sit on every child for good
  * (issue #106; it returns with #112).
+ *
+ * The school is the one in the address, never the person's first staff
+ * record: someone on the staff of two schools sees each school's own
+ * children under its own address (#209).
  */
 export default async function StudentsPage({
   params,
@@ -25,14 +28,9 @@ export default async function StudentsPage({
   params: Promise<{ school: string }>;
 }) {
   const { school } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) notFound();
-
-  const schoolId = await currentSchoolId();
-  if (!schoolId) notFound();
+  const actor = await staffForPage(school);
+  if (!actor) notFound();
+  const { supabase, schoolId } = actor;
 
   // Paged read (`lib/register.ts`): the count line below is rendered from this
   // array, so it must be the WHOLE register — an unpaged select truncates at

@@ -75,20 +75,6 @@ export async function actorForAction(
 }
 
 /**
- * The active school for this request: the school of the person's first staff
- * row, not the school in the page's address. For someone in one school the two
- * are the same. Only the [school] layout and the admin's School set-up read the
- * address (schoolBySlug below); step 5 makes every staff page and action take
- * the school from the address, tested with one person in two schools (#34,
- * docs/school-architecture.md). For pages: a failed read throws to the
- * "couldn't load" screen. A server action uses actorForAction() instead.
- */
-export async function currentSchoolId(): Promise<string | null> {
-  const staff = await currentStaff();
-  return staff[0]?.school_id ?? null;
-}
-
-/**
  * Whether the signed-in user holds one of the given roles in their active
  * school. Used by role-gated pages as a clean-error layer in front of RLS; a
  * failed read throws to the "couldn't load" screen. A server action passes
