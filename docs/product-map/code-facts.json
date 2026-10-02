@@ -1609,7 +1609,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:165",
+     "at": "app/[school]/admin/page.tsx:162",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -1770,7 +1770,7 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:19",
+     "at": "app/[school]/admin/page.tsx:20",
      "from": "screen"
     },
     {

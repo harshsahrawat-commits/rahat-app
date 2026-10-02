@@ -342,7 +342,7 @@ function ClassWordCard({
           </div>
         ) : null}
 
-        <p className={`mt-4 ${NOTE}`}>{copy.classWord.setUpOnly}</p>
+        <p className={`mt-4 ${NOTE}`}>{copy.classWord.whereShown}</p>
 
         <div className="mt-auto pt-6">
           <PrimaryButton ref={saveRef} type="submit" busy={action.pending}>
@@ -409,7 +409,7 @@ function SectionWordCard({
           ) : null}
         </div>
 
-        <p className={`mt-4 ${NOTE}`}>{copy.sectionWord.setUpOnly}</p>
+        <p className={`mt-4 ${NOTE}`}>{copy.sectionWord.whereShown}</p>
 
         <div className="mt-auto pt-6">
           <PrimaryButton type="submit" busy={action.pending}>

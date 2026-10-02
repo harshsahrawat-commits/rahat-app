@@ -9,7 +9,8 @@ import { schoolWords } from "./school-words";
 // Overview: what a school sets up in Rahat, in the order it is done, with each
 // built area's state in one line (step 3 built Session and terms, Classes and
 // Sections, Subjects and Settings; step 4a built Staff; step 4b built Who
-// teaches what).
+// teaches what). The lines say where each area stands, with no ticks: the owner
+// removed them on 2 October 2026 to keep the page simple (#202).
 export default async function AdminOverview({
   params,
 }: {
@@ -102,23 +103,22 @@ export default async function AdminOverview({
     subjectsWithoutTeacher = (readData(groupsRes) ?? []).filter((g) => !taught.has(g.id)).length;
   }
 
-  const statusFor: Record<string, { parts: string[]; done: boolean }> = {
+  const statusFor: Record<string, { parts: string[] }> = {
     session: current
-      ? { parts: [status.currentSession(current.name), status.termCount(termCount)], done: true }
-      : { parts: [sessions.length === 0 ? status.noSession : status.noCurrentSession], done: false },
+      ? { parts: [status.currentSession(current.name), status.termCount(termCount)] }
+      : { parts: [sessions.length === 0 ? status.noSession : status.noCurrentSession] },
     classes:
       classCount === 0
-        ? { parts: [status.noClasses(terms)], done: false }
+        ? { parts: [status.noClasses(terms)] }
         : {
             parts: [
               status.classCount(terms, classCount),
               ...(current ? [status.sectionCount(terms, sectionCount, current.name)] : []),
             ],
-            done: classCount > 0 && classesWithSections === classCount,
           },
     subjects:
       subjectCount === 0
-        ? { parts: [status.noSubjects], done: false }
+        ? { parts: [status.noSubjects] }
         : {
             parts: [
               status.subjectCount(subjectCount),
@@ -126,24 +126,21 @@ export default async function AdminOverview({
                 ? [status.classesWithSubjects(terms, classesWithSubjects, classCount, current.name)]
                 : []),
             ],
-            done: classCount > 0 && classesWithSubjects === classCount,
           },
     staff: {
       parts: [status.staffCount(staffCount), ...(withoutSignIn > 0 ? [status.withoutSignIn(withoutSignIn)] : [])],
-      done: staffCount > 0,
     },
     teaching: !current
-      ? { parts: [status.noCurrentSession], done: false }
+      ? { parts: [status.noCurrentSession] }
       : sectionCount === 0
-        ? { parts: [status.sectionCount(terms, 0, current.name)], done: false }
+        ? { parts: [status.sectionCount(terms, 0, current.name)] }
         : {
             parts: [
               status.sectionsWithClassTeacher(terms, sectionsWithClassTeacher, sectionCount),
               status.subjectsWithoutTeacher(subjectsWithoutTeacher),
             ],
-            done: sectionsWithClassTeacher === sectionCount && subjectsWithoutTeacher === 0,
           },
-    settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)], done: false },
+    settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)] },
   };
 
   return (
@@ -175,12 +172,6 @@ export default async function AdminOverview({
                 <span className="mt-4 text-[14px] text-text">
                   {state ? (
                     <>
-                      {state.done ? (
-                        <span aria-hidden="true" className="mr-1.5 text-muted">
-                          ✓
-                        </span>
-                      ) : null}
-                      {state.done ? <span className="sr-only">{status.done}: </span> : null}
                       {state.parts.map((part, j) => (
                         <span key={part}>
                           {j > 0 ? (

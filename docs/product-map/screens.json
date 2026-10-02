@@ -694,14 +694,14 @@
    "shows": [
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
     "'What to set up': six cards, Step 1 to Step 6, in the order a school is set up: Session and terms, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings",
-    "Each card has a one-line summary, a status line, and a tick when that part counts as set up",
+    "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
     "Session status: 'Current session: 2026-27 · 2 terms', or 'No session yet', or 'No current session chosen'",
     "Classes status: 'No Classes yet', or '15 Classes · 30 Sections in 2026-27'",
     "Subjects status: 'No subjects yet', or '12 subjects · 10 of 15 Classes have subjects for 2026-27'",
     "Staff status: '1 staff member' or '24 staff', plus '3 without a sign-in' when any",
     "Who teaches what status: 'No current session chosen', 'no Sections in 2026-27 yet', or '28 of 30 Sections have a Class teacher · 4 subjects without a teacher' (or 'every subject has a teacher')",
     "Settings status: 'Words: Class and Section · Pass mark 33%, not used yet' or 'Pass mark not set'",
-    "A closing note: 'Nothing here changes how teachers, the office or parents use Rahat today; the staff pages move onto it in the next part of the rebuild.'",
+    "A closing note: 'Your staff see what you set up here, on their home page and in the attendance register.'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [],
@@ -710,37 +710,37 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:165"
+     "at": "app/[school]/admin/page.tsx:162"
     },
     {
      "label": "Classes and Sections (Step 2 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:165"
+     "at": "app/[school]/admin/page.tsx:162"
     },
     {
      "label": "Subjects (Step 3 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:165"
+     "at": "app/[school]/admin/page.tsx:162"
     },
     {
      "label": "Staff (Step 4 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:165"
+     "at": "app/[school]/admin/page.tsx:162"
     },
     {
      "label": "Who teaches what (Step 5 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:165"
+     "at": "app/[school]/admin/page.tsx:162"
     },
     {
      "label": "Settings (Step 6 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:165"
+     "at": "app/[school]/admin/page.tsx:162"
     },
     {
      "label": "Overview (side menu)",
@@ -825,7 +825,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:19",
+     "at": "app/[school]/admin/page.tsx:20",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -853,7 +853,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "This is the admin's home: after sign-in, /app sends an admin here instead of the staff home (lib/redirects.ts:69). The Staff card is always ticked, because it ticks when there is at least one staff member and the admin is one. The Settings card never gets a tick. The 'Not ready yet' line is never shown, since every area is marked built. The closing note says nothing here changes how staff use Rahat today, yet the staff home page already reads the Class teachers, teaching assignments, current session and school words set here. The Class teacher count ignores co-class teachers, and 'subjects without a teacher' counts only subjects taught to a whole Section."
+   "asBuilt": "This is the admin's home: after sign-in, /app sends an admin here instead of the staff home (lib/redirects.ts:69). The cards carry no ticks; the owner removed them on 2 October 2026 to keep the page simple. The 'Not ready yet' line is never shown, since every area is marked built. The Class teacher count ignores co-class teachers, and 'subjects without a teacher' counts only subjects taught to a whole Section."
   },
   {
    "route": "/[school]/admin/[area]",
@@ -1610,7 +1610,7 @@
     "'School details': School name ('Parents see it beside their child's details'), Board with one-tap suggestions (CBSE, CISCE, State board, IB, Cambridge, NIOS), UDISE code (11 digits), and a note that board and UDISE code are kept but not used yet",
     "'Class, Grade or Standard': a choice of the school's word, a preview of how School set-up will read, and 'Also rename …' to rename Classes named with the old word (with a note if unticked)",
     "'Section or Division': a choice of the word, with a preview; labels such as IV-A stay as they are",
-    "Both word cards: 'For now this changes the words in School set-up only. Other pages in Rahat still say Class and Section.'",
+    "Both word cards: 'These words show in School set-up and on your staff's home page.'",
     "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that Rahat does not use it yet",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -1770,7 +1770,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The word cards say other pages still say Class and Section, but the staff home page and the Tasks page already use the school's chosen word. Nothing outside School set-up reads the pass mark yet, and nothing reads the board or UDISE code. The Settings step on the overview never gets a tick, whatever is saved here."
+   "asBuilt": "Nothing outside School set-up reads the pass mark yet, and nothing reads the board or UDISE code."
   },
   {
    "route": "/[school]/admin/staff",
