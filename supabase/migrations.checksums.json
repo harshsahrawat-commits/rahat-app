@@ -42,6 +42,7 @@
     "20260930120000_teaching_groups_and_responsibilities.sql": "sha256:1e61c15aac235cd9213bbf3c2f3542527368517f4fc3bf28f9324056be1ce2fa",
     "20261001120000_records_on_sections.sql": "sha256:9a1c6b43dbdea895c3f13c701bd46de2a0f44b296d35b51c78d67cebf6cd676c",
     "20261001130000_small_rules_before_the_first_school.sql": "sha256:1752c9f88f621aab94232d55cdd1aa4cdfc0ced23aeee367d21c2a5679d01497",
-    "20261001150000_attendance_by_any_teacher.sql": "sha256:c834bd0e05f4ce65f08a97cf7014305278f46403e3f18b3c3ec8c612dcffa58d"
+    "20261001150000_attendance_by_any_teacher.sql": "sha256:c834bd0e05f4ce65f08a97cf7014305278f46403e3f18b3c3ec8c612dcffa58d",
+    "20261002120000_park_the_paperwork_pipeline.sql": "sha256:7827d982dd853ffd57a0fa7aba186f0cbf2006538df5f498cedd2856254a7e9f"
   }
 }

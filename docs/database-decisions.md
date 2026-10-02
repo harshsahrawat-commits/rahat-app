@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-02 at 7c3f53a
+verified: 2026-10-02 at 44aebf4
 ---
 
 # Database decisions
@@ -228,7 +228,9 @@ tables are #46.
 from Rahat to focus on the main product: its code was removed from the app and
 is kept at the git tag `ingestion-pipeline-parked`, which is where the
 `lib/ingestion/` files named in this document now live. The database objects
-below remain. This decision stands for when the pipeline returns.
+below remain, but since migration `20261002120000` no one except their owner
+holds any right on its five tables or its commit. This decision stands for when
+the pipeline returns.
 
 Decided on 6 July 2026. A good school clerk files a clean form at once and puts
 a sticky note on anything doubtful for the right person. So **there is no human

@@ -72,9 +72,9 @@ describe("who refuses a code today (#186)", () => {
     expect([...both].sort()).toEqual([...ADMIN_ONLY_CODES].sort());
   });
 
-  it("leaves forms and the Tasks queue to the database, which admits only the five original kinds since step 5a", () => {
-    expect(permission("documents.capture")!.enforcedBy).toBe("database");
-    expect(permission("tasks.review")!.enforcedBy).toBe("database");
+  it("says forms and the Tasks queue grant nothing: the paperwork pipeline is parked (#210)", () => {
+    expect(permission("documents.capture")!.enforcedBy).toBe("nothing_yet");
+    expect(permission("tasks.review")!.enforcedBy).toBe("nothing_yet");
     expect(permission("health.read")!.enforcedBy).toBe("database");
   });
 });

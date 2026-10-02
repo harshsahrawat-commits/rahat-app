@@ -896,13 +896,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     await client?.end();
   });
 
-  // ── Storage wall: cross-school blob isolation (M3 documents bucket) ─────────
-  // The school boundary, enforced one layer lower — on the file objects in the
-  // private `documents` bucket, where a leak would expose a child's scanned
-  // admission form. Since step 5a it admits only the kinds that use forms
-  // (has_original_kind, #187; the step-5a block proves a school-added kind is
-  // kept out). Proves the out-of-band policy in
-  // supabase/storage/documents_bucket.sql (replayed verbatim in applySchema).
+  // ── Storage wall: the documents bucket ───────────────────────────────────────
+  // The private `documents` bucket held the paperwork pipeline's scans. Since
+  // the pipeline was parked (#210) it has no policy at all, so nobody signed in
+  // reads or writes a file in it. Proves supabase/storage/documents_bucket.sql
+  // (replayed verbatim in applySchema).
   describe("storage — cross-school blob isolation", () => {
     const objS1 = `${S1}/11111111-1111-1111-1111-111111111111/original.jpg`;
     const objS2 = `${S2}/22222222-2222-2222-2222-222222222222/original.jpg`;
@@ -916,7 +914,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       );
     });
 
-    it("a school sees only its own blobs, never another school's", async () => {
+    it("nobody signed in sees a blob, in their own school or another: the bucket is parked (#210)", async () => {
       const seen = async (uid: string) =>
         (
           await asUser(uid, (c) =>
@@ -926,13 +924,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           )
         ).rows.map((r) => r.name);
 
-      const s1 = await seen(P1);
-      expect(s1).toContain(objS1);
-      expect(s1).not.toContain(objS2);
-
-      const s2 = await seen(P2);
-      expect(s2).toContain(objS2);
-      expect(s2).not.toContain(objS1);
+      expect(await seen(P1)).toEqual([]);
+      expect(await seen(P2)).toEqual([]);
     });
 
     it("a member cannot write a blob into another school's folder", async () => {
@@ -946,14 +939,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       ).rejects.toThrow();
     });
 
-    it("a member can write a blob into its own school's folder", async () => {
-      const res = await asUser(P1, (c) =>
-        c.query(
-          `insert into storage.objects (bucket_id, name) values ('documents', $1) returning id`,
-          [`${S1}/44444444-4444-4444-4444-444444444444/original.jpg`],
+    it("nobody signed in writes a blob, not even into their own school's folder (#210)", async () => {
+      await expect(
+        asUser(P1, (c) =>
+          c.query(
+            `insert into storage.objects (bucket_id, name) values ('documents', $1) returning id`,
+            [`${S1}/44444444-4444-4444-4444-444444444444/original.jpg`],
+          ),
         ),
-      );
-      expect(res.rowCount).toBe(1);
+      ).rejects.toThrow(/row-level security/i);
     });
 
     it("blobs are immutable — update and delete are denied (no such policy)", async () => {
@@ -3684,57 +3678,72 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     });
   });
 
+  // ── the paperwork pipeline is parked (#210) ──────────────────────────────────
+  // The owner cut the paperwork pipeline off from Rahat on 2 October 2026, and
+  // migration 20261002120000 took away every right on its five tables and its
+  // commit. The tables, their rules and the trigger that moves a child's claims
+  // between halves stay, for when it returns.
+  describe("the paperwork pipeline is parked (#210)", () => {
+    const PARKED = ["documents", "document_links", "verification_tasks", "identity_claims", "student_claims"] as const;
+
+    it("nobody signed in reads, adds, changes or removes a row of its tables", async () => {
+      for (const uid of [ADM, P1, OFF, CNS, TPRI, TSEC, P2, GPAR]) {
+        for (const table of PARKED) {
+          const denied = new RegExp(`permission denied for table ${table}`, "i");
+          await expect(asUser(uid, (c) => c.query(`select id from ${table} limit 1`)), `${uid} reads ${table}`).rejects.toThrow(denied);
+          await expect(asUser(uid, (c) => c.query(`insert into ${table} (school_id) values ($1)`, [S1])), `${uid} adds to ${table}`).rejects.toThrow(denied);
+          await expect(asUser(uid, (c) => c.query(`update ${table} set school_id = school_id`)), `${uid} changes ${table}`).rejects.toThrow(denied);
+          await expect(asUser(uid, (c) => c.query(`delete from ${table}`)), `${uid} removes from ${table}`).rejects.toThrow(denied);
+        }
+      }
+    });
+
+    it("no role but the owner holds any right on its tables, emptying them included", async () => {
+      const can = async (role: string, table: string, right: string) =>
+        one(
+          await client.query<{ ok: boolean }>("select has_table_privilege($1, $2, $3) as ok", [role, `public.${table}`, right]),
+        ).ok;
+      for (const table of PARKED) {
+        for (const role of ["anon", "authenticated", "service_role"]) {
+          for (const right of ["select", "insert", "update", "delete", "truncate", "references", "trigger"]) {
+            expect(await can(role, table, right), `${role} ${right} ${table}`).toBe(false);
+          }
+        }
+      }
+    });
+
+    it("nobody can run its commit", async () => {
+      for (const role of ["anon", "authenticated", "service_role"]) {
+        const ok = one(
+          await client.query<{ ok: boolean }>(
+            "select has_function_privilege($1, 'public.commit_document_identity(uuid,uuid,text,text,uuid,uuid,text,jsonb,text)', 'execute') as ok",
+            [role],
+          ),
+        ).ok;
+        expect(ok, role).toBe(false);
+      }
+      await expect(
+        asUser(OFF, (c) =>
+          c.query("select public.commit_document_identity($1, $2, 'k', 'new', null, null, 'primary', '{}'::jsonb, null)", [S1, s.docS1]),
+        ),
+      ).rejects.toThrow(/permission denied for function commit_document_identity/i);
+    });
+
+    it("moving a child between halves still carries their claims along", async () => {
+      // student_division_follows() runs as its owner, so the revokes leave it
+      // working: a child moved from a primary to a secondary Section takes
+      // their admission-number claim with them.
+      await inTx(async () => {
+        await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secSec]);
+        const claim = one(
+          await client.query<{ division: string }>("select division from identity_claims where id = $1", [s.icPriA]),
+        );
+        expect(claim.division).toBe("secondary");
+      });
+    });
+  });
+
   // ── documents + document_links: school-scoped evidence & provenance edges ───
-  it("a member reads their school's documents, never another school's", async () => {
-    const ids = await visibleIds(P1, "documents");
-    expect(ids).toContain(s.docS1);
-    expect(ids).not.toContain(s.docS2);
-    const p2 = await visibleIds(P2, "documents");
-    expect(p2).toContain(s.docS2);
-    expect(p2).not.toContain(s.docS1);
-  });
-
-  it("a member can add a document to their own school but not another (WITH CHECK)", async () => {
-    const ok = await asUser(P1, (c) =>
-      c.query(
-        `insert into documents (school_id, storage_path, content_hash) values ($1, 'p', 'h-new-1')`,
-        [S1],
-      ),
-    );
-    expect(ok.rowCount).toBe(1);
-    await expect(
-      asUser(P1, (c) =>
-        c.query(
-          `insert into documents (school_id, storage_path, content_hash) values ($1, 'p', 'h-new-2')`,
-          [S2],
-        ),
-      ),
-    ).rejects.toThrow(/row-level security/i);
-  });
-
-  it("a document_link can cite a document in its own school, never another's (composite FK)", async () => {
-    // Own-school link: school_id + document_id agree → allowed.
-    const ok = await asUser(P1, (c) =>
-      c.query(
-        `insert into document_links (school_id, document_id, entity_type, entity_id)
-         values ($1, $2, 'student', $3)`,
-        [S1, s.docS1, s.stuPriA],
-      ),
-    );
-    expect(ok.rowCount).toBe(1);
-    // Cross-school: own school_id but school 2's document → (docS2, S1) has no
-    // parent in documents(id, school_id) → composite FK rejects it.
-    await expect(
-      asUser(P1, (c) =>
-        c.query(
-          `insert into document_links (school_id, document_id, entity_type, entity_id)
-           values ($1, $2, 'student', $3)`,
-          [S1, s.docS2, s.stuPriA],
-        ),
-      ),
-    ).rejects.toThrow(/foreign key|violates/i);
-  });
-
   it("an events row can cite a document in its school (source_document_id FK)", async () => {
     const ok = await asUser(P1, (c) =>
       c.query(
@@ -3747,214 +3756,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   });
 
   // ── verification_tasks: the routed-doubt queue (ADR 0012, parent program P1) ─
-  it("staff read their school's verification tasks, never another school's", async () => {
-    const p1 = await visibleIds(P1, "verification_tasks");
-    expect(p1).toContain(s.vtS1);
-    expect(p1).not.toContain(s.vtS2);
-    // teachers see the queue too (school-wide staff read; the office/principal
-    // gate on the queue UI is an action-layer rule, not the wall)
-    expect(await visibleIds(TPRI, "verification_tasks")).toContain(s.vtS1);
-    const p2 = await visibleIds(P2, "verification_tasks");
-    expect(p2).toContain(s.vtS2);
-    expect(p2).not.toContain(s.vtS1);
-  });
-
-  it("a parent staff row reads no verification tasks (Phase-2 adds the parent-target path)", async () => {
-    expect(await visibleIds(PAR, "verification_tasks")).toHaveLength(0);
-  });
-
-  it("any staff role can raise a doubt in their school; a parent cannot; WITH CHECK blocks cross-school", async () => {
-    // Triage runs as the capturer — a teacher's capture must be able to write
-    // its own exception tasks.
-    const ok = await asUser(TPRI, (c) =>
-      c.query(
-        `insert into verification_tasks (school_id, document_id, reason)
-         values ($1, $2, 'no_key')`,
-        [S1, s.docS1],
-      ),
-    );
-    expect(ok.rowCount).toBe(1);
-    await expect(
-      asUser(TPRI, (c) =>
-        c.query(
-          `insert into verification_tasks (school_id, document_id, reason)
-           values ($1, $2, 'no_key')`,
-          [S2, s.docS2],
-        ),
-      ),
-    ).rejects.toThrow(/row-level security/i);
-    await expect(
-      asUser(PAR, (c) =>
-        c.query(
-          `insert into verification_tasks (school_id, document_id, reason)
-           values ($1, $2, 'no_key')`,
-          [S1, s.docS1],
-        ),
-      ),
-    ).rejects.toThrow(/row-level security/i);
-  });
-
-  it("resolving a task is privileged: a teacher's update matches nothing, office resolves", async () => {
-    const teacherTry = await asUser(TPRI, (c) =>
-      c.query(
-        `update verification_tasks set status = 'resolved', resolved_at = now() where id = $1`,
-        [s.vtS1],
-      ),
-    );
-    expect(teacherTry.rowCount).toBe(0);
-
-    const officeTry = await asUser(OFF, (c) =>
-      c.query(
-        `update verification_tasks
-         set status = 'resolved', resolved_at = now(),
-             resolved_by = (select id from staff where user_id = $2)
-         where id = $1`,
-        [s.vtS1, OFF],
-      ),
-    );
-    expect(officeTry.rowCount).toBe(1);
-  });
-
   it("a raised doubt is never erased — DELETE is revoked for every app role", async () => {
     await expect(
       asUser(P1, (c) => c.query(`delete from verification_tasks where id = $1`, [s.vtS1])),
     ).rejects.toThrow(/permission denied/i);
   });
 
-  it("a task can cite only its own school's document (composite FK)", async () => {
-    await expect(
-      asUser(P1, (c) =>
-        c.query(
-          `insert into verification_tasks (school_id, document_id, reason)
-           values ($1, $2, 'no_key')`,
-          [S1, s.docS2],
-        ),
-      ),
-    ).rejects.toThrow(/foreign key|violates/i);
-  });
-
   // ── student_claims: the value-claims store (sticky notes, ADR 0012) ─────────
-  it("staff read their school's value claims, never another school's; parents read none", async () => {
-    const p1 = await visibleIds(P1, "student_claims");
-    expect(p1).toContain(s.scPriA);
-    expect(p1).not.toContain(s.scS2);
-    expect(await visibleIds(TSEC, "student_claims")).toContain(s.scPriA); // school-wide staff read (ADR 0011 shape)
-    expect(await visibleIds(PAR, "student_claims")).toHaveLength(0);
-  });
-
-  it("claim writes follow the division rule: a teacher writes her division only", async () => {
-    const ok = await asUser(TPRI, (c) =>
-      c.query(
-        `insert into student_claims (school_id, student_id, division, field, value, source)
-         values ($1, $2, 'primary', 'mother_name', 'Sunita', 'document')`,
-        [S1, s.stuPriA],
-      ),
-    );
-    expect(ok.rowCount).toBe(1);
-    await expect(
-      asUser(TPRI, (c) =>
-        c.query(
-          `insert into student_claims (school_id, student_id, division, field, value, source)
-           values ($1, $2, 'secondary', 'mother_name', 'Sunita', 'document')`,
-          [S1, s.stuSec],
-        ),
-      ),
-    ).rejects.toThrow(/row-level security/i);
-  });
-
-  it("a sticky note is never deleted — DELETE is revoked; supersede is a status flip", async () => {
-    await expect(
-      asUser(P1, (c) => c.query(`delete from student_claims where id = $1`, [s.scPriA])),
-    ).rejects.toThrow(/permission denied/i);
-    const flip = await asUser(P1, (c) =>
-      c.query(`update student_claims set status = 'superseded' where id = $1`, [s.scPriA]),
-    );
-    expect(flip.rowCount).toBe(1);
-  });
-
-  it("the confirm floor (7a): a claim cannot be born or flipped 'confirmed' with a forged verifier", async () => {
-    // Forged attribution: TPRI names the PRINCIPAL as verifier → refused below RLS.
-    const p1StaffId = one(
-      await client.query<{ id: string }>(`select id from staff where user_id = $1`, [P1]),
-    ).id;
-    await expect(
-      asUser(TPRI, (c) =>
-        c.query(
-          `insert into student_claims (school_id, student_id, division, field, value, status, verified_by, verified_at)
-           values ($1, $2, 'primary', 'father_name', 'X', 'confirmed', $3, now())`,
-          [S1, s.stuPriA, p1StaffId],
-        ),
-      ),
-    ).rejects.toThrow(/confirm_floor/i);
-    await expect(
-      asUser(TPRI, (c) =>
-        c.query(
-          `update student_claims set status = 'confirmed', verified_by = $2, verified_at = now()
-           where id = $1`,
-          [s.scPriA, p1StaffId],
-        ),
-      ),
-    ).rejects.toThrow(/confirm_floor/i);
-  });
-
-  it("the confirm floor: confirming as YOURSELF works; a confirmed claim is then frozen except supersession", async () => {
-    await client.query("begin");
-    try {
-      await client.query("set local role authenticated");
-      await client.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: OFF, role: "authenticated" }),
-      ]);
-      const confirm = await client.query(
-        `update student_claims
-         set status = 'confirmed',
-             verified_by = (select id from staff where user_id = $2),
-             verified_at = now()
-         where id = $1`,
-        [s.scPriA, OFF],
-      );
-      expect(confirm.rowCount).toBe(1);
-
-      await client.query("savepoint sp");
-      await expect(
-        client.query(`update student_claims set value = 'REWRITTEN' where id = $1`, [s.scPriA]),
-      ).rejects.toThrow(/confirm_floor/i);
-      await client.query("rollback to savepoint sp");
-
-      // Supersession stays open — the sticky-note lifecycle.
-      const supersede = await client.query(
-        `update student_claims set status = 'superseded' where id = $1`,
-        [s.scPriA],
-      );
-      expect(supersede.rowCount).toBe(1);
-    } finally {
-      await client.query("rollback");
-    }
-  });
-
-  it("the confirm floor: fresh unconfirmed claims cannot carry verification; guardian verification is Phase 2", async () => {
-    const offStaffId = one(
-      await client.query<{ id: string }>(`select id from staff where user_id = $1`, [OFF]),
-    ).id;
-    await expect(
-      asUser(OFF, (c) =>
-        c.query(
-          `insert into student_claims (school_id, student_id, division, field, value, verified_by)
-           values ($1, $2, 'primary', 'father_name', 'X', $3)`,
-          [S1, s.stuPriA, offStaffId],
-        ),
-      ),
-    ).rejects.toThrow(/confirm_floor/i);
-    await expect(
-      asUser(OFF, (c) =>
-        c.query(
-          `insert into student_claims (school_id, student_id, division, field, value, verified_by_guardian)
-           values ($1, $2, 'primary', 'father_name', 'X', $3)`,
-          [S1, s.stuPriA, s.gdnS1],
-        ),
-      ),
-    ).rejects.toThrow(/confirm_floor/i);
-  });
-
   it("the confirm floor: the staff verifier is school-pinned (composite FK)", async () => {
     // Below RLS: even the owner cannot record a verifier from another school.
     const p2StaffId = one(
@@ -4070,248 +3878,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     ];
   }
 
-  it("a teacher commits a clean new student in her division — every row lands in one transaction", async () => {
-    await asUser(TPRI, async (c) => {
-      const res = await c.query<{ r: Record<string, unknown> }>(COMMIT_SQL, commitArgs());
-      const r = one(res).r;
-      expect(r.outcome).toBe("committed");
-      expect(r.created).toBe(true);
-      const studentId = r.student_id as string;
-
-      const stu = one(
-        await c.query(
-          `select division, source, entered_via, verified_by, verified_at, date_of_birth::text as dob
-           from students where id = $1`,
-          [studentId],
-        ),
-      );
-      expect(stu.division).toBe("primary");
-      expect(stu.source).toBe("document");
-      expect(stu.entered_via).toBe("ingestion_commit");
-      expect(stu.verified_by).toBeNull(); // invariant 7a: the pipeline never mints "verified"
-      expect(stu.verified_at).toBeNull();
-      expect(stu.dob).toBe("2017-03-09");
-
-      const registry = await c.query(
-        `select student_id from identity_claims where school_id = $1 and claim_type = 'admission_no' and value = 'ADM-777'`,
-        [S1],
-      );
-      expect(registry.rows.map((x) => x.student_id)).toEqual([studentId]);
-
-      const claims = await c.query(
-        `select field, status, source_region from student_claims where student_id = $1 order by field`,
-        [studentId],
-      );
-      expect(claims.rows.map((x) => x.field)).toEqual([
-        "admission_no",
-        "date_of_birth",
-        "father_name",
-        "full_name",
-      ]);
-      expect(claims.rows.every((x) => x.status === "unconfirmed")).toBe(true);
-      expect(claims.rows.find((x) => x.field === "full_name")?.source_region).toBeTruthy();
-
-      const links = await c.query(
-        `select entity_id from document_links where document_id = $1 and entity_type = 'student'`,
-        [s.docStagedS1],
-      );
-      expect(links.rows.map((x) => x.entity_id)).toEqual([studentId]);
-
-      // Admitted today, into no Class yet: the automatic path names only the
-      // half, and the child waits, "Not placed in a Section" (#77).
-      const admission = await c.query<{ class_level_id: string | null; left_on: string | null }>(
-        "select class_level_id, left_on from student_admissions where student_id = $1",
-        [studentId],
-      );
-      expect(admission.rows).toEqual([{ class_level_id: null, left_on: null }]);
-      expect(
-        (await c.query("select 1 from enrollments where student_id = $1", [studentId])).rowCount,
-      ).toBe(0);
-
-      const doc = one(
-        await c.query(`select extraction_status, commit_key from documents where id = $1`, [
-          s.docStagedS1,
-        ]),
-      );
-      expect(doc.extraction_status).toBe("committed");
-      expect(doc.commit_key).toBe(s.docStagedS1);
-
-      // The ledger is write-only through the API (20260801220000 revoked SELECT
-      // on events from authenticated), so this assertion — about what the RPC
-      // WROTE, not about what a teacher may read — drops to the owner role for
-      // the read and returns to `authenticated` immediately after, still inside
-      // the same uncommitted transaction where the RPC's rows live.
-      await c.query("reset role");
-      const events = await c.query(
-        `select action, payload from events where source_document_id = $1 and action in ('document.committed','student.created')`,
-        [s.docStagedS1],
-      );
-      await c.query("set local role authenticated");
-      const actions = events.rows.map((x) => x.action).sort();
-      expect(actions).toEqual(["document.committed", "student.created"]);
-      const committedPayload = events.rows.find((x) => x.action === "document.committed")!
-        .payload as Record<string, unknown>;
-      // ingestion event: non-PII — ids/counts/mode only, never the child's name
-      expect(JSON.stringify(committedPayload)).not.toContain("NEW CHILD");
-      expect(committedPayload.mode).toBe("new");
-    });
-  });
-
-  it("a teacher outside her division cannot commit — and NOTHING persists (atomicity)", async () => {
-    await client.query("begin");
-    try {
-      await client.query("set local role authenticated");
-      await client.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: TPRI, role: "authenticated" }),
-      ]);
-      await client.query("savepoint sp");
-      await expect(
-        client.query(COMMIT_SQL, commitArgs({ division: "secondary" })),
-      ).rejects.toThrow(/row-level security/i);
-      await client.query("rollback to savepoint sp");
-
-      const doc = one(
-        await client.query(`select extraction_status from documents where id = $1`, [
-          s.docStagedS1,
-        ]),
-      );
-      expect(doc.extraction_status).toBe("staged"); // the flip rolled back with everything else
-      const stu = await client.query(
-        `select count(*)::int as n from students where full_name = 'NEW CHILD'`,
-      );
-      expect(one(stu).n).toBe(0);
-    } finally {
-      await client.query("rollback");
-    }
-  });
-
-  it("the office role commits school-wide — any division", async () => {
-    await asUser(OFF, async (c) => {
-      const res = await c.query<{ r: Record<string, unknown> }>(
-        COMMIT_SQL,
-        commitArgs({ division: "secondary" }),
-      );
-      expect(one(res).r.outcome).toBe("committed");
-    });
-  });
-
-  it("a second commit of the same document is a calm idempotent no-op", async () => {
-    await asUser(OFF, async (c) => {
-      const first = one(await c.query<{ r: Record<string, unknown> }>(COMMIT_SQL, commitArgs()));
-      expect(first.r.outcome).toBe("committed");
-      const second = one(await c.query<{ r: Record<string, unknown> }>(COMMIT_SQL, commitArgs()));
-      expect(second.r.outcome).toBe("already_committed");
-      expect(second.r.idempotent).toBe(true);
-      const links = await c.query(
-        `select count(*)::int as n from document_links where document_id = $1`,
-        [s.docStagedS1],
-      );
-      expect(one(links).n).toBe(1);
-      const students = await c.query(
-        `select count(*)::int as n from students where full_name = 'NEW CHILD'`,
-      );
-      expect(one(students).n).toBe(1);
-    });
-  });
-
-  it("the register alarm: a number already claimed by another student aborts the whole commit", async () => {
-    await client.query("begin");
-    try {
-      await client.query("set local role authenticated");
-      await client.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: OFF, role: "authenticated" }),
-      ]);
-      await client.query("savepoint sp");
-      // icPriA already claims 'ADM-1' for stuPriA — committing a NEW student
-      // with the same number must raise, not silently share the number.
-      const fields = {
-        ...COMMIT_FIELDS,
-        admission_no: { ...COMMIT_FIELDS.admission_no, value: "ADM-1" },
-      };
-      await expect(
-        client.query(COMMIT_SQL, commitArgs({ fields, admissionNormalized: "ADM-1" })),
-      ).rejects.toThrow(/register_conflict/i);
-      await client.query("rollback to savepoint sp");
-
-      const doc = one(
-        await client.query(`select extraction_status from documents where id = $1`, [
-          s.docStagedS1,
-        ]),
-      );
-      expect(doc.extraction_status).toBe("staged");
-      expect(
-        one(
-          await client.query(
-            `select count(*)::int as n from students where full_name = 'NEW CHILD'`,
-          ),
-        ).n,
-      ).toBe(0);
-    } finally {
-      await client.query("rollback");
-    }
-  });
-
-  it("attach mode enriches the existing student — claims + provenance, no new row, null-only column fill", async () => {
-    await asUser(TPRI, async (c) => {
-      const before = one(
-        await c.query(`select count(*)::int as n from students where school_id = $1`, [S1]),
-      ).n;
-      const fields = {
-        ...COMMIT_FIELDS,
-        admission_no: { ...COMMIT_FIELDS.admission_no, value: "ADM-1" },
-      };
-      const res = one(
-        await c.query<{ r: Record<string, unknown> }>(
-          COMMIT_SQL,
-          commitArgs({ mode: "attach", studentId: s.stuPriA, division: null, fields, admissionNormalized: "ADM-1" }),
-        ),
-      );
-      expect(res.r.outcome).toBe("committed");
-      expect(res.r.created).toBe(false);
-      expect(res.r.student_id).toBe(s.stuPriA);
-
-      const after = one(
-        await c.query(`select count(*)::int as n from students where school_id = $1`, [S1]),
-      ).n;
-      expect(after).toBe(before); // corroboration merges — no duplicate child
-
-      const stu = one(
-        await c.query(
-          `select full_name, date_of_birth::text as dob from students where id = $1`,
-          [s.stuPriA],
-        ),
-      );
-      expect(stu.full_name).toBe("Pri A"); // never overwritten
-      expect(stu.dob).toBe("2017-03-09"); // filled from null only
-
-      const claims = await c.query(
-        `select count(*)::int as n from student_claims where student_id = $1 and source_document_id = $2`,
-        [s.stuPriA, s.docStagedS1],
-      );
-      expect(one(claims).n).toBeGreaterThan(0);
-    });
-  });
-
-  it("an ungrounded document value is refused by the function itself (belt below triage)", async () => {
-    await asUser(OFF, async (c) => {
-      const fields = {
-        ...COMMIT_FIELDS,
-        father_name: { ...COMMIT_FIELDS.father_name, grounded: false },
-      };
-      await expect(c.query(COMMIT_SQL, commitArgs({ fields }))).rejects.toThrow(/ungrounded/i);
-    });
-  });
-
-  it("a parent staff row cannot commit (RLS walls hold below the policy layer)", async () => {
-    // Since step 5a uploaded forms admit only the five original kinds (#187),
-    // so the 'parent' canary cannot even see the form it names: not_found.
-    await asUser(PAR, async (c) => {
-      await expect(c.query(COMMIT_SQL, commitArgs())).rejects.toThrow(
-        /row-level security|not_member|not_found/i,
-      );
-    });
-  });
-
   it("anon cannot even execute the commit function", async () => {
     await client.query("begin");
     try {
@@ -4420,7 +3986,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       ["enrollments", s.enrPriA, s.enrS2],
       ["guardians", s.gdnS1, s.gdnS2],
       ["student_guardians", s.sgPriA, s.sgS2],
-      ["identity_claims", s.icPriA, s.icS2],
     ];
     for (const [table, ownKey, otherKey] of cases) {
       const ids = await visibleIds(P1, table);
@@ -4429,16 +3994,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     }
   });
 
-  it("a primary teacher sees every child's place, but identity claims of her half only", async () => {
+  it("a primary teacher sees every child's place", async () => {
     // Which Section each child is in is read school-wide by every member of
-    // staff, like the child's name (step 5a, "pupils.read_names"); the
-    // admission-number registry stays inside the half.
+    // staff, like the child's name (step 5a, "pupils.read_names").
     const enr = await visibleIds(TPRI, "enrollments");
     expect(enr).toEqual(expect.arrayContaining([s.enrPriA, s.enrPriB, s.enrSec]));
     expect(enr).not.toContain(s.enrS2);
-    const ic = await visibleIds(TPRI, "identity_claims");
-    expect(ic).toContain(s.icPriA);
-    expect(ic).not.toContain(s.icSec);
   });
 
   it("a guardian entity is school-wide visible to any staff member (not division-scoped)", async () => {
@@ -4622,11 +4183,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       for (const table of [
         "marks",
         "attendance",
-        "documents",
-        "verification_tasks",
-        "student_claims",
         "enrollments",
-        "identity_claims",
         "student_health",
         "assessments",
         // Step 5a's records: a parent reads them only through the parent functions.
@@ -4759,7 +4316,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             [S1, s.stuPriA],
           ),
         ),
-      ).rejects.toThrow(/row-level security/i);
+      ).rejects.toThrow(/permission denied for table student_claims/i);
     });
 
     it("a parent with children at two schools sees exactly both, and nothing else", async () => {
@@ -6667,34 +6224,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     }
   });
 
-  it("an in-division teacher can still INSERT an identity claim (the RPC's capturer leg)", async () => {
-    // commit_document_identity is security invoker, so a teacher capturing a
-    // document writes her admission-number claim through the in_division leg of
-    // the INSERT policy. If that leg were ever dropped, ingestion breaks here.
-    const ins = await asUser(TPRI, (c) =>
-      c.query(
-        `insert into identity_claims (school_id, student_id, division, claim_type, value)
-         values ($1, $2, 'primary', 'admission_no', 'ADM-TPRI-1')`,
-        [S1, s.stuPriB],
-      ),
-    );
-    expect(ins.rowCount).toBe(1);
-  });
-
-  it("a member sees none of another school's identity claims", async () => {
-    const ids = await visibleIds(P2, "identity_claims");
-    expect(ids).toContain(s.icS2);
-    expect(ids).not.toContain(s.icPriA);
-  });
-
-  it("an out-of-division teacher sees no claim from the other division", async () => {
-    // The mirror of the primary-teacher case above: TSEC teaches only a
-    // secondary Section, so a PRIMARY student's admission number stays invisible to her.
-    const ids = await visibleIds(TSEC, "identity_claims");
-    expect(ids).toContain(s.icSec);
-    expect(ids).not.toContain(s.icPriA);
-  });
-
   it("cannot place a child in another school's Section (composite FK)", async () => {
     // Own school_id, school 2's Section and session ⇒ no parent row. The
     // guard finds no such Section in school 1 and says nothing about it.
@@ -6722,20 +6251,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         ),
       ),
     ).rejects.toThrow(/foreign key|violates/i);
-  });
-
-  it("the same admission_no is unique within a school but allowed across schools", async () => {
-    // icPriA (S1) and icS2 (S2) already share value 'ADM-1' — cross-school is fine.
-    // A duplicate (claim_type, value) WITHIN school 1 is rejected.
-    await expect(
-      asUser(P1, (c) =>
-        c.query(
-          `insert into identity_claims (school_id, student_id, division, claim_type, value)
-           values ($1, $2, 'primary', 'admission_no', 'ADM-1')`,
-          [S1, s.stuPriB],
-        ),
-      ),
-    ).rejects.toThrow(/unique|duplicate/i);
   });
 
   it("a primary teacher can place a child in a Section of her half, not of the other half or another school (WITH CHECK)", async () => {
@@ -7123,8 +6638,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           "attendance",
           "marks",
           "assessments",
-          "documents",
-          "document_links",
         ]) {
           expect(await visibleIds(CUSTK, table), table).toEqual([]);
         }
@@ -7167,12 +6680,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             "insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 5)",
             [S1, s.asmPriB, s.stuPriA],
           ],
-          ["documents", "insert into documents (school_id, storage_path, content_hash) values ($1, 'p', 'h-warden')", [S1]],
-          [
-            "document_links",
-            "insert into document_links (school_id, document_id, entity_type, entity_id) values ($1, $2, 'student', $3)",
-            [S1, s.docS1, s.stuPriB],
-          ],
           [
             "storage.objects",
             "insert into storage.objects (bucket_id, name) values ('documents', $1)",
@@ -7195,7 +6702,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           ["attendance", "update attendance set status = 'absent' where id = $1"],
           ["assessments", "update assessments set name = 'Renamed' where id = $1"],
           ["marks", "update marks set obtained_marks = 1 where id = $1"],
-          ["documents", "update documents set doc_type = 'x' where id = $1"],
         ];
         const ids: Record<string, string> = {
           students: s.stuPriA,
@@ -7205,7 +6711,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           attendance: s.attPriA,
           assessments: s.asmPriA,
           marks: s.mrkPriA,
-          documents: s.docS1,
         };
         await asUser(CUSTK, async (c) => {
           for (const [table, sql] of updates) {
@@ -7250,32 +6755,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         });
       });
 
-      it("a teacher, the office and the principal still read and add forms, their links and scans", async () => {
-        for (const uid of [TPRI, OFF, P1]) {
-          expect(await visibleIds(uid, "documents"), uid).toContain(s.docS1);
-          expect(await visibleIds(uid, "document_links"), uid).toContain(fx.dlS1);
-          const objects = await asUser(uid, (c) =>
-            c.query<{ name: string }>("select name from storage.objects where bucket_id = 'documents'"),
-          );
-          expect(objects.rows.map((r) => r.name), uid).toContain(objS1);
-          await inTx(async (as) => {
-            await as(uid);
-            const doc = await rowOf<{ id: string }>(
-              "insert into documents (school_id, storage_path, content_hash) values ($1, 'p', $2) returning id",
-              [S1, `h-${uid}`],
-            );
-            const link = await client.query(
-              "insert into document_links (school_id, document_id, entity_type, entity_id) values ($1, $2, 'student', $3)",
-              [S1, doc.id, s.stuPriA],
-            );
-            expect(link.rowCount, uid).toBe(1);
-            const blob = await client.query("insert into storage.objects (bucket_id, name) values ('documents', $1)", [
-              `${S1}/${doc.id}/original.jpg`,
-            ]);
-            expect(blob.rowCount, uid).toBe(1);
-          });
-        }
-      });
     });
 
     // ── nothing a child holds is deleted (#146) ───────────────────────────────
@@ -7529,23 +7008,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
               [S1, s.lvl3],
             ),
           ).toBe("admission_no_taken");
-        });
-      });
-
-      it("a child's numbers are one of the four kinds", async () => {
-        await inTx(async (as) => {
-          await as(P1);
-          const claim = (kind: string, value: string) =>
-            attempt(
-              "insert into identity_claims (school_id, student_id, division, claim_type, value) values ($1, $2, 'primary', $3, $4)",
-              [S1, s.stuPriB, kind, value],
-            );
-          const odd = await claim("aadhaar", "1234");
-          expect(odd?.code).toBe("23514");
-          expect(odd?.message).toMatch(/identity_claims_claim_type_check/);
-          for (const kind of ["admission_no", "pen", "apaar", "board_registration"]) {
-            expect(await claim(kind, `${kind}-77`), kind).toBeNull();
-          }
         });
       });
 
@@ -8301,87 +7763,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     });
 
     // ── the form reader's commit (#84, #110) ──────────────────────────────────
-    describe("commit_document_identity admits a new child into a Class (#84, #110)", () => {
-      it("a new child joins the Class the office chose, and its half comes from that Class", async () => {
-        await inTx(async (as) => {
-          await as(OFF);
-          const r = (await rowOf<{ r: { student_id: string } }>(COMMIT_SQL, commitArgs({ classLevelId: s.lvl7, division: "primary" }))).r;
-          const child = await rowOf<{ division: string }>("select division from students where id = $1", [r.student_id]);
-          expect(child.division).toBe("secondary");
-          const admission = await rowOf<{ class_level_id: string; left_on: string | null }>(
-            "select class_level_id, left_on from student_admissions where student_id = $1",
-            [r.student_id],
-          );
-          expect(admission).toEqual({ class_level_id: s.lvl7, left_on: null });
-          // Rahat never places a child by itself.
-          expect((await client.query("select 1 from enrollments where student_id = $1", [r.student_id])).rowCount).toBe(0);
-        });
-      });
-
-      it("with only the half the child is admitted into no Class; with neither, missing_class; another school's Class, unknown_class", async () => {
-        await inTx(async (as) => {
-          await as(OFF);
-          const neither = await attempt(COMMIT_SQL, commitArgs({ classLevelId: null, division: null }));
-          expect(neither?.message).toMatch(/^missing_class/);
-          const foreign = await attempt(COMMIT_SQL, commitArgs({ classLevelId: s.lvlS2 }));
-          expect(foreign?.message).toMatch(/^unknown_class/);
-          const r = (await rowOf<{ r: { student_id: string } }>(COMMIT_SQL, commitArgs({ division: "secondary" }))).r;
-          const admission = await rowOf<{ class_level_id: string | null }>(
-            "select class_level_id from student_admissions where student_id = $1",
-            [r.student_id],
-          );
-          expect(admission.class_level_id).toBeNull();
-        });
-      });
-
-      it("a number another child already holds is the register alarm, new or attached", async () => {
-        await inTx(async (as) => {
-          await as(P1);
-          await client.query("update students set admission_no = 'ADM-555' where id = $1", [s.stuPriB]);
-          await as(OFF);
-          const fields = { ...COMMIT_FIELDS, admission_no: { ...COMMIT_FIELDS.admission_no, value: " adm-555 " } };
-          const fresh = await attempt(COMMIT_SQL, commitArgs({ fields, admissionNormalized: null }));
-          expect(fresh?.message).toMatch(/^register_conflict/);
-          // Attaching fills a blank number, and the same rule holds.
-          const attached = await attempt(
-            COMMIT_SQL,
-            commitArgs({ mode: "attach", studentId: s.stuPriA, fields, admissionNormalized: null }),
-          );
-          expect(attached?.message).toMatch(/^register_conflict/);
-        });
-      });
-
-      it("the form's open tasks are linked to the new child, also when a teacher commits (#110)", async () => {
-        await inTx(async (as) => {
-          const task = (status: string) =>
-            insId(
-              `insert into verification_tasks (school_id, document_id, field, reason, status, resolved_at)
-               values ($1, $2, 'father_name', 'ungrounded_field', $3, case when $3 = 'open' then null else now() end) returning id`,
-              [S1, s.docStagedS1, status],
-            );
-          const open = await task("open");
-          const resolved = await task("resolved");
-          const elsewhere = await insId(
-            `insert into verification_tasks (school_id, document_id, field, reason)
-             values ($1, $2, 'father_name', 'ungrounded_field') returning id`,
-            [S1, s.docS1],
-          );
-          await as(TPRI);
-          const r = (await rowOf<{ r: { student_id: string; outcome: string } }>(COMMIT_SQL, commitArgs())).r;
-          expect(r.outcome).toBe("committed");
-          await as(null);
-          const pinned = await client.query<{ id: string; student_id: string | null }>(
-            "select id, student_id from verification_tasks where id = any($1::uuid[])",
-            [[open, resolved, elsewhere]],
-          );
-          const byId = Object.fromEntries(pinned.rows.map((t) => [t.id, t.student_id]));
-          expect(byId[open]).toBe(r.student_id);
-          expect(byId[resolved]).toBeNull();
-          expect(byId[elsewhere]).toBeNull();
-        });
-      });
-    });
-
     // ── a whole school ────────────────────────────────────────────────────────
     describe("deleting a whole school", () => {
       /** A school with a session, Class III with Section A, English for the
@@ -8749,11 +8130,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         "move_student(uuid,uuid,date,text)",
         "end_enrollment(uuid,date,text)",
         "withdraw_student(uuid,date,text)",
-        "commit_document_identity(uuid,uuid,text,text,uuid,uuid,text,jsonb,text)",
         "teaches_group(uuid)",
         "in_division(uuid,text)",
       ];
-      const triggerOnly = ["sync_student_subjects(uuid,uuid)", "student_division_follows(uuid)"];
+      // The paperwork pipeline's commit is parked (#210): no one's either.
+      const triggerOnly = [
+        "sync_student_subjects(uuid,uuid)",
+        "student_division_follows(uuid)",
+        "commit_document_identity(uuid,uuid,text,text,uuid,uuid,text,jsonb,text)",
+      ];
       const can = async (role: string, fn: string) =>
         one(
           await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [
