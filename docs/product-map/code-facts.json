@@ -685,7 +685,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "layout"
     }
    ],
@@ -881,7 +881,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -1159,7 +1159,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -1448,7 +1448,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -1710,7 +1710,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -1941,7 +1941,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -2212,7 +2212,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -2494,7 +2494,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -2878,7 +2878,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -3155,7 +3155,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -3457,7 +3457,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -3691,7 +3691,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -3899,7 +3899,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -3974,7 +3974,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:62",
+     "at": "app/[school]/students/[studentId]/page.tsx:60",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -4073,7 +4073,7 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:38",
+     "at": "app/[school]/students/[studentId]/page.tsx:41",
      "from": "screen"
     },
     {
@@ -4083,17 +4083,17 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:46",
+     "at": "app/[school]/students/[studentId]/page.tsx:54",
      "from": "screen"
     },
     {
-     "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:56",
+     "gate": "staffForPage",
+     "at": "app/[school]/students/[studentId]/page.tsx:42",
      "from": "screen"
     },
     {
-     "gate": "currentSchoolId",
-     "at": "app/[school]/students/[studentId]/page.tsx:45",
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:81",
      "from": "screen"
     },
     {
@@ -4103,7 +4103,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -4168,7 +4168,7 @@
      "kind": "link",
      "written": "/${school}/students/${s.id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/students/page.tsx:63",
+     "at": "app/[school]/students/page.tsx:61",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]"
@@ -4271,13 +4271,13 @@
      "from": "screen"
     },
     {
-     "gate": "notFound",
-     "at": "app/[school]/students/page.tsx:35",
+     "gate": "staffForPage",
+     "at": "app/[school]/students/page.tsx:31",
      "from": "screen"
     },
     {
-     "gate": "currentSchoolId",
-     "at": "app/[school]/students/page.tsx:34",
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:81",
      "from": "screen"
     },
     {
@@ -4287,7 +4287,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     },
     {
@@ -4377,7 +4377,7 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:101",
+     "at": "lib/supabase/access.ts:87",
      "from": "screen"
     }
    ],

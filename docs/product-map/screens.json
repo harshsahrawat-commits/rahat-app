@@ -2786,7 +2786,7 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/students/page.tsx:63"
+     "at": "app/[school]/students/page.tsx:61"
     },
     {
      "label": "Rahat (wordmark)",
@@ -2837,13 +2837,13 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Every staff kind sees the same full list. There is no role check on this page",
-     "at": "app/[school]/students/page.tsx:34",
-     "text": "const schoolId = await currentSchoolId();"
+     "note": "Every staff kind sees the same full list. There is no role check; the school is the one in the address on this page; the school is the one in the address",
+     "at": "app/[school]/students/page.tsx:31",
+     "text": "const actor = await staffForPage(school);"
     }
    ],
    "differences": "The list is the same for every staff kind. Only the header links differ: the admin sees School set-up and Students; everyone else on staff sees Students.",
-   "asBuilt": "The page still takes the school from the person's first staff record (currentSchoolId), not from the address (#209). Someone who works at two schools could see the first school's children under the second school's address. Archived children are left out. There is no search, no filter and no class or Section on a row. There is no way in the app to add a child: the paperwork pipeline that did it was parked on 2 October 2026 (#210)."
+   "asBuilt": "The page takes the school from the address, so someone on the staff of two schools sees each school's own children (#209). Archived children are left out. There is no search, no filter and no class or Section on a row. There is no way in the app to add a child: the paperwork pipeline that did it was parked on 2 October 2026 (#210)."
   },
   {
    "route": "/[school]/students/[studentId]",
@@ -2883,7 +2883,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:62"
+     "at": "app/[school]/students/[studentId]/page.tsx:60"
     },
     {
      "label": "Rahat (wordmark)",
@@ -2940,9 +2940,9 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Every staff kind sees the same record. There is no role check",
-     "at": "app/[school]/students/[studentId]/page.tsx:45",
-     "text": "const schoolId = await currentSchoolId();"
+     "note": "Every staff kind sees the same record. There is no role check; the school is the one in the address",
+     "at": "app/[school]/students/[studentId]/page.tsx:42",
+     "text": "const actor = await staffForPage(school);"
     },
     {
      "people": [
@@ -2955,7 +2955,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown under the app header",
-     "at": "app/[school]/students/[studentId]/page.tsx:56",
+     "at": "app/[school]/students/[studentId]/page.tsx:54",
      "text": "if (!student) notFound();"
     },
     {
@@ -2969,12 +2969,12 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' under the app header (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:38",
+     "at": "app/[school]/students/[studentId]/page.tsx:41",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
    "differences": "The record is the same for every staff kind. Only the header links differ (admin: School set-up and Students; everyone else on staff: Students).",
-   "asBuilt": "The page takes the school from the person's first staff record, not from the address (#209). It is view-only: nothing can be edited. It shows no class or Section, no attendance and no parents. Archived children are not in the Students list, so their records open only by typing the address. app/actions/guardians.ts has actions to create or unlink a parent's account (createParentAccount, unlinkParentAccount), but no screen calls them. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
+   "asBuilt": "The page takes the school from the address (#209). It is view-only: nothing can be edited. It shows no class or Section, no attendance and no parents. Archived children are not in the Students list, so their records open only by typing the address. app/actions/guardians.ts has actions to create or unlink a parent's account (createParentAccount, unlinkParentAccount), but no screen calls them. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
    "route": "/app",
@@ -3599,7 +3599,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:86"
+     "at": "app/parent/ChildDashboard.tsx:87"
     },
     {
      "label": "automatic redirect",
