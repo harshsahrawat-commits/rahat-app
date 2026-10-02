@@ -1,0 +1,420 @@
+#!/usr/bin/env node
+/**
+ * Photographs every screen of the product map as every kind of person, and
+ * checks that what really happens is what docs/product-map/screens.json says
+ * happens (docs/product-map.md, "The screenshots").
+ *
+ * Each sample person of supabase/seed.sql signs in the way a person does: the
+ * email on /sign-in, then the six-digit code from Mailpit. Then every screen
+ * is opened at a sample address, 1440 px wide, and photographed full length.
+ * A few screens are opened a second time with an address that names nothing
+ * (a Class, a Section or a child that is not there), because screens.json
+ * says what happens then too. For every visit it records what happened:
+ * the screen opened, it sent the person somewhere else (and where), or it
+ * said "This page doesn't exist.". That is compared with the screen's
+ * access list in screens.json.
+ *
+ * It drives the Google Chrome installed on this computer through
+ * playwright-core, which is not one of Rahat's dependencies. Install it in a
+ * folder outside the repository and name that folder in PLAYWRIGHT_CORE_DIR:
+ *
+ *   npm install --prefix /tmp/rahat-map-tools playwright-core
+ *   supabase db reset                 the sample people of supabase/seed.sql
+ *   npm run build && npm start        the app on http://localhost:3000
+ *   PLAYWRIGHT_CORE_DIR=/tmp/rahat-map-tools node scripts/product-map/capture.mjs
+ *
+ * Options: --out <folder> (default ~/rahat-map-screenshots/<today>; keep it
+ * outside the repository), --only admin,parent (some kinds of person only),
+ * --base <address> (default http://localhost:3000), --mailpit <address>
+ * (default http://127.0.0.1:54324).
+ *
+ * Writes <out>/<person>/<screen>.png and <out>/results.json, prints what it
+ * found, and exits 1 when anything differs from screens.json. It works on
+ * the local stack only, and refuses any other address: the sample people
+ * exist nowhere else.
+ */
+
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const WORDS = path.join(ROOT, "docs/product-map/screens.json");
+
+/** The sample school of supabase/seed.sql, whose address every school screen is opened at. */
+export const SCHOOL = "dev-school";
+
+/** One sample person of supabase/seed.sql for each kind of person the map knows. */
+export const SAMPLE_PEOPLE = {
+  visitor: null,
+  admin: "admin@dev-school.test",
+  principal: "principal@dev-school.test",
+  teacher: "teacher@dev-school.test",
+  office: "office@dev-school.test",
+  counselor: "counsellor@dev-school.test",
+  custom: "accounts@dev-school.test",
+  parent: "parent@dev-school.test",
+  "other-school-staff": "staff@other-school.test",
+};
+
+/** A well-formed id that names nothing, for the visits that ask for something not there. */
+const NOWHERE = "00000000-0000-4000-8000-000000000000";
+
+const WIDTH = 1440;
+
+/**
+ * The screen an address belongs to: the most specific route that matches it,
+ * so /dev-school/admin is School set-up and not the catch-all.
+ */
+export function screenOf(pathname, routes) {
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  let best = null;
+  for (const route of routes) {
+    const parts = route.split("/").filter(Boolean);
+    const source = parts
+      .map((p) => (p.startsWith("[...") ? ".+" : p.startsWith("[") ? "[^/]+" : p.replace(/[.*+?^${}()|\\]/g, "\\$&")))
+      .join("/");
+    if (!new RegExp(`^/${source}$`).test(clean)) continue;
+    const score = [parts.filter((p) => !p.startsWith("[")).length, parts.some((p) => p.startsWith("[...")) ? 0 : 1, parts.length];
+    if (!best || compareScores(score, best.score) > 0) best = { route, score };
+  }
+  return best?.route ?? null;
+}
+
+function compareScores(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+
+/**
+ * What a visit did, in screens.json's words. `hops` are the addresses the
+ * browser passed through, the one asked for first. The screen's own answer
+ * is the first place it sent the person (a sign-in page sends a signed-in
+ * person to /app, which sends them on again; the sign-in page's answer is
+ * /app). Staying put, it either said the page doesn't exist or it opened.
+ */
+export function outcomeOf(hops, text, routes) {
+  const asked = new URL(hops[0]).pathname;
+  const next = hops.map((h) => new URL(h).pathname).find((p) => p !== asked);
+  if (next) return `redirect:${screenOf(next, routes) ?? next}`;
+  if (/this page doesn[’']t exist/i.test(text)) return "not-found";
+  if (/something went wrong/i.test(text)) return "error";
+  return "opens";
+}
+
+function parseArgs(argv) {
+  const today = new Date().toLocaleDateString("en-CA");
+  const args = {
+    out: path.join(os.homedir(), "rahat-map-screenshots", today),
+    only: null,
+    base: "http://localhost:3000",
+    mailpit: "http://127.0.0.1:54324",
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const [flag, value] = [argv[i], argv[i + 1]];
+    if (flag === "--out") args.out = path.resolve(value.replace(/^~(?=\/)/, os.homedir()));
+    else if (flag === "--only") args.only = value.split(",");
+    else if (flag === "--base") args.base = value.replace(/\/$/, "");
+    else if (flag === "--mailpit") args.mailpit = value.replace(/\/$/, "");
+    else throw new Error(`Unknown option ${flag}. See the comment at the top of this file.`);
+    i++;
+  }
+  for (const address of [args.base, args.mailpit]) {
+    if (!["localhost", "127.0.0.1"].includes(new URL(address).hostname)) {
+      throw new Error(`${address} is not this computer. The sample people exist only on the local stack.`);
+    }
+  }
+  if (path.resolve(args.out).startsWith(ROOT + path.sep)) {
+    throw new Error("Keep the screenshots outside the repository: pass --out with a folder elsewhere.");
+  }
+  return args;
+}
+
+function loadPlaywright() {
+  const dir = process.env.PLAYWRIGHT_CORE_DIR;
+  if (!dir) throw new Error("Set PLAYWRIGHT_CORE_DIR to the folder playwright-core is installed in (see the top of this file).");
+  return createRequire(path.join(path.resolve(dir), "package.json"))("playwright-core");
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** The newest message in Mailpit for this address, or null. */
+async function newestMail(mailpit, email) {
+  const res = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}&limit=1`);
+  if (!res.ok) throw new Error(`Mailpit answered ${res.status}. Is the local stack running (supabase start)?`);
+  const { messages = [] } = await res.json();
+  return messages[0] ?? null;
+}
+
+/** Waits for a sign-in email newer than `before` and reads the six-digit code from it. */
+async function codeFrom(mailpit, email, before) {
+  for (let i = 0; i < 60; i++) {
+    const mail = await newestMail(mailpit, email);
+    if (mail && mail.ID !== before?.ID) {
+      const full = await (await fetch(`${mailpit}/api/v1/message/${mail.ID}`)).json();
+      const code = /^\s*(\d{6})\s*$/m.exec(full.Text ?? "")?.[1];
+      if (code) return code;
+    }
+    await sleep(500);
+  }
+  throw new Error(`No sign-in code reached Mailpit for ${email}.`);
+}
+
+/** Signs in through /sign-in as a person does, and returns where Rahat took them. */
+async function signIn(context, args, email) {
+  const page = await context.newPage();
+  const before = await newestMail(args.mailpit, email);
+  await page.goto(`${args.base}/sign-in`);
+  await page.fill("#email", email);
+  await page.click('form button[type="submit"]');
+  await page.waitForSelector("#code");
+  // The field signs in by itself on the sixth digit.
+  await page.fill("#code", await codeFrom(args.mailpit, email, before));
+  await page.waitForURL((url) => !["/sign-in", "/app"].includes(url.pathname), { timeout: 30_000 });
+  await settle(page);
+  const home = new URL(page.url()).pathname;
+  await page.close();
+  return home;
+}
+
+/**
+ * Waits until the screen has finished: its data loaded, and its address held
+ * still for a moment, because some screens send a person on from the browser
+ * after loading (the parent pages do).
+ */
+async function settle(page) {
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+  let last = page.url();
+  let still = 0;
+  for (let waited = 0; waited < 10_000 && still < 1_500; waited += 250) {
+    await sleep(250);
+    still = page.url() === last ? still + 250 : 0;
+    last = page.url();
+  }
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+}
+
+/** The first link on a page whose address matches, preferring one whose words match `prefer`. */
+async function findLink(page, address, pattern, prefer) {
+  await page.goto(address);
+  await settle(page);
+  const links = await page.$$eval("a[href]", (as) => as.map((a) => ({ href: a.getAttribute("href"), text: a.innerText })));
+  const found = links.filter((l) => pattern.test(l.href ?? ""));
+  const pick = (prefer && found.find((l) => prefer.test(l.text))) ?? found[0];
+  if (!pick) throw new Error(`No link matching ${pattern} on ${address}: has the seed changed?`);
+  return { pick: pick.href, all: found.map((l) => l.href) };
+}
+
+/**
+ * The addresses the sample visits need, read from the screens themselves, as
+ * a person would find them: a Class's two set-up pages from the links on
+ * Classes and Sections and on Subjects (each carries the session it shows),
+ * the teacher's own Section from their home page, the parent's child from
+ * the parent pages, and another child of the school from Students.
+ */
+async function sampleIds(contexts, args) {
+  const ids = {};
+  const open = async (who) => contexts[who].newPage();
+  const adminPage = await open("admin");
+  const klass = await findLink(adminPage, `${args.base}/${SCHOOL}/admin/classes`, /\/admin\/classes\/[0-9a-f-]{36}(\?|$)/, /\bIV\b/);
+  ids.classAddress = klass.pick;
+  const subjects = await findLink(adminPage, `${args.base}/${SCHOOL}/admin/subjects`, /\/admin\/subjects\/[0-9a-f-]{36}(\?|$)/, /\bIV\b/);
+  ids.subjectsAddress = subjects.pick;
+  await adminPage.close();
+  const teacherPage = await open("teacher");
+  const section = await findLink(teacherPage, `${args.base}/${SCHOOL}`, /\/sections\/[0-9a-f-]{36}\/attendance$/);
+  ids.sectionId = section.pick.split("/").at(-2);
+  await teacherPage.close();
+  // A parent with one child is taken straight to that child's page.
+  const parentPage = await open("parent");
+  await parentPage.goto(`${args.base}/parent`);
+  await settle(parentPage);
+  const straight = /^\/parent\/children\/([0-9a-f-]{36})$/.exec(new URL(parentPage.url()).pathname);
+  ids.childId = straight
+    ? straight[1]
+    : (await findLink(parentPage, `${args.base}/parent`, /^\/parent\/children\/[0-9a-f-]{36}$/)).pick.split("/").pop();
+  await parentPage.close();
+  const principalPage = await open("principal");
+  const students = await findLink(principalPage, `${args.base}/${SCHOOL}/students`, new RegExp(`^/${SCHOOL}/students/[0-9a-f-]{36}$`));
+  const studentIds = students.all.map((h) => h.split("/").pop());
+  ids.studentId = studentIds.includes(ids.childId) ? ids.childId : studentIds[0];
+  ids.otherStudentId = studentIds.find((id) => id !== ids.childId);
+  await principalPage.close();
+  return ids;
+}
+
+/** The address each screen is opened at, and the extra visits that ask for something not there. */
+function visitsFor(routes, ids) {
+  const sample = {
+    "/[school]/[...rest]": `/${SCHOOL}/no-such-page`,
+    "/[school]/admin/[area]": `/${SCHOOL}/admin/no-such-area`,
+    "/[school]/admin/classes/[classId]": ids.classAddress,
+    "/[school]/admin/subjects/[classId]": ids.subjectsAddress,
+  };
+  const fill = (route) =>
+    sample[route] ??
+    route
+      .replace("[school]", SCHOOL)
+      .replace("[sectionId]", ids.sectionId)
+      .replace("/parent/children/[studentId]", `/parent/children/${ids.childId}`)
+      .replace("[studentId]", ids.studentId);
+  const visits = routes.map((route) => ({ route, variant: null, address: fill(route) }));
+  const extra = [
+    ["/[school]/admin/classes/[classId]", "not-an-id", `/${SCHOOL}/admin/classes/not-an-id`],
+    ["/[school]/admin/classes/[classId]", "no-such-class", `/${SCHOOL}/admin/classes/${NOWHERE}`],
+    ["/[school]/admin/subjects/[classId]", "not-an-id", `/${SCHOOL}/admin/subjects/not-an-id`],
+    ["/[school]/admin/subjects/[classId]", "no-such-class", `/${SCHOOL}/admin/subjects/${NOWHERE}`],
+    ["/[school]/sections/[sectionId]/attendance", "not-an-id", `/${SCHOOL}/sections/not-an-id/attendance`],
+    ["/[school]/sections/[sectionId]/attendance", "no-such-section", `/${SCHOOL}/sections/${NOWHERE}/attendance`],
+    ["/[school]/students/[studentId]", "not-an-id", `/${SCHOOL}/students/not-an-id`],
+    ["/[school]/students/[studentId]", "no-such-child", `/${SCHOOL}/students/${NOWHERE}`],
+    ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
+    ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
+  ];
+  for (const [route, variant, address] of extra) visits.push({ route, variant, address });
+  return visits;
+}
+
+const fileNameOf = (visit) =>
+  `${visit.route === "/" ? "home" : visit.route.slice(1).replace(/[[\].]/g, "").replace(/\//g, "_")}${visit.variant ? `--${visit.variant}` : ""}.png`;
+
+/** Opens one address as one person, photographs it, and says what happened. */
+async function visit(context, args, person, v, routes, expected) {
+  const page = await context.newPage();
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(`Page error: ${e.message.split("\n")[0]}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) problems.push(`Console: ${m.text().split("\n")[0]}`);
+  });
+  page.on("response", (r) => {
+    const type = r.request().resourceType();
+    if (r.status() >= 400 && ["fetch", "xhr"].includes(type) && !r.url().includes("_rsc=")) {
+      problems.push(`${r.request().method()} ${new URL(r.url()).pathname} answered ${r.status()}`);
+    }
+  });
+  const response = await page.goto(`${args.base}${v.address}`).catch((e) => {
+    problems.push(`Could not open: ${e.message.split("\n")[0]}`);
+    return null;
+  });
+  const hops = [];
+  for (let req = response?.request(); req; req = req.redirectedFrom()) hops.unshift(req.url());
+  if (hops.length === 0) hops.push(`${args.base}${v.address}`);
+  await settle(page);
+  if (page.url() !== hops.at(-1)) hops.push(page.url());
+  const text = await page.locator("body").innerText().catch(() => "");
+  const heading = (await page.locator("h1").first().innerText({ timeout: 1_000 }).catch(() => "")).trim();
+  const outcome = outcomeOf(hops, text, routes);
+  const shot = path.join(args.out, person, fileNameOf(v));
+  await page.screenshot({ path: shot, fullPage: true }).catch((e) => problems.push(`No screenshot: ${e.message.split("\n")[0]}`));
+  const landed = new URL(page.url()).pathname + new URL(page.url()).search;
+  const title = await page.title();
+  await page.close();
+  return {
+    person,
+    screen: v.route,
+    variant: v.variant,
+    address: v.address,
+    landed,
+    outcome,
+    expected,
+    matches: expected.includes(outcome),
+    status: response?.status() ?? null,
+    title,
+    heading,
+    problems: [...new Set(problems)],
+    screenshot: path.relative(args.out, shot),
+  };
+}
+
+async function inTurns(items, size, work) {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: size }, async () => {
+    while (queue.length) await work(queue.shift());
+  }));
+}
+
+const short = (outcome) =>
+  outcome === "opens" ? "opens" : outcome === "not-found" ? "not found" : outcome.replace(/^redirect:/, "→ ");
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const { chromium } = loadPlaywright();
+  const words = JSON.parse(readFileSync(WORDS, "utf8"));
+  const routes = words.screens.map((s) => s.route);
+  const people = words.people.map((p) => p.id).filter((id) => !args.only || args.only.includes(id));
+  for (const id of people) {
+    if (!(id in SAMPLE_PEOPLE)) throw new Error(`screens.json knows a kind of person (${id}) with no sample person here.`);
+  }
+  mkdirSync(args.out, { recursive: true });
+
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const contexts = {};
+  const homes = {};
+  try {
+    // Every sample person is signed in, so the ids can be read from their screens.
+    for (const id of Object.keys(SAMPLE_PEOPLE)) {
+      contexts[id] = await browser.newContext({
+        viewport: { width: WIDTH, height: 900 },
+        colorScheme: "light",
+        reducedMotion: "reduce",
+        locale: "en-IN",
+        timezoneId: "Asia/Kolkata",
+      });
+      if (SAMPLE_PEOPLE[id]) homes[id] = await signIn(contexts[id], args, SAMPLE_PEOPLE[id]);
+      console.log(`Signed in: ${id}${SAMPLE_PEOPLE[id] ? ` (${SAMPLE_PEOPLE[id]}) → ${homes[id]}` : " (not signed in)"}`);
+    }
+    const ids = await sampleIds(contexts, args);
+    const visits = visitsFor(routes, ids);
+
+    const results = [];
+    await inTurns(people, 3, async (person) => {
+      mkdirSync(path.join(args.out, person), { recursive: true });
+      for (const v of visits) {
+        const screen = words.screens.find((s) => s.route === v.route);
+        const expected = [...new Set(screen.access.filter((a) => a.people.includes(person)).map((a) => a.result))];
+        results.push(await visit(contexts[person], args, person, v, routes, expected));
+      }
+      console.log(`Done: ${person}`);
+    });
+    results.sort((a, b) => routes.indexOf(a.screen) - routes.indexOf(b.screen) || (a.variant ?? "").localeCompare(b.variant ?? "") || people.indexOf(a.person) - people.indexOf(b.person));
+
+    // An outcome screens.json expects that no visit produced: either the
+    // sample data cannot show it, or the map is wrong.
+    const unseen = [];
+    for (const screen of words.screens) {
+      for (const person of people) {
+        const mine = results.filter((r) => r.screen === screen.route && r.person === person);
+        for (const a of screen.access.filter((x) => x.people.includes(person))) {
+          if (!mine.some((r) => r.outcome === a.result)) unseen.push({ screen: screen.route, person, result: a.result, note: a.note });
+        }
+      }
+    }
+    const mismatches = results.filter((r) => !r.matches);
+    writeFileSync(
+      path.join(args.out, "results.json"),
+      JSON.stringify({ taken: new Date().toISOString(), base: args.base, homes, ids, mismatches: mismatches.length, unseen, results }, null, 2) + "\n",
+    );
+
+    console.log(`\n${results.length} visits, ${results.filter((r) => r.matches).length} as screens.json says.`);
+    for (const r of mismatches) {
+      console.log(`DIFFERS  ${r.person} at ${r.address}${r.variant ? ` (${r.variant})` : ""}: ${short(r.outcome)}; screens.json says ${r.expected.map(short).join(" or ") || "nothing"}`);
+    }
+    for (const u of unseen) console.log(`NOT SEEN ${u.person} at ${u.screen}: ${short(u.result)} (${u.note})`);
+    for (const r of results.filter((x) => x.problems.length)) {
+      console.log(`PROBLEM  ${r.person} at ${r.address}: ${r.problems.join("; ")}`);
+    }
+    console.log(`\nScreenshots and results.json are in ${args.out}`);
+    process.exitCode = mismatches.length ? 1 : 0;
+  } finally {
+    await browser.close();
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(2);
+  });
+}
