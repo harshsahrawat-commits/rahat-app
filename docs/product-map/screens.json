@@ -2586,7 +2586,7 @@
   },
   {
    "route": "/[school]/sections/[sectionId]/attendance",
-   "name": "Attendance, [class] (tab title: Attendance — Rahat)",
+   "name": "Attendance, [class] (tab title: Attendance, [class] — Rahat)",
    "area": "Staff",
    "purpose": "Lets a teacher mark each child of one class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note.",
    "shows": [
@@ -2654,7 +2654,7 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:130"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:151"
     },
     {
      "label": "Today / Yesterday / day buttons",
@@ -2714,8 +2714,8 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:51",
-     "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) notFound();"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:48",
+     "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) return null;"
     },
     {
      "people": [
@@ -2723,8 +2723,8 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:62",
-     "text": "if (!section?.class_levels || !section.academic_sessions) notFound();"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:57",
+     "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
      "people": [
@@ -2736,12 +2736,12 @@
      ],
      "result": "not-found",
      "note": "Only the Teacher kind takes attendance, and the admin is not let through here. They see 'This page doesn't exist.' under the app header",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:51",
-     "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) notFound();"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:48",
+     "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) return null;"
     }
    ],
    "differences": "Only a teacher ever sees the register. Every other staff kind, the admin included, gets 'This page doesn't exist.' inside the app header. The header still differs by person (admin: School set-up and Students; everyone else on staff: Students).",
-   "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The tab title is always 'Attendance — Rahat': copy.ts has a title with the class name ('tabTitle'), but nothing uses it. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page."
+   "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The browser tab names the class ('Attendance, 4-A — Rahat'); someone who may not open the register gets 'Page not found — Rahat'. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page."
   },
   {
    "route": "/[school]/students",
