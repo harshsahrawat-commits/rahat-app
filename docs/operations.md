@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-02 at 7c3f53a
+verified: 2026-10-02 at 44aebf4
 ---
 
 # Operations
@@ -202,7 +202,7 @@ Type `WIPE LOCAL` when asked; the script's "Verified" line and exit code 0 are t
 
 ## The documents bucket
 
-**Parked.** Since 2 October 2026 nothing in the app uses this bucket: the paperwork pipeline that wrote to it was cut off from Rahat and parked (#210), and its code is kept at the git tag `ingestion-pipeline-parked`. The bucket and its two policies stay; step 2 of #210 closes uploads. File paths under `lib/ingestion/` below are in that tag.
+**Parked.** Since 2 October 2026 nothing in the app uses this bucket: the paperwork pipeline that wrote to it was cut off from Rahat and parked (#210), and its code is kept at the git tag `ingestion-pipeline-parked`. Since step 2 of #210 the file creates the bucket and **drops both policies**, so nobody signed in reads or uploads a file; the bucket and any files stay, private. On hosted, step 2 is the file's two `drop policy if exists` lines, run by hand in the dashboard SQL editor, with the owner's approval, right after migration `20261002120000` is promoted; then the read-only check below lists no `documents` policy. The table and paragraphs below describe the two policies as they were; to bring them back, take the file from the tag. File paths under `lib/ingestion/` are in that tag.
 
 **What it is.** One private Storage bucket, `documents`, holding the original photographs and scans that document capture turns into records. Every file lives at `{school_id}/{document_id}/original.<ext>` (`lib/ingestion/path.ts`), so the first folder is the school that owns it.
 

@@ -55,22 +55,12 @@ insert into storage.buckets (id, name, public)
 values ('documents', 'documents', false)
 on conflict (id) do update set public = false;
 
--- 2) Read: the kinds that use forms in the owning school may read its objects;
---    nobody else can list or download them.
+-- 2) No reading and no uploading: PARKED on 2 October 2026 (#210). The owner cut
+--    the paperwork pipeline, the only thing that read or uploaded scans here,
+--    off from Rahat, and nothing signed in may read or add a file any more. The
+--    bucket and any files in it stay, private, for when the pipeline returns:
+--    restore the two policies ("documents read own school" for select and
+--    "documents insert own school" for insert) from this file as it stands at
+--    the git tag ingestion-pipeline-parked.
 drop policy if exists "documents read own school" on storage.objects;
-create policy "documents read own school"
-  on storage.objects for select to authenticated
-  using (
-    bucket_id = 'documents'
-    and public.has_original_kind(((storage.foldername(name))[1])::uuid)
-  );
-
--- 3) Write: those kinds may upload only INTO their own school's folder. The WITH
---    CHECK makes a forged path into another school's folder fail at write time.
 drop policy if exists "documents insert own school" on storage.objects;
-create policy "documents insert own school"
-  on storage.objects for insert to authenticated
-  with check (
-    bucket_id = 'documents'
-    and public.has_original_kind(((storage.foldername(name))[1])::uuid)
-  );

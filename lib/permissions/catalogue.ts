@@ -27,8 +27,8 @@
  *     two admin-only codes.
  *   - "database": the database's rules decide who can, by the role word each
  *     kind carries (names and details: every member of staff; health: the
- *     principal and counsellor; records, forms and Tasks: the five original
- *     kinds, since step 5a). Some screens also check the role word.
+ *     principal and counsellor; records: the five original kinds, since step
+ *     5a). Some screens also check the role word.
  *   - "nothing_yet": the feature is not built; the code grants nothing.
  * There is no "app" value: no page or action checks a kind's codes until
  * step 5b wires can() in (#186).
@@ -63,8 +63,10 @@ export const PERMISSIONS = [
   { code: "marks.all", sentence: "Enter and see tests and marks for every group.", enforcedBy: "database" },
   { code: "health.read", sentence: "See children's health information.", enforcedBy: "database" },
   { code: "health.write", sentence: "Record and change children's health information.", enforcedBy: "database" },
-  { code: "documents.capture", sentence: "Upload forms and other documents, and read what Rahat found in them.", enforcedBy: "database" },
-  { code: "tasks.review", sentence: "Review the Tasks queue: doubted readings and forms waiting for a decision.", enforcedBy: "database" },
+  // The paperwork pipeline these two belong to was parked on 2 October 2026
+  // (#210): the screens are gone and the database grants no one its tables.
+  { code: "documents.capture", sentence: "Upload forms and other documents, and read what Rahat found in them.", enforcedBy: "nothing_yet", planned: true },
+  { code: "tasks.review", sentence: "Review the Tasks queue: doubted readings and forms waiting for a decision.", enforcedBy: "nothing_yet", planned: true },
   { code: "reports.issue", sentence: "Prepare and issue report cards and certificates.", enforcedBy: "nothing_yet", planned: true },
   { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", enforcedBy: "nothing_yet", planned: true },
   { code: "transport.manage", sentence: "Keep routes, vehicles and which children ride which service.", enforcedBy: "nothing_yet", planned: true },
