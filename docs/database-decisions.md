@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-01 at fca6113
+verified: 2026-10-02 at 7c3f53a
 ---
 
 # Database decisions
@@ -223,6 +223,12 @@ record. Of the school's data it may read only two columns of `guardians` (`id`,
 tables are #46.
 
 ## ADR 0012: The self-verifying form reader
+
+**Parked on 2 October 2026 (#210).** The owner cut the paperwork pipeline off
+from Rahat to focus on the main product: its code was removed from the app and
+is kept at the git tag `ingestion-pipeline-parked`, which is where the
+`lib/ingestion/` files named in this document now live. The database objects
+below remain. This decision stands for when the pipeline returns.
 
 Decided on 6 July 2026. A good school clerk files a clean form at once and puts
 a sticky note on anything doubtful for the right person. So **there is no human

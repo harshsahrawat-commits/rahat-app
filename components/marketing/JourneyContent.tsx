@@ -175,7 +175,7 @@ export default function JourneyContent() {
         </div>
         <div className="journey-prose">
           <p>
-            {"I’m now building Rahat as an AI-native operating system for Indian schools: one system designed to support teachers, school leaders, office staff and parents."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment; existing remark drafting and document processing use models. */}
+            {"I’m now building Rahat as an AI-native operating system for Indian schools: one system designed to support teachers, school leaders, office staff and parents."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment. */}
           </p>
           <p>
             {"It is still in development. The aim is to reduce the work that falls between people and disconnected systems, while keeping people involved where their judgement is needed."}

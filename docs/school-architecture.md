@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-01 at fca6113
+verified: 2026-10-02 at 7c3f53a
 ---
 
 # How Rahat understands a school
@@ -885,7 +885,8 @@ Children and their records:
   and never deleted (#146). Built in 5a. The form reader runs under the
   person's own sign-in, so the database cannot tell it from a direct request
   by the same person: it admits only the kinds that use forms, and nobody
-  deletes a form or changes its link to a child.
+  deletes a form or changes its link to a child. (The form reader was parked
+  on 2 October 2026, #210: nothing in the app runs it now.)
 - **Admission numbers.** Two children of one school never share one (blanks
   are allowed); a child who comes back keeps theirs; a child's numbers are one
   of a fixed set of kinds ([part 4](#numbers-that-identify-a-child); #86).

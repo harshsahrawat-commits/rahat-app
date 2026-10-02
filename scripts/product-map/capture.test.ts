@@ -36,7 +36,7 @@ describe("an address is matched to its screen", () => {
 describe("a visit is read in screens.json's words", () => {
   it("names the first place a screen sends a person, not where they end up", () => {
     expect(outcomeOf([at("/sign-in"), at("/app"), at("/dev-school")], "", routes)).toBe("redirect:/app");
-    expect(outcomeOf([at("/dev-school/tasks"), at("/sign-in?next=%2Fdev-school%2Ftasks")], "", routes)).toBe(
+    expect(outcomeOf([at("/dev-school/students"), at("/sign-in?next=%2Fdev-school%2Ftasks")], "", routes)).toBe(
       "redirect:/sign-in",
     );
   });

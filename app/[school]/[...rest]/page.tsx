@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "Page not found — Rahat" };
 
 // A mistyped address inside a school (`/sunrise/clases`) matches no route of its
 // own. Without this catch-all Next sends it to the global /_not-found route,
-// which knows nothing of the school: the app header with Students, Tasks and
-// Sign out disappears. Matching it here puts it under the school layout, and the
+// which knows nothing of the school: the app header with Students and Sign
+// out disappears. Matching it here puts it under the school layout, and the
 // notFound() below is caught by app/[school]/not-found.tsx, inside that layout,
 // exactly like a class that was removed (issue #38).
 //

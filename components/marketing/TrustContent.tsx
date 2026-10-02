@@ -14,7 +14,7 @@ export default function TrustContent() {
             {"Your school’s information deserves care."}
           </h1>
           <p className="lead">
-            {"We don’t sell school data or use it to train AI models. School records are kept private."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment; existing remark drafting and document processing use models. */}
+            {"We don’t sell school data or use it to train AI models. School records are kept private."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment. */}
           </p>
           <div className="scene-meta">
             <p className="status-label">
@@ -73,10 +73,10 @@ export default function TrustContent() {
           </article>
           <article className="principle">
             <h3>
-              {"Not used to train AI."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment; existing remark drafting and document processing use models. */}
+              {"Not used to train AI."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment. */}
             </h3>
             <p>
-              {"Rahat does not use your school’s information to train AI models."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment; existing remark drafting and document processing use models. */}
+              {"Rahat does not use your school’s information to train AI models."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment. */}
             </p>
           </article>
           <article className="principle">
@@ -120,12 +120,6 @@ export default function TrustContent() {
               {"↗"}
             </span>
           </a>
-          <a href="https://cloud.google.com/security" target="_blank" rel="noopener noreferrer">
-            {"Google Cloud "}
-            <span aria-hidden="true">
-              {"↗"}
-            </span>
-          </a>
           <a href="https://vercel.com/security" target="_blank" rel="noopener noreferrer">
             {"Vercel "}
             <span aria-hidden="true">
@@ -134,6 +128,12 @@ export default function TrustContent() {
           </a>
           <a href="https://supermemory.ai/privacy" target="_blank" rel="noopener noreferrer">
             {"Supermemory "}
+            <span aria-hidden="true">
+              {"↗"}
+            </span>
+          </a>
+          <a href="https://resend.com/security" target="_blank" rel="noopener noreferrer">
+            {"Resend "}
             <span aria-hidden="true">
               {"↗"}
             </span>

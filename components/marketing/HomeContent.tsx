@@ -8,7 +8,7 @@ export default function HomeContent() {
     <main id="main">
       <section className="hero" aria-labelledby="opening">
         <h1 id="opening">
-          {"Schools are now teaching AI. Yet they still run on "} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment; existing remark drafting and document processing use models. */}
+          {"Schools are now teaching AI. Yet they still run on "} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment. */}
           <span className="emphasis">
             {"broken old software"}
           </span>
@@ -130,7 +130,7 @@ export default function HomeContent() {
             </strong>
             {", "}
             <span>
-              {"an AI-native operating system for your school to run on."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment; existing remark drafting and document processing use models. */}
+              {"an AI-native operating system for your school to run on."} {/* brand-ai-allow: Founder-approved development positioning or no-training commitment. */}
             </span>
           </h2>
           <p className="development">

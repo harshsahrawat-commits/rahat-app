@@ -3,31 +3,39 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { currentSchoolId } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
-import UnconfirmedChip from "@/components/app/UnconfirmedChip";
-import { fieldLabel } from "../../tasks/task-copy";
+import { isUuid } from "@/lib/school/sessions";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 
 export const metadata = { title: "Student — Rahat" };
 
 /**
- * The school-level student record (parent program P1.6) — the golden record a
- * committed identity form becomes, viewable before the child holds any place
- * in a Section.
- * Every fact carries its confirm-state: per-field marks driven by the claims
- * layer where the pipeline wrote them. Values a person confirmed show who and
- * when — everything else says so honestly (invariant 7a).
+ * The school-level student record: one child's details, viewable before the
+ * child holds any place in a Section. View-only.
  *
- * Not shown: the record-level "unconfirmed" tag beside the name, until a
- * parent's confirmation can clear it (nothing sets students.verified_at yet,
- * issue #106; it returns with #112), and the hidden primary/secondary split,
- * which is an internal access rule, not a fact about the child (issue #84).
+ * It shows only what the record itself holds. Details read from photographed
+ * forms (their confirmed and unconfirmed marks, the parents' mobiles) belonged
+ * to the paperwork pipeline, which the owner cut off from Rahat and parked on
+ * 2 October 2026 (#210).
+ *
+ * Not shown: the hidden primary/secondary split, which is an internal access
+ * rule, not a fact about the child (issue #84).
  */
+const DETAILS: { label: string; key: "admission_no" | "date_of_birth" | "father_name" | "mother_name" }[] = [
+  { label: "Admission number", key: "admission_no" },
+  { label: "Date of birth", key: "date_of_birth" },
+  { label: "Father's name", key: "father_name" },
+  { label: "Mother's name", key: "mother_name" },
+];
+
 export default async function StudentRecordPage({
   params,
 }: {
   params: Promise<{ school: string; studentId: string }>;
 }) {
   const { school, studentId } = await params;
+  // A mistyped or cut-short address names no child: say so, rather than let
+  // the look-up fail and offer a "Try again" that can never work (#202).
+  if (!isUuid(studentId)) notFound();
   const supabase = await createClient();
   const {
     data: { user },
@@ -40,50 +48,12 @@ export default async function StudentRecordPage({
   const student = readData(
     await supabase
       .from("students")
-      .select(
-        "id, full_name, admission_no, date_of_birth, father_name, mother_name, source, archived_at",
-      )
+      .select("id, full_name, admission_no, date_of_birth, father_name, mother_name, archived_at")
       .eq("id", studentId)
       .eq("school_id", schoolId)
       .maybeSingle(),
   );
   if (!student) notFound();
-
-  const claims =
-    readData(
-      await supabase
-        .from("student_claims")
-        .select("field, value, status, source, created_at")
-        .eq("school_id", schoolId)
-        .eq("student_id", studentId)
-        .order("created_at", { ascending: true }),
-    ) ?? [];
-
-  // Latest live claim per field (superseded ones are history, not display).
-  const liveClaims = new Map<string, { value: string; status: string }>();
-  for (const c of claims) {
-    if (c.status === "superseded") continue;
-    liveClaims.set(c.field, { value: c.value, status: c.status });
-  }
-
-  const identityRows: { field: string; value: string | null }[] = [
-    { field: "admission_no", value: student.admission_no },
-    { field: "date_of_birth", value: student.date_of_birth },
-    { field: "father_name", value: student.father_name },
-    { field: "mother_name", value: student.mother_name },
-  ];
-  // Claims-only facts (the parent mobiles live in the claims layer, not on
-  // the students row) — shown from their latest live claim.
-  for (const field of ["father_mobile", "mother_mobile"]) {
-    const claim = liveClaims.get(field);
-    if (claim) identityRows.push({ field, value: claim.value });
-  }
-
-  function fieldMark(field: string): "confirmed" | "unconfirmed" | null {
-    const claim = liveClaims.get(field);
-    if (!claim) return null; // no claims layer for this fact (manual entry)
-    return claim.status === "confirmed" ? "confirmed" : "unconfirmed";
-  }
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -103,26 +73,15 @@ export default async function StudentRecordPage({
             <span className="text-muted text-[13px]">archived</span>
           ) : null}
         </div>
-        {student.source === "document" ? (
-          <p className="mt-1 text-muted text-[15px]">From a photographed form</p>
-        ) : null}
 
         {/* The whole width (owner's rule; issue #94): the details run in
             three columns on a laptop and four on a large monitor. */}
         <dl className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {identityRows.map(({ field, value }) => (
-            <div key={field}>
-              <dt className="text-muted text-[13px]">{fieldLabel(field)}</dt>
-              <dd className="mt-0.5 flex items-center gap-2 text-text text-[16px]">
-                <span className={field === "admission_no" ? "tabular-nums" : undefined}>
-                  {value ?? "—"}
-                </span>
-                {value !== null && fieldMark(field) === "unconfirmed" ? (
-                  <UnconfirmedChip />
-                ) : null}
-                {value !== null && fieldMark(field) === "confirmed" ? (
-                  <span className="text-muted text-[12px]">confirmed</span>
-                ) : null}
+          {DETAILS.map(({ label, key }) => (
+            <div key={key}>
+              <dt className="text-muted text-[13px]">{label}</dt>
+              <dd className={`mt-0.5 text-text text-[16px]${key === "admission_no" ? " tabular-nums" : ""}`}>
+                {student[key] ?? "—"}
               </dd>
             </div>
           ))}

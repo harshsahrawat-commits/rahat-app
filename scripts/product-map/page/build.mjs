@@ -60,8 +60,6 @@ const SHORT = {
   "/[school]/sections/[sectionId]/attendance": "Attendance register",
   "/[school]/students": "Students",
   "/[school]/students/[studentId]": "A child's record",
-  "/[school]/documents": "Add a document",
-  "/[school]/tasks": "Tasks",
   "/[school]/[...rest]": "Any other school address",
   "/[school]/admin": "Set-up overview",
   "/[school]/admin/session": "Session and terms",
@@ -102,18 +100,14 @@ const VARIANT = {
   "not-their-child": "Another family's child",
 };
 
-// The gaps of issue #202. Update these when one is fixed. (The owner's
+// The open gaps of issue #202 (1 and 2 went with the parked paperwork pipeline,
+// #210; 3, 4 and 9 are fixed). Update these when one is fixed. (The owner's
 // proposed changes live in the page's own store, not here.)
 const GAPS = [
-  { n: 1, title: "Add a document can't be reached by clicking", plain: "No menu, button or link leads to it; it opens only by typing its address. Students names it in words, not as a link.", screens: ["/[school]/documents", "/[school]/students"] },
-  { n: 2, title: "Upload messages point teachers to Tasks, which they can't open", plain: "Status lines say the office can try again from Tasks; teachers, counsellors and the school's other kinds can't open Tasks.", screens: ["/[school]/documents", "/[school]/tasks"] },
-  { n: 3, title: "Set-up still says staff pages don't use it", plain: "The overview's closing note and the Settings word cards say set-up doesn't change what staff see. Untrue since the attendance page.", screens: ["/[school]/admin", "/[school]/admin/settings"] },
-  { n: 4, title: "The overview's ticks don't mean done", plain: "Staff is always ticked because the admin counts as staff; Settings is never ticked, whatever is saved.", screens: ["/[school]/admin"] },
-  { n: 5, title: "Staff can open the parent pages", plain: "Staff who type the parent address see every child of their school as 'Your children', can open each child's parent page, see 'Nothing marked yet' for attendance whatever was marked, and have no way back. Confirmed in the browser on 2 October 2026. Your decision: the staff-and-parent switch.", screens: ["/parent", "/parent/children/[studentId]"], proposal: 1 },
-  { n: 6, title: "A parent's child page has no way back to the list", plain: "The words 'All children' exist but are never shown.", screens: ["/parent/children/[studentId]"] },
-  { n: 7, title: "The register's browser tab doesn't name the class", plain: "It always says 'Attendance — Rahat'.", screens: ["/[school]/sections/[sectionId]/attendance"] },
-  { n: 8, title: "Four staff pages take the school from the person, not the address", plain: "Students, a child's record, Add a document and Tasks use the person's first staff record. The rest of step 5's 'the school comes from the address' work.", screens: ["/[school]/students", "/[school]/students/[studentId]", "/[school]/documents", "/[school]/tasks"] },
-  { n: 9, title: "A mistyped child address shows an error", plain: "'Couldn't load this… Try again', and Try again never works. Every other screen says 'This page doesn't exist.'", screens: ["/[school]/students/[studentId]"] },
+  { n: 5, title: "Staff can open the parent pages", plain: "Staff who type the parent address see every child of their school as 'Your children', can open each child's parent page, see 'Nothing marked yet' for attendance whatever was marked, and have no way back. Confirmed in the browser on 2 October 2026. Your decision: the staff-and-parent switch.", screens: ["/parent", "/parent/children/[studentId]"] },
+  { n: 6, title: "A parent's child page has no way back to the list", plain: "Decided: no change. A parent with one child has no list, and a parent with two or more already has the row of names. The unused 'All children' words go.", screens: ["/parent/children/[studentId]"] },
+  { n: 7, title: "The register's browser tab doesn't name the class", plain: "It always says 'Attendance — Rahat'. Decided: name the class ('Attendance, 4-A — Rahat') with the next change to the register.", screens: ["/[school]/sections/[sectionId]/attendance"] },
+  { n: 8, title: "Two staff pages take the school from the person, not the address", plain: "Students and a child's record use the person's first staff record. Nobody notices while each person works at one school; it must be fixed before the first pilot school (#209).", screens: ["/[school]/students", "/[school]/students/[studentId]"] },
 ];
 
 const missing = words.screens.map((s) => s.route).filter((r) => !SHORT[r]);
