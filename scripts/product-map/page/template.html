@@ -1,12 +1,13 @@
-<!-- The product map page (docs/product-map.md, "The page"): every screen of Rahat as built,
-     seen as each kind of person. build.mjs puts the map's data where MAP_DATA stands. -->
+<!-- The product map page (docs/product-map.md, "The page"): every screen of Rahat as built, on one canvas
+     made for the owner's iPad, with the changes they propose. build.mjs puts the map's data where MAP_DATA stands. -->
 <title>Rahat Product Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Kalam:wght@400;700&family=Source+Code+Pro:wght@400;500&display=swap">
 <style>
-/* Layout: a left-to-right journey board. Five columns in the order people move through Rahat
-   (the website, getting in, then the three places people land); one screen opens in a sheet over it. */
+/* Layout: one large sheet of paper. The website and getting in sit on the left; three lanes (parents, staff,
+   school set-up) run to the right. One finger moves the sheet, two fingers zoom, a screen drags to a new place.
+   A side panel (a bottom sheet when the iPad is upright) opens on whatever is tapped. */
 :root {
   --paper: #FBF1F1;
   --ink: #2A1518;
@@ -16,13 +17,15 @@
   --rule: #E7CED1;
   --card: #FFF8F7;
   --sunk: #F4E4E4;
+  --zone: #F7E6E8a6;
+  --dot: #DDB9BE;
   --ok: #23704F;   --ok-bg: #DCEFE4;
   --away: #8A5A00; --away-bg: #FBEFCF;
   --gone: #6E5457; --gone-bg: #EEE1E2;
   --bad: #B42318;  --bad-bg: #FBE1DD;
-  --plan: #8A5A00; --plan-bg: #FFF4D6; --plan-rule: #F0C75E;
-  --shadow: 0 1px 2px #2a15180f, 0 8px 24px #2a151814;
-  --grain-opacity: .06;
+  --plan: #8A5A00; --plan-bg: #FFF1C9; --plan-rule: #E2A92B;
+  --note: #FFF0B3; --note-ink: #4A3A10;
+  --shadow: 0 1px 2px #2a15180f, 0 10px 30px #2a15181f;
   --hand: "Kalam", "Bradley Hand", "Segoe Print", cursive;
   --body: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Source Code Pro", ui-monospace, Menlo, Consolas, monospace;
@@ -30,601 +33,1304 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #24120F; --ink: #FBF1F1; --wine: #E7A0B4; --action: #F2B3C4; --muted: #D3BCC0; --rule: #4E3236;
-    --card: #2F1A1D; --sunk: #3A2326;
+    --card: #2F1A1D; --sunk: #3A2326; --zone: #33191E99; --dot: #4E3236;
     --ok: #86D6AE; --ok-bg: #1D3A2D; --away: #F2C55C; --away-bg: #3D3016; --gone: #CDB6BA; --gone-bg: #3A2A2D;
-    --bad: #FF9C8C; --bad-bg: #4A211E; --plan: #F2C55C; --plan-bg: #352A12; --plan-rule: #8A6A1E;
-    --shadow: 0 1px 2px #0006, 0 8px 24px #0008; --grain-opacity: .05; color-scheme: dark;
+    --bad: #FF9C8C; --bad-bg: #4A211E; --plan: #F2C55C; --plan-bg: #3A2D10; --plan-rule: #9A7420;
+    --note: #4A3E14; --note-ink: #FFF3C4; --shadow: 0 1px 2px #0006, 0 10px 30px #0009; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #24120F; --ink: #FBF1F1; --wine: #E7A0B4; --action: #F2B3C4; --muted: #D3BCC0; --rule: #4E3236;
-  --card: #2F1A1D; --sunk: #3A2326;
+  --card: #2F1A1D; --sunk: #3A2326; --zone: #33191E99; --dot: #4E3236;
   --ok: #86D6AE; --ok-bg: #1D3A2D; --away: #F2C55C; --away-bg: #3D3016; --gone: #CDB6BA; --gone-bg: #3A2A2D;
-  --bad: #FF9C8C; --bad-bg: #4A211E; --plan: #F2C55C; --plan-bg: #352A12; --plan-rule: #8A6A1E;
-  --shadow: 0 1px 2px #0006, 0 8px 24px #0008; --grain-opacity: .05; color-scheme: dark;
+  --bad: #FF9C8C; --bad-bg: #4A211E; --plan: #F2C55C; --plan-bg: #3A2D10; --plan-rule: #9A7420;
+  --note: #4A3E14; --note-ink: #FFF3C4; --shadow: 0 1px 2px #0006, 0 10px 30px #0009; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  background: var(--paper); color: var(--ink);
-  font: 15px/1.55 var(--body);
-  padding-inline: clamp(16px, 2.2vw, 40px); padding-block: 0 48px;
-}
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.5' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-button { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; border-radius: 4px; }
-code, .route { font-family: var(--mono); font-size: .82em; }
-h1, h2, h3 { margin: 0; text-wrap: balance; }
-p { margin: 0; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; }
+#app { position: fixed; inset: 0; --panel-w: 0px; --sheet-h: 0px; }
 
-/* Top */
-.top {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 8px 32px;
-  padding-block: 22px 14px; border-bottom: 1px solid var(--rule);
+/* The sheet */
+#stage {
+  position: absolute; inset: 0; overflow: hidden; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, var(--dot) 1.4px, transparent 1.6px);
 }
-.brand { font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -.01em; }
-.brand span { color: var(--wine); font-weight: 400; }
-.asof { color: var(--muted); font-size: 13.5px; max-width: 70ch; }
-.asof b { color: var(--ink); font-weight: 600; }
-.tabs { display: flex; gap: 4px; }
-.tab {
-  font-family: var(--hand); font-size: 19px; padding: 6px 14px 4px; border: 0; background: none; cursor: pointer;
-  border-bottom: 3px solid transparent; color: var(--muted); min-height: 44px;
-}
-.tab[aria-selected="true"] { color: var(--ink); border-color: var(--wine); }
-.tab .n { font-family: var(--body); font-size: 12px; background: var(--sunk); border-radius: 99px; padding: 1px 7px; margin-left: 4px; vertical-align: 2px; }
+#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#world.moving { will-change: transform; }
+.zone { position: absolute; border: 3px dashed var(--rule); border-radius: 48px; background: var(--zone); }
+.zone-title { position: absolute; left: 44px; top: 26px; display: grid; gap: 2px; pointer-events: none; }
+.zone-title b { font: 700 54px/1 var(--hand); }
+.zone-title span { font-size: 22px; color: var(--muted); }
+#edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+#edges path { fill: none; stroke-linecap: round; transition: opacity .15s; }
+.e-built { stroke: var(--wine); stroke-width: 3.5; }
+.e-new { stroke: var(--plan-rule); stroke-width: 4.5; stroke-dasharray: 16 11; }
+.e-remove { stroke: var(--bad); stroke-width: 3.5; stroke-dasharray: 3 9; }
+.e-menu { stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 2 8; }
+.e-sent { stroke: var(--away); stroke-width: 3.5; stroke-dasharray: 12 9; }
+#stage.has-sel #edges path:not(.rel) { opacity: .16; }
+#stage.has-sel .elabel:not(.rel) { opacity: .2; }
 
-/* See it as */
-.seeas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-block: 16px 10px; }
-.seeas-label { font-family: var(--hand); font-size: 19px; }
+.card {
+  position: absolute; width: 320px; height: 300px; border-radius: 18px; overflow: hidden;
+  background: var(--card); border: 2px solid var(--rule); box-shadow: var(--shadow);
+  display: grid; grid-template-rows: 200px 1fr; transition: opacity .15s, box-shadow .15s, border-color .15s;
+}
+.card .thumb { width: 100%; height: 200px; object-fit: cover; object-position: top; display: block; background: var(--sunk); border-bottom: 2px solid var(--rule); -webkit-user-drag: none; }
+.card .placeholder { height: 200px; display: grid; place-items: center; padding: 18px; text-align: center; font: 700 30px/1.15 var(--hand); color: var(--plan); background: repeating-linear-gradient(-45deg, var(--plan-bg), var(--plan-bg) 14px, var(--card) 14px, var(--card) 28px); border-bottom: 2px dashed var(--plan-rule); }
+.cbody { padding: 10px 14px 12px; display: grid; gap: 5px; align-content: start; min-width: 0; }
+.ctitle { font-weight: 600; font-size: 21px; line-height: 1.2; }
+.croute { font-family: var(--mono); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.3; }
+.cstate { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.bigtitle {
+  position: absolute; inset: auto 0 0 0; height: 100px; display: none; align-items: center; justify-content: center; text-align: center;
+  padding: 6px 14px; background: var(--card); font: 700 34px/1.05 var(--hand); border-top: 2px solid var(--rule);
+}
+#stage[data-zoom="far"] .bigtitle { display: flex; }
+.badges { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.badge { font-size: 14px; font-weight: 600; padding: 3px 9px; border-radius: 7px; box-shadow: 0 1px 3px #2a151833; }
+.b-gap { background: var(--bad-bg); color: var(--bad); }
+.b-plan { background: var(--plan-bg); color: var(--plan); }
+.b-sent { background: var(--away-bg); color: var(--away); }
+.b-remove { background: var(--bad); color: var(--card); }
+.card.is-new { border: 3px dashed var(--plan-rule); }
+.card.is-removing { opacity: .55; }
+.card.is-removing::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent, transparent 16px, #b4231822 16px, #b4231822 20px); pointer-events: none; }
+.card.is-dim { opacity: .38; }
+.card.is-sel { border-color: var(--wine); box-shadow: 0 0 0 5px var(--wine), var(--shadow); opacity: 1; }
+.card.is-rel { border-color: var(--wine); opacity: 1; }
+.card.is-source { box-shadow: 0 0 0 6px var(--plan-rule), var(--shadow); }
+.card.dragging { box-shadow: 0 20px 50px #2a151840; opacity: .95; z-index: 5; }
+
+.elabel {
+  position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 300px; padding: 5px 12px; border-radius: 10px;
+  background: var(--card); border: 2px solid var(--wine); color: var(--ink); font-size: 16px; line-height: 1.25; font-weight: 500;
+  text-align: center; white-space: normal; box-shadow: 0 2px 6px #2a151822; transition: opacity .15s; z-index: 3;
+}
+.elabel.l-new { border: 2px dashed var(--plan-rule); background: var(--plan-bg); color: var(--plan); }
+.elabel.l-remove { border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+.elabel.l-menu { border: 1px dashed var(--muted); color: var(--muted); font-size: 14px; }
+.elabel.l-sent { border-color: var(--away); color: var(--away); }
+.elabel.is-sel { box-shadow: 0 0 0 4px var(--wine); }
+#stage[data-zoom="far"] .elabel { display: none; }
+
+.note {
+  position: absolute; width: 280px; min-height: 120px; padding: 18px 20px; background: var(--note); color: var(--note-ink);
+  font: 400 24px/1.25 var(--hand); box-shadow: 2px 6px 16px #2a151830; border-radius: 4px 4px 14px 4px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.note.is-sel { box-shadow: 0 0 0 5px var(--plan-rule), 2px 6px 16px #2a151830; }
+.note.empty { color: var(--muted); font-style: italic; }
+
+/* Chrome */
+.chip-ui { background: var(--card); border: 1px solid var(--rule); box-shadow: var(--shadow); border-radius: 16px; }
+#brand { position: absolute; left: 14px; top: 12px; padding: 8px 14px; display: flex; align-items: baseline; gap: 12px; max-width: calc(100% - 28px - var(--panel-w)); z-index: 10; }
+#brand b { font: 700 22px/1 var(--hand); white-space: nowrap; }
+#brand span { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sync { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+#sync.warn { color: var(--bad); }
+#hint {
+  position: absolute; left: 50%; top: 66px; transform: translateX(calc(-50% - var(--panel-w) / 2)); z-index: 11;
+  padding: 10px 12px 10px 18px; display: flex; align-items: center; gap: 14px; font: 700 20px/1.2 var(--hand); max-width: calc(100% - 40px - var(--panel-w));
+  background: var(--plan-bg); border: 2px solid var(--plan-rule); color: var(--plan);
+}
+#toolbar {
+  position: absolute; left: calc((100% - var(--panel-w)) / 2); bottom: calc(14px + var(--sheet-h)); transform: translateX(-50%); z-index: 10;
+  display: flex; align-items: center; gap: 4px; padding: 6px; max-width: calc(100% - 16px - var(--panel-w)); overflow-x: auto;
+}
+.tb { min-width: 50px; min-height: 50px; padding: 4px 10px; border: 0; background: none; border-radius: 12px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--ink); flex: none; }
+.tb svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tb small { font: 400 13.5px/1 var(--hand); }
+.tb[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.tb:disabled { opacity: .35; cursor: default; }
+.tb .count { font: 600 11px/1 var(--body); background: var(--wine); color: var(--card); border-radius: 9px; padding: 2px 6px; margin-top: 2px; }
+.sep { width: 1px; align-self: stretch; background: var(--rule); margin: 6px 4px; flex: none; }
+
+#popover { position: absolute; z-index: 12; padding: 10px; display: grid; gap: 4px; min-width: 260px; max-height: 70%; overflow: auto; }
+#popover .opt { min-height: 46px; text-align: left; border: 0; background: none; border-radius: 10px; padding: 8px 12px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+#popover .opt[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#popover .legend { display: grid; gap: 6px; padding: 10px 12px 4px; border-top: 1px solid var(--rule); margin-top: 6px; font-size: 13.5px; color: var(--muted); }
+#popover .legend span { display: flex; align-items: center; gap: 8px; }
+
+/* Panel: a side panel, or a bottom sheet when the iPad is upright */
+#panel {
+  position: absolute; z-index: 20; right: 0; top: 0; bottom: 0; width: min(440px, 46vw);
+  background: var(--card); border-left: 1px solid var(--rule); box-shadow: -10px 0 30px #2a151826;
+  display: grid; grid-template-rows: auto 1fr; transform: translateX(105%); transition: transform .22s ease;
+}
+#panel.open { transform: none; }
+@media (max-width: 900px) {
+  #panel { left: 0; right: 0; top: auto; width: auto; height: 60%; border-left: 0; border-top: 1px solid var(--rule); border-radius: 20px 20px 0 0; transform: translateY(105%); box-shadow: 0 -10px 30px #2a151826; }
+  #panel.open { transform: none; }
+}
+.p-head { display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 12px; border-bottom: 1px solid var(--rule); }
+.p-head h2 { margin: 0; font: 700 28px/1.1 var(--hand); flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.p-head .sub { display: block; font: 400 13px/1.4 var(--mono); color: var(--muted); margin-top: 4px; }
+.close { width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--rule); background: var(--paper); font-size: 22px; line-height: 1; flex: none; }
+.p-body { overflow: auto; padding: 16px 18px 40px; display: grid; gap: 20px; align-content: start; -webkit-overflow-scrolling: touch; }
+.p-body section { display: grid; gap: 8px; min-width: 0; }
+.p-body h3 { margin: 0; font: 700 21px/1.2 var(--hand); }
+.p-body p { margin: 0; }
+.p-body ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.muted { color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { min-height: 46px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--rule); background: var(--paper); font-size: 15.5px; font-weight: 500; }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.plan { background: var(--plan-bg); color: var(--plan); border-color: var(--plan-rule); }
+.btn.danger { color: var(--bad); border-color: var(--bad); background: var(--card); }
+.btn:disabled { opacity: .4; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip {
-  border: 1px solid var(--rule); background: var(--card); border-radius: 99px; padding: 6px 13px; cursor: pointer;
-  font-size: 14px; min-height: 36px; display: inline-flex; align-items: center; gap: 7px;
-}
-.chip:hover { border-color: var(--wine); }
+.chip { min-height: 40px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--rule); background: var(--paper); font-size: 14px; display: inline-flex; align-items: center; gap: 7px; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.who { color: var(--muted); font-size: 13.5px; flex-basis: 100%; min-height: 21px; }
-.who b { color: var(--ink); font-weight: 600; }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-left: auto; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-
-.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 .o-ok { --c: var(--ok); --cb: var(--ok-bg); }
 .o-away { --c: var(--away); --cb: var(--away-bg); }
 .o-gone { --c: var(--gone); --cb: var(--gone-bg); }
 .o-bad { --c: var(--bad); --cb: var(--bad-bg); }
-.dot.o-ok, .dot.o-away, .dot.o-gone, .dot.o-bad { background: var(--c); }
-.dot.o-gone { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
-.pill {
-  display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; line-height: 1.3;
-  color: var(--c); background: var(--cb); border-radius: 6px; padding: 3px 8px;
-}
+.dot.o-ok, .dot.o-away, .dot.o-bad { background: var(--c); }
+.dot.o-gone { box-shadow: inset 0 0 0 2px var(--c); }
+.strip { display: flex; gap: 5px; }
+.strip .dot { width: 13px; height: 13px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--c); background: var(--cb); border-radius: 7px; padding: 3px 9px; }
+.shot { width: 100%; display: block; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); cursor: zoom-in; }
+.callout { border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.callout h4 { margin: 0; font-size: 15px; }
+.callout.gap { background: var(--bad-bg); } .callout.gap h4 { color: var(--bad); }
+.callout.plan { background: var(--plan-bg); border: 1px solid var(--plan-rule); } .callout.plan h4 { color: var(--plan); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-top: 1px solid var(--rule); }
+th { font-weight: 600; white-space: nowrap; }
+td .muted { display: block; margin-top: 4px; }
+.lead-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.link { border: 0; background: none; padding: 6px 0; color: var(--action); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; min-height: 36px; }
+.field { display: grid; gap: 6px; }
+.field label, .field .label { font-weight: 600; font-size: 15px; }
+.field input, .field textarea, .field select { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--muted); border-radius: 10px; background: var(--paper); font-size: 17px; }
+.field textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
+.seg { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--rule); }
+.seg .name { font-size: 15px; }
+.seg .opts { display: flex; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.seg .opts button { min-height: 40px; min-width: 44px; padding: 0 10px; border: 0; background: var(--paper); font-size: 13.5px; }
+.seg .opts button + button { border-left: 1px solid var(--rule); }
+.seg .opts button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg.changed .name { color: var(--plan); font-weight: 600; }
+.item { border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; background: var(--paper); }
+.item.plan { border-color: var(--plan-rule); background: var(--plan-bg); }
+.item .what { font-weight: 600; }
+.prompt { width: 100%; min-height: 320px; font: 13px/1.5 var(--mono); padding: 12px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); }
+.status-line { font-size: 14px; color: var(--muted); min-height: 1.4em; }
 
-.summary { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13.5px; color: var(--muted); padding-block: 0 14px; }
-.summary b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+#viewer { position: absolute; inset: 0; z-index: 30; background: #120808e6; display: grid; grid-template-rows: auto 1fr; }
+#viewer .v-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; color: #FBF1F1; }
+#viewer .v-body { overflow: auto; padding: 0 16px 24px; -webkit-overflow-scrolling: touch; }
+#viewer img { width: min(100%, 1100px); display: block; margin: 0 auto; border-radius: 10px; }
+#viewer .close { background: #ffffff1a; color: #FBF1F1; border-color: #ffffff33; }
 
-/* Board */
-.board { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr 2fr 2fr; gap: 28px; align-items: start; }
-.area { min-width: 0; }
-.area-head { padding-block: 4px 12px; border-bottom: 1px dashed var(--rule); margin-bottom: 14px; }
-.area-head h2 { font-family: var(--hand); font-weight: 700; font-size: 22px; line-height: 1.15; }
-.area-head p { color: var(--muted); font-size: 13px; }
-.cards { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 14px; }
-.card {
-  position: relative; display: flex; flex-direction: column; text-align: left; padding: 0; cursor: pointer;
-  background: var(--card); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden;
-  transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease, border-color .15s ease;
-}
-.card:hover, .card.is-current { box-shadow: var(--shadow); border-color: var(--wine); transform: translateY(-1px); }
-.card.is-target { border-color: var(--wine); box-shadow: 0 0 0 2px var(--wine); }
-.card.is-dim { opacity: .5; }
-.card.is-dim:hover, .card.is-dim.is-current, .card.is-dim.is-target { opacity: 1; }
-.thumb { aspect-ratio: 16 / 10; width: 100%; max-width: 100%; display: block; object-fit: cover; object-position: top; background: var(--sunk); border-bottom: 1px solid var(--rule); }
-.card-body { display: grid; gap: 6px; padding: 10px 11px 11px; min-width: 0; }
-.card-name { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
-.card .route { color: var(--muted); overflow-wrap: anywhere; font-size: 11.5px; }
-.strip { display: flex; gap: 4px; flex-wrap: wrap; }
-.badges { display: flex; flex-wrap: wrap; gap: 5px; position: absolute; top: 7px; left: 7px; right: 7px; }
-.badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; box-shadow: 0 1px 2px #2a151826; }
-.badge.gap { background: var(--bad-bg); color: var(--bad); }
-.badge.plan { background: var(--plan-bg); color: var(--plan); }
-.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
-.links path { fill: none; stroke-width: 2; }
-.links .lead { stroke: var(--wine); }
-.links .sent { stroke: var(--away); stroke-dasharray: 6 5; }
-
-/* Lists: gaps and proposals */
-.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; padding-block: 18px; }
-.item { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
-.item h3 { font-size: 17px; line-height: 1.3; }
-.item .eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
-.item p { color: var(--ink); max-width: 68ch; }
-.screen-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.slink { border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 13px; min-height: 32px; }
-.slink:hover { border-color: var(--wine); color: var(--action); }
-.proposal { border-color: var(--plan-rule); background: var(--plan-bg); }
-.proposal ul, .sheet ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-.note { color: var(--muted); font-size: 13.5px; max-width: 80ch; padding-block: 4px 0; }
-
-/* Sheet */
-.sheet-back { position: fixed; inset: 0; background: #2a151859; z-index: 20; }
-.sheet {
-  position: fixed; z-index: 21; inset: max(16px, env(safe-area-inset-top, 0px)) clamp(12px, 2vw, 36px) 16px;
-  background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow);
-  display: grid; grid-template-rows: auto auto 1fr; overflow: hidden;
-}
-.sheet-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 18px 10px; border-bottom: 1px solid var(--rule); }
-.sheet-top h2 { font-family: var(--hand); font-weight: 700; font-size: 28px; line-height: 1.1; }
-.sheet-top .route { color: var(--muted); }
-.sheet-top .area-tag { font-size: 12.5px; color: var(--muted); }
-.sheet-tools { margin-left: auto; display: flex; gap: 8px; }
-.btn { border: 1px solid var(--rule); background: var(--paper); border-radius: 8px; padding: 7px 13px; cursor: pointer; min-height: 40px; font-size: 14px; }
-.btn:hover { border-color: var(--wine); }
-.sheet-people { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 18px; border-bottom: 1px solid var(--rule); background: var(--paper); }
-.sheet-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 0; }
-.shot-pane { overflow: auto; padding: 16px 18px 24px; border-right: 1px solid var(--rule); background: var(--sunk); display: grid; gap: 12px; align-content: start; }
-.shot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13.5px; }
-.shot-head b { font-weight: 600; }
-.shot { width: 100%; max-width: 100%; display: block; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
-.variants { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
-.info-pane { overflow: auto; padding: 18px 22px 32px; display: grid; gap: 22px; align-content: start; }
-.info-pane section { display: grid; gap: 8px; min-width: 0; }
-.info-pane h3 { font-family: var(--hand); font-size: 20px; font-weight: 700; line-height: 1.2; }
-.info-pane p, .info-pane li { max-width: 72ch; }
-.purpose { font-size: 16px; }
-.callout { border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
-.callout.gap { background: var(--bad-bg); }
-.callout.gap h4, .callout.plan h4 { margin: 0; font-size: 14px; }
-.callout.gap h4 { color: var(--bad); }
-.callout.plan { background: var(--plan-bg); border: 1px solid var(--plan-rule); }
-.callout.plan h4 { color: var(--plan); }
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
-td, th { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-top: 1px solid var(--rule); }
-th { font-weight: 600; white-space: nowrap; padding-right: 14px; }
-tr.me th, tr.me td { background: var(--paper); }
-td .muted { color: var(--muted); display: block; margin-top: 4px; }
-.leads { display: grid; gap: 6px; }
-.lead-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 14px; }
-.lead-row .when { color: var(--muted); font-size: 13px; }
-.muted { color: var(--muted); }
-.frame-name { font-weight: 600; }
-
-@media (max-width: 1180px) {
-  .board { grid-template-columns: 1fr; gap: 26px; }
-  .cards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-  .links { display: none; }
-  .top { grid-template-columns: 1fr; align-items: start; }
-  .legend { margin-left: 0; }
-}
-@media (max-width: 860px) {
-  .sheet { inset: 0; border-radius: 0; }
-  .sheet-body { grid-template-columns: 1fr; overflow: auto; }
-  .shot-pane, .info-pane { overflow: visible; }
-  .shot-pane { border-right: 0; border-bottom: 1px solid var(--rule); }
-}
-@media (max-width: 520px) {
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .brand { font-size: 28px; }
-}
-@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #panel, .card, .elabel, #edges path { transition: none; } }
 </style>
 
-<header class="top">
-  <div class="brand">Rahat <span>product map</span></div>
-  <p class="asof" id="asof"></p>
-  <nav class="tabs" role="tablist" aria-label="Map views">
-    <button class="tab" role="tab" id="tab-screens" aria-controls="view-screens" aria-selected="true">Screens</button>
-    <button class="tab" role="tab" id="tab-gaps" aria-controls="view-gaps" aria-selected="false">Gaps <span class="n" id="n-gaps"></span></button>
-    <button class="tab" role="tab" id="tab-proposals" aria-controls="view-proposals" aria-selected="false">Proposed <span class="n" id="n-proposals"></span></button>
-  </nav>
-</header>
-
-<main>
-  <section id="view-screens" role="tabpanel" aria-labelledby="tab-screens">
-    <div class="seeas">
-      <span class="seeas-label">See it as</span>
-      <div class="chips" id="people" role="group" aria-label="See the map as one kind of person"></div>
-      <div class="legend" aria-label="What each colour means">
-        <span><i class="dot o-ok"></i>Opens</span>
-        <span><i class="dot o-away"></i>Sent somewhere else</span>
-        <span><i class="dot o-gone"></i>Says the page doesn't exist</span>
-        <span><i class="dot o-bad"></i>Shows an error</span>
-      </div>
-      <p class="who" id="who" aria-live="polite"></p>
-    </div>
-    <div class="summary" id="summary"></div>
-    <div class="board" id="board">
-      <svg class="links" id="links" aria-hidden="true">
+<div id="app">
+  <div id="stage" aria-label="The product map. One finger moves the sheet, two fingers zoom, drag a screen to move it.">
+    <div id="world">
+      <div id="zones"></div>
+      <svg id="edges" aria-hidden="true">
         <defs>
-          <marker id="arrow-lead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--wine)"/></marker>
-          <marker id="arrow-sent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--away)"/></marker>
+          <marker id="m-built" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--wine)"/></marker>
+          <marker id="m-new" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--plan-rule)"/></marker>
+          <marker id="m-remove" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--bad)"/></marker>
+          <marker id="m-menu" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--muted)"/></marker>
+          <marker id="m-sent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--away)"/></marker>
         </defs>
-        <g id="link-paths"></g>
+        <g id="edge-paths"></g>
       </svg>
-    </div>
-  </section>
-
-  <section id="view-gaps" role="tabpanel" aria-labelledby="tab-gaps" hidden>
-    <p class="note">Problems the map found in the screens as they are built today, from issue #202. Each is fixed by a proposed change, one at a time.</p>
-    <div class="list" id="gaps"></div>
-  </section>
-
-  <section id="view-proposals" role="tabpanel" aria-labelledby="tab-proposals" hidden>
-    <p class="note">Changes you have decided on that are not built yet. Once one is built, its screens on the map change to match, and it leaves this list. Editing the map yourself, with Save writing the build prompt for Claude Code or Codex, comes next.</p>
-    <div class="list" id="proposals"></div>
-  </section>
-</main>
-
-<div class="sheet-back" id="sheet-back" hidden></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
-  <div class="sheet-top">
-    <h2 id="sheet-title"></h2>
-    <span class="route" id="sheet-route"></span>
-    <span class="area-tag" id="sheet-area"></span>
-    <div class="sheet-tools">
-      <button class="btn" id="sheet-backbtn" hidden>← Back</button>
-      <button class="btn" id="sheet-close">Close</button>
+      <div id="cards"></div>
+      <div id="notes"></div>
+      <div id="labels"></div>
     </div>
   </div>
-  <div class="sheet-people" id="sheet-people" role="group" aria-label="See this screen as"></div>
-  <div class="sheet-body">
-    <div class="shot-pane" id="shot-pane"></div>
-    <div class="info-pane" id="info-pane"></div>
-  </div>
+
+  <div id="brand" class="chip-ui"><b>Rahat product map</b><span id="asof"></span><span id="sync">Connecting…</span></div>
+  <div id="hint" class="chip-ui" hidden><span id="hint-text"></span><button class="btn" id="hint-cancel">Cancel</button></div>
+
+  <nav id="toolbar" class="chip-ui" aria-label="Map tools">
+    <button class="tb" id="t-move" aria-pressed="true" title="Move and open"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><small>Move</small></button>
+    <button class="tb" id="t-screen" aria-pressed="false" title="Add a new screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M12 8v6M9 11h6"/></svg><small>Screen</small></button>
+    <button class="tb" id="t-arrow" aria-pressed="false" title="Draw a new arrow between two screens"><svg viewBox="0 0 24 24"><path d="M4 18C8 8 14 8 20 6M20 6l-5-1M20 6l-2 5"/></svg><small>Arrow</small></button>
+    <button class="tb" id="t-note" aria-pressed="false" title="Add a note"><svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/></svg><small>Note</small></button>
+    <span class="sep"></span>
+    <button class="tb" id="t-zoomout" title="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16 16l4 4"/></svg></button>
+    <button class="tb" id="t-fit" title="See the whole map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><small>All</small></button>
+    <button class="tb" id="t-zoomin" title="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16 16l4 4"/></svg></button>
+    <span class="sep"></span>
+    <button class="tb" id="t-see" title="See the map as one kind of person"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><small id="see-label">Everyone</small></button>
+    <button class="tb" id="t-gaps" title="Gaps found in the screens"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><small>Gaps</small></button>
+    <button class="tb" id="t-changes" title="Your proposed changes"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><small>Changes</small></button>
+  </nav>
+
+  <div id="popover" class="chip-ui" hidden></div>
+  <aside id="panel" aria-labelledby="p-title"><div class="p-head"><h2 id="p-title"></h2><button class="close" id="p-close" aria-label="Close">×</button></div><div class="p-body" id="p-body"></div></aside>
+  <div id="viewer" hidden><div class="v-head"><span id="v-title"></span><button class="close" id="v-close" aria-label="Close">×</button></div><div class="v-body"><img id="v-img" alt=""></div></div>
 </div>
 
 <script>
 const MAP = /*MAP_DATA*/null;
 
-const $ = (sel, root = document) => root.querySelector(sel);
+/* ---------- small helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
-  const node = document.createElement(tag);
+  const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v == null || v === false) continue;
-    if (k === "class") node.className = v;
-    else if (k === "text") node.textContent = v;
-    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
-    else node.setAttribute(k, v === true ? "" : v);
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
   }
-  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) node.append(kid);
-  return node;
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid);
+  return n;
 };
-// Replace a node's contents, skipping empty parts (a section that has nothing to say).
-const fill = (node, ...kids) => {
-  node.replaceChildren();
-  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) node.append(kid);
+const fill = (n, ...kids) => { n.replaceChildren(); for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k); };
+const local = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
-};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const now = () => new Date().toISOString();
+const slug = (route) => route === "/" ? "home" : route.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/* ---------- the built map ---------- */
 const screenBy = Object.fromEntries(MAP.screens.map((s) => [s.route, s]));
 const personBy = Object.fromEntries(MAP.people.map((p) => [p.id, p]));
 const mainVisit = (route, person) => MAP.visits.find((v) => v.screen === route && v.person === person && !v.variant);
 const variantsOf = (route, person) => MAP.visits.filter((v) => v.screen === route && v.person === person && v.variant);
-const shortOf = (route) => screenBy[route]?.short ?? route;
-const imgSrc = (hash) => `img/${hash}.jpg`;
-
-function outcomeClass(o) {
-  if (o === "opens") return "o-ok";
-  if (o.startsWith("redirect:")) return "o-away";
-  if (o === "not-found") return "o-gone";
-  return "o-bad";
-}
-function outcomeText(o) {
-  if (o === "opens") return "Opens";
-  if (o.startsWith("redirect:")) return `Sent to ${shortOf(o.slice(9))}`;
-  if (o === "not-found") return "Says the page doesn't exist";
-  return "Shows an error";
-}
-const pill = (o) => el("span", { class: `pill ${outcomeClass(o)}` }, el("i", { class: `dot ${outcomeClass(o)}` }), outcomeText(o));
-const noteFor = (s, person, outcome) =>
-  (s.access.find((a) => a.people.includes(person) && a.result === outcome) ?? s.access.find((a) => a.people.includes(person)))?.note ?? "";
+const imgSrc = (h) => `img/${h}.jpg`;
 const gapsOf = (route) => MAP.gaps.filter((g) => g.screens.includes(route));
-const proposalsOf = (route) => MAP.proposals.filter((p) => p.screens.includes(route));
+const OUT = { opens: "Opens", away: "Sent somewhere else", gone: "Says the page doesn't exist" };
+const outcomeKey = (o) => o === "opens" ? "opens" : o.startsWith("redirect:") ? "away" : "gone";
+const outcomeClass = (o) => o === "opens" ? "o-ok" : o.startsWith("redirect:") ? "o-away" : o === "not-found" ? "o-gone" : "o-bad";
+const outcomeText = (o) => o === "opens" ? "Opens" : o.startsWith("redirect:") ? `Sent to ${shortOf(o.slice(9))}` : o === "not-found" ? "Says the page doesn't exist" : "Shows an error";
+const keyClass = { opens: "o-ok", away: "o-away", gone: "o-gone" };
+const pill = (o) => el("span", { class: `pill ${outcomeClass(o)}` }, el("i", { class: `dot ${outcomeClass(o)}` }), outcomeText(o));
+const keyPill = (k) => el("span", { class: `pill ${keyClass[k]}` }, el("i", { class: `dot ${keyClass[k]}` }), OUT[k]);
+const noteFor = (s, person, outcome) => (s.access.find((a) => a.people.includes(person) && a.result === outcome) ?? s.access.find((a) => a.people.includes(person)))?.note ?? "";
+const niceLabel = (l) => l === "automatic redirect" ? "sent on automatically" : l;
 
-// The picture a card shows for everyone: someone for whom the screen opens.
+/* The first place each screen sits: the website and getting in on the left, three lanes to the right. */
+const CW = 320, CH = 300;
+const LAYOUT = (() => {
+  const at = {};
+  const grid = (routes, x0, y0, cols) => routes.forEach((r, i) => { at[r] = { x: x0 + (i % cols) * (CW + 170), y: y0 + Math.floor(i / cols) * (CH + 150) }; });
+  const lanesX = 810 + 380 + CW + 380;
+  grid(["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms"], 0, 560, 2);
+  grid(["/sign-in", "/sign-up", "/app"], 810 + 380, 560, 1);
+  grid(["/parent", "/parent/children/[studentId]"], lanesX, 0, 2);
+  grid(["/[school]", "/[school]/sections/[sectionId]/attendance", "/[school]/students", "/[school]/students/[studentId]", "/[school]/documents", "/[school]/tasks", "/[school]/[...rest]"], lanesX, 300 + 260, 4);
+  grid(["/[school]/admin", "/[school]/admin/session", "/[school]/admin/classes", "/[school]/admin/classes/[classId]", "/[school]/admin/subjects", "/[school]/admin/subjects/[classId]", "/[school]/admin/staff", "/[school]/admin/teaching", "/[school]/admin/settings", "/[school]/admin/[area]"], lanesX, 560 + 750 + 260, 5);
+  let row = 0;
+  for (const s of MAP.screens) if (!at[s.route]) at[s.route] = { x: -700, y: (row++) * (CH + 150) };
+  return at;
+})();
+
+/* ---------- live state (from the page's store) ---------- */
+let db = null;
+let canSave = false;
+let positions = {};      // built screens moved by the owner: slug -> {x, y}
+let positionsExist = false;
+let changes = [];        // proposed changes
+let notes = [];          // sticky notes
+let requests = [];       // change requests sent to be built
+const drag = new Map();  // node id -> {x, y} while being dragged
+
+let seeAs = local.get("map.seeAs");
+if (seeAs && !personBy[seeAs]) seeAs = null;
+let tool = "move";
+let arrowFrom = null;
+let selected = null;     // {type: "screen"|"edge"|"note", id}
+let panelView = null;    // what the panel shows, to refresh it when data changes
+
+const draftChanges = () => changes.filter((c) => c.status === "draft");
+const liveChanges = () => changes.filter((c) => c.status !== "built" && c.status !== "dropped");
+
+/* Nodes: the built screens and the new screens proposed. */
+function nodes() {
+  const list = MAP.screens.map((s) => ({ id: s.route, built: true, route: s.route, short: s.short, area: s.area }));
+  for (const c of liveChanges()) if (c.kind === "add-screen") list.push({ id: "c-" + c.id, built: false, change: c, short: c.name || "New screen", area: c.area });
+  return list;
+}
+function posOf(n) {
+  if (drag.has(n.id)) return drag.get(n.id);
+  if (n.built) return positions[slug(n.route)] ?? LAYOUT[n.route];
+  return { x: n.change.x ?? 0, y: n.change.y ?? 0 };
+}
+const nodeById = (id) => nodes().find((n) => n.id === id);
+const nameOf = (id) => id && id.startsWith("c-") ? (changes.find((c) => "c-" + c.id === id)?.name || "a new screen") : (screenBy[id]?.short ?? id);
+const shortOf = (route) => screenBy[route]?.short ?? route;
+
+/* ---------- view: pan and zoom ---------- */
+const stage = $("#stage"), world = $("#world");
+const view = Object.assign({ x: 40, y: 80, s: 0.3 }, local.get("map.view") ?? {});
+let viewSaved = 0;
+function applyView() {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+  const g = 44 * view.s;
+  stage.style.backgroundSize = `${g}px ${g}px`;
+  stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  stage.dataset.zoom = view.s < 0.42 ? "far" : view.s < 0.8 ? "mid" : "near";
+  clearTimeout(viewSaved);
+  viewSaved = setTimeout(() => local.set("map.view", view), 300);
+}
+const MIN_S = 0.12, MAX_S = 2.2;
+function zoomAt(px, py, factor) {
+  const s = clamp(view.s * factor, MIN_S, MAX_S);
+  const wx = (px - view.x) / view.s, wy = (py - view.y) / view.s;
+  view.s = s; view.x = px - wx * s; view.y = py - wy * s;
+  applyView();
+}
+function visibleArea() {
+  const r = stage.getBoundingClientRect();
+  const portrait = matchMedia("(max-width: 900px)").matches;
+  const open = $("#panel").classList.contains("open");
+  const pw = open && !portrait ? $("#panel").offsetWidth : 0;
+  const ph = open && portrait ? $("#panel").offsetHeight : 0;
+  return { x: 0, y: 60, w: r.width - pw, h: r.height - ph - 60 - 84 };
+}
+let anim = 0;
+function animateTo(target) {
+  cancelAnimationFrame(anim);
+  if (reduceMotion) { Object.assign(view, target); applyView(); return; }
+  const from = { ...view }, t0 = performance.now(), dur = 380;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    view.x = from.x + (target.x - from.x) * e; view.y = from.y + (target.y - from.y) * e; view.s = from.s + (target.s - from.s) * e;
+    applyView();
+    if (k < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+function boundsOf(ids) {
+  const boxes = [];
+  for (const n of nodes()) if (!ids || ids.includes(n.id)) { const p = posOf(n); boxes.push([p.x, p.y, p.x + CW, p.y + CH]); }
+  if (!ids) for (const nt of notes) boxes.push([nt.x, nt.y, nt.x + 280, nt.y + 160]);
+  if (!boxes.length) return null;
+  return boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+}
+function focusOn(ids, maxScale = 0.9) {
+  const b = boundsOf(ids);
+  if (!b) return;
+  const a = visibleArea(), pad = 60;
+  const s = clamp(Math.min((a.w - pad * 2) / (b[2] - b[0]), (a.h - pad * 2) / (b[3] - b[1])), MIN_S, maxScale);
+  animateTo({ s, x: a.x + (a.w - (b[2] - b[0]) * s) / 2 - b[0] * s, y: a.y + (a.h - (b[3] - b[1]) * s) / 2 - b[1] * s });
+}
+const fitAll = () => focusOn(null, 1);
+// Moves the sheet just enough that a screen is not hidden under the panel.
+function ensureVisible(id) {
+  const n = nodeById(id);
+  if (!n) return;
+  const p = posOf(n), a = visibleArea();
+  const x0 = p.x * view.s + view.x, y0 = p.y * view.s + view.y, x1 = x0 + CW * view.s, y1 = y0 + CH * view.s;
+  if (x0 >= a.x && x1 <= a.x + a.w && y0 >= a.y && y1 <= a.y + a.h) return;
+  animateTo({ s: view.s, x: view.x + (a.x + a.w / 2) - (x0 + x1) / 2, y: view.y + (a.y + a.h / 2) - (y0 + y1) / 2 });
+}
+
+/* ---------- drawing the sheet ---------- */
+function render() {
+  renderZones();
+  renderCards();
+  renderNotes();
+  renderEdges();
+  renderToolbar();
+}
+
+// Each part of Rahat is drawn around its screens, wherever they have been moved.
+function zoneBoxes() {
+  const groups = new Map();
+  for (const n of nodes()) {
+    if (!groups.has(n.area)) groups.set(n.area, []);
+    groups.get(n.area).push(posOf(n));
+  }
+  return MAP.areas.filter((a) => groups.has(a.id)).map((a) => {
+    const ps = groups.get(a.id);
+    return { area: a, x0: Math.min(...ps.map((p) => p.x)) - 70, y0: Math.min(...ps.map((p) => p.y)) - 150,
+      x1: Math.max(...ps.map((p) => p.x + CW)) + 70, y1: Math.max(...ps.map((p) => p.y + CH)) + 70 };
+  });
+}
+function renderZones() {
+  fill($("#zones"), zoneBoxes().map((z) => el("div", { class: "zone", style: `left:${z.x0}px;top:${z.y0}px;width:${z.x1 - z.x0}px;height:${z.y1 - z.y0}px` },
+    el("div", { class: "zone-title" }, el("b", { text: z.area.id }), el("span", { text: z.area.say })))));
+}
+// The part of Rahat a point on the sheet falls in, or the nearest one.
+function areaAt(x, y) {
+  let best = null;
+  for (const z of zoneBoxes()) {
+    const dx = Math.max(z.x0 - x, 0, x - z.x1), dy = Math.max(z.y0 - y, 0, y - z.y1);
+    const d = Math.hypot(dx, dy);
+    if (!best || d < best.d) best = { d, id: z.area.id };
+  }
+  return best?.id ?? "Staff";
+}
+
+function changesOn(route) {
+  return liveChanges().filter((c) =>
+    (c.kind === "change-screen" || c.kind === "remove-screen") ? c.screen === route
+      : c.kind === "change-flow" ? (c.screens ?? []).includes(route) : false);
+}
+function cardSig(n) {
+  const cs = n.built ? changesOn(n.route).map((c) => c.id + c.status + c.kind).join() : JSON.stringify([n.change.name, n.change.status, n.change.access]);
+  return [seeAs, cs, n.short].join("|");
+}
+const cardEls = new Map();
+function renderCards() {
+  const box = $("#cards");
+  const seen = new Set();
+  for (const n of nodes()) {
+    seen.add(n.id);
+    let c = cardEls.get(n.id);
+    if (!c) { c = el("div", { class: "card", "data-id": n.id }); cardEls.set(n.id, c); box.append(c); }
+    const p = posOf(n);
+    c.style.left = p.x + "px"; c.style.top = p.y + "px";
+    const sig = cardSig(n);
+    if (c.dataset.sig !== sig) { c.dataset.sig = sig; fill(c, ...cardInside(n)); }
+    const removing = n.built && changesOn(n.route).some((x) => x.kind === "remove-screen");
+    c.classList.toggle("is-new", !n.built);
+    c.classList.toggle("is-removing", removing);
+    c.classList.toggle("is-dim", !!seeAs && outcomeFor(n, seeAs) !== "opens");
+    c.classList.toggle("is-sel", selected?.type === "screen" && selected.id === n.id);
+    c.classList.toggle("is-source", arrowFrom === n.id);
+    c.classList.toggle("dragging", drag.has(n.id));
+  }
+  for (const [id, c] of cardEls) if (!seen.has(id)) { c.remove(); cardEls.delete(id); }
+}
+function outcomeFor(n, person) {
+  if (n.built) return outcomeKey(mainVisit(n.route, person)?.outcome ?? "error");
+  return n.change.access?.[person] ?? "gone";
+}
+function cardInside(n) {
+  const badges = [];
+  if (n.built) {
+    for (const g of gapsOf(n.route)) badges.push(el("span", { class: "badge b-gap", text: `Gap ${g.n}` }));
+    for (const c of changesOn(n.route)) {
+      if (c.kind === "remove-screen") badges.push(el("span", { class: "badge b-remove", text: "To remove" }));
+      else badges.push(el("span", { class: `badge ${c.status === "requested" ? "b-sent" : "b-plan"}`, text: c.status === "requested" ? "Change sent to build" : "Change proposed" }));
+    }
+  } else {
+    badges.push(el("span", { class: `badge ${n.change.status === "requested" ? "b-sent" : "b-plan"}`, text: n.change.status === "requested" ? "New · sent to build" : "New screen · proposed" }));
+  }
+  const top = n.built
+    ? el("img", { class: "thumb", src: imgSrc(coverFor(n.route).img), alt: "", loading: "lazy", decoding: "async", draggable: "false" })
+    : el("div", { class: "placeholder", text: n.short });
+  const state = seeAs
+    ? (n.built ? pill(mainVisit(n.route, seeAs).outcome) : keyPill(outcomeFor(n, seeAs)))
+    : el("span", { class: "strip" }, MAP.people.map((p) => {
+      const k = outcomeFor(n, p.id);
+      const cls = n.built ? outcomeClass(mainVisit(n.route, p.id)?.outcome ?? "error") : keyClass[k];
+      return el("i", { class: `dot ${cls}`, title: `${p.name}: ${n.built ? outcomeText(mainVisit(n.route, p.id).outcome) : OUT[k]}` });
+    }));
+  return [top,
+    el("div", { class: "cbody" }, el("span", { class: "ctitle", text: n.short }), el("span", { class: "croute", text: n.built ? n.route : (n.change.area || "") }), el("span", { class: "cstate" }, state)),
+    badges.length ? el("div", { class: "badges" }, badges) : null,
+    el("div", { class: "bigtitle", text: n.short })];
+}
 const PREFER = ["teacher", "principal", "admin", "parent", "visitor", "office", "counselor", "custom", "other-school-staff"];
-function coverFor(route, person) {
-  if (person) return mainVisit(route, person);
+function coverFor(route) {
+  if (seeAs) return mainVisit(route, seeAs);
   for (const p of PREFER) { const v = mainVisit(route, p); if (v?.outcome === "opens") return v; }
   return mainVisit(route, "teacher");
 }
 
-let seeAs = store.get("map.seeAs");
-if (seeAs && !personBy[seeAs]) seeAs = null;
-let current = null;
-
-/* Header */
-const when = new Date(MAP.taken).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
-$("#asof").innerHTML = "";
-$("#asof").append("Rahat as it is built, read from the code at ", el("b", { text: MAP.commit }),
-  ". Screenshots taken on ", el("b", { text: when }), " on the local copy, signed in as a sample person of each kind. Nothing here comes from a plan.");
-$("#n-gaps").textContent = MAP.gaps.length;
-$("#n-proposals").textContent = MAP.proposals.length;
-
-/* Tabs */
-const TABS = ["screens", "gaps", "proposals"];
-function showTab(name) {
-  for (const t of TABS) {
-    $(`#tab-${t}`).setAttribute("aria-selected", String(t === name));
-    $(`#view-${t}`).hidden = t !== name;
+/* Notes */
+const noteEls = new Map();
+function renderNotes() {
+  const box = $("#notes");
+  const seen = new Set();
+  for (const nt of notes) {
+    const id = "n-" + nt.id;
+    seen.add(id);
+    let e = noteEls.get(id);
+    if (!e) { e = el("div", { class: "note", "data-note": nt.id }); noteEls.set(id, e); box.append(e); }
+    const p = drag.get(id) ?? { x: nt.x, y: nt.y };
+    e.style.left = p.x + "px"; e.style.top = p.y + "px";
+    e.textContent = nt.text || "Tap to write";
+    e.classList.toggle("empty", !nt.text);
+    e.classList.toggle("is-sel", selected?.type === "note" && selected.id === nt.id);
   }
-  if (name === "screens") requestAnimationFrame(drawLinks);
+  for (const [id, e] of noteEls) if (!seen.has(id)) { e.remove(); noteEls.delete(id); }
 }
-for (const t of TABS) $(`#tab-${t}`).addEventListener("click", () => { showTab(t); history.replaceState(null, "", t === "screens" ? location.pathname : `#${t}`); });
-if (TABS.includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+
+/* Arrows */
+function edges() {
+  const list = [];
+  const removed = new Map(), renamed = new Map();
+  for (const c of liveChanges()) {
+    if (c.kind === "remove-link") removed.set(`${c.from}>${c.to}`, c);
+    if (c.kind === "rename-link") renamed.set(`${c.from}>${c.to}`, c);
+  }
+  const pairs = new Map();
+  for (const s of MAP.screens) for (const l of s.leadsTo) {
+    if (!l.to || !screenBy[l.to] || l.to === s.route || l.menu) continue;
+    const k = `${s.route}>${l.to}`;
+    if (!pairs.has(k)) pairs.set(k, { from: s.route, to: l.to, links: [] });
+    pairs.get(k).links.push(l);
+  }
+  for (const [k, e] of pairs) {
+    const labels = [...new Set(e.links.map((l) => niceLabel(l.label)))];
+    const r = renamed.get(k), rm = removed.get(k);
+    list.push({ id: "b|" + k, kind: rm ? "remove" : r ? "new" : "built", from: e.from, to: e.to, text: r ? `${labels.join(" · ")} → ${r.label}` : labels.join(" · "), links: e.links, change: rm ?? r });
+  }
+  for (const c of liveChanges()) if (c.kind === "add-link") list.push({ id: "c-" + c.id, kind: "new", from: c.from, to: c.to, text: c.label || "New arrow", change: c });
+  // The selected screen's menu links, and where it sends the chosen person.
+  if (selected?.type === "screen" && screenBy[selected.id]) {
+    const s = screenBy[selected.id];
+    const menu = new Map();
+    for (const l of s.leadsTo) if (l.menu && l.to && screenBy[l.to] && l.to !== s.route && !pairs.has(`${s.route}>${l.to}`)) {
+      if (!menu.has(l.to)) menu.set(l.to, []);
+      menu.get(l.to).push(niceLabel(l.label));
+    }
+    for (const [to, ls] of menu) list.push({ id: `m|${s.route}>${to}`, kind: "menu", from: s.route, to, text: [...new Set(ls)].join(" · ") });
+    if (seeAs) {
+      const o = mainVisit(s.route, seeAs)?.outcome ?? "";
+      if (o.startsWith("redirect:") && screenBy[o.slice(9)]) list.push({ id: `s|${s.route}`, kind: "sent", from: s.route, to: o.slice(9), text: `${personBy[seeAs].name} is sent here` });
+    }
+  }
+  return list.filter((e) => nodeById(e.from) && nodeById(e.to));
+}
+const SIDES = (r) => [[r.x, r.y + r.h / 2, -1, 0], [r.x + r.w, r.y + r.h / 2, 1, 0], [r.x + r.w / 2, r.y, 0, -1], [r.x + r.w / 2, r.y + r.h, 0, 1]];
+function geometry(a, b, bend) {
+  let best = null;
+  for (const s1 of SIDES(a)) for (const s2 of SIDES(b)) {
+    const dx = s2[0] - s1[0], dy = s2[1] - s1[1], d = Math.hypot(dx, dy);
+    const away = (s1[2] * dx + s1[3] * dy < 0 ? 600 : 0) + (s2[2] * -dx + s2[3] * -dy < 0 ? 600 : 0);
+    if (!best || d + away < best.score) best = { s1, s2, d, score: d + away };
+  }
+  const { s1, s2, d } = best;
+  const k = Math.max(60, d * 0.4);
+  const nx = -(s2[1] - s1[1]) / (d || 1), ny = (s2[0] - s1[0]) / (d || 1);
+  const p0 = [s1[0], s1[1]], p3 = [s2[0], s2[1]];
+  const p1 = [s1[0] + s1[2] * k + nx * bend, s1[1] + s1[3] * k + ny * bend];
+  const p2 = [s2[0] + s2[2] * k + nx * bend, s2[1] + s2[3] * k + ny * bend];
+  const mid = [0.125 * p0[0] + 0.375 * p1[0] + 0.375 * p2[0] + 0.125 * p3[0], 0.125 * p0[1] + 0.375 * p1[1] + 0.375 * p2[1] + 0.125 * p3[1]];
+  return { d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`, mid };
+}
+const labelEls = new Map();
+function renderEdges() {
+  const g = $("#edge-paths");
+  const list = edges();
+  const keys = new Set(list.map((e) => `${e.from}>${e.to}`));
+  const rect = (id) => { const p = posOf(nodeById(id)); return { x: p.x, y: p.y, w: CW, h: CH }; };
+  const selId = selected?.type === "screen" ? selected.id : null;
+  const relCards = new Set();
+  const paths = [];
+  const box = $("#labels");
+  const seen = new Set();
+  for (const e of list) {
+    const bend = keys.has(`${e.to}>${e.from}`) ? 46 : 0;
+    const { d, mid } = geometry(rect(e.from), rect(e.to), bend);
+    const rel = (selId && (e.from === selId || e.to === selId)) || (selected?.type === "edge" && selected.id === e.id);
+    if (rel && selId) relCards.add(e.from === selId ? e.to : e.from);
+    paths.push(`<path class="e-${e.kind}${rel ? " rel" : ""}" d="${d}" marker-end="url(#m-${e.kind})"></path>`);
+    seen.add(e.id);
+    let lab = labelEls.get(e.id);
+    if (!lab) { lab = el("div", { class: "elabel", "data-edge": e.id }); labelEls.set(e.id, lab); box.append(lab); }
+    lab.className = `elabel l-${e.kind}${rel ? " rel" : ""}${selected?.type === "edge" && selected.id === e.id ? " is-sel" : ""}`;
+    lab.textContent = e.text.length > 64 ? e.text.slice(0, 62) + "…" : e.text;
+    lab.style.left = mid[0] + "px"; lab.style.top = mid[1] + "px";
+  }
+  g.innerHTML = paths.join("");
+  for (const [id, lab] of labelEls) if (!seen.has(id)) { lab.remove(); labelEls.delete(id); }
+  stage.classList.toggle("has-sel", !!selId || selected?.type === "edge");
+  for (const [id, c] of cardEls) c.classList.toggle("is-rel", relCards.has(id));
+}
+let edgeFrame = 0;
+const redrawSoon = () => { if (!edgeFrame) edgeFrame = requestAnimationFrame(() => { edgeFrame = 0; renderZones(); renderCards(); renderNotes(); renderEdges(); }); };
+
+function renderToolbar() {
+  for (const t of ["move", "screen", "arrow", "note"]) $(`#t-${t}`).setAttribute("aria-pressed", String(tool === t));
+  for (const t of ["screen", "arrow", "note"]) $(`#t-${t}`).disabled = !canSave;
+  $("#see-label").textContent = seeAs ? personBy[seeAs].name : "Everyone";
+  const n = draftChanges().length;
+  const ch = $("#t-changes");
+  ch.querySelector(".count")?.remove();
+  if (n) ch.append(el("span", { class: "count", text: n }));
+}
+
+/* ---------- touch, Pencil, mouse ---------- */
+const pointers = new Map();
+let gesture = null, penDown = false, lastTap = { t: 0, x: 0, y: 0 };
+const stagePoint = (e) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const toWorld = (p) => ({ x: (p.x - view.x) / view.s, y: (p.y - view.y) / view.s });
+let inertia = 0;
+
+stage.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch" && penDown) return; // a palm resting while the Pencil works
+  if (e.pointerType === "pen") penDown = true;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  cancelAnimationFrame(inertia); cancelAnimationFrame(anim);
+  closePopover();
+  const p = stagePoint(e);
+  pointers.set(e.pointerId, { ...p, type: e.pointerType });
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+  if (pointers.size === 1) {
+    const card = e.target.closest(".card"), note = e.target.closest(".note"), label = e.target.closest(".elabel");
+    gesture = { kind: "press", id: e.pointerId, start: p, last: p, t: performance.now(), card: card?.dataset.id, note: note?.dataset.note, label: label?.dataset.edge, type: e.pointerType, track: [] };
+  } else if (pointers.size === 2) {
+    if (gesture?.kind === "drag") endDrag(false, gesture);
+    const [a, b] = [...pointers.values()];
+    gesture = { kind: "pinch", start: { ...view }, d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, m0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+    world.classList.add("moving");
+  }
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  const p = stagePoint(e);
+  pointers.set(e.pointerId, { ...p, type: e.pointerType });
+  if (!gesture) return;
+  if (gesture.kind === "pinch" && pointers.size >= 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const s = clamp(gesture.start.s * d / gesture.d0, MIN_S, MAX_S);
+    const wx = (gesture.m0.x - gesture.start.x) / gesture.start.s, wy = (gesture.m0.y - gesture.start.y) / gesture.start.s;
+    view.s = s; view.x = m.x - wx * s; view.y = m.y - wy * s;
+    applyView();
+    return;
+  }
+  if (e.pointerId !== gesture.id) return;
+  const moved = Math.hypot(p.x - gesture.start.x, p.y - gesture.start.y);
+  if (gesture.kind === "press" && moved > (gesture.type === "mouse" ? 4 : 9)) {
+    const nodeId = gesture.card ?? (gesture.note ? "n-" + gesture.note : null);
+    if (nodeId && tool === "move") {
+      const n = gesture.card ? nodeById(gesture.card) : null;
+      const nt = gesture.note ? notes.find((x) => x.id === gesture.note) : null;
+      const start = n ? posOf(n) : { x: nt.x, y: nt.y };
+      gesture = { ...gesture, kind: "drag", node: nodeId, from: start, w0: toWorld(gesture.start) };
+      drag.set(nodeId, { ...start });
+    } else {
+      gesture = { ...gesture, kind: "pan" };
+      world.classList.add("moving");
+    }
+  }
+  if (gesture.kind === "pan") {
+    view.x += p.x - gesture.last.x; view.y += p.y - gesture.last.y;
+    applyView();
+    gesture.track.push({ x: p.x, y: p.y, t: performance.now() });
+    if (gesture.track.length > 6) gesture.track.shift();
+  } else if (gesture.kind === "drag") {
+    const w = toWorld(p);
+    drag.set(gesture.node, { x: Math.round(gesture.from.x + w.x - gesture.w0.x), y: Math.round(gesture.from.y + w.y - gesture.w0.y) });
+    redrawSoon();
+  }
+  gesture.last = p;
+});
+function endPointer(e, cancelled) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (e.pointerType === "pen") penDown = false;
+  if (!gesture) return;
+  if (gesture.kind === "pinch") {
+    if (pointers.size === 1) {
+      const [id, p] = [...pointers.entries()][0];
+      gesture = { kind: "pan", id, start: p, last: p, track: [] };
+    } else if (pointers.size === 0) { gesture = null; world.classList.remove("moving"); }
+    return;
+  }
+  if (e.pointerId !== gesture.id) return;
+  const g = gesture;
+  gesture = null;
+  world.classList.remove("moving");
+  if (g.kind === "press" && !cancelled) tap(g);
+  else if (g.kind === "drag") endDrag(cancelled, g);
+  else if (g.kind === "pan" && !reduceMotion && g.track.length > 1) {
+    const a = g.track[0], b = g.track[g.track.length - 1], dt = Math.max(1, b.t - a.t);
+    let vx = (b.x - a.x) / dt * 16, vy = (b.y - a.y) / dt * 16;
+    if (performance.now() - b.t > 80) return;
+    const step = () => {
+      vx *= 0.92; vy *= 0.92;
+      if (Math.hypot(vx, vy) < 0.4) return;
+      view.x += vx; view.y += vy; applyView();
+      inertia = requestAnimationFrame(step);
+    };
+    inertia = requestAnimationFrame(step);
+  }
+}
+stage.addEventListener("pointerup", (e) => endPointer(e, false));
+stage.addEventListener("pointercancel", (e) => endPointer(e, true));
+stage.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const p = stagePoint(e);
+  if (e.ctrlKey) zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.01));
+  else { view.x -= e.deltaX; view.y -= e.deltaY; applyView(); }
+}, { passive: false });
+for (const t of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(t, (e) => e.preventDefault());
+
+async function endDrag(cancelled, g = gesture) {
+  const id = g?.node;
+  if (!id || !drag.has(id)) return;
+  const p = drag.get(id);
+  if (cancelled) { drag.delete(id); render(); return; }
+  try {
+    if (id.startsWith("n-")) await save(() => db.doc("notes/" + id.slice(2)).update({ x: p.x, y: p.y }));
+    else if (id.startsWith("c-")) await save(() => db.doc("changes/" + id.slice(2)).update({ x: p.x, y: p.y }));
+    else {
+      positions = { ...positions, [slug(id)]: p };
+      if (canSave) await save(() => positionsExist ? db.doc("layout/positions").update({ [slug(id)]: p }) : db.doc("layout/positions").set(positions));
+    }
+  } finally {
+    if (id.startsWith("n-")) { const nt = notes.find((x) => "n-" + x.id === id); if (nt) Object.assign(nt, p); }
+    if (id.startsWith("c-")) { const c = changes.find((x) => "c-" + x.id === id); if (c) Object.assign(c, p); }
+    drag.delete(id);
+    render();
+  }
+}
+
+function tap(g) {
+  const w = toWorld(g.start);
+  const double = performance.now() - lastTap.t < 320 && Math.hypot(g.start.x - lastTap.x, g.start.y - lastTap.y) < 30;
+  lastTap = { t: performance.now(), x: g.start.x, y: g.start.y };
+  if (tool === "screen") { setTool("move"); openNewScreen(Math.round(w.x - CW / 2), Math.round(w.y - CH / 2)); return; }
+  if (tool === "note") { setTool("move"); addNote(Math.round(w.x - 140), Math.round(w.y - 60)); return; }
+  if (tool === "arrow") {
+    if (!g.card) return;
+    if (!arrowFrom) { arrowFrom = g.card; showHint(`Now tap the screen it leads to`); render(); return; }
+    if (g.card === arrowFrom) return;
+    const from = arrowFrom;
+    setTool("move");
+    openArrowForm(from, g.card);
+    return;
+  }
+  if (g.card) { openScreen(g.card); return; }
+  if (g.note) { openNote(g.note); return; }
+  if (g.label) { openEdge(g.label); return; }
+  if (double) { zoomAt(g.start.x, g.start.y, 1.8); return; }
+  if (selected) { selected = null; closePanel(); render(); }
+}
+
+/* ---------- tools and hints ---------- */
+function setTool(t) {
+  tool = t;
+  arrowFrom = null;
+  if (t === "screen") showHint("Tap where the new screen goes");
+  else if (t === "note") showHint("Tap where the note goes");
+  else if (t === "arrow") showHint("Tap the screen the arrow starts from");
+  else hideHint();
+  render();
+}
+function showHint(text) { $("#hint-text").textContent = text; $("#hint").hidden = false; }
+function hideHint() { $("#hint").hidden = true; }
+$("#hint-cancel").addEventListener("click", () => setTool("move"));
+for (const t of ["move", "screen", "arrow", "note"]) $(`#t-${t}`).addEventListener("click", () => setTool(tool === t ? "move" : t));
+$("#t-zoomin").addEventListener("click", () => { const a = visibleArea(); zoomAt(a.w / 2, a.y + a.h / 2, 1.4); });
+$("#t-zoomout").addEventListener("click", () => { const a = visibleArea(); zoomAt(a.w / 2, a.y + a.h / 2, 1 / 1.4); });
+$("#t-fit").addEventListener("click", fitAll);
+$("#t-gaps").addEventListener("click", () => openGaps());
+$("#t-changes").addEventListener("click", () => openChanges());
+$("#t-see").addEventListener("click", (e) => { e.stopPropagation(); togglePopover(); });
 
 /* See it as */
-function renderPeople() {
-  const box = $("#people");
-  box.replaceChildren(
-    el("button", { class: "chip", "aria-pressed": String(!seeAs), onclick: () => setSeeAs(null) }, "Everyone"),
-    ...MAP.people.map((p) => el("button", { class: "chip", "aria-pressed": String(seeAs === p.id), onclick: () => setSeeAs(p.id) }, p.name)),
-  );
-  const who = $("#who");
-  who.replaceChildren();
-  if (!seeAs) {
-    who.append("Each card's dots are the nine kinds of person, in the order above. Pick one to see the map through their eyes.");
-  } else {
-    const p = personBy[seeAs];
-    who.append(el("b", { text: p.name }), ` · ${p.plain} Sample person: ${p.sample}.`);
-    if (p.home) who.append(` After signing in they land on `, el("b", { text: shortOf(routeOfPath(p.home)) }), ".");
-  }
+function togglePopover() {
+  const pop = $("#popover");
+  if (!pop.hidden) { closePopover(); return; }
+  const set = (id) => { seeAs = id; local.set("map.seeAs", id); closePopover(); render(); refreshPanel(); };
+  fill(pop,
+    el("button", { class: "opt", "aria-pressed": String(!seeAs), onclick: () => set(null) }, "Everyone (a dot for each)"),
+    MAP.people.map((p) => el("button", { class: "opt", "aria-pressed": String(seeAs === p.id), onclick: () => set(p.id) }, p.name)),
+    el("div", { class: "legend" },
+      el("span", {}, el("i", { class: "dot o-ok" }), "Opens"),
+      el("span", {}, el("i", { class: "dot o-away" }), "Sent somewhere else"),
+      el("span", {}, el("i", { class: "dot o-gone" }), "Says the page doesn't exist"),
+      el("span", {}, el("i", { class: "dot o-bad" }), "Shows an error")));
+  pop.hidden = false;
+  const b = $("#t-see").getBoundingClientRect(), r = $("#app").getBoundingClientRect();
+  pop.style.left = clamp(b.left - r.left + b.width / 2 - pop.offsetWidth / 2, 8, r.width - pop.offsetWidth - 8) + "px";
+  pop.style.top = Math.max(8, b.top - r.top - pop.offsetHeight - 10) + "px";
 }
-// The screen an address belongs to: the most specific route that matches it.
-function routeOfPath(path) {
-  const fixed = (r) => r.split("/").filter((x) => x && !x.startsWith("[")).length;
-  const found = MAP.screens.map((s) => s.route).filter((r) => {
-    if (r === "/") return path === "/";
-    const re = new RegExp("^" + r.replace(/\[\.\.\.[^\]]+\]/g, ".+").replace(/\[[^\]]+\]/g, "[^/]+") + "/?$");
-    return re.test(path);
-  });
-  found.sort((a, b) => fixed(b) - fixed(a) || (a.includes("[...") ? 1 : 0) - (b.includes("[...") ? 1 : 0));
-  return found[0] ?? path;
-}
-function setSeeAs(id) {
-  seeAs = id;
-  store.set("map.seeAs", id ?? "");
-  renderPeople();
-  renderBoard();
-}
+function closePopover() { $("#popover").hidden = true; }
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#popover") && !e.target.closest("#t-see")) closePopover(); });
 
-/* Board */
-function renderSummary() {
-  const s = $("#summary");
-  const opens = seeAs ? MAP.screens.filter((x) => mainVisit(x.route, seeAs)?.outcome === "opens").length : null;
-  fill(s,
-    el("span", {}, el("b", { text: MAP.screens.length }), " screens"),
-    el("span", {}, el("b", { text: MAP.people.length }), " kinds of person"),
-    el("span", {}, el("b", { text: MAP.visitsTotal }), " visits checked, ", el("b", { text: MAP.visitsMatching }), " exactly as the map says"),
-    seeAs ? el("span", {}, el("b", { text: opens }), ` screens open for ${personBy[seeAs].name.toLowerCase() === "visitor" ? "a visitor" : personBy[seeAs].name}`) : null,
-  );
+/* ---------- the panel ---------- */
+function openPanel(title, sub, content, viewKey) {
+  const body = $("#p-body");
+  const same = panelView && viewKey && JSON.stringify(panelView) === JSON.stringify(viewKey) && $("#panel").classList.contains("open");
+  const keep = same ? body.scrollTop : 0;
+  panelView = viewKey;
+  const h = $("#p-title");
+  fill(h, title, sub ? el("span", { class: "sub", text: sub }) : null);
+  fill(body, content);
+  body.scrollTop = keep;
+  const panel = $("#panel");
+  panel.classList.add("open");
+  const portrait = matchMedia("(max-width: 900px)").matches;
+  $("#app").style.setProperty("--panel-w", portrait ? "0px" : panel.offsetWidth + "px");
+  $("#app").style.setProperty("--sheet-h", portrait ? panel.offsetHeight + "px" : "0px");
 }
-function card(s) {
-  const v = coverFor(s.route, seeAs);
-  const gaps = gapsOf(s.route);
-  const plans = proposalsOf(s.route);
-  const dim = seeAs && v && v.outcome !== "opens";
-  const c = el("button", {
-    class: `card${dim ? " is-dim" : ""}${current === s.route ? " is-current" : ""}`,
-    "data-route": s.route,
-    "aria-label": `${s.short}. ${seeAs ? outcomeText(v.outcome) + "." : ""} Open details`,
-    onclick: () => openSheet(s.route),
-    onmouseenter: () => drawLinks(s.route),
-    onmouseleave: () => drawLinks(),
-    onfocus: () => drawLinks(s.route),
-    onblur: () => drawLinks(),
-  },
-    el("img", { class: "thumb", src: imgSrc(v.img), alt: "", loading: "lazy", decoding: "async" }),
-    (gaps.length || plans.length) ? el("div", { class: "badges" },
-      gaps.map((g) => el("span", { class: "badge gap", text: `Gap ${g.n}` })),
-      plans.map(() => el("span", { class: "badge plan", text: "Proposed" })),
-    ) : null,
-    el("div", { class: "card-body" },
-      el("span", { class: "card-name", text: s.short }),
-      el("span", { class: "route", text: s.route }),
-      seeAs ? pill(v.outcome) : el("span", { class: "strip" },
-        MAP.people.map((p) => { const o = mainVisit(s.route, p.id)?.outcome ?? "error"; return el("i", { class: `dot ${outcomeClass(o)}`, title: `${p.name}: ${outcomeText(o)}` }); }),
-      ),
-    ),
-  );
-  return c;
+function closePanel() {
+  $("#panel").classList.remove("open");
+  panelView = null;
+  $("#app").style.setProperty("--panel-w", "0px");
+  $("#app").style.setProperty("--sheet-h", "0px");
 }
-function renderBoard() {
-  const board = $("#board");
-  board.querySelectorAll(".area").forEach((n) => n.remove());
-  const cols = { "Staff": 2, "School set-up": 2 };
-  for (const a of MAP.areas) {
-    const list = MAP.screens.filter((s) => s.area === a.id);
-    board.append(el("section", { class: "area", "aria-label": a.id },
-      el("div", { class: "area-head" }, el("h2", { text: a.id }), el("p", { text: `${a.say} · ${list.length} screens` })),
-      el("div", { class: "cards", style: `--cols:${cols[a.id] ?? 1}` }, list.map(card)),
-    ));
-  }
-  renderSummary();
-  requestAnimationFrame(() => drawLinks());
+$("#p-close").addEventListener("click", () => { selected = null; closePanel(); render(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (!$("#viewer").hidden) { $("#viewer").hidden = true; return; }
+  if (tool !== "move") { setTool("move"); return; }
+  selected = null; closePanel(); render();
+});
+function refreshPanel() {
+  if (!panelView) return;
+  const [kind, arg] = panelView;
+  if (kind === "screen") openScreen(arg, true);
+  else if (kind === "edge") openEdge(arg, true);
+  else if (kind === "changes") openChanges(true);
+  else if (kind === "request") openRequest(arg, true);
+  else if (kind === "gaps") openGaps(true);
 }
+$("#v-close").addEventListener("click", () => { $("#viewer").hidden = true; });
+function showLarge(src, title) { $("#v-img").src = src; $("#v-title").textContent = title; $("#viewer").hidden = false; }
 
-/* Lines between screens: where one leads (solid), and where it sends the chosen person (dashed). */
-function drawLinks(route = current) {
-  const g = $("#link-paths");
-  g.replaceChildren();
-  document.querySelectorAll(".card.is-target").forEach((n) => n.classList.remove("is-target"));
-  if (!route || $("#view-screens").hidden || getComputedStyle($("#links")).display === "none") return;
-  const board = $("#board").getBoundingClientRect();
-  const from = document.querySelector(`.card[data-route="${CSS.escape(route)}"]`);
-  if (!from) return;
-  const s = screenBy[route];
-  const targets = new Map();
-  for (const l of s.leadsTo) if (l.to && screenBy[l.to] && l.to !== route) targets.set(l.to, "lead");
-  if (seeAs) { const o = mainVisit(route, seeAs)?.outcome ?? ""; if (o.startsWith("redirect:") && screenBy[o.slice(9)]) targets.set(o.slice(9), "sent"); }
-  const a = from.getBoundingClientRect();
-  const sides = (r) => [
-    [r.left, r.top + r.height / 2, -1, 0], [r.right, r.top + r.height / 2, 1, 0],
-    [r.left + r.width / 2, r.top, 0, -1], [r.left + r.width / 2, r.bottom, 0, 1],
-  ];
-  for (const [to, kind] of targets) {
-    const t = document.querySelector(`.card[data-route="${CSS.escape(to)}"]`);
-    if (!t) continue;
-    t.classList.add("is-target");
-    const b = t.getBoundingClientRect();
-    // The pair of edges that face each other: shortest, and leaving each card outward.
-    let best = null;
-    for (const s1 of sides(a)) for (const s2 of sides(b)) {
-      const dx = s2[0] - s1[0], dy = s2[1] - s1[1];
-      const d = Math.hypot(dx, dy);
-      const away = (s1[2] * dx + s1[3] * dy < 0 ? 400 : 0) + (s2[2] * -dx + s2[3] * -dy < 0 ? 400 : 0);
-      if (!best || d + away < best.score) best = { s1, s2, d, score: d + away };
-    }
-    const { s1, s2, d } = best;
-    const k = Math.max(36, d * 0.42);
-    const ox = board.left, oy = board.top;
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("class", kind);
-    p.setAttribute("d", `M${s1[0] - ox},${s1[1] - oy} C${s1[0] + s1[2] * k - ox},${s1[1] + s1[3] * k - oy} ${s2[0] + s2[2] * k - ox},${s2[1] + s2[3] * k - oy} ${s2[0] - ox},${s2[1] - oy}`);
-    p.setAttribute("marker-end", `url(#arrow-${kind})`);
-    g.append(p);
-  }
-}
-window.addEventListener("resize", () => drawLinks());
-
-/* Sheet: one screen in full */
+/* One screen */
 let sheetPerson = null;
-const trail = [];
-// From the board or a list: a fresh sheet. From a link inside the sheet: remember the way back.
-function openSheet(route, person, viaLink = false) {
-  if (viaLink && !$("#sheet").hidden) trail.push({ route: current, person: sheetPerson });
-  else trail.length = 0;
-  showScreen(route, person);
-}
-function showScreen(route, person) {
-  current = route;
-  const s = screenBy[route];
-  sheetPerson = person ?? seeAs ?? PREFER.find((p) => mainVisit(route, p)?.outcome === "opens") ?? "teacher";
-  $("#sheet-title").textContent = s.short;
-  $("#sheet-route").textContent = s.route;
-  $("#sheet-area").textContent = s.area;
-  $("#sheet-backbtn").hidden = trail.length === 0;
-  if (trail.length) $("#sheet-backbtn").textContent = `← ${shortOf(trail.at(-1).route)}`;
-  renderSheetPeople(s);
-  renderShot(s, mainVisit(route, sheetPerson));
-  renderInfo(s);
-  const wasHidden = $("#sheet").hidden;
-  $("#sheet").hidden = false; $("#sheet-back").hidden = false;
-  document.body.style.overflow = "hidden";
-  $("#info-pane").scrollTop = 0; $("#shot-pane").scrollTop = 0;
-  if (wasHidden) $("#sheet-close").focus();
-  document.querySelectorAll(".card").forEach((c) => c.classList.toggle("is-current", c.dataset.route === route));
-}
-function closeSheet() {
-  $("#sheet").hidden = true; $("#sheet-back").hidden = true;
-  document.body.style.overflow = "";
-  const c = document.querySelector(`.card[data-route="${CSS.escape(current)}"]`);
-  c?.focus({ preventScroll: true });
-  drawLinks();
-}
-$("#sheet-close").addEventListener("click", closeSheet);
-$("#sheet-back").addEventListener("click", closeSheet);
-$("#sheet-backbtn").addEventListener("click", () => { const last = trail.pop(); if (last) showScreen(last.route, last.person); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
-
-function renderSheetPeople(s) {
-  $("#sheet-people").replaceChildren(...MAP.people.map((p) => {
-    const o = mainVisit(s.route, p.id)?.outcome ?? "error";
-    return el("button", {
-      class: "chip", "aria-pressed": String(p.id === sheetPerson), title: outcomeText(o),
-      onclick: () => { sheetPerson = p.id; renderSheetPeople(s); renderShot(s, mainVisit(s.route, p.id)); renderInfo(s); },
-    }, el("i", { class: `dot ${outcomeClass(o)}` }), p.name);
-  }));
-}
-function renderShot(s, v) {
-  const p = personBy[v.person];
-  const main = mainVisit(s.route, v.person);
-  const variants = variantsOf(s.route, v.person);
-  const pane = $("#shot-pane");
-  fill(pane,
-    el("div", { class: "shot-head" },
-      el("span", {}, "As ", el("b", { text: p.name }), v.variant ? ` · ${v.variant}` : "", " · opened at ", el("code", { text: v.address })),
-      pill(v.outcome),
-    ),
-    v.outcome.startsWith("redirect:") ? el("p", { class: "muted", text: `Rahat sent them on. This is where they ended up: ${shortOf(routeOfPath(v.landed))}.` }) : null,
-    el("img", { class: "shot", src: imgSrc(v.img), alt: `${s.short} as ${p.name}: ${v.heading || outcomeText(v.outcome)}` }),
-    variants.length ? el("div", { class: "variants" }, "Also tried:",
-      [main, ...variants].map((x) => el("button", {
-        class: "chip", "aria-pressed": String(x === v),
-        onclick: () => renderShot(s, x),
-      }, el("i", { class: `dot ${outcomeClass(x.outcome)}` }), x.variant ?? "The usual address")),
-    ) : null,
-  );
-}
-function screenButton(route, label) {
-  return el("button", { class: "slink", onclick: () => openSheet(route, sheetPerson, true) }, label ?? shortOf(route));
-}
-function renderInfo(s) {
-  const pane = $("#info-pane");
-  const me = mainVisit(s.route, sheetPerson);
-  const reachedFrom = MAP.screens.filter((x) => x.route !== s.route && x.leadsTo.some((l) => l.to === s.route));
-  const frameLinks = MAP.frames.flatMap((f) => f.leadsTo.filter((l) => l.to === s.route).map((l) => ({ ...l, frame: f.name })));
-  const gaps = gapsOf(s.route), plans = proposalsOf(s.route);
-  const rows = MAP.people.map((p) => {
-    const v = mainVisit(s.route, p.id);
-    const vs = variantsOf(s.route, p.id);
-    return el("tr", { class: p.id === sheetPerson ? "me" : null },
-      el("th", { scope: "row", text: p.name }),
-      el("td", {}, pill(v.outcome), el("span", { class: "muted", text: noteFor(s, p.id, v.outcome) }),
-        vs.length ? el("span", { class: "muted", text: vs.map((x) => `${x.variant}: ${outcomeText(x.outcome).toLowerCase()}`).join(" · ") }) : null),
-    );
-  });
-  fill(pane,
-    el("section", {}, el("p", { class: "purpose", text: s.purpose })),
-    plans.map((pl) => el("div", { class: "callout plan" },
-      el("h4", { text: `Proposed change · ${pl.title}` }), el("p", { text: pl.status }),
-      el("ul", {}, pl.decisions.map((d) => el("li", { text: d }))))),
-    gaps.map((g) => el("div", { class: "callout gap" }, el("h4", { text: `Gap ${g.n} · ${g.title}` }), el("p", { text: g.plain }))),
-    el("section", {}, el("h3", { text: `For ${personBy[sheetPerson].name}${variantsOf(s.route, sheetPerson).length ? ", at the usual address" : ""}` }),
-      el("div", {}, pill(me.outcome)), el("p", { text: noteFor(s, sheetPerson, me.outcome) })),
+function openScreen(id, keep) {
+  if (!keep) { selected = { type: "screen", id }; sheetPerson = null; }
+  render();
+  if (id.startsWith("c-")) { openNewScreenView(id.slice(2)); return; }
+  const s = screenBy[id];
+  sheetPerson = sheetPerson ?? seeAs ?? PREFER.find((p) => mainVisit(id, p)?.outcome === "opens") ?? "teacher";
+  const shot = { v: mainVisit(id, sheetPerson) };
+  const shotBox = el("section", {});
+  const drawShot = () => {
+    const v = shot.v, p = personBy[v.person];
+    const vars = variantsOf(id, v.person);
+    fill(shotBox,
+      el("div", { class: "chips" }, MAP.people.map((pp) => {
+        const o = mainVisit(id, pp.id).outcome;
+        return el("button", { class: "chip", "aria-pressed": String(pp.id === v.person), onclick: () => { sheetPerson = pp.id; shot.v = mainVisit(id, pp.id); drawShot(); } }, el("i", { class: `dot ${outcomeClass(o)}` }), pp.name);
+      })),
+      el("div", { class: "row" }, el("span", {}, `As ${p.name}${v.variant ? ` · ${v.variant}` : ""} · `, el("code", { text: v.address })), pill(v.outcome)),
+      el("img", { class: "shot", src: imgSrc(v.img), alt: `${s.short} as ${p.name}`, onclick: () => showLarge(imgSrc(v.img), `${s.short} · as ${p.name}`) }),
+      vars.length ? el("div", { class: "chips" }, el("span", { class: "muted", text: "Also tried:" }),
+        [mainVisit(id, v.person), ...vars].map((x) => el("button", { class: "chip", "aria-pressed": String(x === v), onclick: () => { shot.v = x; drawShot(); } }, el("i", { class: `dot ${outcomeClass(x.outcome)}` }), x.variant ?? "The usual address"))) : null);
+  };
+  drawShot();
+  const mine = changesOn(id);
+  const reached = MAP.screens.filter((x) => x.route !== id && x.leadsTo.some((l) => l.to === id));
+  const pageLeads = s.leadsTo.filter((l) => !l.menu), menuLeads = s.leadsTo.filter((l) => l.menu);
+  const leadRow = (l) => el("div", { class: "lead-row" }, el("span", { text: niceLabel(l.label) }),
+    l.to && screenBy[l.to] ? el("button", { class: "link", onclick: () => goTo(l.to) }, `→ ${shortOf(l.to)}`) : el("span", { class: "muted", text: l.to ? `→ ${l.to}` : "→ outside Rahat" }),
+    l.when ? el("span", { class: "muted", text: l.when }) : null);
+  openPanel(s.short, s.route, [
+    el("section", {}, el("p", { text: s.purpose }),
+      canSave ? el("div", { class: "row" },
+        el("button", { class: "btn plan", onclick: () => openChangeScreen(id) }, "Propose a change"),
+        el("button", { class: "btn", onclick: () => { setTool("arrow"); arrowFrom = id; showHint("Now tap the screen it leads to"); render(); } }, "Arrow from here"),
+        el("button", { class: "btn danger", onclick: () => openRemoveScreen(id) }, "Remove")) : null),
+    mine.map((c) => changeCallout(c)),
+    gapsOf(id).map((g) => el("div", { class: "callout gap" }, el("h4", { text: `Gap ${g.n} · ${g.title}` }), el("p", { text: g.plain }))),
+    shotBox,
+    el("section", {}, el("h3", { text: `For ${personBy[sheetPerson].name}` }), el("div", {}, pill(mainVisit(id, sheetPerson).outcome)), el("p", { text: noteFor(s, sheetPerson, mainVisit(id, sheetPerson).outcome) })),
     el("section", {}, el("h3", { text: "What it shows" }), el("ul", {}, s.shows.map((x) => el("li", { text: x })))),
-    s.actions.length ? el("section", {}, el("h3", { text: "What a person can do here" }),
-      el("ul", {}, s.actions.map((a) => el("li", {}, el("b", { text: a.label }), ` · ${a.does}`)))) : null,
-    el("section", {}, el("h3", { text: "Where it leads" }),
-      s.leadsTo.length ? el("div", { class: "leads" }, s.leadsTo.map((l) => el("div", { class: "lead-row" },
-        el("span", { text: l.label }), l.to && screenBy[l.to] ? screenButton(l.to) : el("span", { class: "muted", text: l.to ?? "outside Rahat" }),
-        l.when ? el("span", { class: "when", text: l.when }) : null))) : el("p", { class: "muted", text: "Nowhere on its own: only the frame around it." }),
-      s.frames.length ? el("p", { class: "muted", text: `Around it: ${s.frames.join(", ")}.` }) : null),
-    (reachedFrom.length || frameLinks.length) ? el("section", {}, el("h3", { text: "Reached from" }),
-      el("div", { class: "screen-links" }, reachedFrom.map((x) => screenButton(x.route))),
-      frameLinks.length ? el("p", { class: "muted", text: frameLinks.map((l) => `${l.frame}: “${l.label}”${l.when ? ` (${l.when})` : ""}`).join(" · ") }) : null) : null,
-    el("section", {}, el("h3", { text: "Who can open it" }), el("div", { class: "table-wrap" }, el("table", {}, el("tbody", {}, rows)))),
+    s.actions.length ? el("section", {}, el("h3", { text: "What a person can do here" }), el("ul", {}, s.actions.map((a) => el("li", {}, el("b", { text: a.label }), ` · ${a.does}`)))) : null,
+    el("section", {}, el("h3", { text: "Where it leads" }), pageLeads.length ? pageLeads.map(leadRow) : el("p", { class: "muted", text: "Nothing on the page itself; only its menus." })),
+    menuLeads.length ? el("section", {}, el("h3", { text: "Its menus" }), el("p", { class: "muted", text: "Shown on the map as dotted arrows while this screen is selected." }), menuLeads.map(leadRow)) : null,
+    reached.length ? el("section", {}, el("h3", { text: "Reached from" }), el("div", { class: "row" }, reached.map((x) => el("button", { class: "link", onclick: () => goTo(x.route) }, x.short)))) : null,
+    el("section", {}, el("h3", { text: "Who can open it" }), el("table", {}, el("tbody", {}, MAP.people.map((p) => {
+      const v = mainVisit(id, p.id), vs = variantsOf(id, p.id);
+      return el("tr", {}, el("th", { scope: "row", text: p.name }), el("td", {}, pill(v.outcome), el("span", { class: "muted", text: noteFor(s, p.id, v.outcome) }),
+        vs.length ? el("span", { class: "muted", text: vs.map((x) => `${x.variant}: ${outcomeText(x.outcome).toLowerCase()}`).join(" · ") }) : null));
+    })))),
     s.differences ? el("section", {}, el("h3", { text: "How it differs between people" }), el("p", { text: s.differences })) : null,
     s.asBuilt ? el("section", {}, el("h3", { text: "As built today" }), el("p", { text: s.asBuilt })) : null,
-  );
+  ], ["screen", id]);
+  if (!keep) ensureVisible(id);
+}
+function goTo(id) { openScreen(id); focusOn([id], 0.9); }
+
+/* A change, shown on the screens it touches */
+function changeSummary(c) {
+  switch (c.kind) {
+    case "add-screen": return `New screen: ${c.name}`;
+    case "change-screen": return `Change ${shortOf(c.screen)}${c.rename ? ` (rename to ${c.rename})` : ""}`;
+    case "remove-screen": return `Remove ${shortOf(c.screen)}`;
+    case "add-link": return `New arrow: ${nameOf(c.from)} → ${nameOf(c.to)}, “${c.label}”`;
+    case "remove-link": return `Remove arrow: ${nameOf(c.from)} → ${nameOf(c.to)}`;
+    case "rename-link": return `Rename arrow ${nameOf(c.from)} → ${nameOf(c.to)} to “${c.label}”`;
+    case "change-flow": return c.title || "A change across screens";
+    default: return "A change";
+  }
+}
+const statusWords = { draft: "Not sent yet", requested: "Sent to be built", built: "Built", dropped: "Dropped" };
+function changeCallout(c) {
+  return el("div", { class: "callout plan" },
+    el("h4", { text: `${statusWords[c.status] ?? c.status} · ${changeSummary(c)}` }),
+    c.what ? el("p", { text: c.what }) : null, c.why ? el("p", { text: c.why }) : null, c.details ? el("p", { style: "white-space:pre-wrap", text: c.details }) : null,
+    c.access && Object.keys(c.access).length && c.kind === "change-screen" ? el("p", { class: "muted", text: Object.entries(c.access).map(([p, k]) => `${personBy[p]?.name}: ${OUT[k].toLowerCase()}`).join(" · ") }) : null,
+    c.status === "draft" && canSave ? el("div", { class: "row" }, el("button", { class: "btn", onclick: () => editChange(c) }, "Edit"), el("button", { class: "btn danger", onclick: () => deleteChange(c) }, "Delete")) : null);
 }
 
-/* Gaps and proposals */
-function renderLists() {
-  $("#gaps").replaceChildren(...MAP.gaps.map((g) => el("article", { class: "item" },
-    el("span", { class: "eyebrow", text: `Gap ${g.n} · issue #202` }),
-    el("h3", { text: g.title }), el("p", { text: g.plain }),
-    el("div", { class: "screen-links" }, g.screens.map((r) => el("button", { class: "slink", onclick: () => { showTab("screens"); openSheet(r); } }, shortOf(r))),
-      g.proposal ? el("button", { class: "slink", onclick: () => showTab("proposals") }, "See the proposed change") : null),
-  )));
-  $("#proposals").replaceChildren(...MAP.proposals.map((p) => el("article", { class: "item proposal" },
-    el("span", { class: "eyebrow", text: p.status }),
-    el("h3", { text: p.title }), el("p", { text: p.why }),
-    el("ul", {}, p.decisions.map((d) => el("li", { text: d }))),
-    el("div", { class: "screen-links" }, "Screens it changes:", p.screens.map((r) => el("button", { class: "slink", onclick: () => { showTab("screens"); openSheet(r); } }, shortOf(r)))),
-  )));
+/* ---------- forms ---------- */
+const DEFAULT_ACCESS = {
+  "Public website": () => Object.fromEntries(MAP.people.map((p) => [p.id, "opens"])),
+  "Getting in": () => Object.fromEntries(MAP.people.map((p) => [p.id, p.id === "visitor" ? "opens" : "away"])),
+  "Parents": () => Object.fromEntries(MAP.people.map((p) => [p.id, p.id === "parent" ? "opens" : p.id === "visitor" ? "away" : "gone"])),
+  "Staff": () => Object.fromEntries(MAP.people.map((p) => [p.id, ["admin", "principal", "teacher", "office", "counselor", "custom"].includes(p.id) ? "opens" : p.id === "visitor" ? "away" : "gone"])),
+  "School set-up": () => Object.fromEntries(MAP.people.map((p) => [p.id, p.id === "admin" ? "opens" : p.id === "visitor" ? "away" : "gone"])),
+};
+function accessEditor(values, base) {
+  const box = el("div", {});
+  const draw = () => fill(box, MAP.people.map((p) => el("div", { class: `seg${base && base[p.id] !== values[p.id] ? " changed" : ""}` },
+    el("span", { class: "name", text: p.name }),
+    el("span", { class: "opts" }, [["opens", "Opens"], ["away", "Sent away"], ["gone", "Not there"]].map(([k, t]) =>
+      el("button", { type: "button", "aria-pressed": String(values[p.id] === k), onclick: () => { values[p.id] = k; draw(); } }, t))))));
+  draw();
+  return box;
+}
+const field = (id, label, input) => el("div", { class: "field" }, el("label", { for: id, text: label }), input);
+function formPanel(title, sub, parts, submitText, onSubmit, view) {
+  const status = el("p", { class: "status-line", role: "status" });
+  const form = el("form", { class: "p-form", style: "display:grid;gap:18px" }, parts,
+    el("div", { class: "row" }, el("button", { class: "btn primary", type: "submit" }, submitText), el("button", { class: "btn", type: "button", onclick: () => { selected = null; closePanel(); render(); } }, "Cancel")), status);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    status.textContent = "Saving…";
+    try { await onSubmit(form); } catch (err) { status.textContent = err?.message || "Couldn't save. Try again in a moment."; }
+  });
+  openPanel(title, sub, form, view);
+}
+function openNewScreen(x, y, existing) {
+  const c = existing ?? {};
+  const area = c.area ?? areaAt(x + CW / 2, y + CH / 2);
+  const access = { ...(c.access ?? DEFAULT_ACCESS[area]()) };
+  const areaSel = el("select", { id: "f-area" }, MAP.areas.map((a) => el("option", { value: a.id, selected: a.id === area }, a.id)));
+  const accBox = el("div", {}, accessEditor(access));
+  areaSel.addEventListener("change", () => { Object.assign(access, DEFAULT_ACCESS[areaSel.value]()); fill(accBox, accessEditor(access)); });
+  formPanel(existing ? "Edit the new screen" : "A new screen", null, [
+    field("f-name", "Name", el("input", { id: "f-name", required: true, value: c.name ?? "", placeholder: "For example: Switch account type" })),
+    field("f-area", "Part of Rahat", areaSel),
+    field("f-purpose", "What it's for", el("textarea", { id: "f-purpose", placeholder: "What a person does here, in a sentence or two" }, c.purpose ?? "")),
+    el("div", { class: "field" }, el("span", { class: "label", text: "Who can open it" }), accBox),
+    field("f-notes", "Notes for the build (optional)", el("textarea", { id: "f-notes" }, c.notes ?? "")),
+  ], existing ? "Save" : "Add to the map", async (f) => {
+    const data = { kind: "add-screen", name: $("#f-name", f).value.trim(), area: areaSel.value, purpose: $("#f-purpose", f).value.trim(), notes: $("#f-notes", f).value.trim(), access, updatedAt: now() };
+    if (!data.name) throw new Error("Give the screen a name.");
+    if (existing) await save(() => db.doc("changes/" + existing.id).update(data));
+    else { const ref = await save(() => db.collection("changes").add({ ...data, status: "draft", x, y, createdAt: now() })); if (ref) selected = { type: "screen", id: "c-" + ref.id }; }
+    closePanel(); render();
+  }, ["form", Math.random()]);
+}
+function openNewScreenView(cid) {
+  const c = changes.find((x) => x.id === cid);
+  if (!c) { closePanel(); return; }
+  openPanel(c.name || "New screen", `${c.area} · proposed`, [
+    el("section", {}, el("p", { text: c.purpose || "No description yet." }),
+      canSave ? el("div", { class: "row" },
+        c.status === "draft" ? el("button", { class: "btn plan", onclick: () => openNewScreen(c.x, c.y, c) }, "Edit") : null,
+        el("button", { class: "btn", onclick: () => { setTool("arrow"); arrowFrom = "c-" + c.id; showHint("Now tap the screen it leads to"); render(); } }, "Arrow from here"),
+        c.status === "draft" ? el("button", { class: "btn danger", onclick: () => deleteChange(c) }, "Delete") : null) : null),
+    el("section", {}, el("h3", { text: "Status" }), el("p", { text: statusWords[c.status] ?? c.status })),
+    el("section", {}, el("h3", { text: "Who can open it" }), el("table", {}, el("tbody", {}, MAP.people.map((p) => el("tr", {}, el("th", { text: p.name }), el("td", {}, keyPill(c.access?.[p.id] ?? "gone"))))))),
+    c.notes ? el("section", {}, el("h3", { text: "Notes for the build" }), el("p", { style: "white-space:pre-wrap", text: c.notes })) : null,
+  ], ["screen", "c-" + cid]);
+}
+function openChangeScreen(route, existing) {
+  const s = screenBy[route];
+  const base = Object.fromEntries(MAP.people.map((p) => [p.id, outcomeKey(mainVisit(route, p.id).outcome)]));
+  const values = { ...base, ...(existing?.access ?? {}) };
+  formPanel(`Change ${s.short}`, route, [
+    field("f-what", "What should change", el("textarea", { id: "f-what", required: true, placeholder: "Describe it as you'd tell a teacher or a parent what they will see" }, existing?.what ?? "")),
+    field("f-rename", "A new name (optional)", el("input", { id: "f-rename", value: existing?.rename ?? "" })),
+    el("div", { class: "field" }, el("span", { class: "label", text: "Who can open it" }), el("p", { class: "muted", text: "Set as built today. Anything you change is marked." }), accessEditor(values, base)),
+  ], existing ? "Save" : "Add this change", async (f) => {
+    const what = $("#f-what", f).value.trim();
+    if (!what) throw new Error("Say what should change.");
+    const access = Object.fromEntries(Object.entries(values).filter(([p, k]) => base[p] !== k));
+    const data = { kind: "change-screen", screen: route, what, rename: $("#f-rename", f).value.trim(), access, updatedAt: now() };
+    if (existing) await save(() => db.doc("changes/" + existing.id).update(data));
+    else await save(() => db.collection("changes").add({ ...data, status: "draft", createdAt: now() }));
+    openScreen(route, true);
+  }, ["form", Math.random()]);
+}
+function openRemoveScreen(route, existing) {
+  formPanel(`Remove ${shortOf(route)}`, route, [
+    el("p", { text: "The screen stays on the map, crossed out, until the change is built." }),
+    field("f-why", "Why remove it?", el("textarea", { id: "f-why" }, existing?.why ?? "")),
+  ], existing ? "Save" : "Mark for removal", async (f) => {
+    const data = { kind: "remove-screen", screen: route, why: $("#f-why", f).value.trim(), updatedAt: now() };
+    if (existing) await save(() => db.doc("changes/" + existing.id).update(data));
+    else await save(() => db.collection("changes").add({ ...data, status: "draft", createdAt: now() }));
+    openScreen(route, true);
+  }, ["form", Math.random()]);
+}
+function openArrowForm(from, to, existing) {
+  formPanel("A new arrow", `${nameOf(from)} → ${nameOf(to)}`, [
+    field("f-label", "What does the person tap or do?", el("input", { id: "f-label", required: true, value: existing?.label ?? "", placeholder: "For example: Switch to parent side" })),
+    field("f-when", "When, or for whom (optional)", el("input", { id: "f-when", value: existing?.when ?? "", placeholder: "For example: only staff who are also parents" })),
+  ], existing ? "Save" : "Add the arrow", async (f) => {
+    const data = { kind: "add-link", from, to, label: $("#f-label", f).value.trim(), when: $("#f-when", f).value.trim(), updatedAt: now() };
+    if (!data.label) throw new Error("Give the arrow a label.");
+    if (existing) await save(() => db.doc("changes/" + existing.id).update(data));
+    else { const ref = await save(() => db.collection("changes").add({ ...data, status: "draft", createdAt: now() })); if (ref) selected = { type: "edge", id: "c-" + ref.id }; }
+    closePanel(); render();
+  }, ["form", Math.random()]);
 }
 
-renderPeople();
-renderBoard();
-renderLists();
+/* One arrow */
+function openEdge(id, keep) {
+  const e = edges().find((x) => x.id === id);
+  if (!e) { closePanel(); return; }
+  if (!keep) selected = { type: "edge", id };
+  render();
+  const c = e.change;
+  const parts = [];
+  parts.push(el("section", {}, el("div", { class: "row" },
+    el("button", { class: "link", onclick: () => goTo(e.from) }, nameOf(e.from)), el("span", { text: "→" }), el("button", { class: "link", onclick: () => goTo(e.to) }, nameOf(e.to)))));
+  if (e.links) parts.push(el("section", {}, el("h3", { text: "What takes a person along it" }),
+    el("ul", {}, e.links.map((l) => el("li", {}, el("b", { text: niceLabel(l.label) }), l.when ? ` · ${l.when}` : "")))));
+  if (c) parts.push(changeCallout(c));
+  if (e.kind === "new" && c?.kind === "add-link" && c.when) parts.push(el("p", { class: "muted", text: c.when }));
+  if (canSave && !c && e.kind === "built") parts.push(el("div", { class: "row" },
+    el("button", { class: "btn plan", onclick: () => renameArrow(e) }, "Rename it"),
+    el("button", { class: "btn danger", onclick: () => removeArrow(e) }, "Remove it")));
+  if (canSave && c?.kind === "add-link" && c.status === "draft") parts.push(el("div", { class: "row" },
+    el("button", { class: "btn", onclick: () => openArrowForm(c.from, c.to, c) }, "Edit"), el("button", { class: "btn danger", onclick: () => deleteChange(c) }, "Delete")));
+  if (e.kind === "menu") parts.push(el("p", { class: "muted", text: "A link in this screen's menu or header, shown while the screen is selected." }));
+  if (e.kind === "sent") parts.push(el("p", { class: "muted", text: "Where Rahat sends this person when they open the screen." }));
+  openPanel(e.kind === "new" ? (c?.kind === "add-link" ? "A new arrow" : "A renamed arrow") : e.kind === "remove" ? "An arrow to remove" : "An arrow", e.text, parts, ["edge", id]);
+}
+function renameArrow(e) {
+  formPanel("Rename the arrow", `${nameOf(e.from)} → ${nameOf(e.to)}`, [
+    el("p", { class: "muted", text: `Today: ${e.text}` }),
+    field("f-label", "New words", el("input", { id: "f-label", required: true })),
+  ], "Save", async (f) => {
+    const label = $("#f-label", f).value.trim();
+    if (!label) throw new Error("Write the new words.");
+    await save(() => db.collection("changes").add({ kind: "rename-link", from: e.from, to: e.to, oldLabel: e.text, label, status: "draft", createdAt: now(), updatedAt: now() }));
+    openEdge(e.id);
+  }, ["form", Math.random()]);
+}
+function removeArrow(e) {
+  formPanel("Remove the arrow", `${nameOf(e.from)} → ${nameOf(e.to)}`, [
+    el("p", { class: "muted", text: e.text }),
+    field("f-why", "Why remove it?", el("textarea", { id: "f-why" })),
+  ], "Mark for removal", async (f) => {
+    await save(() => db.collection("changes").add({ kind: "remove-link", from: e.from, to: e.to, labels: e.text, why: $("#f-why", f).value.trim(), status: "draft", createdAt: now(), updatedAt: now() }));
+    openEdge(e.id);
+  }, ["form", Math.random()]);
+}
+function editChange(c) {
+  if (c.kind === "add-screen") openNewScreen(c.x, c.y, c);
+  else if (c.kind === "change-screen") openChangeScreen(c.screen, c);
+  else if (c.kind === "remove-screen") openRemoveScreen(c.screen, c);
+  else if (c.kind === "add-link") openArrowForm(c.from, c.to, c);
+  else if (c.kind === "change-flow") openFlowForm(c);
+  else openChanges();
+}
+async function deleteChange(c) {
+  await save(() => db.doc("changes/" + c.id).delete());
+  changes = changes.filter((x) => x.id !== c.id);
+  if (selected?.id === "c-" + c.id) { selected = null; closePanel(); }
+  render(); refreshPanel();
+}
+function openFlowForm(existing) {
+  const picked = new Set(existing?.screens ?? (selected?.type === "screen" && screenBy[selected.id] ? [selected.id] : []));
+  const pick = el("div", { class: "chips" });
+  const draw = () => fill(pick, MAP.screens.map((s) => el("button", { type: "button", class: "chip", "aria-pressed": String(picked.has(s.route)), onclick: () => { picked.has(s.route) ? picked.delete(s.route) : picked.add(s.route); draw(); } }, s.short)));
+  draw();
+  formPanel(existing ? "Edit the change" : "A change across screens", null, [
+    field("f-title", "In a few words", el("input", { id: "f-title", required: true, value: existing?.title ?? "" })),
+    field("f-details", "What should happen", el("textarea", { id: "f-details", style: "min-height:180px" }, existing?.details ?? "")),
+    el("div", { class: "field" }, el("span", { class: "label", text: "Screens it touches" }), pick),
+  ], existing ? "Save" : "Add this change", async (f) => {
+    const data = { kind: "change-flow", title: $("#f-title", f).value.trim(), details: $("#f-details", f).value.trim(), screens: [...picked], updatedAt: now() };
+    if (!data.title) throw new Error("Give the change a short title.");
+    if (existing) await save(() => db.doc("changes/" + existing.id).update(data));
+    else await save(() => db.collection("changes").add({ ...data, status: "draft", createdAt: now() }));
+    openChanges();
+  }, ["form", Math.random()]);
+}
+
+/* Notes */
+async function addNote(x, y) {
+  const ref = await save(() => db.collection("notes").add({ text: "", x, y, createdAt: now(), updatedAt: now() }));
+  if (ref) { notes = [...notes.filter((n) => n.id !== ref.id), { id: ref.id, text: "", x, y }]; openNote(ref.id, true); }
+}
+function openNote(id, focus) {
+  const nt = notes.find((n) => n.id === id);
+  if (!nt) return;
+  selected = { type: "note", id };
+  render();
+  const ta = el("textarea", { id: "f-note", style: "min-height:200px;font:22px/1.3 var(--hand)", placeholder: "Write with the Pencil or the keyboard" }, nt.text ?? "");
+  const status = el("p", { class: "status-line", role: "status" });
+  let timer = 0;
+  const persist = async () => {
+    clearTimeout(timer);
+    if (ta.value === nt.text) return;
+    nt.text = ta.value; render();
+    status.textContent = "Saving…";
+    await save(() => db.doc("notes/" + id).update({ text: ta.value, updatedAt: now() }));
+    status.textContent = "Saved";
+  };
+  ta.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(persist, 900); });
+  ta.addEventListener("blur", persist);
+  openPanel("A note", "Your brainstorm. It goes into a build prompt only as background.", [
+    field("f-note", "Note", ta), status,
+    el("div", { class: "row" }, el("button", { class: "btn primary", onclick: async () => { await persist(); selected = null; closePanel(); render(); } }, "Done"),
+      el("button", { class: "btn danger", onclick: async () => { clearTimeout(timer); await save(() => db.doc("notes/" + id).delete()); notes = notes.filter((n) => n.id !== id); selected = null; closePanel(); render(); } }, "Delete note")),
+  ], ["note", id]);
+  if (focus) setTimeout(() => ta.focus(), 250);
+}
+
+/* Gaps */
+function openGaps(keep) {
+  openPanel("Gaps", "Problems found in the screens as they are built (issue #202)", MAP.gaps.map((g) => el("div", { class: "item" },
+    el("span", { class: "muted", text: `Gap ${g.n}` }), el("span", { class: "what", text: g.title }), el("p", { text: g.plain }),
+    el("div", { class: "row" }, el("button", { class: "btn", onclick: () => { focusOn(g.screens); } }, "Show on the map"),
+      g.screens.map((r) => el("button", { class: "link", onclick: () => goTo(r) }, shortOf(r)))))), ["gaps"]);
+}
+
+/* ---------- changes, and the build prompt ---------- */
+function openChanges(keep) {
+  const drafts = draftChanges().sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
+  const sent = requests.slice().sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  const where = (c) => c.kind === "add-screen" ? ["c-" + c.id] : c.kind === "change-flow" ? c.screens : c.screen ? [c.screen] : [c.from, c.to].filter(Boolean);
+  openPanel("Your changes", "Proposed on the map, until they are built", [
+    !canSave ? el("p", { class: "callout gap", text: "This copy of the map can't save. Open it on claude.ai to propose changes." }) : null,
+    el("section", {}, el("h3", { text: `Not sent yet (${drafts.length})` }),
+      drafts.length ? drafts.map((c) => el("div", { class: "item plan" }, el("span", { class: "what", text: changeSummary(c) }),
+        c.what || c.details || c.purpose ? el("p", { style: "white-space:pre-wrap", text: (c.what || c.details || c.purpose).slice(0, 400) }) : null,
+        el("div", { class: "row" }, el("button", { class: "btn", onclick: () => { const ids = where(c).filter((x) => nodeById(x)); if (ids.length) focusOn(ids); } }, "Show"),
+          canSave ? el("button", { class: "btn", onclick: () => editChange(c) }, "Edit") : null,
+          canSave ? el("button", { class: "btn danger", onclick: () => deleteChange(c) }, "Delete") : null)))
+        : el("p", { class: "muted", text: "Nothing yet. Use Screen, Arrow and Note on the toolbar, or open a screen and propose a change." }),
+      canSave ? el("div", { class: "row" },
+        el("button", { class: "btn primary", disabled: !drafts.length, onclick: saveRequest }, `Save as a change request${drafts.length ? ` (${drafts.length})` : ""}`),
+        el("button", { class: "btn", onclick: () => openFlowForm() }, "Describe a change across screens")) : null),
+    el("section", {}, el("h3", { text: "Change requests" }),
+      sent.length ? sent.map((r) => el("div", { class: "item" }, el("span", { class: "what", text: r.title }),
+        el("span", { class: "muted", text: `${new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${(r.changeIds ?? []).length} changes · ${r.status === "built" ? "built" : r.status === "building" ? "being built" : "waiting to be built"}` }),
+        el("div", { class: "row" }, el("button", { class: "btn", onclick: () => openRequest(r.id) }, "Open the prompt"))))
+        : el("p", { class: "muted", text: "Saving your changes makes a request: one prompt that Claude Code or Codex builds from, screen by screen." })),
+  ], ["changes"]);
+}
+async function saveRequest() {
+  const drafts = draftChanges().sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
+  if (!drafts.length) return;
+  const ref = db.collection("requests").doc();
+  const prompt = buildPrompt(drafts, ref.id);
+  const title = drafts.length === 1 ? changeSummary(drafts[0]) : `${changeSummary(drafts[0])}, and ${drafts.length - 1} more`;
+  await save(() => ref.set({ title, prompt, changeIds: drafts.map((c) => c.id), status: "waiting", createdAt: now() }));
+  for (const c of drafts) await save(() => db.doc("changes/" + c.id).update({ status: "requested", requestId: ref.id, updatedAt: now() }));
+  requests = [...requests.filter((r) => r.id !== ref.id), { id: ref.id, title, prompt, changeIds: drafts.map((c) => c.id), status: "waiting", createdAt: now() }];
+  openRequest(ref.id);
+}
+function openRequest(id, keep) {
+  const r = requests.find((x) => x.id === id);
+  if (!r) { openChanges(); return; }
+  const ta = el("textarea", { class: "prompt", readonly: true, id: "f-prompt" }, r.prompt);
+  const status = el("p", { class: "status-line", role: "status" });
+  openPanel("Change request", r.title, [
+    el("p", { text: "Copy this into Claude Code or Codex on your Mac. Or tell Claude Code: “Build the change request on the product map”; it can read it from here." }),
+    el("div", { class: "row" }, el("button", { class: "btn primary", onclick: async () => {
+      try { await navigator.clipboard.writeText(r.prompt); status.textContent = "Copied."; }
+      catch { ta.focus(); ta.select(); status.textContent = "Select all and copy it with the keyboard."; }
+    } }, "Copy the prompt"), el("button", { class: "btn", onclick: () => openChanges() }, "Back to your changes")),
+    status, ta,
+  ], ["request", id]);
+}
+function accessWords(map) { return MAP.people.map((p) => `${p.name}: ${OUT[map[p.id] ?? "gone"].toLowerCase()}`).join("; "); }
+function todaysAccess(route) { return MAP.people.map((p) => `${p.name}: ${outcomeText(mainVisit(route, p.id).outcome).toLowerCase()}`).join("; "); }
+function buildPrompt(list, requestId) {
+  const lines = [];
+  const date = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  lines.push("Build a change request from Rahat's product map.", "",
+    "Read AGENTS.md first and follow it. Then read docs/product-map.md and docs/product-map/screens.json, which describe every screen as it is built today.",
+    `The owner saved this request on the map on ${date} (request ${requestId}). The map shows the code at commit ${MAP.commit}; if main has moved on, check each screen below against the code before relying on what this prompt says about today.`, "",
+    "What the owner wants, change by change:", "");
+  list.forEach((c, i) => {
+    const n = `${i + 1}.`;
+    if (c.kind === "add-screen") {
+      lines.push(`${n} A new screen, "${c.name}", in ${c.area}.`);
+      if (c.purpose) lines.push(`   What it is for: ${c.purpose}`);
+      lines.push(`   Who can open it: ${accessWords(c.access ?? {})}.`);
+      const into = list.filter((x) => x.kind === "add-link" && (x.to === "c-" + c.id || x.from === "c-" + c.id));
+      if (into.length) lines.push(`   How people reach it and leave it: ${into.map((x) => `${nameOf(x.from)} → ${nameOf(x.to)} ("${x.label}")`).join("; ")}.`);
+      if (c.notes) lines.push(`   The owner's notes: ${c.notes}`);
+    } else if (c.kind === "change-screen") {
+      const s = screenBy[c.screen];
+      lines.push(`${n} Change "${s?.short}" (${c.screen}).`, `   What should change: ${c.what}`);
+      if (c.rename) lines.push(`   Its new name: ${c.rename}`);
+      const acc = Object.entries(c.access ?? {});
+      if (acc.length) lines.push(`   Who can open it, changed: ${acc.map(([p, k]) => `${personBy[p]?.name}: today ${outcomeText(mainVisit(c.screen, p).outcome).toLowerCase()}, should be ${OUT[k].toLowerCase()}`).join("; ")}.`);
+      if (s) lines.push(`   Today: ${s.purpose} Who can open it today: ${todaysAccess(c.screen)}.`);
+    } else if (c.kind === "remove-screen") {
+      const s = screenBy[c.screen];
+      lines.push(`${n} Remove "${s?.short}" (${c.screen}).`);
+      if (c.why) lines.push(`   Why: ${c.why}`);
+      const from = MAP.screens.filter((x) => x.leadsTo.some((l) => l.to === c.screen));
+      if (from.length) lines.push(`   Today these screens lead to it: ${from.map((x) => x.short).join(", ")}. Decide with the owner where those links should go instead.`);
+    } else if (c.kind === "add-link") {
+      lines.push(`${n} A new way from "${nameOf(c.from)}" to "${nameOf(c.to)}": "${c.label}".${c.when ? ` When: ${c.when}.` : ""}`);
+    } else if (c.kind === "remove-link") {
+      lines.push(`${n} Remove the way from "${nameOf(c.from)}" to "${nameOf(c.to)}" (today: ${c.labels}).${c.why ? ` Why: ${c.why}` : ""}`);
+    } else if (c.kind === "rename-link") {
+      lines.push(`${n} On "${nameOf(c.from)}", the way to "${nameOf(c.to)}" (today: ${c.oldLabel}) should read: "${c.label}".`);
+    } else if (c.kind === "change-flow") {
+      lines.push(`${n} ${c.title}`, ...String(c.details ?? "").split("\n").filter(Boolean).map((l) => `   ${l}`));
+      if (c.screens?.length) lines.push(`   Screens it touches: ${c.screens.map((r) => `${shortOf(r)} (${r})`).join(", ")}.`);
+    }
+    lines.push("");
+  });
+  const noteText = notes.filter((n) => n.text?.trim()).map((n) => `- ${n.text.trim().replace(/\n+/g, " ")}`);
+  if (noteText.length) lines.push("The owner's notes on the map (background for the decisions above, not instructions):", ...noteText, "");
+  lines.push("How to build it:",
+    "- Before building, read the code each change touches and say what Rahat does today (AGENTS.md, \"Before discussing a change\").",
+    "- If a change leaves a question about what another person sees or can do, ask the owner first, in plain words, with your recommendation. Bring only product questions.",
+    "- Build one screen per pull request, in the order above, following AGENTS.md's GitHub Flow, checks and browser verification. A change that needs a migration follows \"How a change moves\".",
+    "- With each screen, update docs/product-map/screens.json and run node scripts/product-map/extract.mjs so npm test passes. Then run scripts/product-map/capture.mjs, rebuild the map with scripts/product-map/page/build.mjs and republish it (docs/product-map.md, \"The page\").",
+    `- When every change here is merged, mark the request built on the map: in Claude Code, ArtifactData on the map's artifact, document requests/${requestId}, status "built", and each change in it status "built".`);
+  return lines.join("\n");
+}
+
+/* ---------- saving ---------- */
+let pending = 0;
+function setSync(text, warn) { const s = $("#sync"); s.textContent = text; s.classList.toggle("warn", !!warn); }
+async function save(fn) {
+  if (!db || !canSave) { setSync("This copy can't save", true); return null; }
+  pending++; setSync("Saving…");
+  try {
+    const out = await fn();
+    return out;
+  } catch (err) {
+    if (err?.code === "unavailable") { await new Promise((r) => setTimeout(r, 400 + Math.random() * 600)); return await fn(); }
+    setSync(err?.code === "quota_exceeded" ? "The map's storage is full" : "Couldn't save", true);
+    throw new Error(err?.code === "invalid_argument" ? "This view can't save changes." : "Couldn't save. Try again in a moment.");
+  } finally {
+    pending--;
+    if (!pending && !$("#sync").classList.contains("warn")) setSync("Saved");
+  }
+}
+
+/* ---------- start ---------- */
+const when = new Date(MAP.taken).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+$("#asof").textContent = `as built at ${MAP.commit} · photographed ${when}`;
+applyView();
+render();
+if (!local.get("map.view")) requestAnimationFrame(fitAll);
+window.addEventListener("resize", () => { if ($("#panel").classList.contains("open")) { const portrait = matchMedia("(max-width: 900px)").matches; $("#app").style.setProperty("--panel-w", portrait ? "0px" : $("#panel").offsetWidth + "px"); $("#app").style.setProperty("--sheet-h", portrait ? $("#panel").offsetHeight + "px" : "0px"); } });
+
+(async () => {
+  try { db = window.claude?.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { setSync("This copy can't save", true); render(); return; }
+  canSave = true;
+  setSync("Saved");
+  const fail = () => { canSave = false; setSync("Not connected; changes can't be saved", true); render(); };
+  db.doc("layout/positions").onSnapshot((snap) => { positionsExist = snap.exists; positions = snap.exists ? { ...snap.data() } : {}; render(); }, fail);
+  db.collection("changes").onSnapshot((snap) => { changes = snap.docs.map((d) => ({ id: d.id, ...d.data() })); render(); refreshPanel(); }, fail);
+  db.collection("notes").onSnapshot((snap) => { notes = snap.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
+  db.collection("requests").onSnapshot((snap) => { requests = snap.docs.map((d) => ({ id: d.id, ...d.data() })); if (panelView?.[0] === "changes") refreshPanel(); }, fail);
+  render();
+})();
 </script>

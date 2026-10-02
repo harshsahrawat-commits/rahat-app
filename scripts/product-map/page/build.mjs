@@ -8,7 +8,8 @@
  * repository: index.html (template.html with the map's data inside) and
  * img/, one small JPEG per distinct screenshot. Claude Code publishes that
  * folder as the private claude.ai page with its Artifact tool; Codex can
- * build it but has no way to publish it.
+ * build it but has no way to publish it. The page keeps the owner's layout,
+ * notes and proposed changes in its own store, not in this repository.
  *
  *   node scripts/product-map/page/build.mjs --capture ~/rahat-map-screenshots/<date> --out ~/rahat-map-page
  *
@@ -101,8 +102,8 @@ const VARIANT = {
   "not-their-child": "Another family's child",
 };
 
-// The gaps of issue #202 and the changes the owner has decided on, until the
-// page's edit mode keeps them. Update these when an item is fixed or decided.
+// The gaps of issue #202. Update these when one is fixed. (The owner's
+// proposed changes live in the page's own store, not here.)
 const GAPS = [
   { n: 1, title: "Add a document can't be reached by clicking", plain: "No menu, button or link leads to it; it opens only by typing its address. Students names it in words, not as a link.", screens: ["/[school]/documents", "/[school]/students"] },
   { n: 2, title: "Upload messages point teachers to Tasks, which they can't open", plain: "Status lines say the office can try again from Tasks; teachers, counsellors and the school's other kinds can't open Tasks.", screens: ["/[school]/documents", "/[school]/tasks"] },
@@ -114,26 +115,21 @@ const GAPS = [
   { n: 8, title: "Four staff pages take the school from the person, not the address", plain: "Students, a child's record, Add a document and Tasks use the person's first staff record. The rest of step 5's 'the school comes from the address' work.", screens: ["/[school]/students", "/[school]/students/[studentId]", "/[school]/documents", "/[school]/tasks"] },
   { n: 9, title: "A mistyped child address shows an error", plain: "'Couldn't load this… Try again', and Try again never works. Every other screen says 'This page doesn't exist.'", screens: ["/[school]/students/[studentId]"] },
 ];
-const PROPOSALS = [
-  {
-    id: 1,
-    title: "Switch account type, for staff who are also parents",
-    status: "Decided 2 October 2026 · not built yet",
-    why: "A teacher whose own child studies at a school using Rahat needs both sides with one sign-in.",
-    decisions: [
-      "One sign-in, and a simple “switch account type” between the staff side and the parent side, like the row of names a parent with several children switches between. Only people who are both see it.",
-      "After signing in they land on the staff side, as today. The parent side is one tap away.",
-      "Staff who are not parents and type the parent address are taken back to their own home page.",
-      "The parent side shows only their own children.",
-      "The same switch works when the child is at a different school that uses Rahat.",
-      "The admin account never gets the switch: it is a separate, unique kind of account. An admin who is also a parent signs in as a parent with another account.",
-    ],
-    screens: ["/parent", "/parent/children/[studentId]", "/[school]", "/app"],
-  },
-];
 
 const missing = words.screens.map((s) => s.route).filter((r) => !SHORT[r]);
 if (missing.length) throw new Error(`Give these screens a short name in SHORT: ${missing.join(", ")}`);
+
+// A link written in a file that three or more screens share (a header, a side
+// menu, the website's menu and footer) is a menu link: the map draws it only
+// while its screen is selected, so the sheet is not buried in arrows.
+const usedBy = new Map();
+for (const s of words.screens) for (const l of s.leadsTo) {
+  const file = l.at?.split(":")[0];
+  if (!file) continue;
+  if (!usedBy.has(file)) usedBy.set(file, new Set());
+  usedBy.get(file).add(s.route);
+}
+const isMenu = (l) => (usedBy.get(l.at?.split(":")[0])?.size ?? 0) >= 3;
 
 // The frames (headers, side menus) around a screen, from the layout files the code wraps it in.
 const framesOf = (route) => {
@@ -152,7 +148,7 @@ const screens = Object.keys(SHORT).map((route) => {
     purpose: s.purpose,
     shows: s.shows,
     actions: s.actions.map((a) => ({ label: a.label, does: a.does })),
-    leadsTo: s.leadsTo.map((l) => ({ label: l.label, to: l.to, when: l.when })),
+    leadsTo: s.leadsTo.map((l) => ({ label: l.label, to: l.to, when: l.when, menu: isMenu(l) })),
     access: s.access.map((a) => ({ people: a.people, result: a.result, note: a.note })),
     differences: s.differences,
     asBuilt: s.asBuilt,
@@ -197,7 +193,6 @@ const data = {
   visits,
   frames: words.layouts.map((l) => ({ name: l.name, leadsTo: l.leadsTo.map((x) => ({ label: x.label, to: x.to, when: x.when })) })),
   gaps: GAPS,
-  proposals: PROPOSALS,
 };
 const html = readFileSync(path.join(HERE, "template.html"), "utf8").replace(
   "/*MAP_DATA*/null",
