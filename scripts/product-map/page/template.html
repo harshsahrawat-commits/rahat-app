@@ -65,8 +65,12 @@ button { cursor: pointer; }
 #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #world.moving { will-change: transform; }
 .zone { position: absolute; border: 3px dashed var(--rule); border-radius: 48px; background: var(--zone); }
-.zone-title { position: absolute; left: 44px; top: 26px; display: grid; gap: 2px; pointer-events: none; }
-.zone-title b { font: 700 54px/1 var(--hand); }
+.zone.is-grouped { border-style: solid; border-color: var(--wine); }
+.zone-grip { position: absolute; left: 22px; top: 14px; display: flex; align-items: center; gap: 14px; padding: 8px 26px 8px 12px; border-radius: 22px; cursor: grab; }
+.zone-grip:active { cursor: grabbing; background: var(--card); }
+.zone-grip svg { width: 30px; height: 46px; fill: var(--muted); flex: none; }
+.zone-title { display: grid; gap: 2px; }
+.zone-title b { font: 700 58px/1 var(--hand); }
 .zone-title span { font-size: 22px; color: var(--muted); }
 #edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 #edges path { fill: none; stroke-linecap: round; transition: opacity .15s; }
@@ -108,6 +112,7 @@ button { cursor: pointer; }
 .card.is-rel { border-color: var(--wine); opacity: 1; }
 .card.is-source { box-shadow: 0 0 0 6px var(--plan-rule), var(--shadow); }
 .card.dragging { box-shadow: 0 20px 50px #2a151840; opacity: .95; z-index: 5; }
+.card.is-grouped, .note.is-grouped { outline: 6px dashed var(--wine); outline-offset: 9px; }
 
 .elabel {
   position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 300px; padding: 5px 12px; border-radius: 10px;
@@ -139,6 +144,11 @@ button { cursor: pointer; }
   position: absolute; left: 50%; top: 66px; transform: translateX(calc(-50% - var(--panel-w) / 2)); z-index: 11;
   padding: 10px 12px 10px 18px; display: flex; align-items: center; gap: 14px; font: 700 20px/1.2 var(--hand); max-width: calc(100% - 40px - var(--panel-w));
   background: var(--plan-bg); border: 2px solid var(--plan-rule); color: var(--plan);
+}
+#marquee { position: absolute; z-index: 9; border: 2px dashed var(--wine); background: #c4456918; border-radius: 6px; pointer-events: none; }
+#groupbar {
+  position: absolute; left: calc((100% - var(--panel-w)) / 2); bottom: calc(92px + var(--sheet-h)); transform: translateX(-50%); z-index: 10;
+  padding: 8px 8px 8px 18px; display: flex; align-items: center; gap: 14px; font: 700 19px/1.2 var(--hand); max-width: calc(100% - 24px - var(--panel-w));
 }
 #toolbar {
   position: absolute; left: calc((100% - var(--panel-w)) / 2); bottom: calc(14px + var(--sheet-h)); transform: translateX(-50%); z-index: 10;
@@ -257,9 +267,12 @@ td .muted { display: block; margin-top: 4px; }
 
   <div id="brand" class="chip-ui"><b>Rahat product map</b><span id="asof"></span><span id="sync">Connecting…</span></div>
   <div id="hint" class="chip-ui" hidden><span id="hint-text"></span><button class="btn" id="hint-cancel">Cancel</button></div>
+  <div id="marquee" hidden></div>
+  <div id="groupbar" class="chip-ui" hidden><span id="group-text"></span><button class="btn" id="group-clear">Clear</button></div>
 
   <nav id="toolbar" class="chip-ui" aria-label="Map tools">
     <button class="tb" id="t-move" aria-pressed="true" title="Move and open"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><small>Move</small></button>
+    <button class="tb" id="t-select" aria-pressed="false" title="Select a group of screens to move together"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="15" height="15" rx="2" stroke-dasharray="3 3"/><path d="M12 12l9 3.5-4 1.5-1.5 4z"/></svg><small>Select</small></button>
     <button class="tb" id="t-screen" aria-pressed="false" title="Add a new screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M12 8v6M9 11h6"/></svg><small>Screen</small></button>
     <button class="tb" id="t-arrow" aria-pressed="false" title="Draw a new arrow between two screens"><svg viewBox="0 0 24 24"><path d="M4 18C8 8 14 8 20 6M20 6l-5-1M20 6l-2 5"/></svg><small>Arrow</small></button>
     <button class="tb" id="t-note" aria-pressed="false" title="Add a note"><svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/></svg><small>Note</small></button>
@@ -353,6 +366,7 @@ if (seeAs && !personBy[seeAs]) seeAs = null;
 let tool = "move";
 let arrowFrom = null;
 let selected = null;     // {type: "screen"|"edge"|"note", id}
+let group = new Set();   // screens and notes selected to move together
 let panelView = null;    // what the panel shows, to refresh it when data changes
 
 const draftChanges = () => changes.filter((c) => c.status === "draft");
@@ -461,9 +475,25 @@ function zoneBoxes() {
       x1: Math.max(...ps.map((p) => p.x + CW)) + 70, y1: Math.max(...ps.map((p) => p.y + CH)) + 70 };
   });
 }
+const GRIP = '<svg viewBox="0 0 30 46" aria-hidden="true"><circle cx="9" cy="9" r="4"/><circle cx="21" cy="9" r="4"/><circle cx="9" cy="23" r="4"/><circle cx="21" cy="23" r="4"/><circle cx="9" cy="37" r="4"/><circle cx="21" cy="37" r="4"/></svg>';
 function renderZones() {
-  fill($("#zones"), zoneBoxes().map((z) => el("div", { class: "zone", style: `left:${z.x0}px;top:${z.y0}px;width:${z.x1 - z.x0}px;height:${z.y1 - z.y0}px` },
-    el("div", { class: "zone-title" }, el("b", { text: z.area.id }), el("span", { text: z.area.say })))));
+  fill($("#zones"), zoneBoxes().map((z) => {
+    const members = zoneMembers(z.area.id, z);
+    const grouped = members.length > 0 && members.every((id) => group.has(id));
+    const grip = el("div", { class: "zone-grip", "data-zone": z.area.id, title: `Drag to move all of ${z.area.id}; tap to select it` });
+    grip.innerHTML = GRIP;
+    grip.append(el("div", { class: "zone-title" }, el("b", { text: z.area.id }), el("span", { text: z.area.say })));
+    return el("div", { class: `zone${grouped ? " is-grouped" : ""}`, style: `left:${z.x0}px;top:${z.y0}px;width:${z.x1 - z.x0}px;height:${z.y1 - z.y0}px` }, grip);
+  }));
+}
+// Everything a part of Rahat holds: its screens, and the notes lying inside it.
+function zoneMembers(areaId, box = zoneBoxes().find((z) => z.area.id === areaId)) {
+  const ids = nodes().filter((n) => n.area === areaId).map((n) => n.id);
+  if (box) for (const nt of notes) {
+    const cx = nt.x + 140, cy = nt.y + 60;
+    if (cx >= box.x0 && cx <= box.x1 && cy >= box.y0 && cy <= box.y1) ids.push("n-" + nt.id);
+  }
+  return ids;
 }
 // The part of Rahat a point on the sheet falls in, or the nearest one.
 function areaAt(x, y) {
@@ -504,6 +534,7 @@ function renderCards() {
     c.classList.toggle("is-sel", selected?.type === "screen" && selected.id === n.id);
     c.classList.toggle("is-source", arrowFrom === n.id);
     c.classList.toggle("dragging", drag.has(n.id));
+    c.classList.toggle("is-grouped", group.has(n.id));
   }
   for (const [id, c] of cardEls) if (!seen.has(id)) { c.remove(); cardEls.delete(id); }
 }
@@ -559,6 +590,7 @@ function renderNotes() {
     e.textContent = nt.text || "Tap to write";
     e.classList.toggle("empty", !nt.text);
     e.classList.toggle("is-sel", selected?.type === "note" && selected.id === nt.id);
+    e.classList.toggle("is-grouped", group.has(id));
   }
   for (const [id, e] of noteEls) if (!seen.has(id)) { e.remove(); noteEls.delete(id); }
 }
@@ -600,20 +632,31 @@ function edges() {
   }
   return list.filter((e) => nodeById(e.from) && nodeById(e.to));
 }
+// The four sides of a screen: [x, y, outward x, outward y] at each side's middle.
 const SIDES = (r) => [[r.x, r.y + r.h / 2, -1, 0], [r.x + r.w, r.y + r.h / 2, 1, 0], [r.x + r.w / 2, r.y, 0, -1], [r.x + r.w / 2, r.y + r.h, 0, 1]];
-function geometry(a, b, bend) {
+// The pair of sides an arrow uses: the ones facing each other, never leaving a screen backwards.
+function facingSides(a, b) {
+  const A = SIDES(a), B = SIDES(b);
   let best = null;
-  for (const s1 of SIDES(a)) for (const s2 of SIDES(b)) {
-    const dx = s2[0] - s1[0], dy = s2[1] - s1[1], d = Math.hypot(dx, dy);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const s1 = A[i], s2 = B[j], dx = s2[0] - s1[0], dy = s2[1] - s1[1];
     const away = (s1[2] * dx + s1[3] * dy < 0 ? 600 : 0) + (s2[2] * -dx + s2[3] * -dy < 0 ? 600 : 0);
-    if (!best || d + away < best.score) best = { s1, s2, d, score: d + away };
+    const score = Math.hypot(dx, dy) + away;
+    if (!best || score < best.score) best = { i, j, score };
   }
-  const { s1, s2, d } = best;
-  const k = Math.max(60, d * 0.4);
-  const nx = -(s2[1] - s1[1]) / (d || 1), ny = (s2[0] - s1[0]) / (d || 1);
+  return best;
+}
+// A point a fraction t along side i, with that side's outward direction.
+function portAt(r, i, t) {
+  if (i === 0) return [r.x, r.y + r.h * t, -1, 0];
+  if (i === 1) return [r.x + r.w, r.y + r.h * t, 1, 0];
+  if (i === 2) return [r.x + r.w * t, r.y, 0, -1];
+  return [r.x + r.w * t, r.y + r.h, 0, 1];
+}
+function curve(s1, s2) {
+  const k = Math.max(60, Math.hypot(s2[0] - s1[0], s2[1] - s1[1]) * 0.4);
   const p0 = [s1[0], s1[1]], p3 = [s2[0], s2[1]];
-  const p1 = [s1[0] + s1[2] * k + nx * bend, s1[1] + s1[3] * k + ny * bend];
-  const p2 = [s2[0] + s2[2] * k + nx * bend, s2[1] + s2[3] * k + ny * bend];
+  const p1 = [s1[0] + s1[2] * k, s1[1] + s1[3] * k], p2 = [s2[0] + s2[2] * k, s2[1] + s2[3] * k];
   const mid = [0.125 * p0[0] + 0.375 * p1[0] + 0.375 * p2[0] + 0.125 * p3[0], 0.125 * p0[1] + 0.375 * p1[1] + 0.375 * p2[1] + 0.125 * p3[1]];
   return { d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`, mid };
 }
@@ -621,16 +664,32 @@ const labelEls = new Map();
 function renderEdges() {
   const g = $("#edge-paths");
   const list = edges();
-  const keys = new Set(list.map((e) => `${e.from}>${e.to}`));
-  const rect = (id) => { const p = posOf(nodeById(id)); return { x: p.x, y: p.y, w: CW, h: CH }; };
+  const rects = new Map();
+  const rect = (id) => { if (!rects.has(id)) { const p = posOf(nodeById(id)); rects.set(id, { x: p.x, y: p.y, w: CW, h: CH }); } return rects.get(id); };
+  const centre = (r) => [r.x + r.w / 2, r.y + r.h / 2];
+  // Each arrow gets its own point on the border: the arrows on one side are spread along it,
+  // in the order of where their other end lies, so they leave and arrive without crossing.
+  const sides = new Map();
+  const add = (node, side, e, end, other) => { const k = `${node}|${side}`; if (!sides.has(k)) sides.set(k, []); sides.get(k).push({ e, end, other }); };
+  for (const e of list) {
+    const a = rect(e.from), b = rect(e.to), { i, j } = facingSides(a, b);
+    e.sa = i; e.sb = j; e.ta = 0.5; e.tb = 0.5;
+    if (e.kind === "menu" || e.kind === "sent") continue; // shown for a moment; they don't move the others
+    add(e.from, i, e, "ta", centre(b));
+    add(e.to, j, e, "tb", centre(a));
+  }
+  for (const [k, ends] of sides) {
+    const along = Number(k.slice(k.lastIndexOf("|") + 1)) < 2 ? 1 : 0;
+    ends.sort((p, q) => p.other[along] - q.other[along] || (p.e.id < q.e.id ? -1 : 1));
+    ends.forEach((x, n) => { x.e[x.end] = (n + 1) / (ends.length + 1); });
+  }
   const selId = selected?.type === "screen" ? selected.id : null;
   const relCards = new Set();
   const paths = [];
   const box = $("#labels");
   const seen = new Set();
   for (const e of list) {
-    const bend = keys.has(`${e.to}>${e.from}`) ? 46 : 0;
-    const { d, mid } = geometry(rect(e.from), rect(e.to), bend);
+    const { d, mid } = curve(portAt(rect(e.from), e.sa, e.ta), portAt(rect(e.to), e.sb, e.tb));
     const rel = (selId && (e.from === selId || e.to === selId)) || (selected?.type === "edge" && selected.id === e.id);
     if (rel && selId) relCards.add(e.from === selId ? e.to : e.from);
     paths.push(`<path class="e-${e.kind}${rel ? " rel" : ""}" d="${d}" marker-end="url(#m-${e.kind})"></path>`);
@@ -649,8 +708,17 @@ function renderEdges() {
 let edgeFrame = 0;
 const redrawSoon = () => { if (!edgeFrame) edgeFrame = requestAnimationFrame(() => { edgeFrame = 0; renderZones(); renderCards(); renderNotes(); renderEdges(); }); };
 
+function renderGroupbar() {
+  const bar = $("#groupbar");
+  if (!group.size) { bar.hidden = true; return; }
+  const screensN = [...group].filter((id) => !id.startsWith("n-")).length, notesN = group.size - screensN;
+  $("#group-text").textContent = `${screensN} screen${screensN === 1 ? "" : "s"}${notesN ? ` and ${notesN} note${notesN === 1 ? "" : "s"}` : ""} selected · drag any of them to move them together`;
+  bar.hidden = false;
+}
+$("#group-clear").addEventListener("click", () => { group.clear(); render(); });
 function renderToolbar() {
-  for (const t of ["move", "screen", "arrow", "note"]) $(`#t-${t}`).setAttribute("aria-pressed", String(tool === t));
+  renderGroupbar();
+  for (const t of ["move", "select", "screen", "arrow", "note"]) $(`#t-${t}`).setAttribute("aria-pressed", String(tool === t));
   for (const t of ["screen", "arrow", "note"]) $(`#t-${t}`).disabled = !canSave;
   $("#see-label").textContent = seeAs ? personBy[seeAs].name : "Everyone";
   const n = draftChanges().length;
@@ -676,10 +744,11 @@ stage.addEventListener("pointerdown", (e) => {
   pointers.set(e.pointerId, { ...p, type: e.pointerType });
   try { stage.setPointerCapture(e.pointerId); } catch {}
   if (pointers.size === 1) {
-    const card = e.target.closest(".card"), note = e.target.closest(".note"), label = e.target.closest(".elabel");
-    gesture = { kind: "press", id: e.pointerId, start: p, last: p, t: performance.now(), card: card?.dataset.id, note: note?.dataset.note, label: label?.dataset.edge, type: e.pointerType, track: [] };
+    const card = e.target.closest(".card"), note = e.target.closest(".note"), label = e.target.closest(".elabel"), zone = e.target.closest("[data-zone]");
+    gesture = { kind: "press", id: e.pointerId, start: p, last: p, t: performance.now(), card: card?.dataset.id, note: note?.dataset.note, label: label?.dataset.edge, zone: zone?.dataset.zone, type: e.pointerType, track: [] };
   } else if (pointers.size === 2) {
     if (gesture?.kind === "drag") endDrag(false, gesture);
+    $("#marquee").hidden = true;
     const [a, b] = [...pointers.values()];
     gesture = { kind: "pinch", start: { ...view }, d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, m0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
     world.classList.add("moving");
@@ -703,14 +772,19 @@ stage.addEventListener("pointermove", (e) => {
   const moved = Math.hypot(p.x - gesture.start.x, p.y - gesture.start.y);
   if (gesture.kind === "press" && moved > (gesture.type === "mouse" ? 4 : 9)) {
     const nodeId = gesture.card ?? (gesture.note ? "n-" + gesture.note : null);
-    if (nodeId && tool === "move") {
-      const n = gesture.card ? nodeById(gesture.card) : null;
-      const nt = gesture.note ? notes.find((x) => x.id === gesture.note) : null;
-      const start = n ? posOf(n) : { x: nt.x, y: nt.y };
-      gesture = { ...gesture, kind: "drag", node: nodeId, from: start, w0: toWorld(gesture.start) };
-      drag.set(nodeId, { ...start });
+    const arranging = tool === "move" || tool === "select";
+    if (gesture.zone && arranging) {
+      // A part's title is its handle: everything in it moves together.
+      group = new Set(zoneMembers(gesture.zone));
+      startDrag(gesture, [...group]);
+    } else if (nodeId && arranging) {
+      if (tool === "select") group.add(nodeId);
+      else if (!group.has(nodeId)) group.clear();
+      startDrag(gesture, group.has(nodeId) ? [...group] : [nodeId]);
+    } else if (tool === "select") {
+      gesture.kind = "marquee";
     } else {
-      gesture = { ...gesture, kind: "pan" };
+      gesture.kind = "pan";
       world.classList.add("moving");
     }
   }
@@ -720,9 +794,14 @@ stage.addEventListener("pointermove", (e) => {
     gesture.track.push({ x: p.x, y: p.y, t: performance.now() });
     if (gesture.track.length > 6) gesture.track.shift();
   } else if (gesture.kind === "drag") {
-    const w = toWorld(p);
-    drag.set(gesture.node, { x: Math.round(gesture.from.x + w.x - gesture.w0.x), y: Math.round(gesture.from.y + w.y - gesture.w0.y) });
+    const w = toWorld(p), dx = w.x - gesture.w0.x, dy = w.y - gesture.w0.y;
+    for (const id of gesture.ids) drag.set(id, { x: Math.round(gesture.from[id].x + dx), y: Math.round(gesture.from[id].y + dy) });
     redrawSoon();
+  } else if (gesture.kind === "marquee") {
+    const m = $("#marquee");
+    m.hidden = false;
+    m.style.left = Math.min(p.x, gesture.start.x) + "px"; m.style.top = Math.min(p.y, gesture.start.y) + "px";
+    m.style.width = Math.abs(p.x - gesture.start.x) + "px"; m.style.height = Math.abs(p.y - gesture.start.y) + "px";
   }
   gesture.last = p;
 });
@@ -744,6 +823,7 @@ function endPointer(e, cancelled) {
   world.classList.remove("moving");
   if (g.kind === "press" && !cancelled) tap(g);
   else if (g.kind === "drag") endDrag(cancelled, g);
+  else if (g.kind === "marquee") endMarquee(g, cancelled);
   else if (g.kind === "pan" && !reduceMotion && g.track.length > 1) {
     const a = g.track[0], b = g.track[g.track.length - 1], dt = Math.max(1, b.t - a.t);
     let vx = (b.x - a.x) / dt * 16, vy = (b.y - a.y) / dt * 16;
@@ -767,30 +847,70 @@ stage.addEventListener("wheel", (e) => {
 }, { passive: false });
 for (const t of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(t, (e) => e.preventDefault());
 
+// Where something sits now, before it is dragged.
+function startPos(id) {
+  if (id.startsWith("n-")) { const nt = notes.find((x) => "n-" + x.id === id); return nt ? { x: nt.x, y: nt.y } : null; }
+  const n = nodeById(id);
+  return n ? { ...posOf(n) } : null;
+}
+function startDrag(g, ids) {
+  g.kind = "drag";
+  g.w0 = toWorld(g.start);
+  g.from = {};
+  for (const id of ids) { const p = startPos(id); if (p) { g.from[id] = p; drag.set(id, { ...p }); } }
+  g.ids = Object.keys(g.from);
+}
 async function endDrag(cancelled, g = gesture) {
-  const id = g?.node;
-  if (!id || !drag.has(id)) return;
-  const p = drag.get(id);
-  if (cancelled) { drag.delete(id); render(); return; }
-  try {
-    if (id.startsWith("n-")) await save(() => db.doc("notes/" + id.slice(2)).update({ x: p.x, y: p.y }));
-    else if (id.startsWith("c-")) await save(() => db.doc("changes/" + id.slice(2)).update({ x: p.x, y: p.y }));
-    else {
-      positions = { ...positions, [slug(id)]: p };
-      if (canSave) await save(() => positionsExist ? db.doc("layout/positions").update({ [slug(id)]: p }) : db.doc("layout/positions").set(positions));
-    }
-  } finally {
-    if (id.startsWith("n-")) { const nt = notes.find((x) => "n-" + x.id === id); if (nt) Object.assign(nt, p); }
-    if (id.startsWith("c-")) { const c = changes.find((x) => "c-" + x.id === id); if (c) Object.assign(c, p); }
-    drag.delete(id);
-    render();
+  const ids = (g?.ids ?? []).filter((id) => drag.has(id));
+  if (!ids.length) return;
+  const at = Object.fromEntries(ids.map((id) => [id, drag.get(id)]));
+  for (const id of ids) drag.delete(id);
+  if (cancelled) { render(); return; }
+  // The new places count at once, so nothing jumps back while they save.
+  const patch = {};
+  for (const id of ids) {
+    if (id.startsWith("n-")) { const nt = notes.find((x) => "n-" + x.id === id); if (nt) Object.assign(nt, at[id]); }
+    else if (id.startsWith("c-")) { const c = changes.find((x) => "c-" + x.id === id); if (c) Object.assign(c, at[id]); }
+    else patch[slug(id)] = at[id];
   }
+  positions = { ...positions, ...patch };
+  render();
+  try {
+    if (Object.keys(patch).length && canSave) {
+      await save(() => positionsExist ? db.doc("layout/positions").update(patch) : db.doc("layout/positions").set(positions));
+      positionsExist = true;
+    }
+    for (const id of ids) {
+      if (id.startsWith("n-")) await save(() => db.doc("notes/" + id.slice(2)).update(at[id]));
+      else if (id.startsWith("c-")) await save(() => db.doc("changes/" + id.slice(2)).update(at[id]));
+    }
+  } catch {}
+}
+// A box dragged on the sheet with Select picks every screen and note it touches.
+function endMarquee(g, cancelled) {
+  $("#marquee").hidden = true;
+  if (cancelled) return;
+  const a = toWorld(g.start), b = toWorld(g.last);
+  const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+  const hit = (x, y, w, h) => x < x1 && x + w > x0 && y < y1 && y + h > y0;
+  for (const n of nodes()) { const p = posOf(n); if (hit(p.x, p.y, CW, CH)) group.add(n.id); }
+  for (const nt of notes) if (hit(nt.x, nt.y, 280, 140)) group.add("n-" + nt.id);
+  render();
 }
 
 function tap(g) {
   const w = toWorld(g.start);
   const double = performance.now() - lastTap.t < 320 && Math.hypot(g.start.x - lastTap.x, g.start.y - lastTap.y) < 30;
   lastTap = { t: performance.now(), x: g.start.x, y: g.start.y };
+  if (tool === "select") {
+    const id = g.card ?? (g.note ? "n-" + g.note : null);
+    if (g.zone) zoneMembers(g.zone).forEach((x) => group.add(x));
+    else if (id) group.has(id) ? group.delete(id) : group.add(id);
+    else group.clear();
+    render();
+    return;
+  }
+  if (g.zone && tool === "move") { group = new Set(zoneMembers(g.zone)); render(); return; }
   if (tool === "screen") { setTool("move"); openNewScreen(Math.round(w.x - CW / 2), Math.round(w.y - CH / 2)); return; }
   if (tool === "note") { setTool("move"); addNote(Math.round(w.x - 140), Math.round(w.y - 60)); return; }
   if (tool === "arrow") {
@@ -806,7 +926,7 @@ function tap(g) {
   if (g.note) { openNote(g.note); return; }
   if (g.label) { openEdge(g.label); return; }
   if (double) { zoomAt(g.start.x, g.start.y, 1.8); return; }
-  if (selected) { selected = null; closePanel(); render(); }
+  if (selected || group.size) { selected = null; group.clear(); closePanel(); render(); }
 }
 
 /* ---------- tools and hints ---------- */
@@ -816,13 +936,14 @@ function setTool(t) {
   if (t === "screen") showHint("Tap where the new screen goes");
   else if (t === "note") showHint("Tap where the note goes");
   else if (t === "arrow") showHint("Tap the screen the arrow starts from");
+  else if (t === "select") showHint("Drag a box around screens, or tap them, then drag any of them");
   else hideHint();
   render();
 }
 function showHint(text) { $("#hint-text").textContent = text; $("#hint").hidden = false; }
 function hideHint() { $("#hint").hidden = true; }
 $("#hint-cancel").addEventListener("click", () => setTool("move"));
-for (const t of ["move", "screen", "arrow", "note"]) $(`#t-${t}`).addEventListener("click", () => setTool(tool === t ? "move" : t));
+for (const t of ["move", "select", "screen", "arrow", "note"]) $(`#t-${t}`).addEventListener("click", () => setTool(tool === t ? "move" : t));
 $("#t-zoomin").addEventListener("click", () => { const a = visibleArea(); zoomAt(a.w / 2, a.y + a.h / 2, 1.4); });
 $("#t-zoomout").addEventListener("click", () => { const a = visibleArea(); zoomAt(a.w / 2, a.y + a.h / 2, 1 / 1.4); });
 $("#t-fit").addEventListener("click", fitAll);
@@ -878,7 +999,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!$("#viewer").hidden) { $("#viewer").hidden = true; return; }
   if (tool !== "move") { setTool("move"); return; }
-  selected = null; closePanel(); render();
+  selected = null; group.clear(); closePanel(); render();
 });
 function refreshPanel() {
   if (!panelView) return;
