@@ -29,9 +29,8 @@ export function choiceHeading(words: readonly string[]): string {
 }
 
 export function settingsCopy(t: Terms) {
-  /** Said on both word cards: nothing outside School set-up reads the words yet. */
-  const setUpOnly =
-    "For now this changes the words in School set-up only. Other pages in Rahat still say Class and Section.";
+  /** Said on both word cards: where the school's words appear today. */
+  const whereShown = "These words show in School set-up and on your staff's home page.";
 
   return {
     title: "Settings",
@@ -60,7 +59,7 @@ export function settingsCopy(t: Terms) {
       /** `next`: the words as they will be once this word is saved. */
       preview: (next: Terms) =>
         `School set-up will say "${next.Classes} and ${next.Sections}" and "Add a ${next.Class}". "Class teacher" and "co-class teacher" keep their names.`,
-      setUpOnly,
+      whereShown,
       /** The checkbox that renames the Classes named with the old word, with the first and last as examples. */
       renameLabel: (renames: readonly ClassRename[]) => {
         if (renames.length === 0) return "";
@@ -91,7 +90,7 @@ export function settingsCopy(t: Terms) {
       preview: (next: Terms, label: string) =>
         `School set-up will say "${next.Classes} and ${next.Sections}". Labels such as ${label} stay as they are.`,
       exampleLabel: "IV-A",
-      setUpOnly,
+      whereShown,
     },
     passMark: {
       heading: "Pass mark",

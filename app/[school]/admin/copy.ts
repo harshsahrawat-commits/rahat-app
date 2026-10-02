@@ -84,7 +84,7 @@ export const ADMIN_COPY = {
     listTitle: "What to set up",
     notReady: "Not ready yet",
     stepLabel: (n: number) => `Step ${n}`,
-    note: "Nothing here changes how teachers, the office or parents use Rahat today; the staff pages move onto it in the next part of the rebuild.",
+    note: "Your staff see what you set up here, on their home page and in the attendance register.",
     /** One short status line per built area, in parts the page separates. */
     status: {
       noSession: "No session yet",
@@ -107,7 +107,6 @@ export const ADMIN_COPY = {
         n === 0 ? "every subject has a teacher" : n === 1 ? "1 subject without a teacher" : `${n} subjects without a teacher`,
       words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
       passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%, not used yet`),
-      done: "Set up",
     },
   },
   area: {
