@@ -17,8 +17,10 @@
  * "couldn't load" screen, never an empty register (#75).
  */
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { readData } from "@/lib/supabase/read-guard";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
@@ -35,7 +37,40 @@ import {
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
 import { ATTENDANCE_COPY as COPY } from "./copy";
 
-export const metadata = { title: "Attendance — Rahat" };
+/**
+ * The Section in the address, for someone who takes attendance in this school,
+ * or null. Shared by the page and its browser tab's title (cached per
+ * request), so the tab names the class ("Attendance, 4-A — Rahat") without a
+ * second read, and never names one the person may not open (#202, gap 7).
+ */
+const registerSection = cache(async (school: string, sectionId: string) => {
+  const actor = await staffForPage(school);
+  if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) return null;
+  const section = readData(
+    await actor.supabase
+      .from("sections")
+      .select("id, name, class_levels(name, short_name), academic_sessions(name, starts_on, ends_on)")
+      .eq("id", sectionId)
+      .eq("school_id", actor.schoolId)
+      .maybeSingle(),
+  );
+  if (!section?.class_levels || !section.academic_sessions) return null;
+  const label = sectionLabel(
+    { name: section.class_levels.name, shortName: section.class_levels.short_name },
+    section.name,
+  );
+  return { actor, label, session: section.academic_sessions };
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ school: string; sectionId: string }>;
+}): Promise<Metadata> {
+  const { school, sectionId } = await params;
+  const found = await registerSection(school, sectionId);
+  return { title: found ? COPY.tabTitle(found.label) : "Page not found — Rahat" };
+}
 
 export default async function AttendancePage({
   params,
@@ -47,24 +82,10 @@ export default async function AttendancePage({
   const { school, sectionId } = await params;
   const { day: asked } = await searchParams;
 
-  const actor = await staffForPage(school);
-  if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) notFound();
+  const found = await registerSection(school, sectionId);
+  if (!found) notFound();
+  const { actor, label, session } = found;
   const { supabase, schoolId } = actor;
-
-  const section = readData(
-    await supabase
-      .from("sections")
-      .select("id, name, class_levels(name, short_name), academic_sessions(name, starts_on, ends_on)")
-      .eq("id", sectionId)
-      .eq("school_id", schoolId)
-      .maybeSingle(),
-  );
-  if (!section?.class_levels || !section.academic_sessions) notFound();
-  const label = sectionLabel(
-    { name: section.class_levels.name, shortName: section.class_levels.short_name },
-    section.name,
-  );
-  const session = section.academic_sessions;
 
   const today = todayInIndia();
   const days = changeableDays(today, { startsOn: session.starts_on, endsOn: session.ends_on });
