@@ -396,7 +396,9 @@ function applyView() {
   const g = 44 * view.s;
   stage.style.backgroundSize = `${g}px ${g}px`;
   stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
-  stage.dataset.zoom = view.s < 0.42 ? "far" : view.s < 0.8 ? "mid" : "near";
+  const zoom = view.s < 0.42 ? "far" : view.s < 0.8 ? "mid" : "near";
+  if (stage.dataset.zoom === "far" && zoom !== "far") redrawSoon(); // labels were hidden, so were placed by a guess
+  stage.dataset.zoom = zoom;
   clearTimeout(viewSaved);
   viewSaved = setTimeout(() => local.set("map.view", view), 300);
 }
@@ -653,20 +655,106 @@ function portAt(r, i, t) {
   if (i === 2) return [r.x + r.w * t, r.y, 0, -1];
   return [r.x + r.w * t, r.y + r.h, 0, 1];
 }
-function curve(s1, s2) {
+/* Arrows go around screens, never under them (the owner's iPad feedback, 2 October 2026). An arrow with a clear
+   run between its ends keeps its curve. Any other takes the shortest way round: out of its screen a short way,
+   then through the corners of the screens and notes in its path, keeping a margin from each. Arrows that pass
+   the same corner are spread apart, and each label goes where it covers no screen and no other label. */
+const MARGIN = 30, STUB = 46, LANE = 12, BEND = 70;
+// The curve an arrow takes when nothing is in its way: its four control points.
+function curveOf(s1, s2) {
   const k = Math.max(60, Math.hypot(s2[0] - s1[0], s2[1] - s1[1]) * 0.4);
-  const p0 = [s1[0], s1[1]], p3 = [s2[0], s2[1]];
-  const p1 = [s1[0] + s1[2] * k, s1[1] + s1[3] * k], p2 = [s2[0] + s2[2] * k, s2[1] + s2[3] * k];
-  const mid = [0.125 * p0[0] + 0.375 * p1[0] + 0.375 * p2[0] + 0.125 * p3[0], 0.125 * p0[1] + 0.375 * p1[1] + 0.375 * p2[1] + 0.125 * p3[1]];
-  return { d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`, mid };
+  return [[s1[0], s1[1]], [s1[0] + s1[2] * k, s1[1] + s1[3] * k], [s2[0] + s2[2] * k, s2[1] + s2[3] * k], [s2[0], s2[1]]];
 }
+const onCurve = (c, t) => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t; return [a * c[0][0] + b * c[1][0] + d * c[2][0] + e * c[3][0], a * c[0][1] + b * c[1][1] + d * c[2][1] + e * c[3][1]]; };
+const grow = (r, m) => ({ x0: r.x - m, y0: r.y - m, x1: r.x + r.w + m, y1: r.y + r.h + m });
+// Whether the line from a to b passes through the inside of box r (touching its edge does not count).
+function crosses(ax, ay, bx, by, r) {
+  let t0 = 0, t1 = 1;
+  const dx = bx - ax, dy = by - ay, p = [-dx, dx, -dy, dy], q = [ax - r.x0, r.x1 - ax, ay - r.y0, r.y1 - ay];
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) { if (q[i] <= 0) return false; continue; }
+    const t = q[i] / p[i];
+    if (p[i] < 0) { if (t >= t1) return false; if (t > t0) t0 = t; }
+    else { if (t <= t0) return false; if (t < t1) t1 = t; }
+  }
+  return t1 - t0 > 1e-6;
+}
+// The shortest way between two points that keeps MARGIN from every box: a search over the boxes' corners.
+function makeRouter(boxes) {
+  const blocks = boxes.map((r) => grow(r, MARGIN - 1));
+  const inside = (x, y) => blocks.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1);
+  const clear = (a, b) => !blocks.some((k) => crosses(a.x, a.y, b.x, b.y, k));
+  const corners = [];
+  boxes.forEach((r, i) => {
+    const g = grow(r, MARGIN + 2);
+    for (const [x, y, ox, oy] of [[g.x0, g.y0, -1, -1], [g.x1, g.y0, 1, -1], [g.x0, g.y1, -1, 1], [g.x1, g.y1, 1, 1]])
+      if (!inside(x, y)) corners.push({ x, y, ox, oy, key: `${i}${ox}${oy}` });
+  });
+  const n = corners.length, seen = new Map();
+  const sees = (i, j) => { const k = i < j ? i * 8192 + j : j * 8192 + i; let v = seen.get(k); if (v === undefined) { v = clear(corners[i], corners[j]); seen.set(k, v); } return v; };
+  return (a, b) => {
+    if (inside(a.x, a.y) || inside(b.x, b.y)) return null;
+    if (clear(a, b)) return [];
+    const S = n, T = n + 1, pt = (i) => i === S ? a : i === T ? b : corners[i];
+    const fromS = new Map(), toT = new Map();
+    const look = (i, j) => i === S ? (j === T ? false : (fromS.has(j) ? fromS.get(j) : (fromS.set(j, clear(a, corners[j])), fromS.get(j))))
+      : j === T ? (toT.has(i) ? toT.get(i) : (toT.set(i, clear(corners[i], b)), toT.get(i))) : sees(i, j);
+    const g = new Float64Array(n + 2).fill(Infinity), prev = new Int32Array(n + 2).fill(-1), done = new Uint8Array(n + 2);
+    g[S] = 0;
+    for (;;) {
+      let u = -1, best = Infinity;
+      for (let i = 0; i < n + 2; i++) if (!done[i] && g[i] < Infinity) { const f = g[i] + Math.hypot(pt(i).x - b.x, pt(i).y - b.y); if (f < best) { best = f; u = i; } }
+      if (u < 0) return null;
+      if (u === T) break;
+      done[u] = 1;
+      for (let v = 0; v < n + 2; v++) {
+        if (done[v] || v === S || v === u) continue;
+        const c = g[u] + Math.hypot(pt(u).x - pt(v).x, pt(u).y - pt(v).y) + (v === T ? 0 : 40);
+        if (c < g[v] && look(u, v)) { g[v] = c; prev[v] = u; }
+      }
+    }
+    const via = [];
+    for (let v = prev[T]; v !== S; v = prev[v]) via.unshift({ ...corners[v] });
+    return via;
+  };
+}
+// A line through the points, its corners rounded.
+function roundedPath(pts) {
+  const f = (v) => Math.round(v * 10) / 10;
+  let d = `M${f(pts[0].x)},${f(pts[0].y)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i - 1], c = pts[i], q = pts[i + 1];
+    const l1 = Math.hypot(c.x - p.x, c.y - p.y), l2 = Math.hypot(q.x - c.x, q.y - c.y), r = Math.min(BEND, l1 / 2, l2 / 2);
+    if (r < 1) { d += ` L${f(c.x)},${f(c.y)}`; continue; }
+    d += ` L${f(c.x + (p.x - c.x) * r / l1)},${f(c.y + (p.y - c.y) * r / l1)} Q${f(c.x)},${f(c.y)} ${f(c.x + (q.x - c.x) * r / l2)},${f(c.y + (q.y - c.y) * r / l2)}`;
+  }
+  const z = pts[pts.length - 1];
+  return d + ` L${f(z.x)},${f(z.y)}`;
+}
+// The point a fraction t of the way along a line through the points.
+function along(pts, t) {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  let left = total * t;
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (left <= l && l > 0) return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * left / l, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * left / l };
+    left -= l;
+  }
+  return pts[pts.length - 1];
+}
+const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
 const labelEls = new Map();
 function renderEdges() {
   const g = $("#edge-paths");
   const list = edges();
   const rects = new Map();
-  const rect = (id) => { if (!rects.has(id)) { const p = posOf(nodeById(id)); rects.set(id, { x: p.x, y: p.y, w: CW, h: CH }); } return rects.get(id); };
+  const rect = (id) => { if (!rects.has(id)) { const p = posOf(nodeById(id)); rects.set(id, { id, x: p.x, y: p.y, w: CW, h: CH }); } return rects.get(id); };
   const centre = (r) => [r.x + r.w / 2, r.y + r.h / 2];
+  // What arrows and labels keep clear of: every screen, and every note.
+  const boxes = nodes().map((n) => rect(n.id));
+  for (const [id, e] of noteEls) { const p = drag.get(id) ?? notes.find((x) => "n-" + x.id === id); if (p) boxes.push({ id, x: p.x, y: p.y, w: e.offsetWidth || 280, h: e.offsetHeight || 140 }); }
+  const route = makeRouter(boxes);
   // Each arrow gets its own point on the border: the arrows on one side are spread along it,
   // in the order of where their other end lies, so they leave and arrive without crossing.
   const sides = new Map();
@@ -683,13 +771,39 @@ function renderEdges() {
     ends.sort((p, q) => p.other[along] - q.other[along] || (p.e.id < q.e.id ? -1 : 1));
     ends.forEach((x, n) => { x.e[x.end] = (n + 1) / (ends.length + 1); });
   }
+  // Each arrow's way: its curve when that passes no screen or note, otherwise the way round them.
+  const corners = new Map();
+  for (const e of list) {
+    const a = rect(e.from), b = rect(e.to), pa = portAt(a, e.sa, e.ta), pb = portAt(b, e.sb, e.tb);
+    const c = curveOf(pa, pb), samples = [];
+    for (let k = 0; k <= 24; k++) { const [x, y] = onCurve(c, k / 24); samples.push({ x, y }); }
+    const own = [grow(a, -2), grow(b, -2)], others = boxes.filter((r) => r !== a && r !== b).map((r) => grow(r, 12));
+    const free = samples.every((s, k) => !k || ![...own, ...others].some((r) => crosses(samples[k - 1].x, samples[k - 1].y, s.x, s.y, r)));
+    e.ends = [{ x: pa[0], y: pa[1] }, { x: pb[0], y: pb[1] }];
+    if (free) { e.curve = c; e.pts = samples; continue; }
+    const sa = { x: pa[0] + pa[2] * STUB, y: pa[1] + pa[3] * STUB }, sb = { x: pb[0] + pb[2] * STUB, y: pb[1] + pb[3] * STUB };
+    const via = route(sa, sb);
+    if (!via) { e.curve = c; e.pts = samples; continue; } // the screens are too close to pass between
+    e.via = via; e.stubs = [sa, sb];
+    e.len = [sa, ...via, sb].reduce((s, p, k, all) => k ? s + Math.hypot(p.x - all[k - 1].x, p.y - all[k - 1].y) : 0, 0);
+    for (const v of via) { if (!corners.has(v.key)) corners.set(v.key, []); corners.get(v.key).push({ e, v }); }
+  }
+  // Arrows that pass the same corner are spread apart, the shortest closest in, so they run side by side.
+  for (const users of corners.values()) {
+    users.sort((p, q) => p.e.len - q.e.len || (p.e.id < q.e.id ? -1 : 1));
+    const lane = users.length > 1 ? Math.min(LANE, 40 / (users.length - 1)) : 0;
+    users.forEach(({ v }, k) => { v.x += v.ox * lane * k; v.y += v.oy * lane * k; });
+  }
+  for (const e of list) if (e.via) e.pts = [e.ends[0], e.stubs[0], ...e.via, e.stubs[1], e.ends[1]];
+
   const selId = selected?.type === "screen" ? selected.id : null;
   const relCards = new Set();
   const paths = [];
   const box = $("#labels");
   const seen = new Set();
   for (const e of list) {
-    const { d, mid } = curve(portAt(rect(e.from), e.sa, e.ta), portAt(rect(e.to), e.sb, e.tb));
+    const c = e.curve, f = (v) => Math.round(v * 10) / 10;
+    const d = c ? `M${f(c[0][0])},${f(c[0][1])} C${f(c[1][0])},${f(c[1][1])} ${f(c[2][0])},${f(c[2][1])} ${f(c[3][0])},${f(c[3][1])}` : roundedPath(e.pts);
     const rel = (selId && (e.from === selId || e.to === selId)) || (selected?.type === "edge" && selected.id === e.id);
     if (rel && selId) relCards.add(e.from === selId ? e.to : e.from);
     paths.push(`<path class="e-${e.kind}${rel ? " rel" : ""}" d="${d}" marker-end="url(#m-${e.kind})"></path>`);
@@ -698,10 +812,32 @@ function renderEdges() {
     if (!lab) { lab = el("div", { class: "elabel", "data-edge": e.id }); labelEls.set(e.id, lab); box.append(lab); }
     lab.className = `elabel l-${e.kind}${rel ? " rel" : ""}${selected?.type === "edge" && selected.id === e.id ? " is-sel" : ""}`;
     lab.textContent = e.text.length > 64 ? e.text.slice(0, 62) + "…" : e.text;
-    lab.style.left = mid[0] + "px"; lab.style.top = mid[1] + "px";
   }
   g.innerHTML = paths.join("");
   for (const [id, lab] of labelEls) if (!seen.has(id)) { lab.remove(); labelEls.delete(id); }
+  // Labels go where they cover no screen, no note and no other label, trying the middle of the arrow first.
+  const sizes = list.map((e) => {
+    const lab = labelEls.get(e.id), w = lab.offsetWidth, h = lab.offsetHeight;
+    if (w) return { w, h };
+    const chars = lab.textContent.length; // hidden while zoomed far out: a fair guess
+    return { w: Math.min(300, chars * 8.6 + 28), h: 30 * Math.ceil((chars * 8.6) / 272) };
+  });
+  const walls = boxes.map((r) => grow(r, 8)), placed = [];
+  list.map((e, k) => ({ e, k, len: e.len ?? Math.hypot(e.ends[1].x - e.ends[0].x, e.ends[1].y - e.ends[0].y) }))
+    .sort((p, q) => p.len - q.len)
+    .forEach(({ e, k }) => {
+      const { w, h } = sizes[k];
+      let best = null;
+      for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.15, 0.85]) {
+        const p = along(e.pts, t), r = { x0: p.x - w / 2 - 4, y0: p.y - h / 2 - 4, x1: p.x + w / 2 + 4, y1: p.y + h / 2 + 4 };
+        const cost = walls.reduce((s, b) => s + overlap(r, b), 0) + placed.reduce((s, b) => s + 2 * overlap(r, b), 0);
+        if (!best || cost < best.cost) best = { p, r, cost };
+        if (!cost) break;
+      }
+      placed.push(best.r);
+      const lab = labelEls.get(e.id);
+      lab.style.left = best.p.x + "px"; lab.style.top = best.p.y + "px";
+    });
   stage.classList.toggle("has-sel", !!selId || selected?.type === "edge");
   for (const [id, c] of cardEls) c.classList.toggle("is-rel", relCards.has(id));
 }
