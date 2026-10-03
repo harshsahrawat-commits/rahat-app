@@ -20,6 +20,8 @@ const config = readFileSync(path.join(repoRoot, "supabase", "config.toml"), "utf
 const TEMPLATES = {
   magic_link: "magic-link.html",
   confirmation: "confirm-signup.html",
+  // Changing a sign-in email from My details (#225): the code goes to the new address.
+  email_change: "email-change.html",
 } as const;
 
 /** The uncommented body of one `[table]` in config.toml. */

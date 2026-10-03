@@ -248,7 +248,12 @@ web3 = 30
 enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
-double_confirm_changes = true
+# Rahat: off. The owner decided on 3 October 2026 (#225) that a new sign-in email
+# takes effect after a code sent to the NEW address; the old address then gets a
+# plain notice from Rahat itself (app/actions/my-details.ts), and the school's
+# admins are told. Hosted must match: "Secure email change" OFF in the dashboard
+# (docs/operations.md, "Hosted settings read in the dashboard").
+double_confirm_changes = false
 # If enabled, users need to confirm their email address before signing in.
 enable_confirmations = false
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
@@ -289,6 +294,11 @@ content_path = "./supabase/email-templates/magic-link.html"
 [auth.email.template.confirmation]
 subject = "Welcome to Rahat: your sign-in code"
 content_path = "./supabase/email-templates/confirm-signup.html"
+
+# Changing a sign-in email (My details, #225): the code goes to the new address.
+[auth.email.template.email_change]
+subject = "Your code to change your Rahat email"
+content_path = "./supabase/email-templates/email-change.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

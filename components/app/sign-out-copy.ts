@@ -6,6 +6,11 @@
 export const SIGN_OUT_COPY = {
   /** The header's button, which opens the choice. */
   open: "Sign out",
+  /** The name menu's button, read by a screen reader (#225). */
+  menuAria: (name: string) => `${name}: your details and sign out`,
+  myDetails: "My details",
+  toParent: "Switch to parent side",
+  toStaff: "Switch to staff side",
   here: "Sign out on this device",
   others: "Sign out of all my other devices",
   othersBusy: "Signing out your other devices…",

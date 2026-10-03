@@ -69,6 +69,8 @@ const SHORT = {
   "/[school]/admin/subjects/[classId]": "Subjects in one Class",
   "/[school]/admin/staff": "Staff",
   "/[school]/admin/staff/[staffId]": "A person's page",
+  "/[school]/me": "My details",
+  "/parent/me": "My details (parent)",
   "/[school]/admin/teaching": "Who teaches what",
   "/[school]/admin/settings": "Settings",
   "/[school]/admin/[area]": "Any other set-up address",
@@ -103,11 +105,11 @@ const VARIANT = {
 };
 
 // The open gaps of issue #202 (1 and 2 went with the parked paperwork pipeline,
-// #210; 3, 4, 6, 7, 8 and 9 are fixed). Update these when one is fixed. (The owner's
-// proposed changes live in the page's own store, not here.)
-const GAPS = [
-  { n: 5, title: "No switch yet between the staff and parent sides", plain: "Done: staff who are not parents are sent to their own home, and the parent side shows only a person's own children. Still to build: the 'switch account type' for staff who are also parents (your proposed change).", screens: ["/parent", "/parent/children/[studentId]", "/[school]"] },
-];
+// #210; 3, 4, 6, 7, 8 and 9 are fixed; 5, the switch between the staff and
+// parent sides, is the menu under the person's name since #225). Add a gap here
+// when a review finds one. (The owner's proposed changes live in the page's own
+// store, not here.)
+const GAPS = [];
 
 const missing = words.screens.map((s) => s.route).filter((r) => !SHORT[r]);
 if (missing.length) throw new Error(`Give these screens a short name in SHORT: ${missing.join(", ")}`);

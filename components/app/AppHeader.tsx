@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { SIGN_OUT_COPY } from "./sign-out-copy";
 import SignOutButton from "./SignOutButton";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 
 type AppHeaderProps = {
-  email: string;
+  /** The person's name (or, without one, their email or phone): the menu's button. */
+  name: string;
   school: string;
+  /** They are also a parent of a child at a school using Rahat: the menu offers the parent side (#202). */
+  isParent?: boolean;
   /** The signed-in person is the school's admin: a "School set-up" link
    * appears. The wordmark still leads to the school's home, so the admin can
    * reach every page a principal can. */
@@ -15,10 +19,18 @@ type AppHeaderProps = {
 // version uses the whole screen (owner's rule, 2026-09-21), and every staff
 // page beneath sits in the same frame (#94).
 export default function AppHeader({
-  email,
+  name,
   school,
   isAdmin = false,
+  isParent = false,
 }: AppHeaderProps) {
+  // The menu under the person's name (the owner, 3 October 2026): My details,
+  // the parent side for someone who is both (never the admin, who is a separate
+  // account), and sign out.
+  const links = [
+    { href: `/${school}/me`, label: SIGN_OUT_COPY.myDetails },
+    ...(isParent && !isAdmin ? [{ href: "/parent", label: SIGN_OUT_COPY.toParent }] : []),
+  ];
   // 44px tall, like every button in the pages, so a link is easy to hit with
   // a thumb (issue #123). The height comes from the box, not the text. The
   // links are in the handwriting the owner chose for navigation (version A).
@@ -45,13 +57,7 @@ export default function AppHeader({
           <Link href={`/${school}/students`} className={linkClass}>
             Students
           </Link>
-          <span
-            className={`hidden ${isAdmin ? "md:inline" : "sm:inline"} text-muted text-[14px] truncate max-w-[260px]`}
-            title={email}
-          >
-            {email}
-          </span>
-          <SignOutButton />
+          <SignOutButton name={name} links={links} />
         </div>
       </div>
     </header>
