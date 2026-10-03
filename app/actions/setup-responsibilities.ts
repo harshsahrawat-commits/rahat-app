@@ -5,8 +5,10 @@
  * (docs/school-architecture.md, part 7; step 4b). The admin assigns a
  * responsibility to a member of staff with a date, ends one with a date
  * (nothing is ever deleted), and keeps the school's own list of
- * responsibilities beyond the two Rahat builds in, Class teacher and
- * co-class teacher, as its own rows of the vocab table.
+ * responsibilities beyond the ones Rahat builds in (Class teacher), as its
+ * own rows of the vocab table. Every school starts that list with Rahat's
+ * presets (#225, migration 20261003120000), which are stopped and used again,
+ * never removed.
  *
  * Every action re-checks who is asking (gateAdmin) and writes through the
  * admin's own Supabase session, so row-level security and the migration's
@@ -59,6 +61,10 @@ function assignmentRefusal(error: { code?: string; message?: string; hint?: stri
       return { ok: false, error: copy.errors.responsibilityUnknown, field: "responsibility" };
     case "class_teacher_needs_section":
       return { ok: false, error: copy.errors.sectionRequired, field: "section" };
+    case "responsibility_retired":
+      return { ok: false, error: copy.errors.responsibilityRetired, field: "responsibility" };
+    case "responsibility_class_unknown":
+      return { ok: false, error: copy.errors.classesUnknown, field: "classLevel" };
     case "duplicate":
       return { ok: false, error: copy.errors.alreadyHolds, field: "staff" };
     case "in_use":
@@ -169,12 +175,12 @@ export async function addResponsibilityKind(slug: string, input: { label: string
 
   const existing = await actor.supabase
     .from("vocab")
-    .select("id")
+    .select("sort_order")
     .eq("school_id", actor.schoolId)
     .eq("domain", "responsibility");
   if (existing.error) return { ok: false, error: COULDNT_REACH };
-  // After Rahat's two (sort 0 and 1), in the order the school adds them.
-  const sortOrder = (existing.data?.length ?? 0) + 2;
+  // After Rahat's presets (sorted 10 to 24), in the order the school adds them.
+  const sortOrder = Math.max(99, ...(existing.data ?? []).map((r) => r.sort_order ?? 0)) + 1;
 
   const { data, error } = await actor.supabase
     .from("vocab")
@@ -231,9 +237,14 @@ export async function removeResponsibilityKind(slug: string, code: string): Prom
     .eq("code", clean)
     .select("id");
   if (error) {
-    return setupErrorKind(error) === "not_admin"
-      ? { ok: false, error: ADMIN_COPY.refusals.notAdmin }
-      : failed("responsibility kind delete", error);
+    switch (setupErrorKind(error)) {
+      case "not_admin":
+        return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+      case "responsibility_preset_kept":
+        return { ok: false, error: copy.errors.responsibilityPresetKept };
+      default:
+        return failed("responsibility kind delete", error);
+    }
   }
   if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
 
@@ -243,6 +254,47 @@ export async function removeResponsibilityKind(slug: string, code: string): Prom
     entityType: "responsibility_kind",
     entityId: data[0]!.id,
     action: "responsibility_kind.removed",
+    payload: { code: clean },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: data[0]!.id };
+}
+
+/**
+ * Stops using a responsibility on the school's list, or uses it again. A
+ * stopped one is no longer given (the database refuses a new assignment,
+ * responsibility_retired) and keeps its name on every assignment made before.
+ * Rahat's presets are stopped this way instead of removed (#225).
+ */
+export async function setResponsibilityKindInUse(slug: string, code: string, inUse: boolean): Promise<SetupResult> {
+  const clean = String(code ?? "").trim();
+  if (!CODE.test(clean)) return { ok: false, error: copy.errors.gone };
+  if (isBuiltIn(clean)) return { ok: false, error: copy.errors.responsibilityReserved };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data, error } = await actor.supabase
+    .from("vocab")
+    .update({ archived_at: inUse ? null : new Date().toISOString() })
+    .eq("school_id", actor.schoolId)
+    .eq("domain", "responsibility")
+    .eq("code", clean)
+    .select("id");
+  if (error) {
+    return setupErrorKind(error) === "not_admin"
+      ? { ok: false, error: ADMIN_COPY.refusals.notAdmin }
+      : failed("responsibility kind in-use", error);
+  }
+  if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "responsibility_kind",
+    entityId: data[0]!.id,
+    action: inUse ? "responsibility_kind.used_again" : "responsibility_kind.stopped",
     payload: { code: clean },
   });
   revalidatePath("/[school]", "layout");

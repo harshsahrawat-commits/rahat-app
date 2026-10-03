@@ -24,6 +24,7 @@ import {
   assignResponsibility,
   endResponsibility,
   removeResponsibilityKind,
+  setResponsibilityKindInUse,
 } from "./setup-responsibilities";
 
 const SCHOOL = "school-1";
@@ -137,15 +138,18 @@ describe("endResponsibility", () => {
 });
 
 describe("the school's own responsibilities", () => {
-  it("adds one from its label, after Rahat's two, and records it", async () => {
-    const supabase = setup({ "vocab.select": { data: [{ id: "v1" }] }, "vocab.insert": { data: { id: "v2" } } });
+  it("adds one from its label, after Rahat's presets and the school's own, and records it", async () => {
+    const supabase = setup({
+      "vocab.select": { data: [{ sort_order: 10 }, { sort_order: 24 }, { sort_order: 100 }] },
+      "vocab.insert": { data: { id: "v2" } },
+    });
     expect(await addResponsibilityKind("sunrise", { label: "  Head of   department " })).toEqual({ ok: true, id: "v2" });
     expect(callsOf(supabase, "vocab", "insert")[0]!.args[0]).toEqual({
       school_id: SCHOOL,
       domain: "responsibility",
       code: "head_of_department",
       label: "Head of department",
-      sort_order: 3,
+      sort_order: 101,
     });
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "responsibility_kind.created", payload: { code: "head_of_department" } });
   });
@@ -188,6 +192,41 @@ describe("the school's own responsibilities", () => {
       error: "Someone holds or has held that responsibility, so it stays on the list.",
     });
     expect(callsOf(kept, "vocab", "delete")).toHaveLength(0);
+  });
+
+  it("says a preset is stopped, not removed, when the database keeps it", async () => {
+    setup({ "responsibility_assignments.select": { data: [] }, "vocab.delete": { error: { code: "23514", hint: "responsibility_preset_kept" } } });
+    expect(await removeResponsibilityKind("sunrise", "examination_duty")).toEqual({
+      ok: false,
+      error: "Rahat's usual responsibilities are stopped, not removed. Use Stop using instead.",
+    });
+  });
+
+  it("stops using a responsibility and uses it again, and records each", async () => {
+    const stopped = setup({ "vocab.update": { data: [{ id: "v7" }] } });
+    expect(await setResponsibilityKindInUse("sunrise", "examination_duty", false)).toEqual({ ok: true, id: "v7" });
+    expect(callsOf(stopped, "vocab", "update")[0]!.args[0]).toEqual({ archived_at: expect.any(String) });
+    expect(mockRecordEvent.mock.calls.at(-1)![1]).toMatchObject({ action: "responsibility_kind.stopped" });
+
+    const again = setup({ "vocab.update": { data: [{ id: "v7" }] } });
+    expect(await setResponsibilityKindInUse("sunrise", "examination_duty", true)).toEqual({ ok: true, id: "v7" });
+    expect(callsOf(again, "vocab", "update")[0]!.args[0]).toEqual({ archived_at: null });
+    expect(mockRecordEvent.mock.calls.at(-1)![1]).toMatchObject({ action: "responsibility_kind.used_again" });
+
+    setup();
+    expect(await setResponsibilityKindInUse("sunrise", "class_teacher", false)).toMatchObject({ ok: false });
+    setup({ "vocab.update": { data: [] } });
+    expect(await setResponsibilityKindInUse("sunrise", "examination_duty", false)).toEqual({
+      ok: false,
+      error: "That is no longer there. Reload the page.",
+    });
+  });
+
+  it("says a stopped responsibility is not given again", async () => {
+    setup({ "responsibility_assignments.insert": { error: { code: "23514", hint: "responsibility_retired" } } });
+    expect(
+      await assignResponsibility("sunrise", { staffId: PERSON, code: "examination_duty", from: "2026-10-03" }),
+    ).toEqual({ ok: false, error: "Your school has stopped using that responsibility. Use it again first.", field: "responsibility" });
   });
 
   it("never removes Rahat's two, and answers a failed read with try again", async () => {

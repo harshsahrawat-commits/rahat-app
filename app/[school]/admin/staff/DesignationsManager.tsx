@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * The school's designations (docs/staff-kinds.md, part 2): its post titles,
- * TGT, Laboratory Assistant, Bus Conductor, below the kinds on the right of
- * the Staff page. A title says what the post is; the kind of account says
+ * The school's post titles (docs/staff-kinds.md, parts 2 and 8): TGT,
+ * Laboratory Assistant, Bus Conductor, below the kinds on the right of the
+ * Staff page, grouped under the kind each belongs to. Every school starts
+ * with Rahat's usual titles for each kind (#225); a teacher's title shows
+ * the Classes it usually teaches. A title says what the post is; the kind of account says
  * what the person can do. The admin adds one, renames it, stops using it
  * (it stays on the people who hold it and is no longer offered), uses it
  * again, and removes one nobody holds. Every change goes through
@@ -30,9 +32,31 @@ import { FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { staffCopy, type StaffCopy } from "./copy";
 
-export type DesignationView = { id: string; name: string; archived: boolean };
+export type DesignationView = {
+  id: string;
+  name: string;
+  archived: boolean;
+  /** The kind of account this title belongs to; null for a title tied to none. */
+  kindName: string | null;
+  /** The Classes it usually teaches, in the school's words ("Class VI to Class X"); null for any. */
+  usual: string | null;
+  /** One of the titles every school starts with (#225): stopped rather than removed. */
+  preset: boolean;
+};
 
 const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+
+/** The titles under their kind, in the order they come (the page sorts by kind); untied ones last. */
+function groupByKind(titles: DesignationView[], untied: string): [string, DesignationView[]][] {
+  const groups = new Map<string, DesignationView[]>();
+  for (const t of titles) {
+    const key = t.kindName ?? untied;
+    groups.set(key, [...(groups.get(key) ?? []), t]);
+  }
+  const untiedGroup = groups.get(untied);
+  groups.delete(untied);
+  return [...groups.entries(), ...(untiedGroup ? ([[untied, untiedGroup]] as [string, DesignationView[]][]) : [])];
+}
 
 function typedName(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
@@ -75,21 +99,28 @@ export default function DesignationsManager({
       {active.length === 0 ? (
         <p className="mt-2 text-[15px] leading-[1.55] text-muted">{copy.designations.empty}</p>
       ) : (
-        <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-surface">
-          {active.map((d) => (
-            <li key={d.id} className="px-4 py-2 sm:px-5">
-              <DesignationRow
-                school={school}
-                designation={d}
-                copy={copy}
-                focusMe={focusId === d.id}
-                onFocused={() => setFocusId(null)}
-                onLeft={left}
-                onSaid={setAnnounce}
-              />
-            </li>
+        <div className="mt-2 flex flex-col gap-5">
+          {groupByKind(active, copy.designations.untied).map(([kindName, titles]) => (
+            <div key={kindName}>
+              <h3 className="font-heading text-[18px] leading-[1.3] text-text">{kindName}</h3>
+              <ul className="mt-1 divide-y divide-border rounded-md border border-border bg-surface">
+                {titles.map((d) => (
+                  <li key={d.id} className="px-4 py-2 sm:px-5">
+                    <DesignationRow
+                      school={school}
+                      designation={d}
+                      copy={copy}
+                      focusMe={focusId === d.id}
+                      onFocused={() => setFocusId(null)}
+                      onLeft={left}
+                      onSaid={setAnnounce}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
 
       {archived.length > 0 ? (
@@ -230,9 +261,12 @@ function DesignationRow({
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h4 ref={heading} tabIndex={-1} className="text-[15px] text-text focus:outline-none">
-          {designation.name}
-        </h4>
+        <div className="min-w-0">
+          <h4 ref={heading} tabIndex={-1} className="text-[15px] text-text focus:outline-none">
+            {designation.name}
+          </h4>
+          {designation.usual ? <p className="text-[13px] text-muted">{copy.designations.usually(designation.usual)}</p> : null}
+        </div>
         {!renaming ? (
           <div className="flex flex-wrap items-center gap-x-3">
             <TextButton
@@ -255,6 +289,8 @@ function DesignationRow({
             >
               {archive.pending ? copy.designations.archiving : copy.designations.archive}
             </TextButton>
+            {/* Rahat's usual titles are stopped, never removed (#225). */}
+            {designation.preset ? null : (
             <ConfirmRemove
               label={copy.designations.remove}
               ariaLabel={copy.designations.removeAria(designation.name)}
@@ -270,6 +306,7 @@ function DesignationRow({
                 })
               }
             />
+            )}
           </div>
         ) : null}
       </div>
@@ -394,21 +431,23 @@ function ArchivedRow({
         >
           {restore.pending ? copy.designations.restoring : copy.designations.restore}
         </SecondaryButton>
-        <ConfirmRemove
-          label={copy.designations.remove}
-          ariaLabel={copy.designations.removeAria(designation.name)}
-          question={copy.designations.removeQuestion(designation.name)}
-          confirmLabel={copy.designations.removeConfirm}
-          pendingLabel={copy.designations.removing}
-          cancelLabel={copy.list.cancel}
-          pending={remove.pending}
-          error={remove.error}
-          onConfirm={() =>
-            remove.run(() => removeDesignation(school, designation.id), {
-              onDone: () => onLeft(copy.designations.removed(designation.name)),
-            })
-          }
-        />
+        {designation.preset ? null : (
+          <ConfirmRemove
+            label={copy.designations.remove}
+            ariaLabel={copy.designations.removeAria(designation.name)}
+            question={copy.designations.removeQuestion(designation.name)}
+            confirmLabel={copy.designations.removeConfirm}
+            pendingLabel={copy.designations.removing}
+            cancelLabel={copy.list.cancel}
+            pending={remove.pending}
+            error={remove.error}
+            onConfirm={() =>
+              remove.run(() => removeDesignation(school, designation.id), {
+                onDone: () => onLeft(copy.designations.removed(designation.name)),
+              })
+            }
+          />
+        )}
       </div>
       <div className="w-full">
         <FormMessage error={restore.error} />

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-03 at 7b3dbb7
+verified: 2026-10-03 at 3a2b251
 ---
 
 # How Rahat understands a school
@@ -492,9 +492,16 @@ and the Kinds screen says so plainly (#186; the ticks take effect in step 5b).
 ### Other responsibilities
 
 Head of department, coordinator, examination duty and house duty all come from
-the school's own list, each with dates. Rahat only builds in the
-responsibility it needs to understand: Class teacher (co-class teacher goes
-with #198).
+the school's own list, each with dates. Every school's list starts with
+Rahat's presets (#225, migration `20261003120000`): In charge of a part of the
+school, Examination in-charge, Admissions in-charge and Discipline in-charge
+for the Principal kind; Head of department, Subject coordinator, House master
+or mistress, Club or activity in-charge and Examination duty for teachers. A
+preset can be renamed or stopped (no longer given, still on everyone who held
+it), never removed. "In charge of a part of the school" records the Classes it
+covers, or none for the whole school; the access rule reads it once it is
+rebuilt (#64). Rahat only builds in the responsibility it needs to understand
+itself: Class teacher (co-class teacher goes with #198).
 
 ## 8. Time and events
 
@@ -637,8 +644,15 @@ names, such as `parent` or `sign-in` (#32).
 - subjects, and the subjects taught in each Class;
 - kinds of staff account, starting from Rahat's ten defaults
   ([part 7](#7-four-facts-about-a-teacher));
-- designations (PRT, TGT, PGT, or the school's own);
-- responsibilities beyond Class teacher (head of department, coordinator …);
+- post titles (designations), each under the kind it belongs to: every school
+  starts with Rahat's usual ones from CBSE schools (PGT, TGT, PRT, NTT, PET for
+  a teacher; Principal, Vice Principal, Headmistress, Headmaster, In-charge;
+  and so on, [staff-kinds.md](staff-kinds.md#8-presets-and-adding-a-person-decided-3-october-2026)),
+  which it renames, stops using or adds to (#225);
+- responsibilities beyond Class teacher: every school starts with Rahat's
+  presets (In charge of a part of the school, Examination in-charge, Head of
+  department, Subject coordinator, Examination duty and others), which it stops
+  using or uses again, and adds its own;
 - extra parts of a subject's assessment beyond the basic ones.
 
 Only the admin changes these lists.
@@ -1143,7 +1157,7 @@ The owner's answers to #64's six questions and three follow-ups about marks
   alone ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)).
 - **Someone in charge of part of the school** (a Vice Principal or In-charge
   of, say, Classes I to V) sees what the principal sees, but only for those
-  Classes ([staff-kinds.md](staff-kinds.md#8-presets-and-adding-a-person-decided-3-october-2026-not-built)).
+  Classes ([staff-kinds.md](staff-kinds.md#8-presets-and-adding-a-person-decided-3-october-2026)).
 - **When responsibilities change.** From a date the admin picks, today by
   default: from that day a person sees the new Section's children and no longer
   the old one's, and the marks and attendance they entered keep their name.
@@ -1569,7 +1583,7 @@ and `may_change_child(s, stu)`.
 | Subject | `subjects` (`name`, `short_name`, `archived_at`) | 3 |
 | Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` (the choice's name, required for `by_choice`), unique by session, Class and subject | 3 |
 | Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
-| Designation | `staff_designations` (name, `sort_order`, `archived_at`; a designation in use cannot be deleted, it is archived), `staff.designation_id` (composite key into the same school). Migration `20260929120000_staff_kinds_and_designations.sql` | 4a |
+| Designation (post title) | `staff_designations` (name, `sort_order`, `archived_at`; a designation in use cannot be deleted, it is archived; since `20261003120000` also `kind_id`, the kind it belongs to, `built_in_key`, the Rahat preset it came from, fixed once set, and `usual_level_from`/`usual_level_to`, the Class levels it usually teaches), `staff.designation_id` (composite key into the same school). Every school is seeded with the 42 presets of `lib/school/presets.ts` by `seed_default_staff_designations` from the schools trigger. Migrations `20260929120000_staff_kinds_and_designations.sql` and `20261003120000_staff_presets_and_abilities.sql` | 4a, #225 |
 | Kind of account | `staff_kinds` (name, description, `codes` from the permission catalogue, `built_in_key` for Rahat's ten defaults, `base_role`, `no_sign_in`, status draft/active/retired, `version`), `staff_kind_proposals` (what Rahat proposed and what the admin decided), `staff.kind_id`; `staff.role` is DERIVED from the kind by `staff_a_kind_derives_role` (a signed-in caller gives a kind, never a role word; the five built-in kinds keep their words, every other kind derives `custom`); `seed_default_staff_kinds()` runs from a trigger on `schools`; `staff.joined_on`, `staff.left_on`; `auth_account_id()` and `auth_end_sessions()`, service role only. `is_school_staff()` and `students_select_school_staff` admit `custom`; `staff_role_write_guard` re-poured so the kind, the designation and the joined and left dates are the admin's too; `vocab_admin_write` narrowed from the principal to the admin. The catalogue is `lib/permissions/catalogue.ts`; the check `can()` in `lib/permissions/check.ts` is written and tested, but no page or action calls it yet: they still decide by `staff.role` (`lib/roles.ts`; #186) ([staff-kinds.md](staff-kinds.md)) | 4a |
 | Responsibility, including Class teacher | `responsibility_assignments` (`staff_id`, `code`, optional `section_id`, `class_level_id` and `subject_id`, `valid_from`, `valid_to`, `note`); the codes are the vocab domain `responsibility`: the global rows `class_teacher` and `co_class_teacher`, which require a Section (`class_teacher_needs_section`), and the school's own rows, added from the Staff screen. One open row per person, code and Section; a row keeps its person, code and Section (`responsibility_moves`) and is ended, never deleted (no delete policy or grant). Migration `20260930120000_teaching_groups_and_responsibilities.sql` | 4b |
 | Teaching group | `teaching_groups` (`session_id`, `subject_id`, `kind` `whole_section` or `custom`, `class_subject_id` for a whole-section group, `name` for a custom one, `closed_on`) and `teaching_group_sections` (one row per Section the group draws from, sharing the group's session through `unique (id, session_id, school_id)`). A group keeps its session, subject, kind and school (`group_moves`); a custom group needs a name (`group_needs_name`); a group is closed, never deleted by a person (no delete grant or policy); the one exception is an empty Section's own whole-section groups, which go with the Section (`sections_remove_teaching`, below), and closing a group ends its open assignments on that day (`teaching_groups_closed_ends_assignments`). Migration `20260930120000` | 4b |

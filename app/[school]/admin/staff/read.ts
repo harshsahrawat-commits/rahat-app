@@ -89,19 +89,40 @@ export async function readResponsibilities(supabase: ServerSupabase, schoolId: s
   return rows;
 }
 
-export type ResponsibilityKindRow = { code: string; label: string; builtIn: boolean; sortOrder: number };
+export type ResponsibilityKindRow = {
+  code: string;
+  label: string;
+  builtIn: boolean;
+  sortOrder: number;
+  /** One of the responsibilities every school starts with (#225): stopped, never removed. */
+  preset: boolean;
+  /** The school has stopped using it: it stays on every assignment made before. */
+  archived: boolean;
+};
 
-/** Rahat's two responsibilities and the school's own, in order. */
+/** Rahat's own responsibilities and the school's list (its presets first), in order. */
 export async function readResponsibilityKinds(supabase: ServerSupabase, schoolId: string): Promise<ResponsibilityKindRow[]> {
   const rows =
     readData(
       await supabase
         .from("vocab")
-        .select("code, label, school_id, sort_order")
+        .select("code, label, school_id, sort_order, meta, archived_at")
         .eq("domain", "responsibility")
         .or(`school_id.is.null,school_id.eq.${schoolId}`),
     ) ?? [];
   return rows
-    .map((r) => ({ code: r.code, label: r.label, builtIn: r.school_id === null, sortOrder: r.sort_order ?? 0 }))
+    .map((r) => ({
+      code: r.code,
+      label: r.label,
+      builtIn: r.school_id === null,
+      sortOrder: r.sort_order ?? 0,
+      preset: r.school_id !== null && isPreset(r.meta),
+      archived: r.archived_at !== null,
+    }))
     .sort((a, b) => Number(b.builtIn) - Number(a.builtIn) || a.sortOrder - b.sortOrder || a.label.localeCompare(b.label));
+}
+
+/** Whether a vocab row's meta marks it as one of Rahat's presets. */
+function isPreset(meta: unknown): boolean {
+  return typeof meta === "object" && meta !== null && "built_in_key" in meta;
 }

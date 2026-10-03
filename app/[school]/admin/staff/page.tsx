@@ -78,7 +78,7 @@ export default async function StaffPage({
         .eq("school_id", found.id),
       supabase
         .from("staff_designations")
-        .select("id, name, archived_at")
+        .select("id, name, archived_at, kind_id, built_in_key, usual_level_from, usual_level_to")
         .eq("school_id", found.id)
         .order("sort_order")
         .order("name"),
@@ -86,7 +86,12 @@ export default async function StaffPage({
       readResponsibilities(supabase, found.id),
       readResponsibilityKinds(supabase, found.id),
       supabase.from("subjects").select("id, name").eq("school_id", found.id).is("archived_at", null).order("name"),
-      supabase.from("class_levels").select("id, name").eq("school_id", found.id).order("sort_order").order("name"),
+      supabase
+        .from("class_levels")
+        .select("id, name, standard_level")
+        .eq("school_id", found.id)
+        .order("sort_order")
+        .order("name"),
     ]);
   const kindRows = (readData(kindsRes) ?? []).sort((a, b) => {
     const ra = kindRank(a.built_in_key);
@@ -118,11 +123,19 @@ export default async function StaffPage({
     version: k.version,
     holders: holders.get(k.id) ?? 0,
   }));
-  const designations: DesignationView[] = designationRows.map((d) => ({
-    id: d.id,
-    name: d.name,
-    archived: d.archived_at !== null,
-  }));
+  // Titles under their kind, in the kinds' order; the page's own order within.
+  const kindOrder = new Map(kinds.map((k, i) => [k.id, i] as const));
+  const kindNameOf = new Map(kinds.map((k) => [k.id, k.name] as const));
+  const designations: DesignationView[] = [...designationRows]
+    .sort((a, b) => (kindOrder.get(a.kind_id ?? "") ?? 99) - (kindOrder.get(b.kind_id ?? "") ?? 99))
+    .map((d) => ({
+      id: d.id,
+      name: d.name,
+      archived: d.archived_at !== null,
+      kindName: d.kind_id ? (kindNameOf.get(d.kind_id) ?? null) : null,
+      usual: usualClasses(d.usual_level_from, d.usual_level_to, classes),
+      preset: d.built_in_key !== null,
+    }));
 
   const kindName = new Map(kinds.map((k) => [k.id, k.name] as const));
   const designationName = new Map(designations.map((d) => [d.id, d.name] as const));
@@ -164,7 +177,9 @@ export default async function StaffPage({
   }));
   const classTeacherRows = views.filter((v) => isBuiltInResponsibility(v.code));
   const otherRows = views.filter((v) => !isBuiltInResponsibility(v.code));
-  const schoolKinds = responsibilityKinds.filter((k) => !k.builtIn).map((k) => ({ code: k.code, label: k.label }));
+  const schoolKinds = responsibilityKinds
+    .filter((k) => !k.builtIn)
+    .map((k) => ({ code: k.code, label: k.label, preset: k.preset, archived: k.archived }));
 
   return (
     <div>
@@ -246,4 +261,23 @@ export default async function StaffPage({
       </div>
     </div>
   );
+}
+
+/**
+ * The school's own Classes a title usually teaches, as "Class VI to Class X":
+ * the first and last of its Classes whose level falls in the title's range.
+ * Null when the title has no usual Classes (PET, any non-teaching title) or the
+ * school has no Class in the range yet.
+ */
+function usualClasses(
+  from: number | null,
+  to: number | null,
+  classes: readonly { name: string; standard_level: number | null }[],
+): string | null {
+  if (from === null || to === null) return null;
+  const inRange = classes.filter((c) => c.standard_level !== null && c.standard_level >= from && c.standard_level <= to);
+  if (inRange.length === 0) return null;
+  const first = inRange[0]!.name;
+  const last = inRange[inRange.length - 1]!.name;
+  return first === last ? first : `${first} to ${last}`;
 }

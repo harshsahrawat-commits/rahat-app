@@ -915,6 +915,7 @@ export type Database = {
       responsibility_assignments: {
         Row: {
           class_level_id: string | null
+          class_level_ids: string[] | null
           code: string
           created_at: string
           id: string
@@ -929,6 +930,7 @@ export type Database = {
         }
         Insert: {
           class_level_id?: string | null
+          class_level_ids?: string[] | null
           code: string
           created_at?: string
           id?: string
@@ -943,6 +945,7 @@ export type Database = {
         }
         Update: {
           class_level_id?: string | null
+          class_level_ids?: string[] | null
           code?: string
           created_at?: string
           id?: string
@@ -1199,6 +1202,7 @@ export type Database = {
           kind_id: string | null
           left_on: string | null
           onboarded_at: string | null
+          phone: string | null
           role: string
           school_id: string
           updated_at: string
@@ -1214,6 +1218,7 @@ export type Database = {
           kind_id?: string | null
           left_on?: string | null
           onboarded_at?: string | null
+          phone?: string | null
           role: string
           school_id: string
           updated_at?: string
@@ -1229,6 +1234,7 @@ export type Database = {
           kind_id?: string | null
           left_on?: string | null
           onboarded_at?: string | null
+          phone?: string | null
           role?: string
           school_id?: string
           updated_at?: string
@@ -1258,35 +1264,127 @@ export type Database = {
           },
         ]
       }
+      staff_abilities: {
+        Row: {
+          class_level_ids: string[] | null
+          code: string
+          created_at: string
+          created_by: string | null
+          given: boolean
+          id: string
+          note: string | null
+          school_id: string
+          scope: string
+          section_id: string | null
+          staff_id: string
+          updated_at: string
+          valid_from: string
+          valid_to: string | null
+        }
+        Insert: {
+          class_level_ids?: string[] | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          given: boolean
+          id?: string
+          note?: string | null
+          school_id: string
+          scope?: string
+          section_id?: string | null
+          staff_id: string
+          updated_at?: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          class_level_ids?: string[] | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          given?: boolean
+          id?: string
+          note?: string | null
+          school_id?: string
+          scope?: string
+          section_id?: string | null
+          staff_id?: string
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_abilities_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_abilities_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_abilities_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       staff_designations: {
         Row: {
           archived_at: string | null
+          built_in_key: string | null
           created_at: string
           id: string
+          kind_id: string | null
           name: string
           school_id: string
           sort_order: number
           updated_at: string
+          usual_level_from: number | null
+          usual_level_to: number | null
         }
         Insert: {
           archived_at?: string | null
+          built_in_key?: string | null
           created_at?: string
           id?: string
+          kind_id?: string | null
           name: string
           school_id: string
           sort_order?: number
           updated_at?: string
+          usual_level_from?: number | null
+          usual_level_to?: number | null
         }
         Update: {
           archived_at?: string | null
+          built_in_key?: string | null
           created_at?: string
           id?: string
+          kind_id?: string | null
           name?: string
           school_id?: string
           sort_order?: number
           updated_at?: string
+          usual_level_from?: number | null
+          usual_level_to?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "staff_designations_kind_school_fkey"
+            columns: ["kind_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_kinds"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "staff_designations_school_id_fkey"
             columns: ["school_id"]
@@ -2170,6 +2268,7 @@ export type Database = {
       }
       vocab: {
         Row: {
+          archived_at: string | null
           code: string
           created_at: string
           domain: string
@@ -2180,6 +2279,7 @@ export type Database = {
           sort_order: number | null
         }
         Insert: {
+          archived_at?: string | null
           code: string
           created_at?: string
           domain: string
@@ -2190,6 +2290,7 @@ export type Database = {
           sort_order?: number | null
         }
         Update: {
+          archived_at?: string | null
           code?: string
           created_at?: string
           domain?: string
@@ -2360,6 +2461,9 @@ export type Database = {
         }
         Returns: string
       }
+      // Kept by hand as nullable: no staff row in the school, or the person
+      // has left it, gives no id (migration 20261003120000).
+      my_staff_id: { Args: { s: string }; Returns: string | null }
       normalize_admission_no: { Args: { raw: string }; Returns: string }
       // Kept by hand: section, grade and subject can be empty (an unnamed
       // Section, a Class with no level, and attendance carries no subject
@@ -2407,12 +2511,15 @@ export type Database = {
         Args: { p_from: string; p_roll_no?: string; p_section_id: string; p_student_id: string }
         Returns: string
       }
+      school_exists: { Args: { p_slug: string }; Returns: boolean }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       section_label: {
         Args: { class_name: string; class_short_name: string; section_name: string }
         Returns: string
       }
+      seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
+      seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
       sees_every_child: { Args: { s: string }; Returns: boolean }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }

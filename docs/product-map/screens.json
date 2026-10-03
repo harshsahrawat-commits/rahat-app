@@ -1725,14 +1725,14 @@
    "purpose": "Everyone who works at the school with their kind of account and designation, the school's kinds of account and post titles, and who is Class teacher or holds other responsibilities.",
    "shows": [
     "Heading 'Staff' and an intro",
-    "'Your staff': an 'Add a staff member' form (Full name, Kind of account with Teacher chosen first, Email address unless the kind has no sign-in, Designation, Joined on)",
-    "Each person: name, 'designation · kind · Sign-in ready' (or 'No sign-in'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
+    "'Your staff': an 'Add a staff member' form (Full name, Kind of account with Teacher chosen first, Email address unless the kind has no sign-in, Post title, Joined on)",
+    "Each person: name, 'post title · kind · Sign-in ready' (or 'No sign-in'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
     "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add a kind of account' form (Name, 'What does this person do?'), then a card per kind",
     "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind says 'The Admin kind holds every tick and cannot be changed.'",
-    "'Designations': intro, an add box, the list, and 'No longer used' designations; empty: 'No designations yet.'",
+    "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your own titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
     "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher or co-class teacher 'from <date>', or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' (or 'Nobody on your staff can sign in yet. Add them above first.')",
     "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
-    "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities' with an add box and the list",
+    "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities', which starts with Rahat's nine usual ones (each with 'Stop using', or 'Not in use: …' and 'Use again' once stopped), with an add box and the list",
     "Responsibilities empty states: 'Add a responsibility first.', 'Nobody holds one yet.', 'None yet. Add one, such as Head of department.'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -1745,7 +1745,7 @@
     },
     {
      "label": "Edit, then Save",
-     "does": "Changes a person's name, kind of account, designation, joined and left dates",
+     "does": "Changes a person's name, kind of account, post title, joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
      "at": "app/[school]/admin/staff/StaffManager.tsx:536"
     },
@@ -1798,38 +1798,38 @@
      "at": "app/[school]/admin/staff/KindsManager.tsx:492"
     },
     {
-     "label": "Add a designation",
+     "label": "Add a post title",
      "does": "Adds a post title to the school's list",
      "calls": "app/actions/setup-staff.addDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:138"
     },
     {
      "label": "Rename, then Save",
-     "does": "Renames a designation",
+     "does": "Renames a post title",
      "calls": "app/actions/setup-staff.renameDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:326"
     },
     {
      "label": "Stop using",
-     "does": "Stops offering a designation for new staff; people who hold it keep it",
+     "does": "Stops offering a post title for new staff; people who hold it keep it",
      "calls": "app/actions/setup-staff.archiveDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:251"
     },
     {
-     "label": "Remove, then Remove (a designation)",
-     "does": "After asking, removes a designation nobody holds",
+     "label": "Remove, then Remove (a post title)",
+     "does": "After asking, removes a post title the school added that nobody holds",
      "calls": "app/actions/setup-staff.removeDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:268"
     },
     {
-     "label": "Use again (a designation)",
-     "does": "Offers a designation no longer used again",
+     "label": "Use again (a post title)",
+     "does": "Offers a post title no longer used again",
      "calls": "app/actions/setup-staff.restoreDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:390"
     },
     {
-     "label": "Remove, then Remove (a designation no longer used)",
-     "does": "After asking, removes a designation nobody holds from the No longer used list",
+     "label": "Remove, then Remove (a post title no longer used)",
+     "does": "After asking, removes a post title the school added that nobody holds from the No longer used list",
      "calls": "app/actions/setup-staff.removeDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:407"
     },
@@ -1865,9 +1865,15 @@
     },
     {
      "label": "Remove, then Remove (a responsibility)",
-     "does": "After asking, removes a responsibility nobody has ever held",
+     "does": "After asking, removes a responsibility the school added that nobody has ever held",
      "calls": "app/actions/setup-responsibilities.removeResponsibilityKind",
      "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:427"
+    },
+    {
+     "label": "Stop using / Use again (a responsibility)",
+     "does": "Stops giving one of Rahat's usual responsibilities, which stays on everyone who held it, or puts it back in use",
+     "calls": "app/actions/setup-responsibilities.setResponsibilityKindInUse",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:441"
     }
    ],
    "leadsTo": [
