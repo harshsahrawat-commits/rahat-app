@@ -7,7 +7,6 @@ export type RegisterRow = {
   id: string;
   full_name: string;
   admission_no: string | null;
-  division: string;
   verified_at: string | null;
 };
 
@@ -54,7 +53,7 @@ export async function fetchRegisterRows(
       readData(
         await supabase
           .from("students")
-          .select("id, full_name, admission_no, division, verified_at")
+          .select("id, full_name, admission_no, verified_at")
           .eq("school_id", schoolId)
           .is("archived_at", null)
           .order("full_name", { ascending: true })

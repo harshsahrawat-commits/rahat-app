@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-03 at 7b4ea47
+verified: 2026-10-04 at 4f35b3e
 ---
 
 # Database decisions
@@ -132,8 +132,9 @@ decides nothing: `in_division()` is gone and no rule reads the split. It is
 still worked out and copied onto the records until a following step retires
 it. This section records what the database does until then.
 
-- **Worked out from a number.** `derive_division(grade)` (`20260627120001`,
-  mirrored by `lib/division.ts`) makes Classes VI to XII secondary and
+- **Worked out from a number.** `derive_division(grade)` (`20260627120001`;
+  the app's copy, `lib/division.ts`, went on 4 October 2026, when no screen
+  read the split any more) makes Classes VI to XII secondary and
   everything else primary, including a blank and the pre-primary levels.
   Classes and Sections get it by trigger (step 3).
 - **Copied onto the records**, so the database's row rules needed no joins:

@@ -1,9 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// access.ts imports the server client module for its type; mock it so the
-// next/headers-backed real module never loads in the node test env. The owns*
-// helper under test takes the supabase client as an argument, so nothing here
-// ever calls the mocked createClient.
+// access.ts imports the server client module; mock it so the
+// next/headers-backed real module never loads in the node test env.
 const { mockCreateClient } = vi.hoisted(() => ({ mockCreateClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
 
@@ -12,57 +10,18 @@ import {
   actorForAction,
   currentSchool,
   currentStaff,
-  ownsStudent,
   schoolBySlug,
 } from "./access";
 import {
   createMockSupabase,
   type MockResponses,
-  type MockSupabase,
 } from "@/lib/test-utils/supabase-mock";
 
-// The ownership predicate takes the client as an argument. The session-bound
-// helpers (currentStaff, schoolBySlug, …) get theirs from createClient(),
-// mocked per test below.
+// The session-bound helpers (currentStaff, schoolBySlug, …) get their client
+// from createClient(), mocked per test below.
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-function eqArgs(supabase: MockSupabase, table: string) {
-  return supabase
-    .callsFor(table)
-    .filter((c) => c.method === "eq")
-    .map((c) => c.args);
-}
-
-describe("ownsStudent", () => {
-  it("returns the student's division when they exist in the active school", async () => {
-    const supabase = createMockSupabase({
-      responses: {
-        "students.select": { data: { division: "primary" }, error: null },
-      },
-    });
-
-    const r = await ownsStudent(supabase as never, "school-1", "s1");
-
-    expect(r).toEqual({ division: "primary" });
-    expect(eqArgs(supabase, "students")).toContainEqual(["id", "s1"]);
-    expect(eqArgs(supabase, "students")).toContainEqual([
-      "school_id",
-      "school-1",
-    ]);
-  });
-
-  it("returns null when the student is missing or belongs to another school", async () => {
-    const supabase = createMockSupabase({
-      responses: { "students.select": { data: null, error: null } },
-    });
-
-    const r = await ownsStudent(supabase as never, "school-1", "s-elsewhere");
-
-    expect(r).toBeNull();
-  });
 });
 
 // ---- A failed read is not "no school" (issue #33) ---------------------------

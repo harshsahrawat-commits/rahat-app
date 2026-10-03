@@ -10,7 +10,6 @@ function roster(n: number, prefix = "s") {
     id: `${prefix}-${i}`,
     full_name: `Student ${i}`,
     admission_no: `A-${i}`,
-    division: "primary",
     verified_at: null,
   }));
 }

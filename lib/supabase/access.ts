@@ -3,8 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { roleSatisfies } from "@/lib/roles";
 import { readData } from "@/lib/supabase/read-guard";
 
-type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
-
 export type StaffMembership = {
   id: string;
   school_id: string;
@@ -155,28 +153,6 @@ export async function currentSchool(): Promise<{ id: string; slug: string; role:
     await supabase.from("schools").select("slug").eq("id", active.school_id).maybeSingle(),
   );
   return row ? { id: active.school_id, slug: row.slug, role: active.role } : null;
-}
-
-/**
- * Ownership predicate used by write actions as a clean-error layer in front of
- * the database's composite-FK tenancy guard (keyed on school_id). It verifies
- * the child a row points at exists in the active school, so a row can't be
- * attached to another school's child, and returns the child's `division` (or
- * null when the child isn't in this school). The DB FK is the real guarantee;
- * this turns a would-be FK violation into friendly microcopy.
- */
-export async function ownsStudent(
-  supabase: ServerSupabase,
-  schoolId: string,
-  studentId: string,
-): Promise<{ division: string } | null> {
-  const { data } = await supabase
-    .from("students")
-    .select("division")
-    .eq("id", studentId)
-    .eq("school_id", schoolId)
-    .maybeSingle();
-  return data ?? null;
 }
 
 /**
