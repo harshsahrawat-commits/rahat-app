@@ -46,7 +46,7 @@ describe("Button", () => {
   });
 
   it("is filled by default, and outlined with an edge you can see when secondary", () => {
-    expect(button).toMatch(/primary: "bg-primary text-white/);
+    expect(button).toMatch(/primary: "bg-primary text-on-primary/);
     expect(button).toMatch(/secondary: "bg-bg text-text border border-muted\/75/);
     expect(button).toMatch(/variant = "primary"/);
   });

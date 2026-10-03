@@ -581,7 +581,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -600,7 +600,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -610,7 +610,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -762,7 +762,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -781,7 +781,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -791,7 +791,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1025,7 +1025,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1044,7 +1044,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1054,7 +1054,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1324,7 +1324,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1343,7 +1343,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1353,7 +1353,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1601,7 +1601,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1620,7 +1620,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1630,7 +1630,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1822,7 +1822,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1841,7 +1841,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1851,7 +1851,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -2093,7 +2093,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -2112,7 +2112,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -2122,7 +2122,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -2375,7 +2375,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -2394,7 +2394,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -2404,7 +2404,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -2744,7 +2744,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -2763,7 +2763,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -2773,7 +2773,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3036,7 +3036,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3055,7 +3055,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -3065,7 +3065,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3338,7 +3338,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3357,7 +3357,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -3367,7 +3367,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3607,7 +3607,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3626,7 +3626,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -3636,7 +3636,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3805,7 +3805,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3824,7 +3824,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -3834,7 +3834,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4009,7 +4009,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4028,7 +4028,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4038,7 +4038,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4203,7 +4203,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:30",
+     "at": "components/app/AppHeader.tsx:31",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4222,7 +4222,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:39",
+     "at": "components/app/AppHeader.tsx:40",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4232,7 +4232,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:44",
+     "at": "components/app/AppHeader.tsx:45",
      "from": "layout",
      "targets": [
       "/[school]/students"

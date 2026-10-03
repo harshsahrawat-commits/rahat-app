@@ -39,7 +39,7 @@ export function PrimaryButton({ busy, onClick, className = "", ...rest }: Button
     <button
       aria-disabled={busy || undefined}
       onClick={guard(busy, onClick)}
-      className={`${BASE} bg-primary text-white hover:bg-primary-hover ${className}`}
+      className={`${BASE} bg-primary text-on-primary hover:bg-primary-hover ${className}`}
       {...rest}
     />
   );

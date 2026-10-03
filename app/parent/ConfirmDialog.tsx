@@ -96,7 +96,7 @@ export default function ConfirmDialog({
               if (!busy) onConfirm();
             }}
             aria-disabled={busy || undefined}
-            className="inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[16px]"
+            className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[16px]"
           >
             {confirmLabel}
           </button>

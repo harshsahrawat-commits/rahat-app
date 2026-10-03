@@ -30,7 +30,7 @@ export default function NotFoundView({
         <Link
           href="/app"
           prefetch={false}
-          className="mt-8 inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px]"
+          className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px]"
         >
           {actionLabel}
         </Link>
@@ -51,7 +51,7 @@ export function NotFoundHeader() {
           href="/app"
           prefetch={false}
           aria-label="Rahat — home"
-          className="font-heading font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight"
+          className="font-wordmark font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight"
         >
           Rahat
         </Link>

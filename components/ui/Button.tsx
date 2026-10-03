@@ -18,7 +18,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANT = {
-  primary: "bg-primary text-white hover:bg-primary-hover",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
   // The darker edge (muted at 75%, 3:1 on the page colour) that fields use too
   // (issue #120): the everyday border colour is too faint to see as an edge.
   secondary: "bg-bg text-text border border-muted/75 hover:border-muted",

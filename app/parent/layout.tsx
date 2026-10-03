@@ -42,7 +42,7 @@ export default async function ParentLayout({
         {/* Edge to edge, on the same gutters as the pages beneath it, so the
             wordmark and a page's first heading share one left edge. */}
         <div className={`${PAGE_GUTTER} h-16 flex items-center justify-between gap-4`}>
-          <span className="font-heading font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight">
+          <span className="font-wordmark font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight">
             {PARENT_COPY.wordmark}
           </span>
           {/* The staff header's sign-out choice: this device, or every other

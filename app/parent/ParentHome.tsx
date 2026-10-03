@@ -64,7 +64,7 @@ export default function ParentHome() {
         <button
           type="button"
           onClick={() => void refresh()}
-          className="mt-8 inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[44px] px-5 text-[16px]"
+          className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[44px] px-5 text-[16px]"
         >
           {PARENT_COPY.failed.retry}
         </button>

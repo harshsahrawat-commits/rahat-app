@@ -110,7 +110,7 @@ export default function ConfirmationFlow({
             <button
               type="button"
               onClick={() => setStage("children")}
-              className="inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[48px] px-6 text-[16px]"
+              className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[48px] px-6 text-[16px]"
             >
               {PARENT_COPY.school.yes}
             </button>
@@ -155,7 +155,7 @@ export default function ConfirmationFlow({
                     if (busyChildId === null) void confirm(child.studentId);
                   }}
                   aria-disabled={busyChildId !== null || undefined}
-                  className="mt-5 w-full sm:w-auto inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[48px] px-6 text-[16px]"
+                  className="mt-5 w-full sm:w-auto inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[48px] px-6 text-[16px]"
                 >
                   {busyChildId === child.studentId
                     ? PARENT_COPY.children.saving

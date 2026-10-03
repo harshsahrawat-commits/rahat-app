@@ -1,20 +1,54 @@
 @import "tailwindcss";
 
+/*
+ * The product's look, version A, "A touch of paper" (the owner, 1 October 2026):
+ * today's screens with the website's paper and its handwriting, Kalam, for
+ * headings and navigation only. Body text stays Geist; the wordmark stays
+ * Newsreader. The colours below are the light ones; the dark ones follow, set
+ * when the html element says data-rahat-theme="dark" (lib/marketing/theme.ts
+ * decides that from the device, or from a choice remembered on the device).
+ */
 @theme {
   --color-bg: #FBF1F1;
   --color-surface: #F4E4E4;
   --color-text: #2A1518;
-  --color-muted: #7A5C5F;
+  --color-muted: #6B5054;
   --color-primary: #C44569;
   --color-primary-hover: #B33A5A;
+  --color-on-primary: #FFFFFF;
   --color-accent: #F8B500;
-  --color-border: #EDD5D5;
+  --color-border: #E3C7CB;
 
-  --font-heading: var(--font-newsreader);
+  --font-heading: var(--font-kalam);
   --font-heading-italic: var(--font-newsreader-italic);
+  --font-wordmark: var(--font-newsreader);
   --font-body: var(--font-geist);
   --font-mono: var(--font-source-code-pro);
   --font-deva: var(--font-mukta);
+
+  /* Handwriting crowds when its letters are pulled together, so the tight
+     spacing that headings carry is none at all. */
+  --tracking-tight: 0em;
+}
+
+/* The website's paper tile, under the page; in the dark it sits under a wash
+   of the dark paper colour, as on the website. */
+:root {
+  --paper-image: url("/marketing/paper.webp");
+}
+
+:root[data-rahat-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #2A1518;
+  --color-surface: #33191E;
+  --color-text: #FBF1F1;
+  --color-muted: #D6BFC3;
+  --color-primary: #F2B3C4;
+  --color-primary-hover: #E7A0B4;
+  --color-on-primary: #2A1518;
+  --color-accent: #F2C46B;
+  --color-border: #6A4248;
+  --paper-image: linear-gradient(#2A1518f0, #2A1518f0), url("/marketing/paper.webp");
 }
 
 @layer base {
@@ -25,6 +59,8 @@
 
   body {
     background-color: var(--color-bg);
+    background-image: var(--paper-image);
+    background-size: 820px 820px;
     color: var(--color-text);
     font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
     font-size: 17px;
@@ -36,7 +72,7 @@
 
   ::selection {
     background-color: var(--color-primary);
-    color: #ffffff;
+    color: var(--color-on-primary);
   }
 
   *:focus {
@@ -50,9 +86,8 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-heading), ui-serif, Georgia, serif;
+    font-family: var(--font-heading), cursive;
     color: var(--color-text);
-    letter-spacing: -0.01em;
   }
 
   /* Reduce motion for users who prefer it. */
@@ -75,7 +110,7 @@
     z-index: 100;
     padding: 0.75rem 1rem;
     background-color: var(--color-primary);
-    color: #ffffff;
+    color: var(--color-on-primary);
     font-weight: 600;
     border-radius: 4px;
   }

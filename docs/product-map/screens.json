@@ -74,19 +74,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up ('Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ]
   },
@@ -494,19 +494,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header, every staff member",
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up ('Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header, every staff member",
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     },
     {
      "label": "Sign out on this device",
@@ -615,19 +615,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Staff, app header",
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header, staff",
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -770,19 +770,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -901,19 +901,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -1113,19 +1113,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -1293,19 +1293,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -1491,19 +1491,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -1657,19 +1657,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -1937,19 +1937,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -2125,19 +2125,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -2315,19 +2315,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -2523,19 +2523,19 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     }
    ],
    "access": [
@@ -2667,13 +2667,13 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:44"
+     "at": "components/app/AppHeader.tsx:45"
     },
     {
      "label": "Back to your home page",
@@ -2792,13 +2792,13 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Go to your Rahat home",
@@ -2889,13 +2889,13 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:30"
+     "at": "components/app/AppHeader.tsx:31"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:39"
+     "at": "components/app/AppHeader.tsx:40"
     },
     {
      "label": "Back to your home page",

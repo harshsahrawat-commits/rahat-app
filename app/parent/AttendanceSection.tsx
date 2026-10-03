@@ -231,7 +231,7 @@ const MARK = {
 // faded one, and the darker wine inside a leave day's wine border.
 function cellClass(cell: RegisterCell): string {
   if (cell.status === "present") return `${MARK.present} text-text`;
-  if (cell.status === "absent") return `${MARK.absent} text-white font-medium`;
+  if (cell.status === "absent") return `${MARK.absent} text-on-primary font-medium`;
   if (cell.status === null) return "text-muted";
   return `${MARK.leave} text-primary-hover font-medium`;
 }
