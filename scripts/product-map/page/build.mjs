@@ -68,6 +68,7 @@ const SHORT = {
   "/[school]/admin/subjects": "Subjects",
   "/[school]/admin/subjects/[classId]": "Subjects in one Class",
   "/[school]/admin/staff": "Staff",
+  "/[school]/admin/staff/[staffId]": "A person's page",
   "/[school]/admin/teaching": "Who teaches what",
   "/[school]/admin/settings": "Settings",
   "/[school]/admin/[area]": "Any other set-up address",
@@ -95,6 +96,7 @@ const SAMPLE = {
 const VARIANT = {
   "not-an-id": "A mistyped address",
   "no-such-class": "A Class that isn't there",
+  "no-such-person": "Someone not on the staff",
   "no-such-section": "A Section that isn't there",
   "no-such-child": "A child who isn't there",
   "not-their-child": "Another family's child",

@@ -2301,6 +2301,332 @@
    "api": []
   },
   {
+   "route": "/[school]/admin/staff/[staffId]",
+   "file": "app/[school]/admin/staff/[staffId]/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/[school]/layout.tsx",
+    "app/[school]/admin/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/${school}/admin/staff/${person.id}",
+     "pattern": "/*/admin/staff/*",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:225",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff/[staffId]"
+     ]
+    },
+    {
+     "kind": "push",
+     "written": "/${school}/admin/staff",
+     "pattern": "/*/admin/staff",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:95",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${found.slug}/admin/staff",
+     "pattern": "/*/admin/staff",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:145",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "app/[school]/admin/AdminRail.tsx:55",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/[school]/layout.tsx:48",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "pattern": "/*",
+     "at": "components/app/AppHeader.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin",
+     "pattern": "/*/admin",
+     "at": "components/app/AppHeader.tsx:40",
+     "from": "layout",
+     "targets": [
+      "/[school]/admin"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/students",
+     "pattern": "/*/students",
+     "at": "components/app/AppHeader.tsx:45",
+     "from": "layout",
+     "targets": [
+      "/[school]/students"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/guard.ts:17",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/guard.ts:20",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admin/guard.ts:20",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admin/guard.ts:29",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/admin/guard.ts:16",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/admin/guard.ts:27",
+     "from": "screen"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/admin/guard.ts:20",
+     "from": "screen"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/admin/guard.ts:29",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:46",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:75",
+     "from": "screen"
+    },
+    {
+     "gate": "requireAdminSchool",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:44",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminOf",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:34",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:33",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:69",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:87",
+     "from": "screen"
+    },
+    {
+     "gate": "requireAdminSchool",
+     "at": "app/[school]/admin/layout.tsx:33",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminOf",
+     "at": "app/[school]/admin/layout.tsx:17",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/layout.tsx:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/layout.tsx:85",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:19",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:69",
+     "from": "layout"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/layout.tsx:84",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "setup-staff.removeStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:23",
+     "from": "screen"
+    },
+    {
+     "action": "setup-staff.signOutEverywhere",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:23",
+     "from": "screen"
+    },
+    {
+     "action": "setup-staff.updateStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:23",
+     "from": "screen"
+    },
+    {
+     "action": "setup-abilities.recordAbility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "setup-abilities.endAbility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "setup-abilities.AbilityScope",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "setup-responsibilities.assignResponsibility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "setup-responsibilities.endResponsibility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "setup-teaching.assignTeacher",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:22",
+     "from": "screen"
+    },
+    {
+     "action": "setup-teaching.endAssignment",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:22",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:19",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
    "route": "/[school]/admin/staff",
    "file": "app/[school]/admin/staff/page.tsx",
    "layouts": [
@@ -2311,9 +2637,29 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${school}/admin/staff/${summary.id}",
+     "pattern": "/*/admin/staff/*",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:464",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff/[staffId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin/staff/${person.id}",
+     "pattern": "/*/admin/staff/*",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:225",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/staff/[staffId]"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${found.slug}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/staff/page.tsx:213",
+     "at": "app/[school]/admin/staff/page.tsx:240",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -2323,7 +2669,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/classes?session=${encodeURIComponent(shown.id)}",
      "pattern": "/*/admin/classes",
-     "at": "app/[school]/admin/staff/page.tsx:241",
+     "at": "app/[school]/admin/staff/page.tsx:268",
      "from": "screen",
      "targets": [
       "/[school]/admin/classes"
@@ -2474,12 +2820,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/page.tsx:64",
+     "at": "app/[school]/admin/staff/page.tsx:70",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/staff/page.tsx:35",
+     "at": "app/[school]/admin/staff/page.tsx:41",
      "from": "screen"
     },
     {
@@ -2545,13 +2891,33 @@
    ],
    "actions": [
     {
+     "action": "setup-staff.addStaffMember",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:26",
+     "from": "screen"
+    },
+    {
+     "action": "setup-staff-roles.recordWhatTheyDo",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:27",
+     "from": "screen"
+    },
+    {
+     "action": "setup-staff-roles.WhatTheyDo",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:27",
+     "from": "screen"
+    },
+    {
      "action": "setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:16",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:18",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:16",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "setup-responsibilities.replaceClassTeacher",
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:18",
      "from": "screen"
     },
     {
@@ -2630,23 +2996,18 @@
      "from": "screen"
     },
     {
-     "action": "setup-staff.addStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:21",
-     "from": "screen"
-    },
-    {
      "action": "setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:21",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:23",
      "from": "screen"
     },
     {
      "action": "setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:21",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:23",
      "from": "screen"
     },
     {
      "action": "setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:21",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:23",
      "from": "screen"
     },
     {

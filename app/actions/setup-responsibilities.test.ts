@@ -86,10 +86,39 @@ describe("assignResponsibility", () => {
       section_id: SECTION,
       class_level_id: null,
       subject_id: null,
+      class_level_ids: null,
       valid_from: "2026-04-01",
     });
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "responsibility.assigned", entityId: ROW });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("keeps one Class teacher per Section: a Section that has one is refused", async () => {
+    const other = id(9);
+    const supabase = setup({
+      "responsibility_assignments.select": { data: [{ id: ROW, staff_id: other, valid_from: "2026-04-01" }] },
+      "staff.select": { data: { full_name: "Ritu Verma", email: null } },
+    });
+    expect(await assignResponsibility("sunrise", classTeacher)).toEqual({
+      ok: false,
+      error: "This Section already has a Class teacher, Ritu Verma. A Section has one at a time: use Replace on the Class teachers list.",
+      field: "section",
+    });
+    expect(callsOf(supabase, "responsibility_assignments", "insert")).toHaveLength(0);
+  });
+
+  it("records the Classes an in-charge leads, each once", async () => {
+    const supabase = setup({ "responsibility_assignments.insert": { data: { id: ROW } } });
+    const lvl = id(7);
+    expect(
+      await assignResponsibility("sunrise", { staffId: PERSON, code: "in_charge", classLevelIds: [lvl, lvl], from: "2026-04-01" }),
+    ).toEqual({ ok: true, id: ROW });
+    expect(callsOf(supabase, "responsibility_assignments", "insert")[0]!.args[0]).toMatchObject({ code: "in_charge", class_level_ids: [lvl] });
+    setup();
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "in_charge", classLevelIds: ["nope"], from: "2026-04-01" })).toMatchObject({
+      ok: false,
+      field: "classLevel",
+    });
   });
 
   it("carries a school responsibility's subject, and no Section", async () => {

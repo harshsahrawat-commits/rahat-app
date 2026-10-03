@@ -44,7 +44,11 @@ const TGT = id(3);
 const PERSON = id(4);
 
 function setup(responses: MockResponses = {}) {
-  const supabase = createMockSupabase({ user: { id: "admin-user" }, responses });
+  // The post title the form sends (TGT) is a Teacher title unless a test says otherwise.
+  const supabase = createMockSupabase({
+    user: { id: "admin-user" },
+    responses: { "staff_designations.select": { data: { kind_id: TEACHER_KIND } }, ...responses },
+  });
   mockGateAdmin.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: STAFF } });
   return supabase;
 }
@@ -62,6 +66,32 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockWelcome.mockResolvedValue({ ok: true });
   mockAdmin.auth.admin.deleteUser.mockResolvedValue({ error: null });
+});
+
+describe("a post title belongs to its kind (#225)", () => {
+  it("refuses a title of another kind when adding or editing, and lets an untied title go with any kind", async () => {
+    setup({
+      "staff_kinds.select": supportKind,
+      "staff_designations.select": { data: { kind_id: TEACHER_KIND } },
+    });
+    const refused = await addStaffMember("sunrise", { ...input, email: "", kindId: SUPPORT_KIND });
+    expect(refused).toMatchObject({ ok: false, field: "designation" });
+    expect(mockResolve).not.toHaveBeenCalled();
+
+    setup({ "staff_designations.select": { data: { kind_id: SUPPORT_KIND } } });
+    expect(
+      await updateStaffMember("sunrise", id(20), { name: "Ritu S", kindId: TEACHER_KIND, designationId: TGT, joinedOn: null, leftOn: null }),
+    ).toMatchObject({ ok: false, field: "designation" });
+
+    const untied = setup({
+      "staff_designations.select": { data: { kind_id: null } },
+      "staff.update": { data: [{ id: id(20) }] },
+    });
+    expect(
+      await updateStaffMember("sunrise", id(20), { name: "Ritu S", kindId: TEACHER_KIND, designationId: TGT, joinedOn: null, leftOn: null }),
+    ).toEqual({ ok: true, id: id(20) });
+    expect(callsOf(untied, "staff", "update")).toHaveLength(1);
+  });
 });
 
 describe("addStaffMember", () => {
@@ -85,7 +115,7 @@ describe("addStaffMember", () => {
     expect(await addStaffMember("sunrise", { ...input, email: "" })).toMatchObject({ ok: false, field: "email" });
     expect(await addStaffMember("sunrise", { ...input, email: "not an email" })).toMatchObject({ ok: false, field: "email" });
     setup({ "staff_kinds.select": supportKind });
-    expect(await addStaffMember("sunrise", { ...input, kindId: SUPPORT_KIND })).toMatchObject({
+    expect(await addStaffMember("sunrise", { ...input, kindId: SUPPORT_KIND, designationId: null })).toMatchObject({
       ok: false,
       field: "email",
       error: "This kind of account has no sign-in, so it needs no email address.",
@@ -150,7 +180,7 @@ describe("addStaffMember", () => {
 
   it("adds a person on a kind with no sign-in without touching auth or email", async () => {
     const supabase = setup({ "staff_kinds.select": supportKind, "staff.insert": { data: { id: PERSON } } });
-    expect(await addStaffMember("sunrise", { ...input, kindId: SUPPORT_KIND, email: "" })).toEqual({
+    expect(await addStaffMember("sunrise", { ...input, kindId: SUPPORT_KIND, email: "", designationId: null })).toEqual({
       ok: true,
       id: PERSON,
       signIn: "none",

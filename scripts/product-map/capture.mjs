@@ -211,6 +211,7 @@ async function findLink(page, address, pattern, prefer) {
  * The addresses the sample visits need, read from the screens themselves, as
  * a person would find them: a Class's two set-up pages from the links on
  * Classes and Sections and on Subjects (each carries the session it shows),
+ * a member of staff's own page from the Staff list (the sample teacher),
  * the teacher's own Section from their home page, the parent's child from
  * the parent pages, and another child of the school from Students.
  */
@@ -222,6 +223,8 @@ async function sampleIds(contexts, args) {
   ids.classAddress = klass.pick;
   const subjects = await findLink(adminPage, `${args.base}/${SCHOOL}/admin/subjects`, /\/admin\/subjects\/[0-9a-f-]{36}(\?|$)/, /\bIV\b/);
   ids.subjectsAddress = subjects.pick;
+  const person = await findLink(adminPage, `${args.base}/${SCHOOL}/admin/staff`, /\/admin\/staff\/[0-9a-f-]{36}$/, /Tarun/);
+  ids.staffId = person.pick.split("/").pop();
   await adminPage.close();
   const teacherPage = await open("teacher");
   const section = await findLink(teacherPage, `${args.base}/${SCHOOL}`, /\/sections\/[0-9a-f-]{36}\/attendance$/);
@@ -252,6 +255,7 @@ function visitsFor(routes, ids) {
     "/[school]/admin/[area]": `/${SCHOOL}/admin/no-such-area`,
     "/[school]/admin/classes/[classId]": ids.classAddress,
     "/[school]/admin/subjects/[classId]": ids.subjectsAddress,
+    "/[school]/admin/staff/[staffId]": `/${SCHOOL}/admin/staff/${ids.staffId}`,
   };
   const fill = (route) =>
     sample[route] ??
@@ -266,6 +270,8 @@ function visitsFor(routes, ids) {
     ["/[school]/admin/classes/[classId]", "no-such-class", `/${SCHOOL}/admin/classes/${NOWHERE}`],
     ["/[school]/admin/subjects/[classId]", "not-an-id", `/${SCHOOL}/admin/subjects/not-an-id`],
     ["/[school]/admin/subjects/[classId]", "no-such-class", `/${SCHOOL}/admin/subjects/${NOWHERE}`],
+    ["/[school]/admin/staff/[staffId]", "not-an-id", `/${SCHOOL}/admin/staff/not-an-id`],
+    ["/[school]/admin/staff/[staffId]", "no-such-person", `/${SCHOOL}/admin/staff/${NOWHERE}`],
     ["/[school]/sections/[sectionId]/attendance", "not-an-id", `/${SCHOOL}/sections/not-an-id/attendance`],
     ["/[school]/sections/[sectionId]/attendance", "no-such-section", `/${SCHOOL}/sections/${NOWHERE}/attendance`],
     ["/[school]/students/[studentId]", "not-an-id", `/${SCHOOL}/students/not-an-id`],

@@ -34,6 +34,7 @@ import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
 import { cleanName } from "@/lib/school/validate";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { COULDNT_REACH } from "@/lib/supabase/access";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
 
@@ -118,6 +119,26 @@ async function kindOf(actor: AdminActor, kindId: string) {
   return res;
 }
 
+/**
+ * A post title tied to a kind is given only to people on that kind (#225): a
+ * PGT is a teacher. A title the school tied to no kind goes with any kind.
+ * Null when the title fits; otherwise the refusal.
+ */
+async function titleRefusal(actor: AdminActor, designationId: string | null, kindId: string): Promise<Refusal | null> {
+  if (!designationId) return null;
+  const title = await actor.supabase
+    .from("staff_designations")
+    .select("kind_id")
+    .eq("id", designationId)
+    .eq("school_id", actor.schoolId)
+    .maybeSingle();
+  if (title.error) return { ok: false, error: COULDNT_REACH };
+  if (!title.data) return { ok: false, error: copy.errors.gone, field: "designation" };
+  if (!title.data.kind_id || title.data.kind_id === kindId) return null;
+  const owner = await actor.supabase.from("staff_kinds").select("name").eq("id", title.data.kind_id).maybeSingle();
+  return { ok: false, error: copy.errors.titleOfAnotherKind(owner.data?.name ?? ""), field: "designation" };
+}
+
 // ─── staff ───────────────────────────────────────────────────────────────────
 
 export async function addStaffMember(slug: string, input: StaffInput): Promise<AddStaffResult> {
@@ -139,6 +160,8 @@ export async function addStaffMember(slug: string, input: StaffInput): Promise<A
   if (kind.error) return failed("kind read", kind.error);
   if (!kind.data) return { ok: false, error: copy.errors.kindRequired, field: "kind" };
   if (kind.data.status === "retired") return { ok: false, error: copy.errors.kindRetired, field: "kind" };
+  const wrongTitle = await titleRefusal(actor, designationId, kind.data.id);
+  if (wrongTitle) return wrongTitle;
 
   let userId: string | null = null;
   let signIn: "created" | "existing" | "none" = "none";
@@ -246,6 +269,9 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
+
+  const wrongTitle = await titleRefusal(actor, designationId, input.kindId);
+  if (wrongTitle) return wrongTitle;
 
   const { data, error } = await actor.supabase
     .from("staff")

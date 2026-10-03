@@ -1,0 +1,811 @@
+"use client";
+
+/**
+ * One member of staff's page (#225): their details (the same row as on the
+ * Staff list: edit, sign out of every device, remove), what they teach, the
+ * Section they are Class teacher of, their other responsibilities, and
+ * abilities given to them or taken away (#64).
+ *
+ * Every change goes through the action the rest of School set-up uses:
+ * assignTeacher and endAssignment (as Who teaches what), assignResponsibility,
+ * endResponsibility (as the Class teachers and responsibilities lists),
+ * recordAbility and endAbility. Each re-checks the admin and writes through
+ * the admin's own session, and the actions revalidate the school's pages, so
+ * the lists and this page show the change at once. Nothing is deleted: an
+ * assignment ends on a date and moves under "Earlier".
+ */
+
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import { recordAbility, endAbility, type AbilityScope } from "@/app/actions/setup-abilities";
+import { assignResponsibility, endResponsibility } from "@/app/actions/setup-responsibilities";
+import { assignTeacher, endAssignment } from "@/app/actions/setup-teaching";
+import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
+import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
+import type { Terms } from "@/lib/terms";
+import { ADMIN_COPY } from "../../copy";
+import { todayInIndia } from "../../subjects/logic";
+import { PrimaryButton } from "../../ui/buttons";
+import CheckChip from "../../ui/CheckChip";
+import EndOnForm from "../../ui/EndOnForm";
+import { ChoiceGroup, FormMessage, SelectField, TextField, WIDTH } from "../../ui/fields";
+import { useSetupAction } from "../../ui/useSetupAction";
+import type { DutyOption } from "../options";
+import { staffCopy, type StaffCopy } from "../copy";
+import type { RolesContext } from "../roles-read";
+import { StaffRow, type DesignationOption, type KindOption, type StaffView } from "../StaffManager";
+import type { DutyItem, TeachingItem } from "../work-read";
+
+export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
+
+const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+const SECTION = "min-w-0 border-t border-border pt-8";
+
+/** Open today or later: not yet ended. */
+const isOpen = (item: { to: string | null }) => item.to === null || item.to >= todayInIndia();
+const day = (iso: string) => dayInWords(iso) ?? iso;
+
+export default function PersonManager({
+  school,
+  terms,
+  person,
+  kinds,
+  designations,
+  kindKey,
+  teaching,
+  duties,
+  dutyOptions,
+  roles,
+  abilities,
+  abilityChoices,
+  abilitiesOpen,
+}: {
+  school: string;
+  terms: Terms;
+  person: StaffView;
+  kinds: KindOption[];
+  designations: DesignationOption[];
+  /** The built-in key of the person's kind ("teacher"), or null for a school's own kind. */
+  kindKey: string | null;
+  teaching: TeachingItem[];
+  duties: DutyItem[];
+  dutyOptions: DutyOption[];
+  roles: RolesContext;
+  abilities: AbilityView[];
+  abilityChoices: { code: string; sentence: string }[];
+  abilitiesOpen: boolean;
+}) {
+  const copy = staffCopy(terms);
+  const router = useRouter();
+  const [announce, setAnnounce] = useState<string | null>(null);
+  const classTeacher = duties.filter((d) => isBuiltInResponsibility(d.code));
+  const others = duties.filter((d) => !isBuiltInResponsibility(d.code));
+
+  return (
+    <div className="mt-6 flex flex-col gap-10">
+      <FormMessage done={announce} />
+      <section aria-label={copy.person.details} className="min-w-0 rounded-md border border-border bg-surface px-4 py-3 sm:px-5">
+        <StaffRow
+          school={school}
+          person={person}
+          copy={copy}
+          kinds={kinds}
+          designations={designations}
+          linked={false}
+          onLeft={() => router.push(`/${school}/admin/staff`)}
+          onSaid={setAnnounce}
+        />
+      </section>
+
+      <div className="flex flex-col gap-10 xl:grid xl:grid-cols-2 xl:gap-x-16 xl:gap-y-10">
+        <TeachingPart school={school} copy={copy} person={person} teaching={teaching} roles={roles} onSaid={setAnnounce} />
+        <ClassTeacherPart school={school} copy={copy} person={person} held={classTeacher} roles={roles} onSaid={setAnnounce} />
+        <DutiesPart
+          school={school}
+          copy={copy}
+          person={person}
+          held={others}
+          options={dutyOptions}
+          kindKey={kindKey}
+          roles={roles}
+          onSaid={setAnnounce}
+        />
+        <AbilitiesPart
+          school={school}
+          copy={copy}
+          person={person}
+          abilities={abilities}
+          choices={abilityChoices}
+          open={abilitiesOpen}
+          roles={roles}
+          onSaid={setAnnounce}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ─── teaching ────────────────────────────────────────────────────────────────
+
+function TeachingPart({
+  school,
+  copy,
+  person,
+  teaching,
+  roles,
+  onSaid,
+}: {
+  school: string;
+  copy: StaffCopy;
+  person: StaffView;
+  teaching: TeachingItem[];
+  roles: RolesContext;
+  onSaid: (message: string) => void;
+}) {
+  const words = copy.person;
+  const open = teaching.filter(isOpen);
+  const earlier = teaching.filter((t) => !isOpen(t));
+  const what = (t: TeachingItem) => `${t.groupName ? `${t.subject} (${t.groupName})` : t.subject}, ${t.sections}`;
+  return (
+    <section aria-labelledby="person-teaching" className={SECTION}>
+      <h2 id="person-teaching" className={H2} tabIndex={-1}>
+        {words.teaching}
+      </h2>
+      {open.length === 0 ? (
+        <p className="mt-3 text-[15px] text-muted">{words.teachingNone}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-surface">
+          {open.map((t) => (
+            <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
+              <p className="text-[15px] text-text">
+                {what(t)} <span className="text-muted">· {words.from(day(t.from))}</span>
+              </p>
+              <EndOnForm
+                label={words.endsOn}
+                ariaLabel={words.endTeachingAria(what(t))}
+                dateLabel={words.endsOn}
+                confirmLabel={words.endIt}
+                pendingLabel={words.ending}
+                cancelLabel={ADMIN_COPY.common.cancel}
+                min={t.from}
+                onEnd={(on) => endAssignment(school, t.id, on)}
+                onDone={(on) => onSaid(words.endedOn(day(on)))}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Earlier copy={copy} items={earlier.map((t) => ({ id: t.id, text: what(t), from: t.from, to: t.to }))} />
+      {roles.session === null ? (
+        <p className="mt-4 text-[15px] text-muted">{copy.add.noSession}</p>
+      ) : (
+        <AddTeachingForm school={school} copy={copy} person={person} roles={roles} onSaid={onSaid} />
+      )}
+    </section>
+  );
+}
+
+function AddTeachingForm({
+  school,
+  copy,
+  person,
+  roles,
+  onSaid,
+}: {
+  school: string;
+  copy: StaffCopy;
+  person: StaffView;
+  roles: RolesContext;
+  onSaid: (message: string) => void;
+}) {
+  const words = copy.add;
+  const [classId, setClassId] = useState("");
+  const [subjectId, setSubjectId] = useState("");
+  const [sectionIds, setSectionIds] = useState<string[]>([]);
+  const [from, setFrom] = useState(() => todayInIndia());
+  const action = useSetupAction();
+  const idBase = useId();
+  const klass = roles.classes.find((c) => c.id === classId) ?? null;
+  const subject = klass?.subjects.find((s) => s.subjectId === subjectId) ?? null;
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending || !subject) return;
+    action.run(
+      async () => {
+        const missed: string[] = [];
+        let made = 0;
+        for (const sectionId of sectionIds) {
+          const groupId = subject.groupBySection[sectionId];
+          if (!groupId) continue;
+          const label = klass!.sections.find((s) => s.id === sectionId)?.label ?? "";
+          const r = await assignTeacher(school, { groupId, staffId: person.id, from });
+          if (r.ok) made += 1;
+          else missed.push(`${subject.name}, ${label} (${r.error})`);
+        }
+        if (made === 0) return { ok: false as const, error: missed.length > 0 ? words.missed(missed.join("; ")) : words.chooseClass };
+        if (missed.length > 0) onSaid(words.missed(missed.join("; ")));
+        return { ok: true as const };
+      },
+      {
+        onDone: () => {
+          setClassId("");
+          setSubjectId("");
+          setSectionIds([]);
+          onSaid(copy.person.summaryTeaches(subject.name));
+        },
+      },
+    );
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-3 rounded-md border border-border px-4 py-4">
+      <h3 className="font-heading text-[18px] text-text">{copy.person.addTeaching}</h3>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <SelectField
+          id={`${idBase}-class`}
+          label={words.klass}
+          value={classId}
+          onChange={(e) => {
+            setClassId(e.target.value);
+            setSubjectId("");
+            setSectionIds([]);
+          }}
+          width={WIDTH.name}
+        >
+          <option value="">{words.chooseClass}</option>
+          {roles.classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          id={`${idBase}-subject`}
+          label={words.subject}
+          value={subjectId}
+          onChange={(e) => {
+            setSubjectId(e.target.value);
+            setSectionIds([]);
+          }}
+          disabled={!klass || klass.subjects.length === 0}
+          width={WIDTH.name}
+        >
+          <option value="">{words.chooseSubject}</option>
+          {(klass?.subjects ?? []).map((s) => (
+            <option key={s.subjectId} value={s.subjectId}>
+              {s.name}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      {klass && klass.subjects.length === 0 ? <p className="text-[14px] text-muted">{words.noSubjects}</p> : null}
+      {subject ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={`${words.sections}, ${subject.name}`}>
+          {klass!.sections.map((s) => {
+            const hasGroup = Boolean(subject.groupBySection[s.id]);
+            return (
+              <CheckChip
+                key={s.id}
+                checked={sectionIds.includes(s.id)}
+                disabled={!hasGroup}
+                readOnly={action.pending}
+                onChange={() => setSectionIds((all) => (all.includes(s.id) ? all.filter((x) => x !== s.id) : [...all, s.id]))}
+              >
+                {hasGroup ? s.label : words.noGroup(s.label)}
+              </CheckChip>
+            );
+          })}
+        </div>
+      ) : null}
+      <FromField idBase={idBase} copy={copy} from={from} setFrom={setFrom} pending={action.pending} />
+      <div>
+        <PrimaryButton type="submit" busy={action.pending} disabled={!subject || sectionIds.length === 0}>
+          {action.pending ? words.adding : copy.person.addTeaching}
+        </PrimaryButton>
+      </div>
+      <FormMessage error={action.error} />
+    </form>
+  );
+}
+
+// ─── Class teacher ───────────────────────────────────────────────────────────
+
+function ClassTeacherPart({
+  school,
+  copy,
+  person,
+  held,
+  roles,
+  onSaid,
+}: {
+  school: string;
+  copy: StaffCopy;
+  person: StaffView;
+  held: DutyItem[];
+  roles: RolesContext;
+  onSaid: (message: string) => void;
+}) {
+  const words = copy.person;
+  const open = held.filter(isOpen);
+  const earlier = held.filter((d) => !isOpen(d));
+  const [sectionId, setSectionId] = useState("");
+  const [from, setFrom] = useState(() => todayInIndia());
+  const action = useSetupAction();
+  const idBase = useId();
+  const holderOf = new Map(roles.classTeachers.map((ct) => [ct.sectionId, ct] as const));
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending || !sectionId) return;
+    const label = roles.classes.flatMap((c) => c.sections).find((s) => s.id === sectionId)?.label ?? "";
+    action.run(() => assignResponsibility(school, { staffId: person.id, code: "class_teacher", sectionId, from }), {
+      onDone: () => {
+        setSectionId("");
+        onSaid(copy.classTeachers.assigned(person.name, copy.classTeachers.kinds.class_teacher ?? "Class teacher", label));
+      },
+    });
+  }
+
+  return (
+    <section aria-labelledby="person-class-teacher" className={SECTION}>
+      <h2 id="person-class-teacher" className={H2}>
+        {words.classTeacher}
+      </h2>
+      {open.length === 0 ? (
+        <p className="mt-3 text-[15px] text-muted">{words.classTeacherNone}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-surface">
+          {open.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
+              <p className="text-[15px] text-text">
+                {copy.add.classTeacherOf(d.where ?? "")} <span className="text-muted">· {words.from(day(d.from))}</span>
+              </p>
+              <EndOnForm
+                label={words.endsOn}
+                ariaLabel={words.endResponsibilityAria(copy.add.classTeacherOf(d.where ?? ""))}
+                dateLabel={words.endsOn}
+                confirmLabel={words.endIt}
+                pendingLabel={words.ending}
+                cancelLabel={ADMIN_COPY.common.cancel}
+                min={d.from}
+                onEnd={(on) => endResponsibility(school, d.id, on)}
+                onDone={(on) => onSaid(words.endedOn(day(on)))}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Earlier copy={copy} items={earlier.map((d) => ({ id: d.id, text: copy.add.classTeacherOf(d.where ?? ""), from: d.from, to: d.to }))} />
+      {roles.session !== null && open.length === 0 ? (
+        <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-3 rounded-md border border-border px-4 py-4">
+          <h3 className="font-heading text-[18px] text-text">{words.makeClassTeacher}</h3>
+          <SelectField
+            id={`${idBase}-section`}
+            label={copy.add.classTeacher}
+            hint={copy.add.classTeacherHint}
+            value={sectionId}
+            onChange={(e) => setSectionId(e.target.value)}
+            width={WIDTH.wide}
+          >
+            <option value="">{copy.add.noClassTeacher}</option>
+            {roles.classes.map((c) => (
+              <optgroup key={c.id} label={c.name}>
+                {c.sections.map((s) => {
+                  const holder = holderOf.get(s.id);
+                  return (
+                    <option key={s.id} value={s.id} disabled={holder !== undefined}>
+                      {holder ? copy.add.hasClassTeacher(s.label, holder.name) : s.label}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ))}
+          </SelectField>
+          <FromField idBase={idBase} copy={copy} from={from} setFrom={setFrom} pending={action.pending} />
+          <div>
+            <PrimaryButton type="submit" busy={action.pending} disabled={!sectionId}>
+              {action.pending ? copy.classTeachers.assigning : copy.classTeachers.assign}
+            </PrimaryButton>
+          </div>
+          <FormMessage error={action.error} />
+        </form>
+      ) : null}
+    </section>
+  );
+}
+
+// ─── other responsibilities ──────────────────────────────────────────────────
+
+function DutiesPart({
+  school,
+  copy,
+  person,
+  held,
+  options,
+  kindKey,
+  roles,
+  onSaid,
+}: {
+  school: string;
+  copy: StaffCopy;
+  person: StaffView;
+  held: DutyItem[];
+  options: DutyOption[];
+  kindKey: string | null;
+  roles: RolesContext;
+  onSaid: (message: string) => void;
+}) {
+  const words = copy.person;
+  const open = held.filter(isOpen);
+  const earlier = held.filter((d) => !isOpen(d));
+  const text = (d: DutyItem) => (d.where ? `${d.label}: ${d.where}` : d.label);
+  // The responsibilities usually held by this kind come first; any can be given.
+  const usual = options.filter((o) => o.kind !== null && o.kind === kindKey);
+  const rest = options.filter((o) => !(o.kind !== null && o.kind === kindKey));
+  const [code, setCode] = useState("");
+  const [classIds, setClassIds] = useState<string[]>([]);
+  const [subjectId, setSubjectId] = useState("");
+  const [from, setFrom] = useState(() => todayInIndia());
+  const action = useSetupAction();
+  const idBase = useId();
+  const chosen = options.find((o) => o.code === code) ?? null;
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending || !chosen) return;
+    action.run(
+      () =>
+        assignResponsibility(school, {
+          staffId: person.id,
+          code: chosen.code,
+          classLevelIds: chosen.scope === "classes" ? classIds : null,
+          subjectId: chosen.scope === "subject" ? subjectId || null : null,
+          from,
+        }),
+      {
+        onDone: () => {
+          setCode("");
+          setClassIds([]);
+          setSubjectId("");
+          onSaid(copy.responsibilities.list.assigned(person.name, chosen.label));
+        },
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby="person-duties" className={SECTION}>
+      <h2 id="person-duties" className={H2}>
+        {words.responsibilities}
+      </h2>
+      {open.length === 0 ? (
+        <p className="mt-3 text-[15px] text-muted">{words.responsibilitiesNone}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-surface">
+          {open.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
+              <p className="text-[15px] text-text">
+                {text(d)} <span className="text-muted">· {words.from(day(d.from))}</span>
+              </p>
+              <EndOnForm
+                label={words.endsOn}
+                ariaLabel={words.endResponsibilityAria(text(d))}
+                dateLabel={words.endsOn}
+                confirmLabel={words.endIt}
+                pendingLabel={words.ending}
+                cancelLabel={ADMIN_COPY.common.cancel}
+                min={d.from}
+                onEnd={(on) => endResponsibility(school, d.id, on)}
+                onDone={(on) => onSaid(words.endedOn(day(on)))}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Earlier copy={copy} items={earlier.map((d) => ({ id: d.id, text: text(d), from: d.from, to: d.to }))} />
+      {options.length > 0 ? (
+        <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-3 rounded-md border border-border px-4 py-4">
+          <h3 className="font-heading text-[18px] text-text">{words.addResponsibility}</h3>
+          <SelectField
+            id={`${idBase}-code`}
+            label={copy.responsibilities.list.fields.kind}
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+              setClassIds([]);
+              setSubjectId("");
+            }}
+            width={WIDTH.wide}
+          >
+            <option value="">{copy.add.chooseResponsibility}</option>
+            {usual.length > 0 ? (
+              <optgroup label={copy.add.duties}>
+                {usual.map((o) => (
+                  <option key={o.code} value={o.code}>
+                    {o.label}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            {rest.map((o) => (
+              <option key={o.code} value={o.code}>
+                {o.label}
+              </option>
+            ))}
+          </SelectField>
+          {chosen?.scope === "classes" ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-[13px] text-muted">{copy.add.leadsHint}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={copy.add.chooseClasses}>
+                {roles.allClasses.map((c) => (
+                  <CheckChip
+                    key={c.id}
+                    checked={classIds.includes(c.id)}
+                    readOnly={action.pending}
+                    onChange={() => setClassIds((all) => (all.includes(c.id) ? all.filter((x) => x !== c.id) : [...all, c.id]))}
+                  >
+                    {c.name}
+                  </CheckChip>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {chosen?.scope === "subject" ? (
+            <SelectField
+              id={`${idBase}-subject`}
+              label={copy.add.subject}
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              width={WIDTH.name}
+            >
+              <option value="">{copy.add.chooseSubject}</option>
+              {roles.subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
+          <FromField idBase={idBase} copy={copy} from={from} setFrom={setFrom} pending={action.pending} />
+          <div>
+            <PrimaryButton type="submit" busy={action.pending} disabled={!chosen}>
+              {action.pending ? copy.responsibilities.list.assigning : copy.responsibilities.list.assign}
+            </PrimaryButton>
+          </div>
+          <FormMessage error={action.error} />
+        </form>
+      ) : null}
+    </section>
+  );
+}
+
+// ─── abilities ───────────────────────────────────────────────────────────────
+
+function AbilitiesPart({
+  school,
+  copy,
+  person,
+  abilities,
+  choices,
+  open,
+  roles,
+  onSaid,
+}: {
+  school: string;
+  copy: StaffCopy;
+  person: StaffView;
+  abilities: AbilityView[];
+  choices: { code: string; sentence: string }[];
+  open: boolean;
+  roles: RolesContext;
+  onSaid: (message: string) => void;
+}) {
+  const words = copy.abilities;
+  const current = abilities.filter(isOpen);
+  const earlier = abilities.filter((a) => !isOpen(a));
+  const line = (a: AbilityView) => words.line(a.given ? words.given : words.takenAway, a.what, a.where);
+  const [given, setGiven] = useState<"give" | "take">("give");
+  const [code, setCode] = useState("");
+  const [scope, setScope] = useState<AbilityScope>("school");
+  const [classIds, setClassIds] = useState<string[]>([]);
+  const [sectionId, setSectionId] = useState("");
+  const [from, setFrom] = useState(() => todayInIndia());
+  const action = useSetupAction();
+  const idBase = useId();
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    action.run(
+      () =>
+        recordAbility(school, {
+          staffId: person.id,
+          code,
+          given: given === "give",
+          scope,
+          classLevelIds: scope === "classes" ? classIds : null,
+          sectionId: scope === "section" ? sectionId || null : null,
+          from,
+        }),
+      {
+        onDone: () => {
+          setCode("");
+          setClassIds([]);
+          setSectionId("");
+          onSaid(words.recorded);
+        },
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby="person-abilities" className={SECTION}>
+      <h2 id="person-abilities" className={H2}>
+        {words.heading}
+      </h2>
+      <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{words.intro}</p>
+      <p className="mt-3 max-w-[70ch] rounded-md border-l-4 border-accent bg-surface px-4 py-3 text-[14px] leading-[1.55] text-text">
+        {words.notInForce}
+      </p>
+      {current.length === 0 ? (
+        <p className="mt-3 text-[15px] text-muted">{words.none}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-surface">
+          {current.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
+              <p className="text-[15px] text-text">
+                {line(a)} <span className="text-muted">· {copy.person.from(day(a.from))}</span>
+              </p>
+              <EndOnForm
+                label={copy.person.endsOn}
+                ariaLabel={words.endAria(line(a))}
+                dateLabel={copy.person.endsOn}
+                confirmLabel={copy.person.endIt}
+                pendingLabel={copy.person.ending}
+                cancelLabel={ADMIN_COPY.common.cancel}
+                min={a.from}
+                onEnd={(on) => endAbility(school, a.id, on)}
+                onDone={(on) => onSaid(copy.person.endedOn(day(on)))}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Earlier copy={copy} items={earlier.map((a) => ({ id: a.id, text: line(a), from: a.from, to: a.to }))} />
+      {open ? (
+        <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-4 rounded-md border border-border px-4 py-4">
+          <ChoiceGroup
+            name={`${idBase}-given`}
+            legend={words.heading}
+            legendHidden
+            options={[
+              { value: "give", label: words.give },
+              { value: "take", label: words.take },
+            ]}
+            value={given}
+            onChange={(v) => setGiven(v === "take" ? "take" : "give")}
+            readOnly={action.pending}
+          />
+          <SelectField
+            id={`${idBase}-ability`}
+            label={words.ability}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            width={WIDTH.wide}
+          >
+            <option value="">{words.chooseAbilityOption}</option>
+            {choices.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.sentence}
+              </option>
+            ))}
+          </SelectField>
+          <ChoiceGroup
+            name={`${idBase}-where`}
+            legend={words.where}
+            options={[
+              { value: "school", label: words.wholeSchool },
+              { value: "classes", label: words.someClasses },
+              { value: "section", label: words.oneSection },
+            ]}
+            value={scope}
+            onChange={(v) => setScope(v === "classes" || v === "section" ? v : "school")}
+            readOnly={action.pending}
+          />
+          {scope === "classes" ? (
+            <div className="flex flex-wrap gap-2" role="group" aria-label={copy.add.chooseClasses}>
+              {roles.allClasses.map((c) => (
+                <CheckChip
+                  key={c.id}
+                  checked={classIds.includes(c.id)}
+                  readOnly={action.pending}
+                  onChange={() => setClassIds((all) => (all.includes(c.id) ? all.filter((x) => x !== c.id) : [...all, c.id]))}
+                >
+                  {c.name}
+                </CheckChip>
+              ))}
+            </div>
+          ) : null}
+          {scope === "section" ? (
+            <SelectField
+              id={`${idBase}-section`}
+              label={words.section}
+              value={sectionId}
+              onChange={(e) => setSectionId(e.target.value)}
+              width={WIDTH.name}
+            >
+              <option value="">{words.chooseSection}</option>
+              {roles.classes.map((c) => (
+                <optgroup key={c.id} label={c.name}>
+                  {c.sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </SelectField>
+          ) : null}
+          <FromField idBase={idBase} copy={copy} from={from} setFrom={setFrom} pending={action.pending} />
+          <div>
+            <PrimaryButton type="submit" busy={action.pending}>
+              {action.pending ? words.recording : words.record}
+            </PrimaryButton>
+          </div>
+          <FormMessage error={action.error} />
+        </form>
+      ) : (
+        <p className="mt-4 text-[15px] text-muted">{person.signIn ? words.errors.notForAdmin : words.errors.noSignIn}</p>
+      )}
+    </section>
+  );
+}
+
+// ─── shared parts ────────────────────────────────────────────────────────────
+
+function FromField({
+  idBase,
+  copy,
+  from,
+  setFrom,
+  pending,
+}: {
+  idBase: string;
+  copy: StaffCopy;
+  from: string;
+  setFrom: (v: string) => void;
+  pending: boolean;
+}) {
+  return (
+    <TextField
+      id={`${idBase}-from`}
+      type="date"
+      label={copy.add.from}
+      value={from}
+      onChange={(e) => setFrom(e.target.value)}
+      readOnly={pending}
+      after={dayWithWeekday(from)}
+      width={WIDTH.date}
+      frameClassName="w-full sm:w-auto"
+    />
+  );
+}
+
+function Earlier({ copy, items }: { copy: StaffCopy; items: { id: string; text: string; from: string; to: string | null }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <details className="mt-2">
+      <summary className="cursor-pointer py-1 text-[14px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
+        {copy.person.teachingEarlier(items.length)}
+      </summary>
+      <ul className="mt-1 text-[14px] text-muted">
+        {items.map((i) => (
+          <li key={i.id} className="py-0.5">
+            {i.text} · {copy.person.fromTo(day(i.from), i.to ? day(i.to) : "")}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}

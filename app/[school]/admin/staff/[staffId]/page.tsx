@@ -1,0 +1,173 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { permission, permissionSentence, PERMISSIONS } from "@/lib/permissions/catalogue";
+import { isUuid } from "@/lib/school/sessions";
+import { schoolBySlug } from "@/lib/supabase/access";
+import { createClient } from "@/lib/supabase/server";
+import { readData } from "@/lib/supabase/read-guard";
+import { ADMIN_COPY } from "../../copy";
+import { isAdminOf, requireAdminSchool } from "../../guard";
+import { schoolWords } from "../../school-words";
+import { readSessions } from "../../structure-reads";
+import { staffCopy } from "../copy";
+import { readResponsibilityKinds } from "../read";
+import { readRolesContext } from "../roles-read";
+import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
+import { doesLine, readStaffWork } from "../work-read";
+import PersonManager, { type AbilityView } from "./PersonManager";
+
+// One member of staff (#225, docs/staff-kinds.md section 8): their details,
+// what they teach, the Section they are Class teacher of, their other
+// responsibilities, and abilities given to them or taken away. Everything
+// here is also on the Staff list, Class teachers and Who teaches what, read
+// from the same rows, so a change on one shows on the others. A person who is
+// not on this school's staff, or an address that is not a person's, is "not
+// found". This server page only reads; PersonManager changes things.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ school: string; staffId: string }>;
+}): Promise<Metadata> {
+  const { school, staffId } = await params;
+  const found = await schoolBySlug(school);
+  if (!found || !isUuid(staffId) || !(await isAdminOf(school))) return { title: ADMIN_COPY.titles.notFound };
+  const supabase = await createClient();
+  const person = readData(
+    await supabase.from("staff").select("full_name, email").eq("id", staffId).eq("school_id", found.id).maybeSingle(),
+  );
+  return { title: person ? ADMIN_COPY.titles.forArea(person.full_name ?? person.email ?? "") : ADMIN_COPY.titles.notFound };
+}
+
+export default async function PersonPage({ params }: { params: Promise<{ school: string; staffId: string }> }) {
+  const { school, staffId } = await params;
+  const found = await requireAdminSchool(school);
+  // A mistyped address is "not found", not a failed read.
+  if (!isUuid(staffId)) notFound();
+  const { terms } = await schoolWords(found.id);
+  const copy = staffCopy(terms);
+  const supabase = await createClient();
+
+  const [personRes, kindsRes, titlesRes, abilitiesRes, sessions, responsibilityKinds] = await Promise.all([
+    supabase
+      .from("staff")
+      .select("id, full_name, email, user_id, kind_id, designation_id, joined_on, left_on")
+      .eq("id", staffId)
+      .eq("school_id", found.id)
+      .maybeSingle(),
+    supabase.from("staff_kinds").select("id, name, built_in_key, no_sign_in, status").eq("school_id", found.id).order("name"),
+    supabase
+      .from("staff_designations")
+      .select("id, name, kind_id, archived_at")
+      .eq("school_id", found.id)
+      .order("sort_order")
+      .order("name"),
+    supabase
+      .from("staff_abilities")
+      .select("id, code, given, scope, class_level_ids, section_id, valid_from, valid_to")
+      .eq("school_id", found.id)
+      .eq("staff_id", staffId)
+      .order("valid_from", { ascending: false }),
+    readSessions(supabase, found.id, null),
+    readResponsibilityKinds(supabase, found.id),
+  ]);
+  const person = readData(personRes);
+  if (!person) notFound();
+  const kinds = readData(kindsRes) ?? [];
+  const titles = readData(titlesRes) ?? [];
+  const currentSession = sessions.sessions.find((s) => s.id === sessions.currentId) ?? null;
+  const labels = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
+  const [roles, work] = await Promise.all([
+    readRolesContext(supabase, found.id, currentSession),
+    readStaffWork(supabase, found.id, labels, staffId),
+  ]);
+  const mine = work.get(staffId) ?? { teaching: [], duties: [] };
+
+  const kind = kinds.find((k) => k.id === person.kind_id) ?? null;
+  const kindOptions: KindOption[] = kinds.map((k) => ({
+    id: k.id,
+    name: k.name,
+    builtInKey: k.built_in_key,
+    noSignIn: k.no_sign_in,
+    active: k.status === "active",
+  }));
+  // A post title belongs to its kind: the edit form offers the person's
+  // kind's titles and the school's untied ones (and the one they hold).
+  const designationOptions: DesignationOption[] = titles
+    .filter((t) => t.kind_id === null || t.kind_id === person.kind_id || t.id === person.designation_id)
+    .map((t) => ({ id: t.id, name: t.name, archived: t.archived_at !== null }));
+  const view: StaffView = {
+    id: person.id,
+    name: person.full_name ?? person.email ?? "",
+    signIn: person.user_id !== null,
+    kindId: person.kind_id,
+    kindName: kind?.name ?? null,
+    designationId: person.designation_id,
+    designationName: titles.find((t) => t.id === person.designation_id)?.name ?? null,
+    joinedOn: person.joined_on,
+    leftOn: person.left_on,
+    does: doesLine(mine, { teaches: copy.person.summaryTeaches, classTeacherOf: copy.add.classTeacherOf }),
+  };
+
+  // Abilities in words: what, given or taken away, where.
+  const classNames = new Map(roles.allClasses.map((c) => [c.id, c.name] as const));
+  const sectionNames = new Map(roles.classes.flatMap((c) => c.sections.map((s) => [s.id, s.label] as const)));
+  // The catalogue's sentences end with a full stop; here each sits inside a line.
+  const sentence = (code: string) => {
+    const p = permission(code);
+    return (p ? permissionSentence(p, terms) : code).replace(/\.$/, "");
+  };
+  const abilities: AbilityView[] = (readData(abilitiesRes) ?? []).map((a) => ({
+    id: a.id,
+    what: sentence(a.code),
+    given: a.given,
+    where:
+      a.scope === "school"
+        ? copy.abilities.schoolWide
+        : a.scope === "classes"
+          ? copy.abilities.inClasses((a.class_level_ids ?? []).map((id) => classNames.get(id) ?? "").filter(Boolean).join(", "))
+          : copy.abilities.inSection(a.section_id ? (sectionNames.get(a.section_id) ?? "") : ""),
+    from: a.valid_from,
+    to: a.valid_to,
+  }));
+  const abilityChoices = PERMISSIONS.filter((p) => !("adminOnly" in p) && !("planned" in p)).map((p) => ({
+    code: p.code,
+    sentence: permissionSentence(p, terms),
+  }));
+  // Abilities are for people who sign in and are not the admin (the guard of
+  // staff_abilities refuses both); the page says why instead of offering them.
+  const abilitiesOpen = kind !== null && !kind.no_sign_in && kind.built_in_key !== "admin";
+
+  return (
+    <div>
+      <p>
+        <Link
+          href={`/${found.slug}/admin/staff`}
+          className="text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text"
+        >
+          ← {copy.person.back}
+        </Link>
+      </p>
+      <h1 className="mt-3 font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+        {view.name}
+      </h1>
+      <PersonManager
+        school={found.slug}
+        terms={terms}
+        person={view}
+        kinds={kindOptions}
+        designations={designationOptions}
+        kindKey={kind?.built_in_key ?? null}
+        teaching={mine.teaching}
+        duties={mine.duties}
+        dutyOptions={responsibilityKinds
+          .filter((k) => !k.builtIn && !k.archived)
+          .map((k) => ({ code: k.code, label: k.label, kind: k.kind, scope: k.scope, archived: k.archived }))}
+        roles={roles}
+        abilities={abilities}
+        abilityChoices={abilityChoices}
+        abilitiesOpen={abilitiesOpen}
+      />
+    </div>
+  );
+}

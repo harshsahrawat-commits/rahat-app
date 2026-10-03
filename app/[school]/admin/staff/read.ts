@@ -60,6 +60,8 @@ export type ResponsibilityRow = {
   section_id: string | null;
   class_level_id: string | null;
   subject_id: string | null;
+  /** An in-charge's Classes; null for the whole school or any other responsibility. */
+  class_level_ids: string[] | null;
   valid_from: string;
   valid_to: string | null;
 };
@@ -76,7 +78,7 @@ export async function readResponsibilities(supabase: ServerSupabase, schoolId: s
       readData(
         await supabase
           .from("responsibility_assignments")
-          .select("id, staff_id, code, section_id, class_level_id, subject_id, valid_from, valid_to")
+          .select("id, staff_id, code, section_id, class_level_id, subject_id, class_level_ids, valid_from, valid_to")
           .eq("school_id", schoolId)
           .order("valid_from", { ascending: false })
           .order("id", { ascending: true })
@@ -98,6 +100,10 @@ export type ResponsibilityKindRow = {
   preset: boolean;
   /** The school has stopped using it: it stays on every assignment made before. */
   archived: boolean;
+  /** For a preset: the kind it is offered to (a DEFAULT_KINDS key); null otherwise. */
+  kind: string | null;
+  /** What it applies to: a Section, Classes, a subject, or nothing beyond the person. */
+  scope: "section" | "classes" | "subject" | "none";
 };
 
 /** Rahat's own responsibilities and the school's list (its presets first), in order. */
@@ -118,6 +124,8 @@ export async function readResponsibilityKinds(supabase: ServerSupabase, schoolId
       sortOrder: r.sort_order ?? 0,
       preset: r.school_id !== null && isPreset(r.meta),
       archived: r.archived_at !== null,
+      kind: metaText(r.meta, "kind"),
+      scope: scopeOf(r.code, r.meta),
     }))
     .sort((a, b) => Number(b.builtIn) - Number(a.builtIn) || a.sortOrder - b.sortOrder || a.label.localeCompare(b.label));
 }
@@ -125,4 +133,17 @@ export async function readResponsibilityKinds(supabase: ServerSupabase, schoolId
 /** Whether a vocab row's meta marks it as one of Rahat's presets. */
 function isPreset(meta: unknown): boolean {
   return typeof meta === "object" && meta !== null && "built_in_key" in meta;
+}
+
+function metaText(meta: unknown, key: string): string | null {
+  if (typeof meta !== "object" || meta === null || !(key in meta)) return null;
+  const value = (meta as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : null;
+}
+
+/** What a responsibility applies to: Rahat's Class teacher a Section; a preset what its meta says. */
+function scopeOf(code: string, meta: unknown): ResponsibilityKindRow["scope"] {
+  if (code === "class_teacher" || code === "co_class_teacher") return "section";
+  const scope = metaText(meta, "scope");
+  return scope === "section" || scope === "classes" || scope === "subject" ? scope : "none";
 }

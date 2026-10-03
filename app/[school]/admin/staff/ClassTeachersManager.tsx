@@ -2,8 +2,10 @@
 
 /**
  * Class teachers (docs/school-architecture.md, part 7): for each Section of
- * the session shown, who is its Class teacher or co-class teacher and since
- * when, an "Assign" form, and "Ends on" for a current one. Earlier holders
+ * the session shown, who is its Class teacher and since when, "Assign" for a
+ * Section without one, "Replace" (from a date) for one that has one, since a
+ * Section has one Class teacher at a time (the owner, 3 October 2026; no
+ * co-class teacher, #198), and "Ends on" for a current one. Earlier holders
  * stay on record under "Earlier". Every change goes through
  * app/actions/setup-responsibilities.ts, which the database checks again.
  *
@@ -13,9 +15,8 @@
  */
 
 import { useEffect, useId, useRef, useState } from "react";
-import { assignResponsibility, endResponsibility } from "@/app/actions/setup-responsibilities";
+import { assignResponsibility, endResponsibility, replaceClassTeacher } from "@/app/actions/setup-responsibilities";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
-import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
@@ -164,12 +165,13 @@ function SectionTeachers({
       )}
       {assigning ? (
         <div className="mt-2 pb-2">
-          <h4 className="sr-only">{words.assignHeading(section.label)}</h4>
+          <h4 className="sr-only">{open.length > 0 ? words.replaceHeading(section.label) : words.assignHeading(section.label)}</h4>
           <AssignClassTeacherForm
             school={school}
             copy={copy}
             section={section}
             staff={staff}
+            replacing={open.length > 0}
             onDone={(message) => {
               closeForm();
               onSaid(message);
@@ -182,8 +184,13 @@ function SectionTeachers({
           {staff.length === 0 ? (
             <p className="py-2 text-[14px] text-muted">{words.noStaff}</p>
           ) : (
-            <TextButton ref={opener} type="button" aria-label={words.assignAria(section.label)} onClick={() => setAssigning(true)}>
-              {words.assign}
+            <TextButton
+              ref={opener}
+              type="button"
+              aria-label={open.length > 0 ? words.replaceAria(section.label) : words.assignAria(section.label)}
+              onClick={() => setAssigning(true)}
+            >
+              {open.length > 0 ? words.replace : words.assign}
             </TextButton>
           )}
         </div>
@@ -206,14 +213,15 @@ function SectionTeachers({
   );
 }
 
-type Field = Extract<SetupField, "staff" | "responsibility" | "from">;
-const FIELDS: readonly SetupField[] = ["staff", "responsibility", "from"];
+type Field = Extract<SetupField, "staff" | "from">;
+const FIELDS: readonly SetupField[] = ["staff", "from"];
 
 function AssignClassTeacherForm({
   school,
   copy,
   section,
   staff,
+  replacing,
   onDone,
   onCancel,
 }: {
@@ -221,16 +229,16 @@ function AssignClassTeacherForm({
   copy: StaffCopy;
   section: SectionWithLabel;
   staff: readonly StaffOption[];
+  /** The Section has a Class teacher: the new one replaces them from the date. */
+  replacing: boolean;
   onDone: (message: string) => void;
   onCancel: () => void;
 }) {
   const words = copy.classTeachers;
   const [staffId, setStaffId] = useState(staff[0]?.id ?? "");
-  const [code, setCode] = useState<string>(BUILT_IN_RESPONSIBILITIES[0]);
   const [from, setFrom] = useState(() => todayInIndia());
   const [field, setField] = useState<Field | null>(null);
   const staffRef = useRef<HTMLSelectElement>(null);
-  const codeRef = useRef<HTMLSelectElement>(null);
   const fromRef = useRef<HTMLInputElement>(null);
   const action = useSetupAction();
   const idBase = useId();
@@ -246,16 +254,25 @@ function AssignClassTeacherForm({
     setField(null);
     action.run(
       async () => {
-        const result = await assignResponsibility(school, { staffId, code, sectionId: section.id, from });
+        const result = replacing
+          ? await replaceClassTeacher(school, { staffId, sectionId: section.id, from })
+          : await assignResponsibility(school, { staffId, code: "class_teacher", sectionId: section.id, from });
         if (!result.ok && result.field && FIELDS.includes(result.field)) {
           const at = result.field as Field;
           setField(at);
-          const refs = { staff: staffRef, responsibility: codeRef, from: fromRef } as const;
+          const refs = { staff: staffRef, from: fromRef } as const;
           setTimeout(() => refs[at].current?.focus(), 0);
         }
         return result;
       },
-      { onDone: () => onDone(words.assigned(person?.name ?? "", words.kinds[code] ?? code, section.label)) },
+      {
+        onDone: () =>
+          onDone(
+            replacing
+              ? words.replaced(person?.name ?? "", section.label, dayInWords(from) ?? from)
+              : words.assigned(person?.name ?? "", words.kinds.class_teacher ?? "Class teacher", section.label),
+          ),
+      },
     );
   }
 
@@ -283,25 +300,6 @@ function AssignClassTeacherForm({
             </option>
           ))}
         </SelectField>
-        <SelectField
-          ref={codeRef}
-          id={`${idBase}-kind`}
-          label={words.fields.kind}
-          value={code}
-          onChange={(e) => {
-            if (!action.pending) setCode(e.target.value);
-          }}
-          aria-readonly={action.pending || undefined}
-          error={errorFor("responsibility")}
-          width={WIDTH.short}
-          frameClassName="w-full sm:w-auto"
-        >
-          {BUILT_IN_RESPONSIBILITIES.map((c) => (
-            <option key={c} value={c}>
-              {words.kinds[c]}
-            </option>
-          ))}
-        </SelectField>
         <TextField
           ref={fromRef}
           id={`${idBase}-from`}
@@ -318,7 +316,7 @@ function AssignClassTeacherForm({
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <PrimaryButton type="submit" busy={action.pending}>
-          {action.pending ? words.assigning : words.assign}
+          {action.pending ? (replacing ? words.replacing : words.assigning) : replacing ? words.replace : words.assign}
         </PrimaryButton>
         <TextButton type="button" onClick={onCancel}>
           {ADMIN_COPY.common.cancel}
