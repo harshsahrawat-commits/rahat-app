@@ -52,7 +52,7 @@ async function check(
   if (!gate.ok) {
     return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? words.signIn : words.notTeacher };
   }
-  if (!takesAttendance(gate.actor.role)) return { ok: false, error: words.notTeacher };
+  if (!takesAttendance(gate.actor)) return { ok: false, error: words.notTeacher };
   return gate;
 }
 

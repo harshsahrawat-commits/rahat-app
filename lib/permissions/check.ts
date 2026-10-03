@@ -1,39 +1,31 @@
 /**
- * The one question pages and actions are to ask about the signed-in person:
- * does their kind of account hold this code? (docs/staff-kinds.md, part 6.)
+ * The one question pages and actions ask about the signed-in person: do they
+ * hold this code? (docs/staff-kinds.md, part 6.)
  *
- * NOT CALLED YET (#186). It is written and tested, but no page, action or API
- * route calls it: they still decide by staff.role, the role word the kind
- * carries (lib/roles.ts), so a kind's ticks change nothing today and the
- * Kinds screen says so. Step 5b's rebuilt pages and actions call it.
+ * The codes come from the database (my_codes, read with the person's staff
+ * row by staffForPage and staffForAction): their kind's ticks, the abilities
+ * the admin gave them, and what their responsibilities bring, less anything
+ * taken away for the whole school. So a page asks the same rule the database
+ * enforces, and never reaches further: the database still decides, row by
+ * row, which children and Sections a code reaches (codes_for_child for one
+ * child, codes_for_section for one Section).
  *
- * Once called, the answer comes from the person's kind, read with their staff
- * row, and the database keeps today's rules as the floor underneath, so a
- * "yes" here never reaches further than the database allows. An admin holds
- * every code, as has_role() admits an admin to every list.
+ * The admin holds set-up and staff only. The admin READS every record of the
+ * school by being the admin, and changes none of a child's (the owner, 3
+ * October 2026); a page that shows records checks for the admin itself.
  *
  * Pure: the caller supplies the codes it read. No Supabase, no React.
  */
 
-import { ADMIN_ROLE } from "@/lib/roles";
 import { isPermissionCode, type PermissionCode } from "./catalogue";
 
 export type Actor = {
-  /** staff.role, derived from the kind. */
-  role: string;
-  /** The kind's codes, as stored. */
+  /** The codes the person holds anywhere in the school, as my_codes answered. */
   codes: readonly string[];
 };
 
-/** Whether this person may do what `code` describes. */
+/** Whether this person may do what `code` describes, somewhere in the school. */
 export function can(actor: Actor, code: PermissionCode): boolean {
-  if (actor.role === ADMIN_ROLE) return true;
   if (!isPermissionCode(code)) return false;
   return actor.codes.includes(code);
-}
-
-/** The first of several codes the person holds, or null: for "own or all" pairs. */
-export function firstHeld(actor: Actor, codes: readonly PermissionCode[]): PermissionCode | null {
-  for (const code of codes) if (can(actor, code)) return code;
-  return null;
 }

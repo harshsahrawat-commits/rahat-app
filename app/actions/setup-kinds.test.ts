@@ -7,8 +7,9 @@ import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/t
  * admin kind) are proven in the RLS suite; here: the checks that come first,
  * that a proposal is stored as a draft and never as a grant, that the model's
  * answer is checked code by code and admin-only codes are dropped, that the
- * Admin kind cannot be changed, that the ticks of Rahat's other default kinds
- * are kept as they are for now (#186), and how refusals are put into words.
+ * Admin kind cannot be changed, that every other kind's ticks and reach
+ * change, Rahat's defaults included, and go back to Rahat's with one action
+ * (#64), and how refusals are put into words.
  */
 
 const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockParse } = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic, AnthropicError };
 });
 
-import { approveKind, proposeKind, retireKind, updateKind } from "./setup-kinds";
+import { approveKind, proposeKind, resetKindToDefault, retireKind, updateKind } from "./setup-kinds";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -81,7 +82,7 @@ describe("proposeKind", () => {
         codes: [
           { code: "transport.manage", reason: "to keep the routes" },
           { code: "staff.manage", reason: "sneaky" },
-          { code: "pupils.read_names", reason: "to know the children" },
+          { code: "pupils.details", reason: "to know the children" },
           { code: "fees.everything", reason: "made up" },
         ],
       },
@@ -90,8 +91,8 @@ describe("proposeKind", () => {
     expect(result).toEqual({
       ok: true,
       proposalId: PROPOSAL,
-      codes: ["pupils.read_names", "transport.manage"],
-      reasons: { "pupils.read_names": "to know the children", "transport.manage": "to keep the routes" },
+      codes: ["pupils.details", "transport.manage"],
+      reasons: { "pupils.details": "to know the children", "transport.manage": "to keep the routes" },
       aiUsed: true,
     });
     const prompt = mockParse.mock.calls[0]![0] as { messages: { content: string }[]; system: string };
@@ -100,7 +101,7 @@ describe("proposeKind", () => {
     expect(callsOf(supabase, "staff_kind_proposals", "insert")[0]!.args[0]).toMatchObject({
       school_id: SCHOOL,
       name: "Bus conductor",
-      proposed_codes: ["pupils.read_names", "transport.manage"],
+      proposed_codes: ["pupils.details", "transport.manage"],
       proposed_by: STAFF,
     });
     expect(callsOf(supabase, "staff_kinds", "insert")).toHaveLength(0);
@@ -138,13 +139,14 @@ describe("approveKind", () => {
       "staff_kind_proposals.update": { data: [{ id: PROPOSAL }] },
     });
     expect(
-      await approveKind("sunrise", { proposalId: PROPOSAL, ...draft, codes: ["transport.manage", "pupils.read_names"] }),
+      await approveKind("sunrise", { proposalId: PROPOSAL, ...draft, codes: ["transport.manage", "pupils.details"] }),
     ).toEqual({ ok: true, id: KIND });
     expect(callsOf(supabase, "staff_kinds", "insert")[0]!.args[0]).toEqual({
       school_id: SCHOOL,
       name: "Bus conductor",
       description: draft.description,
-      codes: ["pupils.read_names", "transport.manage"],
+      codes: ["pupils.details", "transport.manage"],
+      reach: "school",
       base_role: "custom",
       status: "active",
       created_by: STAFF,
@@ -152,7 +154,7 @@ describe("approveKind", () => {
     });
     expect(callsOf(supabase, "staff_kind_proposals", "update")[0]!.args[0]).toMatchObject({
       kind_id: KIND,
-      decided_codes: ["pupils.read_names", "transport.manage"],
+      decided_codes: ["pupils.details", "transport.manage"],
       decision: "approved",
       decided_by: STAFF,
     });
@@ -173,7 +175,7 @@ describe("approveKind", () => {
 describe("updateKind and retireKind", () => {
   it("never changes or retires the Admin kind", async () => {
     setup({ "staff_kinds.select": { data: { id: KIND, built_in_key: "admin", no_sign_in: false } } });
-    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["marks.all"] })).toEqual({
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["marks.see_published"] })).toEqual({
       ok: false,
       error: "The Admin kind cannot be changed or retired.",
     });
@@ -182,58 +184,66 @@ describe("updateKind and retireKind", () => {
 
   it("changes the bundle of one of the school's own kinds and records the new version", async () => {
     const supabase = setup({
-      "staff_kinds.select": { data: { id: KIND, built_in_key: null, no_sign_in: false, codes: ["pupils.read_names"] } },
+      "staff_kinds.select": { data: { id: KIND, built_in_key: null, no_sign_in: false, codes: ["pupils.details"] } },
       "staff_kinds.update": { data: [{ id: KIND, version: 2 }] },
     });
-    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["transport.manage", "pupils.read_names"] })).toEqual({ ok: true, id: KIND });
-    expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).toMatchObject({ codes: ["pupils.read_names", "transport.manage"] });
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["transport.manage", "pupils.details"] })).toEqual({ ok: true, id: KIND });
+    expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).toMatchObject({ codes: ["pupils.details", "transport.manage"] });
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.updated", payload: { version: 2 } });
   });
 
   it("refuses codes on a kind that cannot sign in", async () => {
     setup({ "staff_kinds.select": { data: { id: KIND, built_in_key: "support", no_sign_in: true, codes: [] } } });
-    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.read_names"] })).toMatchObject({ ok: false, field: "codes" });
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details"] })).toMatchObject({ ok: false, field: "codes" });
   });
 });
 
-describe("the ticks of Rahat's default kinds (#186)", () => {
-  // The Office kind as the database seeds it, in the seed's order.
-  const OFFICE = ["pupils.read_names", "pupils.read_details", "pupils.write_details", "attendance.all", "documents.capture", "tasks.review"];
-  const office = { id: KIND, built_in_key: "office", no_sign_in: false, codes: OFFICE };
+describe("the ticks of Rahat's default kinds (#64)", () => {
+  const office = { id: KIND, built_in_key: "office", no_sign_in: false };
 
-  it("refuses a tick added or taken away, in words, and writes nothing", async () => {
-    const supabase = setup({ "staff_kinds.select": { data: office } });
-    const paused = "For now the ticks of Rahat's default kinds stay as they are: editing them would not change what anyone can do yet.";
-    expect(await updateKind("sunrise", KIND, { ...draft, codes: OFFICE.filter((c) => c !== "tasks.review") })).toEqual({
-      ok: false,
-      error: paused,
-    });
-    expect(await updateKind("sunrise", KIND, { ...draft, codes: [...OFFICE, "marks.all"] })).toEqual({ ok: false, error: paused });
-    expect(callsOf(supabase, "staff_kinds", "update")).toHaveLength(0);
-    expect(mockRecordEvent).not.toHaveBeenCalled();
-  });
-
-  it("still renames and describes it, writing only the name and the description", async () => {
+  it("change like any kind's, with their reach, and the new version is recorded", async () => {
     const supabase = setup({
       "staff_kinds.select": { data: office },
-      "staff_kinds.update": { data: [{ id: KIND, version: 1 }] },
+      "staff_kinds.update": { data: [{ id: KIND, version: 3 }] },
     });
-    // The same ticks in another order are the same ticks.
-    expect(await updateKind("sunrise", KIND, { ...draft, codes: [...OFFICE].reverse() })).toEqual({ ok: true, id: KIND });
-    const written = callsOf(supabase, "staff_kinds", "update")[0]!.args[0] as Record<string, unknown>;
-    expect(written).toEqual({ name: "Bus conductor", description: draft.description, approved_by: STAFF });
-    expect(written).not.toHaveProperty("codes");
-    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.updated", payload: { version: 1 } });
+    expect(
+      await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details", "attendance.see"], reach: "own" }),
+    ).toEqual({ ok: true, id: KIND });
+    expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).toEqual({
+      name: "Bus conductor",
+      description: draft.description,
+      codes: ["pupils.details", "attendance.see"],
+      reach: "own",
+      approved_by: STAFF,
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.updated", payload: { reach: "own", version: 3 } });
   });
 
-  it("holds for every default, such as Transport, not only the five original kinds", async () => {
+  it("refuses a reach that is neither, and writes nothing", async () => {
+    const supabase = setup({ "staff_kinds.select": { data: office } });
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: [], reach: "everyone" })).toMatchObject({ ok: false, field: "codes" });
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("go back to Rahat's ticks and reach, keeping the school's name for them", async () => {
     const supabase = setup({
-      "staff_kinds.select": { data: { id: KIND, built_in_key: "transport", no_sign_in: false, codes: ["pupils.read_names", "transport.manage"] } },
+      "staff_kinds.select": { data: { id: KIND, built_in_key: "teacher" } },
+      "staff_kinds.update": { data: [{ id: KIND, version: 5 }] },
     });
-    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.read_names"] })).toEqual({
-      ok: false,
-      error: expect.stringContaining("Rahat's default kinds"),
+    expect(await resetKindToDefault("sunrise", KIND)).toEqual({ ok: true, id: KIND });
+    expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).toEqual({
+      codes: ["pupils.details", "pupils.family", "attendance.mark", "attendance.see", "marks.enter", "health.manage", "documents.capture"],
+      reach: "own",
+      approved_by: STAFF,
     });
-    expect(callsOf(supabase, "staff_kinds", "update")).toHaveLength(0);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.reset", payload: { version: 5 } });
+  });
+
+  it("only Rahat's own kinds go back, and never the Admin", async () => {
+    setup({ "staff_kinds.select": { data: { id: KIND, built_in_key: null } } });
+    expect(await resetKindToDefault("sunrise", KIND)).toEqual({ ok: false, error: "Only Rahat's own kinds have a default to go back to." });
+    setup({ "staff_kinds.select": { data: { id: KIND, built_in_key: "admin" } } });
+    expect(await resetKindToDefault("sunrise", KIND)).toEqual({ ok: false, error: "The Admin kind cannot be changed or retired." });
+    expect(await resetKindToDefault("sunrise", "not-an-id")).toEqual({ ok: false, error: "That is no longer there. Reload the page." });
   });
 });

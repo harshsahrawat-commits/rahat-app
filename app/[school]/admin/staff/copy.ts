@@ -11,18 +11,8 @@
 
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
-import { andList } from "../subjects/copy";
 
 export type StaffCopy = ReturnType<typeof staffCopy>;
-
-/**
- * Why the ticks of Rahat's default kinds cannot be changed for now (#186, the
- * owner's decision of 1 October 2026): no page checks a kind's ticks until the
- * staff pages are rebuilt, so an edit would change nothing and mislead. The
- * edit form shows it, and updateKind refuses with it.
- */
-const TICKS_PAUSED =
-  "For now the ticks of Rahat's default kinds stay as they are: editing them would not change what anyone can do yet.";
 
 export function staffCopy(t: Terms) {
   return {
@@ -164,8 +154,6 @@ export function staffCopy(t: Terms) {
     abilities: {
       heading: "Abilities for this person",
       intro: `Beyond what their kind of account gives, give this person an ability, or take one away that their kind gives, for the whole school, some ${t.Classes} or one ${t.Section}.`,
-      notInForce:
-        "Recorded now, in force when Rahat's access rule is rebuilt: until then what a person can see still follows their kind of account alone.",
       none: "None: they can do what their kind of account gives.",
       given: "Given",
       takenAway: "Taken away",
@@ -231,33 +219,41 @@ export function staffCopy(t: Terms) {
 
     kinds: {
       heading: "Kinds of account",
-      intro: "Your school's kinds of account: what each is for, and what is ticked for it. Rahat starts every school with these; rename them, retire them, or add your own.",
-      /**
-       * Said once, under the intro (#186): the ticks are a record, not a
-       * control, until the staff pages are rebuilt. `originals` are the
-       * school's names for the five original kinds, which keep the access
-       * Rahat has always given them; every other kind gets the same limited
-       * access, the role word "custom" (lib/permissions/catalogue.ts).
-       */
-      ticksNotice: (originals: readonly string[]) =>
-        originals.length === 0
-          ? "The ticks are not in force yet. For now Rahat decides what a person can do from their kind alone, whatever is ticked. Ticking or unticking takes effect when the pages your staff use are rebuilt."
-          : `The ticks are not in force yet. For now Rahat decides what a person can do from their kind alone: ${andList(originals)} ${originals.length === 1 ? "keeps the access Rahat has always given it" : "keep the access Rahat has always given them"}, and every other kind, including the ones you add, gets the same limited access, whatever is ticked. Ticking or unticking takes effect when the pages your staff use are rebuilt.`,
+      intro:
+        "Your school's kinds of account: what each is for, and what it can do in Rahat. Rahat starts every school with these. Change any kind's ticks and put Rahat's back with one button, rename them, retire them, or add your own. A person's own page can give them more, or take something away.",
       builtIn: "Rahat default",
       noSignIn: "No sign-in",
       retired: "Retired",
       holders: (n: number) => (n === 0 ? "Nobody on it" : n === 1 ? "1 person on it" : `${n} people on it`),
       version: (v: number) => `Version ${v}`,
-      /** The heading over a kind's ticks on its card: what is ticked, not a promise. */
-      ticked: "Ticked for this kind",
-      /** The legend over the tick boxes, when adding a kind or changing one of the school's own. */
-      canDo: "Tick what this kind should be able to do",
+      /** The heading over a kind's ticks on its card. */
+      ticked: "What this kind can do",
+      /** The legend over the tick boxes, when adding or changing a kind. */
+      canDo: "Tick what this kind can do",
       nothing: "Nothing in Rahat: on the school's record only.",
-      noneTicked: "Nothing ticked.",
-      codesPaused: TICKS_PAUSED,
-      // Not "can do everything": the database keeps health information from
-      // the admin (#64), and no tick is in force yet (#186).
-      adminFixed: "The Admin kind holds every tick and cannot be changed.",
+      noneTicked: "Nothing ticked: they find any child by name, and nothing more.",
+      /**
+       * The Admin kind's card, in place of ticks: the admin reads every record
+       * by being the admin and changes none of a child's (the owner, 3
+       * October 2026), so no tick could say more.
+       */
+      adminFixed:
+        "The admin sets up the school and manages its staff, and sees every record of the school, health included. The admin changes no child's records: no attendance, marks, health or details. This kind cannot be changed.",
+      /** Whose records a kind's ticks reach (staff_kinds.reach). */
+      reachLegend: "Whose records",
+      reachSchool: "Every child in the school",
+      reachOwn: "Only the children they teach or look after",
+      reachOwnHint: `Their own ${t.Section} as Class teacher, the groups they teach and the ${t.Classes} they are in charge of. Attendance is every ${t.Section}'s either way.`,
+      reachLine: (reach: string) =>
+        reach === "own"
+          ? `For the children they teach or look after; attendance for every ${t.Section}.`
+          : "For every child in the school.",
+      /** One of Rahat's default kinds, put back to Rahat's ticks and reach. */
+      backToDefault: "Back to Rahat's default",
+      backToDefaultAria: (name: string) => `Put ${name} back to Rahat's default ticks`,
+      puttingBack: "Putting back…",
+      backToDefaultDone: (name: string) => `${name} has Rahat's default ticks again.`,
+      changedFromDefault: "Changed from Rahat's default",
       editAria: (name: string) => `Edit the kind ${name}`,
       editHeading: (name: string) => `Change the kind ${name}`,
       restoreAria: (name: string) => `Use the kind ${name} again`,
@@ -276,11 +272,6 @@ export function staffCopy(t: Terms) {
       retiredDone: (name: string) => `Retired ${name}.`,
       restore: "Use again",
       restored: (name: string) => `${name} can be given again.`,
-      // Beside every tick, from the catalogue's enforcedBy (#186): who refuses
-      // it today, by kind, never by the tick.
-      enforcedBoth: "Only the Admin: Rahat's screens and the database both check this",
-      enforcedDatabase: "Not in force yet: today the database decides this by kind, whatever is ticked",
-      enforcedNothing: "Not built yet: grants nothing today",
 
       add: "Add a kind",
       addHeading: "Add a kind of account",
@@ -427,7 +418,7 @@ export function staffCopy(t: Terms) {
       codesInvalid: "One of those isn't something a kind can do.",
       adminOnly: "School set-up and managing staff stay with the Admin.",
       adminKindFixed: "The Admin kind cannot be changed or retired.",
-      builtInCodesPaused: TICKS_PAUSED,
+      notRahatsKind: "Only Rahat's own kinds have a default to go back to.",
       signInsUnavailable: "Sign-ins aren't wired up on this copy of Rahat yet.",
       gone: "That is no longer there. Reload the page.",
       tooManySuggestions: "Too many suggestions at once. Wait a moment and try again.",

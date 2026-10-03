@@ -5,17 +5,15 @@
  * parts 4 to 6). The admin names a kind and describes what the person does;
  * Rahat proposes what they should be able to do from the permission
  * catalogue; the admin ticks or unticks and approves. The admin can also
- * rename a kind, describe it, retire it and bring it back, and change the
- * ticks of the school's own kinds.
+ * rename a kind, describe it, retire it and bring it back, and change any
+ * kind's ticks and reach, Rahat's defaults included, with "Back to Rahat's
+ * default" for those (the owner, 3 October 2026, #64).
  *
- * THE TICKS ARE NOT IN FORCE YET (#186). No page or action checks a kind's
- * codes until step 5b; what a person can do follows the role word their kind
- * carries. So, by the owner's decision of 1 October 2026, the ticks of
- * Rahat's default kinds (those with a built-in key) cannot be changed for
- * now: an edit would change nothing and mislead. updateKind refuses a change
- * to them and writes only the name and the description. The school's own
- * kinds stay editable; their ticks are equally inert, and the Kinds screen
- * says so.
+ * THE TICKS ARE IN FORCE (#186, #64; migration 20261003180000): the database
+ * decides who sees and changes attendance, tests, marks and health from a
+ * kind's codes and reach, and the screens ask it the same. The Admin kind is
+ * fixed: the admin reads every record by being the admin and changes none of
+ * a child's, so no tick could say more.
  *
  * THE PROPOSAL IS A BOUNDED MODEL CALL (docs/ai-execution-rules.md): the
  * description and the catalogue go in, codes come out, and every code is
@@ -38,7 +36,13 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
 import { DEFAULT_MODEL } from "@/lib/ai-models";
 import { recordEvent } from "@/lib/events";
-import { PERMISSIONS, checkKindCodes, type PermissionCode } from "@/lib/permissions/catalogue";
+import {
+  PERMISSIONS,
+  checkKindCodes,
+  defaultKind,
+  type KindReach,
+  type PermissionCode,
+} from "@/lib/permissions/catalogue";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
@@ -57,9 +61,22 @@ export type ProposeKindResult =
   | { ok: true; proposalId: string; codes: PermissionCode[]; reasons: Record<string, string>; aiUsed: boolean }
   | Refusal;
 
-export type ApproveKindInput = { proposalId: string | null; name: string; description: string; codes: string[] };
+export type ApproveKindInput = {
+  proposalId: string | null;
+  name: string;
+  description: string;
+  codes: string[];
+  /** Whose records the ticks reach; every child's when not given. */
+  reach?: string;
+};
 
-export type KindEdit = { name: string; description: string; codes: string[] };
+export type KindEdit = { name: string; description: string; codes: string[]; reach?: string };
+
+/** The reach the admin chose, every child's when not given, or null for anything else. */
+function checkReach(raw: string | undefined): KindReach | null {
+  if (raw === undefined) return "school";
+  return raw === "school" || raw === "own" ? raw : null;
+}
 
 // One proposal costs a model call. Ten per five minutes is plenty for setting
 // up a school and stops a runaway loop; in memory, per instance, as the other
@@ -111,7 +128,7 @@ function kindRefusal(error: { code?: string; message?: string; hint?: string }, 
 /** The catalogue as the model reads it: never the two admin-only codes. */
 function catalogueForModel(): string {
   return PERMISSIONS.filter((p) => !("adminOnly" in p))
-    .map((p) => `${p.code}: ${p.sentence}${"planned" in p ? " (planned; grants nothing yet)" : ""}`)
+    .map((p) => `${p.code}: ${p.sentence}${"notBuilt" in p ? " (not built yet; grants nothing for now)" : ""}`)
     .join("\n");
 }
 
@@ -210,6 +227,8 @@ export async function approveKind(slug: string, input: ApproveKindInput): Promis
   if (!checked.ok) {
     return { ok: false, error: checked.reason === "admin_only" ? copy.errors.adminOnly : copy.errors.codesInvalid, field: "codes" };
   }
+  const reach = checkReach(input?.reach);
+  if (!reach) return { ok: false, error: copy.errors.codesInvalid, field: "codes" };
   const proposalId = input?.proposalId ? input.proposalId : null;
   if (proposalId && !isUuid(proposalId)) return { ok: false, error: copy.errors.gone };
   const gate = await gateAdmin(slug);
@@ -223,6 +242,7 @@ export async function approveKind(slug: string, input: ApproveKindInput): Promis
       name: draft.name,
       description: draft.description,
       codes: checked.codes,
+      reach,
       base_role: "custom",
       status: "active",
       created_by: actor.staffId,
@@ -253,22 +273,15 @@ export async function approveKind(slug: string, input: ApproveKindInput): Promis
     entityType: "staff_kind",
     entityId: data.id,
     action: "staff_kind.created",
-    payload: { name: draft.name, codes: checked.codes, proposal_id: proposalId },
+    payload: { name: draft.name, codes: checked.codes, reach, proposal_id: proposalId },
   });
   revalidatePath("/[school]", "layout");
   return { ok: true, id: data.id };
 }
 
-/** The same codes, whatever their order: the database may hold a default kind's in its seed order. */
-function sameCodes(a: readonly string[], b: readonly string[]): boolean {
-  const left = new Set(a);
-  const right = new Set(b);
-  return left.size === right.size && [...left].every((c) => right.has(c));
-}
-
 /**
- * Renames and describes a kind, and changes the ticks of one of the school's
- * own. The ticks of Rahat's default kinds are refused for now (#186).
+ * Renames and describes a kind, and changes its ticks and reach: any kind but
+ * the Admin's, Rahat's defaults included (the owner, 3 October 2026).
  */
 export async function updateKind(slug: string, kindId: string, input: KindEdit): Promise<SetupResult> {
   const draft = checkDraft(input);
@@ -278,13 +291,15 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
   if (!checked.ok) {
     return { ok: false, error: checked.reason === "admin_only" ? copy.errors.adminOnly : copy.errors.codesInvalid, field: "codes" };
   }
+  const reach = checkReach(input?.reach);
+  if (!reach) return { ok: false, error: copy.errors.codesInvalid, field: "codes" };
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
 
   const existing = await actor.supabase
     .from("staff_kinds")
-    .select("id, built_in_key, no_sign_in, codes")
+    .select("id, built_in_key, no_sign_in")
     .eq("id", kindId)
     .eq("school_id", actor.schoolId)
     .maybeSingle();
@@ -292,22 +307,10 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
   if (!existing.data) return { ok: false, error: copy.errors.gone };
   if (existing.data.built_in_key === "admin") return { ok: false, error: copy.errors.adminKindFixed };
   if (existing.data.no_sign_in && checked.codes.length > 0) return { ok: false, error: copy.errors.kindNoSignIn, field: "codes" };
-  // One of Rahat's default kinds: its ticks stay as they are (#186). No field,
-  // because its edit form shows no tick boxes to point at.
-  const ticksPaused = existing.data.built_in_key !== null;
-  if (ticksPaused && !sameCodes(checked.codes, existing.data.codes ?? [])) {
-    return { ok: false, error: copy.errors.builtInCodesPaused };
-  }
 
-  // A default kind's codes are not written at all, so renaming it never
-  // reorders them into a new version.
   const { data, error } = await actor.supabase
     .from("staff_kinds")
-    .update(
-      ticksPaused
-        ? { name: draft.name, description: draft.description, approved_by: actor.staffId }
-        : { name: draft.name, description: draft.description, codes: checked.codes, approved_by: actor.staffId },
-    )
+    .update({ name: draft.name, description: draft.description, codes: checked.codes, reach, approved_by: actor.staffId })
     .eq("id", kindId)
     .eq("school_id", actor.schoolId)
     .select("id, version");
@@ -320,7 +323,50 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
     entityType: "staff_kind",
     entityId: kindId,
     action: "staff_kind.updated",
-    payload: { name: draft.name, codes: checked.codes, version: data[0]!.version },
+    payload: { name: draft.name, codes: checked.codes, reach, version: data[0]!.version },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: kindId };
+}
+
+/**
+ * Puts one of Rahat's default kinds back to Rahat's ticks and reach
+ * (DEFAULT_KINDS), keeping the school's name and description for it.
+ */
+export async function resetKindToDefault(slug: string, kindId: string): Promise<SetupResult> {
+  if (!isUuid(kindId)) return { ok: false, error: copy.errors.gone };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const existing = await actor.supabase
+    .from("staff_kinds")
+    .select("id, built_in_key")
+    .eq("id", kindId)
+    .eq("school_id", actor.schoolId)
+    .maybeSingle();
+  if (existing.error) return failed("kind read", existing.error);
+  if (!existing.data) return { ok: false, error: copy.errors.gone };
+  if (existing.data.built_in_key === "admin") return { ok: false, error: copy.errors.adminKindFixed };
+  const preset = defaultKind(existing.data.built_in_key);
+  if (!preset) return { ok: false, error: copy.errors.notRahatsKind };
+
+  const { data, error } = await actor.supabase
+    .from("staff_kinds")
+    .update({ codes: [...preset.codes], reach: preset.reach, approved_by: actor.staffId })
+    .eq("id", kindId)
+    .eq("school_id", actor.schoolId)
+    .select("id, version");
+  if (error) return kindRefusal(error, "kind reset");
+  if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "staff_kind",
+    entityId: kindId,
+    action: "staff_kind.reset",
+    payload: { codes: [...preset.codes], reach: preset.reach, version: data[0]!.version },
   });
   revalidatePath("/[school]", "layout");
   return { ok: true, id: kindId };

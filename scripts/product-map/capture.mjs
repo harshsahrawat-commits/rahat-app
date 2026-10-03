@@ -49,7 +49,7 @@ const WORDS = path.join(ROOT, "docs/product-map/screens.json");
  * for, instead of "This page doesn't exist" (#228).
  */
 export const REFUSAL =
-  /this page is for (the school['’]s staff|the school['’]s admin|teachers)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;
+  /this page is for (the school['’]s staff|the school['’]s admin|the staff who take this class['’]s attendance)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;
 
 /** The sample school of supabase/seed.sql, whose address every school screen is opened at. */
 export const SCHOOL = "dev-school";

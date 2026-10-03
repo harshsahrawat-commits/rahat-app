@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-02 at 7c3f53a
+verified: 2026-10-03 at 96694fc
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -86,7 +86,7 @@ renumbered; the additions sit beside the four.
 | **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope; product Supermemory, school scope; the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Not built; documents exist, memory does not (section 10) |
 | **Personal** (added) | One person's memory, preferences and approved personal skills | Product Supermemory, one scope per school–person relationship; personal skills versioned in Rahat | The person | Person | Not built; the only per-person state is whether the tour was seen ([onboarding](../app/actions/onboarding.ts#L10)) |
 | **Execution** (added) | Direct model calls; managed-agent sessions that hold working state while a task runs | The provider; nothing durable lives here ([rules](ai-execution-rules.md#define-capabilities-without-rebuilding-the-runtime)) | Rahat chooses the provider, model, tools and instructions | Not per school | Direct calls only; no agent runtime (section 13) |
-| **Experience** (added) | The web app: what each person sees and does | One codebase; views follow the role word each kind of account carries, not yet the kind's permissions (#186), and responsibility-based access is undecided ([#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)) | The founder | Not per school; personalised by the layers above (section 8) | The staff, admin and parent screens; web first |
+| **Experience** (added) | The web app: what each person sees and does | One codebase; views follow the permissions of each person's kind, their abilities and their responsibilities, as the database answers them ([#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64), [staff kinds](staff-kinds.md#6-enforcement)) | The founder | Not per school; personalised by the layers above (section 8) | The staff, admin and parent screens; web first |
 
 Two rules hold the layers together:
 
@@ -131,7 +131,7 @@ called Coordinator or a test called PT-3 are configuration
 | --- | --- | --- |
 | The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `AGENTS.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
 | The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins | Activates onboarding proposals; manages every configuration row in the catalogue; promotes a skill school-wide |
-| Staff | Enter records within the role word their kind carries (not yet the kind's permissions, #186) and the hidden primary/secondary split ([architecture §14](school-architecture.md#14-the-internal-division)) | Access follows responsibility once #64 is decided; each person approves their own personal skills |
+| Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); placing children still follows the hidden primary/secondary split until the tidy-up ([architecture §14](school-architecture.md#14-the-internal-division)) | Access follows responsibility (#64); each person approves their own personal skills |
 | Parents | Read their child's details and attendance, and confirm pending details | Confirm and correct details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)); later a personal agent for the child's matters |
 | A person's agent | Does not exist | Acts only through the checked operations, as that person, with that person's current access. Never raw database authority |
 

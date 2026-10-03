@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { defaultKind } from "@/lib/permissions/catalogue";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
@@ -35,11 +36,13 @@ const STAFF = id(5);
 const TODAY = "2026-10-08";
 const COULDNT_REACH = "Couldn't reach Rahat just now. Try again.";
 
+/** "Who is asking" on one of Rahat's default kinds, with that kind's codes (#64). */
 function setup(responses: MockResponses = {}, role = "teacher") {
   const supabase = createMockSupabase({ user: { id: "user-1" }, responses });
+  const codes = defaultKind(role)?.codes ?? [];
   mockStaffForAction.mockResolvedValue({
     ok: true,
-    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: STAFF, role, fullName: "Neeta Teacher" },
+    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: STAFF, role, fullName: "Neeta Teacher", codes },
   });
   return supabase;
 }
@@ -99,10 +102,10 @@ describe("markAttendance", () => {
     );
   });
 
-  it("lets only a teacher take attendance: not the principal, office, counsellor or admin", async () => {
+  it("lets only those who hold the tick take attendance: by default not the principal, office, counsellor or admin", async () => {
     for (const role of ["principal", "office", "counselor", "admin", "custom"]) {
       const supabase = setup(placed, role);
-      expect(await mark(), role).toEqual({ ok: false, error: "Only teachers take attendance." });
+      expect(await mark(), role).toEqual({ ok: false, error: "You don't take this class's attendance." });
       expect(supabase.calls, role).toHaveLength(0);
     }
   });
@@ -141,7 +144,7 @@ describe("markAttendance", () => {
       [{ code: "23514", hint: "attendance_locked" }, "Attendance older than 7 days can't be changed."],
       [{ code: "23514", hint: "attendance_future" }, "Attendance can't be taken for a day that hasn't come yet."],
       [{ code: "23514", hint: "attendance_needs_place" }, "That child wasn't in this class on that day."],
-      [{ code: "42501", message: "new row violates row-level security policy" }, "Only teachers take attendance."],
+      [{ code: "42501", message: "new row violates row-level security policy" }, "You don't take this class's attendance."],
       [{ code: "XX000", message: "something else" }, "Couldn't save. Try again."],
     ];
     for (const [error, words] of cases) {
@@ -187,7 +190,7 @@ describe("saveAttendanceNote", () => {
 
   it("lets only a teacher write a note", async () => {
     const supabase = setup({}, "principal");
-    expect(await note("Came at 10")).toEqual({ ok: false, error: "Only teachers take attendance." });
+    expect(await note("Came at 10")).toEqual({ ok: false, error: "You don't take this class's attendance." });
     expect(supabase.calls).toHaveLength(0);
   });
 });

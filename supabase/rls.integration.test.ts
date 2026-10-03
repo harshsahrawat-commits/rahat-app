@@ -22,6 +22,7 @@ import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalizeAdmissionNo } from "../lib/admission-no";
+import { DEFAULT_KINDS } from "../lib/permissions/catalogue";
 import {
   CLASS_WORDS,
   SECTION_WORDS,
@@ -152,6 +153,13 @@ type Seeded = {
   mrkPriA: string;
   mrkPriB: string;
   mrkSec: string;
+  // Published tests (#64): a test's marks are its teacher's own until the
+  // teacher publishes it; then those within reach see them. The three above
+  // stay unpublished.
+  asmPubPriA: string; // English for 3-A, "Unit test 2", published
+  asmPubSec: string; // English for 7-A, published
+  mrkPubPriA: string; // stuPriA's mark in asmPubPriA
+  mrkPubSec: string; // stuSec's mark in asmPubSec
   attPriA: string; // 1 May 2026, in 3-A
   attPriB: string;
   attSec: string;
@@ -185,6 +193,8 @@ type Seeded = {
   admS2: string;
   asmS2: string;
   mrkS2: string;
+  asmPubS2: string; // English for school 2's 3-A, published
+  mrkPubS2: string;
   attS2: string;
   seS2: string;
   vocabS2: string;
@@ -567,6 +577,19 @@ async function seedAll(): Promise<Seeded> {
   const mrkSec = await insMark(S1, asmSec, stuSec);
   const mrkS2 = await insMark(S2, asmS2, stuS2);
 
+  // A second test in three of the groups, published once its mark is in: a
+  // published test's marks never change (marks_published_guard), so the mark
+  // comes first. Published on the owner connection, which names no publisher.
+  const asmPubPriA = await insAssessment(S1, grpPriA);
+  const asmPubSec = await insAssessment(S1, grpSec);
+  const asmPubS2 = await insAssessment(S2, grpS2);
+  const mrkPubPriA = await insMark(S1, asmPubPriA, stuPriA);
+  const mrkPubSec = await insMark(S1, asmPubSec, stuSec);
+  const mrkPubS2 = await insMark(S2, asmPubS2, stuS2);
+  await client.query("update assessments set published_at = now() where id = any($1::uuid[])", [
+    [asmPubPriA, asmPubSec, asmPubS2],
+  ]);
+
   const attPriA = await insAttendance(S1, secPriA, stuPriA, "2026-05-01");
   const attPriB = await insAttendance(S1, secPriB, stuPriB, "2026-05-01");
   const attSec = await insAttendance(S1, secSec, stuSec, "2026-05-01");
@@ -801,11 +824,12 @@ async function seedAll(): Promise<Seeded> {
     taPri, taSec, stuPriA, stuPriB, stuSec,
     admPriA: placePriA.admission_id, admPriB: placePriB.admission_id, admSec: placeSec.admission_id,
     asmPriA, asmPriB, asmSec, mrkPriA, mrkPriB, mrkSec,
+    asmPubPriA, asmPubSec, mrkPubPriA, mrkPubSec,
     attPriA, attPriB, attSec, sePriA, shPriA, vocabS1, evtS1, docS1, conS1,
     enrPriA, enrPriB, enrSec, gdnS1, gdnS1b, gdnS1c, sgPriA, sgPriB, sgSecPending,
     icPriA, icSec, vtS1, scPriA, docStagedS1,
     sess2, lvlS2, secS2, subjS2, grpS2, stuS2, admS2: placeS2.admission_id,
-    asmS2, mrkS2, attS2, seS2, vocabS2, evtS2, docS2, conS2,
+    asmS2, mrkS2, asmPubS2, mrkPubS2, attS2, seS2, vocabS2, evtS2, docS2, conS2,
     enrS2, gdnS2, sgS2, icS2, vtS2, scS2,
   };
 }
@@ -981,8 +1005,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         student_admissions: s.admPriA,
         enrollments: s.enrPriA,
         subject_enrollments: s.sePriA,
-        assessments: s.asmPriA,
-        marks: s.mrkPriA,
+        // The principal sees a test and its marks once the teacher publishes
+        // it (#64); the unpublished ones are the teacher's own.
+        assessments: s.asmPubPriA,
+        marks: s.mrkPubPriA,
         attendance: s.attPriA,
         class_roster: s.stuPriA,
       }[table];
@@ -991,8 +1017,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         student_admissions: s.admS2,
         enrollments: s.enrS2,
         subject_enrollments: s.seS2,
-        assessments: s.asmS2,
-        marks: s.mrkS2,
+        assessments: s.asmPubS2,
+        marks: s.mrkPubS2,
         attendance: s.attS2,
         class_roster: s.stuS2,
       }[table];
@@ -1041,10 +1067,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   // child↔Section guard lives on enrollments (see the golden-record section:
   // "cannot place a child in another school's Section").
   it("cannot attach a mark to another school's student", async () => {
-    // marks_guard reaches it first: the child is in none of this school's
-    // groups (#87); the student-side composite key is the belt behind it.
+    // marks_guard reaches it first for the group's teacher: the child is in
+    // none of this school's groups (#87); the student-side composite key is
+    // the belt behind it.
     await expect(
-      asUser(P1, (c) =>
+      asUser(TPRI, (c) =>
         c.query(
           `insert into marks (school_id, assessment_id, student_id, obtained_marks, status)
            values ($1, $2, $3, 50, 'submitted')`,
@@ -1080,10 +1107,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     expect(ids).toContain(s.stuSec);
   });
 
-  it("a primary teacher sees primary marks, not secondary; attendance is the whole school's", async () => {
+  it("a teacher sees the marks of the groups she teaches, no other group's; attendance is the whole school's", async () => {
+    // Marks follow the teaching group, published or not (#64): TPRI teaches
+    // English for 3-A. 3-B's test (nobody teaches it, and it is unpublished)
+    // and 7-A's tests are not hers, published or not.
     const marks = await visibleIds(TPRI, "marks");
-    expect(marks).toEqual(expect.arrayContaining([s.mrkPriA, s.mrkPriB]));
+    expect(marks).toEqual(expect.arrayContaining([s.mrkPriA, s.mrkPubPriA]));
+    expect(marks).not.toContain(s.mrkPriB);
     expect(marks).not.toContain(s.mrkSec);
+    expect(marks).not.toContain(s.mrkPubSec);
     // Attendance is not private (the owner, 1 October 2026; 20261001150000):
     // any teacher takes any Section's, so every teacher reads every Section's.
     const att = await visibleIds(TPRI, "attendance");
@@ -1116,21 +1148,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     expect(ids).not.toContain(s.stuS2);
   });
 
-  it("office sees all students & marks in the school (privileged)", async () => {
+  it("office sees every child and every published mark, and no test's marks before it is published", async () => {
     expect(await visibleIds(OFF, "students")).toEqual(
       expect.arrayContaining([s.stuPriA, s.stuPriB, s.stuSec]),
     );
-    expect(await visibleIds(OFF, "marks")).toContain(s.mrkSec);
+    const marks = await visibleIds(OFF, "marks");
+    expect(marks).toEqual(expect.arrayContaining([s.mrkPubPriA, s.mrkPubSec]));
+    expect(marks).not.toContain(s.mrkSec);
+    expect(marks).not.toContain(s.mrkPriA);
+    expect(marks).not.toContain(s.mrkPubS2);
   });
 
-  // ── student_health: counselor/principal only ────────────────────────────────
+  // ── student_health (#64): the children in a person's care, or every child
+  // for the principal, counsellor and medical kinds; never the office ──────
   it("counselor and principal can read student_health", async () => {
     expect(await visibleIds(CNS, "student_health")).toContain(s.shPriA);
     expect(await visibleIds(P1, "student_health")).toContain(s.shPriA);
   });
 
-  it("teacher and office CANNOT read student_health", async () => {
-    expect(await visibleIds(TPRI, "student_health")).not.toContain(s.shPriA);
+  it("a child's subject teacher reads their health; another teacher and the office do not", async () => {
+    // stuPriA is in English for 3-A, which TPRI teaches; TSEC teaches 7-A.
+    expect(await visibleIds(TPRI, "student_health")).toContain(s.shPriA);
+    expect(await visibleIds(TSEC, "student_health")).not.toContain(s.shPriA);
     expect(await visibleIds(OFF, "student_health")).not.toContain(s.shPriA);
   });
 
@@ -1338,24 +1377,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       expect(await who(GPAR)).toEqual({ admin: false, staff: false });
     });
 
-    it("sees the whole school's children, marks and attendance, like a principal", async () => {
+    it("sees the whole school's children, published marks and attendance", async () => {
       expect(await visibleIds(ADM, "students")).toEqual(
         expect.arrayContaining([s.stuPriA, s.stuPriB, s.stuSec]),
       );
-      expect(await visibleIds(ADM, "marks")).toEqual(expect.arrayContaining([s.mrkPriA, s.mrkSec]));
+      // Every published test; an unpublished one is still its teacher's own.
+      const marks = await visibleIds(ADM, "marks");
+      expect(marks).toEqual(expect.arrayContaining([s.mrkPubPriA, s.mrkPubSec]));
+      expect(marks).not.toContain(s.mrkPriA);
+      expect(marks).not.toContain(s.mrkPubS2);
+      expect(await visibleIds(ADM, "assessments")).toEqual(expect.arrayContaining([s.asmPubPriA, s.asmPubSec]));
       expect(await visibleIds(ADM, "attendance")).toEqual(expect.arrayContaining([s.attPriA, s.attSec]));
       expect(await visibleIds(ADM, "students")).not.toContain(s.stuS2);
     });
 
-    it("cannot read or write children's health information", async () => {
-      expect(await visibleIds(ADM, "student_health")).not.toContain(s.shPriA);
-      expect(await visibleIds(ADM, "student_health")).toHaveLength(0);
+    it("reads every child's health information and records none (the owner, 3 October 2026)", async () => {
+      expect(await visibleIds(ADM, "student_health")).toContain(s.shPriA);
       await refused(
         ADM,
         "insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'O+')",
         [S1, s.stuSec],
         /row-level security/i,
       );
+      const upd = await asUser(ADM, (c) =>
+        c.query("update student_health set notes = 'changed' where id = $1", [s.shPriA]),
+      );
+      expect(upd.rowCount).toBe(0);
       // The principal and the counsellor keep it, as before.
       expect(await visibleIds(P1, "student_health")).toContain(s.shPriA);
       expect(await visibleIds(CNS, "student_health")).toContain(s.shPriA);
@@ -2708,7 +2755,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       kinds.s2Teacher = await kindId(S2, "teacher");
       kinds.s1Retired = one(
         await client.query<{ id: string }>(
-          "insert into staff_kinds (school_id, name, codes, status) values ($1, 'Old kind', array['pupils.read_names'], 'retired') returning id",
+          "insert into staff_kinds (school_id, name, codes, status) values ($1, 'Old kind', array['pupils.details'], 'retired') returning id",
           [S1],
         ),
       ).id;
@@ -2785,7 +2832,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       }
       const made = await asUser(ADM, (c) =>
         c.query<{ id: string }>(
-          "insert into staff_kinds (school_id, name, description, codes) values ($1, 'Bus conductor', 'Rides the bus', array['pupils.read_names']) returning id",
+          "insert into staff_kinds (school_id, name, description, codes) values ($1, 'Bus conductor', 'Rides the bus', array['pupils.details']) returning id",
           [S1],
         ),
       );
@@ -2858,7 +2905,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         // still saves, and nobody is given the kind after it is retired.
         const fresh = one(
           await client.query<{ id: string }>(
-            "insert into staff_kinds (school_id, name, codes) values ($1, 'Soon retired', array['pupils.read_names']) returning id",
+            "insert into staff_kinds (school_id, name, codes) values ($1, 'Soon retired', array['pupils.details']) returning id",
             [S1],
           ),
         ).id;
@@ -2880,7 +2927,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     it("the codes are checked by the database: unknown and admin-only codes are refused", async () => {
       await refusedWith(ADM, "insert into staff_kinds (school_id, name, codes) values ($1, 'Odd', array['fees.everything'])", [S1], /staff_kinds_codes_valid/);
       await refusedWith(ADM, "insert into staff_kinds (school_id, name, codes) values ($1, 'Sneaky', array['staff.manage'])", [S1], /staff_kinds_codes_valid/);
-      await refusedWith(ADM, "insert into staff_kinds (school_id, name, codes) values ($1, 'Twice', array['marks.all', 'marks.all'])", [S1], /staff_kinds_codes_valid/);
+      await refusedWith(ADM, "insert into staff_kinds (school_id, name, codes) values ($1, 'Twice', array['marks.see_published', 'marks.see_published'])", [S1], /staff_kinds_codes_valid/);
       await refusedWith(ADM, "insert into staff_kinds (school_id, name, base_role) values ($1, 'Second admin kind', 'admin')", [S1], /staff_kinds_admin_is_admin/);
       expect(await hintOf(ADM, "update staff_kinds set base_role = 'custom' where id = $1", [kinds.s1Teacher])).toBe(
         "kind_codes_invalid",
@@ -2890,7 +2937,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     it("changing a kind's bundle makes a new version", async () => {
       const res = await asUser(ADM, (c) =>
         c.query<{ version: number }>(
-          "update staff_kinds set codes = array['pupils.read_names', 'transport.manage', 'documents.capture'] where id = $1 returning version",
+          "update staff_kinds set codes = array['pupils.details', 'transport.manage', 'documents.capture'] where id = $1 returning version",
           [kinds.s1Transport],
         ),
       );
@@ -2919,7 +2966,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     it("proposals are the admin's alone and are never deleted", async () => {
       const id = one(
         await client.query<{ id: string }>(
-          "insert into staff_kind_proposals (school_id, name, description, proposed_codes, reasons) values ($1, 'Bus conductor', 'Rides the bus', array['pupils.read_names'], '{\"pupils.read_names\": \"to know the children\"}') returning id",
+          "insert into staff_kind_proposals (school_id, name, description, proposed_codes, reasons) values ($1, 'Bus conductor', 'Rides the bus', array['pupils.details'], '{\"pupils.details\": \"to know the children\"}') returning id",
           [S1],
         ),
       ).id;
@@ -3999,7 +4046,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
 
   it("a primary teacher sees every child's place", async () => {
     // Which Section each child is in is read school-wide by every member of
-    // staff, like the child's name (step 5a, "pupils.read_names").
+    // staff, like the child's name (step 5a; every member of staff finds any child since #64).
     const enr = await visibleIds(TPRI, "enrollments");
     expect(enr).toEqual(expect.arrayContaining([s.enrPriA, s.enrPriB, s.enrSec]));
     expect(enr).not.toContain(s.enrS2);
@@ -6312,8 +6359,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       // before and a new one begins; the durable students.id is unchanged.
       await as(P1);
       await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secPriB]);
-      // Her mark (keyed on student_id, not Section) is untouched.
-      const mark = await client.query("select id from marks where id = $1", [s.mrkPriA]);
+      // Her mark (keyed on student_id, not Section) is untouched: the
+      // published one, which the principal sees (#64).
+      const mark = await client.query("select id from marks where id = $1", [s.mrkPubPriA]);
       expect(mark.rows).toHaveLength(1);
       // She now appears in 3-B's roster, and no longer in 3-A's.
       const roster = await client.query<{ section_id: string }>(
@@ -6388,8 +6436,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   });
 
   // ── Positive controls + no-JWT floor ────────────────────────────────────────
-  it("the principal can add a test to a teaching group in their own school", async () => {
-    const res = await asUser(P1, (c) =>
+  it("a group's teacher can add a test to it; the principal cannot (#64)", async () => {
+    const res = await asUser(TSEC, (c) =>
       c.query(
         `insert into assessments (school_id, teaching_group_id, name, max_marks)
          values ($1, $2, 'New test', 20)`,
@@ -6397,6 +6445,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       ),
     );
     expect(res.rowCount).toBe(1);
+    await expect(
+      asUser(P1, (c) =>
+        c.query(
+          `insert into assessments (school_id, teaching_group_id, name, max_marks)
+           values ($1, $2, 'New test', 20)`,
+          [S1, s.grpSec],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/i);
   });
 
   it("an authenticated connection with no JWT sees no rows", async () => {
@@ -6501,7 +6558,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       // word 'custom' (step 4a), whatever role the row is written with.
       const kind = await insId(
         `insert into staff_kinds (school_id, name, description, codes)
-         values ($1, 'Hostel warden', 'Looks after the boarders', array['pupils.read_names']) returning id`,
+         values ($1, 'Hostel warden', 'Looks after the boarders', '{}'::text[]) returning id`,
         [S1],
       );
       await client.query("insert into auth.users (id, email) values ($1, 'custk@example.test')", [CUSTK]);
@@ -6843,7 +6900,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         });
       });
 
-      it("only a teacher of the test's group, or staff who see every child, adds or changes its tests", async () => {
+      it("only a teacher of the test's group adds or changes its tests; the principal, office, counsellor and admin do not (#64)", async () => {
         const add = (uid: string, group: string) =>
           asUser(uid, (c) =>
             c.query(
@@ -6860,7 +6917,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         expect(await add(TSEC, s.grpPriA)).toMatch(/row-level security/i);
         expect(await add(TEND, s.grpPriA)).toMatch(/row-level security/i);
         for (const uid of [P1, OFF, CNS, ADM]) {
-          expect(await add(uid, s.grpPriB), uid).toBe("added");
+          expect(await add(uid, s.grpPriB), uid).toMatch(/row-level security/i);
         }
         const rename = async (uid: string, test: string) =>
           (await asUser(uid, (c) => c.query("update assessments set name = 'Renamed' where id = $1", [test]))).rowCount;
@@ -6868,10 +6925,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         expect(await rename(TPRI, s.asmPriB)).toBe(0);
         expect(await rename(TSEC, s.asmPriA)).toBe(0);
         for (const uid of [P1, OFF, CNS, ADM]) {
-          expect(await rename(uid, s.asmSec), uid).toBe(1);
+          expect(await rename(uid, s.asmSec), uid).toBe(0);
         }
-        // A test's name is read by every original kind; its marks stay in the half.
-        expect(await visibleIds(TPRI, "assessments")).toEqual(expect.arrayContaining([s.asmPriA, s.asmSec]));
+        // A teacher sees her own groups' tests, published or not, and no
+        // other group's (#64).
+        const tpri = await visibleIds(TPRI, "assessments");
+        expect(tpri).toEqual(expect.arrayContaining([s.asmPriA, s.asmPubPriA]));
+        expect(tpri).not.toContain(s.asmSec);
+        expect(tpri).not.toContain(s.asmPubSec);
       });
 
       it("a test keeps its teaching group, a known part of assessment, its session and its marks", async () => {
@@ -6880,7 +6941,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           expect(await hintFrom("update assessments set teaching_group_id = $1 where id = $2", [s.grpPriB, s.asmPriA])).toBe(
             "record_moves",
           );
-          await as(P1);
           expect(await hintFrom("update assessments set teaching_group_id = $1 where id = $2", [s.grpSec, s.asmPriA])).toBe(
             "record_moves",
           );
@@ -6904,8 +6964,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           ).toBe("test_outside_session");
           // mrkPriA is 80 out of 100.
           expect(await hintFrom("update assessments set max_marks = 50 where id = $1", [s.asmPriA])).toBe("test_max_below_mark");
-          // Moved to 3-B from 1 June, stuPriA was not in English for 3-A on 15 June.
+          // Moved to 3-B from 1 June (by the principal), stuPriA was not in
+          // English for 3-A on 15 June.
+          await as(P1);
           await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secPriB]);
+          await as(TPRI);
           expect(await hintFrom("update assessments set conducted_on = '2026-06-15' where id = $1", [s.asmPriA])).toBe(
             "test_date_strands_marks",
           );
@@ -6956,7 +7019,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
 
       it("a mark is given only to a child in the test's group, never above its maximum", async () => {
         await inTx(async (as) => {
-          await as(P1);
+          // Marks are entered by the test's group's teacher (#64).
+          await as(TPRI);
           const give = (test: string, student: string) =>
             hintFrom("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 10)", [
               S1,
@@ -6968,6 +7032,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           expect(await give(s.asmPriA, s.stuPriB)).toBe("mark_needs_membership");
           expect(await hintFrom("update marks set obtained_marks = 101 where id = $1", [s.mrkPriA])).toBe("mark_over_max");
           // The mark's split is the Section's the child sat the test from.
+          await as(TSEC);
           const test = await rowOf<{ id: string }>(
             "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Essay', 20, '2026-07-01') returning id",
             [S1, s.grpSec],
@@ -7534,6 +7599,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           );
           expect(open.rowCount).toBe(0);
           // So a later English test of 3-A takes no mark from them.
+          await as(TPRI);
           const test = await rowOf<{ id: string }>(
             "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'June test', 20, '2026-06-15') returning id",
             [S1, s.grpPriA],
@@ -7642,15 +7708,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           );
           await as(TEND);
           expect(await rowOf("select in_division($1, 'primary') as pri", [S1])).toEqual({ pri: true });
-          expect(await idsNow("marks")).toEqual(expect.arrayContaining([s.mrkPriA, s.mrkPriB]));
+          // Marks follow the group she now teaches, not the half (#64).
+          const marks = await idsNow("marks");
+          expect(marks).toEqual(expect.arrayContaining([s.mrkPriA, s.mrkPubPriA]));
+          expect(marks).not.toContain(s.mrkPriB);
         });
       });
 
       it("a Class teacher responsibility alone also places a person in the half", async () => {
         expect(await halves(TCT)).toEqual({ pri: false, sec: true });
+        // As Class teacher of 7-A she sees its children's PUBLISHED marks in
+        // every subject, and no test before its teacher publishes it (#64).
         const marks = await visibleIds(TCT, "marks");
-        expect(marks).toContain(s.mrkSec);
+        expect(marks).toContain(s.mrkPubSec);
+        expect(marks).not.toContain(s.mrkSec);
         expect(marks).not.toContain(s.mrkPriA);
+        expect(marks).not.toContain(s.mrkPubPriA);
         // Attendance is not private since step 5b: every teacher reads it.
         expect(await visibleIds(TCT, "attendance")).toEqual(expect.arrayContaining([s.attPriA, s.attSec]));
       });
@@ -7739,7 +7812,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
                       (select division from marks where id = $2) as mark,
                       (select division from attendance where id = $3) as att,
                       (select division from enrollments where id = $4) as place`,
-              [s.stuPriA, s.mrkPriA, s.attPriA, s.enrPriA],
+              [s.stuPriA, s.mrkPubPriA, s.attPriA, s.enrPriA],
             );
           expect(await halvesOf()).toEqual({ child: "secondary", mark: "primary", att: "primary", place: "primary" });
           // TPRI still reads the 3-A mark, but no longer changes the child.
@@ -7960,7 +8033,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     beforeAll(async () => {
       const kind = await insId(
         `insert into staff_kinds (school_id, name, description, codes)
-         values ($1, 'Bus attendant', 'Rides the morning bus', array['pupils.read_names', 'attendance.all']) returning id`,
+         values ($1, 'Bus attendant', 'Rides the morning bus', array['attendance.see']) returning id`,
         [S1],
       );
       await client.query("insert into auth.users (id, email) values ($1, 'custa@example.test')", [CUSTA]);
@@ -8058,13 +8131,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       });
     });
 
-    it("every original kind reads every Section's attendance in its own school, and no other school's", async () => {
-      for (const uid of [P1, OFF, CNS, ADM, TPRI, TSEC]) {
+    it("every kind that ticks seeing attendance reads every Section's in its own school, and no other school's", async () => {
+      // The school's own Bus attendant kind ticks it too (#64): ticks are in force.
+      for (const uid of [P1, OFF, CNS, ADM, TPRI, TSEC, CUSTA]) {
         const ids = await visibleIds(uid, "attendance");
         expect(ids, uid).toEqual(expect.arrayContaining([s.attPriA, s.attPriB, s.attSec]));
         expect(ids, uid).not.toContain(s.attS2);
       }
-      expect(await visibleIds(CUSTA, "attendance")).toEqual([]);
       expect(await visibleIds(P2, "attendance")).toEqual([s.attS2]);
     });
 
@@ -8104,7 +8177,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     const presetVocab = async (school: string, code: string) =>
       insId("select id from vocab where school_id = $1 and domain = 'responsibility' and code = $2", [school, code]);
 
-    it("every school starts with 42 preset post titles and 9 preset responsibilities, each tied to its own school's kind", async () => {
+    it("every school starts with 42 preset post titles and 10 preset responsibilities, each tied to its own school's kind", async () => {
       for (const school of [S1, S2]) {
         const titles = await client.query<{ n: string; tied: string; keys: string }>(
           `select count(*) as n,
@@ -8133,8 +8206,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             where school_id = $1 and domain = 'responsibility' and meta ? 'built_in_key' order by sort_order`,
           [school],
         );
-        expect(resp.rows.length).toBe(9);
+        // Nine since #225, and Section allotment (the start-of-year reshuffle,
+        // a teacher's responsibility; the owner, 3 October 2026) since #64.
+        expect(resp.rows.length).toBe(10);
         expect(resp.rows.find((r) => r.code === "in_charge")?.scope).toBe("classes");
+        expect(resp.rows.find((r) => r.code === "section_allotment")?.scope).toBe("classes");
       }
       // Class teacher stays Rahat's one global code, never a school's copy.
       const ct = await client.query("select 1 from vocab where code = 'class_teacher' and school_id is not null");
@@ -8253,27 +8329,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
              values ($1, $2, $3, $4, $5, $6, $7, '2026-04-01', $8)`,
             [S1, staff, code, given, scope, ids, section, tpri],
           );
-        expect(await add("health.read", true, "school", null, null)).toBeNull();
-        expect(await add("pupils.read_details", false, "section", null, s.secPriA)).toBeNull();
-        expect(await add("marks.all", true, "classes", [s.lvl3, s.lvl7], null)).toBeNull();
+        expect(await add("health.manage", true, "school", null, null)).toBeNull();
+        expect(await add("pupils.details", false, "section", null, s.secPriA)).toBeNull();
+        expect(await add("marks.see_published", true, "classes", [s.lvl3, s.lvl7], null)).toBeNull();
         const authors = await client.query<{ created_by: string }>(
           "select distinct created_by from staff_abilities where staff_id = $1",
           [tpri],
         );
         expect(authors.rows).toEqual([{ created_by: adm }]);
-        expect((await add("health.read", true, "school", null, s.secPriA))?.message).toMatch(/staff_abilities_scope_shape/);
-        expect((await add("health.read", true, "classes", [], null))?.message).toMatch(/staff_abilities_scope_shape/);
+        expect((await add("health.manage", true, "school", null, s.secPriA))?.message).toMatch(/staff_abilities_scope_shape/);
+        expect((await add("health.manage", true, "classes", [], null))?.message).toMatch(/staff_abilities_scope_shape/);
         expect((await add("setup.manage", true, "school", null, null))?.message).toMatch(/staff_abilities/);
         expect((await add("fly.planes", true, "school", null, null))?.message).toMatch(/staff_abilities_code_known/);
-        expect((await add("health.read", true, "classes", [s.lvlS2], null))?.hint).toBe("ability_class_unknown");
-        expect((await add("health.read", true, "section", null, s.secS2))?.message).toMatch(/foreign key/i);
-        expect((await add("health.read", true, "school", null, null, adm))?.hint).toBe("ability_not_for_admin");
+        expect((await add("health.manage", true, "classes", [s.lvlS2], null))?.hint).toBe("ability_class_unknown");
+        expect((await add("health.manage", true, "section", null, s.secS2))?.message).toMatch(/foreign key/i);
+        expect((await add("health.manage", true, "school", null, null, adm))?.hint).toBe("ability_not_for_admin");
       });
       for (const uid of [P1, OFF, TPRI]) {
         await expect(
           asUser(uid, (c) =>
             c.query(
-              "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01')",
+              "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.manage', true, '2026-04-01')",
               [S1, tpri],
             ),
           ),
@@ -8283,7 +8359,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       await expect(
         asUser(P2, (c) =>
           c.query(
-            "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01')",
+            "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.manage', true, '2026-04-01')",
             [S1, tpri],
           ),
         ),
@@ -8296,11 +8372,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       await client.query("begin");
       try {
         const a = await insId(
-          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01') returning id",
+          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.manage', true, '2026-04-01') returning id",
           [S1, tpri],
         );
         const b = await insId(
-          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'marks.all', false, '2026-04-01') returning id",
+          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'marks.see_published', false, '2026-04-01') returning id",
           [S1, tsec],
         );
         const seen = async (uid: string) => {
@@ -8327,7 +8403,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       const tpri = await staffOf(TPRI);
       await inTx(async (as) => {
         const id = await insId(
-          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01') returning id",
+          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.manage', true, '2026-04-01') returning id",
           [S1, tpri],
         );
         await as(ADM);
@@ -8336,7 +8412,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         expect((await attempt("update staff_abilities set valid_to = '2026-10-31' where id = $1", [id]))?.hint).toBe(
           "ability_is_dated",
         );
-        expect((await attempt("update staff_abilities set code = 'marks.all' where id = $1", [id]))?.hint).toBe("ability_moves");
+        expect((await attempt("update staff_abilities set code = 'marks.see_published' where id = $1", [id]))?.hint).toBe("ability_moves");
         expect((await attempt("delete from staff_abilities where id = $1", [id]))?.message).toMatch(/permission denied/i);
       });
     });
@@ -8351,7 +8427,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         await as(ADM);
         expect(
           (await attempt(
-            "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01')",
+            "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.manage', true, '2026-04-01')",
             [S1, guard],
           ))?.hint,
         ).toBe("ability_no_sign_in");
@@ -8406,6 +8482,427 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       );
       expect(one(answer)).toEqual({ other: true, nowhere: false });
       await expectDenied("anon", "select public.school_exists('s2')");
+    });
+  });
+
+  // ── The access rule in force (#64, #186) ───────────────────────────────────
+  // Migration 20261003180000: a kind's ticks, a person's abilities and their
+  // responsibilities decide who sees and changes children's attendance,
+  // tests, marks and health; the hidden split no longer decides marks
+  // (docs/school-architecture.md part 13; docs/staff-kinds.md).
+  describe("the access rule in force (#64)", () => {
+    const VP = "00000000-6464-6464-6464-000000000001"; // Principal kind, in charge of Class III only
+    const MED = "00000000-6464-6464-6464-000000000002"; // Medical kind (a nurse)
+    const ACC = "00000000-6464-6464-6464-000000000003"; // Accounts kind
+    const HOD = "00000000-6464-6464-6464-000000000004"; // Teacher, head of the English department, teaches nothing
+    const EXM = "00000000-6464-6464-6464-000000000005"; // Teacher, examination in-charge, teaches nothing
+    const CT3 = "00000000-6464-6464-6464-000000000006"; // Teacher, Class teacher of 3-A, teaches nothing
+    const LEFT = "00000000-6464-6464-6464-000000000007"; // Teacher of English for 3-A whose last day was yesterday
+    const ALLOT = "00000000-6464-6464-6464-000000000008"; // Teacher holding Section allotment for Class VII
+    const fx = {} as { maths: string; mathsPriA: string; asmMaths: string; mrkMaths: string };
+
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const kindOf = (key: string) =>
+      insId("select id from staff_kinds where school_id = $1 and built_in_key = $2", [S1, key]);
+    /** Inside inTx: the ids the current role reads from a table. */
+    const idsNow = async (table: string) =>
+      (await client.query<{ id: string }>(`select id from ${table}`)).rows.map((r) => r.id);
+    const rowOf = async <T extends QueryResultRow>(sql: string, params: unknown[] = []) =>
+      one(await client.query<T>(sql, params));
+    const codesOf = async (uid: string) =>
+      one(await asUser(uid, (c) => c.query<{ c: string[] }>("select my_codes($1) as c", [S1]))).c;
+
+    async function onKind(uid: string, key: string, label: string): Promise<string> {
+      await client.query("insert into auth.users (id, email) values ($1, $2)", [uid, `${label}@example.test`]);
+      return insId(
+        `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+         values ($1, $2, 'custom', $3, $4, $5) returning id`,
+        [S1, uid, await kindOf(key), label, `${label}@example.test`],
+      );
+    }
+    async function responsibility(uid: string, code: string, extra: Record<string, unknown>): Promise<void> {
+      await client.query(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, subject_id, class_level_ids, valid_from)
+         values ($1, $2, $3, $4, $5, $6, '2026-04-01')`,
+        [S1, await staffOf(uid), code, extra.section ?? null, extra.subject ?? null, extra.classes ?? null],
+      );
+    }
+
+    beforeAll(async () => {
+      await onKind(VP, "principal", "vp");
+      await onKind(MED, "medical", "med");
+      await onKind(ACC, "accounts", "acc");
+      await addStaff(HOD, S1, "teacher", "hod");
+      await addStaff(EXM, S1, "teacher", "exm");
+      await addStaff(CT3, S1, "teacher", "ct3");
+      await addStaff(LEFT, S1, "teacher", "left");
+      await addStaff(ALLOT, S1, "teacher", "allot");
+      await responsibility(VP, "in_charge", { classes: [s.lvl3] });
+      await responsibility(HOD, "head_of_department", { subject: s.subjS1 });
+      await responsibility(EXM, "examination_in_charge", {});
+      await responsibility(CT3, "class_teacher", { section: s.secPriA });
+      await responsibility(ALLOT, "section_allotment", { classes: [s.lvl7] });
+      await client.query(
+        `insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from)
+         values ($1, $2, $3, '2026-04-01')`,
+        [S1, await staffOf(LEFT), s.grpPriA],
+      );
+      await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1`, [LEFT]);
+      // Drawing for the whole of Class III, with a published test in 3-A: a
+      // second subject for the head of English to be kept out of.
+      fx.maths = await insId("insert into subjects (school_id, name) values ($1, 'Drawing') returning id", [S1]);
+      await client.query(
+        `insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
+         values ($1, $2, $3, $4, 'whole_section')`,
+        [S1, s.sess1, s.lvl3, fx.maths],
+      );
+      fx.mathsPriA = await groupOf(s.secPriA, fx.maths);
+      fx.asmMaths = await insAssessment(S1, fx.mathsPriA);
+      fx.mrkMaths = await insMark(S1, fx.asmMaths, s.stuPriA);
+      await client.query("update assessments set published_at = now() where id = $1", [fx.asmMaths]);
+    });
+
+    it("Rahat's ten kinds hold the new ticks and reach in every school, as the catalogue says", async () => {
+      for (const school of [S1, S2]) {
+        const rows = await client.query<{ built_in_key: string; codes: string[]; reach: string }>(
+          "select built_in_key, codes, reach from staff_kinds where school_id = $1 and built_in_key is not null",
+          [school],
+        );
+        expect(rows.rows).toHaveLength(DEFAULT_KINDS.length);
+        for (const k of DEFAULT_KINDS) {
+          const row = rows.rows.find((r) => r.built_in_key === k.key);
+          expect([...(row?.codes ?? [])].sort(), k.key).toEqual([...k.codes].sort());
+          expect(row?.reach, k.key).toBe(k.reach);
+        }
+      }
+      // The codes it replaced are still accepted until the tidy-up, for the
+      // app deployed before it.
+      expect(one(await client.query<{ ok: boolean }>("select permission_code_is_known('health.read') as ok")).ok).toBe(true);
+    });
+
+    it("what each person holds anywhere in the school", async () => {
+      expect(await codesOf(ADM)).toEqual(["setup.manage", "staff.manage"]);
+      expect(await codesOf(ACC)).toEqual(["fees.manage"]);
+      expect(await codesOf(MED)).toEqual(["health.manage"]);
+      // Every Teacher tick (she is also a Class teacher since the step-4b block,
+      // which brings the published marks of her Section).
+      expect(await codesOf(TPRI)).toEqual(expect.arrayContaining([...DEFAULT_KINDS.find((k) => k.key === "teacher")!.codes]));
+      // A responsibility brings what it needs: the head of department sees
+      // published marks; Section allotment puts children into Sections.
+      expect(await codesOf(HOD)).toContain("marks.see_published");
+      expect(await codesOf(ALLOT)).toContain("pupils.place");
+      expect(await codesOf(TPRI)).not.toContain("pupils.place");
+      expect(await codesOf(LEFT)).toEqual([]);
+      expect(await codesOf(P2)).toEqual([]);
+    });
+
+    it("a test's marks are its teacher's own until published; then the principal, office, counsellor and admin see them, and nobody changes them", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const test = await rowOf<{ id: string; published_at: string | null }>(
+          "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Spelling', 20, '2026-05-10') returning id, published_at",
+          [S1, s.grpPriA],
+        );
+        expect(test.published_at).toBeNull();
+        const mark = await rowOf<{ id: string }>(
+          "insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 15) returning id",
+          [S1, test.id, s.stuPriA],
+        );
+        for (const uid of [P1, OFF, CNS, ADM, CT3, VP, EXM, HOD]) {
+          await as(uid);
+          expect(await idsNow("assessments"), uid).not.toContain(test.id);
+          expect(await idsNow("marks"), uid).not.toContain(mark.id);
+        }
+        // Only the group's teacher publishes it.
+        for (const uid of [P1, ADM, TSEC]) {
+          await as(uid);
+          const tried = await client.query("update assessments set published_at = now() where id = $1", [test.id]);
+          expect(tried.rowCount, uid).toBe(0);
+        }
+        await as(TPRI);
+        const published = await rowOf<{ published_by: string; on: boolean }>(
+          "update assessments set published_at = '2000-01-01' where id = $1 returning published_by, published_at > now() - interval '1 minute' as on",
+          [test.id],
+        );
+        expect(published).toEqual({ published_by: await staffOf(TPRI), on: true });
+        for (const uid of [P1, OFF, CNS, ADM, CT3, VP, EXM, HOD]) {
+          await as(uid);
+          expect(await idsNow("assessments"), uid).toContain(test.id);
+          expect(await idsNow("marks"), uid).toContain(mark.id);
+        }
+        // Published, it is frozen: unpublish to correct it.
+        await as(TPRI);
+        expect(await hintFrom("update marks set obtained_marks = 16 where id = $1", [mark.id])).toBe("mark_published");
+        expect(await hintFrom("delete from marks where id = $1", [mark.id])).toBe("mark_published");
+        expect(
+          await hintFrom("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 1)", [
+            S1,
+            test.id,
+            s.stuPriA,
+          ]),
+        ).toBe("mark_published");
+        expect(await hintFrom("update assessments set max_marks = 25 where id = $1", [test.id])).toBe("test_published");
+        await client.query("update assessments set published_at = null where id = $1", [test.id]);
+        expect(await hintFrom("update marks set obtained_marks = 16 where id = $1", [mark.id])).toBe("no error");
+        await as(P1);
+        expect(await idsNow("marks")).not.toContain(mark.id);
+        // Nobody else changes a mark, published or not.
+        for (const uid of [P1, OFF, CNS, ADM, CT3, VP, EXM]) {
+          await as(uid);
+          const tried = await client.query("update marks set obtained_marks = 1 where id = $1", [s.mrkPriA]);
+          expect(tried.rowCount, uid).toBe(0);
+        }
+      });
+    });
+
+    it("a test starts unpublished, is shared with parents only once published, and unpublishing withdraws the share", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        expect(
+          await hintFrom(
+            "insert into assessments (school_id, teaching_group_id, name, max_marks, published_at) values ($1, $2, 'Early', 10, now())",
+            [S1, s.grpPriA],
+          ),
+        ).toBe("test_starts_unpublished");
+        const test = await rowOf<{ id: string }>(
+          "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Shared', 20, '2026-05-11') returning id",
+          [S1, s.grpPriA],
+        );
+        await client.query("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 18)", [
+          S1,
+          test.id,
+          s.stuPriA,
+        ]);
+        expect(await hintFrom("update assessments set shared_with_parents_at = now() where id = $1", [test.id])).toBe(
+          "share_needs_publish",
+        );
+        const parentSees = async () =>
+          (
+            await client.query<{ test_id: string; obtained_marks: string }>(
+              "select test_id, obtained_marks::text from parent_child_marks($1)",
+              [s.stuPriA],
+            )
+          ).rows;
+        await client.query("update assessments set published_at = now() where id = $1", [test.id]);
+        await as(GPAR);
+        expect((await parentSees()).map((r) => r.test_id)).not.toContain(test.id);
+        await as(TPRI);
+        const shared = await rowOf<{ shared_by: string }>(
+          "update assessments set shared_with_parents_at = now() where id = $1 returning shared_by",
+          [test.id],
+        );
+        expect(shared.shared_by).toBe(await staffOf(TPRI));
+        await as(GPAR);
+        expect(await parentSees()).toContainEqual({ test_id: test.id, obtained_marks: "18.00" });
+        // Another family's parent, and the staff, read nothing through it.
+        for (const uid of [GPAR2, GPAR3, P1]) {
+          await as(uid);
+          expect(await parentSees(), uid).toEqual([]);
+        }
+        await as(TPRI);
+        const withdrawn = await rowOf<{ shared: string | null }>(
+          "update assessments set published_at = null where id = $1 returning shared_with_parents_at as shared",
+          [test.id],
+        );
+        expect(withdrawn.shared).toBeNull();
+        await as(GPAR);
+        expect((await parentSees()).map((r) => r.test_id)).not.toContain(test.id);
+      });
+    });
+
+    it("a Class teacher sees her Section's children's published marks in every subject, and changes none", async () => {
+      const marks = await visibleIds(CT3, "marks");
+      expect(marks).toEqual(expect.arrayContaining([s.mrkPubPriA, fx.mrkMaths]));
+      expect(marks).not.toContain(s.mrkPriA);
+      expect(marks).not.toContain(s.mrkPubSec);
+      const tried = await asUser(CT3, (c) => c.query("update marks set obtained_marks = 1 where id = $1", [s.mrkPriA]));
+      expect(tried.rowCount).toBe(0);
+    });
+
+    it("an in-charge of Class III sees what the principal sees, for Class III only", async () => {
+      const marks = await visibleIds(VP, "marks");
+      expect(marks).toEqual(expect.arrayContaining([s.mrkPubPriA, fx.mrkMaths]));
+      expect(marks).not.toContain(s.mrkPubSec);
+      expect(await visibleIds(VP, "student_health")).toContain(s.shPriA);
+      const att = await visibleIds(VP, "attendance");
+      expect(att).toEqual(expect.arrayContaining([s.attPriA, s.attPriB]));
+      expect(att).not.toContain(s.attSec);
+      await expect(
+        asUser(VP, (c) =>
+          c.query("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'A+')", [S1, s.stuSec]),
+        ),
+      ).rejects.toThrow(/row-level security/i);
+      // The principal, in charge of nothing, sees every Class.
+      expect(await visibleIds(P1, "marks")).toEqual(expect.arrayContaining([s.mrkPubPriA, s.mrkPubSec, fx.mrkMaths]));
+    });
+
+    it("the head of a subject sees its published marks in every Section, the examination in-charge sees every published mark", async () => {
+      const hod = await visibleIds(HOD, "marks");
+      expect(hod).toEqual(expect.arrayContaining([s.mrkPubPriA, s.mrkPubSec]));
+      expect(hod).not.toContain(fx.mrkMaths);
+      expect(hod).not.toContain(s.mrkPriA);
+      const exm = await visibleIds(EXM, "marks");
+      expect(exm).toEqual(expect.arrayContaining([s.mrkPubPriA, s.mrkPubSec, fx.mrkMaths]));
+      expect(exm).not.toContain(s.mrkSec);
+      expect(exm).not.toContain(s.mrkPubS2);
+    });
+
+    it("health: the child's teacher, the principal, counsellor and nurse see and record it; the admin sees it; the office and the accountant do not; nobody deletes it", async () => {
+      for (const uid of [TPRI, P1, CNS, MED]) {
+        await inTx(async (as) => {
+          await as(uid);
+          expect(await idsNow("student_health"), uid).toContain(s.shPriA);
+          const upd = await client.query("update student_health set notes = 'checked' where id = $1", [s.shPriA]);
+          expect(upd.rowCount, uid).toBe(1);
+        });
+      }
+      for (const uid of [TSEC, OFF, ACC, EXM]) {
+        expect(await visibleIds(uid, "student_health"), uid).toEqual([]);
+      }
+      expect(await visibleIds(ADM, "student_health")).toContain(s.shPriA);
+      for (const uid of [P1, ADM, MED]) {
+        await expect(
+          asUser(uid, (c) => c.query("delete from student_health where id = $1", [s.shPriA])),
+          uid,
+        ).rejects.toThrow(/permission denied for table student_health/i);
+      }
+    });
+
+    it("attendance: any teacher takes any Section's; the principal, office, counsellor and admin see it and take none; the nurse and accountant see none", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        expect(
+          await attempt(
+            `insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY}, 'present')`,
+            [S1, s.secSec, s.stuSec],
+          ),
+        ).toBeNull();
+      });
+      for (const uid of [P1, OFF, CNS, ADM]) {
+        expect(await visibleIds(uid, "attendance"), uid).toEqual(expect.arrayContaining([s.attPriA, s.attSec]));
+        await expect(
+          asUser(uid, (c) =>
+            c.query(
+              `insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY}, 'present')`,
+              [S1, s.secSec, s.stuSec],
+            ),
+          ),
+          uid,
+        ).rejects.toThrow(/row-level security/i);
+      }
+      for (const uid of [MED, ACC]) {
+        expect(await visibleIds(uid, "attendance"), uid).toEqual([]);
+      }
+    });
+
+    it("an ability given reaches where it is given, from its day; one taken away wins over the kind's tick", async () => {
+      await inTx(async (as) => {
+        const give = (uid: string, code: string, given: boolean, scope: string, where: unknown[], from: string, to: string | null = null) =>
+          staffOf(uid).then((who) =>
+            client.query(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id, valid_from, valid_to)
+               values ($1, $2, $3, $4, $5, $6, $7, ${from}, ${to ?? "null"})`,
+              [S1, who, code, given, scope, ...where],
+            ),
+          );
+        await as(ADM);
+        // Health for 3-A to the teacher of 7-A; not yet for one that starts tomorrow.
+        await give(TSEC, "health.manage", true, "section", [null, s.secPriA], TODAY);
+        await give(OFF, "health.manage", true, "school", [null, null], `${TODAY} + 1`);
+        // Health of 3-A taken from its own teacher; an older take-away that has
+        // ended does nothing.
+        await give(TPRI, "health.manage", false, "section", [null, s.secPriA], TODAY);
+        await give(CNS, "health.manage", false, "school", [null, null], "'2026-04-01'", `${TODAY} - 1`);
+        // The office no longer sees Class VII's attendance.
+        await give(OFF, "attendance.see", false, "classes", [[s.lvl7], null], TODAY);
+        // The accountant takes Class III's register.
+        await give(ACC, "attendance.mark", true, "classes", [[s.lvl3], null], TODAY);
+
+        await as(TSEC);
+        expect(await idsNow("student_health")).toContain(s.shPriA);
+        expect(
+          await attempt("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'A+')", [S1, s.stuPriB]),
+        ).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+        await as(OFF);
+        expect(await idsNow("student_health")).toEqual([]);
+        const att = await idsNow("attendance");
+        expect(att).toContain(s.attPriA);
+        expect(att).not.toContain(s.attSec);
+        await as(TPRI);
+        expect(await idsNow("student_health")).not.toContain(s.shPriA);
+        expect((await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c).not.toContain(
+          "health.manage",
+        );
+        await as(CNS);
+        expect(await idsNow("student_health")).toContain(s.shPriA);
+        // Given a register, the accountant is held to the same seven days and
+        // recorded as its marker.
+        await as(ACC);
+        expect(
+          await hintFrom(
+            `insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY} + 1, 'present')`,
+            [S1, s.secPriA, s.stuPriA],
+          ),
+        ).toBe("attendance_future");
+        const marked = await rowOf<{ marked_by: string }>(
+          `insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY}, 'present') returning marked_by`,
+          [S1, s.secPriA, s.stuPriA],
+        );
+        expect(marked.marked_by).toBe(await staffOf(ACC));
+        expect(
+          await attempt(
+            `insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY}, 'present')`,
+            [S1, s.secSec, s.stuSec],
+          ),
+        ).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+      });
+    });
+
+    it("a member of staff whose last day has passed gets nothing, and still reads their own school and staff row", async () => {
+      for (const table of ["marks", "assessments", "attendance", "student_health"]) {
+        expect(await visibleIds(LEFT, table), table).toEqual([]);
+      }
+      const who = one(
+        await asUser(LEFT, (c) =>
+          c.query<{ staff: boolean; member: boolean; teaches: boolean }>(
+            "select is_school_staff($1) as staff, is_member($1) as member, teaches_group($2) as teaches",
+            [S1, s.grpPriA],
+          ),
+        ),
+      );
+      expect(who).toEqual({ staff: false, member: true, teaches: false });
+      expect(await visibleIds(LEFT, "schools")).toEqual([S1]);
+      await expect(
+        asUser(LEFT, (c) =>
+          c.query(
+            `insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY}, 'present')`,
+            [S1, s.secPriA, s.stuPriA],
+          ),
+        ),
+      ).rejects.toThrow(/row-level security/i);
+    });
+
+    it("Section allotment puts children into its Classes' Sections; the codes reaching a child or a Section are the person's own", async () => {
+      const sections = (
+        await asUser(ALLOT, (c) => c.query<{ id: string }>("select sections_in_scope('pupils.place') as id"))
+      ).rows.map((r) => r.id);
+      expect(sections).toEqual([s.secSec]);
+      const forChild = async (uid: string, child: string) =>
+        one(await asUser(uid, (c) => c.query<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, child]))).c;
+      expect(await forChild(TPRI, s.stuPriA)).toEqual([
+        "pupils.details", "pupils.family", "attendance.mark", "attendance.see", "health.manage",
+      ]);
+      expect(await forChild(TPRI, s.stuSec)).toEqual(["attendance.mark", "attendance.see"]);
+      expect(await forChild(OFF, s.stuSec)).toEqual([
+        "pupils.details", "pupils.family", "pupils.admit", "attendance.see", "marks.see_published",
+      ]);
+      expect(await forChild(ADM, s.stuSec)).toEqual([]);
+      expect(await forChild(P1, s.stuS2)).toEqual([]);
+      const forSection = async (uid: string, section: string) =>
+        one(await asUser(uid, (c) => c.query<{ c: string[] }>("select codes_for_section($1, $2) as c", [S1, section]))).c;
+      expect(await forSection(ALLOT, s.secSec)).toContain("pupils.place");
+      expect(await forSection(ALLOT, s.secPriA)).not.toContain("pupils.place");
     });
   });
 
@@ -8464,6 +8961,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         // The staff presets (#225).
         "my_staff_id(uuid)",
         "school_exists(text)",
+        // The access rule in force (#64): each answers for the caller alone.
+        "groups_i_teach()",
+        "groups_i_mark()",
+        "groups_i_see_published()",
+        "tests_i_mark()",
+        "tests_published()",
+        "published_tests_i_see_whole()",
+        "schools_i_admin()",
+        "sections_in_scope(text)",
+        "children_in_scope(text)",
+        "has_ability(uuid,text)",
+        "my_codes(uuid)",
+        "codes_for_child(uuid,uuid)",
+        "codes_for_section(uuid,uuid)",
+        "parent_child_marks(uuid)",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
@@ -8472,6 +8984,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         "commit_document_identity(uuid,uuid,text,text,uuid,uuid,text,jsonb,text)",
         "seed_default_staff_designations(uuid)",
         "seed_default_responsibilities(uuid)",
+        // Called only inside the access rule's own functions (#64).
+        "my_staffing()",
+        "my_abilities(text)",
+        "my_responsibilities()",
+        "marks_published_guard()",
       ];
       const can = async (role: string, fn: string) =>
         one(

@@ -35,7 +35,7 @@ export type AbilityScope = "school" | "classes" | "section";
 
 export type AbilityInput = {
   staffId: string;
-  /** A code from lib/permissions/catalogue.ts, never an admin-only or a planned one. */
+  /** A code from lib/permissions/catalogue.ts, never an admin-only one or one whose feature is not built. */
   code: string;
   /** true: given beyond the kind. false: taken away from what the kind gives. */
   given: boolean;
@@ -78,7 +78,7 @@ function abilityRefusal(error: { code?: string; message?: string; hint?: string 
 /** Codes a person can be given or have taken away: real features, never the admin's own two. */
 function isAbilityCode(code: string): boolean {
   const p = permission(code);
-  return p !== null && !("adminOnly" in p) && !("planned" in p);
+  return p !== null && !("adminOnly" in p) && !("notBuilt" in p);
 }
 
 export async function recordAbility(slug: string, input: AbilityInput): Promise<SetupResult> {

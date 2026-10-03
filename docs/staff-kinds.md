@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-03 at 3a2b251
+verified: 2026-10-03 at 96694fc
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -11,8 +11,10 @@ verified: 2026-10-03 at 3a2b251
 Rahat's defaults, with each kind's permissions drawn from one catalogue that is the same for
 every school. This document records the research behind that decision and the model that
 step 4a of the [school architecture](school-architecture.md#13-built-now-and-later) built
-(PR #178); step 4b (PR #179) added the dated responsibilities and teaching assignments.
-Section 7 says where each part is in the code. The
+(PR #178); step 4b (PR #179) added the dated responsibilities and teaching assignments;
+the access rebuild (#64, migration `20261003180000_access_rule_in_force.sql`) put the kinds'
+ticks, a person's abilities and their responsibilities in force. Section 7 says where each
+part is in the code. The
 [product architecture](rahat-product-architecture.md) rule holds: only data differs per school.
 
 ## 1. What a CBSE school's staff looks like
@@ -56,6 +58,39 @@ What this settles:
 4. Titles vary by school and school system, so the list of kinds must be the school's own,
    seeded from defaults.
 
+**Who stands above the teacher over marks** (checked 3 October 2026, official sources only,
+for the owner's answer recorded in section 4):
+
+- CBSE Affiliation Bye-Laws 2018: 1.3.20 "Head of Institution means the Headmaster/Principal";
+  9.2.2 the Principal "will function as the Head of the office of the school … and carry out
+  all Academic and Administrative duties"; 9.2.27 the Principal acts as Centre Superintendent
+  and "shall not delegate his authority"; 8.2.2(a) the Principal is ex-officio Member Secretary
+  of the School Management Committee; 8.4.7 the committee must not jeopardise "the academic
+  freedom of Principal"; 5.4 the teacher ratio does not count the principal, the PET or the
+  counsellor as Class teachers ([official page](https://www.cbse.gov.in/cbsenew/aff-bye-laws.html),
+  which refuses automated reading; quoted from the [reference copy](https://schoolserv.in/cbse-affiliation-bye-laws-2018/)).
+- [Delhi School Education Act 1973](https://indiankanoon.org/doc/140462350/), s.2: the "head
+  of school" is the principal academic officer, by whatever name called. Rule 59(2)(h): the
+  head of school is in charge of admissions, the timetable, the "allocation of duties and
+  teaching load to the teachers" and the conduct of school examinations, "shall supervise,
+  guide and control the work of the teaching and non-teaching staff", keeps the school's
+  records and sends progress reports to parents; rule 59(2)(m): the manager "shall not
+  interfere with the day-to-day administration and academic work".
+- Delhi Directorate of Education: the Vice Principal is a recognised post (recruitment rules
+  amended 2018, Level 10, between PGT at Level 8 and Principal at Level 12) that performs the
+  Principal's functions in the Principal's absence; the [Head of School duties circular](https://www.edudel.nic.in/asg_file/Duties_04_04.pdf)
+  has the head observe teachers' classes daily, ensure "unit tests … are conducted, checked and
+  students' performance analysed weekly", and keep the students' attendance record.
+- CBSE assessment circulars: report cards are signed by the Principal; the Principal and the
+  examiners answer for uploading correct internal-assessment marks
+  ([January 2024 circular](https://www.cbse.gov.in/cbsenew/documents/Uploading_Correct_Practical_Marks_15012024.pdf)).
+
+What it settles: in law only the head of school (Principal, Headmaster, Headmistress) stands
+above teachers over examinations and records; the Vice Principal acts for the head; wing
+in-charges lead part of the school; heads of department and coordinators are school
+practice; the office and the counsellor are not above the teacher in authority (the
+counsellor is a mandatory specialist, bye-laws 2.4.12).
+
 ## 2. Three things, kept apart
 
 | Thing | What it is | Who defines it |
@@ -66,70 +101,78 @@ What this settles:
 
 ## 3. The permission catalogue
 
-One list for every school, part of the product. Each entry has a code, a plain sentence, and
-what refuses it today, by kind (never by the tick; see below).
+One list for every school, part of the product (`lib/permissions/catalogue.ts`; the database
+knows the same codes, `permission_code_is_known`). **Every tick is in force** since the access
+rebuild (#64, #186): the database decides who sees and changes attendance, tests, marks and
+health from them, and the screens ask the database which codes a person holds.
 
-| Code | Plain words | Refused today by |
+| Code | Plain words | Notes |
 | --- | --- | --- |
-| `setup.manage` | School set-up | database and app; admin only, never granted to another kind |
-| `staff.manage` | Add, change and remove staff and kinds | database and app; admin only |
-| `pupils.read_names` | Every child's name and Section, school-wide | database (as today) |
-| `pupils.read_details` | Personal details and parents' contacts | database: every member of staff, school-wide, until #64 |
-| `pupils.write_details` | Correct details; place, move and withdraw | database by the hidden split until #64 |
-| `attendance.own_sections`, `attendance.all` | Mark and see attendance | database, since step 5b: anyone on the Teacher kind marks any Section's attendance, for the last seven days, and the five original kinds see it |
-| `marks.own_groups`, `marks.all` | Enter and see tests and marks | database by the hidden split until #64; the five original kinds only, since step 5a |
-| `health.read`, `health.write` | Children's health information | database: principal and counsellor only until #64 |
-| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | nothing: the paperwork pipeline is parked (#210), its screens are gone and the database grants no one its tables |
-| `reports.issue`, `fees.*`, `transport.*`, `library.*` | Planned features | nothing yet; a kind may hold the code before the feature exists |
+| `setup.manage` | Set up the school | admin only, never granted to another kind |
+| `staff.manage` | Add, change and remove staff, and define kinds | admin only |
+| `pupils.details` | A child's personal details: date of birth, admission | by reach (below) |
+| `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
+| `pupils.admit` | Admit a new child, correct a child's details, record a child leaving | no screen admits children yet; the office's by default (the owner, 3 October 2026) |
+| `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes |
+| `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026) |
+| `attendance.see` | See any Section's attendance | every Section, whatever the reach |
+| `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
+| `marks.see_published` | See marks once the teacher has published them | by reach |
+| `health.manage` | See and record children's health information | by reach |
+| `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210) |
+| `reports.issue`, `fees.manage`, `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |
 
-**No tick is in force yet (#186).** No page, action or database rule reads a kind's codes.
-The attendance register, step 5b's first page, reads none either: the owner decided on 1
-October 2026 that attendance is not private and any teacher takes any Section's, with Rahat
-recording who marked it, so the database decides it by the Teacher kind. The two attendance
-codes, which speak of a teacher's own Sections, are to be reshaped into "mark any Section's"
-and "see every Section's" when the ticks take effect. The marks codes are to be reshaped too,
-to the owner's decision of 3 October 2026: a teacher enters and sees their own groups' marks
-until they press Publish, a Class teacher sees their Section's published marks, and other
-kinds see published marks and change none ([architecture](school-architecture.md#the-access-rule-as-decided-on-3-october-2026)).
-Screens and actions still decide by the role word each kind carries (section 7): the five
-original kinds keep their old screens, and every other kind gets what the role `custom` gets.
-So the column above says who refuses each code today by kind, and changing a kind's codes
-changes nothing a person can do. The catalogue (`lib/permissions/catalogue.ts`) says the same
-with its `enforcedBy` values: `both` only for the two admin-only codes (Rahat's screens and
-the database keep them to the Admin), `database` for every other code whose feature exists,
-and `nothing_yet` for planned features. There is no `app` value until step 5b checks the
-codes. The Kinds screen says it to the admin beside every tick: "Not in force yet: today the
-database decides this by kind, whatever is ticked", "Only the Admin: Rahat's screens and the
-database both check this" for the admin-only codes, and "Not built yet: grants nothing today"
-for planned features. Section 6 gives the notice under the list's intro and the pause on the
-default kinds' ticks.
+**Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
+(`school`), or only the children in the person's care (`own`): the Section they are Class
+teacher of, the children in the groups they teach, the Classes they are in charge of. The
+Teacher kind is `own`; every other default is `school`. Attendance ignores reach: any teacher
+takes any Section's register. Someone in charge of some Classes (the In-charge
+responsibility) on a `school` kind reaches only those Classes: a Vice Principal in charge of
+Classes I to V sees what the principal sees, for those Classes only.
+
+**Responsibilities bring what they need.** The examination in-charge sees every published
+mark; a head of department or subject coordinator sees the published marks of their
+subject's groups; a Class teacher sees the published marks of their Section's children in
+every subject; Section allotment, for its Classes, brings `pupils.place`.
+
+**A person's abilities.** The admin can give one person a code beyond their kind, or take one
+away, for the whole school, some Classes or one Section, from a date (`staff_abilities`).
+Taken away wins over everything else; given comes next; then the kind's tick and reach; then
+responsibilities.
+
+The Kinds screen shows "No screen admits children yet.", "No screen moves children yet." or
+"Not in Rahat yet." beside a tick whose feature is not built, and nothing beside the rest.
 
 ## 4. The default kinds
 
-Shipped to every school. A school may rename a kind, change its description, or retire it.
-Changing the codes of a default kind is paused until step 5b (section 6). From then the admin
-may change the codes of any kind, Rahat's defaults included, with a "Back to Rahat's default"
-button; `setup.manage` and `staff.manage` stay the Admin's alone (the owner, 3 October 2026,
-[#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)).
+Shipped to every school. The admin changes any kind's ticks and reach, Rahat's defaults
+included, renames, describes and retires them; a default kind changed from Rahat's says so
+and offers "Back to Rahat's default", which writes Rahat's ticks and reach back and keeps the
+school's name and description. `setup.manage` and `staff.manage` stay the Admin's alone (the
+owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)).
 
-| Default kind | Typical designations | Permissions, in short |
-| --- | --- | --- |
-| Admin | School Administrator | everything, including set-up and staff; the database still keeps children's health information from the admin (#64) |
-| Principal | Principal, Vice Principal, Headmistress, in-charges | all pupils, attendance, marks, health read, tasks |
-| Teacher | PGT, TGT, PRT, NTT, PET | own Sections' attendance, own groups' marks, names school-wide, details (every child until #64) |
-| Counsellor | Counsellor & Wellness Teacher, career counsellor, Special Educator | names, details, attendance for every Section, health read and write; no marks entry |
-| Office | Administrative Officer, clerks, admissions, personnel | names, details read and write, place, move, withdraw, attendance for every Section, documents, tasks; no marks, no health |
-| Accounts | Accountant, fee clerk | names; fees when built |
-| Medical | nurse, doctor | names; health read and write |
-| Library and laboratory | Librarian, laboratory staff | names; library when built |
-| Transport | transport in-charge, driver, conductor | names; transport when built |
-| Support, no access | housekeeping, security, estate | nothing; on record only; can never sign in |
+| Default kind | Typical designations | Ticks | Reach |
+| --- | --- | --- | --- |
+| Admin | School Administrator | set-up and staff only; see below | every child |
+| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | details, family, see attendance, see published marks, health; forms, Tasks and report cards when built | every child (an in-charge: their Classes) |
+| Teacher | PGT, TGT, PRT, NTT, PET | details, family, take and see attendance, enter marks, health; forms when built | the children they teach or look after |
+| Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | details, family, see attendance, see published marks, health | every child |
+| Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks; forms and Tasks when built; no health | every child |
+| Accounts | Accountant, fee clerk | fees when built | every child |
+| Medical | nurse, doctor | health | every child |
+| Library and laboratory | Librarian, laboratory staff | library when built | every child |
+| Transport | transport in-charge, driver, conductor | transport when built | every child |
+| Support, no access | housekeeping, security, estate | nothing; on record only; can never sign in | none |
 
-These are the codes each kind holds, not what its people can do today (section 3, #186).
-For example, the database lets every teacher, not only a Class teacher, mark any Section's
-attendance, and none of the Principal, Counsellor and Office (the owner, 1 October 2026); it lets a counsellor and the office enter marks for every Section,
-refuses health information to Medical (its role word is `custom`), and gives every teacher
-every child's details, not only their own Sections' (#64).
+**The admin sees everything about the school and changes nothing in children's records**
+(the owner, 3 October 2026, reversing the 22 September decision that the admin never sees
+health). The database admits the admin to every record's read rule (`schools_i_admin()`) and
+to no record's write rule: no attendance, no tests or marks, no health, no details. Unpublished
+marks stay the teacher's working copy, from the admin too. The Admin kind's card says this in
+words and shows no ticks; it cannot be changed.
+
+Every member of staff finds any child: name, admission number, Class and Section. That needs
+no tick (there is no "see names" code any more).
 
 ## 5. How a school adds a kind
 
@@ -139,57 +182,48 @@ route and their parents' numbers". Rahat proposes a set of catalogue entries wit
 reason for each. This is a bounded model call, as the [AI execution rules](ai-execution-rules.md#choose-the-execution-method)
 define one: the description and the catalogue go in, codes come out, and the answer is
 checked against the catalogue before anyone sees it. The proposal is a draft. The admin ticks
-or unticks entries and approves; the kind becomes active. Rahat keeps the proposal and the
-decision, so a later reader can see what was suggested, what was changed, and by whom. Until
-step 5b the new kind's ticks, like every kind's, change nothing a person can do: its people
-get what the role `custom` gets (sections 3 and 6). The admin can still change the ticks of
-the school's own kinds later, and the screen labels them as not in force.
+or unticks entries, chooses whose records it reaches (every child unless the admin says
+otherwise), and approves; the kind becomes active and its ticks take effect at once. Rahat
+keeps the proposal and the decision, so a later reader can see what was suggested, what was
+changed, and by whom.
 
 Three limits hold whatever the description says: a kind never receives `setup.manage` or
-`staff.manage`; a kind never reaches past what the database allows that day; and changing a
-kind later makes a new version, which the people on it follow.
+`staff.manage`; a kind never reaches past what the database allows; and changing a kind later
+makes a new version, which the people on it follow.
 
-## 6. Enforcement, staged honestly
+## 6. Enforcement
 
-Step 4a stores each kind's codes and shows them on the Staff screen. It was meant to check
-them in the app as well, through `can()`, but no page or action calls it yet (#186): the app
-still decides by the role word the kind carries (section 7). The owner decided on 1 October
-2026 to make the Kinds screen honest first and to wire the codes in with step 5b.
+The database enforces the ticks (migration `20261003180000_access_rule_in_force.sql`):
 
-**Now: the honest screen.** In School set-up, Staff, Kinds:
+- **Attendance:** read by the admin and by whoever holds `attendance.see` or `attendance.mark`
+  for the Section; written by whoever holds `attendance.mark` for it, for the last seven days.
+- **Tests and marks:** a test and its marks belong to the teachers of its group who hold
+  `marks.enter` there; they add, change, publish, unpublish and share it. Published, a test is
+  frozen (`test_published`) and its marks cannot change for anyone (`mark_published`): to
+  correct one, the teacher unpublishes, corrects and publishes again. Once published, the test
+  is seen by the admin, the examination in-charge, the head of department or subject
+  coordinator of its subject, and those who reach its Sections' children with
+  `marks.see_published` (a Class teacher for their own Section). Sharing with parents needs
+  publishing first (`share_needs_publish`), and unpublishing withdraws the share; a parent sees
+  shared marks through `parent_child_marks(child)`.
+- **Health:** seen by the admin and whoever holds `health.manage` for the child; recorded by
+  the latter only; never deleted.
+- **Staff whose last day has passed** get nothing from any of these rules.
 
-- Under the list's intro, one notice, naming the school's own names for the five original
-  kinds (`ORIGINAL_KIND_KEYS` in the catalogue): "The ticks are not in force yet. For now
-  Rahat decides what a person can do from their kind alone: Admin, Principal, Teacher,
-  Counsellor and Office keep the access Rahat has always given them, and every other kind,
-  including the ones you add, gets the same limited access, whatever is ticked. Ticking or
-  unticking takes effect when the pages your staff use are rebuilt." No date is promised.
-- Beside every tick, on a kind's card and in its tick boxes, the label from section 3. A
-  card lists its codes under "Ticked for this kind", not "Can do"; a kind that can sign in
-  with nothing ticked says "Nothing ticked.", not "on the school's record only".
-- The ticks of Rahat's default kinds (every kind with a built-in key, not only the five
-  original ones) cannot be changed. Their edit form shows the ticks read-only with the
-  reason, "For now the ticks of Rahat's default kinds stay as they are: editing them would not
-  change what anyone can do yet.", and sends the ticks back unchanged. `updateKind`
-  (`app/actions/setup-kinds.ts`) checks again: a different set of codes for a default kind is
-  refused with the same words, and an accepted edit writes only the name and the description,
-  so renaming a default kind never makes a new version.
-- Renaming, describing, retiring and restoring a kind work as before, and so do adding a
-  kind (description, proposal, approval) and changing the ticks of a school's own kind. Those
-  ticks are just as inert, and the notice and the labels say so.
+The screens ask the database the same questions: `my_codes(school)` (what the person holds
+anywhere), `codes_for_child(school, child)` and `codes_for_section(school, Section)` (what
+reaches one child or one Section). A child's page shows personal details, family and health
+by the answer for that child; the attendance register opens for whoever takes that Section's
+attendance.
 
-**Step 5b.** The rebuilt pages and actions check the person's kind with `can()`, so ticking
-or unticking changes what that person can do, and the pause on the default kinds' ticks ends
-([school architecture](school-architecture.md#what-each-remaining-step-must-also-do), step 5's
-checklist, "A kind's ticks take effect").
+**Not yet rebuilt** (the tidy-up migration that follows, #64): who reads a child's whole row,
+the family's own records (guardians and their links) and places and admissions still follow
+the role words and the hidden split. Until then the screens show details and family by the
+new rule, but a direct request by any member of staff still reads a child's whole row. The
+retired codes are still accepted by the database until then, for the app deployed before the
+rebuild, and nothing holds one.
 
-The database keeps today's rules as the floor, so no kind can reach more than the floor
-allows. The database rebuild that scopes marks to a teacher's own Sections and
-groups is [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64), sequenced right
-after step 5, because it needs Class teachers and teaching groups to scope by. Until then the
-"refused today by" column in section 3 says what applies.
-
-## 7. In the code (step 4a, migration `20260929120000_staff_kinds_and_designations.sql`)
+## 7. In the code (step 4a, migration `20260929120000_staff_kinds_and_designations.sql`; the access rule, `20261003180000_access_rule_in_force.sql`)
 
 `staff_kinds` (school, name, description, codes, built-in key, status draft, active or
 retired, version, created by, approved by) and `staff_kind_proposals` (the model's proposal
@@ -199,15 +233,33 @@ existing policy keep working until #64. The five original kinds keep their role 
 other kind, Rahat's other defaults included, derives `custom`. The Admin kind is the one the
 database treats specially: only it carries the admin role and the two admin-only codes. The
 catalogue lives in `lib/permissions/catalogue.ts`; `can(actor, code)` in
-`lib/permissions/check.ts` is the check pages and actions are meant to use, but none calls it
-yet (#186). The Kinds screen is `app/[school]/admin/staff/KindsManager.tsx`, with its words
-in `copy.ts` beside it.
+`lib/permissions/check.ts` answers from the codes `staffForPage`/`staffForAction`
+(`lib/school/staff-actor.ts`) read through `my_codes`, and `codesForChild`/`codesForSection`
+there answer for one child or one Section. The Kinds screen is
+`app/[school]/admin/staff/KindsManager.tsx`, with its words in `copy.ts` beside it; its
+actions, `updateKind` and `resetKindToDefault`, are in `app/actions/setup-kinds.ts`.
+
+**The access rule (#64).** `staff_kinds.reach`; `seed_default_staff_kinds` with the new ticks
+(a test keeps it equal to `DEFAULT_KINDS`, and the one-time rewrite of every school's existing
+kinds too). Answering for the signed-in person only, each a member of staff until their
+left-on date: `my_staffing()`, `my_abilities(code)` and `my_responsibilities()` (called only by
+the others); `sections_in_scope(code)` and `children_in_scope(code)`, the sets the table rules
+ask for; `has_ability(school, code)`; `my_codes`, `codes_for_child`, `codes_for_section`;
+`groups_i_teach()`, `groups_i_mark()`, `tests_i_mark()`, `groups_i_see_published()`,
+`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`. `assessments`
+gained `published_at`/`published_by` and `shared_with_parents_at`/`shared_by`, stamped from
+the signed-in person by `assessments_guard`; `marks_published_guard` keeps a published test's
+marks. The attendance, test and mark guards now run for anyone who holds the ability, not only
+the five original kinds. The older role checks (`is_admin`, `has_role`, `is_school_staff`,
+`has_original_kind`, `sees_every_child`, `is_teacher_in`, `in_division`) give a person who has
+left nothing; `is_member` still admits them, so the page can tell them their time there has
+ended. The tenant-isolation suite proves the rule ("the access rule in force (#64)").
 
 Two more facts the migration settled: the role word `custom` is admitted by
 `is_school_staff()` (so every member of staff reads the school's set-up) and by the
 school-wide read of `students`, which returns the whole row (date of birth, admission
-number, parents' names), not only the name and Section that `pupils.read_names` promises
-(#187, #64). The migration meant nothing else to open to it, but the older any-member rules
+number, parents' names), not only the name and Section every member of staff is to see
+(#187, #64; the tidy-up narrows it). The migration meant nothing else to open to it, but the older any-member rules
 also admitted `custom`: read and write on the old classes, tests, documents and document
 links; adding to the ledger and to the documents bucket (and reading the bucket's scans);
 and reading the school, the staff list with email addresses, vocab and class assignments
@@ -237,7 +289,7 @@ same lists as `lib/school/presets.ts`, which a test keeps equal.
 `responsibility_assignments.class_level_ids` is the Classes of an in-charge (null for the
 whole school). `staff_abilities` holds an ability given (`given`) or taken away, with a scope
 (`school`, `classes`, `section`) and dates; only the admin writes it, the admin and the
-person read it, and nothing reads it for access until #64. `my_staff_id(s)` is the caller's
+person read it, and the access rule reads it since #64. `my_staff_id(s)` is the caller's
 staff row while they have not left; `school_exists(slug)` lets a refusal say "a school you
 don't work at" (#228); `staff.phone` and the policy `staff_update_self` let a person change
 their own name, phone and, to their sign-in address, email (`staff_email_not_sign_in`).
@@ -263,9 +315,8 @@ same rows (`work-read.ts`), so a change on one shows on the other. A post title 
 kind is refused (`titleOfAnotherKind`). A Section has one Class teacher at a time:
 School set-up offers no co-class teacher, refuses a second Class teacher, and hands a Section
 over with Replace (the old one ends the day before); the database keeps the same rule once
-the access rebuild's tidy-up lands (#198). **Not built yet:** the access rule that reads
-abilities and in-charge Classes (#64); until then the person's page says abilities are
-recorded and not yet in force.
+the access rebuild's tidy-up lands (#198). Abilities and in-charge Classes are in force since
+the access rebuild (#64, section 6).
 
 **Presets.** Every school starts with the ten kinds of section 4 and, for each, these post
 titles and responsibilities, drawn from section 1's research and approved as drafted. The
@@ -275,7 +326,7 @@ school can rename, add or stop using any of them.
 | --- | --- | --- |
 | Admin | School Administrator | none: the admin sets the school up |
 | Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | In charge of a part of the school (the whole school, or Classes from one to another); Examination in-charge; Admissions in-charge; Discipline in-charge |
-| Teacher | PGT, TGT, PRT, NTT (pre-primary), PET (physical education) | Teaches a subject to Sections; Class teacher of a Section; Head of department; Subject coordinator; House master or mistress; Club or activity in-charge; Examination duty |
+| Teacher | PGT, TGT, PRT, NTT (pre-primary), PET (physical education) | Teaches a subject to Sections; Class teacher of a Section; Head of department; Subject coordinator; House master or mistress; Club or activity in-charge; Examination duty; Section allotment (moving children into the new year's Sections, the whole school or some Classes; the owner, 3 October 2026) |
 | Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | none yet |
 | Office | Administrative Officer, Office Superintendent, Head Clerk, Upper Division Clerk, Lower Division Clerk, Admissions Clerk, Receptionist | none yet |
 | Accounts | Accounts Officer, Accountant, Cashier | none until fees are built |

@@ -80,7 +80,7 @@ export default async function StaffPage({
       readAllStaff(supabase, found.id),
       supabase
         .from("staff_kinds")
-        .select("id, name, description, codes, built_in_key, no_sign_in, status, version")
+        .select("id, name, description, codes, reach, built_in_key, no_sign_in, status, version")
         .eq("school_id", found.id),
       supabase
         .from("staff_designations")
@@ -121,6 +121,7 @@ export default async function StaffPage({
     name: k.name,
     description: k.description,
     codes: k.codes,
+    reach: k.reach === "own" ? "own" : "school",
     builtInKey: k.built_in_key,
     isAdmin: k.built_in_key === "admin",
     noSignIn: k.no_sign_in,

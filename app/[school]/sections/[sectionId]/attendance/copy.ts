@@ -64,7 +64,7 @@ export const ATTENDANCE_COPY = {
   refusals: {
     signIn: "Sign in again.",
     tryAgain: "Couldn't reach Rahat just now. Try again.",
-    notTeacher: "Only teachers take attendance.",
+    notTeacher: "You don't take this class's attendance.",
     locked: "Attendance older than 7 days can't be changed.",
     future: "Attendance can't be taken for a day that hasn't come yet.",
     notInClass: "That child wasn't in this class on that day.",

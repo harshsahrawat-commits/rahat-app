@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-02 at 44aebf4
+verified: 2026-10-03 at 96694fc
 ---
 
 # Database decisions
@@ -123,7 +123,9 @@ the division is a hidden split (many schools use "Division" to mean Section),
 never shown on screen; since step 5a the Tasks screen asks for the Class a new
 child joins instead of "Primary" or "Secondary" (ADR 0012 below, #84). It is
 retired when the access rule is rebuilt around Class teachers and teaching
-groups (#64). This section records what the database does until then.
+groups (#64). Since the access rebuild (`20261003180000`) it no longer decides
+marks, tests, attendance or health; the tidy-up migration retires it from the
+rest. This section records what the database does until then.
 
 - **Worked out from a number.** `derive_division(grade)` (`20260627120001`,
   mirrored by `lib/division.ts`) makes Classes VI to XII secondary and
@@ -141,16 +143,15 @@ groups (#64). This section records what the database does until then.
   teaching assignment on an open group drawn from a Section of that division,
   or a Class-teacher or co-class-teacher responsibility for such a Section
   (step 5a; before it, a `class_assignments` row to an old class). That teacher
-  can see and change the marks of every child in the division,
-  and place, move and correct them and their parent links. The principal,
-  office, counsellor and admin can for every child. An ended assignment
-  confers nothing.
+  can place, move and correct every child in the division and their parent
+  links. The principal, office, counsellor and admin can for every child. An
+  ended assignment confers nothing. A person whose last day has passed is in
+  no division (#64).
 - **What it does not control.** Children's identity and which Section each is
   in (school-wide, ADR 0011), parents' contact details (every built-in staff
-  kind), tests (read by the five original kinds, changed by the group's
-  teachers and staff who see every child, #73), attendance (read by the five
-  original kinds, recorded by teachers, since step 5b) and health (principal
-  and counsellor only, never the admin, until #64).
+  kind), and, since the access rebuild (#64), tests, marks, attendance and
+  health, which follow a kind's ticks and reach, a person's abilities and
+  their responsibilities ([staff-kinds.md](staff-kinds.md#6-enforcement)).
 - **Not built:** the record of who viewed what that was meant to justify this
   wide reach, and a switch for a school to tighten it.
 
@@ -184,17 +185,18 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    `for all` policy written for reading also governs adding, changing and
    deleting. `guardians` (`20260727120000`) and `identity_claims`
    (`20260801220000`) were split the same way.
-2. **Marks are read by division** (ADR 0008) until #64; since
-   step 5a the division comes from teaching assignments and Class teachers.
-   Attendance left the division in step 5b (`20261001150000`, the owner's
-   decision of 1 October 2026): it is not private, so the five original kinds
-   read every Section's, only the Teacher kind records or changes it, for the
-   last seven days, and the database records who marked each child. Marks have no draft-then-published stage yet. Parents see attendance and
-   their child's details, not marks.
-3. **Health** stays with the principal and the counsellor, never the admin
-   (`student_health_rw`, `20260922120000`). The owner decided on 22 September
-   2026 that a Class teacher will also read her own Section's children's health
-   information; that comes with #64.
+2. **Marks and attendance are read by the access rule** since #64
+   (`20261003180000`). A test's marks are its group's teachers' until they
+   publish it; then those within reach read them. Attendance is not private
+   (the owner, 1 October 2026): whoever ticks seeing it reads every Section's,
+   whoever ticks taking it records it for the last seven days, and the
+   database records who marked each child. Parents see attendance, their
+   child's details, and the marks a teacher shared with them
+   (`parent_child_marks`).
+3. **Health** is read by the admin and by whoever holds it within reach (the
+   child's Class teacher and subject teachers, the counsellor, medical staff,
+   the principal), and recorded by the latter only (#64; the owner, 3 October
+   2026). Never deleted.
 4. **Writes follow responsibility (the target).** Rights are to follow the
    current assignment: the Class teacher maintains her Section's children's
    details, subject teachers enter marks for the teaching groups they teach
@@ -203,11 +205,11 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    Step 4b built the records for this (`responsibility_assignments` for Class
    teacher and co-class teacher, `teaching_assignments`, and `teaches_group()`,
    `20260930120000`), kept by the admin rather than the office as first
-   planned. Since step 5a they feed the division (ADR 0008), and only a
-   teacher of a test's group, or staff who see every child, may add or change
-   the test (#73). Narrower rights, such as a Class teacher maintaining only
-   their own Section, are #64. Until then, adding or changing a child follows
-   the division-or-privileged rule (`students_*_division_scope`,
+   planned. Since the access rebuild only a teacher of a test's group who
+   enters marks adds or changes the test (#73, #64). Narrower rights over a
+   child's own record, such as the office admitting and Section allotment
+   placing, come with the tidy-up (#64). Until then, adding or changing a child
+   follows the division-or-privileged rule (`students_*_division_scope`,
    `20260704120000`).
 5. **Accepted risk.** A stolen staff sign-in reads every child's identity in
    its own school, never another school's. With a built-in kind it also reads
