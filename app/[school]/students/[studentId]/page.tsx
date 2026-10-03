@@ -18,15 +18,16 @@ export const metadata = { title: "Student — Rahat" };
  *
  * Every member of staff finds any child: their name, admission number, and
  * Class and Section today. The rest is shown by what reaches this child for
- * the person, as the database answers it (codes_for_child): the personal
- * details (date of birth) with "pupils.details", the family (the parents'
- * names) with "pupils.family", and health information with "health.manage".
- * A teacher holds these for the children she teaches or looks after; the
- * principal, counsellor and office for every child (health: not the office);
- * the admin sees every record of the school and changes none (the owner, 3
- * October 2026). Health is read through its own table, whose rules the
- * database keeps; the parents' phone numbers and emails join the family
- * panel when the family's own rules are rebuilt.
+ * the person, as the database answers it: the personal details (date of
+ * birth) and the family (the parents' names, and the parents' and guardians'
+ * phone numbers and emails) through child_record and child_family_contacts,
+ * which give each part only to whoever the rule reaches with
+ * "pupils.details" or "pupils.family"; health information by codes_for_child
+ * ("health.manage"). A teacher holds these for the children she teaches or
+ * looks after; the principal, counsellor and office for every child (health:
+ * not the office); the admin sees every record of the school and changes
+ * none (the owner, 3 October 2026). The page never reads those parts from
+ * the child's own row: the tidy-up keeps them out of it for everyone.
  *
  * It shows only what the record itself holds. Details read from photographed
  * forms belonged to the paperwork pipeline, which the owner cut off from
@@ -80,7 +81,7 @@ export default async function StudentRecordPage({
   const student = readData(
     await supabase
       .from("students")
-      .select("id, full_name, admission_no, date_of_birth, father_name, mother_name, archived_at")
+      .select("id, full_name, admission_no, archived_at")
       .eq("id", studentId)
       .eq("school_id", schoolId)
       .maybeSingle(),
@@ -88,9 +89,10 @@ export default async function StudentRecordPage({
   if (!student) notFound();
 
   const isAdmin = isAdminRole(actor.role);
-  const [settings, codes, place] = await Promise.all([
+  const [settings, codes, record, place] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
+    supabase.rpc("child_record", { p_student: studentId }),
     supabase
       .from("enrollments")
       .select("roll_no, sections(name, class_levels(name, short_name))")
@@ -103,11 +105,16 @@ export default async function StudentRecordPage({
       .maybeSingle(),
   ]);
   const placeNow = readData(place);
+  // One row for a member of staff of the child's school (the page found the child, so they are).
+  const details = (readData(record) ?? [])[0] ?? null;
   const sees = {
-    details: isAdmin || codes.includes("pupils.details"),
-    family: isAdmin || codes.includes("pupils.family"),
+    details: details?.sees_details === true,
+    family: details?.sees_family === true,
     health: isAdmin || codes.includes("health.manage"),
   };
+  const contacts = sees.family
+    ? (readData(await supabase.rpc("child_family_contacts", { p_student: studentId })) ?? [])
+    : [];
   const health = sees.health
     ? readData(
         await supabase
@@ -164,15 +171,37 @@ export default async function StudentRecordPage({
           ) : null}
         </dl>
 
-        {sees.details ? <Panel heading="Personal details" rows={[{ label: "Date of birth", value: student.date_of_birth }]} /> : null}
+        {sees.details ? <Panel heading="Personal details" rows={[{ label: "Date of birth", value: details?.date_of_birth ?? null }]} /> : null}
         {sees.family ? (
-          <Panel
-            heading="Family"
-            rows={[
-              { label: "Father's name", value: student.father_name },
-              { label: "Mother's name", value: student.mother_name },
-            ]}
-          />
+          <>
+            <Panel
+              heading="Family"
+              rows={[
+                { label: "Father's name", value: details?.father_name ?? null },
+                { label: "Mother's name", value: details?.mother_name ?? null },
+              ]}
+            />
+            <div className="mt-6">
+              <p className="text-muted text-[13px]">Parents and guardians on record</p>
+              {contacts.length === 0 ? (
+                <p className="mt-1 text-[15px] text-muted">None recorded yet.</p>
+              ) : (
+                <ul className="mt-2 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                  {contacts.map((c) => (
+                    <li key={c.guardian_id} className="text-[16px] leading-[1.5] text-text">
+                      <span className="block">
+                        {c.full_name}
+                        {c.relation ? <span className="text-muted">{`, ${c.relation}`}</span> : null}
+                        {c.is_primary_contact ? <span className="text-muted"> (main contact)</span> : null}
+                      </span>
+                      {c.phone ? <span className="block tabular-nums">{c.phone}</span> : null}
+                      {c.email ? <span className="block break-all">{c.email}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </>
         ) : null}
         {sees.health ? (
           health ? (

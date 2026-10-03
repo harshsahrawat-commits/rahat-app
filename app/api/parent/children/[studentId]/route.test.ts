@@ -28,9 +28,13 @@ function childRow(over: Record<string, unknown> = {}) {
   };
 }
 
-/** The caller's own children, as parent_children_display() names them. */
+/** The caller's own children, as parent_children_display() names them, and
+ * the child's details as child_record() gives them to the confirmed parent. */
 const OWN: MockResponses = {
   "rpc.parent_children_display": { data: [{ student_id: STUDENT, school_id: "school-1", school_name: "Sunrise", class_label: "Class 4" }] },
+  "rpc.child_record": {
+    data: [{ student_id: STUDENT, sees_details: true, date_of_birth: "2017-06-01", sees_family: true, father_name: "Karthik Iyer", mother_name: null }],
+  },
 };
 
 function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
@@ -58,6 +62,15 @@ describe("GET /api/parent/children/[studentId]", () => {
     const res = await GET(req(), params(STUDENT));
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ ok: false, error: "Sign in again." });
+  });
+
+  it("reads the date of birth and parents' names through child_record, never from the child's row (#64)", async () => {
+    const supabase = signedIn({ "students.select": { data: childRow() }, ...OWN });
+    await GET(req(), params(STUDENT));
+    const asked = supabase.callsFor("students").filter((c) => c.method === "select").map((c) => String(c.args[0]));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).not.toMatch(/date_of_birth|father_name|mother_name/);
+    expect(supabase.callsFor("rpc.child_record")[0]!.args[0]).toEqual({ p_student: STUDENT });
   });
 
   it("returns the identity fields the family holds the pen on", async () => {
