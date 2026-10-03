@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-02 at 7c3f53a
+verified: 2026-10-03 at 87a38b0
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -56,7 +56,7 @@ settings through either explicit controls or natural-language proposals.
 - People and AI prepare questions together. The Rahat team chooses the final
   questions and asks them in person, by text or by email. Existing voice tools
   can supply transcripts. A live autonomous AI interviewer is not selected.
-- Desktop web remains first: 1440 and 2000 pixels, with 360 checked for breakage.
+- Desktop web remains first: 1440 and 2000 pixels; phones get their own iOS and Android apps later, so phone widths are not checked (the owner, 3 October 2026).
 
 ## Separate capabilities, school choices and school records
 
