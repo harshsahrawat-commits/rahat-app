@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-03 at 96694fc
+verified: 2026-10-03 at 7b4ea47
 ---
 
 # Database decisions
@@ -90,8 +90,11 @@ store, and a full event-stream stack, were rejected.
   (`supabase/storage/documents_bucket.sql`). A `documents` row is not: its
   status and reading change by design. Since step 5a nobody signed in can
   delete a `documents` row or change or delete a `document_links` row (#146),
-  and the rows, the links and the bucket admit only the five original kinds
-  of account, not the school's own kinds (#187). The database cannot tell the
+  and the rows, the links and the bucket admitted only the five original
+  kinds of account, not the school's own kinds (#187). Since the paperwork was
+  parked (#210) the tables are granted to no one signed in and the bucket has
+  no rules; the access rule's tidy-up (`20261003230000`) dropped the tables'
+  rules with `has_original_kind()`. The database cannot tell the
   form reader from a direct request by the same person, since the reader runs
   under that person's sign-in.
 
@@ -117,41 +120,42 @@ over the ledger).
 ## ADR 0008: The internal "division" (transitional)
 
 Decided on 27 June 2026, and **superseded in direction**. Every Section is
-primary or secondary, and this "division" decides which children's records a
-teacher can reach. The current design is `docs/school-architecture.md`, part 14:
+primary or secondary, and this "division" decided which children's records a
+teacher could reach. The current design is `docs/school-architecture.md`, part 14:
 the division is a hidden split (many schools use "Division" to mean Section),
 never shown on screen; since step 5a the Tasks screen asks for the Class a new
 child joins instead of "Primary" or "Secondary" (ADR 0012 below, #84). It is
 retired when the access rule is rebuilt around Class teachers and teaching
 groups (#64). Since the access rebuild (`20261003180000`) it no longer decides
-marks, tests, attendance or health; the tidy-up migration retires it from the
-rest. This section records what the database does until then.
+marks, tests, attendance or health, and since its tidy-up (`20261003230000`) it
+decides nothing: `in_division()` is gone and no rule reads the split. It is
+still worked out and copied onto the records until a following step retires
+it. This section records what the database does until then.
 
 - **Worked out from a number.** `derive_division(grade)` (`20260627120001`,
   mirrored by `lib/division.ts`) makes Classes VI to XII secondary and
   everything else primary, including a blank and the pre-primary levels.
   Classes and Sections get it by trigger (step 3).
-- **Copied onto the records**, so the database's row rules need no joins:
+- **Copied onto the records**, so the database's row rules needed no joins:
   places, attendance and marks take their Section's (step 5a); `students`
   follows the child's current place, and the copies on `student_guardians`,
   `identity_claims` and `student_claims` follow the child
   (`student_division_follows`). A Class whose level is corrected carries the
   change onto its Sections and their records
   (`sections_division_follows_records`).
-- **What it controls.** `in_division(school, division)` is true when the
-  person, on one of the five original kinds of account, holds today a
-  teaching assignment on an open group drawn from a Section of that division,
-  or a Class-teacher or co-class-teacher responsibility for such a Section
-  (step 5a; before it, a `class_assignments` row to an old class). That teacher
-  can place, move and correct every child in the division and their parent
-  links. The principal, office, counsellor and admin can for every child. An
-  ended assignment confers nothing. A person whose last day has passed is in
-  no division (#64).
-- **What it does not control.** Children's identity and which Section each is
-  in (school-wide, ADR 0011), parents' contact details (every built-in staff
-  kind), and, since the access rebuild (#64), tests, marks, attendance and
-  health, which follow a kind's ticks and reach, a person's abilities and
-  their responsibilities ([staff-kinds.md](staff-kinds.md#6-enforcement)).
+- **What it controlled, until the tidy-up.** `in_division(school, division)`
+  was true when the person, on one of the five original kinds of account,
+  held that day a teaching assignment on an open group drawn from a Section of
+  that division, or a Class-teacher or co-class-teacher responsibility for
+  such a Section (step 5a; before it, a `class_assignments` row to an old
+  class). That teacher could place, move and correct every child in the
+  division and their parent links. The principal, office, counsellor and admin
+  could for every child. The tidy-up dropped it.
+- **What decides instead.** Since the access rule (#64), every record follows
+  a kind's ticks and reach, a person's abilities and their responsibilities
+  ([staff-kinds.md](staff-kinds.md#6-enforcement)): tests, marks, attendance
+  and health since `20261003180000`; a child's details and family,
+  admissions, places and subject choices since `20261003230000`.
 - **Not built:** the record of who viewed what that was meant to justify this
   wide reach, and a switch for a school to tighten it.
 
@@ -170,14 +174,20 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    in `has_role`) read every child in the school. Since step 4a the school's
    own kinds read them too (`20260929120000`, §8), by the owner's rule that any
    member of staff sees every child's name (#64; the kinds are in
-   `docs/staff-kinds.md`). Since step 5a every member of staff also reads which
-   Section each child is in (`enrollments`; the catalogue's "every child's name
-   and Section"), and the five original kinds read admissions and subject
-   memberships. A parent reads only their own confirmed children,
-   through a separate policy. Parents' contact details (`guardians`) and a
-   child's details in `student_claims` are read by the built-in kinds only.
-   `identity_claims` is read by the principal, office, counsellor and admin,
-   and by a teacher within her division.
+   `docs/staff-kinds.md`). Since the access rule's tidy-up (`20261003230000`)
+   the policy is `students_select_staff`, and no one signed in reads a child's
+   date of birth or parents' names from the table: they come through
+   `child_record()`, by the access rule. Since step 5a every member of staff
+   also reads which Section each child is in (`enrollments`; the catalogue's
+   "every child's name and Section"). Since the tidy-up, admissions are read by
+   the admin, whoever admits or places children and those the details rule
+   reaches; subject memberships by the admin, the office, the group's teachers
+   and those the details rule reaches. A parent reads only their own confirmed
+   children, through a separate policy. Parents' contact details (`guardians`)
+   and their links to children are read by the admin, whoever holds
+   `pupils.admit`, and those the family rule reaches for one of the guardian's
+   children. The paperwork tables (`student_claims`, `identity_claims`) are
+   granted to no one signed in since they were parked (#210).
 
    Making reads wide split the one `for all` policy on `students` into a read
    policy and separate write policies (`20260704120000`). Later migrations call
@@ -203,18 +213,23 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    (several teachers can share one group), and the office and principal are
    permanent backstops. A substitute or a transfer is a change of assignment.
    Step 4b built the records for this (`responsibility_assignments` for Class
-   teacher and co-class teacher, `teaching_assignments`, and `teaches_group()`,
-   `20260930120000`), kept by the admin rather than the office as first
-   planned. Since the access rebuild only a teacher of a test's group who
-   enters marks adds or changes the test (#73, #64). Narrower rights over a
-   child's own record, such as the office admitting and Section allotment
-   placing, come with the tidy-up (#64). Until then, adding or changing a child
-   follows the division-or-privileged rule (`students_*_division_scope`,
-   `20260704120000`).
+   teacher and, until the tidy-up retired it, co-class teacher,
+   `teaching_assignments`, and `teaches_group()`, `20260930120000`), kept by
+   the admin rather than the office as first planned. Since the access rebuild
+   only a teacher of a test's group who enters marks adds or changes the test
+   (#73, #64). Since its tidy-up (`20261003230000`), admitting a child,
+   correcting their details, recording a leaving, the family's records and a
+   child's first place need `pupils.admit` (the office by default); every
+   other place and every move needs `pupils.place` for the Section (Section
+   allotment); subject choices are the office's and the child's Class
+   teacher's. The admin writes none of them, and the principal only if the
+   admin gives those abilities to the Principal kind or to that person.
 5. **Accepted risk.** A stolen staff sign-in reads every child's identity in
-   its own school, never another school's. With a built-in kind it also reads
-   parents' contact details, and with one of the five original kinds every
-   uploaded form; since step 5a the school's own kinds read no forms (#187). Built protections: "Sign out of all my other devices" (#61)
+   its own school, never another school's. Since the access rule's tidy-up it
+   reads parents' contact details only for the children the family rule
+   reaches it for (every family, with `pupils.admit`), and a child's date of
+   birth and parents' names only through the rule; no one reads uploaded forms
+   since they were parked (#210). Built protections: "Sign out of all my other devices" (#61)
    and, since step 4a, the admin's "Sign out of all their devices" on the Staff
    screen. There is no list of sessions, no record of who viewed what, and no
    switch to tighten reads.
@@ -328,7 +343,9 @@ fails `is_member()` and reads no forms, tasks or claims, and nobody signed in
 reads the ledger. Since step 4a the blocker applied again to the school's own
 staff kinds: they are staff rows, so they pass `is_member()`, and `documents`,
 `document_links`, the storage bucket, and the old `classes` and `assessments`
-admitted them (#187). Step 5a closed it the first way: those surfaces now ask
+admitted them (#187). Step 5a closed it the first way: those surfaces asked
 `has_original_kind()`, which only the admin, principal, teacher, office and
-counsellor pass. What still asks only `is_member()`: adding to the ledger and
-reading the school, the staff list and vocab.
+counsellor passed. Since the paperwork was parked (#210) they are granted to
+no one signed in, and the access rule's tidy-up dropped their rules with
+`has_original_kind()`. What still asks only `is_member()`: adding to the
+ledger and reading the school, the staff list and vocab.

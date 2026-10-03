@@ -71,6 +71,10 @@ export const TRIGGER_HINTS = [
   "ability_moves",
   "ability_is_dated",
   "staff_email_not_sign_in",
+  // 20261003230000: one Class teacher per Section at a time, and a post title
+  // held only by someone on its kind (#64).
+  "class_teacher_taken",
+  "designation_kind_mismatch",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

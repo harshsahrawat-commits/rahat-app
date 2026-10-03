@@ -21,6 +21,12 @@ const MIGRATION = readFileSync(
   "utf8",
 );
 
+// The access rule's tidy-up, which stopped accepting the retired codes.
+const TIDY_UP = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261003230000_access_rule_tidy_up.sql"),
+  "utf8",
+);
+
 /** The SQL of one function as the migration defines it. */
 function fn(name: string, end = "\\$\\$;"): string {
   return MIGRATION.match(new RegExp(`function public\\.${name}[\\s\\S]*?${end}`))?.[0] ?? "";
@@ -33,9 +39,12 @@ describe("the permission catalogue", () => {
     for (const code of PERMISSION_CODES) expect(code).toMatch(/^[a-z]+\.[a-z_]+$/);
   });
 
-  it("keeps exactly the codes the database knows, and the ones it still accepts only until the tidy-up", () => {
+  it("keeps exactly the codes the database knows, and none of the codes retired on 3 October", () => {
     const [current, retired] = fn("permission_code_is_known").split("Retired on 3 October 2026");
     expect(codesIn(current ?? "")).toEqual([...PERMISSION_CODES]);
+    // Since the tidy-up the database knows the catalogue's codes and no others.
+    const known = TIDY_UP.match(/function public\.permission_code_is_known[\s\S]*?\$\$;/)?.[0] ?? "";
+    expect(codesIn(known)).toEqual([...PERMISSION_CODES]);
     expect(codesIn(retired ?? "").sort()).toEqual(
       [
         "attendance.all",
@@ -166,10 +175,8 @@ describe("the default kinds", () => {
     }
   });
 
-  it("names the five original kinds, the role words the rules not yet rebuilt still admit", () => {
+  it("names the five original kinds, each keeping its own role word", () => {
     expect([...ORIGINAL_KIND_KEYS].sort()).toEqual(["admin", "counselor", "office", "principal", "teacher"]);
-    const roles = fn("has_original_kind").match(/st\.role in \(([^)]*)\)/)?.[1] ?? "";
-    expect(new Set([...roles.matchAll(/'([a-z]+)'/g)].map((m) => m[1]))).toEqual(new Set(ORIGINAL_KIND_KEYS));
     for (const key of ORIGINAL_KIND_KEYS) expect(defaultKind(key)!.role).toBe(key);
   });
 

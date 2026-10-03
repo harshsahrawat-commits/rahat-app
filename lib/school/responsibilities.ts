@@ -1,17 +1,18 @@
 /**
- * The two responsibilities Rahat builds in (docs/school-architecture.md,
- * part 7): Class teacher and co-class teacher, each of one Section with
- * dates. They are the global rows of the vocab domain 'responsibility'
- * (migration 20260930120000); a school's own responsibilities (head of
+ * The responsibility Rahat builds in (docs/school-architecture.md, part 7):
+ * Class teacher, of one Section with dates, one per Section at a time. It is
+ * the global row of the vocab domain 'responsibility' (migration
+ * 20260930120000; the co-class teacher went in 20261003230000, #198); a
+ * school's own responsibilities (head of
  * department, coordinator, examination duty) are its own rows there, added
  * from the Staff page. Pure, shared by the pages and the actions.
  */
 
-export const BUILT_IN_RESPONSIBILITIES = ["class_teacher", "co_class_teacher"] as const;
+export const BUILT_IN_RESPONSIBILITIES = ["class_teacher"] as const;
 
 export type BuiltInResponsibility = (typeof BUILT_IN_RESPONSIBILITIES)[number];
 
-/** Whether a code is one of the two Rahat builds in. */
+/** Whether a code is the one Rahat builds in. */
 export function isBuiltInResponsibility(code: string): code is BuiltInResponsibility {
   return (BUILT_IN_RESPONSIBILITIES as readonly string[]).includes(code);
 }

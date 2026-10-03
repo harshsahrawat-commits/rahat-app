@@ -58,7 +58,7 @@ export function settingsCopy(t: Terms) {
       legend: `What your school calls each year of school, such as ${t.Class} VIII`,
       /** `next`: the words as they will be once this word is saved. */
       preview: (next: Terms) =>
-        `School set-up will say "${next.Classes} and ${next.Sections}" and "Add a ${next.Class}". "Class teacher" and "co-class teacher" keep their names.`,
+        `School set-up will say "${next.Classes} and ${next.Sections}" and "Add a ${next.Class}". "Class teacher" keeps its name.`,
       whereShown,
       /** The checkbox that renames the Classes named with the old word, with the first and last as examples. */
       renameLabel: (renames: readonly ClassRename[]) => {

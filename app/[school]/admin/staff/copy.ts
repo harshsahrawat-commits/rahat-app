@@ -308,7 +308,7 @@ export function staffCopy(t: Terms) {
       noStaff: "Nobody on your staff can sign in yet. Add them above first.",
       listLabel: (session: string) => `Class teachers in ${session}`,
       none: "No Class teacher yet",
-      kinds: { class_teacher: "Class teacher", co_class_teacher: "Co-class teacher" } as Record<string, string>,
+      kinds: { class_teacher: "Class teacher" } as Record<string, string>,
       since: (on: string) => `from ${on}`,
       between: (from: string, to: string) => `${from} to ${to}`,
       assign: "Assign",
@@ -435,7 +435,7 @@ export function staffCopy(t: Terms) {
       responsibilityLabelRequired: "Give it a name, such as Head of department.",
       responsibilityLabelTooLong: `Keep the name to ${FIELD_LIMITS.responsibilityLabel} characters.`,
       responsibilityDuplicate: "Your school already has that responsibility.",
-      responsibilityReserved: "Class teacher and co-class teacher are built into Rahat already.",
+      responsibilityReserved: "Class teacher is built into Rahat already.",
       responsibilityInUse: "Someone holds or has held that responsibility, so it stays on the list.",
       // The staff presets (#225)
       responsibilityRetired: "Your school has stopped using that responsibility. Use it again first.",
@@ -446,7 +446,8 @@ export function staffCopy(t: Terms) {
         `This ${t.Section} already has a Class teacher${name ? `, ${name}` : ""}. A ${t.Section} has one at a time: use Replace on the Class teachers list.`,
       replaceAfter: (name: string, day: string) =>
         `${name || "The Class teacher"} became Class teacher on ${day}. Choose a later day for the new one to start.`,
-      titleOfAnotherKind: (kind: string) => `That post title belongs to the ${kind} kind. Choose one of this kind's titles, or None.`,
+      titleOfAnotherKind: (kind: string) =>
+        `That post title belongs to ${kind ? `the ${kind} kind` : "another kind"}. Choose one of this kind's titles, or None.`,
     },
   };
 }

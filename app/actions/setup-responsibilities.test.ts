@@ -66,7 +66,6 @@ describe("assignResponsibility", () => {
       error: "Choose the Section.",
       field: "section",
     });
-    expect(await assignResponsibility("sunrise", { ...classTeacher, code: "co_class_teacher", sectionId: undefined })).toMatchObject({ field: "section" });
     expect(mockGateAdmin).not.toHaveBeenCalled();
   });
 
@@ -136,6 +135,13 @@ describe("assignResponsibility", () => {
     });
     setup({ "responsibility_assignments.insert": { error: { code: "23514", hint: "class_teacher_needs_section" } } });
     expect(await assignResponsibility("sunrise", classTeacher)).toMatchObject({ ok: false, field: "section" });
+    // Someone became the Section's Class teacher since the page was read.
+    setup({ "responsibility_assignments.insert": { error: { code: "23514", hint: "class_teacher_taken" } } });
+    expect(await assignResponsibility("sunrise", classTeacher)).toEqual({
+      ok: false,
+      error: "This Section already has a Class teacher. A Section has one at a time: use Replace on the Class teachers list.",
+      field: "section",
+    });
     setup({ "responsibility_assignments.insert": { error: { code: "23505" } } });
     expect(await assignResponsibility("sunrise", classTeacher)).toEqual({ ok: false, error: "They already hold this.", field: "staff" });
     setup({ "responsibility_assignments.insert": { error: { code: "42501" } } });
@@ -183,12 +189,12 @@ describe("the school's own responsibilities", () => {
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "responsibility_kind.created", payload: { code: "head_of_department" } });
   });
 
-  it("refuses an empty label, Rahat's own two, and a repeat", async () => {
+  it("refuses an empty label, Rahat's own Class teacher, and a repeat", async () => {
     setup();
     expect(await addResponsibilityKind("sunrise", { label: " " })).toMatchObject({ ok: false, field: "label" });
     expect(await addResponsibilityKind("sunrise", { label: "Class teacher" })).toEqual({
       ok: false,
-      error: "Class teacher and co-class teacher are built into Rahat already.",
+      error: "Class teacher is built into Rahat already.",
       field: "label",
     });
     expect(mockGateAdmin).not.toHaveBeenCalled();

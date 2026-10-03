@@ -91,6 +91,10 @@ function staffRefusal(error: { code?: string; message?: string; hint?: string },
       return { ok: false, error: copy.errors.kindRequired, field: "kind" };
     case "designation_moves_school":
       return { ok: false, error: copy.errors.gone, field: "designation" };
+    case "designation_kind_mismatch":
+      // The screen checks the title first (titleRefusal); this is the
+      // database saying the same when the kind changed underneath.
+      return { ok: false, error: copy.errors.titleOfAnotherKind(""), field: "designation" };
     case "staff_left_before_joined":
     case "invalid":
       return { ok: false, error: copy.errors.leftBeforeJoined, field: "leftOn" };

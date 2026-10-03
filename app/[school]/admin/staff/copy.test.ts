@@ -188,8 +188,8 @@ describe("what the page pins", () => {
     expect(copy.errors.descriptionTooLong).toContain(String(FIELD_LIMITS.kindDescription));
   });
 
-  it("keeps Class teacher and co-class teacher as Rahat's own words, and says a Class teacher is of one Section", () => {
-    expect(copy.classTeachers.kinds).toEqual({ class_teacher: "Class teacher", co_class_teacher: "Co-class teacher" });
+  it("keeps Class teacher as Rahat's own words, and says a Class teacher is of one Section", () => {
+    expect(copy.classTeachers.kinds).toEqual({ class_teacher: "Class teacher" });
     expect(copy.errors.sectionRequired).toBe("Choose the Section.");
     expect(copy.errors.responsibilityLabelTooLong).toContain(String(FIELD_LIMITS.responsibilityLabel));
   });

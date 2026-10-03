@@ -8,6 +8,8 @@
 // (migration 20261001120000, 40 migrations; 41 with 20261001130000):
 // Supabase CLI 2.118 writes the file unformatted, so it was formatted with
 // `npx oxfmt` and the trailing semicolons removed, which keeps the layout.
+// Checked against a fresh regeneration on 2026-10-03 for the access rule's
+// tidy-up (20261003230000, 47 migrations): only its own changes differ.
 
 export type Json =
   | string
@@ -2382,13 +2384,10 @@ export type Database = {
           admission_no: string | null
           archived_at: string | null
           confidence: number | null
-          date_of_birth: string | null
           division: string | null
           enrollment_id: string | null
-          father_name: string | null
           full_name: string | null
           id: string | null
-          mother_name: string | null
           roll_no: string | null
           school_id: string | null
           section_id: string | null
@@ -2475,6 +2474,8 @@ export type Database = {
           student_id: string
         }[]
       }
+      child_never_placed: { Args: { p_student: string }; Returns: boolean }
+      children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
       codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
       codes_for_section: { Args: { p_section: string; s: string }; Returns: string[] }
@@ -2504,16 +2505,13 @@ export type Database = {
       // can ask about student_guardians without two parent policies reading
       // each other's table and recursing (migration 20260806120000).
       guardian_has_confirmed_link: { Args: { gdn: string; sch: string }; Returns: boolean }
+      guardians_in_scope: { Args: Record<PropertyKey, never>; Returns: string[] }
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
-      has_original_kind: { Args: { s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
-      in_division: { Args: { div: string; s: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
       is_school_staff: { Args: { s: string }; Returns: boolean }
-      is_teacher_in: { Args: { s: string }; Returns: boolean }
-      may_change_child: { Args: { s: string; stu: string }; Returns: boolean }
       move_student: {
         Args: {
           p_enrollment_id: string
@@ -2630,6 +2628,7 @@ export type Database = {
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
+      schools_i_hold: { Args: { p_code: string }; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       section_label: {
@@ -2640,7 +2639,6 @@ export type Database = {
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
-      sees_every_child: { Args: { s: string }; Returns: boolean }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
       student_division_follows: { Args: { p_student: string }; Returns: undefined }
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }

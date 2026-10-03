@@ -63,7 +63,7 @@ export default function ClassTeachersManager({
   sections: readonly SectionWithLabel[];
   /** Everyone who can be a Class teacher, by name. */
   staff: readonly StaffOption[];
-  /** Class teacher and co-class teacher rows for these Sections, newest first. */
+  /** Class teacher rows for these Sections, newest first. */
   assignments: readonly ResponsibilityView[];
 }) {
   const copy = staffCopy(terms);

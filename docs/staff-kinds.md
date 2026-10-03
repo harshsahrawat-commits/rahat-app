@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-03 at 96694fc
+verified: 2026-10-03 at 7b4ea47
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -219,12 +219,41 @@ child's confirmed parent), and the parents' and guardians' contacts through
 child's page shows personal details, family and health by those answers; the attendance
 register opens for whoever takes that Section's attendance.
 
-**Not yet rebuilt** (the tidy-up migration that follows, #64): who reads a child's whole row,
-the family's own records (guardians and their links) and places and admissions still follow
-the role words and the hidden split. Until then the screens show details and family by the
-new rule, but a direct request by any member of staff still reads a child's whole row. The
-retired codes are still accepted by the database until then, for the app deployed before the
-rebuild, and nothing holds one.
+**A child's record, the family, places and admissions** (the tidy-up, migration
+`20261003230000_access_rule_tidy_up.sql`, #64):
+
+- **A child's row:** every member of staff reads every child's name, admission number and the
+  rest of the row, but no longer the date of birth or the parents' names: those come only
+  through `child_record`, by the rule above (the `class_roster` view no longer carries them
+  either). Admitting a child, correcting a child's details and recording a child leaving need
+  `pupils.admit`.
+- **Places:** a child's first place in a Section needs `pupils.admit` (the office places the
+  child it admits); every other place, and every move, needs `pupils.place` for that Section
+  (Section allotment for its Classes, or an ability). **Subject choices:** `pupils.admit` and
+  the child's Class teacher. The admin writes none of these.
+- **Admission records** are read by the admin, by whoever holds `pupils.admit` or
+  `pupils.place`, and by whoever the details rule reaches for the child; **subject
+  memberships** by the admin, `pupils.admit`, the group's teachers and the details rule.
+- **The family's records** (guardians and their links to children) are read by the admin, by
+  whoever holds `pupils.admit` (who records them), and by whoever the family rule reaches for
+  one of the guardian's children; they are written with `pupils.admit`. A parent's own reads
+  are unchanged.
+- **One Class teacher per Section at a time** (`class_teacher_taken`), and a post title tied
+  to a kind is held only by someone on that kind (`designation_kind_mismatch`).
+- The retired codes are no longer accepted.
+
+The record checks on places, admissions and subject choices run for every write the table
+rules allow (and those on places and subject choices for Rahat's own follow-up writes too); a
+write the rules refuse is left to them, so the person is told it is not theirs to make rather
+than something about the record.
+
+**Still on the older account words** (no screen uses any of them today): giving a parent a
+sign-in and linking it to a child (`guardians_user_id_privileged`, the `student_guardians`
+triggers and `app/actions/guardians.ts`: the principal or the office), consents (the
+principal, the office or the counsellor), and the principal's and office's edits to other
+staff's names and email addresses (`staff_update_privileged`; all three are #239). The hidden primary/secondary
+split decides nothing any more, but it is still worked out and copied onto the records until
+it is retired.
 
 ## 7. In the code (step 4a, migration `20260929120000_staff_kinds_and_designations.sql`; the access rule, `20261003180000_access_rule_in_force.sql`)
 
@@ -254,25 +283,46 @@ gained `published_at`/`published_by` and `shared_with_parents_at`/`shared_by`, s
 the signed-in person by `assessments_guard`; `marks_published_guard` keeps a published test's
 marks. The attendance, test and mark guards now run for anyone who holds the ability, not only
 the five original kinds. The older role checks (`is_admin`, `has_role`, `is_school_staff`,
-`has_original_kind`, `sees_every_child`, `is_teacher_in`, `in_division`) give a person who has
-left nothing; `is_member` still admits them, so the page can tell them their time there has
-ended. The tenant-isolation suite proves the rule ("the access rule in force (#64)").
+and until the tidy-up dropped them `has_original_kind`, `sees_every_child`, `is_teacher_in`
+and `in_division`) give a person who has left nothing; `is_member` still admits them, so the
+page can tell them their time there has ended. The tenant-isolation suite proves the rule
+("the access rule in force (#64)").
+
+**The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
+but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table
+rules on `students`, `enrollments`, `student_admissions`, `subject_enrollments`, `guardians`
+and `student_guardians` from `schools_i_hold(code)`, `sections_in_scope('pupils.place')`,
+`children_in_scope(code)`, `children_i_class_teach()`, `child_never_placed(child)` and
+`guardians_in_scope()`; the three record guards re-poured to stand aside exactly when those
+rules refuse a person's write (the ones on places and subject choices still check writes made
+from another trigger, whoever set them off); `responsibility_assignments_guard` with one Class teacher per Section;
+`staff_designation_guard` also on a change of kind; the global `co_class_teacher` row removed
+from `vocab` and any open one ended (#198), and `sections_in_scope`, `children_in_scope` and
+`has_ability` re-poured so that a school's own responsibility with that code reaches nothing
+a Class teacher reaches; `permission_code_is_known` without the retired
+codes; and the parked paperwork tables' rules dropped with `has_original_kind`,
+`sees_every_child`, `is_teacher_in`, `in_division` and `may_change_child`. The screens put
+`class_teacher_taken` and `designation_kind_mismatch` into words
+(`lib/school/setup-errors.ts`). The tenant-isolation suite proves it ("the tidy-up: placing and
+moving children, subject choices, admissions and post titles follow the rule", and "a school's
+own responsibility coded co_class_teacher reaches nothing a Class teacher reaches").
 
 Two more facts the migration settled: the role word `custom` is admitted by
 `is_school_staff()` (so every member of staff reads the school's set-up) and by the
-school-wide read of `students`, which returns the whole row (date of birth, admission
+school-wide read of `students`, which returned the whole row (date of birth, admission
 number, parents' names), not only the name and Section every member of staff is to see
-(#187, #64; the tidy-up narrows it). The migration meant nothing else to open to it, but the older any-member rules
+(#187, #64; since the tidy-up the date of birth and parents' names are left out). The migration meant nothing else to open to it, but the older any-member rules
 also admitted `custom`: read and write on the old classes, tests, documents and document
 links; adding to the ledger and to the documents bucket (and reading the bucket's scans);
 and reading the school, the staff list with email addresses, vocab and class assignments
 (#187). Step 5a (migration `20261001120000_records_on_sections.sql`) closed the records
 half: tests, uploaded forms, their links, the scans in the documents bucket and every new
-record table admit only the five original kinds (`has_original_kind()`), and
-`in_division()` counts only those kinds, so a teaching assignment gives a school's own kind
-no attendance, marks or tests. Since 5a a school's own kind reads every child's name and
-details (as before) and which Section each child is in (`enrollments`), and nothing else
-among the children's records. Still open to it, as to every member of staff: adding to the
+record table admitted only the five original kinds (`has_original_kind()`), and
+`in_division()` counted only those kinds, so a teaching assignment gave a school's own kind
+no attendance, marks or tests. (The access rule replaced both in #64, and the tidy-up
+dropped them; section 6 says what reaches whom now.) Since 5a a school's own kind reads every
+child's name and details (since the tidy-up, not the date of birth or parents' names unless
+the rule reaches the child) and which Section each child is in (`enrollments`). Still open to it, as to every member of staff: adding to the
 ledger, and reading the school, the staff list with email addresses and vocab (#64). And a
 person on a kind that cannot sign in is refused a login by the database
 (`kind_no_sign_in`), not only by the screen. The tenant-isolation suite
@@ -315,10 +365,11 @@ the order below, and every person has **their own page**
 and abilities. What they do is recorded through the same actions as Who teaches what and the
 Class teachers list (`app/actions/setup-staff-roles.ts`), and both pages read it from the
 same rows (`work-read.ts`), so a change on one shows on the other. A post title of another
-kind is refused (`titleOfAnotherKind`). A Section has one Class teacher at a time:
-School set-up offers no co-class teacher, refuses a second Class teacher, and hands a Section
-over with Replace (the old one ends the day before); the database keeps the same rule once
-the access rebuild's tidy-up lands (#198). Abilities and in-charge Classes are in force since
+kind is refused (`titleOfAnotherKind`, and by the database since the tidy-up:
+`designation_kind_mismatch`). A Section has one Class teacher at a time: School set-up offers
+no co-class teacher, refuses a second Class teacher, and hands a Section over with Replace
+(the old one ends the day before); the database holds the same rule since the access rule's
+tidy-up (`class_teacher_taken`, #198). Abilities and in-charge Classes are in force since
 the access rebuild (#64, section 6).
 
 **Presets.** Every school starts with the ten kinds of section 4 and, for each, these post

@@ -231,6 +231,15 @@ describe("updateStaffMember", () => {
     });
   });
 
+  it("says when a post title belongs to another kind (the database's own check)", async () => {
+    setup({ "staff.update": { error: { code: "23514", hint: "designation_kind_mismatch" } } });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({
+      ok: false,
+      error: "That post title belongs to another kind. Choose one of this kind's titles, or None.",
+      field: "designation",
+    });
+  });
+
   it("reports a row that is gone", async () => {
     setup({ "staff.update": { data: [] } });
     expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({ ok: false, error: "That is no longer there. Reload the page." });
