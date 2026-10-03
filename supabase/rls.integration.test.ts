@@ -7774,7 +7774,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             ]),
           ).toBe("mark_needs_membership");
           // And the exemption stands alone: no second account of the subject.
+          // (The office again: the English teacher is not the child's Class
+          // teacher, so for them the table rules refuse it before any check.)
+          await as(OFF);
           expect(await exempt("2026-07-01")).toBe("membership_conflict");
+          await as(TPRI);
+          expect((await attempt(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, status, valid_from)
+             values ($1, $2, $3, $4, 'chosen', 'exempt', '2026-07-01')`,
+            [S1, s.stuPriA, s.sess1, s.subjS1],
+          ))?.message).toMatch(/row-level security/i);
         });
       });
 

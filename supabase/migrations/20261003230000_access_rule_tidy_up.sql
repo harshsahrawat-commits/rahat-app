@@ -267,8 +267,9 @@ create policy student_guardians_delete on public.student_guardians
 
 -- ─── §4 the record guards ───────────────────────────────────────────────────
 -- Re-poured from 20261001120000 with only their first rule changed: they
--- stand aside for someone who holds none of the abilities they guard (the
--- table rules refuse them), and run for everyone who holds one.
+-- stand aside for a person's write the table rules refuse (so the refusal
+-- says "not allowed"), and run for every write the rules allow and for
+-- Rahat's own follow-up writes.
 
 create or replace function public.enrollments_guard()
 returns trigger
@@ -280,10 +281,16 @@ declare
   v_sec record;
   v_adm record;
 begin
-  -- Whoever may neither admit children nor place them is refused by the
-  -- table rules, which say so; anyone who may is held to every check below.
-  if (select auth.uid()) is not null
-     and not (public.has_ability(new.school_id, 'pupils.admit') or public.has_ability(new.school_id, 'pupils.place')) then
+  -- A person's write that the table rules refuse is left to them, so the
+  -- refusal says "not allowed" (Section allotment for Class VII moving a
+  -- Class III child is not told the child "already has a place"). The test
+  -- mirrors enrollments_insert and enrollments_update.
+  if (select auth.uid()) is not null and pg_trigger_depth() = 1
+     and not (
+       new.section_id in (select public.sections_in_scope('pupils.place'))
+       or (public.has_ability(new.school_id, 'pupils.admit')
+           and (tg_op = 'UPDATE' or public.child_never_placed(new.student_id)))
+     ) then
     return new;
   end if;
   perform 1 from public.students where id = new.student_id for no key update;
@@ -460,13 +467,13 @@ declare
   v_ses record;
 begin
   -- Subject choices are recorded by the office (pupils.admit) and the
-  -- child's Class teacher; anyone else is refused by the table rules instead.
-  if (select auth.uid()) is not null
+  -- child's Class teacher; anyone else is refused by the table rules instead
+  -- (the test mirrors subject_enrollments_insert and _update). Rahat's own
+  -- whole-Section memberships, written from another record's trigger, are
+  -- checked whoever set them off.
+  if (select auth.uid()) is not null and pg_trigger_depth() = 1
      and not public.has_ability(new.school_id, 'pupils.admit')
-     and not exists (
-       select 1 from public.my_responsibilities() r
-       where r.school_id = new.school_id and r.code = 'class_teacher'
-     ) then
+     and new.student_id not in (select public.children_i_class_teach()) then
     return new;
   end if;
 
