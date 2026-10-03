@@ -182,7 +182,8 @@
     .marketing-site .cursor-arrow.over-control svg { transform:scale(1.12); fill:var(--action); }
     .marketing-site .cursor-arrow.pressed svg { transform:scale(.96); }
     @media(any-pointer:fine) { .marketing-site.arrow-active,.marketing-site.arrow-active * { cursor:none!important; } .marketing-site.arrow-active .cursor-arrow { display:block; } }
-    .marketing-site dialog { color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:10px; max-width:min(520px,calc(100% - 40px)); padding:32px; box-shadow:0 15px 65px #2a151833; }
+    /* margin:auto puts back the browser's own centring of a modal dialog: Tailwind's base styles (app/globals.css) set every element's margin to 0, which pinned the waitlist and the statistics dialogs to the top left (#227). */
+    .marketing-site dialog { margin:auto; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:10px; max-width:min(520px,calc(100% - 40px)); padding:32px; box-shadow:0 15px 65px #2a151833; }
     .marketing-site dialog::backdrop { background:#2a15185a; } .marketing-site dialog h2 { font-size:30px; margin-bottom:14px; } .marketing-site dialog p { font-size:17px; } .marketing-site dialog .action { margin-top:10px; }
     .marketing-site.still *,.marketing-site.still *:before,.marketing-site.still *:after { animation:none!important; transition:none!important; }
     .marketing-site.still .action:hover,.marketing-site.still .action:active,.marketing-site.still .change-note:hover,.marketing-site.still .text-link:hover .arrow,.marketing-site.still .cursor-arrow svg { transform:none!important; }
