@@ -1,11 +1,13 @@
 // Real-database integration tests for row-level security — the wall that keeps
-// one SCHOOL's data invisible to another, and scopes what each ROLE and each
-// teacher's DIVISION can see inside a school. The unit suite runs against mocked
+// one SCHOOL's data invisible to another, and scopes what each person can see
+// and change inside a school (the access rule, #64). The unit suite runs against mocked
 // Supabase, which cannot enforce policies; this suite runs the real migrations
 // against a real Postgres and proves the policies genuinely isolate tenants.
 //
 // M1 re-pour: the tenant boundary moved from teacher_id to school_id + roles
-// (principal/teacher/office/counselor/parent) + division (primary/secondary).
+// (principal/teacher/office/counselor/parent) + division (primary/secondary);
+// since #64 the access rule decides inside a school, and the division is gone
+// (20261004120000).
 // These cases are written for the POST-re-pour schema and are deliberately
 // watched RED against the un-migrated branch first (no schools/staff tables ⇒
 // seeding throws) — a suite that never failed proves nothing.
@@ -94,8 +96,8 @@ const S1 = "51c00000-0000-0000-0000-000000000001";
 const S2 = "51c00000-0000-0000-0000-000000000002";
 
 const P1 = "00000000-1111-1111-1111-000000000001"; // school 1 principal
-const TPRI = "00000000-1111-1111-1111-000000000002"; // school 1 teacher — teaches English for 3-A (PRIMARY half)
-const TSEC = "00000000-1111-1111-1111-000000000003"; // school 1 teacher — teaches English for 7-A (SECONDARY half)
+const TPRI = "00000000-1111-1111-1111-000000000002"; // school 1 teacher — teaches English for 3-A (Class III)
+const TSEC = "00000000-1111-1111-1111-000000000003"; // school 1 teacher — teaches English for 7-A (Class VII)
 const OFF = "00000000-1111-1111-1111-000000000004"; // school 1 office
 const CNS = "00000000-1111-1111-1111-000000000005"; // school 1 counselor
 const PAR = "00000000-1111-1111-1111-000000000006"; // school 1 parent (deny-by-default in M1)
@@ -142,7 +144,7 @@ type Seeded = {
   taPri: string; // teaching assignment TPRI -> English for 3-A
   taSec: string; // teaching assignment TSEC -> English for 7-A
   stuPriA: string; // placed in 3-A
-  stuPriB: string; // placed in 3-B — peer primary student, the everything-wide division headline
+  stuPriB: string; // placed in 3-B — another Section of Class III, which TPRI does not teach
   stuSec: string; // placed in 7-A
   admPriA: string; // stuPriA's admission
   admPriB: string;
@@ -409,16 +411,12 @@ async function admitAndPlace(
 }
 
 // Students are durable and Section-less; a place in a Section is an enrollment.
-async function insStudent(
-  schoolId: string,
-  division: string,
-  name: string,
-): Promise<string> {
+async function insStudent(schoolId: string, name: string): Promise<string> {
   return one(
     await client.query<{ id: string }>(
-      `insert into students (school_id, division, full_name)
-       values ($1, $2, $3) returning id`,
-      [schoolId, division, name],
+      `insert into students (school_id, full_name)
+       values ($1, $2) returning id`,
+      [schoolId, name],
     ),
   ).id;
 }
@@ -548,10 +546,10 @@ async function seedAll(): Promise<Seeded> {
   const taPri = await teaches(TPRI, grpPriA);
   const taSec = await teaches(TSEC, grpSec);
 
-  const stuPriA = await insStudent(S1, "primary", "Pri A");
-  const stuPriB = await insStudent(S1, "primary", "Pri B");
-  const stuSec = await insStudent(S1, "secondary", "Sec");
-  const stuS2 = await insStudent(S2, "primary", "S2");
+  const stuPriA = await insStudent(S1, "Pri A");
+  const stuPriB = await insStudent(S1, "Pri B");
+  const stuSec = await insStudent(S1, "Sec");
+  const stuS2 = await insStudent(S2, "S2");
 
   // Admitted and placed from 1 April 2026; each gets its English membership.
   const placePriA = await admitAndPlace(stuPriA, secPriA);
@@ -602,7 +600,7 @@ async function seedAll(): Promise<Seeded> {
     ),
   ).id;
 
-  // School-override vocab rows (the global role/division rows are seeded by the
+  // School-override vocab rows (the global rows are seeded by the
   // migration). Used to prove school-scoped vocab isolates across schools while
   // global vocab is visible to everyone.
   const vocabS1 = one(
@@ -671,7 +669,7 @@ async function seedAll(): Promise<Seeded> {
   ).id;
 
   // Golden-record rows: the places made above, one guardian + link, and
-  // identity_claims across both divisions, for cross-school + division tests.
+  // identity_claims in both schools, for cross-school tests.
   const enrPriA = placePriA.enrollment_id;
   const enrPriB = placePriB.enrollment_id;
   const enrSec = placeSec.enrollment_id;
@@ -689,15 +687,15 @@ async function seedAll(): Promise<Seeded> {
 
   const sgPriA = one(
     await client.query<{ id: string }>(
-      `insert into student_guardians (school_id, student_id, guardian_id, division, relation)
-       values ($1, $2, $3, 'primary', 'father') returning id`,
+      `insert into student_guardians (school_id, student_id, guardian_id, relation)
+       values ($1, $2, $3, 'father') returning id`,
       [S1, stuPriA, gdnS1],
     ),
   ).id;
   const sgS2 = one(
     await client.query<{ id: string }>(
-      `insert into student_guardians (school_id, student_id, guardian_id, division, relation)
-       values ($1, $2, $3, 'primary', 'father') returning id`,
+      `insert into student_guardians (school_id, student_id, guardian_id, relation)
+       values ($1, $2, $3, 'father') returning id`,
       [S2, stuS2, gdnS2],
     ),
   ).id;
@@ -730,8 +728,8 @@ async function seedAll(): Promise<Seeded> {
   ).id;
   const sgPriB = one(
     await client.query<{ id: string }>(
-      `insert into student_guardians (school_id, student_id, guardian_id, division, relation)
-       values ($1, $2, $3, 'primary', 'mother') returning id`,
+      `insert into student_guardians (school_id, student_id, guardian_id, relation)
+       values ($1, $2, $3, 'mother') returning id`,
       [S1, stuPriB, gdnS1b],
     ),
   ).id;
@@ -750,8 +748,8 @@ async function seedAll(): Promise<Seeded> {
   ).id;
   const sgSecPending = one(
     await client.query<{ id: string }>(
-      `insert into student_guardians (school_id, student_id, guardian_id, division, relation)
-       values ($1, $2, $3, 'secondary', 'father') returning id`,
+      `insert into student_guardians (school_id, student_id, guardian_id, relation)
+       values ($1, $2, $3, 'father') returning id`,
       [S1, stuSec, gdnS1c],
     ),
   ).id;
@@ -772,17 +770,17 @@ async function seedAll(): Promise<Seeded> {
     [[sgPriA, sgPriB, sgS2]],
   );
 
-  const ic = async (school: string, student: string, div: string, value: string) =>
+  const ic = async (school: string, student: string, value: string) =>
     one(
       await client.query<{ id: string }>(
-        `insert into identity_claims (school_id, student_id, division, claim_type, value)
-         values ($1, $2, $3, 'admission_no', $4) returning id`,
-        [school, student, div, value],
+        `insert into identity_claims (school_id, student_id, claim_type, value)
+         values ($1, $2, 'admission_no', $3) returning id`,
+        [school, student, value],
       ),
     ).id;
-  const icPriA = await ic(S1, stuPriA, "primary", "ADM-1");
-  const icSec = await ic(S1, stuSec, "secondary", "ADM-2");
-  const icS2 = await ic(S2, stuS2, "primary", "ADM-1"); // same value, different school: allowed
+  const icPriA = await ic(S1, stuPriA, "ADM-1");
+  const icSec = await ic(S1, stuSec, "ADM-2");
+  const icS2 = await ic(S2, stuS2, "ADM-1"); // same value, different school: allowed
 
   // One routed doubt per school (verification_tasks, ADR 0012) for the
   // cross-school, role-gate, and no-delete tests.
@@ -798,16 +796,16 @@ async function seedAll(): Promise<Seeded> {
   const vtS2 = await vt(S2, docS2, null);
 
   // Value-claims (sticky notes) — one per school for isolation/role tests.
-  const sc = async (school: string, student: string, div: string) =>
+  const sc = async (school: string, student: string) =>
     one(
       await client.query<{ id: string }>(
-        `insert into student_claims (school_id, student_id, division, field, value, source)
-         values ($1, $2, $3, 'father_name', 'Seed Value', 'document') returning id`,
-        [school, student, div],
+        `insert into student_claims (school_id, student_id, field, value, source)
+         values ($1, $2, 'father_name', 'Seed Value', 'document') returning id`,
+        [school, student],
       ),
     ).id;
-  const scPriA = await sc(S1, stuPriA, "primary");
-  const scS2 = await sc(S2, stuS2, "primary");
+  const scPriA = await sc(S1, stuPriA);
+  const scS2 = await sc(S2, stuS2);
 
   // A document sitting at 'staged' — the state the commit function consumes.
   const docStagedS1 = one(
@@ -933,7 +931,7 @@ async function hintFrom(sql: string, params: unknown[] = []): Promise<string> {
   return err === null ? "no error" : (err.hint ?? "no hint");
 }
 
-rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
+rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () => {
   beforeAll(async () => {
     client = new Client({ connectionString: DB_URL });
     assertLocalDatabase(client); // before connect(): a remote host is never contacted
@@ -1118,14 +1116,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     });
   });
 
-  // ── Division: everything-wide within a division (ADR 0008) ──────────────────
-  it("a primary teacher sees students of a peer primary Section she does NOT teach", async () => {
+  // ── Every member of staff finds every child (ADR 0011) ──────────────────────
+  it("a teacher sees the children of a Section she does NOT teach", async () => {
     const ids = await visibleIds(TPRI, "students");
     expect(ids).toContain(s.stuPriA); // the Section she teaches (3-A)
-    expect(ids).toContain(s.stuPriB); // peer primary Section (3-B) — the headline
+    expect(ids).toContain(s.stuPriB); // another Section of Class III (3-B)
   });
 
-  it("a primary teacher CAN see a secondary-division student (school-wide identity reads, ADR 0011)", async () => {
+  it("a Class III teacher sees a Class VII child too (school-wide identity reads, ADR 0011)", async () => {
     // Deliberately inverted 2026-07-04: student IDENTITY reads are school-wide
     // (any staff member can look at any register); what stays scoped is marks,
     // attendance, health, and WRITES — pinned by the tests below.
@@ -1149,7 +1147,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     expect(att).not.toContain(s.attS2);
   });
 
-  it("a secondary teacher sees primary students too (school-wide identity reads, ADR 0011)", async () => {
+  it("a Class VII teacher sees Class III children too (school-wide identity reads, ADR 0011)", async () => {
     const ids = await visibleIds(TSEC, "students");
     expect(ids).toContain(s.stuSec);
     expect(ids).toContain(s.stuPriA);
@@ -1187,8 +1185,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     expect(found.rowCount).toBe(1);
   });
 
-  // ── Roles: privileged see all in the school; teacher = division ─────────────
-  it("the principal sees every student in the school, both divisions", async () => {
+  // ── Roles: the principal and the office see every child in the school ───────
+  it("the principal sees every child in the school", async () => {
     const ids = await visibleIds(P1, "students");
     expect(ids).toEqual(expect.arrayContaining([s.stuPriA, s.stuPriB, s.stuSec]));
     expect(ids).not.toContain(s.stuS2);
@@ -2016,46 +2014,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       ).rejects.toThrow(/archived session cannot be the current one/i);
     });
 
-    it("works out the hidden split from the level, whatever the caller sends, and Sections follow", async () => {
-      await asUser(ADM, async (c) => {
-        const insertLevel = async (name: string, short: string, level: number | null, claimed: string) =>
-          one(
-            await c.query<{ division: string }>(
-              `insert into class_levels (school_id, name, short_name, sort_order, standard_level, division)
-               values ($1, $2, $3, 9, $4, $5) returning division`,
-              [S1, name, short, level, claimed],
-            ),
-          ).division;
-        expect(await insertLevel("Class X", "X", 10, "primary")).toBe("secondary");
-        expect(await insertLevel("Class V", "V", 5, "secondary")).toBe("primary");
-        expect(await insertLevel("Class VI", "VI", 6, "primary")).toBe("secondary");
-        expect(await insertLevel("Nursery", "Nursery", -2, "secondary")).toBe("primary");
-        // No level: counts as primary, by the plan's rule (issue #79).
-        expect(await insertLevel("Open school", "Open", null, "secondary")).toBe("primary");
-
-        const forced = await c.query<{ division: string }>(
-          "update class_levels set division = 'primary' where id = $1 returning division",
-          [st.s1.level8],
-        );
-        expect(one(forced).division).toBe("secondary");
-
-        await c.query("update class_levels set standard_level = 9 where id = $1", [st.s1.class_levels]);
-        const sec = one(
-          await c.query<{ division: string }>("select division from sections where id = $1", [st.s1.sections]),
-        );
-        expect(sec.division).toBe("secondary");
-        const cls = one(
-          await c.query<{ division: string }>("select division from class_levels where id = $1", [st.s1.class_levels]),
-        );
-        expect(cls.division).toBe("secondary");
-      });
-      // Rolled back: Class IV and its Section are primary again.
-      const back = one(
-        await client.query<{ division: string }>("select division from sections where id = $1", [st.s1.sections]),
-      );
-      expect(back.division).toBe("primary");
-    });
-
     it("a Class or session that has Sections, and a subject in use, cannot be deleted; an empty Section can", async () => {
       const IN_USE = /violates foreign key/i;
       await refused(ADM, "delete from class_levels where id = $1", [st.s1.class_levels], IN_USE);
@@ -2434,18 +2392,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       } finally {
         await client.query("rollback");
       }
-    });
-
-    it("a Section's hidden split cannot be written directly either", async () => {
-      await asUser(ADM, async (c) => {
-        const res = one(
-          await c.query<{ division: string }>(
-            "update sections set division = 'secondary' where id = $1 returning division",
-            [st.s1.sections],
-          ),
-        );
-        expect(res.division).toBe("primary");
-      });
     });
 
     it("the database's length limits are the app's (lib/text-input.ts FIELD_LIMITS)", async () => {
@@ -3749,7 +3695,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       );
     });
 
-    it("every seeded identity — every role, both divisions, both schools — reads zero events", async () => {
+    it("every seeded identity — every role, both schools — reads zero events", async () => {
       // The rows genuinely exist: the wall, not an empty table, is what the
       // assertion below is measuring.
       const total = one(
@@ -3798,8 +3744,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   // ── the paperwork pipeline is parked (#210) ──────────────────────────────────
   // The owner cut the paperwork pipeline off from Rahat on 2 October 2026, and
   // migration 20261002120000 took away every right on its five tables and its
-  // commit. The tables, their rules and the trigger that moves a child's claims
-  // between halves stay, for when it returns.
+  // commit. The tables and their rules stay, for when it returns (the hidden
+  // split their rows carried went in 20261004120000).
   describe("the paperwork pipeline is parked (#210)", () => {
     const PARKED = ["documents", "document_links", "verification_tasks", "identity_claims", "student_claims"] as const;
 
@@ -3846,18 +3792,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       ).rejects.toThrow(/permission denied for function commit_document_identity/i);
     });
 
-    it("moving a child between halves still carries their claims along", async () => {
-      // student_division_follows() runs as its owner, so the revokes leave it
-      // working: a child moved from a primary to a secondary Section takes
-      // their admission-number claim with them.
-      await inTx(async () => {
-        await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secSec]);
-        const claim = one(
-          await client.query<{ division: string }>("select division from identity_claims where id = $1", [s.icPriA]),
-        );
-        expect(claim.division).toBe("secondary");
-      });
-    });
   });
 
   // ── documents + document_links: school-scoped evidence & provenance edges ───
@@ -3889,8 +3823,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     try {
       await expect(
         client.query(
-          `insert into student_claims (school_id, student_id, division, field, value, verified_by, verified_at, status)
-           values ($1, $2, 'primary', 'father_name', 'X', $3, now(), 'confirmed')`,
+          `insert into student_claims (school_id, student_id, field, value, verified_by, verified_at, status)
+           values ($1, $2, 'father_name', 'X', $3, now(), 'confirmed')`,
           [S1, s.stuPriA, p2StaffId],
         ),
       ).rejects.toThrow(/foreign key|violates|confirm_floor/i);
@@ -3904,8 +3838,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     try {
       await expect(
         client.query(
-          `insert into student_claims (school_id, student_id, division, field, value, status)
-           values ($1, $2, 'primary', 'father_name', 'X', 'bogus')`,
+          `insert into student_claims (school_id, student_id, field, value, status)
+           values ($1, $2, 'father_name', 'X', 'bogus')`,
           [S1, s.stuPriA],
         ),
       ).rejects.toThrow(/not a valid student_claim_status/i);
@@ -3918,8 +3852,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       // than the composite FK, which stays as the Phase-2 cross-school belt).
       await expect(
         client.query(
-          `insert into student_claims (school_id, student_id, division, field, value, verified_by_guardian)
-           values ($1, $2, 'primary', 'father_name', 'X', $3)`,
+          `insert into student_claims (school_id, student_id, field, value, verified_by_guardian)
+           values ($1, $2, 'father_name', 'X', $3)`,
           [S1, s.stuPriA, s.gdnS2],
         ),
       ).rejects.toThrow(/confirm_floor|foreign key|violates/i);
@@ -3965,8 +3899,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   };
 
   // Step 5a's signature: a new child takes the Class the office chose
-  // (p_class_level_id, #84), or on the automatic path only the capturer's half
-  // (p_division), and is admitted either way.
+  // (p_class_level_id, #84), or on the automatic path no Class yet, marked by
+  // p_division (only a marker since the split went, 20261004120000), and is
+  // admitted either way.
   const COMMIT_SQL = `select public.commit_document_identity(
     $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9
   ) as r`;
@@ -4232,7 +4167,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     });
 
     it("a parent sees NOTHING of a child in the same school they do not guard", async () => {
-      // stuPriB is GPAR2's child, in GPAR's own school and division. The
+      // stuPriB is GPAR2's child, in GPAR's own school. The
       // is_guardian_of() predicate is per-STUDENT, not per-school, so school
       // membership buys a parent nothing.
       const ids = await visibleIds(GPAR, "students");
@@ -4363,8 +4298,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       await expect(
         asUser(GPAR, (c) =>
           c.query(
-            `insert into students (school_id, division, full_name)
-             values ($1, 'primary', 'Smuggled Child')`,
+            `insert into students (school_id, full_name)
+             values ($1, 'Smuggled Child')`,
             [S1],
           ),
         ),
@@ -4396,8 +4331,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       await expect(
         asUser(GPAR, (c) =>
           c.query(
-            `insert into student_guardians (school_id, student_id, guardian_id, division)
-             values ($1, $2, $3, 'primary')`,
+            `insert into student_guardians (school_id, student_id, guardian_id)
+             values ($1, $2, $3)`,
             [S1, s.stuPriB, s.gdnS1],
           ),
         ),
@@ -4435,8 +4370,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       await expect(
         asUser(GPAR, (c) =>
           c.query(
-            `insert into student_claims (school_id, student_id, division, field, value, source)
-             values ($1, $2, 'primary', 'father_name', 'Parent Typed', 'staff')`,
+            `insert into student_claims (school_id, student_id, field, value, source)
+             values ($1, $2, 'father_name', 'Parent Typed', 'staff')`,
             [S1, s.stuPriA],
           ),
         ),
@@ -4895,7 +4830,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         }
       });
 
-      it("gives nothing for another family's child in the same school and division", async () => {
+      it("gives nothing for another family's child in the same school", async () => {
         // stuPriB has an attendance row of its own; GPAR guards stuPriA only.
         expect(await attendanceFor(GPAR, s.stuPriB)).toEqual([]);
       });
@@ -5396,8 +5331,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       // with no ledger entry and none of the 1b–1d gates consulted.
       const linkStuPriBToGdnS1 = (c: Client) =>
         c.query(
-          `insert into student_guardians (school_id, student_id, guardian_id, division, relation)
-           values ($1, $2, $3, 'primary', 'mother')`,
+          `insert into student_guardians (school_id, student_id, guardian_id, relation)
+           values ($1, $2, $3, 'mother')`,
           [S1, s.stuPriB, s.gdnS1],
         );
 
@@ -5456,12 +5391,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         await expect(asUser(CNS, linkStuPriBToGdnS1)).rejects.toThrow(REFUSED_LINK);
       });
 
-      it("a teacher in division cannot link a child to a guardian that carries a login", async () => {
-        // The variant that reaches furthest and needs no guardian INSERT at all.
-        // TPRI teaches a PRIMARY Section and stuPriB is a primary student, so
-        // student_guardians_school_scope's in_division leg admits her — she is
-        // INSIDE the policy, and the policy was the only thing ever checked
-        // here. One INSERT and GPAR reads another family's child.
+      it("a teacher cannot link a child to a guardian that carries a login", async () => {
+        // The variant that reached furthest and needed no guardian INSERT at
+        // all: before the access rule, student_guardians_school_scope's
+        // in_division leg admitted TPRI for stuPriB, and one INSERT let GPAR
+        // read another family's child. Since the tidy-up (#64) only whoever
+        // admits children writes links, and the login gate refuses her too.
         await expect(asUser(TPRI, linkStuPriBToGdnS1)).rejects.toThrow(REFUSED_LINK);
 
         // The outcome, not merely the error: GPAR still sees exactly one child.
@@ -5474,8 +5409,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         // anything, so nothing here is an access grant.
         await seededAs(OFF, noLoginGuardian, async (guardianId) => {
           const linked = await client.query(
-            `insert into student_guardians (school_id, student_id, guardian_id, division, relation)
-             values ($1, $2, $3, 'primary', 'mother')`,
+            `insert into student_guardians (school_id, student_id, guardian_id, relation)
+             values ($1, $2, $3, 'mother')`,
             [S1, s.stuPriB, guardianId],
           );
           expect(linked.rowCount).toBe(1);
@@ -5483,8 +5418,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         await seededAs(TPRI, noLoginGuardian, async (guardianId) => {
           await expect(
             client.query(
-              `insert into student_guardians (school_id, student_id, guardian_id, division, relation)
-               values ($1, $2, $3, 'primary', 'mother')`,
+              `insert into student_guardians (school_id, student_id, guardian_id, relation)
+               values ($1, $2, $3, 'mother')`,
               [S1, s.stuPriB, guardianId],
             ),
           ).rejects.toThrow(/row-level security/i);
@@ -5557,8 +5492,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         await seededAs(P2, noLoginGuardian, async (guardianId) => {
           await expect(
             client.query(
-              `insert into student_guardians (school_id, student_id, guardian_id, division)
-               values ($1, $2, $3, 'primary')`,
+              `insert into student_guardians (school_id, student_id, guardian_id)
+               values ($1, $2, $3)`,
               [S1, s.stuPriB, guardianId],
             ),
           ).rejects.toThrow(/row-level security/i);
@@ -5580,8 +5515,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
               const guardianId = await noLoginGuardian();
               return one(
                 await client.query<{ id: string }>(
-                  `insert into student_guardians (school_id, student_id, guardian_id, division)
-                   values ($1, $2, $3, 'primary') returning id`,
+                  `insert into student_guardians (school_id, student_id, guardian_id)
+                   values ($1, $2, $3) returning id`,
                   [S1, s.stuPriB, guardianId],
                 ),
               ).id;
@@ -6004,8 +5939,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             asUser(uid, (c) =>
               c.query(
                 `insert into student_guardians
-                   (school_id, student_id, guardian_id, division, relation, confirmed_at, confirmed_by)
-                 values ($1, $2, $3, 'primary', 'mother', now(), $4)`,
+                   (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+                 values ($1, $2, $3, 'mother', now(), $4)`,
                 [S1, s.stuPriB, s.gdnS1, GPAR],
               ),
             ),
@@ -6016,8 +5951,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             asUser(uid, (c) =>
               c.query(
                 `insert into student_guardians
-                   (school_id, student_id, guardian_id, division, relation, denied_at, denied_by)
-                 values ($1, $2, $3, 'primary', 'mother', now(), $4)`,
+                   (school_id, student_id, guardian_id, relation, denied_at, denied_by)
+                 values ($1, $2, $3, 'mother', now(), $4)`,
                 [S1, s.stuPriB, s.gdnS1, GPAR],
               ),
             ),
@@ -6311,8 +6246,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           ).id;
           return one(
             await client.query<{ id: string }>(
-              `insert into student_guardians (school_id, student_id, guardian_id, division)
-               values ($1, $2, $3, 'primary') returning id`,
+              `insert into student_guardians (school_id, student_id, guardian_id)
+               values ($1, $2, $3) returning id`,
               [S1, s.stuPriB, guardianId],
             ),
           ).id;
@@ -6446,8 +6381,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     await expect(
       asUser(P1, (c) =>
         c.query(
-          `insert into student_guardians (school_id, student_id, guardian_id, division)
-           values ($1, $2, $3, 'primary')`,
+          `insert into student_guardians (school_id, student_id, guardian_id)
+           values ($1, $2, $3)`,
           [S1, s.stuPriA, s.gdnS2],
         ),
       ),
@@ -6458,7 +6393,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     // A child admitted into Class III and not yet placed, made on the owner
     // connection; then the office places them.
     await inTx(async (as) => {
-      const child = await insStudent(S1, "primary", "Waiting Child");
+      const child = await insStudent(S1, "Waiting Child");
       const admission = await insId(
         `insert into student_admissions (school_id, student_id, admitted_on, class_level_id)
          values ($1, $2, '2026-06-01', $3) returning id`,
@@ -6481,8 +6416,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
   // ── class_roster view: today's children of each Section (security invoker) ──
   it("class_roster shows every Section's children to every member of staff, and only in their own school", async () => {
     // A child's name and Section are read school-wide by staff (step 5a), so
-    // a primary teacher sees the secondary roster too; what stays in the half
-    // is marks, attendance and writes.
+    // a Class III teacher sees Class VII's roster too; marks, a child's details
+    // and writes follow the access rule (#64).
     for (const uid of [TPRI, TSEC, OFF]) {
       const rows = await asUser(uid, (c) =>
         c.query<{ id: string; section_id: string }>("select id, section_id from class_roster"),
@@ -6862,7 +6797,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
 
       it("cannot add or change any of them; the refusal is the policy's, with no rule's wording", async () => {
         const inserts: Array<[string, string, unknown[]]> = [
-          ["students", "insert into students (school_id, division, full_name) values ($1, 'primary', 'Smuggled')", [S1]],
+          ["students", "insert into students (school_id, full_name) values ($1, 'Smuggled')", [S1]],
           [
             "student_admissions",
             "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-06-01', $3)",
@@ -7008,16 +6943,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           const withRecords = await attempt("delete from students where id = $1", [s.stuPriB]);
           expect(withRecords?.message).toMatch(/violates foreign key constraint/i);
           // …or with nothing but a parent link…
-          const linked = await insStudent(S1, "primary", "Linked Only");
+          const linked = await insStudent(S1, "Linked Only");
           const guardian = await insId("insert into guardians (school_id, full_name) values ($1, 'G') returning id", [S1]);
           await client.query(
-            "insert into student_guardians (school_id, student_id, guardian_id, division) values ($1, $2, $3, 'primary')",
+            "insert into student_guardians (school_id, student_id, guardian_id) values ($1, $2, $3)",
             [S1, linked, guardian],
           );
           const link = await attempt("delete from students where id = $1", [linked]);
           expect(link?.message).toMatch(/student_guardians_student_id_school_id_fkey/);
           // …while a child the Rahat team added by mistake, with nothing yet, goes.
-          const bare = await insStudent(S1, "primary", "Added By Mistake");
+          const bare = await insStudent(S1, "Added By Mistake");
           expect((await client.query("delete from students where id = $1", [bare])).rowCount).toBe(1);
         });
       });
@@ -7067,7 +7002,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             (e: PgError) => e.message,
           );
         expect(await add(TPRI, s.grpPriA)).toBe("added");
-        // Another group in her own half is not hers.
+        // Another Section's group of the same Class is not hers.
         expect(await add(TPRI, s.grpPriB)).toMatch(/row-level security/i);
         expect(await add(TSEC, s.grpPriA)).toMatch(/row-level security/i);
         expect(await add(TEND, s.grpPriA)).toMatch(/row-level security/i);
@@ -7162,13 +7097,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             [S1, s.secPriB, s.stuPriA],
           );
           expect(twice?.code).toBe("23505");
-          // The session and the hidden split are the Section's, never the caller's.
-          const row = await rowOf<{ session_id: string; division: string }>(
-            `insert into attendance (school_id, section_id, session_id, student_id, day, status, division)
-             values ($1, $2, $3, $4, '2026-05-03', 'present', 'primary') returning session_id, division`,
+          // The session is the Section's, never the caller's.
+          const row = await rowOf<{ session_id: string }>(
+            `insert into attendance (school_id, section_id, session_id, student_id, day, status)
+             values ($1, $2, $3, $4, '2026-05-03', 'present') returning session_id`,
             [S1, s.secSec, fx.next, s.stuSec],
           );
-          expect(row).toEqual({ session_id: s.sess1, division: "secondary" });
+          expect(row).toEqual({ session_id: s.sess1 });
         });
       });
 
@@ -7182,21 +7117,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
               test,
               student,
             ]);
-          // Another half, and another Section of the same Class.
+          // A child of another Class, and another Section of the same Class.
           expect(await give(s.asmPriA, s.stuSec)).toBe("mark_needs_membership");
           expect(await give(s.asmPriA, s.stuPriB)).toBe("mark_needs_membership");
           expect(await hintFrom("update marks set obtained_marks = 101 where id = $1", [s.mrkPriA])).toBe("mark_over_max");
-          // The mark's split is the Section's the child sat the test from.
+          // The group's own teacher gives a mark to a child in the group.
           await as(TSEC);
           const test = await rowOf<{ id: string }>(
             "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Essay', 20, '2026-07-01') returning id",
             [S1, s.grpSec],
           );
-          const mark = await rowOf<{ division: string }>(
-            "insert into marks (school_id, assessment_id, student_id, obtained_marks, division) values ($1, $2, $3, 15, 'primary') returning division",
-            [S1, test.id, s.stuSec],
-          );
-          expect(mark.division).toBe("secondary");
+          expect(
+            await hintFrom("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 15)", [
+              S1,
+              test.id,
+              s.stuSec,
+            ]),
+          ).toBe("no error");
           expect(
             await hintFrom("update marks set student_id = $1 where assessment_id = $2", [s.stuPriA, test.id]),
           ).toBe("record_moves");
@@ -7369,12 +7306,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           // read only through child_record by anyone signed in (#64).
           await as(null);
           const child = await rowOf<Record<string, unknown>>(
-            "select full_name, division, admission_no, mother_name, source from students where id = $1",
+            "select full_name, admission_no, mother_name, source from students where id = $1",
             [r.student_id],
           );
           expect(child).toEqual({
             full_name: "New Child",
-            division: "secondary",
             admission_no: "NEW-1",
             mother_name: null,
             source: "manual",
@@ -7385,7 +7321,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           );
           expect(admission).toEqual({ class_level_id: s.lvl7, admitted_on: "2026-06-01", left_on: null });
           const place = await rowOf<Record<string, unknown>>(
-            "select section_id, session_id, valid_from::text, valid_to, roll_no, status, division from enrollments where id = $1",
+            "select section_id, session_id, valid_from::text, valid_to, roll_no, status from enrollments where id = $1",
             [r.enrollment_id],
           );
           expect(place).toEqual({
@@ -7395,7 +7331,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             valid_to: null,
             roll_no: "5",
             status: "active",
-            division: "secondary",
           });
           const subjects = await client.query(
             "select teaching_group_id, source, status, valid_from::text, valid_to from subject_enrollments where student_id = $1",
@@ -7460,7 +7395,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         await inTx(async (as) => {
           await as(OFF);
           const child = await rowOf<{ id: string }>(
-            "insert into students (school_id, division, full_name) values ($1, 'primary', 'Later Placed') returning id",
+            "insert into students (school_id, full_name) values ($1, 'Later Placed') returning id",
             [S1],
           );
           const admitted = (
@@ -7481,7 +7416,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           expect(row).toEqual({ section_id: s.secPriB, valid_from: "2026-06-02", roll_no: "7" });
           // A child a form added by itself has no Class yet: the first place says it.
           await as(null);
-          const formChild = await insStudent(S1, "primary", "From A Form");
+          const formChild = await insStudent(S1, "From A Form");
           const admission = await insId(
             "insert into student_admissions (school_id, student_id, admitted_on) values ($1, $2, '2026-06-01') returning id",
             [S1, formChild],
@@ -7494,7 +7429,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           expect(cls.class_level_id).toBe(s.lvl7);
           // A child who is not admitted cannot be placed.
           const loose = await rowOf<{ id: string }>(
-            "insert into students (school_id, division, full_name) values ($1, 'primary', 'Not Admitted') returning id",
+            "insert into students (school_id, full_name) values ($1, 'Not Admitted') returning id",
             [S1],
           );
           expect(await hintFrom("select public.place_student($1, $2, '2026-06-01')", [loose.id, s.secPriA])).toBe("not_admitted");
@@ -7652,7 +7587,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         });
       });
 
-      it("next session's place can be made in advance; the child changes half only when that session becomes current", async () => {
+      it("next session's place can be made in advance, while this session's place is still open", async () => {
         await inTx(async (as) => {
           // A school sets up a later session and places a child in it early,
           // while this session's place is still open (it lasts to 31 March).
@@ -7670,16 +7605,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           expect(await hintFrom("select public.place_student($1, $2, '2031-04-01')", [s.stuPriA, nextSec.id])).toBe(
             "no error",
           );
-          const half = () => rowOf<{ division: string }>("select division from students where id = $1", [s.stuPriA]);
-          // Still this session's 3-A child: primary teachers keep their reach,
-          // also once the 3-A place is marked promoted with its last day ahead.
-          expect(await half()).toEqual({ division: "primary" });
-          await client.query("select public.end_enrollment($1, '2027-03-31', 'promoted')", [s.enrPriA]);
-          expect(await half()).toEqual({ division: "primary" });
+          // This session's 3-A place is then marked promoted, its last day ahead,
+          // and the later session made current.
+          expect(await hintFrom("select public.end_enrollment($1, '2027-03-31', 'promoted')", [s.enrPriA])).toBe(
+            "no error",
+          );
           await as(ADM);
-          await client.query("update schools set current_session_id = $1 where id = $2", [next.id, S1]);
+          expect(await hintFrom("update schools set current_session_id = $1 where id = $2", [next.id, S1])).toBe(
+            "no error",
+          );
           await as(null);
-          expect(await half()).toEqual({ division: "secondary" });
+          const places = await client.query<{ section_id: string; valid_to: string | null; status: string }>(
+            "select section_id, valid_to::text, status from enrollments where student_id = $1 order by valid_from",
+            [s.stuPriA],
+          );
+          expect(places.rows).toEqual([
+            { section_id: s.secPriA, valid_to: "2027-03-31", status: "promoted" },
+            { section_id: nextSec.id, valid_to: null, status: "active" },
+          ]);
         });
       });
 
@@ -7693,11 +7636,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             "record_moves",
           );
           expect(await hintFrom("update enrollments set roll_no = '12' where id = $1", [s.enrPriA])).toBe("no error");
-          const forged = await rowOf<{ division: string }>(
-            "update enrollments set division = 'secondary' where id = $1 returning division",
-            [s.enrPriA],
-          );
-          expect(forged.division).toBe("primary");
           expect(
             await hintFrom("update enrollments set valid_to = '2026-06-30', status = 'completed' where id = $1", [s.enrPriA]),
           ).toBe("no error");
@@ -7879,7 +7817,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           );
           await as(TEND);
           expect(await taughtNow()).toEqual([s.grpPriA]);
-          // Marks follow the group she now teaches, not the half (#64).
+          // Marks follow the group she now teaches (#64).
           const marks = await idsNow("marks");
           expect(marks).toEqual(expect.arrayContaining([s.mrkPriA, s.mrkPubPriA]));
           expect(marks).not.toContain(s.mrkPriB);
@@ -7942,73 +7880,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         });
       });
 
-      it("a child's half follows their place, and their parent links follow with it", async () => {
-        await inTx(async (as) => {
-          await asPlacer(as);
-          const r = (
-            await rowOf<{ r: { student_id: string } }>(
-              "select public.admit_and_place_student($1, 'Half Mover', null, null, null, null, $2, '2026-06-01', null, null) as r",
-              [S1, s.lvl3],
-            )
-          ).r;
-          const guardian = await rowOf<{ id: string }>(
-            "insert into guardians (school_id, full_name) values ($1, 'Mover Parent') returning id",
-            [S1],
-          );
-          await client.query(
-            "insert into student_guardians (school_id, student_id, guardian_id, division) values ($1, $2, $3, 'primary')",
-            [S1, r.student_id, guardian.id],
-          );
-          const halfOf = async () =>
-            rowOf<{ child: string; link: string }>(
-              `select s.division as child, sg.division as link
-                 from students s join student_guardians sg on sg.student_id = s.id
-                where s.id = $1`,
-              [r.student_id],
-            );
-          expect(await halfOf()).toEqual({ child: "primary", link: "primary" });
-          const place = await rowOf<{ id: string }>("select public.place_student($1, $2, '2026-06-01') as id", [
-            r.student_id,
-            s.secSec,
-          ]);
-          expect(await halfOf()).toEqual({ child: "secondary", link: "secondary" });
-          await client.query("select public.move_student($1, $2, '2026-07-01')", [place.id, s.secPriA]);
-          expect(await halfOf()).toEqual({ child: "primary", link: "primary" });
-        });
-      });
-
-      it("records keep the half of the Section they were recorded in; a corrected Class moves them all", async () => {
+      it("a child moved to another Section keeps the marks recorded in the old one; that group's teacher still reads them", async () => {
         await inTx(async (as) => {
           await asPlacer(as);
           await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secSec]);
-          const halvesOf = () =>
-            rowOf<Record<string, string>>(
-              `select (select division from students where id = $1) as child,
-                      (select division from marks where id = $2) as mark,
-                      (select division from attendance where id = $3) as att,
-                      (select division from enrollments where id = $4) as place`,
-              [s.stuPriA, s.mrkPubPriA, s.attPriA, s.enrPriA],
-            );
-          expect(await halvesOf()).toEqual({ child: "secondary", mark: "primary", att: "primary", place: "primary" });
-          // TPRI still reads the 3-A mark, but no longer changes the child.
+          // TPRI still reads the 3-A mark, and changes no child record.
           await as(TPRI);
           expect(await idsNow("marks")).toContain(s.mrkPriA);
           expect((await client.query("update students set full_name = 'X' where id = $1", [s.stuPriA])).rowCount).toBe(0);
-        });
-        await inTx(async (as) => {
-          // Class III's level corrected to IX: its Sections, places, records
-          // and children move to the secondary half together.
-          await as(ADM);
-          await client.query("update class_levels set standard_level = 9 where id = $1", [s.lvl3]);
-          await as(null);
-          const moved = await rowOf<Record<string, string>>(
-            `select (select division from students where id = $1) as child,
-                    (select division from marks where id = $2) as mark,
-                    (select division from attendance where id = $3) as att,
-                    (select division from enrollments where id = $4) as place`,
-            [s.stuPriA, s.mrkPriA, s.attPriA, s.enrPriA],
-          );
-          expect(moved).toEqual({ child: "secondary", mark: "secondary", att: "secondary", place: "secondary" });
         });
       });
     });
@@ -8032,7 +7911,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
           "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
           [school, sess, level, subject],
         );
-        const child = await insStudent(school, "primary", "Gone Child");
+        const child = await insStudent(school, "Gone Child");
         const admission = await insId(
           "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-04-01', $3) returning id",
           [school, child, level],
@@ -8044,7 +7923,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         await insAssessment(school, await groupOf(section, subject));
         const guardian = await insId("insert into guardians (school_id, full_name) values ($1, 'Gone Parent') returning id", [school]);
         await client.query(
-          "insert into student_guardians (school_id, student_id, guardian_id, division) values ($1, $2, $3, 'primary')",
+          "insert into student_guardians (school_id, student_id, guardian_id) values ($1, $2, $3)",
           [school, child, guardian],
         );
         return { school, child, section };
@@ -8219,7 +8098,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       );
     });
 
-    it("any teacher marks any Section of her school, in either half, and is recorded as the marker", async () => {
+    it("any teacher marks any Section of her school, and is recorded as the marker", async () => {
       const tsec = await staffIdOf(TSEC);
       await inTx(async (as) => {
         // TSEC teaches only 7-A (secondary) and marks 3-A (primary).
@@ -8317,14 +8196,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     });
 
     it("Rahat's own housekeeping still reaches every day, and marks nobody", async () => {
-      await inTx(async (as) => {
-        // The admin corrects Class III to a secondary level: its Sections'
-        // marks, however old, follow into the other half.
-        await as(ADM);
-        await client.query("update class_levels set standard_level = 11 where id = $1", [s.lvl3]);
-        await as(null);
-        expect(await rowOf("select division, marked_by from attendance where id = $1", [s.attPriA])).toEqual({
-          division: "secondary",
+      await inTx(async () => {
+        // A change made with no one signed in (Rahat's own, as the owner
+        // connection is here) reaches a mark however old, and names no marker.
+        expect(await hintFrom("update attendance set status = 'absent' where id = $1", [s.attPriA])).toBe("no error");
+        expect(await rowOf("select status, marked_by from attendance where id = $1", [s.attPriA])).toEqual({
+          status: "absent",
           marked_by: null,
         });
       });
@@ -8760,6 +8637,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
             and proname in ('in_division', 'may_change_child', 'sees_every_child', 'has_original_kind', 'is_teacher_in')`,
       );
       expect(gone.rows).toEqual([]);
+    });
+
+    it("the hidden primary/secondary split is gone (20261004120000)", async () => {
+      // No table or view in public carries it.
+      const columns = await client.query(
+        "select table_name from information_schema.columns where table_schema = 'public' and column_name = 'division'",
+      );
+      expect(columns.rows).toEqual([]);
+      // Nor do the functions that worked it out and carried it.
+      const fns = await client.query(
+        `select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public'
+            and proname in ('derive_division', 'class_levels_set_division', 'class_levels_division_follows',
+                            'sections_division_follows_records', 'schools_current_session_divisions',
+                            'student_division_follows')`,
+      );
+      expect(fns.rows).toEqual([]);
+      // class_roster still lists every open place of the school, for a member
+      // of staff who reaches none of the children's details.
+      const open = (
+        await client.query<{ id: string }>("select id from enrollments where school_id = $1 and valid_to is null", [S1])
+      ).rows.map((r) => r.id);
+      expect(open.length).toBeGreaterThan(0);
+      const roster = await asUser(ACC, (c) =>
+        c.query<{ enrollment_id: string }>("select enrollment_id from class_roster"),
+      );
+      expect(roster.rows.map((r) => r.enrollment_id).sort()).toEqual([...open].sort());
     });
 
     it("what each person holds anywhere in the school", async () => {
@@ -9279,7 +9183,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
         "sync_student_subjects(uuid,uuid)",
-        "student_division_follows(uuid)",
         "commit_document_identity(uuid,uuid,text,text,uuid,uuid,text,jsonb,text)",
         "seed_default_staff_designations(uuid)",
         "seed_default_responsibilities(uuid)",

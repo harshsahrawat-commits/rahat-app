@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-03 at 7b4ea47
+verified: 2026-10-04 at 44e90a4
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -251,9 +251,9 @@ than something about the record.
 sign-in and linking it to a child (`guardians_user_id_privileged`, the `student_guardians`
 triggers and `app/actions/guardians.ts`: the principal or the office), consents (the
 principal, the office or the counsellor), and the principal's and office's edits to other
-staff's names and email addresses (`staff_update_privileged`; all three are #239). The hidden primary/secondary
-split decides nothing any more, but it is still worked out and copied onto the records until
-it is retired.
+staff's names and email addresses (`staff_update_privileged`; all three are #239). The hidden
+primary/secondary split is gone: retired on 4 October 2026
+(`20261004120000_retire_the_hidden_split.sql`).
 
 ## 7. In the code (step 4a, migration `20260929120000_staff_kinds_and_designations.sql`; the access rule, `20261003180000_access_rule_in_force.sql`)
 

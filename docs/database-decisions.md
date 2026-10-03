@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-04 at 4f35b3e
+verified: 2026-10-04 at 44e90a4
 ---
 
 # Database decisions
@@ -117,48 +117,36 @@ one Postgres database cannot keep up (move the derived views off it first, not
 the record), or if a regulator requires tamper-proof history (add a hash chain
 over the ledger).
 
-## ADR 0008: The internal "division" (transitional)
+## ADR 0008: The internal "division" (retired)
 
-Decided on 27 June 2026, and **superseded in direction**. Every Section is
-primary or secondary, and this "division" decided which children's records a
-teacher could reach. The current design is `docs/school-architecture.md`, part 14:
-the division is a hidden split (many schools use "Division" to mean Section),
-never shown on screen; since step 5a the Tasks screen asks for the Class a new
-child joins instead of "Primary" or "Secondary" (ADR 0012 below, #84). It is
-retired when the access rule is rebuilt around Class teachers and teaching
-groups (#64). Since the access rebuild (`20261003180000`) it no longer decides
-marks, tests, attendance or health, and since its tidy-up (`20261003230000`) it
-decides nothing: `in_division()` is gone and no rule reads the split. It is
-still worked out and copied onto the records until a following step retires
-it. This section records what the database does until then.
+Decided on 27 June 2026, and **retired on 4 October 2026** (migration
+`20261004120000_retire_the_hidden_split.sql`, #64). Every Section was primary or
+secondary, and this "division" decided which children's records a teacher
+could reach. It was a hidden split (many schools use "Division" to mean
+Section), never shown on screen; since step 5a the Tasks screen asked for the
+Class a new child joins instead of "Primary" or "Secondary" (ADR 0012 below,
+#84). `docs/school-architecture.md`, part 14, tells the story.
 
-- **Worked out from a number.** `derive_division(grade)` (`20260627120001`;
-  the app's copy, `lib/division.ts`, went on 4 October 2026, when no screen
-  read the split any more) makes Classes VI to XII secondary and
-  everything else primary, including a blank and the pre-primary levels.
-  Classes and Sections get it by trigger (step 3).
-- **Copied onto the records**, so the database's row rules needed no joins:
-  places, attendance and marks take their Section's (step 5a); `students`
-  follows the child's current place, and the copies on `student_guardians`,
-  `identity_claims` and `student_claims` follow the child
-  (`student_division_follows`). A Class whose level is corrected carries the
-  change onto its Sections and their records
-  (`sections_division_follows_records`).
-- **What it controlled, until the tidy-up.** `in_division(school, division)`
-  was true when the person, on one of the five original kinds of account,
-  held that day a teaching assignment on an open group drawn from a Section of
-  that division, or a Class-teacher or co-class-teacher responsibility for
-  such a Section (step 5a; before it, a `class_assignments` row to an old
-  class). That teacher could place, move and correct every child in the
-  division and their parent links. The principal, office, counsellor and admin
-  could for every child. The tidy-up dropped it.
-- **What decides instead.** Since the access rule (#64), every record follows
-  a kind's ticks and reach, a person's abilities and their responsibilities
-  ([staff-kinds.md](staff-kinds.md#6-enforcement)): tests, marks, attendance
+- **How it worked.** `derive_division(grade)` (`20260627120001`) made Classes
+  VI to XII secondary and everything else primary, including a blank and the
+  pre-primary levels. Classes and Sections took it by trigger (step 3);
+  places, attendance and marks took their Section's, and the child and the
+  child's parent links and claims followed the child's current place
+  (`student_division_follows`, step 5a), so the old row rules needed no joins.
+- **What it controlled.** `in_division(school, division)` was true when the
+  person, on one of the five original kinds of account, held that day a
+  teaching assignment on an open group drawn from a Section of that division,
+  or a Class-teacher or co-class-teacher responsibility for such a Section.
+  That teacher could see and change the marks of every child in the division,
+  and place, move and correct them and their parent links. The principal,
+  office, counsellor and admin could for every child.
+- **What decides instead.** The access rule (#64): every record follows a
+  kind's ticks and reach, a person's abilities and their responsibilities
+  ([staff-kinds.md](staff-kinds.md#6-enforcement)). Tests, marks, attendance
   and health since `20261003180000`; a child's details and family,
-  admissions, places and subject choices since `20261003230000`.
-- **Not built:** the record of who viewed what that was meant to justify this
-  wide reach, and a switch for a school to tighten it.
+  admissions, places and subject choices since `20261003230000`, which also
+  dropped `in_division()`. The app stopped reading the split in #241, and
+  `20261004120000` dropped the columns, triggers and functions.
 
 ## ADR 0011: Read wide, write narrow
 
@@ -306,7 +294,10 @@ pipeline never guesses a placement:** a new child takes the capturer's
 division only when the capturer holds exactly one, and is admitted into no
 Class yet, listed "Not placed in a Section" for the office to place (#77);
 otherwise the office chooses on the Tasks screen the Class the child joins,
-then "Add as a new student" (#84, step 5a).
+then "Add as a new student" (#84, step 5a). (Parked since #210. The split was
+retired on 4 October 2026: the parked commit keeps its signature and takes
+`p_division` only as the mark of the automatic path, and the triage engine's
+division check must be rebuilt on the access rule when the pipeline returns.)
 
 **Routing.** Every doubt goes to the clerk's desk, the Tasks screen, which the
 principal, office and admin see. The `route_target` list (`parent`, `clerk`,

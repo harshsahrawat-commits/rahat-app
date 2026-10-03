@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-03 at 7b4ea47
+verified: 2026-10-04 at 44e90a4
 ---
 
 # How Rahat understands a school
@@ -29,7 +29,7 @@ verified: 2026-10-03 at 7b4ea47
 >
 > **Reading guide.** Parts 1 and 2 give the whole idea. Part 3 is a glossary to
 > come back to. Parts 4 to 11 go through each piece of a school. Parts 12 to 15
-> are the summary, the plan, the hidden primary/secondary split and the move from
+> are the summary, the plan, the retired primary/secondary split and the move from
 > today's app. The appendix at the end is for engineers.
 
 > **Design update, 28 September 2026.** The
@@ -195,10 +195,10 @@ Rahat keeps its own word for those.
 | **Period** | One slot of teaching time in the school day. | Designed, not built yet ([part 13](#13-built-now-and-later)). |
 | **House, club** | Groups that run across Classes and Sections for sport, activities and pastoral care. | Designed, not built yet. |
 
-The capital-letter rule is explained in [part 1](#1-why-this-exists). Two kinds
-of word never reach the screen: Rahat's internal names (the names of tables and
-columns in the database), and Rahat's hidden primary/secondary split
-([part 14](#14-the-internal-division)).
+The capital-letter rule is explained in [part 1](#1-why-this-exists). Rahat's
+internal names (the names of tables and columns in the database) never reach
+the screen; nor did the hidden primary/secondary split Rahat kept until 4
+October 2026 ([part 14](#14-the-internal-division)).
 
 ## 4. Five facts about a student
 
@@ -284,9 +284,10 @@ not know what "Class VIII" means beyond its place in that order.
   and the pre-primary Classes sit below that. The usual list fills it in. For a
   Class added by hand, the admin answers "Which year of school is this?",
   counted from Class I, and must answer it; "None of these" is an answer, and
-  it counts as primary (open question 8). Rahat uses the number for the
-  hidden split in [part 14](#14-the-internal-division) and to offer the usual
-  order (below). It is never used to work out a child's next Class.
+  it counted as primary for the hidden split until that was retired (open
+  question 8, [part 14](#14-the-internal-division)). Rahat uses the number to
+  offer the usual order (below). It is never used to work out a child's next
+  Class.
 - The admin puts the Classes in the school's order by dragging a Class by its
   handle, by moving it one place up or down with its arrows (the way a
   keyboard or a screen reader does it), or with one button, "Put them in the
@@ -1276,63 +1277,49 @@ decision list are not substitutes for checking the relevant curriculum version.
 **Asked with step 3, each with the default the build follows until then:**
 
 8. **A Class that matches none of the usual Classes** (the admin's answer
-   "None of these" to "Which year of school is this?"). It counts as primary
+   "None of these" to "Which year of school is this?"). It counted as primary
    for the hidden split ([part 14](#14-the-internal-division)), as the plan
-   says; the answer is always a deliberate choice, never a blank left by
-   accident (issue #79). Default: yes.
+   said, until the split was retired on 4 October 2026; the answer is always a
+   deliberate choice, never a blank left by accident (issue #79). Default: yes.
 9. **One subject in two choices of one Class**, such as Sanskrit as both a
    second and a third language in Class VI. Default: not for now; each subject
    appears once in a Class's subjects for a session.
 
 ## 14. The internal "division"
 
-Inside Rahat there is an old, hidden split of children into two groups,
-**primary** and **secondary**, which the code calls a "division". **Since the
-access rule's tidy-up (#64, migration `20261003230000_access_rule_tidy_up.sql`)
-it decides nothing**: no rule in the database reads it. Marks, tests,
-attendance and health stopped following it with the access rule
-(`20261003180000`), and a child's details, family, admissions, places and
-subjects with the tidy-up ([staff-kinds.md](staff-kinds.md#6-enforcement)).
-The split itself is still worked out and copied onto the records, as below,
-until it is retired.
+Rahat used to keep an old, hidden split of children into two groups,
+**primary** and **secondary**, which the code called a "division". **It was
+retired on 4 October 2026** (migration
+`20261004120000_retire_the_hidden_split.sql`, #64): the columns that held it,
+the triggers that copied it and the functions that worked it out are gone.
+The access rule had already stopped reading it: marks, tests, attendance and
+health with `20261003180000`, and a child's details, family, admissions,
+places and subjects with its tidy-up, `20261003230000`
+([staff-kinds.md](staff-kinds.md#6-enforcement)). The app stopped reading it in
+#241.
 
 Before #64 it limited who could see and change each child's marks, and who
 could change a child's details, admission, places, subjects or their link to a
 parent. A teacher who taught a teaching group drawn from a primary Section, or
 was Class teacher or co-class teacher of one, reached every primary child in
 the school and none of the secondary children; the principal, the office, the
-counsellor and the admin reached every child.
+counsellor and the admin reached every child. It was worked out from each
+Class's level number (Classes I to V, the pre-primary Classes and a Class with
+no level number were primary; Classes VI to XII secondary) and copied onto
+Sections, places, attendance, marks, the child and the child's parent links
+and claims.
 
-"Primary" and "secondary" here are Rahat's own labels, left over from the old
-app. They do not match what schools mean by the words: nationally, Classes VI to
-VIII are the Middle Stage (often called upper primary) and Classes IX to XII the
-Secondary Stage. No access rule depends on the split any more; it stays only until
-it is retired.
+"Primary" and "secondary" were Rahat's own labels, left over from the old app.
+They do not match what schools mean by the words: nationally, Classes VI to
+VIII are the Middle Stage (often called upper primary) and Classes IX to XII
+the Secondary Stage.
 
-It also causes a real problem. **In many schools "Division" is simply another
-word for Section**, so a screen that says "Division: primary" would confuse
-exactly the people Rahat is for. Therefore:
-
-- **It is never shown on screen.** Since 23 September 2026 (issue #84) the
-  student list, a student's page and the tasks queue's list of matching
-  children no longer show it. Since step 5a the tasks queue no longer asks the
-  principal or the office to pick "Primary" or "Secondary" for a new child
-  found in an uploaded form: it asks for the Class the child joins.
-- **During the rebuild it is worked out by one rule**, from each Class's level
-  number. Classes I to V, all pre-primary Classes and any Class without a level
-  number are primary. Classes VI to XII are secondary. A child's split follows
-  their current place in a Section: their place in the school's current
-  session (the one that covers today, else the latest), or else their latest
-  place. A place made in advance for next session moves the child only when
-  the admin makes that session current. A child who is not placed in any
-  Section keeps the split they have. A new child who arrives from an uploaded form
-  without a Section follows the Class the office chooses for them (#84), or,
-  on the automatic path, the one half of the teacher who photographed the
-  form. Attendance and marks keep the split of the Section they were recorded
-  in.
-- **It will be retired** in the step after the access rule's tidy-up (#64):
-  the columns that hold it, the triggers that copy it and the functions that
-  work it out go.
+One lesson stays. **In many schools "Division" is simply another word for
+Section**, so Rahat never uses the word on screen for anything else
+(principle 10). The split was never shown: the student list, a student's page
+and the tasks queue stopped showing it on 23 September 2026 (#84), and step 5a
+replaced the tasks queue's "Primary or Secondary" question for a new child with
+the Class the child joins.
 
 ## 15. The transition
 
@@ -1580,10 +1567,10 @@ its places, subject memberships, attendance days or tests
 admin removed), because step 4b hangs teaching groups on those rows. Step 4b's
 triggers on `sections` fire only when a Section is added
 (`sections_sync_teaching`) or removed (`sections_remove_teaching`). Any later
-trigger on `sections` should use `update of … when (…)`, because
-`class_levels_division_follows` updates every Section of a Class whose level
-changes; step 5a's `sections_division_follows_records` does, carrying a
-corrected split onto the Section's places, attendance and marks.
+trigger on `sections` should use `update of … when (…)`. (Until 4 October 2026
+`class_levels_division_follows` updated every Section of a Class whose level
+changed, and `sections_division_follows_records` carried the split on; both
+went with the split, part 14.)
 
 As built in step 5a (migration `20261001120000_records_on_sections.sql`): every
 record table follows the rules above, with explicit grants and one policy per
@@ -1609,8 +1596,8 @@ another trigger), and dropped the three helpers.
 | Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login cannot be removed; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
 | Academic session | `academic_sessions` (name, `starts_on`, `ends_on`, `archived_at`), and `schools.current_session_id` as a composite foreign key (no action on delete, so the current session cannot be deleted). Each session's dates replace `schools.academic_year_start_month`, which nothing reads | 3 |
 | Term | `session_terms` (name, `starts_on`, `ends_on`), inside its session | 3 |
-| Class | `class_levels` (`name`, `short_name`, `sort_order`, `standard_level smallint null` from −3 to 12: zero and below is pre-primary, null counts as primary), with `division` set by trigger from `derive_division(standard_level)` | 3 |
-| Section | `sections` (`name` null for the unnamed one, `capacity`, `division` copied from its Class by trigger), unique by `(session_id, class_level_id, lower(coalesce(name, '')))`; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule and are tested against each other | 3 |
+| Class | `class_levels` (`name`, `short_name`, `sort_order`, `standard_level smallint null` from −3 to 12: zero and below is pre-primary, null counts as primary), until 4 October 2026 with a `division` set by trigger from `derive_division(standard_level)` (retired, part 14) | 3 |
+| Section | `sections` (`name` null for the unnamed one, `capacity`), unique by `(session_id, class_level_id, lower(coalesce(name, '')))`; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule and are tested against each other | 3 |
 | Subject | `subjects` (`name`, `short_name`, `archived_at`) | 3 |
 | Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` (the choice's name, required for `by_choice`), unique by session, Class and subject | 3 |
 | Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
@@ -1621,18 +1608,18 @@ another trigger), and dropped the three helpers.
 | Teaching assignment | `teaching_assignments` (`staff_id`, `teaching_group_id`, `valid_from`, `valid_to`, `note`); one open row per teacher and group; keeps its teacher and group (`assignment_moves`), is not made on a closed group (`group_closed`), and is ended, never deleted. `teaches_group(g)` says whether the signed-in person holds, today, an assignment on a group (date-aware since step 5a); it decides who adds and changes a group's tests (#73). Migration `20260930120000` | 4b |
 | How whole-Section subjects fill themselves | `sync_section_teaching(section)`, trigger-only, called after a Section is added and after a `class_subjects` row is added, changes `taught_to` or is removed: one open whole-section group per subject taught to the whole Section, closed (on the day in India) when the subject stops being taught that way, never touching a custom group. Removing a `class_subjects` row whose group has any teaching assignment is refused (`subject_in_use`); an empty Section still goes and takes its own whole-section groups with it (`sections_remove_teaching`), and one with a teacher or a Class teacher on record refuses through its foreign key. Step 5a adds the children: `sync_student_subjects(student, session)`, trigger-only, run when a place is made or ended, when a whole-section group gains a Section (`teaching_group_sections_follow`) and when an exemption is recorded or ended, keeps one open `section_default` membership per open whole-section group of each Section the child holds an open place in, ending it with the place, with the group (`teaching_groups_closed_ends_memberships`) or the day before an exemption; it never touches a `chosen` row, and a signed-in person cannot write a `section_default` one (`membership_section_default`) | 4b and 5a |
 | Admission | `student_admissions` (`admitted_on`, `class_level_id`, the Class admitted into, empty only for a child a form added by itself until their first place fills it, `left_on`, `leaving_reason`); one open admission per child, never overlapping. The admission number stays on the child (`students.admission_no`), not on the admission: the owner's decision that a returning child keeps it (23 September 2026) makes it the child's. It is unique per school through `students_admission_no_uq` on `normalize_admission_no()`, which compares it the way the form reader's `normalizeAdmissionNo` does; blanks are ignored (#86). An uploaded form still writes its number to `identity_claims` too, as the register alarm and as provenance. Since the access rule's tidy-up, read by the admin, whoever holds `pupils.admit` or `pupils.place` and those the details rule reaches; written with `pupils.admit` | 5a, #64 |
-| Place in a Section | `enrollments`, rebuilt: `admission_id`, `section_id`, `session_id` (from the Section), `status` (`active`, `section_changed`, `promoted`, `repeated`, `withdrawn`, `completed`; open means active), `valid_from`, `valid_to`, `roll_no`, `division` (the Section's); one open place per child per session (`enrollments_open_uq`), places never overlap and lie inside their admission and session; an open place lasts at most to its session's last day, so next session's places can be made before this session's are ended. No `position`: a roster is ordered by roll number. The stream or combination label arrives with step 6. Read by every member of staff (the catalogue's "every child's name and Section"); since the access rule's tidy-up, a child's first place is written with `pupils.admit` (`child_never_placed`) and every other place and move with `pupils.place` for the Section (`sections_in_scope`) | 5a, #64 |
+| Place in a Section | `enrollments`, rebuilt: `admission_id`, `section_id`, `session_id` (from the Section), `status` (`active`, `section_changed`, `promoted`, `repeated`, `withdrawn`, `completed`; open means active), `valid_from`, `valid_to`, `roll_no`; one open place per child per session (`enrollments_open_uq`), places never overlap and lie inside their admission and session; an open place lasts at most to its session's last day, so next session's places can be made before this session's are ended. No `position`: a roster is ordered by roll number. The stream or combination label arrives with step 6. Read by every member of staff (the catalogue's "every child's name and Section"); since the access rule's tidy-up, a child's first place is written with `pupils.admit` (`child_never_placed`) and every other place and move with `pupils.place` for the Section (`sections_in_scope`) | 5a, #64 |
 | Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, `source` `section_default` or `chosen`, `status` `active` or `exempt`, `valid_from`, `valid_to`); the end date says a subject was dropped. An exemption, or a choice not yet in a group, stands alone for its subject; grouped memberships (theory and a practical batch) may sit side by side. Since the access rule's tidy-up, read by the admin, `pupils.admit`, the group's teachers and those the details rule reaches; written with `pupils.admit` and by the child's Class teacher (`children_i_class_teach()`) | 5a, #64 |
-| Attendance mark | `attendance`, rebuilt: `section_id`, `session_id`, `day`, `slot` (only `'day'` for now), `teaching_group_id` (empty, kept for period-wise attendance), `status`, `notes`, `division` (the Section's); unique by child, day and slot. A mark requires the child's place in that Section on that day (`attendance_needs_place`, #87). `validate_status_vocab` accepts only Rahat's own rows, so attendance takes only the four global marks (#88). Since step 5b: `marked_by` and `marked_at`, filled by `attendance_guard` from the signed-in person who set the status (never from the request; a note alone keeps them); the same guard refuses a signed-in change to a day older than the six before today (`attendance_locked`) or still to come (`attendance_future`), and lets Rahat's own housekeeping through on any day. Read and recorded by the access rule since #64 (`attendance.see`, `attendance.mark`; [staff-kinds.md](staff-kinds.md#6-enforcement)); before it, read by the five original kinds and recorded only by the Teacher kind. Migration `20261001150000` | 5a and 5b |
+| Attendance mark | `attendance`, rebuilt: `section_id`, `session_id`, `day`, `slot` (only `'day'` for now), `teaching_group_id` (empty, kept for period-wise attendance), `status`, `notes`; unique by child, day and slot. A mark requires the child's place in that Section on that day (`attendance_needs_place`, #87). `validate_status_vocab` accepts only Rahat's own rows, so attendance takes only the four global marks (#88). Since step 5b: `marked_by` and `marked_at`, filled by `attendance_guard` from the signed-in person who set the status (never from the request; a note alone keeps them); the same guard refuses a signed-in change to a day older than the six before today (`attendance_locked`) or still to come (`attendance_future`), and lets Rahat's own housekeeping through on any day. Read and recorded by the access rule since #64 (`attendance.see`, `attendance.mark`; [staff-kinds.md](staff-kinds.md#6-enforcement)); before it, read by the five original kinds and recorded only by the Teacher kind. Migration `20261001150000` | 5a and 5b |
 | Test | `assessments`, rebuilt: `teaching_group_id`, `session_id` (the group's), `term_id` (a term of that session), `name`, `component` (the vocab domain `assessment_component`: theory, practical, internal assessment, project and oral, and a school's own rows), `grading` (only `marks` until grade scales), `max_marks`, `conducted_on` (inside the session), `archived_at`. Read and written by the access rule since #64 (before it, read by the five original kinds and added and changed by a teacher of the group or staff who saw every child); no delete grant; `marks` references it `on delete restrict` (#73). A mark requires the child's active membership of the test's group on the day it was held (`mark_needs_membership`, #87), and is never above the maximum | 5a |
 | Placing and moving children | `admit_and_place_student` (a new child, their admission and, given a Section, their place, in one transaction), `admit_student` (a child already on the list, coming back), `place_student`, `move_student` (the old place ends the day before, `section_changed`), `end_enrollment` (`promoted`, `repeated`, `completed`, or `withdrawn` from the Section while the admission stays open) and `withdraw_student` (the place and the admission end with the last day and the reason). Security invoker, so the table rules decide; each writes a ledger line | 5a |
 | Re-poured with the same signatures | `in_division()` (from today's teaching assignments on open groups and Class-teacher and co-class-teacher responsibilities, for the five original kinds only; dropped in the access rule's tidy-up), `teaches_group()` (date-aware), and the parent functions `parent_children_display()`, `parent_pending_confirmations()` (both label a child by the open place in the school's current session, so each child appears once, #66) and `parent_child_attendance(stu)` (one row per day: `class_label` is the Section's label, `section` its name, `subject` empty, `grade` the Class's level, `academic_year` the session's name) | 5a |
 | A Section's roster | the `class_roster` view, rebuilt: the open places of each Section (`section_id`, `session_id`, `enrollment_id`, `roll_no`, `valid_from`) with the child's name, admission number and record details; security invoker. Since the access rule's tidy-up it carries no date of birth or parents' names, which `child_record` gives by the rule | 5a, #64 |
 | The child's identifiers | `identity_claims`, with `claim_type` checked against `admission_no`, `pen`, `apaar`, `board_registration` (#86) | 5a |
-| The form reader's commit | `commit_document_identity(…, p_class_level_id, p_division, …)`: a new child is admitted into the Class the office chose (#84), or on the automatic path into no Class yet with the capturer's one half; a number another child holds is `register_conflict`. Its link from the form to the child fires `document_links_pin_tasks`, which pins the form's open tasks to the child (#110) | 5a |
+| The form reader's commit | `commit_document_identity(…, p_class_level_id, p_division, …)`: a new child is admitted into the Class the office chose (#84), or on the automatic path into no Class yet (until 4 October 2026 with the capturer's one half; `p_division` now only marks that path); a number another child holds is `register_conflict`. Its link from the form to the child fires `document_links_pin_tasks`, which pins the form's open tasks to the child (#110) | 5a |
 | Forms, their links and the scans | `documents` (read, add and change by the five original kinds; no delete), `document_links` (read and add only) and the documents bucket's two rules (`has_original_kind` on the school's folder, applied to the live system by hand, `supabase/storage/documents_bucket.sql`) (#187, #146). Parked since #210: the tables are granted to no one signed in, the bucket has had no rules since 2 October 2026, and the access rule's tidy-up dropped the tables' rules with `has_original_kind` | 5a |
 | A child is never deleted | no delete policy or grant on `students`; `marks`, `attendance`, `enrollments`, `student_admissions`, `subject_enrollments` and `student_guardians` refer to the child `on delete restrict`; changes to a child, an admission or a place are copied to the ledger (`students_history`, `student_admissions_history`, `enrollments_history`, #98) | 5a |
-| The internal division | `derive_division()`, fed by `class_levels.standard_level`; `class_levels.division` and `sections.division` set by trigger (step 3); `students.division` follows the current place, and the copies on the child's parent links and claims follow it (`student_division_follows`, step 5a); no rule reads it since the access rule's tidy-up, and it is retired in the step after (#64) | 3 to 5a |
+| The internal division, retired | `derive_division()`, the `division` columns on Classes, Sections, places, attendance, marks, children, parent links and claims, and the triggers that copied it (`student_division_follows` and others) were dropped by `20261004120000_retire_the_hidden_split.sql` (#64, part 14) | 3 to 5a; gone 4 October 2026 |
 | Today's old class, removed | `classes`, `class_assignments`, dropped in step 5a with nothing carried across | 5a |
 
 ### Designed later: intended shapes
