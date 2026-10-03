@@ -54,9 +54,9 @@ export default function AdminRail({
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`block whitespace-nowrap px-3 py-3 text-[15px] transition-colors border-b-2 -mb-px lg:mb-0 lg:border-b-0 lg:border-l-2 lg:rounded-r-md lg:py-2.5 ${
+                className={`block whitespace-nowrap px-3 py-3 font-heading text-[18px] leading-[1.2] transition-colors border-b-2 -mb-px lg:mb-0 lg:border-b-0 lg:border-l-2 lg:rounded-r-md lg:py-2.5 ${
                   active
-                    ? "text-text font-medium border-primary lg:bg-surface"
+                    ? "text-text border-primary lg:bg-surface"
                     : "text-muted border-transparent hover:text-text"
                 }`}
               >

@@ -87,7 +87,7 @@ export default function SignOutButton() {
         className="absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-muted/75 bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
       >
         <form action={signOut}>
-          <button type="submit" className={`${BUTTON} bg-primary text-white hover:bg-primary-hover`}>
+          <button type="submit" className={`${BUTTON} bg-primary text-on-primary hover:bg-primary-hover`}>
             {COPY.here}
           </button>
         </form>

@@ -20,7 +20,7 @@ export default function AdminNotFound() {
       <Link
         href="/app"
         prefetch={false}
-        className="mt-8 inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px]"
+        className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px]"
       >
         {ADMIN_COPY.notFound.action}
       </Link>

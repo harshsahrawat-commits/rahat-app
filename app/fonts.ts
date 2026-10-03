@@ -1,4 +1,4 @@
-import { Newsreader, Geist, Source_Code_Pro, Mukta } from "next/font/google";
+import { Newsreader, Geist, Source_Code_Pro, Mukta, Kalam } from "next/font/google";
 
 // Headings + wordmark: Newsreader 500/600 normal. The brand bible calls the
 // 500-600 window "narrow and intentional", so both are kept. Loaded as its own
@@ -43,4 +43,15 @@ export const mukta = Mukta({
   weight: ["500"],
   display: "swap",
   variable: "--font-mukta",
+});
+
+// Handwriting for headings and navigation, on the website and in the product
+// (the owner chose version A, "A touch of paper", on 1 October 2026: today's
+// product with the website's paper and Kalam for headings and navigation only).
+// Loaded here, for every route, so the website and the product share one face.
+export const kalam = Kalam({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
+  variable: "--font-kalam",
 });

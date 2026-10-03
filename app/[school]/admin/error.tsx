@@ -46,7 +46,7 @@ export default function AdminError({
             reset();
           });
         }}
-        className="mt-8 inline-flex items-center justify-center bg-primary text-white font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px] aria-disabled:opacity-70"
+        className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px] aria-disabled:opacity-70"
       >
         {ADMIN_COPY.error.retry}
       </button>

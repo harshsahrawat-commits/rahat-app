@@ -177,7 +177,7 @@ function onStyle(status: AttendanceStatus): string {
     case "present":
       return "bg-text text-bg border-text";
     case "absent":
-      return "bg-primary text-white border-primary";
+      return "bg-primary text-on-primary border-primary";
     default:
       return "bg-bg text-primary-hover border-primary border-2";
   }
