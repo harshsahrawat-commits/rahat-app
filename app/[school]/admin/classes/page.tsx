@@ -24,7 +24,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { school } = await params;
   const found = await schoolBySlug(school);
-  if (!found || !(await isAdminOf(school))) return { title: ADMIN_COPY.titles.notFound };
+  if (!found || !(await isAdminOf(school))) return {};
   // In the school's own words: "Grades and Divisions" for a school that says so.
   const { terms } = await schoolWords(found.id);
   return { title: ADMIN_COPY.titles.forArea(classesCopy(terms).title) };

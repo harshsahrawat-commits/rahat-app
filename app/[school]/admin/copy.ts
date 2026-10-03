@@ -74,6 +74,8 @@ export const ADMIN_COPY = {
     area: "School set-up — Rahat",
     forArea: (title: string) => `${title} — School set-up — Rahat`,
     notFound: "Page not found — Rahat",
+    /** School set-up, opened by the school's other staff: the page says it is the admin's (#228). */
+    refused: "Not for you — Rahat",
   },
   railLabel: "School set-up",
   overviewLink: "Overview",

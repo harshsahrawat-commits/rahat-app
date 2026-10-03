@@ -243,7 +243,11 @@ describe("the set-up areas", () => {
   });
 
   it("guards the layout and every page, because Next builds a page the layout does not render", () => {
-    expect(readFileSync(path.join(HERE, "layout.tsx"), "utf8")).toMatch(/await requireAdminSchool\(school\)/);
+    // The layout refuses the school's other staff itself, with the honest
+    // refusal (#228); every page still checks with requireAdminSchool().
+    const layout = readFileSync(path.join(HERE, "layout.tsx"), "utf8");
+    expect(layout).toMatch(/if \(!isAdminRole\(await staffRoleIn\(found\.id\)\)\) \{/);
+    expect(layout).toMatch(/refusalWords\(\{ why: "admin_only" \}/);
     const pages: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {

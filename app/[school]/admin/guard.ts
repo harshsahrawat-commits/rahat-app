@@ -3,14 +3,14 @@ import { isAdminRole } from "@/lib/roles";
 import { schoolBySlug, staffRoleIn } from "@/lib/supabase/access";
 
 /**
- * The admin's set-up area is for the school's admin only. Anyone else, and any
- * school the person does not belong to, gets the not-found view: the same
- * answer as a wrong address, so it reveals nothing.
- *
- * Called by the area's layout AND by every page in it, because Next builds a
- * page whether or not the layout above it renders (see app/[school]/layout.tsx).
- * notFound() is safe here: this is below the [school] layout, whose
- * not-found.tsx catches it and keeps the app header.
+ * The admin's set-up area is for the school's admin only. The area's layout
+ * tells the school's other staff so (the honest refusal, #228) and the
+ * [school] layout above turns away anyone not of the school; this check is the
+ * second line, called by every page in the area, because Next builds a page
+ * whether or not the layout above it renders (see app/[school]/layout.tsx).
+ * Its notFound() is then never shown to them. notFound() is safe here: this is
+ * below the [school] layout, whose not-found.tsx catches it and keeps the app
+ * header.
  */
 export async function requireAdminSchool(slug: string): Promise<{ id: string; slug: string }> {
   const school = await schoolBySlug(slug);

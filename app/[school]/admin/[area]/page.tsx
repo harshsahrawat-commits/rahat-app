@@ -20,7 +20,8 @@ export async function generateMetadata({
   // The areas served here have titles without the school's words for Class
   // and Section, so the defaults give the same tab title.
   const found = findArea(area, DEFAULT_TERMS);
-  if (!found || found.ready || !(await isAdminOf(school))) return { title: ADMIN_COPY.titles.notFound };
+  if (!(await isAdminOf(school))) return {};
+  if (!found || found.ready) return { title: ADMIN_COPY.titles.notFound };
   return { title: ADMIN_COPY.titles.forArea(found.title) };
 }
 

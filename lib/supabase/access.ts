@@ -178,3 +178,18 @@ export async function ownsStudent(
     .maybeSingle();
   return data ?? null;
 }
+
+/**
+ * Whether a school address exists at all, whoever runs it (#228). Only asked
+ * after schoolBySlug() found nothing, so that a refusal can say "This page
+ * belongs to a school you don't work at" (or, to a parent, that the page is
+ * for the school's staff) instead of "This page doesn't exist". It answers that
+ * one question and nothing else about the school (school_exists(), migration
+ * 20261003120000). A failed read answers false: the page then says it doesn't
+ * exist, which reveals nothing.
+ */
+export const schoolExists = cache(async (slug: string): Promise<boolean> => {
+  const supabase = await createClient();
+  const res = await supabase.rpc("school_exists", { p_slug: slug });
+  return !res.error && res.data === true;
+});

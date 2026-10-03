@@ -7,9 +7,11 @@
  * Who: any teacher, for any Section (the owner's decision, 1 October 2026).
  * The Class teacher reaches her own Section from "Your class" on the home
  * page; any other teacher, such as the one who has 8-B in the first period,
- * chooses the class there. Rahat shows who took the day. Everyone else gets
- * the not-found view: the principal, the office, the counsellor and the
- * admin do not mark attendance.
+ * chooses the class there. Rahat shows who took the day. The school's other
+ * staff (the principal, the office, the counsellor and the admin, who do not
+ * mark attendance) are told the page is for teachers and who they are signed
+ * in as (#228); an address that names no Section of the school says the page
+ * doesn't exist.
  *
  * When: today and the six days before it, inside the Section's session.
  *
@@ -21,6 +23,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import RefusalView from "@/components/app/RefusalView";
+import { refusalWords } from "@/lib/school/refusal";
+import { signedInAs } from "@/lib/school/signed-in-as";
 import { readData } from "@/lib/supabase/read-guard";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
@@ -62,6 +67,26 @@ const registerSection = cache(async (school: string, sectionId: string) => {
   return { actor, label, session: section.academic_sessions };
 });
 
+/**
+ * For staff of this school who do not take attendance, when the address names
+ * one of its Sections: the register is not for them, and the page says so
+ * (#228). Null for everyone else (a teacher, or an address that names no
+ * Section, which stays "doesn't exist").
+ */
+const notTheirs = cache(async (school: string, sectionId: string) => {
+  const actor = await staffForPage(school);
+  if (!actor || takesAttendance(actor.role) || !isUuid(sectionId)) return null;
+  const section = readData(
+    await actor.supabase.from("sections").select("id").eq("id", sectionId).eq("school_id", actor.schoolId).maybeSingle(),
+  );
+  if (!section) return null;
+  const {
+    data: { user },
+  } = await actor.supabase.auth.getUser();
+  const who = user ? await signedInAs(actor.supabase, user.id, actor.schoolId) : ({ as: "unknown" } as const);
+  return refusalWords({ why: "teachers_only" }, who);
+});
+
 export async function generateMetadata({
   params,
 }: {
@@ -69,7 +94,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { school, sectionId } = await params;
   const found = await registerSection(school, sectionId);
-  return { title: found ? COPY.tabTitle(found.label) : "Page not found — Rahat" };
+  if (found) return { title: COPY.tabTitle(found.label) };
+  return { title: (await notTheirs(school, sectionId)) ? "Not for you — Rahat" : "Page not found — Rahat" };
 }
 
 export default async function AttendancePage({
@@ -83,7 +109,11 @@ export default async function AttendancePage({
   const { day: asked } = await searchParams;
 
   const found = await registerSection(school, sectionId);
-  if (!found) notFound();
+  if (!found) {
+    const refused = await notTheirs(school, sectionId);
+    if (refused) return <RefusalView words={refused} />;
+    notFound();
+  }
   const { actor, label, session } = found;
   const { supabase, schoolId } = actor;
 
