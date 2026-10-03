@@ -20,7 +20,7 @@ describe("recordEvent", () => {
       entityType: "mark",
       entityId: "m1",
       action: "mark.recorded",
-      payload: { division: "primary" },
+      payload: { assessment_id: "a1" },
     });
 
     const insert = supabase.callsFor("events").find((c) => c.method === "insert");
@@ -30,7 +30,7 @@ describe("recordEvent", () => {
       entity_type: "mark",
       entity_id: "m1",
       action: "mark.recorded",
-      payload: { division: "primary" },
+      payload: { assessment_id: "a1" },
       source_document_id: null,
     });
   });

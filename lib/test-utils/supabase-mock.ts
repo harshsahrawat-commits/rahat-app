@@ -10,7 +10,7 @@
  *     insert / select / update / upsert / delete invoked in the chain.
  *
  * What it does NOT do:
- *   - Enforce RLS — cross-school (and division) isolation is proven by the
+ *   - Enforce RLS — who reaches what (each school alone, the access rule) is proven by the
  *     real-Postgres integration suite (`supabase/rls.integration.test.ts`).
  *     Mocks can't catch RLS holes.
  *   - Validate column types or constraints — that's real schema's job.

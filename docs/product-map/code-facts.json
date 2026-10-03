@@ -696,12 +696,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "layout"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "layout"
     }
    ],
@@ -913,12 +913,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -1227,12 +1227,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -1552,12 +1552,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -1850,12 +1850,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -2117,12 +2117,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -2424,12 +2424,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -2761,12 +2761,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -3124,12 +3124,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -3569,12 +3569,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -3882,12 +3882,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -4220,12 +4220,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -4484,12 +4484,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -4724,12 +4724,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -4958,12 +4958,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -5178,12 +5178,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -5383,12 +5383,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
@@ -5478,12 +5478,12 @@
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     }
    ],
@@ -5641,12 +5641,12 @@
    "gates": [
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:69",
+     "at": "lib/supabase/access.ts:67",
      "from": "screen"
     },
     {
      "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:87",
+     "at": "lib/supabase/access.ts:85",
      "from": "screen"
     },
     {
