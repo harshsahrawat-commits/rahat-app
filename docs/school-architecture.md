@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-02 at 19a7392
+verified: 2026-10-03 at 7b3dbb7
 ---
 
 # How Rahat understands a school
@@ -1106,7 +1106,48 @@ with no family there is sent to their own home (#202, gap 5).
   the admin's set-up since step 5a. It is not one of this rebuild's steps (the
   owner's decision); since 29 September 2026 it is sequenced right after step 5,
   when Class teachers and teaching groups exist to scope by
-  ([staff-kinds.md](staff-kinds.md#6-enforcement-staged-honestly)).
+  ([staff-kinds.md](staff-kinds.md#6-enforcement-staged-honestly)). The owner
+  decided the rule on 3 October 2026 ([below](#the-access-rule-as-decided-on-3-october-2026)).
+
+### The access rule, as decided on 3 October 2026
+
+The owner's answers to #64's six questions and three follow-ups about marks
+(recorded on the issue). None of this is built yet; until it is, part 14 and
+[database-decisions.md](database-decisions.md) say what Rahat does.
+
+- **Finding a child.** Any member of staff can look up any child in the school
+  and see their name, admission number, Class and Section. The admission number
+  tells apart children with the same name. Nothing else shows without the rules
+  below.
+- **Marks.** A subject teacher enters and sees marks only for the teaching
+  groups they teach. When a test's marks are finished, the teacher presses
+  **Publish**; until then only that teacher sees them. After Publish, the Class
+  teacher sees every subject's published marks for their own Section (and
+  enters only the subjects they teach), and the principal, the office, the
+  counsellor and other positions above the teacher see published marks. None of
+  them can change marks. To correct a published mark, the teacher unpublishes
+  (everyone else, parents included, stops seeing it), corrects it and publishes
+  again. Parents see marks only when the teacher also presses **Share with
+  parents**, a separate step after Publish.
+- **Health information.** The child's Class teacher, the subject teachers who
+  teach the child, the counsellor, medical staff and the principal see it and
+  can update it; parents can update it too (#112). The admin account does not
+  see it.
+- **Personal details** (date of birth, address, parents' names, phone numbers
+  and emails). The Class teacher (their own Section), subject teachers (the
+  children they teach), the office, the principal and the counsellor. Transport
+  and Accounts get only what their work needs once those features exist.
+- **Kinds of account.** Once the ticks take effect (step 5b, #186), the admin
+  can change the ticks of any kind, Rahat's defaults included, with a "Back to
+  Rahat's default" button; school set-up and managing staff stay the Admin's
+  alone ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)).
+- **When responsibilities change.** From a date the admin picks, today by
+  default: from that day a person sees the new Section's children and no longer
+  the old one's, and the marks and attendance they entered keep their name.
+
+Attendance was decided on 1 October 2026 ([part 9](#attendance)). Still to ask
+when this is built: whether the admin account sees children's personal details
+and published marks, and which other positions count as "above the teacher".
 
 ### Designed now, built later
 
@@ -1211,9 +1252,9 @@ children's records: no tests, forms, attendance or marks, even when the admin
 gives them a teaching assignment (#187). Tests are added and changed only by a
 teacher of the test's group, or staff who see every child (#73). Only the
 principal and the counsellor can see children's health information. This is
-not the rule the owner wants. That rule is issue #64, and it includes one decision already made
-(22 September 2026): a child's Class teacher will also see that child's health
-information.
+not the rule the owner wants. That rule is issue #64, which the owner decided
+on 3 October 2026 ([part 13](#the-access-rule-as-decided-on-3-october-2026)); it is
+not built yet.
 
 "Primary" and "secondary" here are Rahat's own labels, left over from the old
 app. They do not match what schools mean by the words: nationally, Classes VI to
