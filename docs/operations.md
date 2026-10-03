@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-02 at e02a5f7
+verified: 2026-10-03 at 3a2b251
 ---
 
 # Operations
@@ -102,7 +102,7 @@ For a real recovery, after "Restore to new project" (same region, Mumbai). Each 
 1. **Sign-ups off, first.** Authentication → Sign In / Providers → "Allow new users to sign up" OFF. A restored project comes back with it on; Rahat keeps it off (`enable_signup = false` under `[auth]` in `supabase/config.toml` says why).
 2. **Sign-in email.** Authentication → custom SMTP on, through Resend, sending from `no-reply@mail.userahat.com`, with a Resend API key as the password (the `RESEND_API_KEY` notes in `.env.example`). The SMTP host, port, username and sender name were never recorded: copy them from the old project, or from Resend's SMTP settings page. Authentication → Rate Limits → emails per hour 150.
 3. **Site URL and redirect URLs.** Authentication → URL Configuration. Production's own values were never written down (#4). Copy them from the old project; if it cannot be opened, use what Rahat needs (a choice, not a record): Site URL `https://app.userahat.com`, and `https://app.userahat.com/**` in the redirect list. Only an emailed link, such as a parent invitation, uses them. Write the values used into "Hosted settings read in the dashboard".
-4. **Email templates and the code.** Authentication → Emails: paste `supabase/email-templates/magic-link.html` into Magic Link (subject "Your Rahat sign-in code") and `confirm-signup.html` into Confirm signup (subject "Welcome to Rahat: your sign-in code"). Then Authentication → Sign In / Providers → Email: OTP expiration 600 seconds, length 6.
+4. **Email templates and the code.** Authentication → Emails: paste `supabase/email-templates/magic-link.html` into Magic Link (subject "Your Rahat sign-in code"), `confirm-signup.html` into Confirm signup (subject "Welcome to Rahat: your sign-in code") and `email-change.html` into Change email address (subject "Your code to change your Rahat email"). Then Authentication → Sign In / Providers → Email: OTP expiration 600 seconds, length 6, and Secure email change off.
 5. **Database password.** Database → Settings → reset it.
 6. **Keys.** Settings → API keys: create a secret key, and note the publishable key and the project's new address, `https://<new-ref>.supabase.co`.
 7. **The documents bucket.** Run `supabase/storage/documents_bucket.sql` by hand in the dashboard SQL editor. It is safe to run again. The bucket comes back with the backup, but the drill did not check its two policies ("The documents bucket").
@@ -271,7 +271,8 @@ The read-only connection cannot see these, so the owner read them in the Supabas
 | Supabase: emails per hour | 150 (raised from 30 on 23 September 2026) |
 | Resend plan | Free: 100 emails a day, 3,000 a month, 10 requests a second |
 | Email OTP Expiration and length | 600 seconds, 6 digits (Sign In / Providers → Email; set on 21 September 2026) |
-| Email templates | The two files in `supabase/email-templates/`, pasted by hand into Emails (Magic Link and Confirm signup). Hosted does not read `supabase/config.toml`, so a change to either file is pasted again. |
+| Email templates | The files in `supabase/email-templates/`, pasted by hand into Emails: Magic Link, Confirm signup, and, since My details (#225), Change email address (`email-change.html`, subject "Your code to change your Rahat email"). Hosted does not read `supabase/config.toml`, so a change to any of them is pasted again. **Not yet done for Change email address**: until it is, a person changing their email on production gets Supabase's default email, which carries a link, not the code the page asks for. |
+| Secure email change | **Must be Off** (Sign In / Providers → Email), matching `double_confirm_changes = false` locally: the code goes to the new address only, and Rahat itself tells the old address (#225). Not yet set on production. |
 | Allow new users to sign up | Off (Sign In / Providers), matching `enable_signup = false` locally (#59) |
 | Site URL and redirect list | Never recorded (#4) |
 

@@ -1831,7 +1831,7 @@ function openNote(id, focus) {
 
 /* Gaps */
 function openGaps(keep) {
-  openPanel("Gaps", "Problems found in the screens as they are built (issue #202)", MAP.gaps.map((g) => el("div", { class: "item" },
+  openPanel("Gaps", "Problems found in the screens as they are built (issue #202)", MAP.gaps.length === 0 ? [el("p", { class: "muted", text: "No open gaps: every one found has been fixed." })] : MAP.gaps.map((g) => el("div", { class: "item" },
     el("span", { class: "muted", text: `Gap ${g.n}` }), el("span", { class: "what", text: g.title }), el("p", { text: g.plain }),
     el("div", { class: "row" }, el("button", { class: "btn", onclick: () => { reveal(g.screens); focusOn(g.screens); } }, "Show on the map"),
       g.screens.map((r) => el("button", { class: "link", onclick: () => goTo(r) }, shortOf(r)))))), ["gaps"]);

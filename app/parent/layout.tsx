@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import SignOutButton from "@/components/app/SignOutButton";
+import ParentMenu from "./ParentMenu";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 
@@ -45,9 +45,11 @@ export default async function ParentLayout({
           <span className="font-wordmark font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight">
             {PARENT_COPY.wordmark}
           </span>
-          {/* The staff header's sign-out choice: this device, or every other
-              one, for a parent's lost phone (#61). */}
-          <SignOutButton />
+          {/* The same menu as the staff header: My details, the staff side for
+              someone who is both, and the sign-out choice (#61). A parent's
+              name is the school's record, which the parent side does not
+              read, so the menu shows the address they sign in with. */}
+          <ParentMenu name={user.email || PARENT_COPY.menuName} />
         </div>
       </header>
       <main id="main">{children}</main>

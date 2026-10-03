@@ -21,6 +21,8 @@
 export const PARENT_COPY = {
   /** The wordmark, as the brand renders it in-product: text, Newsreader. */
   wordmark: "Rahat",
+  /** The name menu's button when a parent's sign-in has no email (a phone sign-in). */
+  menuName: "Your account",
   signOut: "Sign out",
 
   loading: "One moment.",

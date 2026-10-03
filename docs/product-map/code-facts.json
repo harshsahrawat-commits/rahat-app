@@ -581,7 +581,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -600,7 +600,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -610,7 +610,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -645,6 +645,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -707,12 +713,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -777,7 +783,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -796,7 +802,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -806,7 +812,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -841,6 +847,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -978,12 +990,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -1070,7 +1082,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1089,7 +1101,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1099,7 +1111,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1134,6 +1146,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -1316,12 +1334,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -1399,7 +1417,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1418,7 +1436,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1428,7 +1446,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1463,6 +1481,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -1630,12 +1654,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -1706,7 +1730,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1725,7 +1749,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1735,7 +1759,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1770,6 +1794,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -1897,12 +1927,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -1957,7 +1987,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1976,7 +2006,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1986,7 +2016,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -2021,6 +2051,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -2198,12 +2234,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -2258,7 +2294,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -2277,7 +2313,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -2287,7 +2323,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -2322,6 +2358,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -2484,12 +2526,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -2574,7 +2616,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -2593,7 +2635,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -2603,7 +2645,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -2638,6 +2680,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -2840,12 +2888,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -2946,7 +2994,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -2965,7 +3013,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -2975,7 +3023,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3010,6 +3058,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -3267,12 +3321,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -3365,7 +3419,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3384,7 +3438,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -3394,7 +3448,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3429,6 +3483,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -3591,12 +3651,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -3687,7 +3747,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3706,7 +3766,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -3716,7 +3776,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3751,6 +3811,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -3913,12 +3979,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -4019,7 +4085,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4038,7 +4104,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4048,7 +4114,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4083,6 +4149,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -4245,12 +4317,246 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
+   "route": "/[school]/me",
+   "file": "app/[school]/me/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/[school]/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "pattern": "/*",
+     "at": "app/[school]/me/page.tsx:30",
+     "from": "screen",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/[school]/layout.tsx:53",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "pattern": "/*",
+     "at": "components/app/AppHeader.tsx:43",
+     "from": "layout",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin",
+     "pattern": "/*/admin",
+     "at": "components/app/AppHeader.tsx:52",
+     "from": "layout",
+     "targets": [
+      "/[school]/admin"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/students",
+     "pattern": "/*/students",
+     "at": "components/app/AppHeader.tsx:57",
+     "from": "layout",
+     "targets": [
+      "/[school]/students"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/RefusalView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "notFound",
+     "at": "app/[school]/me/page.tsx:19",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/me/page.tsx:18",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:81",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:69",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:87",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/layout.tsx:130",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:24",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:76",
+     "from": "layout"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/layout.tsx:129",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "my-details.confirmEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "my-details.currentSignInEmail",
+     "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "my-details.requestEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "my-details.updateMyDetails",
+     "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/RefusalView.tsx:2",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -4318,7 +4624,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4337,7 +4643,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4347,7 +4653,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4382,6 +4688,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -4459,12 +4771,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -4541,7 +4853,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4560,7 +4872,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4570,7 +4882,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4595,6 +4907,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -4697,12 +5015,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -4760,7 +5078,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4779,7 +5097,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4789,7 +5107,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4824,6 +5142,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -4906,12 +5230,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -4969,7 +5293,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/AppHeader.tsx:31",
+     "at": "components/app/AppHeader.tsx:43",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4988,7 +5312,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/AppHeader.tsx:40",
+     "at": "components/app/AppHeader.tsx:52",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4998,7 +5322,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/AppHeader.tsx:45",
+     "at": "components/app/AppHeader.tsx:57",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -5033,6 +5357,12 @@
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -5105,12 +5435,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -5214,6 +5544,12 @@
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -5236,12 +5572,128 @@
    "actions": [
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
+   "route": "/parent/me",
+   "file": "app/parent/me/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/parent/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "app/parent/me/page.tsx:18",
+     "from": "screen",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/parent/layout.tsx:37",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:69",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:87",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/parent/layout.tsx:37",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "my-details.confirmEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "my-details.currentSignInEmail",
+     "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "my-details.requestEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "my-details.updateMyDetails",
+     "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],
@@ -5300,6 +5752,12 @@
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
     }
    ],
    "gates": [
@@ -5327,12 +5785,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:19",
+     "at": "components/app/SignOutButton.tsx:24",
      "from": "layout"
     }
    ],

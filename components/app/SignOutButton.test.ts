@@ -17,7 +17,8 @@ function stripComments(src: string): string {
 const code = stripComments(readFileSync(path.join(here, "SignOutButton.tsx"), "utf8"));
 
 describe("the sign-out choice's words", () => {
-  const strings = Object.values(SIGN_OUT_COPY);
+  // A sentence built from a name is checked with a sample name.
+  const strings = Object.values(SIGN_OUT_COPY).map((v) => (typeof v === "function" ? v("Ritu Verma") : v));
 
   it("offers the two answers the owner chose", () => {
     expect(SIGN_OUT_COPY.here).toBe("Sign out on this device");

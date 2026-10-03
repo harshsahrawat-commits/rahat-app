@@ -128,13 +128,22 @@ export default async function SchoolLayout({
   // the school's set-up area.
   const role = await staffRoleIn(found.id);
   const isAdmin = isAdminRole(role);
+  // The name menu shows the person's name, and the parent side to someone who
+  // is also a parent (never the admin). A failed read of either only leaves
+  // the menu plainer; the page is not stopped for it.
+  const [me, family] = await Promise.all([
+    supabase.from("staff").select("full_name").eq("school_id", found.id).eq("user_id", user.id).maybeSingle(),
+    isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
+  ]);
+  const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
 
   return (
     <>
       <AppHeader
-        email={user.email || (user.phone ? formatIndianMobile(user.phone) : "")}
+        name={me.data?.full_name || fallbackName}
         school={school}
         isAdmin={isAdmin}
+        isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
       />
       <main id="main">{children}</main>
     </>

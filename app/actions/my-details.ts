@@ -1,0 +1,147 @@
+"use server";
+
+/**
+ * A person's own details (#225; the owner, 3 October 2026): their name and
+ * phone change at once; their sign-in email changes only after they type a
+ * code sent to the NEW address, and then the old address gets a plain notice
+ * and the school's admins are told.
+ *
+ * Every action re-fetches the signed-in person (getUser) and writes through
+ * their own session. The database decides what they may change on their own
+ * staff row (policy staff_update_self and staff_role_write_guard, migration
+ * 20261003120000): their name and phone, and their email only to the address
+ * they sign in with, never their kind, title, dates or sign-in. A parent's
+ * name and phone are the school's record, which the parent side does not
+ * write yet; their sign-in email changes the same way.
+ */
+
+import { revalidatePath } from "next/cache";
+import { MY_DETAILS_COPY as COPY } from "@/components/app/my-details-copy";
+import { EMAIL_REGEX, canonicalizePhone, toE164India } from "@/lib/contact";
+import { sendEmail } from "@/lib/email/resend";
+import { dayInWords } from "@/lib/school/dates";
+import type { SetupResult } from "@/lib/school/setup-result";
+import { cleanName } from "@/lib/school/validate";
+import { createClient } from "@/lib/supabase/server";
+import { COULDNT_REACH } from "@/lib/supabase/access";
+import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
+import { todayInIndia } from "@/lib/attendance/register";
+
+type Result = { ok: true; told?: boolean } | { ok: false; error: string; field?: "name" | "phone" | "email" | "code" };
+
+/** The address the signed-in person signs in with (null for a phone sign-in or nobody). */
+export async function currentSignInEmail(): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user?.email ?? null;
+}
+
+/** Name and phone, on every staff row the person has. */
+export async function updateMyDetails(input: { name: string; phone: string }): Promise<SetupResult> {
+  const name = cleanName(input?.name);
+  if (!name) return { ok: false, error: COPY.you.nameRequired, field: "name" };
+  if (tooLong(name, FIELD_LIMITS.fullName)) return { ok: false, error: COPY.you.nameTooLong(FIELD_LIMITS.fullName), field: "name" };
+  const typed = (input?.phone ?? "").trim();
+  let phone: string | null = null;
+  if (typed) {
+    const e164 = toE164India(typed);
+    if (!e164) return { ok: false, error: COPY.you.phoneInvalid, field: "value" };
+    phone = `91${canonicalizePhone(e164)}`;
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: COULDNT_REACH };
+
+  const { data, error } = await supabase.from("staff").update({ full_name: name, phone }).eq("user_id", user.id).select("id");
+  if (error) {
+    console.error("[my-details] update failed:", error);
+    return { ok: false, error: COULDNT_REACH };
+  }
+  if (!data || data.length === 0) return { ok: false, error: COPY.you.parentNote };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Sends a six-digit code to the new address. Nothing changes until it is typed. */
+export async function requestEmailChange(newEmail: string): Promise<Result> {
+  const email = String(newEmail ?? "").trim().toLowerCase();
+  if (!EMAIL_REGEX.test(email)) return { ok: false, error: COPY.email.invalid, field: "email" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: COULDNT_REACH };
+  if ((user.email ?? "").toLowerCase() === email) return { ok: false, error: COPY.email.same, field: "email" };
+
+  const { error } = await supabase.auth.updateUser({ email });
+  if (error) return emailRefusal(error);
+  return { ok: true };
+}
+
+/**
+ * Checks the code sent to the new address; then the person's staff rows take
+ * the new address, the old one is told, and the admins of each school they
+ * work at are told.
+ */
+export async function confirmEmailChange(newEmail: string, code: string): Promise<Result> {
+  const email = String(newEmail ?? "").trim().toLowerCase();
+  const token = String(code ?? "").replace(/\D/g, "");
+  if (!EMAIL_REGEX.test(email)) return { ok: false, error: COPY.email.invalid, field: "email" };
+  if (token.length !== 6) return { ok: false, error: COPY.email.badCode, field: "code" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: COULDNT_REACH };
+  const oldEmail = user.email ?? "";
+
+  const verified = await supabase.auth.verifyOtp({ email, token, type: "email_change" });
+  if (verified.error) return { ok: false, error: COPY.email.badCode, field: "code" };
+
+  // The staff rows follow the sign-in address (the database allows exactly this).
+  const rows = await supabase.from("staff").update({ email }).eq("user_id", user.id).select("id, school_id, full_name");
+  if (rows.error) console.error("[my-details] staff email update failed:", rows.error);
+
+  const day = dayInWords(todayInIndia()) ?? todayInIndia();
+  // Whether the old address was told, so the page claims only what happened.
+  let told = false;
+  if (oldEmail) {
+    const sent = await sendEmail({ to: oldEmail, subject: COPY.notice.oldSubject, text: COPY.notice.oldText(email, day) });
+    told = sent.ok;
+  }
+  // The admins of each school the person works at, other than themselves.
+  const mine = rows.data ?? [];
+  const name = mine[0]?.full_name ?? email;
+  const schools = [...new Set(mine.map((r) => r.school_id))];
+  if (schools.length > 0) {
+    const admins = await supabase
+      .from("staff")
+      .select("email, user_id")
+      .in("school_id", schools)
+      .eq("role", "admin")
+      .not("email", "is", null);
+    for (const admin of admins.data ?? []) {
+      if (!admin.email || admin.user_id === user.id) continue;
+      await sendEmail({ to: admin.email, subject: COPY.notice.adminSubject(name), text: COPY.notice.adminText(name, oldEmail, email, day) });
+    }
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, told };
+}
+
+function emailRefusal(error: { status?: number; code?: string; message?: string }): Result {
+  const message = (error.message ?? "").toLowerCase();
+  if (error.status === 429 || /rate|seconds/.test(message)) return { ok: false, error: COPY.email.wait };
+  if (/already|registered|exists/.test(message) || error.code === "email_exists") {
+    return { ok: false, error: COPY.email.taken, field: "email" };
+  }
+  console.error("[my-details] email change refused:", error);
+  return { ok: false, error: COPY.email.failed };
+}

@@ -1,7 +1,11 @@
 "use client";
 
 /**
- * "Sign out" in the staff and parent headers, as a choice (issue #61).
+ * The menu under the person's name, top right of the staff and parent headers
+ * (the owner, 3 October 2026, #202 and #225): "My details", "Switch to parent
+ * side" (or back) for someone who is both, and sign out, as a choice (issue
+ * #61). "My memory" joins it when it is built. Without a name it is the plain
+ * "Sign out" choice it began as.
  *
  * Pressing it opens a small panel with two answers. "Sign out on this device"
  * is the everyday one: a teacher on the shared staff-room computer must not
@@ -15,6 +19,7 @@
  * ignores presses instead of being disabled, so the keyboard keeps its place.
  */
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { signOut, signOutOtherDevices } from "@/app/actions/auth";
 import { SIGN_OUT_COPY as COPY } from "./sign-out-copy";
@@ -22,7 +27,17 @@ import { SIGN_OUT_COPY as COPY } from "./sign-out-copy";
 const BUTTON =
   "inline-flex w-full items-center justify-center font-medium rounded-md transition-colors duration-150 cursor-pointer min-h-[44px] px-4 py-2 text-[15px] text-center leading-snug aria-disabled:opacity-70 aria-disabled:cursor-not-allowed";
 
-export default function SignOutButton() {
+export type MenuLink = { href: string; label: string };
+
+export default function SignOutButton({
+  name,
+  links = [],
+}: {
+  /** The person's name: the menu's button. Without it the button says "Sign out". */
+  name?: string;
+  /** Above the sign-out choices: My details, and the switch for someone who is both. */
+  links?: readonly MenuLink[];
+} = {}) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<"done" | "failed" | null>(null);
   const [pending, startTransition] = useTransition();
@@ -76,9 +91,23 @@ export default function SignOutButton() {
           if (!open) setResult(null);
           setOpen(!open);
         }}
-        className="inline-flex items-center min-h-[44px] whitespace-nowrap text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[14px] cursor-pointer"
+        aria-label={name ? COPY.menuAria(name) : undefined}
+        className={
+          name
+            ? "inline-flex items-center gap-1.5 min-h-[44px] max-w-[16rem] whitespace-nowrap text-text hover:text-primary font-heading text-[19px] md:text-[20px] cursor-pointer"
+            : "inline-flex items-center min-h-[44px] whitespace-nowrap text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[14px] cursor-pointer"
+        }
       >
-        {COPY.open}
+        {name ? (
+          <>
+            <span className="truncate">{name}</span>
+            <span aria-hidden="true" className="text-[13px] text-muted">
+              ▾
+            </span>
+          </>
+        ) : (
+          COPY.open
+        )}
       </button>
 
       <div
@@ -86,6 +115,22 @@ export default function SignOutButton() {
         hidden={!open}
         className="absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-muted/75 bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
       >
+        {links.length > 0 ? (
+          <ul className="mb-4 flex flex-col gap-1 border-b border-border pb-3">
+            {links.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  prefetch={false}
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-[44px] items-center rounded-md px-2 text-[15px] text-text hover:bg-surface"
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <form action={signOut}>
           <button type="submit" className={`${BUTTON} bg-primary text-on-primary hover:bg-primary-hover`}>
             {COPY.here}

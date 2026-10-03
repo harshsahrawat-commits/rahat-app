@@ -68,25 +68,37 @@
  "layouts": [
   {
    "file": "components/app/AppHeader.tsx",
-   "name": "Staff header",
+   "name": "Staff header, with the menu under the person's name",
    "leadsTo": [
     {
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:43"
     },
     {
      "label": "School set-up ('Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:52"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:57"
+    },
+    {
+     "label": "My details (the menu under their name)",
+     "to": "/[school]/me",
+     "when": "Every member of staff",
+     "at": "components/app/AppHeader.tsx:31"
+    },
+    {
+     "label": "Switch to parent side (the menu under their name)",
+     "to": "/parent",
+     "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
+     "at": "components/app/AppHeader.tsx:32"
     }
    ]
   },
@@ -261,6 +273,37 @@
      "to": "/app",
      "when": "Anyone a page refuses (#228), except someone whose time at the school has ended, who is offered Sign out instead",
      "at": "components/app/RefusalView.tsx:31"
+    }
+   ]
+  },
+  {
+   "file": "components/app/SignOutButton.tsx",
+   "name": "The menu under the person's name",
+   "leadsTo": [
+    {
+     "label": "My details, and Switch to parent or staff side (the links each header gives it)",
+     "to": "/[school]/me",
+     "when": "The staff header gives My details (/[school]/me) and, for staff who are also parents, /parent; the parent frame gives /parent/me and, for someone also on a school's staff, /app",
+     "at": "components/app/SignOutButton.tsx:123",
+     "toNote": "/[school]/me, /parent, /parent/me or /app"
+    }
+   ]
+  },
+  {
+   "file": "app/parent/ParentMenu.tsx",
+   "name": "The parent side's menu under the person's name",
+   "leadsTo": [
+    {
+     "label": "My details",
+     "to": "/parent/me",
+     "when": "Everyone on the parent side",
+     "at": "app/parent/ParentMenu.tsx:34"
+    },
+    {
+     "label": "Switch to staff side",
+     "to": "/app",
+     "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
+     "at": "app/parent/ParentMenu.tsx:35"
     }
    ]
   }
@@ -468,19 +511,19 @@
      "label": "Sign out",
      "does": "Opens a small panel with two choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:69"
+     "at": "components/app/SignOutButton.tsx:87"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out on this device only and goes to the sign-in page",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one. Then says 'Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.'",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:100"
+     "at": "components/app/SignOutButton.tsx:145"
     },
     {
      "label": "Try again",
@@ -588,6 +631,97 @@
    "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, so a principal, counselor, custom account or admin can see 'Your class: 8-B' with today's count but no button, and cannot open that register. Only Class teachers are listed; co-class teachers are not. An admin without assignments is told 'The admin chooses ... in School set-up'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found — Rahat', because this page sets no title of its own."
   },
   {
+   "route": "/[school]/me",
+   "name": "My details",
+   "area": "Staff",
+   "purpose": "A member of staff's own details: their name and phone, their sign-in email (changed with a code sent to the new address), and light or dark on this device.",
+   "shows": [
+    "'← Back to your home', the heading 'My details' and one line on what it holds",
+    "'You': Your name and Your phone (optional, an Indian mobile), with Save; 'Saved.' after",
+    "'Your sign-in email': 'You sign in with <email>.' and 'Change your email', which asks for the new address and sends a six-digit code to it, then asks for the code; after it, 'Your sign-in email is now <email>.' (and 'We have told your old address, and your school's admin.' when those emails went)",
+    "'How Rahat looks': Light or dark, Follow this device / Light / Dark, remembered on this device"
+   ],
+   "actions": [
+    {
+     "label": "Save (name and phone)",
+     "does": "Changes their name and phone on every staff row they have, at once",
+     "calls": "app/actions/my-details.updateMyDetails",
+     "at": "components/app/MyDetailsForm.tsx:52"
+    },
+    {
+     "label": "Send code (a new email)",
+     "does": "Sends a six-digit code to the new address only; nothing changes yet",
+     "calls": "app/actions/my-details.requestEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:114"
+    },
+    {
+     "label": "Change my email",
+     "does": "Checks the code; the sign-in and their staff rows take the new address; a notice goes to the old address and to the school's admins",
+     "calls": "app/actions/my-details.confirmEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:125"
+    },
+    {
+     "label": "Follow this device / Light / Dark",
+     "does": "Sets light or dark for this device at once, and remembers it there",
+     "calls": null,
+     "at": "components/app/MyDetailsForm.tsx:246"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Back to your home",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/me/page.tsx:30"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff of the school opens their own details.",
+     "at": "app/[school]/me/page.tsx:18",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.' Their own details are at /parent/me.",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own details are under their own school's address.",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "On production the email change needs two dashboard settings first (docs/operations.md, 'Hosted settings read in the dashboard'): the Change email address template, and Secure email change off. Without an email key the notices are skipped, and the page then says only that the email changed."
+  },
+  {
    "route": "/[school]/[...rest]",
    "name": "This page doesn't exist. (tab title: Page not found — Rahat)",
    "area": "Staff",
@@ -603,13 +737,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in (staff only, in the header)",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:100"
+     "at": "components/app/SignOutButton.tsx:145"
     }
    ],
    "leadsTo": [
@@ -2934,13 +3068,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:100"
+     "at": "components/app/SignOutButton.tsx:145"
     },
     {
      "label": "Try again",
@@ -3093,13 +3227,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:100"
+     "at": "components/app/SignOutButton.tsx:145"
     },
     {
      "label": "Try again",
@@ -3198,13 +3332,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:100"
+     "at": "components/app/SignOutButton.tsx:145"
     },
     {
      "label": "Try again",
@@ -3763,13 +3897,13 @@
      "label": "Sign out (header)",
      "does": "Opens the sign-out choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:69"
+     "at": "components/app/SignOutButton.tsx:87"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     },
     {
      "label": "Sign out of all my other devices",
@@ -3807,7 +3941,7 @@
      "label": "Sign out on this device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     },
     {
      "label": "automatic redirect",
@@ -3872,6 +4006,75 @@
    "asBuilt": "The list is the person's own confirmed children only (parent_children_display), never everyone their rules let them read; a member of staff with no family here is sent to /app (#202, gap 5). The 'switch account type' between the staff and parent sides is decided but not built. A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. No screen in the app calls the action that creates a parent account and links children (createParentAccount in app/actions/guardians.ts), so parents are linked outside these screens. The header wordmark is not a link."
   },
   {
+   "route": "/parent/me",
+   "name": "My details (parent side)",
+   "area": "Parents",
+   "purpose": "The parent side's own details: the address they sign in with (changed with a code sent to the new address) and light or dark on this device. A parent's name and phone are the school's record.",
+   "shows": [
+    "'← Back to your home', the heading 'My details' and one line on what it holds",
+    "'Your school keeps your name and phone number. To change them, ask the school.'",
+    "'Your sign-in email', as on the staff side",
+    "'How Rahat looks', as on the staff side"
+   ],
+   "actions": [
+    {
+     "label": "Send code (a new email)",
+     "does": "Sends a six-digit code to the new address only",
+     "calls": "app/actions/my-details.requestEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:114"
+    },
+    {
+     "label": "Change my email",
+     "does": "Checks the code; the sign-in takes the new address; a notice goes to the old address",
+     "calls": "app/actions/my-details.confirmEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:125"
+    },
+    {
+     "label": "Follow this device / Light / Dark",
+     "does": "Sets light or dark for this device at once, and remembers it there",
+     "calls": null,
+     "at": "components/app/MyDetailsForm.tsx:246"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Back to your home",
+     "to": "/parent",
+     "when": null,
+     "at": "app/parent/me/page.tsx:23"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in.",
+     "at": "lib/supabase/middleware.ts:174",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Anyone signed in opens it: it shows only their own sign-in email and this device's look. Staff reach their own details from the staff side.",
+     "at": "app/parent/layout.tsx:37",
+     "text": "if (!user) redirect(\"/sign-in\");"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Name and phone for parents wait for the parent side to be able to write them (the school keeps them today)."
+  },
+  {
    "route": "/parent/children/[studentId]",
    "name": "The child's full name (the page heading)",
    "area": "Parents",
@@ -3930,13 +4133,13 @@
      "label": "Sign out (header)",
      "does": "Opens the sign-out choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:69"
+     "at": "components/app/SignOutButton.tsx:87"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     },
     {
      "label": "Sign out of all my other devices",
@@ -3974,7 +4177,7 @@
      "label": "Sign out on this device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:89"
+     "at": "components/app/SignOutButton.tsx:134"
     }
    ],
    "access": [
