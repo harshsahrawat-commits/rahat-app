@@ -10,6 +10,7 @@ const STRUCTURE_MIGRATIONS = [
   "20260929120000_staff_kinds_and_designations.sql",
   "20260930120000_teaching_groups_and_responsibilities.sql",
   "20261001130000_small_rules_before_the_first_school.sql",
+  "20261003120000_staff_presets_and_abilities.sql",
 ];
 // Step 5a's records migration raises many hints for the screens 5b rebuilds;
 // of them, only its re-poured session guard's reaches School set-up.

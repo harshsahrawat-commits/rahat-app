@@ -5,8 +5,9 @@
  * head of department, coordinator, examination duty, each from the school's
  * own list, held by a person with dates and, where it applies, a Section, a
  * Class or a subject. On the left who holds what, with "Assign" and "Ends
- * on"; on the right the list itself, added to and, while nobody has ever
- * held one, removed. Every change goes through
+ * on"; on the right the list itself: Rahat's presets (#225), which the school
+ * stops using or uses again, and its own, added to and, while nobody has
+ * ever held one, removed. Every change goes through
  * app/actions/setup-responsibilities.ts, which the database checks again.
  */
 
@@ -16,6 +17,7 @@ import {
   assignResponsibility,
   endResponsibility,
   removeResponsibilityKind,
+  setResponsibilityKindInUse,
 } from "@/app/actions/setup-responsibilities";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import type { SetupField } from "@/lib/school/setup-result";
@@ -23,7 +25,7 @@ import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
 import type { SectionWithLabel, StaffOption } from "../structure-reads";
 import { todayInIndia } from "../subjects/logic";
-import { ConfirmRemove, PrimaryButton } from "../ui/buttons";
+import { ConfirmRemove, PrimaryButton, TextButton } from "../ui/buttons";
 import EndOnForm from "../ui/EndOnForm";
 import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import Parts from "../ui/Parts";
@@ -31,7 +33,14 @@ import { useSetupAction } from "../ui/useSetupAction";
 import type { ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy, type StaffCopy } from "./copy";
 
-export type ResponsibilityKindView = { code: string; label: string };
+export type ResponsibilityKindView = {
+  code: string;
+  label: string;
+  /** One of the responsibilities every school starts with: stopped, never removed. */
+  preset: boolean;
+  /** Stopped: no longer offered, still on every assignment made before. */
+  archived: boolean;
+};
 export type NamedOption = { id: string; name: string };
 
 const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
@@ -65,6 +74,9 @@ export default function ResponsibilitiesManager({
   const open = assignments.filter((a) => a.to === null);
   const earlier = assignments.filter((a) => a.to !== null);
   const labelOf = new Map(kinds.map((k) => [k.code, k.label] as const));
+  // A stopped responsibility is no longer given; it keeps its name on the
+  // assignments made before.
+  const offered = kinds.filter((k) => !k.archived);
 
   return (
     <section aria-labelledby="responsibilities" className="min-w-0">
@@ -76,7 +88,7 @@ export default function ResponsibilitiesManager({
       <div className="mt-6 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] xl:gap-12 2xl:gap-16">
         <div className="min-w-0">
           <h3 className={H3}>{words.list.heading}</h3>
-          {kinds.length === 0 ? (
+          {offered.length === 0 ? (
             <p className="mt-2 text-[15px] text-muted">{words.list.noKinds}</p>
           ) : staff.length === 0 ? (
             <p className="mt-2 text-[15px] text-muted">{copy.classTeachers.noStaff}</p>
@@ -84,7 +96,7 @@ export default function ResponsibilitiesManager({
             <AssignResponsibilityForm
               school={school}
               copy={copy}
-              kinds={kinds}
+              kinds={offered}
               staff={staff}
               sections={sections}
               classes={classes}
@@ -411,6 +423,33 @@ function KindRow({
 }) {
   const words = copy.responsibilities.kinds;
   const remove = useSetupAction();
+  const toggle = useSetupAction();
+  if (kind.preset) {
+    // Rahat's presets are stopped and used again, never removed (#225).
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <h4 className={`text-[15px] ${kind.archived ? "text-muted" : "text-text"}`}>{kind.label}</h4>
+          {kind.archived ? <p className="text-[13px] text-muted">{words.stoppedNote}</p> : null}
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <TextButton
+            type="button"
+            busy={toggle.pending}
+            aria-label={kind.archived ? words.useAgainAria(kind.label) : words.stopAria(kind.label)}
+            onClick={() =>
+              toggle.run(() => setResponsibilityKindInUse(school, kind.code, kind.archived), {
+                onDone: () => onLeft(kind.archived ? words.usedAgain(kind.label) : words.stopped(kind.label)),
+              })
+            }
+          >
+            {toggle.pending ? words.saving : kind.archived ? words.useAgain : words.stop}
+          </TextButton>
+          <FormMessage error={toggle.error} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <h4 className="text-[15px] text-text">{kind.label}</h4>

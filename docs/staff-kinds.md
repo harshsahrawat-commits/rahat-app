@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-03 at 7b3dbb7
+verified: 2026-10-03 at 3a2b251
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -60,7 +60,7 @@ What this settles:
 
 | Thing | What it is | Who defines it |
 | --- | --- | --- |
-| **Designation** | The post title: TGT, Laboratory Assistant, Bus Conductor | The school's list (`staff_designations`, step 4a) |
+| **Designation** (post title) | The post title: TGT, Laboratory Assistant, Bus Conductor. Belongs to a kind (PGT to Teacher), or to none for a title the school adds untied | The school's list (`staff_designations`, step 4a), starting from Rahat's presets for each kind (section 8) |
 | **Account kind** | What a person may do in Rahat: a named set of permissions from Rahat's catalogue, with a description | Rahat's defaults, and the school's own kinds through the admin |
 | **Responsibility or teaching assignment** | Class teacher of 8-B; teaches Mathematics for 8-A; head of English | Dated assignments (step 4b) |
 
@@ -225,14 +225,39 @@ person on a kind that cannot sign in is refused a login by the database
 refusal ("staff kinds and designations"), and since step 5a what a school-added kind
 reaches on every record table and in the bucket.
 
-## 8. Presets and adding a person: decided 3 October 2026, not built
+**The presets (migration `20261003120000_staff_presets_and_abilities.sql`, #225).**
+`staff_designations` gained `kind_id`, `built_in_key` (fixed once set:
+`designation_key_fixed`) and `usual_level_from`/`usual_level_to`; school-scoped `vocab`
+rows of the domain `responsibility` carry `meta.built_in_key`, `meta.kind` and
+`meta.scope`, and `vocab.archived_at` stops one (a preset is never deleted or recoded:
+`responsibility_preset_kept`, `responsibility_key_fixed`; a stopped one is not given:
+`responsibility_retired`). `seed_default_staff_designations(s)` and
+`seed_default_responsibilities(s)` run from the schools trigger after the kinds, with the
+same lists as `lib/school/presets.ts`, which a test keeps equal.
+`responsibility_assignments.class_level_ids` is the Classes of an in-charge (null for the
+whole school). `staff_abilities` holds an ability given (`given`) or taken away, with a scope
+(`school`, `classes`, `section`) and dates; only the admin writes it, the admin and the
+person read it, and nothing reads it for access until #64. `my_staff_id(s)` is the caller's
+staff row while they have not left; `school_exists(slug)` lets a refusal say "a school you
+don't work at" (#228); `staff.phone` and the policy `staff_update_self` let a person change
+their own name, phone and, to their sign-in address, email (`staff_email_not_sign_in`).
+
+## 8. Presets and adding a person: decided 3 October 2026
 
 The owner planned the staff set-up on 3 October 2026
-([#225](https://github.com/harshsahrawat-commits/rahat-app/issues/225)). None of it is built:
-today a school's post titles and its own responsibilities start empty and are not tied to
-kinds, and what a teacher teaches is set on Who teaches what. The owner wants the admin's
-screens finished first, starting with this one, and then each kind's home screen, which
-varies by post title.
+([#225](https://github.com/harshsahrawat-commits/rahat-app/issues/225)). The owner wants the
+admin's screens finished first, starting with this one, and then each kind's home screen,
+which varies by post title.
+
+**Built (migration `20261003120000_staff_presets_and_abilities.sql`):** the presets below
+are seeded into every school, new and existing, and the Staff screen shows the post titles
+under their kinds, each teacher title with the Classes it usually teaches, and lets the
+admin stop using a preset responsibility instead of removing it. The same migration lays
+down, without yet putting them in force: the Classes an in-charge covers, abilities given to
+or taken from one person (`staff_abilities`), and a person's own phone. **Not built yet:**
+adding a person in one flow and a person's own page (the Staff page rebuild), and the
+access rule that reads abilities and in-charge Classes (#64). Until the rebuild, what a
+teacher teaches is still set on Who teaches what.
 
 **Presets.** Every school starts with the ten kinds of section 4 and, for each, these post
 titles and responsibilities, drawn from section 1's research and approved as drafted. The

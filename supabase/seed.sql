@@ -112,7 +112,7 @@ declare
   asm_clear constant uuid := 'de000000-0000-4000-8000-0000000000e1'; -- Maths 4-A, nobody below 40%
   asm_mixed constant uuid := 'de000000-0000-4000-8000-0000000000e2'; -- Maths 4-A, below / exactly at / above
   asm_8a    constant uuid := 'de000000-0000-4000-8000-0000000000e3'; -- Science 8-A
-  teacher_designation_id constant uuid := 'de000000-0000-4000-8000-0000000000c1'; -- TGT
+  teacher_designation_id uuid; -- TGT, one of the preset post titles every school starts with
 
   -- The school as School set-up describes it (steps 3 and 4b): the session
   -- that holds today, the usual Classes, a Section of Class IV and of Class
@@ -232,11 +232,11 @@ begin
   --    onboarding tour, as a new user sees it.
   --    Each row's kind of account is found from its role by the trigger
   --    staff_a_kind_derives_role (step 4a): the school's default kinds were
-  --    written by the trigger on schools above. The teacher gets a designation
-  --    and a joining date, so the Staff screen has something to show.
-  insert into public.staff_designations (id, school_id, name, sort_order) values
-    (teacher_designation_id, dev_school_id, 'TGT', 1),
-    (gen_random_uuid(),      dev_school_id, 'PRT', 2);
+  --    written by the trigger on schools above, with their preset post
+  --    titles (#225). The teachers are TGTs, and have a joining date, so the
+  --    Staff screen has something to show.
+  select id into strict teacher_designation_id from public.staff_designations
+    where school_id = dev_school_id and built_in_key = 'tgt';
 
   insert into public.staff (id, school_id, user_id, role, full_name, email, designation_id, joined_on) values
     (gen_random_uuid(), dev_school_id, principal_user_id, 'principal', 'Priya Principal Test', principal_email, null, '2020-04-01'),

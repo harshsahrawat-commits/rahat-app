@@ -249,13 +249,13 @@ describe("designations", () => {
     expect(await addDesignation("sunrise", "")).toMatchObject({ ok: false, field: "name" });
   });
 
-  it("says when a designation is a repeat, or is still held", async () => {
+  it("says when a post title is a repeat, or is still held", async () => {
     setup({ "staff_designations.insert": { error: { code: "23505" } } });
-    expect(await addDesignation("sunrise", "TGT")).toEqual({ ok: false, error: "Your school already has that designation.", field: "name" });
+    expect(await addDesignation("sunrise", "TGT")).toEqual({ ok: false, error: "Your school already has that post title.", field: "name" });
     setup({ "staff_designations.delete": { error: { code: "23503" } } });
     expect(await removeDesignation("sunrise", TGT)).toEqual({
       ok: false,
-      error: "Someone holds that designation. Change theirs first, or stop using it instead.",
+      error: "Someone holds that post title. Change theirs first, or stop using it instead.",
     });
   });
 });

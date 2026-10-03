@@ -1,0 +1,68 @@
+// Keeps the presets the screens show equal to the ones the database seeds
+// into every school, and checks the "suggest, never limit" rule for Classes.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
+import { PRESET_POST_TITLES, PRESET_RESPONSIBILITIES, isUsualLevel, presetResponsibility } from "./presets";
+
+const MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261003120000_staff_presets_and_abilities.sql"),
+  "utf8",
+);
+
+describe("the preset post titles", () => {
+  it("match the titles the migration seeds into every school, row for row", () => {
+    const body = MIGRATION.match(/function public\.seed_default_staff_designations[\s\S]*?\) as d\(/)?.[0] ?? "";
+    const rows = [
+      ...body.matchAll(/\('([a-z_]+)', '([a-z_]+)', '((?:[^']|'')+)', (\d+), (null(?:::smallint)?|-?\d+), (null(?:::smallint)?|-?\d+)\)/g),
+    ];
+    expect(rows.length).toBe(PRESET_POST_TITLES.length);
+    rows.forEach(([, kind, key, name, , lo, hi], i) => {
+      const preset = PRESET_POST_TITLES[i]!;
+      expect({ kind, key, name: name!.replace(/''/g, "'") }).toEqual({ kind: preset.kind, key: preset.key, name: preset.name });
+      const levels = lo!.startsWith("null") ? null : { from: Number(lo), to: Number(hi) };
+      expect(levels, key).toEqual(preset.usualLevels);
+    });
+  });
+
+  it("belong to Rahat's ten default kinds, with unique keys and names that fit the column", () => {
+    for (const t of PRESET_POST_TITLES) {
+      expect(DEFAULT_KIND_KEYS, t.key).toContain(t.kind);
+      expect(t.name.length, t.key).toBeLessThanOrEqual(40);
+    }
+    expect(new Set(PRESET_POST_TITLES.map((t) => t.key)).size).toBe(PRESET_POST_TITLES.length);
+    expect(new Set(PRESET_POST_TITLES.map((t) => t.name.toLowerCase())).size).toBe(PRESET_POST_TITLES.length);
+    expect(PRESET_POST_TITLES.filter((t) => t.kind === "teacher").map((t) => t.name)).toEqual(["PGT", "TGT", "PRT", "NTT", "PET"]);
+  });
+
+  it("suggest a title's usual Classes and never hold back any other", () => {
+    const prt = PRESET_POST_TITLES.find((t) => t.key === "prt")!;
+    const pet = PRESET_POST_TITLES.find((t) => t.key === "pet")!;
+    const ntt = PRESET_POST_TITLES.find((t) => t.key === "ntt")!;
+    expect(isUsualLevel(prt, 3)).toBe(true);
+    expect(isUsualLevel(prt, 8)).toBe(false);
+    expect(isUsualLevel(ntt, -1)).toBe(true);
+    expect(isUsualLevel(ntt, 1)).toBe(false);
+    expect(isUsualLevel(pet, 12)).toBe(true);
+    expect(isUsualLevel(prt, null)).toBe(true);
+    expect(isUsualLevel(null, 7)).toBe(true);
+  });
+});
+
+describe("the preset responsibilities", () => {
+  it("match the responsibilities the migration seeds into every school", () => {
+    const body = MIGRATION.match(/function public\.seed_default_responsibilities[\s\S]*?\) as r\(/)?.[0] ?? "";
+    const rows = [...body.matchAll(/\('([a-z_]+)', '((?:[^']|'')+)', (\d+), '([a-z_]+)', '([a-z]+)'\)/g)];
+    expect(rows.map(([, code, label, , kind, scope]) => ({ kind, code, label, scope }))).toEqual(
+      PRESET_RESPONSIBILITIES.map((r) => ({ kind: r.kind, code: r.code, label: r.label, scope: r.scope })),
+    );
+  });
+
+  it("never take Rahat's own code, and say what each applies to", () => {
+    expect(PRESET_RESPONSIBILITIES.map((r) => r.code)).not.toContain("class_teacher");
+    expect(presetResponsibility("in_charge")?.scope).toBe("classes");
+    expect(presetResponsibility("head_of_department")?.scope).toBe("subject");
+    expect(presetResponsibility("hod")).toBeNull();
+  });
+});

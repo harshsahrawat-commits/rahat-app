@@ -58,6 +58,19 @@ export const TRIGGER_HINTS = [
   // a school's web address is fixed (#131).
   "group_one_class",
   "school_address_fixed",
+  // 20261003120000: the staff presets, an in-charge's Classes, abilities for
+  // one person, and a person's own details (#225).
+  "designation_key_fixed",
+  "responsibility_key_fixed",
+  "responsibility_preset_kept",
+  "responsibility_retired",
+  "responsibility_class_unknown",
+  "ability_not_for_admin",
+  "ability_no_sign_in",
+  "ability_class_unknown",
+  "ability_moves",
+  "ability_is_dated",
+  "staff_email_not_sign_in",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

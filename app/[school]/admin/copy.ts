@@ -45,7 +45,7 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
     {
       slug: "staff",
       title: "Staff",
-      summary: "Everyone who works at your school: their designation, their kind of account in Rahat, and when they joined.",
+      summary: "Everyone who works at your school: their post title, their kind of account in Rahat, and when they joined.",
       ready: true,
     },
     {

@@ -1392,11 +1392,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       expect(still.rowCount).toBe(1);
     });
 
-    it("a teacher still cannot change any staff row, their own included", async () => {
-      const res = await asUser(TPRI, (c) =>
-        c.query("update staff set role = 'admin' where user_id = $1", [TPRI]),
+    // Since 3 October 2026 a person changes their own name and phone (#225),
+    // so a teacher reaches their own row; the guard still refuses the role.
+    it("a teacher still cannot change their own account kind, or any other staff row", async () => {
+      await refused(TPRI, "update staff set role = 'admin' where user_id = $1", [TPRI], GUARD);
+      const theirs = await asUser(TPRI, (c) =>
+        c.query("update staff set full_name = 'Renamed' where user_id = $1", [TSEC]),
       );
-      expect(res.rowCount).toBe(0);
+      expect(theirs.rowCount).toBe(0);
     });
 
     it("principal and office cannot edit an admin's account, or re-point a row at another login", async () => {
@@ -2711,13 +2714,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       ).id;
       desig.s1 = one(
         await client.query<{ id: string }>(
-          "insert into staff_designations (school_id, name, sort_order) values ($1, 'TGT', 1) returning id",
+          "insert into staff_designations (school_id, name, sort_order) values ($1, 'Senior Teacher', 1) returning id",
           [S1],
         ),
       ).id;
       desig.s2 = one(
         await client.query<{ id: string }>(
-          "insert into staff_designations (school_id, name, sort_order) values ($1, 'PRT', 1) returning id",
+          "insert into staff_designations (school_id, name, sort_order) values ($1, 'Junior Teacher', 1) returning id",
           [S2],
         ),
       ).id;
@@ -8080,6 +8083,332 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
     });
   });
 
+  // ── Staff presets, the in-charge's Classes, abilities and own details (#225)
+  // Migration 20261003120000: every school starts with its kinds' preset post
+  // titles and responsibilities; an in-charge leads the whole school or some
+  // Classes; the admin gives or takes an ability from one person; a person
+  // changes their own name, phone and (to their sign-in) email.
+  describe("staff presets, in-charge Classes, abilities and own details (#225)", () => {
+    async function hintOf(userId: string, sql: string, params: unknown[]): Promise<string | undefined> {
+      try {
+        await asUser(userId, (c) => c.query(sql, params));
+      } catch (e) {
+        return (e as { hint?: string }).hint;
+      }
+      return undefined;
+    }
+    const staffOf = async (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+    const presetId = async (school: string, key: string) =>
+      insId("select id from staff_designations where school_id = $1 and built_in_key = $2", [school, key]);
+    const presetVocab = async (school: string, code: string) =>
+      insId("select id from vocab where school_id = $1 and domain = 'responsibility' and code = $2", [school, code]);
+
+    it("every school starts with 42 preset post titles and 9 preset responsibilities, each tied to its own school's kind", async () => {
+      for (const school of [S1, S2]) {
+        const titles = await client.query<{ n: string; tied: string; keys: string }>(
+          `select count(*) as n,
+                  count(*) filter (where k.school_id = d.school_id) as tied,
+                  count(distinct d.built_in_key) as keys
+             from staff_designations d left join staff_kinds k on k.id = d.kind_id
+            where d.school_id = $1 and d.built_in_key is not null`,
+          [school],
+        );
+        expect(one(titles)).toEqual({ n: "42", tied: "42", keys: "42" });
+        const teacher = await client.query<{ name: string; usual_level_from: number | null; usual_level_to: number | null }>(
+          `select d.name, d.usual_level_from, d.usual_level_to from staff_designations d
+             join staff_kinds k on k.id = d.kind_id
+            where d.school_id = $1 and k.built_in_key = 'teacher' order by d.sort_order`,
+          [school],
+        );
+        expect(teacher.rows).toEqual([
+          { name: "PGT", usual_level_from: 11, usual_level_to: 12 },
+          { name: "TGT", usual_level_from: 6, usual_level_to: 10 },
+          { name: "PRT", usual_level_from: 1, usual_level_to: 5 },
+          { name: "NTT", usual_level_from: -3, usual_level_to: 0 },
+          { name: "PET", usual_level_from: null, usual_level_to: null },
+        ]);
+        const resp = await client.query<{ code: string; scope: string }>(
+          `select code, meta->>'scope' as scope from vocab
+            where school_id = $1 and domain = 'responsibility' and meta ? 'built_in_key' order by sort_order`,
+          [school],
+        );
+        expect(resp.rows.length).toBe(9);
+        expect(resp.rows.find((r) => r.code === "in_charge")?.scope).toBe("classes");
+      }
+      // Class teacher stays Rahat's one global code, never a school's copy.
+      const ct = await client.query("select 1 from vocab where code = 'class_teacher' and school_id is not null");
+      expect(ct.rowCount).toBe(0);
+    });
+
+    it("seeding again changes nothing, a hand-typed title with a preset's name becomes the preset, and a stopped one stays stopped", async () => {
+      await client.query("begin");
+      try {
+        await client.query("delete from staff_designations where school_id = $1 and built_in_key = 'tgt'", [S1]);
+        const typed = await insId("insert into staff_designations (school_id, name) values ($1, 'tgt') returning id", [S1]);
+        await client.query("update staff_designations set archived_at = now() where school_id = $1 and built_in_key = 'prt'", [S1]);
+        await client.query("select public.seed_default_staff_designations($1)", [S1]);
+        await client.query("select public.seed_default_staff_designations($1)", [S1]);
+        const row = one(
+          await client.query<{ built_in_key: string; kind: string; usual_level_from: number }>(
+            `select d.built_in_key, k.built_in_key as kind, d.usual_level_from from staff_designations d
+               join staff_kinds k on k.id = d.kind_id where d.id = $1`,
+            [typed],
+          ),
+        );
+        expect(row).toEqual({ built_in_key: "tgt", kind: "teacher", usual_level_from: 6 });
+        const counts = one(
+          await client.query<{ n: string; prt_live: string }>(
+            `select count(*) filter (where built_in_key is not null) as n,
+                    count(*) filter (where built_in_key = 'prt' and archived_at is null) as prt_live
+               from staff_designations where school_id = $1`,
+            [S1],
+          ),
+        );
+        expect(counts).toEqual({ n: "42", prt_live: "0" });
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("the admin renames and stops using a preset title but never changes its key; nobody else writes titles", async () => {
+      const tgt = await presetId(S1, "tgt");
+      const renamed = await asUser(ADM, (c) =>
+        c.query("update staff_designations set name = 'Trained Graduate Teacher', archived_at = now() where id = $1", [tgt]),
+      );
+      expect(renamed.rowCount).toBe(1);
+      expect(await hintOf(ADM, "update staff_designations set built_in_key = 'pgt2' where id = $1", [tgt])).toBe(
+        "designation_key_fixed",
+      );
+      for (const uid of [P1, OFF, TPRI]) {
+        const r = await asUser(uid, (c) => c.query("update staff_designations set name = 'X' where id = $1", [tgt]));
+        expect(r.rowCount, uid).toBe(0);
+      }
+      await expect(
+        asUser(ADM, (c) =>
+          c.query("update staff_designations set usual_level_from = 9, usual_level_to = 3 where id = $1", [tgt]),
+        ),
+      ).rejects.toThrow(/staff_designations_usual_levels_check/);
+    });
+
+    it("a preset responsibility is renamed or stopped, never recoded or deleted; a stopped one is not given again", async () => {
+      const exam = await presetVocab(S1, "examination_duty");
+      const r = await asUser(ADM, (c) => c.query("update vocab set label = 'Exam duty' where id = $1", [exam]));
+      expect(r.rowCount).toBe(1);
+      expect(await hintOf(ADM, "update vocab set code = 'exam' where id = $1", [exam])).toBe("responsibility_key_fixed");
+      expect(await hintOf(ADM, "update vocab set meta = '{}'::jsonb where id = $1", [exam])).toBe("responsibility_key_fixed");
+      expect(await hintOf(ADM, "delete from vocab where id = $1", [exam])).toBe("responsibility_preset_kept");
+      const tpri = await staffOf(TPRI);
+      await inTx(async (as) => {
+        await as(ADM);
+        await client.query("update vocab set archived_at = now() where id = $1", [exam]);
+        expect(
+          (await attempt(
+            "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'examination_duty', '2026-04-01')",
+            [S1, tpri],
+          ))?.hint,
+        ).toBe("responsibility_retired");
+      });
+    });
+
+    it("an in-charge leads the whole school or a set of this school's Classes, fixed once given", async () => {
+      const p1 = await staffOf(P1);
+      await inTx(async (as) => {
+        await as(ADM);
+        const ins = (ids: string[] | null, one_level: string | null = null) =>
+          attempt(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, class_level_id, valid_from)
+             values ($1, $2, 'in_charge', $3, $4, '2026-04-01')`,
+            [S1, p1, ids, one_level],
+          );
+        expect(await ins(null)).toBeNull();
+        expect((await ins([s.lvlS2]))?.hint).toBe("responsibility_class_unknown");
+        expect((await ins([s.lvl3, s.lvl3]))?.hint).toBe("responsibility_class_unknown");
+        expect((await ins([]))?.hint).toBe("responsibility_class_unknown");
+      });
+      await inTx(async (as) => {
+        await as(ADM);
+        const made = one(
+          await client.query<{ id: string; class_level_ids: string[] }>(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_id, valid_from)
+             values ($1, $2, 'in_charge', $3, '2026-04-01') returning id, class_level_ids`,
+            [S1, p1, s.lvl3],
+          ),
+        );
+        expect(made.class_level_ids).toEqual([s.lvl3]);
+        expect(
+          (await attempt("update responsibility_assignments set class_level_ids = $2 where id = $1", [made.id, [s.lvl3, s.lvl7]]))?.hint,
+        ).toBe("responsibility_moves");
+      });
+    });
+
+    it("the admin gives an ability to one person or takes one away, for the school, some Classes or a Section, and is recorded as its author", async () => {
+      const tpri = await staffOf(TPRI);
+      const adm = await staffOf(ADM);
+      await inTx(async (as) => {
+        await as(ADM);
+        const add = (code: string, given: boolean, scope: string, ids: string[] | null, section: string | null, staff = tpri) =>
+          attempt(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id, valid_from, created_by)
+             values ($1, $2, $3, $4, $5, $6, $7, '2026-04-01', $8)`,
+            [S1, staff, code, given, scope, ids, section, tpri],
+          );
+        expect(await add("health.read", true, "school", null, null)).toBeNull();
+        expect(await add("pupils.read_details", false, "section", null, s.secPriA)).toBeNull();
+        expect(await add("marks.all", true, "classes", [s.lvl3, s.lvl7], null)).toBeNull();
+        const authors = await client.query<{ created_by: string }>(
+          "select distinct created_by from staff_abilities where staff_id = $1",
+          [tpri],
+        );
+        expect(authors.rows).toEqual([{ created_by: adm }]);
+        expect((await add("health.read", true, "school", null, s.secPriA))?.message).toMatch(/staff_abilities_scope_shape/);
+        expect((await add("health.read", true, "classes", [], null))?.message).toMatch(/staff_abilities_scope_shape/);
+        expect((await add("setup.manage", true, "school", null, null))?.message).toMatch(/staff_abilities/);
+        expect((await add("fly.planes", true, "school", null, null))?.message).toMatch(/staff_abilities_code_known/);
+        expect((await add("health.read", true, "classes", [s.lvlS2], null))?.hint).toBe("ability_class_unknown");
+        expect((await add("health.read", true, "section", null, s.secS2))?.message).toMatch(/foreign key/i);
+        expect((await add("health.read", true, "school", null, null, adm))?.hint).toBe("ability_not_for_admin");
+      });
+      for (const uid of [P1, OFF, TPRI]) {
+        await expect(
+          asUser(uid, (c) =>
+            c.query(
+              "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01')",
+              [S1, tpri],
+            ),
+          ),
+          uid,
+        ).rejects.toThrow(/row-level security/i);
+      }
+      await expect(
+        asUser(P2, (c) =>
+          c.query(
+            "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01')",
+            [S1, tpri],
+          ),
+        ),
+      ).rejects.toThrow(/row-level security/i);
+    });
+
+    it("a person reads their own abilities and the admin reads all; nobody else, and no other school", async () => {
+      const tpri = await staffOf(TPRI);
+      const tsec = await staffOf(TSEC);
+      await client.query("begin");
+      try {
+        const a = await insId(
+          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01') returning id",
+          [S1, tpri],
+        );
+        const b = await insId(
+          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'marks.all', false, '2026-04-01') returning id",
+          [S1, tsec],
+        );
+        const seen = async (uid: string) => {
+          await client.query("savepoint look");
+          await client.query("set local role authenticated");
+          await client.query("select set_config('request.jwt.claims', $1, true)", [
+            JSON.stringify({ sub: uid, role: "authenticated" }),
+          ]);
+          const r = await client.query<{ id: string }>("select id from staff_abilities order by id");
+          await client.query("rollback to savepoint look");
+          return r.rows.map((x) => x.id);
+        };
+        expect(await seen(TPRI)).toEqual([a]);
+        expect(await seen(TSEC)).toEqual([b]);
+        expect((await seen(ADM)).sort()).toEqual([a, b].sort());
+        for (const uid of [P1, OFF, CNS, P2, GPAR, PAR]) expect(await seen(uid), uid).toEqual([]);
+      } finally {
+        await client.query("rollback");
+      }
+      for (const role of ["anon", "service_role"]) await expectDenied(role, "select * from staff_abilities");
+    });
+
+    it("an ability ends once and otherwise never changes, and is never deleted", async () => {
+      const tpri = await staffOf(TPRI);
+      await inTx(async (as) => {
+        const id = await insId(
+          "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01') returning id",
+          [S1, tpri],
+        );
+        await as(ADM);
+        expect(await attempt("update staff_abilities set note = 'Medical room' where id = $1", [id])).toBeNull();
+        expect(await attempt("update staff_abilities set valid_to = '2026-09-30' where id = $1", [id])).toBeNull();
+        expect((await attempt("update staff_abilities set valid_to = '2026-10-31' where id = $1", [id]))?.hint).toBe(
+          "ability_is_dated",
+        );
+        expect((await attempt("update staff_abilities set code = 'marks.all' where id = $1", [id]))?.hint).toBe("ability_moves");
+        expect((await attempt("delete from staff_abilities where id = $1", [id]))?.message).toMatch(/permission denied/i);
+      });
+    });
+
+    it("a person who never signs in holds no abilities", async () => {
+      await inTx(async (as) => {
+        const support = await insId("select id from staff_kinds where school_id = $1 and built_in_key = 'support'", [S1]);
+        const guard = await insId(
+          "insert into staff (school_id, kind_id, role, full_name) values ($1, $2, 'custom', 'Night watchman') returning id",
+          [S1, support],
+        );
+        await as(ADM);
+        expect(
+          (await attempt(
+            "insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'health.read', true, '2026-04-01')",
+            [S1, guard],
+          ))?.hint,
+        ).toBe("ability_no_sign_in");
+      });
+    });
+
+    it("a person changes their own name and phone, and their email only to the address they sign in with", async () => {
+      const tsec = await staffOf(TSEC);
+      await inTx(async (as) => {
+        await as(TPRI);
+        const mine = await client.query(
+          "update staff set full_name = 'Tara Teacher', phone = '919876543210' where user_id = $1 and school_id = $2",
+          [TPRI, S1],
+        );
+        expect(mine.rowCount).toBe(1);
+        expect(
+          (await attempt("update staff set email = 'someone@else.test' where user_id = $1 and school_id = $2", [TPRI, S1]))?.hint,
+        ).toBe("staff_email_not_sign_in");
+        expect(
+          await attempt("update staff set email = 'tpri@example.test' where user_id = $1 and school_id = $2", [TPRI, S1]),
+        ).toBeNull();
+        expect((await attempt("update staff set phone = 'call me' where user_id = $1 and school_id = $2", [TPRI, S1]))?.message).toMatch(
+          /staff_phone_check/,
+        );
+        expect(
+          (await attempt("update staff set kind_id = kind_id, left_on = '2026-05-01' where user_id = $1 and school_id = $2", [TPRI, S1]))
+            ?.message,
+        ).toMatch(/only an admin/i);
+        const theirs = await client.query("update staff set full_name = 'Renamed' where id = $1", [tsec]);
+        expect(theirs.rowCount).toBe(0);
+      });
+    });
+
+    it("staff who have left hold nothing: my_staff_id stops the day after their last day", async () => {
+      const tsec = await staffOf(TSEC);
+      const tpri = await staffOf(TPRI);
+      await inTx(async (as) => {
+        await client.query(
+          "update staff set left_on = ((now() at time zone 'Asia/Kolkata')::date - 1) where id = $1",
+          [tsec],
+        );
+        await as(TSEC);
+        expect(one(await client.query<{ id: string | null }>("select public.my_staff_id($1) as id", [S1])).id).toBeNull();
+        await as(TPRI);
+        expect(one(await client.query<{ id: string | null }>("select public.my_staff_id($1) as id", [S1])).id).toBe(tpri);
+      });
+    });
+
+    it("school_exists says whether a school address exists, and nothing else", async () => {
+      const answer = await asUser(TPRI, (c) =>
+        c.query<{ other: boolean; nowhere: boolean }>("select public.school_exists('s2') as other, public.school_exists('no-such-school') as nowhere"),
+      );
+      expect(one(answer)).toEqual({ other: true, nowhere: false });
+      await expectDenied("anon", "select public.school_exists('s2')");
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
@@ -8132,12 +8461,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         "withdraw_student(uuid,date,text)",
         "teaches_group(uuid)",
         "in_division(uuid,text)",
+        // The staff presets (#225).
+        "my_staff_id(uuid)",
+        "school_exists(text)",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
         "sync_student_subjects(uuid,uuid)",
         "student_division_follows(uuid)",
         "commit_document_identity(uuid,uuid,text,text,uuid,uuid,text,jsonb,text)",
+        "seed_default_staff_designations(uuid)",
+        "seed_default_responsibilities(uuid)",
       ];
       const can = async (role: string, fn: string) =>
         one(

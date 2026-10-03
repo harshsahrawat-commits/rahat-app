@@ -2313,7 +2313,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/staff/page.tsx:198",
+     "at": "app/[school]/admin/staff/page.tsx:213",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -2323,7 +2323,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/classes?session=${encodeURIComponent(shown.id)}",
      "pattern": "/*/admin/classes",
-     "at": "app/[school]/admin/staff/page.tsx:226",
+     "at": "app/[school]/admin/staff/page.tsx:241",
      "from": "screen",
      "targets": [
       "/[school]/admin/classes"
@@ -2556,27 +2556,27 @@
     },
     {
      "action": "setup-staff.addDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:20",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-staff.archiveDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:20",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-staff.removeDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:20",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-staff.renameDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:20",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-staff.restoreDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:20",
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:22",
      "from": "screen"
     },
     {
@@ -2606,22 +2606,27 @@
     },
     {
      "action": "setup-responsibilities.addResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:14",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:14",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:14",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
      "from": "screen"
     },
     {
      "action": "setup-responsibilities.removeResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:14",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "setup-responsibilities.setResponsibilityKindInUse",
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:15",
      "from": "screen"
     },
     {
