@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-02 at 44aebf4
+verified: 2026-10-03 at 7b3dbb7
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -87,7 +87,10 @@ The attendance register, step 5b's first page, reads none either: the owner deci
 October 2026 that attendance is not private and any teacher takes any Section's, with Rahat
 recording who marked it, so the database decides it by the Teacher kind. The two attendance
 codes, which speak of a teacher's own Sections, are to be reshaped into "mark any Section's"
-and "see every Section's" when the ticks take effect.
+and "see every Section's" when the ticks take effect. The marks codes are to be reshaped too,
+to the owner's decision of 3 October 2026: a teacher enters and sees their own groups' marks
+until they press Publish, a Class teacher sees their Section's published marks, and other
+kinds see published marks and change none ([architecture](school-architecture.md#the-access-rule-as-decided-on-3-october-2026)).
 Screens and actions still decide by the role word each kind carries (section 7): the five
 original kinds keep their old screens, and every other kind gets what the role `custom` gets.
 So the column above says who refuses each code today by kind, and changing a kind's codes
@@ -104,7 +107,10 @@ default kinds' ticks.
 ## 4. The default kinds
 
 Shipped to every school. A school may rename a kind, change its description, or retire it.
-Changing the codes of a default kind is paused until step 5b (section 6).
+Changing the codes of a default kind is paused until step 5b (section 6). From then the admin
+may change the codes of any kind, Rahat's defaults included, with a "Back to Rahat's default"
+button; `setup.manage` and `staff.manage` stay the Admin's alone (the owner, 3 October 2026,
+[#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64)).
 
 | Default kind | Typical designations | Permissions, in short |
 | --- | --- | --- |
