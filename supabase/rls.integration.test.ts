@@ -9156,6 +9156,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       });
     });
 
+    it("a school's own responsibility coded co_class_teacher reaches nothing a Class teacher reaches (#198)", async () => {
+      await inTx(async (as) => {
+        // The code is free since the tidy-up: a school may add its own.
+        await client.query(
+          "insert into vocab (school_id, domain, code, label) values ($1, 'responsibility', 'co_class_teacher', 'Co-class teacher')",
+          [S1],
+        );
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'co_class_teacher', $3, '2026-04-01')`,
+          [S1, TSEC, s.secPriA],
+        );
+        await as(TSEC);
+        for (const code of ["pupils.details", "pupils.family", "health.manage", "marks.see_published"]) {
+          const kids = (await client.query<{ id: string }>("select public.children_in_scope($1) as id", [code])).rows.map((r) => r.id);
+          expect(kids, code).not.toContain(s.stuPriA);
+          const sections = (await client.query<{ id: string }>("select public.sections_in_scope($1) as id", [code])).rows.map((r) => r.id);
+          expect(sections, code).not.toContain(s.secPriA);
+        }
+      });
+    });
+
     it("Section allotment puts children into its Classes' Sections; the codes reaching a child or a Section are the person's own", async () => {
       const sections = (
         await asUser(ALLOT, (c) => c.query<{ id: string }>("select sections_in_scope('pupils.place') as id"))

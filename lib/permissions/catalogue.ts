@@ -255,9 +255,10 @@ export function defaultKind(key: string | null | undefined): DefaultKind | null 
 
 /**
  * The five original kinds (Admin, Principal, Teacher, Counsellor, Office):
- * the defaults that keep their own role word. The rules not yet rebuilt (a
- * child's whole row, the family, places) still admit these role words until
- * the tidy-up migration retires them.
+ * the defaults that keep their own role word. Since the access rule's tidy-up
+ * (20261003230000) a child's records follow the access rule alone; a few
+ * older rules still ask the role words (parent sign-ins, consents, editing
+ * staff names, #239).
  */
 export const ORIGINAL_KIND_KEYS: readonly string[] = DEFAULT_KINDS.filter((k) => k.role !== "custom").map((k) => k.key);
 

@@ -88,7 +88,7 @@ describe("the Settings page's words", () => {
   it("previews how School set-up will read with the new word", () => {
     const c = settingsCopy(termsFor({ termForClass: "Class", termForSection: "Section" }));
     expect(c.classWord.preview(termsFor({ termForClass: "Grade", termForSection: "Section" }))).toBe(
-      'School set-up will say "Grades and Sections" and "Add a Grade". "Class teacher" and "co-class teacher" keep their names.',
+      'School set-up will say "Grades and Sections" and "Add a Grade". "Class teacher" keeps its name.',
     );
     expect(c.sectionWord.preview(termsFor({ termForClass: "Class", termForSection: "Division" }), "8-B")).toBe(
       'School set-up will say "Classes and Divisions". Labels such as 8-B stay as they are.',

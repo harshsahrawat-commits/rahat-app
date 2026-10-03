@@ -148,15 +148,14 @@ describe("the admin area's words", () => {
     for (const t of COMBINATIONS) {
       for (const s of allCopy(t)) {
         expect(s, s).not.toMatch(/\bsections?\b/);
-        // Lowercase "class" only inside "co-class teacher", the doc's own word.
-        expect(s, s).not.toMatch(/(?<![Cc]o-)\bclass(es)?\b/);
+        expect(s, s).not.toMatch(/\bclass(es)?\b/);
       }
     }
   });
 
-  it("keeps Class teacher and co-class teacher whatever the school calls a Class", () => {
+  it("keeps Class teacher whatever the school calls a Class", () => {
     for (const t of COMBINATIONS) {
-      for (const s of allCopy(t)) expect(s, s).not.toMatch(/\b(Grade|Standard)s? teachers?\b|co-(grade|standard)/i);
+      for (const s of allCopy(t)) expect(s, s).not.toMatch(/\b(Grade|Standard)s? teachers?\b/i);
     }
   });
 
@@ -169,7 +168,6 @@ describe("the admin area's words", () => {
     // outside the fixed "Class teacher" and the settings about the words.
     for (const s of words) {
       const cleaned = s
-        .replace(/co-class teachers?/gi, "")
         .replace(/\bClass teachers?\b/g, "")
         .replace(/words for Class and Section/g, "")
         // The Settings page's honest note about the rest of Rahat for now.

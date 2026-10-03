@@ -67,6 +67,9 @@ function assignmentRefusal(error: { code?: string; message?: string; hint?: stri
       return { ok: false, error: copy.errors.responsibilityUnknown, field: "responsibility" };
     case "class_teacher_needs_section":
       return { ok: false, error: copy.errors.sectionRequired, field: "section" };
+    case "class_teacher_taken":
+      // Someone became the Section's Class teacher since the page was read.
+      return { ok: false, error: copy.errors.sectionHasClassTeacher(""), field: "section" };
     case "responsibility_retired":
       return { ok: false, error: copy.errors.responsibilityRetired, field: "responsibility" };
     case "responsibility_class_unknown":

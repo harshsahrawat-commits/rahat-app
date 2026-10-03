@@ -628,7 +628,7 @@
     }
    ],
    "differences": "Those who take attendance (teachers, by default; #64) get the attendance buttons and the 'Take attendance for another class' block. Every other kind of account sees only their own class lines (today's attendance count, no button) and what they teach, or the 'Nothing is assigned to you today' line. Header links: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark.",
-   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, so a principal, counselor, custom account or admin can see 'Your class: 8-B' with today's count but no button, and cannot open that register. Only Class teachers are listed; co-class teachers are not. An admin without assignments is told 'The admin chooses ... in School set-up'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found — Rahat', because this page sets no title of its own."
+   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, so a principal, counselor, custom account or admin can see 'Your class: 8-B' with today's count but no button, and cannot open that register. An admin without assignments is told 'The admin chooses ... in School set-up'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found — Rahat', because this page sets no title of its own."
   },
   {
    "route": "/[school]/me",
@@ -999,7 +999,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "This is the admin's home: after sign-in, /app sends an admin here instead of the staff home (lib/redirects.ts:69). The cards carry no ticks; the owner removed them on 2 October 2026 to keep the page simple. The 'Not ready yet' line is never shown, since every area is marked built. The Class teacher count ignores co-class teachers, and 'subjects without a teacher' counts only subjects taught to a whole Section."
+   "asBuilt": "This is the admin's home: after sign-in, /app sends an admin here instead of the staff home (lib/redirects.ts:69). The cards carry no ticks; the owner removed them on 2 October 2026 to keep the page simple. The 'Not ready yet' line is never shown, since every area is marked built. 'Subjects without a teacher' counts only subjects taught to a whole Section."
   },
   {
    "route": "/[school]/admin/[area]",

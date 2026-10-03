@@ -6,8 +6,8 @@
  * literal, so the admin's choice on the Settings page reaches every screen.
  *
  * The words keep their capital letters everywhere, as the school's terms
- * (part 1). "Class teacher" and "co-class teacher" stay as they are whatever
- * the school calls a Class (part 13, open question 3), so they are not here.
+ * (part 1). "Class teacher" stays as it is whatever the school calls a Class
+ * (part 13, open question 3), so it is not here.
  */
 
 import { DEFAULT_SETTINGS, type ClassWord, type SectionWord } from "@/lib/settings/registry";

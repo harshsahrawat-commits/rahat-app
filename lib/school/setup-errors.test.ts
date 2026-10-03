@@ -18,6 +18,13 @@ const RECORDS_MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations", "20261001120000_records_on_sections.sql"),
   "utf8",
 );
+// The access rule's tidy-up re-pours the record guards too; of its hints,
+// only its two new ones reach School set-up.
+const TIDY_UP_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261003230000_access_rule_tidy_up.sql"),
+  "utf8",
+);
+const TIDY_UP_HINTS = ["class_teacher_taken", "designation_kind_mismatch"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -38,7 +45,8 @@ describe("setupErrorKind", () => {
   it("knows exactly the hints the structure migrations raise", () => {
     const raised = [...MIGRATION.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]);
     expect(RECORDS_MIGRATION).toMatch(/hint = 'session_would_strand_records'/);
-    expect(new Set([...raised, "session_would_strand_records"])).toEqual(new Set(TRIGGER_HINTS));
+    for (const hint of TIDY_UP_HINTS) expect(TIDY_UP_MIGRATION).toContain(`hint = '${hint}'`);
+    expect(new Set([...raised, "session_would_strand_records", ...TIDY_UP_HINTS])).toEqual(new Set(TRIGGER_HINTS));
   });
 
   it("calls anything else unknown", () => {

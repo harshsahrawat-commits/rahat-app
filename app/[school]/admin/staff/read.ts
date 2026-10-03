@@ -143,7 +143,7 @@ function metaText(meta: unknown, key: string): string | null {
 
 /** What a responsibility applies to: Rahat's Class teacher a Section; a preset what its meta says. */
 function scopeOf(code: string, meta: unknown): ResponsibilityKindRow["scope"] {
-  if (code === "class_teacher" || code === "co_class_teacher") return "section";
+  if (code === "class_teacher") return "section";
   const scope = metaText(meta, "scope");
   return scope === "section" || scope === "classes" || scope === "subject" ? scope : "none";
 }

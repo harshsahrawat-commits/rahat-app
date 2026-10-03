@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-03 at 96694fc
+verified: 2026-10-03 at 7b4ea47
 ---
 
 # Operations
@@ -202,7 +202,7 @@ Type `WIPE LOCAL` when asked; the script's "Verified" line and exit code 0 are t
 
 ## The documents bucket
 
-**Parked.** Since 2 October 2026 nothing in the app uses this bucket: the paperwork pipeline that wrote to it was cut off from Rahat and parked (#210), and its code is kept at the git tag `ingestion-pipeline-parked`. Since step 2 of #210 the file creates the bucket and **drops both policies**, so nobody signed in reads or uploads a file; the bucket and any files stay, private. On hosted, the owner ran the file's two `drop policy if exists` lines by hand in the dashboard SQL editor on 2 October 2026, right after migration `20261002120000` was promoted; a read-only check then found no storage policy at all, the bucket still there and private, and no files in it. The table and paragraphs below describe the two policies as they were; to bring them back, take the file from the tag. File paths under `lib/ingestion/` are in that tag.
+**Parked.** Since 2 October 2026 nothing in the app uses this bucket: the paperwork pipeline that wrote to it was cut off from Rahat and parked (#210), and its code is kept at the git tag `ingestion-pipeline-parked`. Since step 2 of #210 the file creates the bucket and **drops both policies**, so nobody signed in reads or uploads a file; the bucket and any files stay, private. On hosted, the owner ran the file's two `drop policy if exists` lines by hand in the dashboard SQL editor on 2 October 2026, right after migration `20261002120000` was promoted; a read-only check then found no storage policy at all, the bucket still there and private, and no files in it. The table and paragraphs below describe the two policies as they were; to bring them back, take the file from the tag, and rewrite their condition first: they called `has_original_kind()`, which the access rule's tidy-up (migration `20261003230000`, #64) dropped, so as they were they would no longer run. File paths under `lib/ingestion/` are in that tag.
 
 **What it is.** One private Storage bucket, `documents`, holding the original photographs and scans that document capture turns into records. Every file lives at `{school_id}/{document_id}/original.<ext>` (`lib/ingestion/path.ts`), so the first folder is the school that owns it.
 
