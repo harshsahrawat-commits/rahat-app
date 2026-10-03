@@ -25,8 +25,12 @@ export type RefusalReason =
   | { why: "other_school" }
   /** School set-up, opened by staff who are not the school's admin. */
   | { why: "admin_only" }
-  /** A page for teachers (the attendance register), opened by another kind of staff. */
-  | { why: "teachers_only" }
+  /**
+   * A Section's attendance register, opened by staff who do not take that
+   * Section's attendance: by default everyone but teachers; since #64 an
+   * ability can give a register to anyone, or take one away.
+   */
+  | { why: "register_takers_only" }
   /** A member of staff whose last day has passed. */
   | { why: "left_school"; school: string; lastDay: string };
 
@@ -51,8 +55,8 @@ export function refusalWords(reason: RefusalReason, signedIn: SignedInAs): Refus
       return { title: "This page belongs to a school you don't work at.", body: who(signedIn) };
     case "admin_only":
       return { title: "This page is for the school's admin.", body: who(signedIn) };
-    case "teachers_only":
-      return { title: "This page is for teachers.", body: who(signedIn) };
+    case "register_takers_only":
+      return { title: "This page is for the staff who take this class's attendance.", body: who(signedIn) };
     case "left_school":
       return {
         title: `Your time at ${reason.school} ended on ${reason.lastDay}.`,
@@ -63,4 +67,4 @@ export function refusalWords(reason: RefusalReason, signedIn: SignedInAs): Refus
 
 /** The patterns the screenshot tool reads a refusal by: one per title above. */
 export const REFUSAL_PATTERN =
-  /this page is for (the school['’]s staff|the school['’]s admin|teachers)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;
+  /this page is for (the school['’]s staff|the school['’]s admin|the staff who take this class['’]s attendance)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;

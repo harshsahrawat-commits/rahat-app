@@ -9,6 +9,13 @@
  * school the person does not belong to all find nothing, and nothing says
  * whether that school exists.
  *
+ * It also carries the permission codes the person holds anywhere in the
+ * school, as the database answers them (my_codes: their kind's ticks, the
+ * abilities the admin gave them, what their responsibilities bring, less
+ * anything taken away school-wide; #64), so a page asks can() the same rule
+ * the database enforces. Which children and Sections a code reaches is the
+ * database's answer too: codesForChild and codesForSection below.
+ *
  * A failed read is never an answer: a page throws to the "couldn't load"
  * screen, and an action says "try again" (issues #33 and #142).
  */
@@ -29,6 +36,8 @@ export type StaffActor = {
   /** staff.role, the role word the person's kind of account carries. */
   role: string;
   fullName: string | null;
+  /** The permission codes the person holds anywhere in this school (my_codes). */
+  codes: readonly string[];
 };
 
 export type StaffRefusal = "sign_in" | "not_staff" | "try_again";
@@ -59,6 +68,9 @@ export async function staffForAction(
   if (me.error) return { ok: false, refusal: "try_again" };
   if (!me.data) return { ok: false, refusal: "not_staff" };
 
+  const codes = await supabase.rpc("my_codes", { s: school.data.id });
+  if (codes.error) return { ok: false, refusal: "try_again" };
+
   return {
     ok: true,
     actor: {
@@ -68,6 +80,7 @@ export async function staffForAction(
       staffId: me.data.id,
       role: me.data.role,
       fullName: me.data.full_name,
+      codes: codes.data ?? [],
     },
   };
 }
@@ -94,6 +107,7 @@ export const staffForPage = cache(async (slug: string): Promise<StaffActor | nul
       .maybeSingle(),
   );
   if (!me) return null;
+  const codes = readData(await supabase.rpc("my_codes", { s: school.id })) ?? [];
   return {
     supabase,
     schoolId: school.id,
@@ -101,5 +115,20 @@ export const staffForPage = cache(async (slug: string): Promise<StaffActor | nul
     staffId: me.id,
     role: me.role,
     fullName: me.full_name,
+    codes,
   };
 });
+
+/**
+ * Which of the child-record codes reach this child for the person: the
+ * panels of a child's page they see. The admin's reading of every record is
+ * not a code: a page checks the admin for that itself. A failed read throws.
+ */
+export async function codesForChild(actor: StaffActor, studentId: string): Promise<readonly string[]> {
+  return readData(await actor.supabase.rpc("codes_for_child", { s: actor.schoolId, p_student: studentId })) ?? [];
+}
+
+/** Which of the child-record codes reach this Section for the person. A failed read throws. */
+export async function codesForSection(actor: StaffActor, sectionId: string): Promise<readonly string[]> {
+  return readData(await actor.supabase.rpc("codes_for_section", { s: actor.schoolId, p_section: sectionId })) ?? [];
+}

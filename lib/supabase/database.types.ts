@@ -96,8 +96,12 @@ export type Database = {
           id: string
           max_marks: number
           name: string
+          published_at: string | null
+          published_by: string | null
           school_id: string
           session_id: string
+          shared_by: string | null
+          shared_with_parents_at: string | null
           teaching_group_id: string
           term_id: string | null
           updated_at: string
@@ -111,8 +115,12 @@ export type Database = {
           id?: string
           max_marks: number
           name: string
+          published_at?: string | null
+          published_by?: string | null
           school_id: string
           session_id: string
+          shared_by?: string | null
+          shared_with_parents_at?: string | null
           teaching_group_id: string
           term_id?: string | null
           updated_at?: string
@@ -126,18 +134,36 @@ export type Database = {
           id?: string
           max_marks?: number
           name?: string
+          published_at?: string | null
+          published_by?: string | null
           school_id?: string
           session_id?: string
+          shared_by?: string | null
+          shared_with_parents_at?: string | null
           teaching_group_id?: string
           term_id?: string | null
           updated_at?: string
         }
         Relationships: [
           {
+            foreignKeyName: "assessments_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "assessments_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_shared_by_fkey"
+            columns: ["shared_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id"]
           },
           {
@@ -1472,6 +1498,7 @@ export type Database = {
           id: string
           name: string
           no_sign_in: boolean
+          reach: string
           school_id: string
           status: string
           updated_at: string
@@ -1488,6 +1515,7 @@ export type Database = {
           id?: string
           name: string
           no_sign_in?: boolean
+          reach?: string
           school_id: string
           status?: string
           updated_at?: string
@@ -1504,6 +1532,7 @@ export type Database = {
           id?: string
           name?: string
           no_sign_in?: boolean
+          reach?: string
           school_id?: string
           status?: string
           updated_at?: string
@@ -2420,6 +2449,9 @@ export type Database = {
       auth_account_exists: { Args: { addr: string }; Returns: boolean }
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
+      children_in_scope: { Args: { p_code: string }; Returns: string[] }
+      codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
+      codes_for_section: { Args: { p_section: string; s: string }; Returns: string[] }
       commit_document_identity: {
         Args: {
           p_admission_normalized: string
@@ -2439,10 +2471,14 @@ export type Database = {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
       }
+      groups_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
+      groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      groups_i_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Nothing in TypeScript calls it: it exists so guardians_select_parent
       // can ask about student_guardians without two parent policies reading
       // each other's table and recursing (migration 20260806120000).
       guardian_has_confirmed_link: { Args: { gdn: string; sch: string }; Returns: boolean }
+      has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       has_original_kind: { Args: { s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       in_division: { Args: { div: string; s: string }; Returns: boolean }
@@ -2461,9 +2497,46 @@ export type Database = {
         }
         Returns: string
       }
+      // Kept by hand: an ability for the whole school has no Classes and no
+      // Section; Postgres records no nullability for a RETURNS TABLE column.
+      // Called only inside the access rule's functions (no grant to anyone).
+      my_abilities: {
+        Args: { p_code: string }
+        Returns: {
+          class_level_ids: string[] | null
+          given: boolean
+          school_id: string
+          scope: string
+          section_id: string | null
+        }[]
+      }
+      my_codes: { Args: { s: string }; Returns: string[] }
+      // Kept by hand, for the same reason as my_abilities: a responsibility
+      // names a Section, Classes or a subject only when it applies to one.
+      my_responsibilities: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_level_ids: string[] | null
+          code: string
+          school_id: string
+          section_id: string | null
+          subject_id: string | null
+        }[]
+      }
       // Kept by hand as nullable: no staff row in the school, or the person
       // has left it, gives no id (migration 20261003120000).
       my_staff_id: { Args: { s: string }; Returns: string | null }
+      // Called only inside the access rule's functions (no grant to anyone).
+      my_staffing: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          codes: string[]
+          is_admin: boolean
+          reach: string
+          school_id: string
+          staff_id: string
+        }[]
+      }
       normalize_admission_no: { Args: { raw: string }; Returns: string }
       // Kept by hand: section, grade and subject can be empty (an unnamed
       // Section, a Class with no level, and attendance carries no subject
@@ -2479,6 +2552,23 @@ export type Database = {
           section: string | null
           status: string
           subject: string | null
+        }[]
+      }
+      // Kept by hand: a test can have no part of assessment and no date, and
+      // an absent child has no mark; Postgres records no nullability for a
+      // RETURNS TABLE column.
+      parent_child_marks: {
+        Args: { stu: string }
+        Returns: {
+          component: string | null
+          conducted_on: string | null
+          max_marks: number
+          obtained_marks: number | null
+          shared_on: string
+          status: string
+          subject: string
+          test_id: string
+          test_name: string
         }[]
       }
       // Kept by hand: class_label is empty for a child with no open place in
@@ -2511,13 +2601,16 @@ export type Database = {
         Args: { p_from: string; p_roll_no?: string; p_section_id: string; p_student_id: string }
         Returns: string
       }
+      published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
+      schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       section_label: {
         Args: { class_name: string; class_short_name: string; section_name: string }
         Returns: string
       }
+      sections_in_scope: { Args: { p_code: string }; Returns: string[] }
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
@@ -2527,6 +2620,8 @@ export type Database = {
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
       teaches_group: { Args: { g: string }; Returns: boolean }
+      tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
+      tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       withdraw_student: {
         Args: { p_on: string; p_reason: string; p_student_id: string }
         Returns: undefined

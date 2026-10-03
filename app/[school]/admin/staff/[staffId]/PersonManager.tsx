@@ -645,9 +645,6 @@ function AbilitiesPart({
         {words.heading}
       </h2>
       <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{words.intro}</p>
-      <p className="mt-3 max-w-[70ch] rounded-md border-l-4 border-accent bg-surface px-4 py-3 text-[14px] leading-[1.55] text-text">
-        {words.notInForce}
-      </p>
       {current.length === 0 ? (
         <p className="mt-3 text-[15px] text-muted">{words.none}</p>
       ) : (

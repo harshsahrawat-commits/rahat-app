@@ -2,38 +2,24 @@
  * Rahat's permission catalogue: the one list, the same for every school, that
  * a kind of staff account is built from (docs/staff-kinds.md, section 3).
  *
- * A KIND is a bundle of these codes with a name and a description. Rahat ships
- * ten default kinds; a school's admin can add its own kind from a plain
- * description, review what Rahat proposes for it, and approve it. What a kind
- * may hold is limited here: the two codes marked adminOnly are never granted
- * to another kind, whatever a description says.
+ * A KIND is a bundle of these codes with a name, a description and a reach.
+ * Rahat ships ten default kinds; a school's admin can change any kind's ticks
+ * (and put one of Rahat's back to its default), add its own kind from a plain
+ * description, and give one person an ability beyond their kind or take one
+ * away. What a kind may hold is limited here: the two codes marked adminOnly
+ * are never granted to another kind, whatever a description says.
  *
- * "ENFORCED BY" IS HONEST. No page, action or database rule reads a kind's
- * codes yet (#186): can() in ./check.ts is written and tested, and step 5b's
- * rebuilt pages and actions are to call it. Until then what a person can do
- * follows the role word their kind carries (staff.role: the five original
- * kinds keep their own, every other kind derives "custom"), and the database
- * keeps today's rules as the floor until the access rule is rebuilt (#64).
- * So a code says who refuses it today, BY KIND, whatever a kind has ticked;
- * the Kinds screen says so beside every tick (docs/staff-kinds.md, section 3).
+ * IN FORCE since the access rebuild (#64, #186; migration
+ * 20261003180000_access_rule_in_force.sql): the database decides who sees and
+ * changes attendance, tests, marks and health from these codes, and the
+ * screens ask the database which codes a person holds (my_codes, and
+ * codes_for_child for one child). A code whose feature is not built says so
+ * (notBuilt), and the Kinds screen shows that beside its tick.
  *
  * Pure: no Supabase, no React. The app, the actions, the proposal route and
- * the tests share it, and the database keeps the same codes as text.
+ * the tests share it, and the database keeps the same codes as text
+ * (permission_code_is_known).
  */
-
-/**
- * Who refuses a code today, by kind (never by the tick):
- *   - "both": Rahat's screens and the database keep it to the Admin. Only the
- *     two admin-only codes.
- *   - "database": the database's rules decide who can, by the role word each
- *     kind carries (names and details: every member of staff; health: the
- *     principal and counsellor; records: the five original kinds, since step
- *     5a). Some screens also check the role word.
- *   - "nothing_yet": the feature is not built; the code grants nothing.
- * There is no "app" value: no page or action checks a kind's codes until
- * step 5b wires can() in (#186).
- */
-export type EnforcedBy = "database" | "both" | "nothing_yet";
 
 export type Permission = {
   code: string;
@@ -43,34 +29,65 @@ export type Permission = {
    * through permissionSentence().
    */
   sentence: string;
-  /** Who refuses it today, by kind (see EnforcedBy). */
-  enforcedBy: EnforcedBy;
   /** Never granted to any kind but Admin. */
   adminOnly?: true;
-  /** The feature this belongs to does not exist yet; the code grants nothing. */
-  planned?: true;
+  /**
+   * For a kind whose reach is "own" (the Teacher kind), this code reaches only
+   * the children in the person's care: the Section they are Class teacher of,
+   * the groups they teach, the Classes they are in charge of. Attendance has
+   * no such limit: any teacher takes any Section's register (the owner, 1
+   * October 2026).
+   */
+  byReach?: true;
+  /**
+   * No screen does this yet, so the tick changes nothing anyone can see. Said
+   * beside the tick, so the admin is never told a tick works when it cannot.
+   */
+  notBuilt?: string;
 };
 
 export const PERMISSIONS = [
-  { code: "setup.manage", sentence: "Set up the school: sessions, {Classes}, {Sections}, subjects and settings.", enforcedBy: "both", adminOnly: true },
-  { code: "staff.manage", sentence: "Add, change and remove staff, and define kinds of account.", enforcedBy: "both", adminOnly: true },
-  { code: "pupils.read_names", sentence: "See every child's name and {Section}, across the school.", enforcedBy: "database" },
-  { code: "pupils.read_details", sentence: "See a child's personal details and their parents' contacts.", enforcedBy: "database" },
-  { code: "pupils.write_details", sentence: "Correct a child's details; place, move and withdraw children.", enforcedBy: "database" },
-  { code: "attendance.own_sections", sentence: "Mark and see attendance for the {Sections} they are responsible for.", enforcedBy: "database" },
-  { code: "attendance.all", sentence: "Mark and see attendance for every {Section}.", enforcedBy: "database" },
-  { code: "marks.own_groups", sentence: "Enter and see tests and marks for the groups they teach.", enforcedBy: "database" },
-  { code: "marks.all", sentence: "Enter and see tests and marks for every group.", enforcedBy: "database" },
-  { code: "health.read", sentence: "See children's health information.", enforcedBy: "database" },
-  { code: "health.write", sentence: "Record and change children's health information.", enforcedBy: "database" },
+  { code: "setup.manage", sentence: "Set up the school: sessions, {Classes}, {Sections}, subjects and settings.", adminOnly: true },
+  { code: "staff.manage", sentence: "Add, change and remove staff, and define kinds of account.", adminOnly: true },
+  { code: "pupils.details", sentence: "See a child's personal details: date of birth and admission.", byReach: true },
+  { code: "pupils.family", sentence: "See a child's family: parents' names, phone numbers and emails.", byReach: true },
+  {
+    code: "pupils.admit",
+    sentence: "Admit a new child, correct a child's details, and record a child leaving.",
+    byReach: true,
+    notBuilt: "No screen admits children yet.",
+  },
+  {
+    code: "pupils.place",
+    sentence: "Put children into {Sections} and move them between {Sections}.",
+    byReach: true,
+    notBuilt: "No screen moves children yet.",
+  },
+  { code: "attendance.mark", sentence: "Take any {Section}'s attendance." },
+  { code: "attendance.see", sentence: "See any {Section}'s attendance." },
+  { code: "marks.enter", sentence: "Add tests and enter marks for the groups they teach, and publish them.", byReach: true },
+  { code: "marks.see_published", sentence: "See marks once the teacher has published them.", byReach: true },
+  { code: "health.manage", sentence: "See and record children's health information.", byReach: true },
   // The paperwork pipeline these two belong to was parked on 2 October 2026
   // (#210): the screens are gone and the database grants no one its tables.
-  { code: "documents.capture", sentence: "Upload forms and other documents, and read what Rahat found in them.", enforcedBy: "nothing_yet", planned: true },
-  { code: "tasks.review", sentence: "Review the Tasks queue: doubted readings and forms waiting for a decision.", enforcedBy: "nothing_yet", planned: true },
-  { code: "reports.issue", sentence: "Prepare and issue report cards and certificates.", enforcedBy: "nothing_yet", planned: true },
-  { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", enforcedBy: "nothing_yet", planned: true },
-  { code: "transport.manage", sentence: "Keep routes, vehicles and which children ride which service.", enforcedBy: "nothing_yet", planned: true },
-  { code: "library.manage", sentence: "Keep the library's books and loans.", enforcedBy: "nothing_yet", planned: true },
+  {
+    code: "documents.capture",
+    sentence: "Upload forms and other documents, and read what Rahat found in them.",
+    notBuilt: "Not in Rahat yet.",
+  },
+  {
+    code: "tasks.review",
+    sentence: "Review the Tasks queue: doubted readings and forms waiting for a decision.",
+    notBuilt: "Not in Rahat yet.",
+  },
+  { code: "reports.issue", sentence: "Prepare and issue report cards and certificates.", notBuilt: "Not in Rahat yet." },
+  { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", notBuilt: "Not in Rahat yet." },
+  {
+    code: "transport.manage",
+    sentence: "Keep routes, vehicles and which children ride which service.",
+    notBuilt: "Not in Rahat yet.",
+  },
+  { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
 ] as const satisfies readonly Permission[];
 
 export type PermissionCode = (typeof PERMISSIONS)[number]["code"];
@@ -99,10 +116,17 @@ export function isPermissionCode(code: string): code is PermissionCode {
 export const ADMIN_ONLY_CODES: readonly PermissionCode[] = PERMISSIONS.filter((p) => "adminOnly" in p).map((p) => p.code);
 
 /**
+ * Whose records a kind's ticks reach: every child ("school"), or only the
+ * children in the person's care ("own"; see Permission.byReach).
+ */
+export type KindReach = "school" | "own";
+
+/**
  * A default kind: the key the database knows it by, the name a school sees,
- * what it is for, the designations it usually covers, and its codes. The
- * built-in key is also what staff.role is derived from, so the existing
- * database rules keep working until #64 (docs/staff-kinds.md, section 7).
+ * what it is for, its codes and their reach. The built-in key is also what
+ * staff.role is derived from, which the rules not yet rebuilt (a child's
+ * whole row, the family, places) still read until the tidy-up
+ * (docs/staff-kinds.md, section 7).
  */
 export type DefaultKind = {
   key: string;
@@ -111,83 +135,105 @@ export type DefaultKind = {
   name: string;
   description: string;
   codes: readonly PermissionCode[];
+  reach: KindReach;
   /** A kind with no sign-in: on record only. */
   noSignIn?: true;
 };
 
+/**
+ * Rahat's ten defaults (the owner, 3 October 2026, #64). The database seeds
+ * the same rows into every school (seed_default_staff_kinds), and "Back to
+ * Rahat's default" on the Kinds screen writes these codes and reach back.
+ *
+ * The Admin holds only set-up and staff: the admin reads every record of the
+ * school by being the admin (the database's schools_i_admin()) and changes
+ * none of a child's, so no tick could say more.
+ */
 export const DEFAULT_KINDS: readonly DefaultKind[] = [
   {
     key: "admin",
     role: "admin",
     name: "Admin",
-    description: "The school's control centre in Rahat: sets the school up and manages staff.",
-    codes: PERMISSION_CODES,
+    description: "The school's control centre in Rahat: sets the school up and manages staff. Sees every record, and changes no child's.",
+    codes: ["setup.manage", "staff.manage"],
+    reach: "school",
   },
   {
     key: "principal",
     role: "principal",
     name: "Principal",
-    description: "Principal, Vice Principal, Headmistress and stage in-charges: every child, every record, health read only.",
+    description:
+      "Principal, Vice Principal, Headmistress, Headmaster and In-charges: every child's details, family, attendance, published marks and health; an in-charge for their Classes only.",
     codes: [
-      "pupils.read_names",
-      "pupils.read_details",
-      "pupils.write_details",
-      "attendance.all",
-      "marks.all",
-      "health.read",
+      "pupils.details",
+      "pupils.family",
+      "attendance.see",
+      "marks.see_published",
+      "health.manage",
       "documents.capture",
       "tasks.review",
       "reports.issue",
     ],
+    reach: "school",
   },
   {
     key: "teacher",
     role: "teacher",
     name: "Teacher",
-    description: "PGT, TGT, PRT, pre-primary and physical education teachers: their own Sections and groups.",
-    codes: ["pupils.read_names", "pupils.read_details", "attendance.own_sections", "marks.own_groups", "documents.capture"],
+    description:
+      "PGT, TGT, PRT, NTT and PET: takes any Section's attendance, enters and publishes the marks of the groups they teach, and sees the details, family and health of the children they teach or look after.",
+    codes: ["pupils.details", "pupils.family", "attendance.mark", "attendance.see", "marks.enter", "health.manage", "documents.capture"],
+    reach: "own",
   },
   {
     key: "counselor",
     role: "counselor",
     name: "Counsellor",
-    description: "Counsellor and wellness teacher, career counsellor, special educator: children's details and health, no marks entry.",
-    codes: ["pupils.read_names", "pupils.read_details", "health.read", "health.write", "attendance.all"],
+    description:
+      "Counsellor and wellness teacher, career counsellor, special educator: every child's details, family, attendance, published marks and health; no marks entry.",
+    codes: ["pupils.details", "pupils.family", "attendance.see", "marks.see_published", "health.manage"],
+    reach: "school",
   },
   {
     key: "office",
     role: "office",
     name: "Office",
-    description: "Administrative officer, clerks, admissions and personnel: children's records, documents and the Tasks queue; no marks, no health.",
-    codes: ["pupils.read_names", "pupils.read_details", "pupils.write_details", "attendance.all", "documents.capture", "tasks.review"],
+    description:
+      "Administrative officer, clerks, admissions and personnel: admits children; every child's details, family, attendance and published marks; no health.",
+    codes: ["pupils.details", "pupils.family", "pupils.admit", "attendance.see", "marks.see_published", "documents.capture", "tasks.review"],
+    reach: "school",
   },
   {
     key: "accounts",
     role: "custom",
     name: "Accounts",
-    description: "Accountant and fee clerk: children's names and, when fees are built, the fee ledger.",
-    codes: ["pupils.read_names", "fees.manage"],
+    description: "Accountant and fee clerk: finds any child and, when fees are built, keeps the fee ledger.",
+    codes: ["fees.manage"],
+    reach: "school",
   },
   {
     key: "medical",
     role: "custom",
     name: "Medical",
-    description: "Nurse and doctor: children's names and health information.",
-    codes: ["pupils.read_names", "health.read", "health.write"],
+    description: "Nurse and doctor: finds any child, and sees and records every child's health information.",
+    codes: ["health.manage"],
+    reach: "school",
   },
   {
     key: "library_lab",
     role: "custom",
     name: "Library and laboratory",
-    description: "Librarian and laboratory staff: children's names and, when built, the library.",
-    codes: ["pupils.read_names", "library.manage"],
+    description: "Librarian and laboratory staff: finds any child and, when built, keeps the library.",
+    codes: ["library.manage"],
+    reach: "school",
   },
   {
     key: "transport",
     role: "custom",
     name: "Transport",
-    description: "Transport in-charge, drivers and conductors: children's names and, when built, routes and who rides them.",
-    codes: ["pupils.read_names", "transport.manage"],
+    description: "Transport in-charge, drivers and conductors: finds any child and, when built, keeps routes and who rides them.",
+    codes: ["transport.manage"],
+    reach: "school",
   },
   {
     key: "support",
@@ -195,18 +241,23 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     name: "Support, no access",
     description: "Housekeeping, security, estate and other staff who never use Rahat: on the school's record only.",
     codes: [],
+    reach: "school",
     noSignIn: true,
   },
 ];
 
 export const DEFAULT_KIND_KEYS: readonly string[] = DEFAULT_KINDS.map((k) => k.key);
 
+/** One of Rahat's default kinds, by its built-in key. */
+export function defaultKind(key: string | null | undefined): DefaultKind | null {
+  return DEFAULT_KINDS.find((k) => k.key === key) ?? null;
+}
+
 /**
  * The five original kinds (Admin, Principal, Teacher, Counsellor, Office):
- * the defaults that keep their own role word, the ones the database's
- * has_original_kind() admits. Until step 5b checks a kind's codes (#186),
- * these keep the access Rahat has always given them and every other kind gets
- * what "custom" gets, whatever is ticked; the Kinds screen names them.
+ * the defaults that keep their own role word. The rules not yet rebuilt (a
+ * child's whole row, the family, places) still admit these role words until
+ * the tidy-up migration retires them.
  */
 export const ORIGINAL_KIND_KEYS: readonly string[] = DEFAULT_KINDS.filter((k) => k.role !== "custom").map((k) => k.key);
 

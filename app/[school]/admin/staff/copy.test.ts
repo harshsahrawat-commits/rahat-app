@@ -71,9 +71,10 @@ function allCopy(copy: ReturnType<typeof staffCopy>): string[] {
     k.suggested(4),
     k.reasonFor("transport.manage"),
     k.approved("Bus conductor"),
-    k.ticksNotice(ORIGINALS),
-    k.ticksNotice(["Admin"]),
-    k.ticksNotice([]),
+    k.reachLine("school"),
+    k.reachLine("own"),
+    k.backToDefaultAria("Teacher"),
+    k.backToDefaultDone("Teacher"),
   );
   const ct = copy.classTeachers;
   const r = copy.responsibilities;
@@ -102,9 +103,6 @@ function allCopy(copy: ReturnType<typeof staffCopy>): string[] {
   );
   return out;
 }
-
-/** The five original kinds as a school sees them, Rahat's names. */
-const ORIGINALS = ["Admin", "Principal", "Teacher", "Counsellor", "Office"];
 
 const EVERY_TERMS = CLASS_WORDS.flatMap((termForClass) =>
   SECTION_WORDS.map((termForSection) => termsFor({ termForClass, termForSection })),
@@ -196,55 +194,50 @@ describe("what the page pins", () => {
     expect(copy.errors.responsibilityLabelTooLong).toContain(String(FIELD_LIMITS.responsibilityLabel));
   });
 
-  it("says the ticks are not in force yet, once under the intro (#186)", () => {
-    expect(copy.kinds.ticksNotice(ORIGINALS)).toBe(
-      "The ticks are not in force yet. For now Rahat decides what a person can do from their kind alone: Admin, Principal, Teacher, Counsellor and Office keep the access Rahat has always given them, and every other kind, including the ones you add, gets the same limited access, whatever is ticked. Ticking or unticking takes effect when the pages your staff use are rebuilt.",
-    );
-    expect(copy.kinds.ticksNotice(["Admin"])).toMatch(/^The ticks are not in force yet\. .*Admin keeps the access Rahat has always given it,/);
-    expect(copy.kinds.ticksNotice([])).toMatch(/^The ticks are not in force yet\./);
-    // No date is promised.
-    for (const names of [ORIGINALS, []]) expect(copy.kinds.ticksNotice(names)).not.toMatch(/\b(20\d\d|January|February|March|April|May|June|July|August|September|October|November|December|week|month)\b/);
-  });
-
-  it("promises no check that does not happen: no tick is 'checked by Rahat's screens' (#186)", () => {
+  it("says the ticks are in force, and no longer that they are not (#64, #186)", () => {
     const every = allCopy(copy);
-    for (const s of every) expect(s, s).not.toMatch(/Checked by Rahat's screens|Checked by both|^Can do$/);
-    expect(copy.kinds).not.toHaveProperty("enforcedApp");
-    expect(copy.kinds.enforcedDatabase).toMatch(/^Not in force yet: .*by kind, whatever is ticked$/);
-    expect(copy.kinds.enforcedBoth).toMatch(/^Only the Admin/);
-    expect(copy.kinds.enforcedNothing).toBe("Not built yet: grants nothing today");
-    expect(copy.kinds.intro).not.toMatch(/what they can do|can do in Rahat/);
+    for (const s of every) expect(s, s).not.toMatch(/not in force|whatever is ticked|ticks .* stay as they are/i);
+    expect(copy.kinds.intro).toMatch(/what it can do in Rahat/);
+    expect(copy.kinds.intro).toMatch(/put Rahat's back/);
+    expect(copy.kinds.noneTicked).not.toBe(copy.kinds.nothing);
   });
 
-  it("gives one reason for keeping a default kind's ticks, on the screen and from the action (#186)", () => {
-    expect(copy.kinds.codesPaused).toBe(copy.errors.builtInCodesPaused);
-    expect(copy.kinds.codesPaused).toMatch(/Rahat's default kinds/);
-    expect(copy.kinds.noneTicked).not.toBe(copy.kinds.nothing);
+  it("says whose records a kind reaches, and that attendance is every Section's either way", () => {
+    expect(copy.kinds.reachLine("school")).toBe("For every child in the school.");
+    expect(copy.kinds.reachLine("own")).toBe("For the children they teach or look after; attendance for every Section.");
+    expect(copy.kinds.reachOwnHint).toMatch(/Attendance is every Section's either way\.$/);
   });
 
   it("keeps School set-up and managing staff with the Admin, in words", () => {
     expect(copy.kinds.neverProposed).toMatch(/Admin/);
     expect(copy.errors.adminOnly).toMatch(/Admin/);
     expect(copy.kinds.adminFixed).toMatch(/cannot be changed/);
+    // The admin sees everything and changes no child's records (the owner, 3 October 2026).
+    expect(copy.kinds.adminFixed).toMatch(/sees every record of the school, health included/);
+    expect(copy.kinds.adminFixed).toMatch(/changes no child's records/);
   });
 });
 
-describe("the Kinds screen (#186)", () => {
+describe("the Kinds screen (#186, #64)", () => {
   // SOURCE SCAN, as app/[school]/surviving-screens.test.ts explains: vitest
   // here has no DOM.
   const source = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "KindsManager.tsx"), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\/\/[^\n]*/g, "");
 
-  it("shows the notice under the intro, named with the school's own names for the original kinds", () => {
-    expect(source).toMatch(/\{copy\.kinds\.intro\}<\/p>\s*<p[^>]*>\s*\{copy\.kinds\.ticksNotice\(originals\)\}/);
-    expect(source).toMatch(/ORIGINAL_KIND_KEYS\.includes\(k\.builtInKey\)\)\.map\(\(k\) => k\.name\)/);
+  it("gives every kind but the Admin tick boxes and a reach, and sends what was ticked", () => {
+    expect(source).not.toMatch(/ticksPaused|ticksNotice|codesPaused/);
+    expect(source).toMatch(/codes: kind\.noSignIn \? \[\] : \[\.\.\.codes\],\s*reach,/);
+    expect(source).toMatch(/<ReachChoice copy=\{copy\}/);
   });
 
-  it("gives Rahat's default kinds no tick boxes when changed, and sends their ticks back as they are", () => {
-    expect(source).toMatch(/const ticksPaused = kind\.builtInKey !== null;/);
-    expect(source).toMatch(/ticksPaused \? \[\.\.\.kind\.codes\] : \[\.\.\.codes\]/);
-    expect(source).toMatch(/\) : ticksPaused \? \(\s*<div>\s*<TickedList copy=\{copy\} kind=\{kind\} \/>\s*<p[^>]*>\{copy\.kinds\.codesPaused\}<\/p>/);
+  it("offers Back to Rahat's default only for a default kind that was changed, never the Admin", () => {
+    expect(source).toMatch(/const changed = kind\.builtInKey !== null && !kind\.isAdmin && !isRahatsDefault\(kind\);/);
+    expect(source).toMatch(/\{changed \? \(\s*<TextButton[\s\S]*?resetKindToDefault\(school, kind\.id\)/);
+  });
+
+  it("shows the Admin kind's card in words, with no ticks", () => {
+    expect(source).toMatch(/\{kind\.isAdmin \? \(\s*<p[^>]*>\{copy\.kinds\.adminFixed\}<\/p>\s*\) : \(\s*<TickedList/);
   });
 
   it("no longer has a label for a check in Rahat's screens", () => {

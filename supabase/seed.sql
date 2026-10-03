@@ -51,9 +51,15 @@
 -- for 4-A, which places them in the primary half (public.in_division). A
 -- second teacher is Class teacher of 8-A and teaches Science for 8-A, so a
 -- Class teacher has a colleague to hand a day's attendance to (step 5b).
--- Children and their Sections are readable school-wide by design, so the
--- teacher sees all six children, but marks follow the split: the teacher reads
--- 6 of the 8 marks rows (8-A's two are hidden) while the principal reads all 8.
+-- Every member of staff finds any child by name, admission number and
+-- Section, so the teacher sees all six children, but their personal details,
+-- family and health only for 4-A's (the access rule, #64). A test's marks are
+-- its teacher's own until published: Sample test 1 is published and shared
+-- with parents, Sample test 2 is still the teacher's working copy, and 8-A's
+-- test is published. So the teacher reads all six Mathematics marks, the
+-- principal, office and counsellor read the five published ones, 8-A's Class
+-- teacher reads 8-A's two, and the parent sees Aarav Test's Sample test 1.
+-- Aarav Test also has a health record, for the people who look after him.
 -- Mathematics for 4-A has two tests chosen for the analysis page: one where
 -- nobody is below the 40% pass mark (35, 37, 48 of 50) and one with a child
 -- below it, one exactly on it and one above (12, 20, 45 of 50). A sixth child,
@@ -406,6 +412,16 @@ begin
     (dev_school_id, asm_mixed, stu_3, 45, 'submitted'),
     (dev_school_id, asm_8a,    stu_4, 41, 'submitted'),
     (dev_school_id, asm_8a,    stu_5, 29, 'submitted');
+
+  -- Published once its marks are in (a published test's marks do not change),
+  -- by the teacher of its group. Sample test 2 stays unpublished.
+  update public.assessments
+     set published_at = now(), published_by = teacher_staff_id, shared_with_parents_at = now(), shared_by = teacher_staff_id
+   where id = asm_clear;
+  update public.assessments set published_at = now(), published_by = teacher2_staff_id where id = asm_8a;
+
+  insert into public.student_health (school_id, student_id, blood_group, conditions, allergies, notes)
+  values (dev_school_id, stu_1, 'B+', 'Mild asthma', 'Peanuts', 'Inhaler in the school bag.');
 
   -- 8. Attendance for Section 4-A: up to the last twelve weeks, Monday to
   --    Saturday, so the parent's register has something to draw. Everyone is

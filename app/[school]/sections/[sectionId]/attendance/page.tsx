@@ -4,13 +4,16 @@
  * the morning and taps Present, Absent, Approved leave or Medical leave; each
  * tap is saved at once. A note can go beside a mark.
  *
- * Who: any teacher, for any Section (the owner's decision, 1 October 2026).
- * The Class teacher reaches her own Section from "Your class" on the home
- * page; any other teacher, such as the one who has 8-B in the first period,
- * chooses the class there. Rahat shows who took the day. The school's other
- * staff (the principal, the office, the counsellor and the admin, who do not
- * mark attendance) are told the page is for teachers and who they are signed
- * in as (#228); an address that names no Section of the school says the page
+ * Who: any teacher, for any Section (the owner's decision, 1 October 2026),
+ * and since the access rebuild (#64) whoever the admin gives a Section's
+ * register to, less anyone it is taken from; the database answers which
+ * Sections (codes_for_section). The Class teacher reaches her own Section
+ * from "Your class" on the home page; any other teacher, such as the one who
+ * has 8-B in the first period, chooses the class there. Rahat shows who took
+ * the day. The school's other staff (by default the principal, the office,
+ * the counsellor and the admin, who do not mark attendance) are told the page
+ * is for the staff who take the class's attendance and who they are signed in
+ * as (#228); an address that names no Section of the school says the page
  * doesn't exist.
  *
  * When: today and the six days before it, inside the Section's session.
@@ -27,7 +30,7 @@ import RefusalView from "@/components/app/RefusalView";
 import { refusalWords } from "@/lib/school/refusal";
 import { signedInAs } from "@/lib/school/signed-in-as";
 import { readData } from "@/lib/supabase/read-guard";
-import { staffForPage } from "@/lib/school/staff-actor";
+import { codesForSection, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
 import { isUuid } from "@/lib/school/sessions";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -36,21 +39,24 @@ import {
   compareRoll,
   dayLabel,
   isAttendanceStatus,
-  takesAttendance,
   todayInIndia,
 } from "@/lib/attendance/register";
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
 import { ATTENDANCE_COPY as COPY } from "./copy";
 
+/** Whether the person takes this Section's register (cached per request). */
+const takesHere = cache(async (actor: StaffActor, sectionId: string) =>
+  (await codesForSection(actor, sectionId)).includes("attendance.mark"),
+);
+
 /**
- * The Section in the address, for someone who takes attendance in this school,
- * or null. Shared by the page and its browser tab's title (cached per
+ * The Section in the address, for someone who takes its attendance, or null. Shared by the page and its browser tab's title (cached per
  * request), so the tab names the class ("Attendance, 4-A — Rahat") without a
  * second read, and never names one the person may not open (#202, gap 7).
  */
 const registerSection = cache(async (school: string, sectionId: string) => {
   const actor = await staffForPage(school);
-  if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) return null;
+  if (!actor || !isUuid(sectionId)) return null;
   const section = readData(
     await actor.supabase
       .from("sections")
@@ -60,6 +66,7 @@ const registerSection = cache(async (school: string, sectionId: string) => {
       .maybeSingle(),
   );
   if (!section?.class_levels || !section.academic_sessions) return null;
+  if (!(await takesHere(actor, sectionId))) return null;
   const label = sectionLabel(
     { name: section.class_levels.name, shortName: section.class_levels.short_name },
     section.name,
@@ -68,23 +75,24 @@ const registerSection = cache(async (school: string, sectionId: string) => {
 });
 
 /**
- * For staff of this school who do not take attendance, when the address names
- * one of its Sections: the register is not for them, and the page says so
- * (#228). Null for everyone else (a teacher, or an address that names no
- * Section, which stays "doesn't exist").
+ * For staff of this school who do not take this Section's attendance, when
+ * the address names one of its Sections: the register is not for them, and
+ * the page says so (#228). Null for everyone else (someone who takes it, or
+ * an address that names no Section, which stays "doesn't exist").
  */
 const notTheirs = cache(async (school: string, sectionId: string) => {
   const actor = await staffForPage(school);
-  if (!actor || takesAttendance(actor.role) || !isUuid(sectionId)) return null;
+  if (!actor || !isUuid(sectionId)) return null;
   const section = readData(
     await actor.supabase.from("sections").select("id").eq("id", sectionId).eq("school_id", actor.schoolId).maybeSingle(),
   );
   if (!section) return null;
+  if (await takesHere(actor, sectionId)) return null;
   const {
     data: { user },
   } = await actor.supabase.auth.getUser();
   const who = user ? await signedInAs(actor.supabase, user.id, actor.schoolId) : ({ as: "unknown" } as const);
-  return refusalWords({ why: "teachers_only" }, who);
+  return refusalWords({ why: "register_takers_only" }, who);
 });
 
 export async function generateMetadata({

@@ -41,7 +41,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const { supabase, schoolId } = actor;
-  const teacher = takesAttendance(actor.role);
+  const teacher = takesAttendance(actor);
 
   const today = todayInIndia();
   // Current today: started, and not ended before today (valid_to is the last day).

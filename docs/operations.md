@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-03 at 3a2b251
+verified: 2026-10-03 at 96694fc
 ---
 
 # Operations
@@ -318,7 +318,7 @@ Nothing in the repository calls it. An UptimeRobot monitor on the owner's accoun
 2. Copy the file's hand-kept parts somewhere safe, then run `supabase gen types typescript --local > lib/supabase/database.types.ts`. Since CLI 2.118 the output is unformatted: format it with `npx oxfmt lib/supabase/database.types.ts`, then remove the semicolons at the ends of lines, which keeps the file's earlier layout.
 3. Put the hand-kept parts back:
    - the header comment, the multi-line `Json` type, and the `__InternalSupabase` block (the PostgREST version) at the top of `Database`, which the local generator leaves out;
-   - the columns that can be empty, which the generator types as never empty because Postgres records no "may be empty" for a column a function returns: `section`, `grade` and `subject` in `parent_child_attendance`, `class_label` in `parent_children_display` and in `parent_pending_confirmations`, and the results of `auth_account_id` and `my_staff_id` (each `| null`, with the comment that explains why);
+   - the columns that can be empty, which the generator types as never empty because Postgres records no "may be empty" for a column a function returns: `section`, `grade` and `subject` in `parent_child_attendance`, `class_label` in `parent_children_display` and in `parent_pending_confirmations`, `component`, `conducted_on` and `obtained_marks` in `parent_child_marks`, `class_level_ids` and `section_id` in `my_abilities`, `class_level_ids`, `section_id` and `subject_id` in `my_responsibilities`, and the results of `auth_account_id` and `my_staff_id` (each `| null`, with the comment that explains why);
    - the explaining comments on the parent-confirmation columns of `student_guardians`, on the three service-role-only `auth_*` functions and on `guardian_has_confirmed_link`.
 4. `git diff` the file: anything that changed beyond the migration's own tables and functions needs a reason. Then `npm run typecheck`.
 

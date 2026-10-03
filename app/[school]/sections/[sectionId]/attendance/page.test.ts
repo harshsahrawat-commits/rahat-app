@@ -49,8 +49,8 @@ describe("the owner's decisions of 1 October 2026", () => {
     expect(src).not.toMatch(/all present|everyone present|mark the rest|markall/);
   });
 
-  it("only a teacher reaches the register", () => {
-    expect(code(PAGE)).toMatch(/takesAttendance\(actor\.role\)/);
+  it("only someone who takes the Section's attendance reaches its register, as the database answers (#64)", () => {
+    expect(code(PAGE)).toMatch(/codesForSection\(actor, sectionId\)\)\.includes\("attendance\.mark"\)/);
   });
 
   it("the home page says 'Your class: 8-B' and knows no co-class teacher", () => {

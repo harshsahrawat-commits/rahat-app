@@ -7,22 +7,25 @@ import {
   ORIGINAL_KIND_KEYS,
   PERMISSION_CODES,
   checkKindCodes,
+  defaultKind,
   isPermissionCode,
   permission,
   permissionSentence,
 } from "./catalogue";
-import { can, firstHeld } from "./check";
+import { can } from "./check";
 
+// The access rebuild (#64), where the catalogue took its present codes and
+// the database began to enforce them.
 const MIGRATION = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20260929120000_staff_kinds_and_designations.sql"),
+  path.join(__dirname, "../../supabase/migrations/20261003180000_access_rule_in_force.sql"),
   "utf8",
 );
-// Step 5a, where the database's floor for records, forms and Tasks became the
-// five original kinds (has_original_kind).
-const RECORDS_MIGRATION = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20261001120000_records_on_sections.sql"),
-  "utf8",
-);
+
+/** The SQL of one function as the migration defines it. */
+function fn(name: string, end = "\\$\\$;"): string {
+  return MIGRATION.match(new RegExp(`function public\\.${name}[\\s\\S]*?${end}`))?.[0] ?? "";
+}
+const codesIn = (sql: string) => [...sql.matchAll(/'([a-z]+\.[a-z_]+)'/g)].map((m) => m[1]);
 
 describe("the permission catalogue", () => {
   it("has unique codes in a dotted, lowercase form", () => {
@@ -30,89 +33,144 @@ describe("the permission catalogue", () => {
     for (const code of PERMISSION_CODES) expect(code).toMatch(/^[a-z]+\.[a-z_]+$/);
   });
 
-  it("keeps exactly the codes the database knows", () => {
-    const body = MIGRATION.match(/function public\.permission_code_is_known[\s\S]*?\$\$;/)?.[0] ?? "";
-    const inSql = [...body.matchAll(/'([a-z]+\.[a-z_]+)'/g)].map((m) => m[1]);
-    expect(new Set(inSql)).toEqual(new Set(PERMISSION_CODES));
+  it("keeps exactly the codes the database knows, and the ones it still accepts only until the tidy-up", () => {
+    const [current, retired] = fn("permission_code_is_known").split("Retired on 3 October 2026");
+    expect(codesIn(current ?? "")).toEqual([...PERMISSION_CODES]);
+    expect(codesIn(retired ?? "").sort()).toEqual(
+      [
+        "attendance.all",
+        "attendance.own_sections",
+        "health.read",
+        "health.write",
+        "marks.all",
+        "marks.own_groups",
+        "pupils.read_details",
+        "pupils.read_names",
+        "pupils.write_details",
+      ].sort(),
+    );
+    for (const code of codesIn(retired ?? "")) expect(isPermissionCode(code!), code).toBe(false);
+  });
+
+  it("asks the database for the same codes, in the same order, as the screens show", () => {
+    expect(codesIn(fn("my_codes"))).toEqual([...PERMISSION_CODES]);
+    // The codes that reach one child or one Section are all the catalogue's.
+    for (const name of ["codes_for_child", "codes_for_section"]) {
+      const codes = codesIn(fn(name));
+      expect(codes.length, name).toBeGreaterThan(0);
+      for (const code of codes) expect(isPermissionCode(code!), `${name} ${code}`).toBe(true);
+    }
   });
 
   it("marks set-up and staff management as the admin's alone", () => {
     expect([...ADMIN_ONLY_CODES].sort()).toEqual(["setup.manage", "staff.manage"]);
   });
 
-  it("explains every code in one sentence and says who enforces it", () => {
-    for (const code of PERMISSION_CODES) {
-      const p = permission(code)!;
-      expect(p.sentence.length).toBeGreaterThan(15);
-      expect(["database", "both", "nothing_yet"]).toContain(p.enforcedBy);
-      if (p.planned) expect(p.enforcedBy).toBe("nothing_yet");
-    }
+  it("explains every code in one sentence, in the school's own words", () => {
+    for (const code of PERMISSION_CODES) expect(permission(code)!.sentence.length).toBeGreaterThan(15);
     expect(permission("nope")).toBeNull();
-    // Sentences are written with the school's own words.
     const terms = { Class: "Grade", Classes: "Grades", Section: "Division", Sections: "Divisions" };
-    expect(permissionSentence(permission("attendance.own_sections")!, terms)).toBe(
-      "Mark and see attendance for the Divisions they are responsible for.",
-    );
+    expect(permissionSentence(permission("attendance.mark")!, terms)).toBe("Take any Division's attendance.");
     expect(permissionSentence(permission("setup.manage")!, terms)).toContain("sessions, Grades, Divisions, subjects");
     for (const code of PERMISSION_CODES) expect(permissionSentence(permission(code)!, terms)).not.toMatch(/[{}]/);
-    expect(isPermissionCode("marks.all")).toBe(true);
+    expect(isPermissionCode("marks.see_published")).toBe(true);
     expect(isPermissionCode("marks.everything")).toBe(false);
   });
-});
 
-describe("who refuses a code today (#186)", () => {
-  it("claims no check in Rahat's screens: no page or action reads a kind's codes yet", () => {
-    // "app" was the value for "Rahat's screens check the tick"; none does
-    // until step 5b wires can() in.
-    for (const code of PERMISSION_CODES) expect(permission(code)!.enforcedBy).not.toBe("app");
+  it("says which ticks change nothing yet, because nothing is built for them", () => {
+    const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
+    expect(notBuilt).toEqual([
+      "pupils.admit",
+      "pupils.place",
+      "documents.capture",
+      "tasks.review",
+      "reports.issue",
+      "fees.manage",
+      "transport.manage",
+      "library.manage",
+    ]);
   });
 
-  it("says both only of the two admin-only codes, which Rahat's screens and the database keep to the Admin", () => {
-    const both = PERMISSION_CODES.filter((c) => permission(c)!.enforcedBy === "both");
-    expect([...both].sort()).toEqual([...ADMIN_ONLY_CODES].sort());
-  });
-
-  it("says forms and the Tasks queue grant nothing: the paperwork pipeline is parked (#210)", () => {
-    expect(permission("documents.capture")!.enforcedBy).toBe("nothing_yet");
-    expect(permission("tasks.review")!.enforcedBy).toBe("nothing_yet");
-    expect(permission("health.read")!.enforcedBy).toBe("database");
+  it("limits a teacher's ticks to the children in her care, except attendance", () => {
+    expect(permission("attendance.mark")!.byReach).toBeUndefined();
+    expect(permission("attendance.see")!.byReach).toBeUndefined();
+    for (const code of ["pupils.details", "pupils.family", "marks.see_published", "health.manage"]) {
+      expect(permission(code)!.byReach, code).toBe(true);
+    }
   });
 });
 
 describe("the default kinds", () => {
-  it("are ten, with admin first and the no-sign-in kind holding nothing", () => {
+  it("are ten: the admin holds set-up and staff only, the Teacher kind alone reaches only its own children", () => {
     expect(DEFAULT_KINDS).toHaveLength(10);
     expect(DEFAULT_KINDS[0]!.key).toBe("admin");
-    expect(DEFAULT_KINDS[0]!.codes).toEqual(PERMISSION_CODES);
+    expect(DEFAULT_KINDS[0]!.codes).toEqual(["setup.manage", "staff.manage"]);
+    expect(DEFAULT_KINDS.filter((k) => k.reach === "own").map((k) => k.key)).toEqual(["teacher"]);
     const support = DEFAULT_KINDS.find((k) => k.key === "support")!;
     expect(support.noSignIn).toBe(true);
     expect(support.codes).toEqual([]);
+    expect(defaultKind("medical")?.codes).toEqual(["health.manage"]);
+    expect(defaultKind(null)).toBeNull();
   });
 
-  it("match the kinds the migration writes into every school, code for code", () => {
-    const body = MIGRATION.match(/function public\.seed_default_staff_kinds[\s\S]*?on conflict do nothing;/)?.[0] ?? "";
-    // One row per kind: (s, 'key', 'role', 'Name', 'description', array[...] | '{}'::text[], bool)
+  it("follow the owner's rules of 3 October 2026", () => {
+    const codes = (key: string) => defaultKind(key)!.codes as readonly string[];
+    // Only the Teacher kind takes attendance and enters marks.
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("attendance.mark")).map((k) => k.key)).toEqual(["teacher"]);
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("marks.enter")).map((k) => k.key)).toEqual(["teacher"]);
+    // Admitting a child is the office's work.
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("pupils.admit")).map((k) => k.key)).toEqual(["office"]);
+    // Nobody moves children by kind: Section allotment is a responsibility.
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("pupils.place"))).toEqual([]);
+    // Published marks: principal, office and counsellor; health: not the office.
+    for (const key of ["principal", "office", "counselor"]) expect(codes(key)).toContain("marks.see_published");
+    expect(codes("office")).not.toContain("health.manage");
+    for (const key of ["principal", "teacher", "counselor", "medical"]) expect(codes(key)).toContain("health.manage");
+  });
+
+  it("match the kinds the migration seeds into every school, code for code", () => {
+    const body = fn("seed_default_staff_kinds", "on conflict do nothing;");
+    // One row per kind: (s, 'key', 'role', 'Name', 'description', array[...] | '{}'::text[], 'reach', bool)
     const rows = [
-      ...body.matchAll(/\(s, '([a-z_]+)', '([a-z]+)', '((?:[^']|'')+)',\s*'(?:[^']|'')*',\s*(array\[[\s\S]*?\]|'\{\}'::text\[\]),\s*(true|false)\)/g),
+      ...body.matchAll(
+        /\(s, '([a-z_]+)', '([a-z]+)', '((?:[^']|'')+)',\s*'((?:[^']|'')*)',\s*(array\[[\s\S]*?\]|'\{\}'::text\[\]),\s*'([a-z]+)', (true|false)\)/g,
+      ),
     ];
     expect(rows.length).toBe(DEFAULT_KINDS.length);
-    for (const [, key, role, name, codesSql, noSignIn] of rows) {
-      const kind = DEFAULT_KINDS.find((k) => k.key === key);
-      expect(kind, key).toBeDefined();
+    for (const [, key, role, name, description, codesSql, reach, noSignIn] of rows) {
+      const kind = defaultKind(key);
+      expect(kind, key).not.toBeNull();
       expect(kind!.role).toBe(role);
       expect(kind!.name).toBe(name!.replace(/''/g, "'"));
-      const codes = codesSql!.startsWith("'{}'") ? [] : [...codesSql!.matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]);
-      expect(codes, key).toEqual([...kind!.codes]);
+      expect(kind!.description, key).toBe(description!.replace(/''/g, "'"));
+      expect(codesIn(codesSql!), key).toEqual([...kind!.codes]);
+      expect(reach, key).toBe(kind!.reach);
       expect(noSignIn === "true").toBe(kind!.noSignIn === true);
     }
   });
 
-  it("names the five original kinds, the role words the database's floor admits", () => {
+  it("match the rewrite of every school's existing default kinds, code for code", () => {
+    const block = MIGRATION.match(/insert into new_default_kinds[\s\S]*?;\n\nupdate/)?.[0] ?? "";
+    // One row per kind: ('key', array[...] | '{}'::text[], 'reach', 'old words', 'new words')
+    const rows = [
+      ...block.matchAll(
+        /\('([a-z_]+)', (array\[[\s\S]*?\]|'\{\}'::text\[\]), '([a-z]+)',\s*'(?:[^']|'')*',\s*'((?:[^']|'')*)'\)/g,
+      ),
+    ];
+    expect(rows.length).toBe(DEFAULT_KINDS.length);
+    for (const [, key, codesSql, reach, description] of rows) {
+      const kind = defaultKind(key)!;
+      expect(codesIn(codesSql!), key).toEqual([...kind.codes]);
+      expect(reach, key).toBe(kind.reach);
+      expect(description!.replace(/''/g, "'"), key).toBe(kind.description);
+    }
+  });
+
+  it("names the five original kinds, the role words the rules not yet rebuilt still admit", () => {
     expect([...ORIGINAL_KIND_KEYS].sort()).toEqual(["admin", "counselor", "office", "principal", "teacher"]);
-    const body = RECORDS_MIGRATION.match(/function public\.has_original_kind[\s\S]*?\$\$;/)?.[0] ?? "";
-    const roles = body.match(/st\.role in \(([^)]*)\)/)?.[1] ?? "";
+    const roles = fn("has_original_kind").match(/st\.role in \(([^)]*)\)/)?.[1] ?? "";
     expect(new Set([...roles.matchAll(/'([a-z]+)'/g)].map((m) => m[1]))).toEqual(new Set(ORIGINAL_KIND_KEYS));
-    for (const key of ORIGINAL_KIND_KEYS) expect(DEFAULT_KINDS.find((k) => k.key === key)!.role).toBe(key);
+    for (const key of ORIGINAL_KIND_KEYS) expect(defaultKind(key)!.role).toBe(key);
   });
 
   it("only the admin kind holds an admin-only code", () => {
@@ -124,29 +182,32 @@ describe("the default kinds", () => {
 });
 
 describe("checkKindCodes", () => {
-  it("cleans a valid set into catalogue order without repeats", () => {
-    const result = checkKindCodes(["marks.all", "pupils.read_names", "marks.all"]);
-    expect(result).toEqual({ ok: true, codes: ["pupils.read_names", "marks.all"] });
+  it("cleans a valid list into catalogue order, once each", () => {
+    const result = checkKindCodes(["marks.see_published", "pupils.details", "marks.see_published"]);
+    expect(result).toEqual({ ok: true, codes: ["pupils.details", "marks.see_published"] });
   });
 
-  it("refuses an unknown code, and an admin-only code on any other kind", () => {
-    expect(checkKindCodes(["pupils.read_names", "fees.everything"])).toEqual({
+  it("refuses an unknown or retired code, and an admin-only code outside the Admin kind", () => {
+    expect(checkKindCodes(["pupils.details", "fees.everything"])).toEqual({
       ok: false,
       reason: "unknown_code",
       code: "fees.everything",
     });
+    expect(checkKindCodes(["health.read"])).toEqual({ ok: false, reason: "unknown_code", code: "health.read" });
     expect(checkKindCodes(["staff.manage"])).toEqual({ ok: false, reason: "admin_only", code: "staff.manage" });
     expect(checkKindCodes(["staff.manage"], { isAdminKind: true })).toEqual({ ok: true, codes: ["staff.manage"] });
   });
 });
 
 describe("can", () => {
-  it("answers from the kind's codes, and yes to everything for an admin", () => {
-    const teacher = { role: "teacher", codes: ["pupils.read_names", "marks.own_groups"] };
-    expect(can(teacher, "marks.own_groups")).toBe(true);
-    expect(can(teacher, "marks.all")).toBe(false);
-    expect(can({ role: "admin", codes: [] }, "health.write")).toBe(true);
-    expect(firstHeld(teacher, ["marks.all", "marks.own_groups"])).toBe("marks.own_groups");
-    expect(firstHeld(teacher, ["attendance.all", "attendance.own_sections"])).toBeNull();
+  it("answers from the codes the database said the person holds", () => {
+    const teacher = { codes: ["attendance.mark", "marks.enter"] };
+    expect(can(teacher, "attendance.mark")).toBe(true);
+    expect(can(teacher, "health.manage")).toBe(false);
+    // The admin holds set-up and staff, and records no child's health.
+    const admin = { codes: ["setup.manage", "staff.manage"] };
+    expect(can(admin, "staff.manage")).toBe(true);
+    expect(can(admin, "health.manage")).toBe(false);
+    expect(can(teacher, "nope" as never)).toBe(false);
   });
 });

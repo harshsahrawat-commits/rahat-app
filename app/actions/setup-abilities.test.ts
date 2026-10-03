@@ -35,7 +35,7 @@ function setup(responses: MockResponses = {}) {
 function callsOf(supabase: ReturnType<typeof setup>, table: string, method: string): CallRecord[] {
   return supabase.callsFor(table).filter((c) => c.method === method);
 }
-const health = { staffId: PERSON, code: "health.read", given: true, scope: "school" as const, from: "2026-10-03" };
+const health = { staffId: PERSON, code: "health.manage", given: true, scope: "school" as const, from: "2026-10-03" };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -62,7 +62,7 @@ describe("recordAbility", () => {
     expect(callsOf(supabase, "staff_abilities", "insert")[0]!.args[0]).toEqual({
       school_id: SCHOOL,
       staff_id: PERSON,
-      code: "health.read",
+      code: "health.manage",
       given: true,
       scope: "classes",
       class_level_ids: [CLASS_IV],

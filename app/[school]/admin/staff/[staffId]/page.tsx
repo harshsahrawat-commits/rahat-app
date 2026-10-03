@@ -131,7 +131,8 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     from: a.valid_from,
     to: a.valid_to,
   }));
-  const abilityChoices = PERMISSIONS.filter((p) => !("adminOnly" in p) && !("planned" in p)).map((p) => ({
+  // Never an admin-only code, nor one whose feature is not built yet.
+  const abilityChoices = PERMISSIONS.filter((p) => !("adminOnly" in p) && !("notBuilt" in p)).map((p) => ({
     code: p.code,
     sentence: permissionSentence(p, terms),
   }));

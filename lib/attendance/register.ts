@@ -18,6 +18,7 @@
  */
 
 import { istToday } from "@/lib/dates";
+import { can, type Actor } from "@/lib/permissions/check";
 
 export const ATTENDANCE_STATUSES = ["present", "absent", "approved_leave", "medical_leave"] as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
@@ -26,12 +27,14 @@ export function isAttendanceStatus(value: string): value is AttendanceStatus {
   return (ATTENDANCE_STATUSES as readonly string[]).includes(value);
 }
 
-/** The role word of the Teacher kind: exactly that kind, never the admin. */
-export const TEACHER_ROLE = "teacher";
-
-/** Whether a person on this kind of account takes attendance. */
-export function takesAttendance(role: string | null | undefined): boolean {
-  return role === TEACHER_ROLE;
+/**
+ * Whether the person takes attendance anywhere in the school: the Teacher
+ * kind's tick by default (the owner, 1 October 2026), or an ability the admin
+ * gave them for some Classes or a Section (#64). Which Sections, the database
+ * decides (codes_for_section; its attendance rules refuse any other).
+ */
+export function takesAttendance(actor: Actor): boolean {
+  return can(actor, "attendance.mark");
 }
 
 /** How many days can still be changed, counting today. */

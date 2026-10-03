@@ -609,9 +609,9 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "Opens with the attendance parts: 'Take attendance' under their own classes and 'Take attendance for another class'",
+     "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): 'Take attendance' under their own classes and 'Take attendance for another class'",
      "at": "app/[school]/page.tsx:44",
-     "text": "const teacher = takesAttendance(actor.role);"
+     "text": "const teacher = takesAttendance(actor);"
     },
     {
      "people": [
@@ -624,10 +624,10 @@
      "result": "opens",
      "note": "Opens without any attendance buttons and without the 'another class' block. They see their class lines, what they teach, or the 'Nothing is assigned to you today' line",
      "at": "app/[school]/page.tsx:44",
-     "text": "const teacher = takesAttendance(actor.role);"
+     "text": "const teacher = takesAttendance(actor);"
     }
    ],
-   "differences": "Teachers get the attendance buttons and the 'Take attendance for another class' block. Every other kind of account sees only their own class lines (today's attendance count, no button) and what they teach, or the 'Nothing is assigned to you today' line. Header links: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark.",
+   "differences": "Those who take attendance (teachers, by default; #64) get the attendance buttons and the 'Take attendance for another class' block. Every other kind of account sees only their own class lines (today's attendance count, no button) and what they teach, or the 'Nothing is assigned to you today' line. Header links: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark.",
    "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, so a principal, counselor, custom account or admin can see 'Your class: 8-B' with today's count but no button, and cannot open that register. Only Class teachers are listed; co-class teachers are not. An admin without assignments is told 'The admin chooses ... in School set-up'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found — Rahat', because this page sets no title of its own."
   },
   {
@@ -3022,7 +3022,7 @@
    "route": "/[school]/sections/[sectionId]/attendance",
    "name": "Attendance, [class] (tab title: Attendance, [class] — Rahat)",
    "area": "Staff",
-   "purpose": "Lets a teacher mark each child of one class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note.",
+   "purpose": "Lets whoever takes a class's attendance (every teacher, by default) mark each child of the class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note.",
    "shows": [
     "A '← Home' link",
     "The heading 'Attendance, 8-B'",
@@ -3088,13 +3088,13 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:181"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:189"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:187",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:216",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
@@ -3161,9 +3161,9 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "Any teacher can open any class of their school",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:53",
-     "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) return null;"
+     "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:69",
+     "text": "if (!(await takesHere(actor, sectionId))) return null;"
     },
     {
      "people": [
@@ -3171,7 +3171,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:62",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:68",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -3183,8 +3183,8 @@
       "custom"
      ],
      "result": "refused",
-     "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for teachers.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:114",
+     "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', under the app header (#228). An ability from the admin can give them a class's register (#64)",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:122",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -3197,11 +3197,11 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:82",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:89",
      "text": "if (!section) return null;"
     }
    ],
-   "differences": "Only a teacher ever sees the register. Every other staff kind, the admin included, gets 'This page doesn't exist.' inside the app header. The header still differs by person (admin: School set-up and Students; everyone else on staff: Students).",
+   "differences": "Only those who take the class's attendance see the register: every teacher by default, and anyone the admin gives a class's register to (#64); the admin can also take one away. Every other member of staff, the admin included, is told 'This page is for the staff who take this class's attendance.' and who they are signed in as, under the app header. The header still differs by person (admin: School set-up and Students; everyone else on staff: Students).",
    "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The browser tab names the class ('Attendance, 4-A — Rahat'); someone who may not open the register gets 'Page not found — Rahat'. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page."
   },
   {
@@ -3318,11 +3318,15 @@
    "route": "/[school]/students/[studentId]",
    "name": "[child's full name] (tab title: Student — Rahat)",
    "area": "Staff",
-   "purpose": "Shows one child's record and whether each detail has been confirmed.",
+   "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64).",
    "shows": [
     "A '← Students' link",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
-    "Details in columns: Admission number, Date of birth (shown as stored, year-month-day), Father's name and Mother's name",
+    "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
+    "'Personal details': Date of birth (shown as stored, year-month-day), for those it reaches",
+    "'Family': Father's name and Mother's name, for those it reaches",
+    "'Health': Blood group, Conditions, Allergies and Notes, or 'Nothing recorded yet.', for those it reaches",
+    "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'—' for a blank detail",
     "'This page doesn't exist.' under the app header when the child is not in the person's school, or the address is not a child's at all",
     "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -3352,7 +3356,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:60"
+     "at": "app/[school]/students/[studentId]/page.tsx:135"
     },
     {
      "label": "Rahat (wordmark)",
@@ -3417,8 +3421,8 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Every staff kind sees the same record. There is no role check; the school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:42",
+     "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
+     "at": "app/[school]/students/[studentId]/page.tsx:75",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -3432,7 +3436,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown under the app header",
-     "at": "app/[school]/students/[studentId]/page.tsx:54",
+     "at": "app/[school]/students/[studentId]/page.tsx:88",
      "text": "if (!student) notFound();"
     },
     {
@@ -3446,12 +3450,12 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' under the app header (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:41",
+     "at": "app/[school]/students/[studentId]/page.tsx:74",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "The record is the same for every staff kind. Only the header links differ (admin: School set-up and Students; everyone else on staff: Students).",
-   "asBuilt": "The page takes the school from the address (#209). It is view-only: nothing can be edited. It shows no class or Section, no attendance and no parents. Archived children are not in the Students list, so their records open only by typing the address. app/actions/guardians.ts has actions to create or unlink a parent's account (createParentAccount, unlinkParentAccount), but no screen calls them. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
+   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything; Accounts and other kinds with no such tick see the first line only. The header links also differ (admin: School set-up and Students; everyone else on staff: Students).",
+   "asBuilt": "The page takes the school from the address (#209). It is view-only: nothing can be edited, health included. It shows no attendance and none of the parents' phone numbers or emails yet: those join the Family part when the family's own rules are rebuilt. Archived children are not in the Students list, so their records open only by typing the address. app/actions/guardians.ts has actions to create or unlink a parent's account (createParentAccount, unlinkParentAccount), but no screen calls them. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
    "route": "/app",

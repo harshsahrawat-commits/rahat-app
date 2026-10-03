@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_KINDS } from "@/lib/permissions/catalogue";
 import {
   addDays,
   changeableDays,
@@ -17,15 +18,17 @@ import {
  * The register's rules (the owner's decisions of 1 October 2026): any
  * teacher takes attendance, never the principal, office, counsellor or
  * admin; today and the six days before can be changed, nothing older and
- * nothing still to come.
+ * nothing still to come. Since #64 who takes it is the "take attendance"
+ * tick and the abilities the admin gives, which the database answers.
  */
 
 describe("who takes attendance", () => {
-  it("is the Teacher kind exactly: not the admin, principal, office, counsellor or a school's own kind", () => {
-    expect(takesAttendance("teacher")).toBe(true);
-    for (const role of ["admin", "principal", "office", "counselor", "custom", "", null, undefined]) {
-      expect(takesAttendance(role), String(role)).toBe(false);
+  it("is whoever holds the tick: the Teacher kind's by default, or someone given it", () => {
+    for (const kind of DEFAULT_KINDS) {
+      expect(takesAttendance({ codes: kind.codes }), kind.key).toBe(kind.key === "teacher");
     }
+    expect(takesAttendance({ codes: ["fees.manage", "attendance.mark"] })).toBe(true);
+    expect(takesAttendance({ codes: [] })).toBe(false);
   });
 });
 
