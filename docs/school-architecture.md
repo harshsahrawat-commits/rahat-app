@@ -1141,6 +1141,9 @@ The owner's answers to #64's six questions and three follow-ups about marks
   can change the ticks of any kind, Rahat's defaults included, with a "Back to
   Rahat's default" button; school set-up and managing staff stay the Admin's
   alone ([staff-kinds.md](staff-kinds.md#4-the-default-kinds)).
+- **Someone in charge of part of the school** (a Vice Principal or In-charge
+  of, say, Classes I to V) sees what the principal sees, but only for those
+  Classes ([staff-kinds.md](staff-kinds.md#8-presets-and-adding-a-person-decided-3-october-2026-not-built)).
 - **When responsibilities change.** From a date the admin picks, today by
   default: from that day a person sees the new Section's children and no longer
   the old one's, and the marks and attendance they entered keep their name.
