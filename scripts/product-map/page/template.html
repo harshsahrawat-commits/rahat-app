@@ -348,10 +348,10 @@ const mainVisit = (route, person) => MAP.visits.find((v) => v.screen === route &
 const variantsOf = (route, person) => MAP.visits.filter((v) => v.screen === route && v.person === person && v.variant);
 const imgSrc = (h) => `img/${h}.jpg`;
 const gapsOf = (route) => MAP.gaps.filter((g) => g.screens.includes(route));
-const OUT = { opens: "Opens", away: "Sent somewhere else", gone: "Says the page doesn't exist" };
+const OUT = { opens: "Opens", away: "Sent somewhere else", gone: "Not for them: says who it is for, or that it doesn't exist" };
 const outcomeKey = (o) => o === "opens" ? "opens" : o.startsWith("redirect:") ? "away" : "gone";
-const outcomeClass = (o) => o === "opens" ? "o-ok" : o.startsWith("redirect:") ? "o-away" : o === "not-found" ? "o-gone" : "o-bad";
-const outcomeText = (o) => o === "opens" ? "Opens" : o.startsWith("redirect:") ? `Sent to ${shortOf(o.slice(9))}` : o === "not-found" ? "Says the page doesn't exist" : "Shows an error";
+const outcomeClass = (o) => o === "opens" ? "o-ok" : o.startsWith("redirect:") ? "o-away" : o === "not-found" || o === "refused" ? "o-gone" : "o-bad";
+const outcomeText = (o) => o === "opens" ? "Opens" : o.startsWith("redirect:") ? `Sent to ${shortOf(o.slice(9))}` : o === "refused" ? "Says who the page is for" : o === "not-found" ? "Says the page doesn't exist" : "Shows an error";
 const keyClass = { opens: "o-ok", away: "o-away", gone: "o-gone" };
 const pill = (o) => el("span", { class: `pill ${outcomeClass(o)}` }, el("i", { class: `dot ${outcomeClass(o)}` }), outcomeText(o));
 const keyPill = (k) => el("span", { class: `pill ${keyClass[k]}` }, el("i", { class: `dot ${keyClass[k]}` }), OUT[k]);
@@ -1491,7 +1491,7 @@ function togglePopover() {
     el("div", { class: "legend" },
       el("span", {}, el("i", { class: "dot o-ok" }), "Opens"),
       el("span", {}, el("i", { class: "dot o-away" }), "Sent somewhere else"),
-      el("span", {}, el("i", { class: "dot o-gone" }), "Says the page doesn't exist"),
+      el("span", {}, el("i", { class: "dot o-gone" }), "Says who the page is for, or that it doesn't exist"),
       el("span", {}, el("i", { class: "dot o-bad" }), "Shows an error"))]);
 }
 function closePopover() { $("#popover").hidden = true; }
@@ -1629,7 +1629,7 @@ function accessEditor(values, base) {
   const box = el("div", {});
   const draw = () => fill(box, MAP.people.map((p) => el("div", { class: `seg${base && base[p.id] !== values[p.id] ? " changed" : ""}` },
     el("span", { class: "name", text: p.name }),
-    el("span", { class: "opts" }, [["opens", "Opens"], ["away", "Sent away"], ["gone", "Not there"]].map(([k, t]) =>
+    el("span", { class: "opts" }, [["opens", "Opens"], ["away", "Sent away"], ["gone", "Not for them"]].map(([k, t]) =>
       el("button", { type: "button", "aria-pressed": String(values[p.id] === k), onclick: () => { values[p.id] = k; draw(); } }, t))))));
   draw();
   return box;

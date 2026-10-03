@@ -251,6 +251,18 @@
      "at": "components/app/NotFoundView.tsx:51"
     }
    ]
+  },
+  {
+   "file": "components/app/RefusalView.tsx",
+   "name": "This page isn't for you (says who it is for)",
+   "leadsTo": [
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Anyone a page refuses (#228), except someone whose time at the school has ended, who is offered Sign out instead",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ]
   }
  ],
  "screens": [
@@ -533,13 +545,21 @@
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they work at. They see 'This page doesn't exist.' with only the Rahat wordmark and a 'Go to your Rahat home' button",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     },
     {
      "people": [
@@ -642,13 +662,21 @@
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The layout's own not-found view, with only the wordmark and 'Go to your Rahat home'",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     },
     {
      "people": [
@@ -812,20 +840,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'. Only the exact admin kind gets in; a principal does not.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -932,7 +968,7 @@
      ],
      "result": "not-found",
      "note": "Every set-up area is built, so any word that lands here is not one of them: the admin sees the set-up area's own 'This page doesn't exist.' with the side menu kept.",
-     "at": "app/[school]/admin/[area]/page.tsx:38",
+     "at": "app/[school]/admin/[area]/page.tsx:39",
      "text": "if (!setUpArea || setUpArea.ready) notFound();"
     },
     {
@@ -943,20 +979,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -1155,20 +1199,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -1226,7 +1278,7 @@
      "label": "← Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "keeps the shown session in the address",
-     "at": "app/[school]/admin/classes/[classId]/page.tsx:100"
+     "at": "app/[school]/admin/classes/[classId]/page.tsx:101"
     },
     {
      "label": "Add your session first.",
@@ -1324,7 +1376,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the Class exists.",
-     "at": "app/[school]/admin/classes/[classId]/page.tsx:45",
+     "at": "app/[school]/admin/classes/[classId]/page.tsx:46",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -1333,7 +1385,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a Class's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
-     "at": "app/[school]/admin/classes/[classId]/page.tsx:47",
+     "at": "app/[school]/admin/classes/[classId]/page.tsx:48",
      "text": "if (!isUuid(classId)) notFound();"
     },
     {
@@ -1342,7 +1394,7 @@
      ],
      "result": "not-found",
      "note": "A Class that is not this school's, or has been removed: the same set-up not-found message.",
-     "at": "app/[school]/admin/classes/[classId]/page.tsx:78",
+     "at": "app/[school]/admin/classes/[classId]/page.tsx:79",
      "text": "if (!klass) notFound();"
     },
     {
@@ -1353,20 +1405,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -1533,20 +1593,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -1699,20 +1767,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -2003,20 +2079,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -2103,7 +2187,7 @@
      "label": "← Staff",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:144"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:145"
     },
     {
      "label": "After Remove",
@@ -2134,7 +2218,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the person is on the school's staff.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:44",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:45",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -2143,7 +2227,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:46",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:47",
      "text": "if (!isUuid(staffId)) notFound();"
     },
     {
@@ -2152,7 +2236,7 @@
      ],
      "result": "not-found",
      "note": "Someone who is not on this school's staff: the same set-up not-found message.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:75",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:76",
      "text": "if (!person) notFound();"
     },
     {
@@ -2163,20 +2247,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -2351,20 +2443,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -2425,19 +2525,19 @@
      "label": "← Subjects",
      "to": "/[school]/admin/subjects",
      "when": "keeps the shown session in the address",
-     "at": "app/[school]/admin/subjects/[classId]/page.tsx:100"
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:101"
     },
     {
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/subjects/[classId]/page.tsx:116"
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:117"
     },
     {
      "label": "Go to Subjects",
      "to": "/[school]/admin/subjects",
      "when": "no subjects to offer",
-     "at": "app/[school]/admin/subjects/[classId]/page.tsx:167"
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:168"
     },
     {
      "label": "Session pill",
@@ -2530,7 +2630,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the Class exists.",
-     "at": "app/[school]/admin/subjects/[classId]/page.tsx:57",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:58",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -2539,7 +2639,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a Class's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
-     "at": "app/[school]/admin/subjects/[classId]/page.tsx:60",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:61",
      "text": "if (!isUuid(classId)) notFound();"
     },
     {
@@ -2548,7 +2648,7 @@
      ],
      "result": "not-found",
      "note": "A Class that is not one of this school's: the same set-up not-found message.",
-     "at": "app/[school]/admin/subjects/[classId]/page.tsx:82",
+     "at": "app/[school]/admin/subjects/[classId]/page.tsx:83",
      "text": "if (index === -1) notFound();"
     },
     {
@@ -2559,20 +2659,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -2749,20 +2857,28 @@
       "counselor",
       "custom"
      ],
-     "result": "not-found",
-     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
-     "at": "app/[school]/admin/guard.ts:20",
-     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     }
    ],
    "differences": null,
@@ -2838,13 +2954,13 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:151"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:181"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:157",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:187",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
@@ -2870,6 +2986,12 @@
      "to": "/app",
      "when": "Parent or staff of another school",
      "at": "app/[school]/layout.tsx:75"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
     }
    ],
    "access": [
@@ -2884,13 +3006,21 @@
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "Not staff of the school in the address. They see the layout's 'This page doesn't exist.' with only the wordmark",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     },
     {
      "people": [
@@ -2898,7 +3028,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:48",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:53",
      "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) return null;"
     },
     {
@@ -2907,7 +3037,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:57",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:62",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -2918,10 +3048,23 @@
       "counselor",
       "custom"
      ],
+     "result": "refused",
+     "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for teachers.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:114",
+     "text": "if (refused) return <RefusalView words={refused} />;"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "office",
+      "counselor",
+      "custom"
+     ],
      "result": "not-found",
-     "note": "Only the Teacher kind takes attendance, and the admin is not let through here. They see 'This page doesn't exist.' under the app header",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:48",
-     "text": "if (!actor || !takesAttendance(actor.role) || !isUuid(sectionId)) return null;"
+     "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:82",
+     "text": "if (!section) return null;"
     }
    ],
    "differences": "Only a teacher ever sees the register. Every other staff kind, the admin included, gets 'This page doesn't exist.' inside the app header. The header still differs by person (admin: School set-up and Students; everyone else on staff: Students).",
@@ -3003,13 +3146,21 @@
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "Not staff of the school in the address. They see 'This page doesn't exist.' with only the wordmark",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     },
     {
      "people": [
@@ -3106,13 +3257,21 @@
     },
     {
      "people": [
-      "parent",
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
       "other-school-staff"
      ],
-     "result": "not-found",
-     "note": "Not staff of the school in the address. They see 'This page doesn't exist.' with only the wordmark",
-     "at": "app/[school]/layout.tsx:70",
-     "text": "if (!found) {"
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
     },
     {
      "people": [

@@ -43,6 +43,14 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const WORDS = path.join(ROOT, "docs/product-map/screens.json");
 
+/**
+ * An honest refusal's title (lib/school/refusal.ts, REFUSAL_PATTERN; a test in
+ * capture.test.ts keeps the two the same): the page exists and says who it is
+ * for, instead of "This page doesn't exist" (#228).
+ */
+export const REFUSAL =
+  /this page is for (the school['’]s staff|the school['’]s admin|teachers)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;
+
 /** The sample school of supabase/seed.sql, whose address every school screen is opened at. */
 export const SCHOOL = "dev-school";
 
@@ -93,12 +101,14 @@ function compareScores(a, b) {
  * browser passed through, the one asked for first. The screen's own answer
  * is the first place it sent the person (a sign-in page sends a signed-in
  * person to /app, which sends them on again; the sign-in page's answer is
- * /app). Staying put, it either said the page doesn't exist or it opened.
+ * /app). Staying put, it said who the page is for (a refusal, #228), said the
+ * page doesn't exist, or opened.
  */
 export function outcomeOf(hops, text, routes) {
   const asked = new URL(hops[0]).pathname;
   const next = hops.map((h) => new URL(h).pathname).find((p) => p !== asked);
   if (next) return `redirect:${screenOf(next, routes) ?? next}`;
+  if (REFUSAL.test(text)) return "refused";
   if (/this page doesn[’']t exist/i.test(text)) return "not-found";
   if (/something went wrong/i.test(text)) return "error";
   return "opens";

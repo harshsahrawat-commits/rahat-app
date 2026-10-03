@@ -31,7 +31,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { school, staffId } = await params;
   const found = await schoolBySlug(school);
-  if (!found || !isUuid(staffId) || !(await isAdminOf(school))) return { title: ADMIN_COPY.titles.notFound };
+  if (!found || !(await isAdminOf(school))) return {};
+  if (!isUuid(staffId)) return { title: ADMIN_COPY.titles.notFound };
   const supabase = await createClient();
   const person = readData(
     await supabase.from("staff").select("full_name, email").eq("id", staffId).eq("school_id", found.id).maybeSingle(),

@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SAMPLE_PEOPLE, outcomeOf, screenOf } from "./capture.mjs";
+import { REFUSAL_PATTERN, refusalWords } from "../../lib/school/refusal";
+import { REFUSAL, SAMPLE_PEOPLE, outcomeOf, screenOf } from "./capture.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const words: { people: { id: string }[]; screens: { route: string }[] } = JSON.parse(
@@ -58,5 +59,24 @@ describe("a visit is read in screens.json's words", () => {
 describe("there is a sample person for every kind of person on the map", () => {
   it("SAMPLE_PEOPLE names exactly the people screens.json knows", () => {
     expect(Object.keys(SAMPLE_PEOPLE).sort()).toEqual(words.people.map((p) => p.id).sort());
+  });
+});
+
+describe("an honest refusal is read as one (#228)", () => {
+  it("uses the app's own pattern, and finds every refusal the app can show", () => {
+    expect(REFUSAL.source).toBe(REFUSAL_PATTERN.source);
+    expect(REFUSAL.flags).toBe(REFUSAL_PATTERN.flags);
+    const who = { as: "staff", name: "Priya", kind: "Principal" } as const;
+    for (const reason of [
+      { why: "staff_only" },
+      { why: "other_school" },
+      { why: "admin_only" },
+      { why: "teachers_only" },
+      { why: "left_school", school: "Dev School", lastDay: "2 October 2026" },
+    ] as const) {
+      const words = refusalWords(reason, who);
+      expect(outcomeOf([at("/dev-school/admin")], `${words.title} ${words.body}`, routes), reason.why).toBe("refused");
+    }
+    expect(outcomeOf([at("/dev-school/nope")], "This page doesn't exist.", routes)).toBe("not-found");
   });
 });

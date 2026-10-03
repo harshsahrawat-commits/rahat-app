@@ -2,7 +2,7 @@
 purpose: What the product map is, where its facts come from, and how it stays true to the code
 read_when: Adding, removing or changing a screen, a link between screens, or who can open a screen; or working from a change request made on the map
 kind: living
-verified: 2026-10-03 at 3c6fc24
+verified: 2026-10-03 at 3a2b251
 ---
 # The product map
 
@@ -39,7 +39,7 @@ So a change that adds, removes or rewires a screen updates both files in the sam
 
 `scripts/product-map/capture.mjs` opens every screen as every kind of person on the local stack and photographs it, 1440 px wide and full length. The local seed has one sample person of each kind (`supabase/seed.sql`, its opening comment): the admin, principal, teacher, office, counsellor and Accounts accounts at Dev School, the parent, and `staff@other-school.test`, a principal at a second local school who stands for staff of another school. Each signs in through `/sign-in` with the code from Mailpit, as a person does. The ids a screen's address needs (a Class, the teacher's Section, the parent's child) are read from the links on the screens themselves.
 
-Every visit is recorded as what really happened, in `screens.json`'s words: the screen opened, it sent the person on (the first place it sent them), or it said "This page doesn't exist.". The script compares that with the screen's `access` list, exits 1 when they differ, and also lists any outcome `screens.json` expects that no visit produced. A few screens are opened a second time with an address that names nothing (`not-an-id`, an id no Class, Section or child has, a child of the school who is not the parent's), because `access` says what happens then too.
+Every visit is recorded as what really happened, in `screens.json`'s words: the screen opened, it sent the person on (the first place it sent them), it said who the page is for (`refused`: the honest refusal of #228, such as "This page is for the school's admin.", recognised by `REFUSAL` in the script, which a test keeps equal to `lib/school/refusal.ts`), or it said "This page doesn't exist." (`not-found`, now only for an address that names nothing). The script compares that with the screen's `access` list, exits 1 when they differ, and also lists any outcome `screens.json` expects that no visit produced. A few screens are opened a second time with an address that names nothing (`not-an-id`, an id no Class, Section or child has, a child of the school who is not the parent's), because `access` says what happens then too.
 
 The script drives the Google Chrome installed on the computer through `playwright-core`, which is not one of Rahat's dependencies: it is installed in a folder outside the repository, named in `PLAYWRIGHT_CORE_DIR`. The screenshots and `results.json` are written outside the repository too (by default `~/rahat-map-screenshots/<date>`), because they change with every run and the page is where they are shown. The commands are at the top of the script. Run it on a production build (`npm run build && npm start`) after `supabase db reset`; it refuses any address that is not this computer.
 

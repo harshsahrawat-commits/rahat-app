@@ -33,7 +33,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { school, classId } = await params;
   const found = await schoolBySlug(school);
-  if (!found || !isUuid(classId) || !(await isAdminOf(school))) return { title: ADMIN_COPY.titles.notFound };
+  if (!(await isAdminOf(school))) return {};
+  if (!found || !isUuid(classId)) return { title: ADMIN_COPY.titles.notFound };
   const supabase = await createClient();
   const data = readData(
     await supabase.from("class_levels").select("name").eq("id", classId).eq("school_id", found.id).maybeSingle(),
@@ -41,7 +42,7 @@ export async function generateMetadata({
   return {
     title: data
       ? ADMIN_COPY.titles.forArea(subjectsCopy(DEFAULT_TERMS).classPage.title(data.name))
-      : ADMIN_COPY.titles.notFound,
+      : undefined,
   };
 }
 

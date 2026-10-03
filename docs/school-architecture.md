@@ -978,9 +978,16 @@ Who reaches what:
 Screens (5b, except where a line says otherwise):
 
 - **The school comes from the address.** Every staff page's address already
-  names the school. An address with a mistyped school, or a school the person
-  does not belong to, shows "This page doesn't exist" and does not reveal
-  whether that school exists. School set-up already reads and writes the
+  names the school. An address with a mistyped school shows "This page
+  doesn't exist". A school that exists but that the person does not belong to
+  answers honestly (#228, the owner, 3 October 2026): "This page belongs to a
+  school you don't work at." to another school's staff, "This page is for the
+  school's staff." to a parent, each saying who they are signed in as; it
+  names nothing about that school.
+- **Staff who have left.** From the day after a person's "left on" date, every
+  page of that school tells them "Your time at <school> ended on <date>."
+  instead of showing it (the owner, 3 October 2026); the database stops their
+  reads from the same day once the access rule is rebuilt (#64). School set-up already reads and writes the
   school in its address. Step 5 makes every other staff page and action do
   the same, never using the signed-in person's first school, with a test of
   one person in two schools (#34). The home page, the attendance register and

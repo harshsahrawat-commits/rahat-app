@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
+import RefusalView from "@/components/app/RefusalView";
+import { todayInIndia } from "@/lib/attendance/register";
 import { formatIndianMobile } from "@/lib/contact";
+import { dayInWords } from "@/lib/school/dates";
+import { refusalWords } from "@/lib/school/refusal";
+import { signedInAs } from "@/lib/school/signed-in-as";
 import { createClient } from "@/lib/supabase/server";
-import { schoolBySlug, staffRoleIn } from "@/lib/supabase/access";
+import { schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
 import { isAdminRole } from "@/lib/roles";
 
 // The tab title follows what the layout shows. schoolBySlug() is cached per
@@ -18,7 +23,7 @@ export async function generateMetadata({
   const { school } = await params;
   const found = await schoolBySlug(school);
   return {
-    title: found ? "Rahat" : "Page not found — Rahat",
+    title: found ? "Rahat" : (await schoolExists(school)) ? "Not for you — Rahat" : "Page not found — Rahat",
     robots: { index: false, follow: false },
   };
 }
@@ -50,9 +55,11 @@ export default async function SchoolLayout({
 
   // The [school] in the address must be one this person belongs to. `schools`
   // RLS is is_member(id), so a slug that is another school's, mistyped, or not a
-  // school at all (`/login`) comes back null, and all three get the same
-  // not-found view on purpose: a wrong school in the address shows nothing, and
-  // the answer never reveals whether some other school exists.
+  // school at all (`/login`) comes back null. Since 3 October 2026 the answer
+  // is honest (#228, the owner's decision for everyone, other schools' staff
+  // included): a school that exists says the page is not for them and who they
+  // are signed in as; only an address that names no school says "This page
+  // doesn't exist." The refusal names nothing about the other school.
   //
   // The not-found view is RETURNED here, never raised with notFound(). A
   // notFound() thrown from a layout with no Suspense above it escapes the server
@@ -68,11 +75,49 @@ export default async function SchoolLayout({
   // it; what goes unshown here is the person's own data, never another school's.
   const found = await schoolBySlug(school);
   if (!found) {
+    if (await schoolExists(school)) {
+      const who = await signedInAs(supabase, user.id);
+      const words = refusalWords({ why: who.as === "staff" ? "other_school" : "staff_only" }, who);
+      return (
+        <>
+          <NotFoundHeader />
+          <main id="main">
+            <RefusalView words={words} />
+          </main>
+        </>
+      );
+    }
     return (
       <>
         <NotFoundHeader />
         <main id="main">
           <NotFoundView actionLabel="Go to your Rahat home" />
+        </main>
+      </>
+    );
+  }
+
+  // A member of staff whose last day has passed (left_on, by the date in
+  // India) is told so, by name of the school, instead of shown its pages (the
+  // owner, 3 October 2026). The database stops their reads from the same day
+  // once the access rule is rebuilt (#64).
+  const mine = await supabase
+    .from("staff")
+    .select("left_on")
+    .eq("school_id", found.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (mine.data?.left_on && mine.data.left_on < todayInIndia()) {
+    const named = await supabase.from("schools").select("name").eq("id", found.id).maybeSingle();
+    const words = refusalWords(
+      { why: "left_school", school: named.data?.name ?? school, lastDay: dayInWords(mine.data.left_on) ?? mine.data.left_on },
+      { as: "unknown" },
+    );
+    return (
+      <>
+        <NotFoundHeader />
+        <main id="main">
+          <RefusalView words={words} signOutInstead />
         </main>
       </>
     );
