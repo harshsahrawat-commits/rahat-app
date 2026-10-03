@@ -183,8 +183,8 @@ Rahat keeps its own word for those.
 | **Academic session** (also session, academic year) | The school year, such as 2026-27. | **Academic session.** The admin sets its name and dates, and chooses which session is the current one. |
 | **Term** | A part of a session: Term I, Term II, or whatever the school uses. | **Term.** Names and dates come from the admin. |
 | **Admission** | A child's time at the school, from the day they are admitted until the day they leave. | **Admission**, with its dates, the Class the child was admitted into, the admission number, and, when the child leaves, the reason. |
-| **Class teacher** | The teacher responsible for one Section as a group: attendance, records, parents, discipline, report cards. | **Class teacher.** A responsibility with dates, not a job title. A Section can have more than one. |
-| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Co-class teacher.** Where two teachers look after a Section equally, both are Class teachers instead. |
+| **Class teacher** | The teacher responsible for one Section as a group: attendance, records, parents, discipline, report cards. | **Class teacher.** A responsibility with dates, not a job title. One per Section at a time. |
+| **Co-class teacher** (also assistant Class teacher) | A teacher who supports the Class teacher of a Section. The school decides which duties they share. | **Not used.** A Section has one Class teacher at a time; when they are away, any teacher takes the attendance (the owner, 1 and 3 October 2026). |
 | **Subject teacher** | A teacher who teaches a subject to one or more groups of children. | **Subject teacher:** anyone who teaches a teaching group. |
 | **Teaching group** (also group, batch, set, block) | The children who are actually taught a subject together. Often that is a whole Section. Sometimes it is part of a Section, or children from several Sections. India has no single word for it. | **Teaching group.** For most subjects in most Classes it is simply "Mathematics for 8-B". |
 | **Subject** | English, Hindi, Mathematics, Physics, Accountancy … | **Subject**, from the school's own list. |
@@ -470,10 +470,13 @@ and the Kinds screen says so plainly (#186; the ticks take effect in step 5b).
 - Class teacher is a responsibility **for one Section, with dates**.
 - There is **no co-class teacher** (the owner's decision, 1 October 2026).
   When the Class teacher is away, any teacher takes the Section's attendance
-  ([part 9](#attendance)). School set-up still offers "co-class teacher" until
-  #198 removes it.
-- A Section may have, for a while, no Class teacher, or two. Rahat has
-  **no "exactly one" rule** yet.
+  ([part 9](#attendance)). School set-up no longer offers one; the database's
+  vocabulary row goes with the access rebuild's tidy-up (#198).
+- A Section has **one Class teacher at a time** (the owner, 3 October 2026).
+  School set-up refuses a second and hands a Section over with "Replace": the
+  new one starts on a date and the old one ends the day before. A Section may
+  still have none for a while. The database holds the same rule from the
+  access rebuild's tidy-up (#198).
 - If the Class teacher changes mid-session, the old assignment ends and the new
   one begins. Both stay on record, so Rahat can always say who was responsible
   for 8-B on any date.
@@ -692,7 +695,7 @@ The owner decided on 23 September 2026 (issue #125):
 | Task | Who |
 |---|---|
 | Set up sessions, Classes, Sections, subjects and settings | The admin |
-| Add a member of staff and choose their account kind | The admin (from step 4) |
+| Add a member of staff: their account kind, post title and what they do (#225) | The admin (from step 4) |
 | Decide who teaches what, and assign Class teachers | The admin |
 | See the school's set-up, including who the Class teachers are | Every member of staff |
 | Add a child to a Section | The admin, the principal, the office, and the Section's own Class teacher |

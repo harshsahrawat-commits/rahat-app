@@ -1,0 +1,168 @@
+"use server";
+
+/**
+ * School set-up: abilities for one person (#64, #225). Beyond what their kind
+ * of account gives, the admin can give one person an ability ("sees every
+ * child's health information", for a medical-room teacher) or take one away
+ * that their kind gives, for the whole school, some Classes or one Section,
+ * from a date the admin picks, today by default. An ability ends on a date;
+ * nothing is deleted.
+ *
+ * Recorded now, in force when the access rule is rebuilt (#64): until then
+ * no page or database rule reads staff_abilities, and the person's page says
+ * so. Every action re-checks the admin (gateAdmin) and writes through the
+ * admin's own session, so the table's rules and its guard
+ * (migration 20261003120000) decide too: never the admin, never someone who
+ * cannot sign in, only this school's Classes and Sections, and once recorded
+ * only the end date (once) changes.
+ */
+
+import { revalidatePath } from "next/cache";
+import { gateAdmin } from "@/app/[school]/admin/action-gate";
+import { ADMIN_COPY } from "@/app/[school]/admin/copy";
+import { staffCopy } from "@/app/[school]/admin/staff/copy";
+import { recordEvent } from "@/lib/events";
+import { permission } from "@/lib/permissions/catalogue";
+import { isUuid } from "@/lib/school/sessions";
+import { setupErrorKind } from "@/lib/school/setup-errors";
+import type { SetupResult } from "@/lib/school/setup-result";
+import { checkDay } from "@/lib/school/validate";
+import { DEFAULT_TERMS } from "@/lib/terms";
+
+const copy = staffCopy(DEFAULT_TERMS);
+
+export type AbilityScope = "school" | "classes" | "section";
+
+export type AbilityInput = {
+  staffId: string;
+  /** A code from lib/permissions/catalogue.ts, never an admin-only or a planned one. */
+  code: string;
+  /** true: given beyond the kind. false: taken away from what the kind gives. */
+  given: boolean;
+  scope: AbilityScope;
+  classLevelIds?: readonly string[] | null;
+  sectionId?: string | null;
+  /** The day it starts, "2026-10-03". */
+  from: string;
+};
+
+type Refusal = { ok: false; error: string; field?: "staff" | "codes" | "classLevel" | "section" | "from" | "endsOn" };
+
+function failed(where: string, error: unknown): Refusal {
+  console.error(`[setup-abilities] ${where} failed:`, error);
+  return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
+}
+
+function abilityRefusal(error: { code?: string; message?: string; hint?: string }, where: string): Refusal {
+  switch (setupErrorKind(error)) {
+    case "ability_not_for_admin":
+      return { ok: false, error: copy.abilities.errors.notForAdmin, field: "staff" };
+    case "ability_no_sign_in":
+      return { ok: false, error: copy.abilities.errors.noSignIn, field: "staff" };
+    case "ability_class_unknown":
+      return { ok: false, error: copy.errors.classesUnknown, field: "classLevel" };
+    case "ability_moves":
+    case "ability_is_dated":
+      return { ok: false, error: copy.abilities.errors.alreadyEnded };
+    case "in_use":
+      return { ok: false, error: copy.errors.gone };
+    case "invalid":
+      return { ok: false, error: copy.abilities.errors.invalid };
+    case "not_admin":
+      return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    default:
+      return failed(where, error);
+  }
+}
+
+/** Codes a person can be given or have taken away: real features, never the admin's own two. */
+function isAbilityCode(code: string): boolean {
+  const p = permission(code);
+  return p !== null && !("adminOnly" in p) && !("planned" in p);
+}
+
+export async function recordAbility(slug: string, input: AbilityInput): Promise<SetupResult> {
+  if (!isUuid(input?.staffId ?? "")) return { ok: false, error: copy.errors.staffRequired, field: "staff" };
+  const code = String(input?.code ?? "").trim();
+  if (!isAbilityCode(code)) return { ok: false, error: copy.abilities.errors.chooseAbility, field: "codes" };
+  const scope = input?.scope;
+  if (scope !== "school" && scope !== "classes" && scope !== "section") {
+    return { ok: false, error: copy.abilities.errors.chooseWhere, field: "classLevel" };
+  }
+  const classLevelIds = [...new Set(input?.classLevelIds ?? [])];
+  if (scope === "classes" && (classLevelIds.length === 0 || classLevelIds.some((id) => !isUuid(id)))) {
+    return { ok: false, error: copy.abilities.errors.chooseClasses, field: "classLevel" };
+  }
+  const sectionId = input?.sectionId ?? null;
+  if (scope === "section" && (!sectionId || !isUuid(sectionId))) {
+    return { ok: false, error: copy.abilities.errors.chooseSection, field: "section" };
+  }
+  const from = checkDay(input?.from);
+  if (!from.ok) return { ok: false, error: copy.errors.fromRequired, field: "from" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data, error } = await actor.supabase
+    .from("staff_abilities")
+    .insert({
+      school_id: actor.schoolId,
+      staff_id: input.staffId,
+      code,
+      given: input.given === true,
+      scope,
+      class_level_ids: scope === "classes" ? classLevelIds : null,
+      section_id: scope === "section" ? sectionId : null,
+      valid_from: from.day,
+    })
+    .select("id")
+    .single();
+  if (error) return abilityRefusal(error, "ability insert");
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "staff_ability",
+    entityId: data.id,
+    action: input.given ? "staff_ability.given" : "staff_ability.taken_away",
+    payload: { staff_id: input.staffId, code, scope, valid_from: from.day },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: data.id };
+}
+
+export async function endAbility(slug: string, abilityId: string, on: string): Promise<SetupResult> {
+  if (!isUuid(abilityId)) return { ok: false, error: copy.errors.gone };
+  const day = checkDay(on);
+  if (!day.ok) return { ok: false, error: copy.errors.badDate, field: "endsOn" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data, error } = await actor.supabase
+    .from("staff_abilities")
+    .update({ valid_to: day.day })
+    .eq("id", abilityId)
+    .eq("school_id", actor.schoolId)
+    .is("valid_to", null)
+    .select("id");
+  if (error) {
+    return setupErrorKind(error) === "invalid"
+      ? { ok: false, error: copy.errors.endsBeforeStarts, field: "endsOn" }
+      : abilityRefusal(error, "ability end");
+  }
+  if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "staff_ability",
+    entityId: abilityId,
+    action: "staff_ability.ended",
+    payload: { valid_to: day.day },
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: abilityId };
+}

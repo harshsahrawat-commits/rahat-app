@@ -249,15 +249,23 @@ The owner planned the staff set-up on 3 October 2026
 admin's screens finished first, starting with this one, and then each kind's home screen,
 which varies by post title.
 
-**Built (migration `20261003120000_staff_presets_and_abilities.sql`):** the presets below
-are seeded into every school, new and existing, and the Staff screen shows the post titles
-under their kinds, each teacher title with the Classes it usually teaches, and lets the
-admin stop using a preset responsibility instead of removing it. The same migration lays
-down, without yet putting them in force: the Classes an in-charge covers, abilities given to
-or taken from one person (`staff_abilities`), and a person's own phone. **Not built yet:**
-adding a person in one flow and a person's own page (the Staff page rebuild), and the
-access rule that reads abilities and in-charge Classes (#64). Until the rebuild, what a
-teacher teaches is still set on Who teaches what.
+**Built.** Migration `20261003120000_staff_presets_and_abilities.sql` seeds the presets
+below into every school, new and existing, and lays down the Classes an in-charge covers,
+abilities given to or taken from one person (`staff_abilities`) and a person's own phone.
+The Staff screen shows the post titles under their kinds, each teacher title with the
+Classes it usually teaches, and stops a preset responsibility instead of removing it. The
+Staff page opens with **Add a person** (`app/[school]/admin/staff/AddPersonForm.tsx`) in
+the order below, and every person has **their own page**
+(`app/[school]/admin/staff/[staffId]/`): details, teaching, Class teacher, responsibilities
+and abilities. What they do is recorded through the same actions as Who teaches what and the
+Class teachers list (`app/actions/setup-staff-roles.ts`), and both pages read it from the
+same rows (`work-read.ts`), so a change on one shows on the other. A post title of another
+kind is refused (`titleOfAnotherKind`). A Section has one Class teacher at a time:
+School set-up offers no co-class teacher, refuses a second Class teacher, and hands a Section
+over with Replace (the old one ends the day before); the database keeps the same rule once
+the access rebuild's tidy-up lands (#198). **Not built yet:** the access rule that reads
+abilities and in-charge Classes (#64); until then the person's page says abilities are
+recorded and not yet in force.
 
 **Presets.** Every school starts with the ten kinds of section 4 and, for each, these post
 titles and responsibilities, drawn from section 1's research and approved as drafted. The

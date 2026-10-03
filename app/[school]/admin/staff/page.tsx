@@ -16,15 +16,21 @@ import { staffCopy } from "./copy";
 import DesignationsManager, { type DesignationView } from "./DesignationsManager";
 import KindsManager, { type KindView } from "./KindsManager";
 import { readAllStaff, readResponsibilities, readResponsibilityKinds } from "./read";
+import AddPersonForm from "./AddPersonForm";
+import type { DutyOption, TitleOption } from "./options";
 import ResponsibilitiesManager from "./ResponsibilitiesManager";
+import { readRolesContext } from "./roles-read";
 import StaffManager, { type StaffView } from "./StaffManager";
+import { doesLine, readStaffWork } from "./work-read";
 
-// Staff (docs/staff-kinds.md; docs/school-architecture.md, part 7): on the
-// left everyone who works at the school, on the right the school's own kinds
-// of account and then its designations. Below, for the session shown
-// (?session=, else the current one), who is Class teacher of each Section,
-// and the school's other responsibilities (step 4b). Changes are made by the
-// client components; this server page only reads.
+// Staff (docs/staff-kinds.md; docs/school-architecture.md, part 7): first
+// "Add a person" (kind, then post title, then what they do, #225); then on
+// the left everyone who works at the school, each with a line of what they
+// do and a link to their own page, and on the right the school's own kinds
+// of account and its post titles. Below, for the session shown (?session=,
+// else the current one), who is Class teacher of each Section, and the
+// school's other responsibilities (step 4b). Changes are made by the client
+// components; this server page only reads.
 export async function generateMetadata({
   params,
 }: {
@@ -139,6 +145,22 @@ export default async function StaffPage({
 
   const kindName = new Map(kinds.map((k) => [k.id, k.name] as const));
   const designationName = new Map(designations.map((d) => [d.id, d.name] as const));
+  const currentSession = sessions.sessions.find((x) => x.id === sessions.currentId) ?? null;
+  const [roles, work] = await Promise.all([
+    readRolesContext(supabase, found.id, currentSession),
+    readStaffWork(supabase, found.id, new Map(responsibilityKinds.map((k) => [k.code, k.label] as const))),
+  ]);
+  const doesWords = { teaches: copy.person.summaryTeaches, classTeacherOf: copy.add.classTeacherOf };
+  const titles: TitleOption[] = designationRows.map((d) => ({
+    id: d.id,
+    name: d.name,
+    kindId: d.kind_id,
+    archived: d.archived_at !== null,
+    usual: d.usual_level_from !== null && d.usual_level_to !== null ? { from: d.usual_level_from, to: d.usual_level_to } : null,
+  }));
+  const duties: DutyOption[] = responsibilityKinds
+    .filter((k) => !k.builtIn)
+    .map((k) => ({ code: k.code, label: k.label, kind: k.kind, scope: k.scope, archived: k.archived }));
   const staff: StaffView[] = staffRows.map((s) => ({
     id: s.id,
     name: s.full_name ?? s.email ?? "",
@@ -149,6 +171,7 @@ export default async function StaffPage({
     designationName: s.designation_id ? (designationName.get(s.designation_id) ?? null) : null,
     joinedOn: s.joined_on,
     leftOn: s.left_on,
+    does: doesLine(work.get(s.id), doesWords),
   }));
 
   // Responsibilities in words: the person's name, the kind's label, and
@@ -188,10 +211,14 @@ export default async function StaffPage({
       </h1>
       <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
 
-      {/* The staff list takes the wider column: its rows and its add form are
-          the broadest things on the page. The kinds and designations stack on
-          the right; each kind's list of what it can do reads best measured. */}
-      <div className="mt-10 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] xl:gap-12 2xl:gap-16">
+      <div className="mt-10">
+        <AddPersonForm school={found.slug} terms={terms} kinds={kinds} titles={titles} duties={duties} roles={roles} />
+      </div>
+
+      {/* The staff list takes the wider column: its rows are the broadest
+          things on the page. The kinds and post titles stack on the right;
+          each kind's list of what it can do reads best measured. */}
+      <div className="mt-14 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] xl:gap-12 2xl:gap-16">
         <StaffManager school={found.slug} terms={terms} staff={staff} kinds={kinds} designations={designations} />
         <div className="mt-12 flex min-w-0 flex-col gap-12 xl:mt-0">
           <KindsManager school={found.slug} terms={terms} kinds={kinds} />

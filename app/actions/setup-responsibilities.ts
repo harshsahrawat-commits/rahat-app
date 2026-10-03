@@ -22,6 +22,7 @@ import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
 import { recordEvent } from "@/lib/events";
+import { dayInWords } from "@/lib/school/dates";
 import { RESPONSIBILITY_CODE as CODE, isBuiltInResponsibility as isBuiltIn } from "@/lib/school/responsibilities";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
@@ -41,6 +42,11 @@ export type ResponsibilityInput = {
   sectionId?: string | null;
   classLevelId?: string | null;
   subjectId?: string | null;
+  /**
+   * For "In charge of a part of the school": the Classes it covers; empty or
+   * missing means the whole school (#225).
+   */
+  classLevelIds?: readonly string[] | null;
   /** The day it starts, "2026-04-01". */
   from: string;
 };
@@ -81,6 +87,28 @@ function assignmentRefusal(error: { code?: string; message?: string; hint?: stri
 
 // ─── assignments ─────────────────────────────────────────────────────────────
 
+type AdminActor = Extract<Awaited<ReturnType<typeof gateAdmin>>, { ok: true }>["actor"];
+
+/** The Section's open Class teacher row, if any, with the person's name. */
+async function currentClassTeacher(
+  actor: AdminActor,
+  sectionId: string,
+): Promise<{ ok: true; row: { id: string; staff_id: string; valid_from: string } | null; name: string } | { ok: false }> {
+  const res = await actor.supabase
+    .from("responsibility_assignments")
+    .select("id, staff_id, valid_from")
+    .eq("school_id", actor.schoolId)
+    .eq("code", "class_teacher")
+    .eq("section_id", sectionId)
+    .is("valid_to", null)
+    .limit(1);
+  if (res.error) return { ok: false };
+  const row = res.data?.[0] ?? null;
+  if (!row) return { ok: true, row: null, name: "" };
+  const who = await actor.supabase.from("staff").select("full_name, email").eq("id", row.staff_id).maybeSingle();
+  return { ok: true, row, name: who.data?.full_name ?? who.data?.email ?? "" };
+}
+
 export async function assignResponsibility(slug: string, input: ResponsibilityInput): Promise<SetupResult> {
   if (!isUuid(input?.staffId ?? "")) return { ok: false, error: copy.errors.staffRequired, field: "staff" };
   const code = String(input?.code ?? "").trim();
@@ -94,10 +122,22 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
   if (isBuiltIn(code) && !section.id) return { ok: false, error: copy.errors.sectionRequired, field: "section" };
   const from = checkDay(input?.from);
   if (!from.ok) return { ok: false, error: copy.errors.fromRequired, field: "from" };
+  const classLevelIds = [...new Set(input?.classLevelIds ?? [])];
+  if (classLevelIds.some((id) => !isUuid(id))) return { ok: false, error: copy.errors.classesUnknown, field: "classLevel" };
 
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
+
+  // One Class teacher per Section at a time (the owner, 3 October 2026): a
+  // Section that has one is handed over with replaceClassTeacher instead.
+  if (code === "class_teacher") {
+    const held = await currentClassTeacher(actor, section.id!);
+    if (!held.ok) return { ok: false, error: COULDNT_REACH };
+    if (held.row && held.row.staff_id !== input.staffId) {
+      return { ok: false, error: copy.errors.sectionHasClassTeacher(held.name), field: "section" };
+    }
+  }
 
   const { data, error } = await actor.supabase
     .from("responsibility_assignments")
@@ -108,6 +148,7 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
       section_id: section.id,
       class_level_id: classLevel.id,
       subject_id: subject.id,
+      class_level_ids: classLevelIds.length > 0 ? classLevelIds : null,
       valid_from: from.day,
     })
     .select("id")
@@ -120,7 +161,15 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
     entityType: "responsibility_assignment",
     entityId: data.id,
     action: "responsibility.assigned",
-    payload: { staff_id: input.staffId, code, section_id: section.id, class_level_id: classLevel.id, subject_id: subject.id, valid_from: from.day },
+    payload: {
+      staff_id: input.staffId,
+      code,
+      section_id: section.id,
+      class_level_id: classLevel.id,
+      subject_id: subject.id,
+      class_level_ids: classLevelIds.length > 0 ? classLevelIds : null,
+      valid_from: from.day,
+    },
   });
   revalidatePath("/[school]", "layout");
   return { ok: true, id: data.id };
@@ -299,4 +348,54 @@ export async function setResponsibilityKindInUse(slug: string, code: string, inU
   });
   revalidatePath("/[school]", "layout");
   return { ok: true, id: data[0]!.id };
+}
+
+/**
+ * Hands a Section over to a new Class teacher from a date: the one it has
+ * ends the day before, then the new one starts (a Section has one Class
+ * teacher at a time, the owner, 3 October 2026). Two writes; if the second is
+ * refused the first is undone, so the Section is never left without one by
+ * accident.
+ */
+export async function replaceClassTeacher(
+  slug: string,
+  input: { sectionId: string; staffId: string; from: string },
+): Promise<SetupResult> {
+  if (!isUuid(input?.staffId ?? "")) return { ok: false, error: copy.errors.staffRequired, field: "staff" };
+  if (!isUuid(input?.sectionId ?? "")) return { ok: false, error: copy.errors.gone, field: "section" };
+  const from = checkDay(input?.from);
+  if (!from.ok) return { ok: false, error: copy.errors.fromRequired, field: "from" };
+
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const held = await currentClassTeacher(actor, input.sectionId);
+  if (!held.ok) return { ok: false, error: COULDNT_REACH };
+  if (held.row && held.row.staff_id === input.staffId) return { ok: false, error: copy.errors.alreadyHolds, field: "staff" };
+  if (held.row) {
+    if (from.day <= held.row.valid_from) {
+      return { ok: false, error: copy.errors.replaceAfter(held.name, dayInWords(held.row.valid_from) ?? held.row.valid_from), field: "from" };
+    }
+    const dayBefore = new Date(`${from.day}T00:00:00Z`);
+    dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+    const ended = await endResponsibility(slug, held.row.id, dayBefore.toISOString().slice(0, 10));
+    if (!ended.ok) return ended;
+  }
+  const made = await assignResponsibility(slug, {
+    staffId: input.staffId,
+    code: "class_teacher",
+    sectionId: input.sectionId,
+    from: from.day,
+  });
+  if (!made.ok && held.row) {
+    // Put the Section's Class teacher back as they were.
+    const undo = await actor.supabase
+      .from("responsibility_assignments")
+      .update({ valid_to: null })
+      .eq("id", held.row.id)
+      .eq("school_id", actor.schoolId);
+    if (undo.error) console.error("[setup-responsibilities] could not undo the hand-over:", undo.error);
+  }
+  return made;
 }

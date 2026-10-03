@@ -1,0 +1,193 @@
+/**
+ * What each member of staff does, in words, for the Staff list's one line and
+ * a person's own page (#225): the groups they teach ("Mathematics, 8-A"), the
+ * Section they are Class teacher of, and their other responsibilities with
+ * where they apply ("In charge of a part of the school: Class I to Class V").
+ * Both views read the same assignments, so a change made on one shows on the
+ * other (the owner: "A change in one shows in the other").
+ *
+ * Server-only. Reads only the groups, Sections, Classes and subjects the
+ * assignments name, in batches, so a large school's history never meets the
+ * 1,000-row cap of one request. A failed read throws (readData).
+ */
+
+import { sectionLabel } from "@/lib/school/labels";
+import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
+import type { createClient } from "@/lib/supabase/server";
+import { readData } from "@/lib/supabase/read-guard";
+import { andList } from "../subjects/copy";
+import { todayInIndia } from "../subjects/logic";
+import { readAssignments } from "../teaching/read";
+import { readResponsibilities } from "./read";
+
+type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
+
+export type TeachingItem = {
+  id: string;
+  groupId: string;
+  subject: string;
+  /** "8-A" or "8-A and 8-B" for a group drawn from several Sections. */
+  sections: string;
+  /** A custom group's own name ("Physics practical, batch 2"); null for Rahat's whole-Section group. */
+  groupName: string | null;
+  from: string;
+  to: string | null;
+};
+
+export type DutyItem = {
+  id: string;
+  code: string;
+  label: string;
+  /** Where it applies, in words: "8-B", "Class I to Class V", "Mathematics"; null when nowhere in particular. */
+  where: string | null;
+  sectionId: string | null;
+  from: string;
+  to: string | null;
+};
+
+export type StaffWork = { teaching: TeachingItem[]; duties: DutyItem[] };
+
+const BATCH = 100;
+
+async function inBatches<T>(ids: string[], read: (batch: string[]) => Promise<T[]>): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < ids.length; i += BATCH) out.push(...(await read(ids.slice(i, i + BATCH))));
+  return out;
+}
+
+/** Everyone's teaching and responsibilities, or one person's, keyed by staff id. */
+export async function readStaffWork(
+  supabase: ServerSupabase,
+  schoolId: string,
+  responsibilityLabels: ReadonlyMap<string, string>,
+  onlyStaffId?: string,
+): Promise<Map<string, StaffWork>> {
+  const [allAssignments, allDuties] = await Promise.all([
+    readAssignments(supabase, schoolId),
+    readResponsibilities(supabase, schoolId),
+  ]);
+  const assignments = onlyStaffId ? allAssignments.filter((a) => a.staff_id === onlyStaffId) : allAssignments;
+  const duties = onlyStaffId ? allDuties.filter((d) => d.staff_id === onlyStaffId) : allDuties;
+
+  const groupIds = [...new Set(assignments.map((a) => a.teaching_group_id))];
+  const [groups, groupSections] = await Promise.all([
+    inBatches(groupIds, async (batch) =>
+      readData(
+        await supabase.from("teaching_groups").select("id, name, kind, subject_id").eq("school_id", schoolId).in("id", batch),
+      ) ?? [],
+    ),
+    inBatches(groupIds, async (batch) =>
+      readData(
+        await supabase
+          .from("teaching_group_sections")
+          .select("teaching_group_id, section_id")
+          .eq("school_id", schoolId)
+          .in("teaching_group_id", batch),
+      ) ?? [],
+    ),
+  ]);
+  const sectionIds = [
+    ...new Set([...groupSections.map((g) => g.section_id), ...duties.map((d) => d.section_id).filter((x): x is string => !!x)]),
+  ];
+  const [sections, classesRes, subjectsRes] = await Promise.all([
+    inBatches(sectionIds, async (batch) =>
+      readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", batch)) ?? [],
+    ),
+    supabase.from("class_levels").select("id, name, short_name, sort_order").eq("school_id", schoolId).order("sort_order"),
+    supabase.from("subjects").select("id, name").eq("school_id", schoolId),
+  ]);
+  const classes = readData(classesRes) ?? [];
+  const classOf = new Map(classes.map((c) => [c.id, c] as const));
+  const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
+  const labelOfSection = new Map<string, string>();
+  for (const s of sections) {
+    const k = classOf.get(s.class_level_id);
+    if (k) labelOfSection.set(s.id, sectionLabel({ name: k.name, shortName: k.short_name }, s.name));
+  }
+  const groupOf = new Map(groups.map((g) => [g.id, g] as const));
+  const sectionsOfGroup = new Map<string, string[]>();
+  for (const gs of groupSections) {
+    const list = sectionsOfGroup.get(gs.teaching_group_id) ?? [];
+    const label = labelOfSection.get(gs.section_id);
+    if (label) list.push(label);
+    sectionsOfGroup.set(gs.teaching_group_id, list);
+  }
+  const classOrder = new Map(classes.map((c, i) => [c.id, i] as const));
+  const classesInWords = (ids: string[]) => {
+    const names = [...ids].sort((a, b) => (classOrder.get(a) ?? 0) - (classOrder.get(b) ?? 0)).map((id) => classOf.get(id)?.name ?? "");
+    return andList(names.filter(Boolean));
+  };
+
+  const work = new Map<string, StaffWork>();
+  const of = (staffId: string) => {
+    let w = work.get(staffId);
+    if (!w) {
+      w = { teaching: [], duties: [] };
+      work.set(staffId, w);
+    }
+    return w;
+  };
+
+  for (const a of assignments) {
+    const g = groupOf.get(a.teaching_group_id);
+    if (!g) continue;
+    of(a.staff_id).teaching.push({
+      id: a.id,
+      groupId: g.id,
+      subject: subjectName.get(g.subject_id) ?? "",
+      sections: andList(sectionsOfGroup.get(g.id) ?? []),
+      groupName: g.kind === "custom" ? g.name : null,
+      from: a.valid_from,
+      to: a.valid_to,
+    });
+  }
+  for (const d of duties) {
+    let where: string | null = null;
+    if (d.section_id) where = labelOfSection.get(d.section_id) ?? null;
+    else if (d.class_level_ids && d.class_level_ids.length > 0) where = classesInWords(d.class_level_ids);
+    else if (d.class_level_id) where = classOf.get(d.class_level_id)?.name ?? null;
+    else if (d.subject_id) where = subjectName.get(d.subject_id) ?? null;
+    of(d.staff_id).duties.push({
+      id: d.id,
+      code: d.code,
+      label: responsibilityLabels.get(d.code) ?? d.code,
+      where,
+      sectionId: d.section_id,
+      from: d.valid_from,
+      to: d.valid_to,
+    });
+  }
+  return work;
+}
+
+/** Whether an assignment holds today: started, and not yet ended. */
+export function isCurrent(item: { from: string; to: string | null }, today = todayInIndia()): boolean {
+  return item.from <= today && (item.to === null || item.to >= today);
+}
+
+/**
+ * One line of what a person does today: "Teaches Mathematics to 4-A and 8-A;
+ * English to 4-A · Class teacher of 4-A · Head of department (English)".
+ * Null when they hold nothing today.
+ */
+export function doesLine(
+  work: StaffWork | undefined,
+  words: { teaches: (what: string) => string; classTeacherOf: (section: string) => string },
+  today = todayInIndia(),
+): string | null {
+  if (!work) return null;
+  const parts: string[] = [];
+  const bySubject = new Map<string, string[]>();
+  for (const t of work.teaching.filter((x) => isCurrent(x, today))) {
+    const subject = t.groupName ? `${t.subject} (${t.groupName})` : t.subject;
+    bySubject.set(subject, [...(bySubject.get(subject) ?? []), t.sections]);
+  }
+  if (bySubject.size > 0) {
+    parts.push(words.teaches([...bySubject.entries()].map(([subject, where]) => `${subject} to ${andList(where)}`).join("; ")));
+  }
+  for (const d of work.duties.filter((x) => isCurrent(x, today))) {
+    if (isBuiltInResponsibility(d.code)) parts.push(words.classTeacherOf(d.where ?? ""));
+    else parts.push(d.where ? `${d.label} (${d.where})` : d.label);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}

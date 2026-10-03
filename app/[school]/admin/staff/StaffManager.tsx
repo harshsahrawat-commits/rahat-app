@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * The left-hand side of the Staff page: everyone who works at the school.
- * The admin adds a person with a kind of account (Rahat readies their sign-in
- * and emails them, unless the kind has no sign-in), changes their name, kind,
- * designation and dates, signs them out of every device, and removes them.
+ * The left-hand side of the Staff page: everyone who works at the school,
+ * each linking to their own page (#225). Adding a person is AddPersonForm,
+ * above the list. From the list, or from the person's page (which shows the
+ * same row), the admin changes their name, kind, post title and dates, signs
+ * them out of every device, and removes them.
  * Every change goes through app/actions/setup-staff.ts, which the database
  * checks again: the last admin, a retired kind, a kind with no sign-in given
  * to someone who has one.
@@ -17,9 +18,9 @@
  * status line.
  */
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import {
-  addStaffMember,
   removeStaffMember,
   signOutEverywhere,
   updateStaffMember,
@@ -44,6 +45,8 @@ export type StaffView = {
   designationName: string | null;
   joinedOn: string | null;
   leftOn: string | null;
+  /** What they do today, in one line: "Teaches Mathematics to 4-A · Class teacher of 4-A". */
+  does: string | null;
 };
 
 /** A kind as the add and edit forms offer it. */
@@ -127,14 +130,6 @@ export default function StaffManager({
         {copy.list.heading}
       </h2>
 
-      <AddStaffForm
-        school={school}
-        copy={copy}
-        kinds={kinds}
-        designations={designations}
-        onAdded={() => setAnnounce(null)}
-      />
-
       <div className="mt-6">
         <FormMessage done={announce} />
       </div>
@@ -161,191 +156,9 @@ export default function StaffManager({
   );
 }
 
-// ─── adding a person ─────────────────────────────────────────────────────────
-
-function AddStaffForm({
-  school,
-  copy,
-  kinds,
-  designations,
-  onAdded,
-}: {
-  school: string;
-  copy: StaffCopy;
-  kinds: KindOption[];
-  designations: DesignationOption[];
-  onAdded: () => void;
-}) {
-  const offered = kinds.filter((k) => k.active);
-  // Most staff are teachers, so the Teacher kind is chosen to begin with. A
-  // school that has retired it starts from its first kind that is not Admin.
-  const firstKind =
-    offered.find((k) => k.builtInKey === "teacher") ?? offered.find((k) => k.builtInKey !== "admin") ?? offered[0];
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [kindId, setKindId] = useState(firstKind?.id ?? "");
-  const [designationId, setDesignationId] = useState("");
-  const [joinedOn, setJoinedOn] = useState("");
-  const [field, setField] = useState<StaffField | null>(null);
-  const [summary, setSummary] = useState<string | null>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const kindRef = useRef<HTMLSelectElement>(null);
-  const designationRef = useRef<HTMLSelectElement>(null);
-  const joinedRef = useRef<HTMLInputElement>(null);
-  const action = useSetupAction();
-  const idBase = useId();
-
-  const kind = offered.find((k) => k.id === kindId) ?? null;
-  // A kind with no sign-in needs no email: the field goes, so it cannot be
-  // filled by habit and refused.
-  const needsEmail = !kind?.noSignIn;
-  const refs: FieldRefs = { name: nameRef, email: emailRef, kind: kindRef, designation: designationRef, joinedOn: joinedRef };
-
-  function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (action.pending) return;
-    const typed = typedName(name);
-    setField(null);
-    setSummary(null);
-    action.run(
-      async () => {
-        const result = await addStaffMember(school, {
-          name,
-          email: needsEmail ? email : "",
-          kindId,
-          designationId: designationId || null,
-          joinedOn: joinedOn || null,
-        });
-        if (!result.ok) {
-          const at = staffField(result.field);
-          setField(at);
-          if (at) setTimeout(() => refs[at]?.current?.focus(), 0);
-          return result;
-        }
-        setSummary(copy.list.added(typed, result.signIn, result.emailed));
-        return result;
-      },
-      {
-        onDone: () => {
-          setName("");
-          setEmail("");
-          setDesignationId("");
-          setJoinedOn("");
-          onAdded();
-          nameRef.current?.focus();
-        },
-      },
-    );
-  }
-
-  const errorFor = (at: StaffField) => (field === at ? action.error : null);
-
-  return (
-    <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-4">
-      <h3 className="text-[16px] font-medium leading-[1.4] text-text">{copy.list.add}</h3>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-4">
-        <TextField
-          ref={nameRef}
-          id={`${idBase}-name`}
-          label={copy.fields.name}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          readOnly={action.pending}
-          autoComplete="off"
-          error={errorFor("name")}
-          width={WIDTH.name}
-          frameClassName="w-full sm:w-auto sm:min-w-[16rem]"
-        />
-        <SelectField
-          ref={kindRef}
-          id={`${idBase}-kind`}
-          label={copy.fields.kind}
-          hint={copy.fields.kindHint}
-          value={kindId}
-          onChange={(e) => {
-            if (!action.pending) setKindId(e.target.value);
-          }}
-          aria-readonly={action.pending || undefined}
-          error={errorFor("kind")}
-          width={WIDTH.name}
-          frameClassName="w-full sm:w-auto sm:min-w-[16rem]"
-        >
-          {offered.map((k) => (
-            <option key={k.id} value={k.id}>
-              {k.name}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      {needsEmail ? (
-        <TextField
-          ref={emailRef}
-          id={`${idBase}-email`}
-          type="email"
-          inputMode="email"
-          label={copy.fields.email}
-          hint={copy.fields.emailHint}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          readOnly={action.pending}
-          autoComplete="off"
-          error={errorFor("email")}
-          width={WIDTH.wide}
-        />
-      ) : null}
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-4">
-        <SelectField
-          ref={designationRef}
-          id={`${idBase}-designation`}
-          label={copy.fields.designation}
-          hint={copy.fields.designationHint}
-          value={designationId}
-          onChange={(e) => {
-            if (!action.pending) setDesignationId(e.target.value);
-          }}
-          aria-readonly={action.pending || undefined}
-          error={errorFor("designation")}
-          width={WIDTH.name}
-          frameClassName="w-full sm:w-auto sm:min-w-[16rem]"
-        >
-          <option value="">{copy.fields.noDesignation}</option>
-          {designations
-            .filter((d) => !d.archived)
-            .map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-        </SelectField>
-        <TextField
-          ref={joinedRef}
-          id={`${idBase}-joined`}
-          type="date"
-          label={copy.fields.joinedOn}
-          optional={copy.fields.optional}
-          value={joinedOn}
-          onChange={(e) => setJoinedOn(e.target.value)}
-          readOnly={action.pending}
-          error={errorFor("joinedOn")}
-          after={dayWithWeekday(joinedOn)}
-          width={WIDTH.date}
-          frameClassName="w-full sm:w-auto"
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <PrimaryButton type="submit" busy={action.pending}>
-          {action.pending ? copy.list.adding : copy.list.add}
-        </PrimaryButton>
-      </div>
-      <FormMessage error={field ? null : action.error} done={summary} />
-    </form>
-  );
-}
-
 // ─── one person ──────────────────────────────────────────────────────────────
 
-function StaffRow({
+export function StaffRow({
   school,
   person,
   copy,
@@ -353,12 +166,15 @@ function StaffRow({
   designations,
   onLeft,
   onSaid,
+  linked = true,
 }: {
   school: string;
   person: StaffView;
   copy: StaffCopy;
   kinds: KindOption[];
   designations: DesignationOption[];
+  /** In the list the name opens the person's page; on that page it does not. */
+  linked?: boolean;
   /** The person has left the list: say so and move the focus. */
   onLeft: (message: string) => void;
   /** Something changed and the row stays: say so in the list's status line. */
@@ -397,12 +213,28 @@ function StaffRow({
 
   return (
     <div className="min-w-0">
-      <h3 ref={heading} tabIndex={-1} className="text-[16px] font-medium leading-[1.4] text-text focus:outline-none">
-        {person.name}
+      {/* On the person's own page their name is already the page's heading, so
+          here it is for screen readers only (and still takes the focus). */}
+      <h3
+        ref={heading}
+        tabIndex={-1}
+        className={`${linked ? "" : "sr-only "}text-[16px] font-medium leading-[1.4] text-text focus:outline-none`}
+      >
+        {linked ? (
+          <Link
+            href={`/${school}/admin/staff/${person.id}`}
+            className="underline underline-offset-4 decoration-muted/40 hover:decoration-text"
+          >
+            {person.name}
+          </Link>
+        ) : (
+          person.name
+        )}
       </h3>
       <p className="text-[14px] text-muted">
         <Parts parts={about} />
       </p>
+      {person.does ? <p className="text-[14px] text-text">{person.does}</p> : null}
       {dates.length > 0 ? (
         <p className="text-[14px] text-muted">
           <Parts parts={dates} />

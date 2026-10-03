@@ -1722,15 +1722,15 @@
    "route": "/[school]/admin/staff",
    "name": "Staff",
    "area": "School set-up",
-   "purpose": "Everyone who works at the school with their kind of account and designation, the school's kinds of account and post titles, and who is Class teacher or holds other responsibilities.",
+   "purpose": "Everyone who works at the school, added in one flow (kind of account, then post title, then what they do), each with a line of what they do and a link to their own page; the school's kinds of account and post titles; who is Class teacher of each Section; and the school's other responsibilities.",
    "shows": [
+    "'Add a person': Kind of account (Teacher chosen first), then Post title (that kind's titles under the kind's name, then the school's own, or None), Full name, Email address unless the kind has no sign-in, Joined on; then 'What they do': for a teacher, 'Teaches' (a Class, its whole-Section subjects, and Section boxes; the Classes the post title usually teaches come first under 'Usual for a TGT', then 'Other Classes'; a Section with no group yet is shown greyed with 'has no group for this subject yet'; 'Add another subject') and 'Class teacher of' (every Section; one that already has a Class teacher shows their name and cannot be chosen); for the Principal kind, 'Leads' (The whole school or Some Classes, with a box per Class) and their usual responsibilities; for another kind with responsibilities offered, those; otherwise 'Their post title is all Rahat needs for now.'; and From (today)",
     "Heading 'Staff' and an intro",
-    "'Your staff': an 'Add a staff member' form (Full name, Kind of account with Teacher chosen first, Email address unless the kind has no sign-in, Post title, Joined on)",
-    "Each person: name, 'post title · kind · Sign-in ready' (or 'No sign-in'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
+    "Each person: their name as a link to their page, 'post title · kind · Sign-in ready' (or 'No sign-in'), a line of what they do today ('Teaches Mathematics to 4-A · Class teacher of 4-A'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
     "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add a kind of account' form (Name, 'What does this person do?'), then a card per kind",
     "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind says 'The Admin kind holds every tick and cannot be changed.'",
     "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your own titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
-    "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher or co-class teacher 'from <date>', or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' (or 'Nobody on your staff can sign in yet. Add them above first.')",
+    "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>', or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet…'). A Section has one Class teacher at a time; there is no co-class teacher",
     "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
     "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities', which starts with Rahat's nine usual ones (each with 'Stop using', or 'Not in use: …' and 'Use again' once stopped), with an add box and the list",
     "Responsibilities empty states: 'Add a responsibility first.', 'Nobody holds one yet.', 'None yet. Add one, such as Head of department.'",
@@ -1738,28 +1738,34 @@
    ],
    "actions": [
     {
-     "label": "Add a staff member",
-     "does": "Adds a person with a kind of account; for a kind with sign-in, readies or reuses their Rahat sign-in and tries to email them",
+     "label": "Add a person",
+     "does": "Adds the person with their kind, post title and sign-in (as before: a welcome email unless the kind has no sign-in), then records what they do from the From date through the same actions as Who teaches what and the Class teachers list; says what was recorded, names anything not recorded ('Not recorded: …. Add these on their page.'), and offers 'Open <name>'s page'. A post title of another kind is refused",
      "calls": "app/actions/setup-staff.addStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:213"
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:167"
+    },
+    {
+     "label": "Add a person (what they do)",
+     "does": "Records the teaching, the Class teacher's Section and the responsibilities chosen, each through assignTeacher or assignResponsibility",
+     "calls": "app/actions/setup-staff-roles.recordWhatTheyDo",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:184"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a person's name, kind of account, post title, joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:536"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:362"
     },
     {
      "label": "Sign out of all their devices, then Sign out everywhere",
      "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:450"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:276"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:470"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:296"
     },
     {
      "label": "Suggest what they can do",
@@ -1834,10 +1840,10 @@
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:407"
     },
     {
-     "label": "Assign, then Assign (Class teachers)",
-     "does": "Makes a person Class teacher or co-class teacher of a Section from a date",
+     "label": "Assign, then Assign; or Replace, then Replace (Class teachers)",
+     "does": "Makes a person Class teacher of a Section without one from a date; for a Section that has one, the new one replaces them from the date and the old one ends the day before",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:249"
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:258"
     },
     {
      "label": "Ends on, then End it (Class teachers)",
@@ -1878,16 +1884,28 @@
    ],
    "leadsTo": [
     {
+     "label": "A person's name (the staff list)",
+     "to": "/[school]/admin/staff/[staffId]",
+     "when": null,
+     "at": "app/[school]/admin/staff/StaffManager.tsx:219"
+    },
+    {
+     "label": "Open <name>'s page (after adding a person)",
+     "to": "/[school]/admin/staff/[staffId]",
+     "when": "After adding a person",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:464"
+    },
+    {
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/staff/page.tsx:198"
+     "at": "app/[school]/admin/staff/page.tsx:239"
     },
     {
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/staff/page.tsx:226",
+     "at": "app/[school]/admin/staff/page.tsx:267",
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
@@ -1974,7 +1992,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/staff/page.tsx:64",
+     "at": "app/[school]/admin/staff/page.tsx:70",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -2002,7 +2020,167 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest what they can do' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. The form offers Co-class teacher, but the staff home page shows a person's class only when they are Class teacher."
+   "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest what they can do' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. Teaching chosen when adding a person is the whole-Section groups of the current session; a group of children from several Sections is still made and staffed on Who teaches what."
+  },
+  {
+   "route": "/[school]/admin/staff/[staffId]",
+   "name": "<the person's name> (School set-up)",
+   "area": "School set-up",
+   "purpose": "One member of staff: their details, what they teach, the Section they are Class teacher of, their other responsibilities, and abilities given to them or taken away beyond their kind of account.",
+   "shows": [
+    "'← Staff', then the person's name as the heading",
+    "The same row as on the Staff list: 'post title · kind · Sign-in ready', a line of what they do today, Joined/Left dates, with Edit, Sign out of all their devices (for someone who signs in) and Remove",
+    "'Teaches': each current group ('Mathematics, 4-A · from 1 April 2026') with 'Ends on'; 'Earlier (N)'; or 'Teaches nothing at the moment.'; and 'Add teaching' (Class, its whole-Section subjects, Section boxes, From), or, with no current session, a line saying teaching can be recorded once one is set up",
+    "'Class teacher': 'Class teacher of 4-A · from …' with 'Ends on', or 'Not Class teacher of a Section at the moment.' with 'Make Class teacher of a Section' (each Section; one with a Class teacher shows their name and cannot be chosen; From)",
+    "'Responsibilities': each current one with where it applies ('In charge of a part of the school: Class I and Class II') and 'Ends on'; 'Earlier (N)'; 'Add a responsibility' (this kind's usual ones first; for In charge, a box per Class, none meaning the whole school; for Head of department and Subject coordinator, a subject; From)",
+    "'Abilities for this person': what it is for, a notice 'Recorded now, in force when Rahat's access rule is rebuilt: until then what a person can see still follows their kind of account alone.', each ability as 'Given: <what>, across the school' or 'Taken away: <what>, in 4-A' with 'Ends on', and a form: Give an ability / Take one away, Ability (Rahat's list, in plain words), Where (The whole school, Some Classes, One Section), From, 'Record it'. For the Admin, or someone who never signs in, a sentence saying why abilities are not for them",
+    "'One moment…' while loading; a failed read shows the set-up area's 'Couldn't load this.'"
+   ],
+   "actions": [
+    {
+     "label": "Edit, then Save",
+     "does": "Changes the person's name, kind of account, post title (this kind's or the school's own), joined and left dates",
+     "calls": "app/actions/setup-staff.updateStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:362"
+    },
+    {
+     "label": "Sign out of all their devices, then Sign out everywhere",
+     "does": "Ends every sign-in the person has",
+     "calls": "app/actions/setup-staff.signOutEverywhere",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:276"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, removes the person from the school's staff and goes back to Staff",
+     "calls": "app/actions/setup-staff.removeStaffMember",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:296"
+    },
+    {
+     "label": "Add teaching",
+     "does": "Gives the person the chosen Sections' group for the subject from the date, one by one, through the same action as Who teaches what; names any Section it could not",
+     "calls": "app/actions/setup-teaching.assignTeacher",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:222"
+    },
+    {
+     "label": "Ends on, then End it (teaching)",
+     "does": "Ends the teaching on the chosen day; it moves under Earlier",
+     "calls": "app/actions/setup-teaching.endAssignment",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:171"
+    },
+    {
+     "label": "Make Class teacher of a Section, then Assign",
+     "does": "Makes the person Class teacher of a Section that has none, from the date",
+     "calls": "app/actions/setup-responsibilities.assignResponsibility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:342"
+    },
+    {
+     "label": "Add a responsibility, then Assign",
+     "does": "Gives the person a responsibility from the date, with its Classes or subject where it has them",
+     "calls": "app/actions/setup-responsibilities.assignResponsibility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:342"
+    },
+    {
+     "label": "Ends on, then End it (Class teacher and responsibilities)",
+     "does": "Ends it on the chosen day; it moves under Earlier",
+     "calls": "app/actions/setup-responsibilities.endResponsibility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:372"
+    },
+    {
+     "label": "Record it (an ability)",
+     "does": "Records an ability given or taken away, for the whole school, some Classes or one Section, from the date. It changes nothing a person can do until the access rule is rebuilt",
+     "calls": "app/actions/setup-abilities.recordAbility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:622"
+    },
+    {
+     "label": "Ends on, then End it (an ability)",
+     "does": "Ends the ability on the chosen day",
+     "calls": "app/actions/setup-abilities.endAbility",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:668"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Staff",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:144"
+    },
+    {
+     "label": "After Remove",
+     "to": "/[school]/admin/staff",
+     "when": "After removing the person",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:95"
+    },
+    {
+     "label": "The person's name",
+     "to": "/[school]/admin/staff/[staffId]",
+     "when": "Never here: the row shared with the Staff list makes the name a link only on the list; on this page it is plain text",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:219"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check, when the person is on the school's staff.",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:44",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "not-found",
+     "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:46",
+     "text": "if (!isUuid(staffId)) notFound();"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "not-found",
+     "note": "Someone who is not on this school's staff: the same set-up not-found message.",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:75",
+     "text": "if (!person) notFound();"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Staff of this school who are not its admin get 'This page doesn't exist.' under the usual header, with 'Back to your home page'.",
+     "at": "app/[school]/admin/guard.ts:20",
+     "text": "if (!isAdminRole(await staffRoleIn(school.id))) notFound();"
+    },
+    {
+     "people": [
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "The school in the address is not one they belong to, so they get 'This page doesn't exist.' under a bare Rahat header, with 'Go to your Rahat home'.",
+     "at": "app/[school]/layout.tsx:70",
+     "text": "if (!found) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Abilities are recorded but change nothing a person can do until the access rule is rebuilt (#64); the page says so. Teaching added here is the whole-Section groups of the current session; a group drawn from several Sections is made and staffed on Who teaches what."
   },
   {
    "route": "/[school]/admin/subjects",
