@@ -2,11 +2,11 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing), the waitlist or the Trust page
 kind: living
-verified: 2026-10-02 at 7c3f53a
+verified: 2026-10-03 at 6a9150e
 ---
 # The public Rahat website
 
-The founder approved the paper-and-chalk design for publication on 27 September 2026. Public pages live under `app/(marketing)/`; `MarketingSite` owns the shared header, footer, waitlist dialog and display preferences. The four main pages are `/`, `/meet-rahat`, `/our-journey` and `/trust`. Privacy and Terms remain footer pages. The old example URL redirects to Meet Rahat.
+The founder approved the paper-and-chalk design for publication on 27 September 2026. Public pages live under `app/(marketing)/`; `MarketingSite` owns the shared header, footer, waitlist dialog and display preferences. The four main pages are `/`, `/meet-rahat`, `/our-journey` and `/trust`; each ends by leading to the next, and Our Journey ends with "Trust & data →" (the owner, 3 October 2026). Privacy and Terms remain footer pages. The old example URL redirects to Meet Rahat.
 
 `components/marketing/marketing.css` is scoped to `.marketing-site`. The school application retains its own styles, sign-in and data workflows. Marketing routes are exact public exceptions in `lib/supabase/middleware.ts`; paths that only resemble them remain protected. New school slugs must not collide with public routes (the broader reservation workflow remains issue #32).
 
@@ -16,7 +16,7 @@ The founder approved the paper-and-chalk design for publication on 27 September 
 - On first visit the canvas follows `prefers-color-scheme`. The header toggle remembers an explicit light/dark choice in `localStorage` under `rahat-website-theme`. Display options can restore device mode; device changes then apply automatically. The pre-paint script and client use the same resolution rules, tested together. The html theme attribute only affects scoped marketing styles.
 - Motion and the larger pointer remain optional in Display options. Scenery pauses offscreen, in background tabs and with reduced motion. Every route change cleans up observers, drawing handlers and animation frames. The text remains readable without JavaScript.
 - Capability tabs reserve the tallest panel's natural height. Selection does not change the font weight or move the section below. Keyboard arrows, Home and End move between tabs; inactive panels are hidden and inert.
-- Join Waitlist opens a native dialog over the current page. Role options and contact validation use `lib/waitlist.ts` and `lib/contact.ts`. The existing `/api/waitlist` handler remains the persistence boundary. Success is shown only after its successful reply, including duplicate signups. Confirmation copy states development status and does not promise free migration or lossless switching.
+- Join Waitlist opens a native dialog over the current page, centred on the screen: the site's dialogs set `margin:auto` themselves, because Tailwind's base styles reset every element's margin to 0 and pinned them to the top left (#227). Role options and contact validation use `lib/waitlist.ts` and `lib/contact.ts`. The existing `/api/waitlist` handler remains the persistence boundary. Success is shown only after its successful reply, including duplicate signups. Confirmation copy states development status and does not promise free migration or lossless switching.
 
 ## Copy decisions
 

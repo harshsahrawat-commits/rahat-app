@@ -92,12 +92,12 @@
    "links": [
     {
      "kind": "link",
-     "written": "/meet-rahat",
-     "pattern": "/meet-rahat",
+     "written": "/trust",
+     "pattern": "/trust",
      "at": "components/marketing/JourneyContent.tsx:203",
      "from": "screen",
      "targets": [
-      "/meet-rahat"
+      "/trust"
      ]
     },
     {

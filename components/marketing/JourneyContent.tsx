@@ -193,15 +193,15 @@ export default function JourneyContent() {
       <section className="next-page">
         <div>
           <h2>
-            {"See what we’re building."}
+            {"How we look after school information."}
           </h2>
           <p>
-            {"The capabilities planned for your school."}
+            {"Our commitments on school records."}
           </p>
         </div>
         <div className="actions">
-          <Link className="text-link" href="/meet-rahat">
-            {"Meet Rahat "}
+          <Link className="text-link" href="/trust">
+            {"Trust & data "}
             <span aria-hidden="true">
               {"→"}
             </span>

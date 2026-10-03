@@ -3226,7 +3226,7 @@
     "'02 · Listening' — 'I asked other teachers.' with survey figures (19 of 26, 25 of 26, 19 of 26) and a note that they describe the first 26 responses",
     "'03 · The turning point' — 'One question changed the plan.' with a teacher's quoted question",
     "'04 · Building' — 'Rahat grew to include the whole school.' with the founder's sign-off",
-    "'See what we’re building.' with 'Meet Rahat →' and 'Join Waitlist'"
+    "'How we look after school information.' with 'Trust & data →' and 'Join Waitlist'"
    ],
    "actions": [
     {
@@ -3274,8 +3274,8 @@
    ],
    "leadsTo": [
     {
-     "label": "Meet Rahat →",
-     "to": "/meet-rahat",
+     "label": "Trust & data →",
+     "to": "/trust",
      "when": null,
      "at": "components/marketing/JourneyContent.tsx:203"
     },
