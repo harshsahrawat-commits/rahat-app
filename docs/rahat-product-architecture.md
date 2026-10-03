@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-03 at 7b4ea47
+verified: 2026-10-04 at 44e90a4
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -131,7 +131,7 @@ called Coordinator or a test called PT-3 are configuration
 | --- | --- | --- |
 | The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `AGENTS.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
 | The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins | Activates onboarding proposals; manages every configuration row in the catalogue; promotes a skill school-wide |
-| Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split decides nothing ([architecture §14](school-architecture.md#14-the-internal-division)) | Access follows responsibility (#64); each person approves their own personal skills |
+| Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)) | Access follows responsibility (#64); each person approves their own personal skills |
 | Parents | Read their child's details and attendance, and confirm pending details | Confirm and correct details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)); later a personal agent for the child's matters |
 | A person's agent | Does not exist | Acts only through the checked operations, as that person, with that person's current access. Never raw database authority |
 

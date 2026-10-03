@@ -1,5 +1,5 @@
 -- Local development seed — enough to sign in, reach the staff app, and see
--- division scoping and the analysis page working.
+-- the access rule and the analysis page working.
 --
 -- Runs after the migrations on `supabase start` (first boot) and on
 -- `supabase db reset`, against the LOCAL Docker stack only. `supabase db push`
@@ -44,13 +44,12 @@
 -- And `.test` is a reserved TLD that can never receive mail, so outside this
 -- stack (where Mailpit catches everything) nobody could sign in as them.
 --
--- WHAT THE DATA IS FOR. The hidden primary/secondary split needs a contrast to
--- be visible, so there is one PRIMARY Section (4-A, three children) and one
--- SECONDARY Section (8-A, two children), in the academic session that holds
--- today's date. The teacher is Class teacher of 4-A and teaches Mathematics
--- for 4-A, which places them in the primary half (public.in_division). A
--- second teacher is Class teacher of 8-A and teaches Science for 8-A, so a
--- Class teacher has a colleague to hand a day's attendance to (step 5b).
+-- WHAT THE DATA IS FOR. The access rule needs a contrast to be visible, so
+-- there are two Sections, 4-A (three children) and 8-A (two children), in the
+-- academic session that holds today's date. The teacher is Class teacher of
+-- 4-A and teaches Mathematics for 4-A. A second teacher is Class teacher of
+-- 8-A and teaches Science for 8-A, so a Class teacher has a colleague to hand
+-- a day's attendance to (step 5b).
 -- Every member of staff finds any child by name, admission number and
 -- Section, so the teacher sees all six children, but their personal details,
 -- family and health only for 4-A's (the access rule, #64). A test's marks are
@@ -342,8 +341,7 @@ begin
   where gs.section_id = section_8a and sj.name = 'Science' and g.closed_on is null;
 
   -- 5. Who teaches what (step 4b): the seeded teacher is Class teacher of 4-A
-  --    from the start of the session, and teaches Mathematics for 4-A. That
-  --    is what places them in the primary half (public.in_division). The
+  --    from the start of the session, and teaches Mathematics for 4-A. The
   --    second teacher is Class teacher of 8-A and teaches Science for 8-A.
   insert into public.responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values
     (dev_school_id, teacher_staff_id,  'class_teacher', section_4a, session_start),
@@ -358,13 +356,13 @@ begin
   --    screens use; placing them fills in their whole-Section subjects
   --    (sync_student_subjects). Ishaan Test is admitted into Class IV and not
   --    placed yet, as a child from an uploaded form waits for the office.
-  insert into public.students (id, school_id, division, full_name, admission_no) values
-    (stu_1, dev_school_id, 'primary',   'Aarav Test',  'DEV-001'),
-    (stu_2, dev_school_id, 'primary',   'Diya Test',   'DEV-002'),
-    (stu_3, dev_school_id, 'primary',   'Kabir Test',  'DEV-003'),
-    (stu_4, dev_school_id, 'secondary', 'Meera Test',  'DEV-004'),
-    (stu_5, dev_school_id, 'secondary', 'Rohan Test',  'DEV-005'),
-    (stu_6, dev_school_id, 'primary',   'Ishaan Test', 'DEV-006');
+  insert into public.students (id, school_id, full_name, admission_no) values
+    (stu_1, dev_school_id, 'Aarav Test',  'DEV-001'),
+    (stu_2, dev_school_id, 'Diya Test',   'DEV-002'),
+    (stu_3, dev_school_id, 'Kabir Test',  'DEV-003'),
+    (stu_4, dev_school_id, 'Meera Test',  'DEV-004'),
+    (stu_5, dev_school_id, 'Rohan Test',  'DEV-005'),
+    (stu_6, dev_school_id, 'Ishaan Test', 'DEV-006');
 
   -- Aarav Test is the child the seeded parent opens, so his record is filled in:
   -- a details card reading "Not recorded" three times is not what a parent sees.
@@ -392,9 +390,9 @@ begin
   values (parent_guardian, dev_school_id, 'Pooja Parent Test', '9800000001', parent_email, parent_user_id);
 
   insert into public.student_guardians
-    (school_id, student_id, guardian_id, division, relation, is_primary_contact, confirmed_at, confirmed_by)
+    (school_id, student_id, guardian_id, relation, is_primary_contact, confirmed_at, confirmed_by)
   values
-    (dev_school_id, stu_1, parent_guardian, 'primary', 'mother', true, now(), parent_user_id);
+    (dev_school_id, stu_1, parent_guardian, 'mother', true, now(), parent_user_id);
 
   -- 7. Tests and marks. 40% of 50 is 20. A test belongs to a teaching group;
   --    a mark needs the child's membership of it, which step 6 made.

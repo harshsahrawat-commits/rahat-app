@@ -9,7 +9,8 @@
 // Supabase CLI 2.118 writes the file unformatted, so it was formatted with
 // `npx oxfmt` and the trailing semicolons removed, which keeps the layout.
 // Checked against a fresh regeneration on 2026-10-03 for the access rule's
-// tidy-up (20261003230000, 47 migrations): only its own changes differ.
+// tidy-up (20261003230000, 47 migrations), and on 2026-10-04 for retiring
+// the hidden split (20261004120000, 48 migrations): only their changes differ.
 
 export type Json =
   | string
@@ -188,7 +189,6 @@ export type Database = {
         Row: {
           created_at: string
           day: string
-          division: string
           id: string
           marked_at: string | null
           marked_by: string | null
@@ -205,7 +205,6 @@ export type Database = {
         Insert: {
           created_at?: string
           day: string
-          division?: string
           id?: string
           marked_at?: string | null
           marked_by?: string | null
@@ -222,7 +221,6 @@ export type Database = {
         Update: {
           created_at?: string
           day?: string
-          division?: string
           id?: string
           marked_at?: string | null
           marked_by?: string | null
@@ -277,7 +275,6 @@ export type Database = {
       class_levels: {
         Row: {
           created_at: string
-          division: string
           id: string
           name: string
           school_id: string
@@ -288,7 +285,6 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          division?: string
           id?: string
           name: string
           school_id: string
@@ -299,7 +295,6 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          division?: string
           id?: string
           name?: string
           school_id?: string
@@ -596,7 +591,6 @@ export type Database = {
         Row: {
           admission_id: string
           created_at: string
-          division: string
           id: string
           roll_no: string | null
           school_id: string
@@ -611,7 +605,6 @@ export type Database = {
         Insert: {
           admission_id: string
           created_at?: string
-          division?: string
           id?: string
           roll_no?: string | null
           school_id: string
@@ -626,7 +619,6 @@ export type Database = {
         Update: {
           admission_id?: string
           created_at?: string
-          division?: string
           id?: string
           roll_no?: string | null
           school_id?: string
@@ -795,7 +787,6 @@ export type Database = {
           claim_type: string
           confidence: number | null
           created_at: string
-          division: string
           entered_via: string | null
           id: string
           school_id: string
@@ -814,7 +805,6 @@ export type Database = {
           claim_type: string
           confidence?: number | null
           created_at?: string
-          division: string
           entered_via?: string | null
           id?: string
           school_id: string
@@ -833,7 +823,6 @@ export type Database = {
           claim_type?: string
           confidence?: number | null
           created_at?: string
-          division?: string
           entered_via?: string | null
           id?: string
           school_id?: string
@@ -883,7 +872,6 @@ export type Database = {
         Row: {
           assessment_id: string
           created_at: string
-          division: string
           id: string
           notes: string | null
           obtained_marks: number | null
@@ -895,7 +883,6 @@ export type Database = {
         Insert: {
           assessment_id: string
           created_at?: string
-          division?: string
           id?: string
           notes?: string | null
           obtained_marks?: number | null
@@ -907,7 +894,6 @@ export type Database = {
         Update: {
           assessment_id?: string
           created_at?: string
-          division?: string
           id?: string
           notes?: string | null
           obtained_marks?: number | null
@@ -1118,7 +1104,6 @@ export type Database = {
           capacity: number | null
           class_level_id: string
           created_at: string
-          division: string
           id: string
           name: string | null
           school_id: string
@@ -1129,7 +1114,6 @@ export type Database = {
           capacity?: number | null
           class_level_id: string
           created_at?: string
-          division?: string
           id?: string
           name?: string | null
           school_id: string
@@ -1140,7 +1124,6 @@ export type Database = {
           capacity?: number | null
           class_level_id?: string
           created_at?: string
-          division?: string
           id?: string
           name?: string | null
           school_id?: string
@@ -1612,7 +1595,6 @@ export type Database = {
         Row: {
           confidence: number | null
           created_at: string
-          division: string
           entered_via: string | null
           field: string
           id: string
@@ -1631,7 +1613,6 @@ export type Database = {
         Insert: {
           confidence?: number | null
           created_at?: string
-          division: string
           entered_via?: string | null
           field: string
           id?: string
@@ -1650,7 +1631,6 @@ export type Database = {
         Update: {
           confidence?: number | null
           created_at?: string
-          division?: string
           entered_via?: string | null
           field?: string
           id?: string
@@ -1714,7 +1694,6 @@ export type Database = {
           created_at: string
           denied_at: string | null
           denied_by: string | null
-          division: string
           guardian_id: string
           id: string
           is_primary_contact: boolean
@@ -1728,7 +1707,6 @@ export type Database = {
           created_at?: string
           denied_at?: string | null
           denied_by?: string | null
-          division: string
           guardian_id: string
           id?: string
           is_primary_contact?: boolean
@@ -1742,7 +1720,6 @@ export type Database = {
           created_at?: string
           denied_at?: string | null
           denied_by?: string | null
-          division?: string
           guardian_id?: string
           id?: string
           is_primary_contact?: boolean
@@ -1832,7 +1809,6 @@ export type Database = {
           confidence: number | null
           created_at: string
           date_of_birth: string | null
-          division: string
           entered_via: string | null
           father_name: string | null
           full_name: string
@@ -1850,7 +1826,6 @@ export type Database = {
           confidence?: number | null
           created_at?: string
           date_of_birth?: string | null
-          division: string
           entered_via?: string | null
           father_name?: string | null
           full_name: string
@@ -1868,7 +1843,6 @@ export type Database = {
           confidence?: number | null
           created_at?: string
           date_of_birth?: string | null
-          division?: string
           entered_via?: string | null
           father_name?: string | null
           full_name?: string
@@ -2384,7 +2358,6 @@ export type Database = {
           admission_no: string | null
           archived_at: string | null
           confidence: number | null
-          division: string | null
           enrollment_id: string | null
           full_name: string | null
           id: string | null
@@ -2493,7 +2466,6 @@ export type Database = {
         }
         Returns: Json
       }
-      derive_division: { Args: { grade: number }; Returns: string }
       end_enrollment: {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
@@ -2640,7 +2612,6 @@ export type Database = {
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
-      student_division_follows: { Args: { p_student: string }; Returns: undefined }
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
       teaches_group: { Args: { g: string }; Returns: boolean }
