@@ -224,3 +224,50 @@ person on a kind that cannot sign in is refused a login by the database
 (`supabase/rls.integration.test.ts`) proves the set-up and names reads and the sign-in
 refusal ("staff kinds and designations"), and since step 5a what a school-added kind
 reaches on every record table and in the bucket.
+
+## 8. Presets and adding a person: decided 3 October 2026, not built
+
+The owner planned the staff set-up on 3 October 2026
+([#225](https://github.com/harshsahrawat-commits/rahat-app/issues/225)). None of it is built:
+today a school's post titles and its own responsibilities start empty and are not tied to
+kinds, and what a teacher teaches is set on Who teaches what. The owner wants the admin's
+screens finished first, starting with this one, and then each kind's home screen, which
+varies by post title.
+
+**Presets.** Every school starts with the ten kinds of section 4 and, for each, these post
+titles and responsibilities, drawn from section 1's research and approved as drafted. The
+school can rename, add or stop using any of them.
+
+| Kind | Post titles | Responsibilities offered |
+| --- | --- | --- |
+| Admin | School Administrator | none: the admin sets the school up |
+| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | In charge of a part of the school (the whole school, or Classes from one to another); Examination in-charge; Admissions in-charge; Discipline in-charge |
+| Teacher | PGT, TGT, PRT, NTT (pre-primary), PET (physical education) | Teaches a subject to Sections; Class teacher of a Section; Head of department; Subject coordinator; House master or mistress; Club or activity in-charge; Examination duty |
+| Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | none yet |
+| Office | Administrative Officer, Office Superintendent, Head Clerk, Upper Division Clerk, Lower Division Clerk, Admissions Clerk, Receptionist | none yet |
+| Accounts | Accounts Officer, Accountant, Cashier | none until fees are built |
+| Medical | Medical Officer, Nurse, Compounder | none |
+| Library and laboratory | Librarian, Library Assistant, Laboratory Assistant, Laboratory Technical Assistant, Lab Attendant | none until the library is built |
+| Transport | Transport In-charge, Driver, Conductor, Bus Attendant | none until transport is built |
+| Support, no access | Multi-Tasking Staff (Peon), Security Guard, Night Watchman, Housekeeping, Gardener, Maintenance | none |
+
+**Adding a person.** The admin chooses the kind, then one of that kind's post titles, then
+what the person does:
+
+- **A teacher:** each subject they teach, with its Class and Sections, and whether they are
+  Class teacher of a Section. The usual Classes for the post title come first (NTT
+  pre-primary, PRT Classes I to V, TGT VI to X, PGT XI and XII, PET physical education in
+  any Class), but any Class can be chosen: Rahat suggests and does not limit (the owner).
+- **The Principal kind:** the part of the school they lead (the whole school, or Classes
+  from one to another) and any school-wide duty. Someone in charge of part of the school
+  sees what the principal sees, but only for those Classes (the owner; also recorded with
+  [the access rule](school-architecture.md#the-access-rule-as-decided-on-3-october-2026)).
+- **Every other kind:** the post title, and responsibilities once their features exist.
+
+Every assignment keeps its dates and starts from a date the admin picks, today by default.
+
+**Both views stay.** Assigning from the person does not replace the school-wide views:
+Class teachers (every Section with its Class teacher) and Who teaches what (each Class's
+subjects and who teaches them) still show every assignment at once, so gaps such as a
+Section with no Class teacher are easy to spot. A change made in one shows in the other.
+
