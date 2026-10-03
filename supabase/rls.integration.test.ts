@@ -8883,6 +8883,41 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
       ).rejects.toThrow(/row-level security/i);
     });
 
+    it("a child's details and family are read through the rule: each part only to whoever it reaches, no row for a stranger", async () => {
+      await inTx(async (as) => {
+        await client.query(
+          "update students set date_of_birth = '2018-01-02', father_name = 'Dad A', mother_name = 'Mum A' where id = $1",
+          [s.stuPriA],
+        );
+        const record = async (uid: string, child: string) => {
+          await as(uid);
+          return (
+            await client.query<{ sees_details: boolean; date_of_birth: string | null; sees_family: boolean; father_name: string | null }>(
+              "select sees_details, date_of_birth::text, sees_family, father_name from child_record($1)",
+              [child],
+            )
+          ).rows;
+        };
+        const all = [{ sees_details: true, date_of_birth: "2018-01-02", sees_family: true, father_name: "Dad A" }];
+        const none = [{ sees_details: false, date_of_birth: null, sees_family: false, father_name: null }];
+        // The teacher of her group, the office, the principal, the admin, and the child's own parent.
+        for (const uid of [TPRI, OFF, P1, ADM, GPAR]) expect(await record(uid, s.stuPriA), uid).toEqual(all);
+        // Staff the rule does not reach find the child, and nothing more.
+        for (const uid of [TSEC, MED, ACC]) expect(await record(uid, s.stuPriA), uid).toEqual(none);
+        // Another family, another school, someone who has left: no row at all.
+        for (const uid of [GPAR2, P2, LEFT]) expect(await record(uid, s.stuPriA), uid).toEqual([]);
+
+        const contacts = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ guardian_id: string }>("select guardian_id from child_family_contacts($1)", [s.stuPriA])).rows.map(
+            (r) => r.guardian_id,
+          );
+        };
+        for (const uid of [TPRI, OFF, ADM]) expect(await contacts(uid), uid).toEqual([s.gdnS1]);
+        for (const uid of [TSEC, MED, ACC, GPAR, P2]) expect(await contacts(uid), uid).toEqual([]);
+      });
+    });
+
     it("Section allotment puts children into its Classes' Sections; the codes reaching a child or a Section are the person's own", async () => {
       const sections = (
         await asUser(ALLOT, (c) => c.query<{ id: string }>("select sections_in_scope('pupils.place') as id"))
@@ -8976,6 +9011,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles & division", () => {
         "codes_for_child(uuid,uuid)",
         "codes_for_section(uuid,uuid)",
         "parent_child_marks(uuid)",
+        // A child's details and family, read through the rule (#64).
+        "child_record(uuid)",
+        "child_family_contacts(uuid)",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [

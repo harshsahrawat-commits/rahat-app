@@ -2449,6 +2449,32 @@ export type Database = {
       auth_account_exists: { Args: { addr: string }; Returns: boolean }
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
+      // Kept by hand: a child may have no relation, phone or email recorded;
+      // Postgres records no nullability for a RETURNS TABLE column.
+      child_family_contacts: {
+        Args: { p_student: string }
+        Returns: {
+          email: string | null
+          full_name: string
+          guardian_id: string
+          is_primary_contact: boolean
+          phone: string | null
+          relation: string | null
+        }[]
+      }
+      // Kept by hand, for the same reason: a part the caller is not shown, or
+      // one never recorded, is empty.
+      child_record: {
+        Args: { p_student: string }
+        Returns: {
+          date_of_birth: string | null
+          father_name: string | null
+          mother_name: string | null
+          sees_details: boolean
+          sees_family: boolean
+          student_id: string
+        }[]
+      }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
       codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
       codes_for_section: { Args: { p_section: string; s: string }; Returns: string[] }

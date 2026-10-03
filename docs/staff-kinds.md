@@ -212,9 +212,12 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
 
 The screens ask the database the same questions: `my_codes(school)` (what the person holds
 anywhere), `codes_for_child(school, child)` and `codes_for_section(school, Section)` (what
-reaches one child or one Section). A child's page shows personal details, family and health
-by the answer for that child; the attendance register opens for whoever takes that Section's
-attendance.
+reaches one child or one Section). A child's date of birth and parents' names are read
+through `child_record(child)`, which gives each only to whoever the rule reaches (and to the
+child's confirmed parent), and the parents' and guardians' contacts through
+`child_family_contacts(child)` (migration `20261003200000_read_a_child_by_the_rule.sql`). A
+child's page shows personal details, family and health by those answers; the attendance
+register opens for whoever takes that Section's attendance.
 
 **Not yet rebuilt** (the tidy-up migration that follows, #64): who reads a child's whole row,
 the family's own records (guardians and their links) and places and admissions still follow

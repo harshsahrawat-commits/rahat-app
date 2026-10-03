@@ -50,13 +50,14 @@ export async function GET(
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  const [{ data: own, error: ownError }, { data, error }] = await Promise.all([
+  // The date of birth and the parents' names come through child_record, which
+  // gives them to the child's confirmed parent; the child's own row no longer
+  // hands them to anyone signed in (#64).
+  const [{ data: own, error: ownError }, { data, error }, { data: record, error: recordError }] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase
     .from("students")
-    .select(
-      "id, full_name, date_of_birth, father_name, mother_name, admission_no, school_id, verified_at",
-    )
+    .select("id, full_name, admission_no, school_id, verified_at")
     .eq("id", studentId)
     // The same filter the list endpoint applies. Without it the two disagree
     // about what exists: an archived child would be absent from the list and
@@ -68,11 +69,12 @@ export async function GET(
     // what gets removed here.
     .is("archived_at", null)
     .maybeSingle(),
+    session.supabase.rpc("child_record", { p_student: studentId }),
   ]);
 
-  if (error || ownError) {
+  if (error || ownError || recordError) {
     limiter.forget(session.user.id);
-    console.error("[parent/children/:id] read failed:", error ?? ownError);
+    console.error("[parent/children/:id] read failed:", error ?? ownError ?? recordError);
     return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
   }
 
@@ -86,9 +88,9 @@ export async function GET(
       id: data.id,
       schoolId: data.school_id,
       fullName: data.full_name,
-      dateOfBirth: data.date_of_birth,
-      fatherName: data.father_name,
-      motherName: data.mother_name,
+      dateOfBirth: record?.[0]?.date_of_birth ?? null,
+      fatherName: record?.[0]?.father_name ?? null,
+      motherName: record?.[0]?.mother_name ?? null,
       admissionNo: data.admission_no,
       identityConfirmed: data.verified_at !== null,
       identityConfirmedAt: data.verified_at,
