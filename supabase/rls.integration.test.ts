@@ -7665,6 +7665,190 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // The public admission form (docs/admissions.md, step 3).
+      const childApplication = (over: Record<string, unknown> = {}) => ({
+        session_id: s.sess1,
+        class_level_id: s.lvl3,
+        first_name: "Aarav",
+        last_name: "Sharma",
+        date_of_birth: "2019-01-01",
+        gender: "boy",
+        address: "12 Park Street",
+        locality: null,
+        pincode: "110034",
+        first_time_in_school: true,
+        previous_school: null,
+        previous_board: null,
+        previous_class: null,
+        previous_result: null,
+        tc_status: null,
+        latest_record: null,
+        apaar_id: null,
+        apaar_declined: false,
+        pen: null,
+        pen_declined: true,
+        aadhaar: null,
+        aadhaar_declined: false,
+        class_x_board: null,
+        class_x_roll_no: null,
+        class_x_marks: null,
+        stream: null,
+        transfer_reason: null,
+        declared: true,
+        people: [
+          { relation: "father", guardian_relation: null, full_name: "Rohit Sharma", phone: "9876543210", email: null, is_primary: true, for_sign_in: false },
+          { relation: "mother", guardian_relation: null, full_name: "Neha Sharma", phone: null, email: "neha@example.test", is_primary: false, for_sign_in: true },
+        ],
+        ...over,
+      });
+      type Sent = { reference: string; duplicate: boolean; kind: string; reason: string | null; class_name: string; age_outside_rule: boolean };
+      const asServer = () => client.query("set local role service_role");
+      const submit = async (app: Record<string, unknown>, slug = "s1") =>
+        one(await client.query<{ r: Sent }>("select public.submit_admission_application($1, $2) as r", [slug, JSON.stringify(app)])).r;
+
+      it("the public admission form: only Rahat's server runs its functions, and the page shows each offered Class's form, never a seat count", async () => {
+        await inTx(async (as) => {
+          for (const fn of ["select public.admission_public_page('s1')", `select public.submit_admission_application('s1', '{}')`]) {
+            await client.query("savepoint role");
+            await client.query("set local role anon");
+            const anon = await attempt(fn);
+            expect(anon?.message, fn).toMatch(/permission denied/i);
+            await client.query("rollback to savepoint role");
+            await as(OFF);
+            const office = await attempt(fn);
+            expect(office?.message, fn).toMatch(/permission denied/i);
+            await as(null);
+          }
+          type Page = { school: { name: string; slug: string }; settings: unknown[]; sessions: { id: string; taking: boolean; classes: { id: string; form: string; reason: string | null }[] }[] };
+          const page = async (slug = "s1") => {
+            await asServer();
+            const r = one(await client.query<{ p: Page | null }>("select public.admission_public_page($1) as p", [slug])).p;
+            await as(null);
+            return r;
+          };
+          // Nothing set: this session and the next take waiting-list names.
+          let p = (await page())!;
+          expect(p.school).toEqual({ name: "School One", slug: "s1" });
+          expect(p.sessions.map((x) => x.id)).toEqual(expect.arrayContaining([s.sess1, fx.next]));
+          expect(p.sessions.every((x) => !x.taking)).toBe(true);
+          expect(p.sessions.find((x) => x.id === s.sess1)!.classes.find((c) => c.id === s.lvl3)).toMatchObject({ form: "waiting_list", reason: "closed" });
+          expect(JSON.stringify(p)).not.toMatch(/capacity|placed|free|seats/);
+          // This session takes applications: only it is offered, and a Class with seats opens the form.
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await client.query("insert into admission_class_settings (school_id, session_id, class_level_id, offered) values ($1, $2, $3, false)", [S1, s.sess1, s.lvl7]);
+          p = (await page())!;
+          expect(p.sessions.map((x) => x.id)).toEqual([s.sess1]);
+          expect(p.sessions[0]!.classes.find((c) => c.id === s.lvl3)).toMatchObject({ form: "application", reason: null });
+          // A Class not offered is not shown.
+          expect(p.sessions[0]!.classes.some((c) => c.id === s.lvl7)).toBe(false);
+          expect(await page("no-such-school")).toBeNull();
+          // 'apply' is Rahat's own page name now.
+          expect((await attempt("insert into schools (slug, name) values ('apply', 'Apply School')"))?.code).toBe("23514");
+        });
+      });
+
+      it("submit_admission_application saves an application with its people and a ledger entry, decides the form from the Class's state, and refuses what doesn't fit", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await client.query(
+            "insert into admission_age_rules (school_id, session_id, class_level_id, reference_date, min_months, max_months) values ($1, $2, $3, '2026-03-31', 60, 72)",
+            [S1, s.sess1, s.lvl3],
+          );
+          await asServer();
+          const first = await submit(childApplication());
+          expect(first).toMatchObject({ duplicate: false, kind: "application", reason: null, class_name: "Class III", age_outside_rule: true });
+          expect(first.reference).toMatch(/^ADM-[0-9A-F]{4}-[0-9A-F]{4}$/);
+          // The same form again within the hour: the same reference, nothing new.
+          expect(await submit(childApplication())).toMatchObject({ reference: first.reference, duplicate: true });
+          await as(null);
+          const saved = await rowOf<Record<string, unknown>>(
+            "select id, status, age_months, age_outside_rule, pen_declined, source from admission_applications where reference = $1",
+            [first.reference],
+          );
+          expect(saved).toMatchObject({ status: "submitted", age_months: 86, age_outside_rule: true, pen_declined: true, source: "qr_form" });
+          expect((await client.query("select 1 from admission_applications where school_id = $1", [S1])).rowCount).toBe(1);
+          const people = await client.query<{ relation: string; is_primary: boolean; for_sign_in: boolean }>(
+            "select relation, is_primary, for_sign_in from admission_application_people where application_id = $1 order by relation",
+            [saved.id],
+          );
+          expect(people.rows).toEqual([
+            { relation: "father", is_primary: true, for_sign_in: false },
+            { relation: "mother", is_primary: false, for_sign_in: true },
+          ]);
+          // The ledger holds ids only, and no member of staff.
+          const ledger = await rowOf<{ actor_id: string | null; payload: Record<string, unknown> }>(
+            "select actor_id, payload from events where entity_id = $1 and action = 'admission_application.submitted'",
+            [saved.id],
+          );
+          expect(ledger.actor_id).toBeNull();
+          expect(Object.keys(ledger.payload).sort()).toEqual(["class_level_id", "kind", "session_id"]);
+          // A Class on the waiting list: the same form becomes a waiting-list entry.
+          await client.query("insert into admission_class_settings (school_id, session_id, class_level_id, waiting_list_only) values ($1, $2, $3, true)", [S1, s.sess1, s.lvl3]);
+          await asServer();
+          const waiting = await submit(childApplication({ first_name: "Diya" }));
+          expect(waiting).toMatchObject({ kind: "waiting_list", reason: "full", duplicate: false });
+          await as(null);
+          expect(
+            (await rowOf<{ status: string }>("select status from admission_applications where reference = $1", [waiting.reference])).status,
+          ).toBe("waiting_list");
+          // What doesn't fit is refused.
+          await client.query("update admission_class_settings set offered = false where class_level_id = $1", [s.lvl3]);
+          await asServer();
+          expect(await hintFrom("select public.submit_admission_application('s1', $1)", [JSON.stringify(childApplication({ first_name: "Kabir" }))])).toBe(
+            "application_class_unavailable",
+          );
+          expect(await hintFrom("select public.submit_admission_application('nowhere', $1)", [JSON.stringify(childApplication())])).toBe(
+            "application_school_unknown",
+          );
+          await as(null);
+          await client.query("update admission_class_settings set offered = true, waiting_list_only = false, transfer_only = true where class_level_id = $1", [s.lvl3]);
+          await asServer();
+          const app = (over: Record<string, unknown>) => [JSON.stringify(childApplication({ first_name: "Ira", ...over }))];
+          expect(await hintFrom("select public.submit_admission_application('s1', $1)", app({}))).toBe("application_invalid");
+          expect(
+            await hintFrom("select public.submit_admission_application('s1', $1)", app({ transfer_reason: "Transferred from Pune", date_of_birth: "2030-01-01" })),
+          ).toBe("application_invalid");
+          const twoMain = childApplication().people.map((p) => ({ ...p, is_primary: true }));
+          expect(await hintFrom("select public.submit_admission_application('s1', $1)", app({ transfer_reason: "Transferred from Pune", people: twoMain }))).toBe(
+            "application_invalid",
+          );
+          const noEmail = [{ ...childApplication().people[0]!, for_sign_in: true }];
+          expect((await attempt("select public.submit_admission_application('s1', $1)", app({ transfer_reason: "Transferred from Pune", people: noEmail })))?.code).toBe(
+            "23514",
+          );
+          // With the transfer given, it goes; the reason is kept only where the Class asks for it.
+          const transferred = await submit(childApplication({ first_name: "Ira", transfer_reason: "Transferred from Pune" }));
+          await as(null);
+          expect(
+            (await rowOf<{ transfer_reason: string }>("select transfer_reason from admission_applications where reference = $1", [transferred.reference]))
+              .transfer_reason,
+          ).toBe("Transferred from Pune");
+          // The office and the admin read applications; a teacher, a school-added kind and another school read none; nobody writes them directly.
+          for (const uid of [OFF, ADM]) {
+            await as(uid);
+            expect((await client.query("select 1 from admission_applications where school_id = $1", [S1])).rowCount, uid).toBe(3);
+            expect((await client.query("select 1 from admission_application_people where school_id = $1", [S1])).rowCount, uid).toBe(6);
+          }
+          for (const uid of [TPRI, CUSTK, P2]) {
+            await as(uid);
+            expect((await client.query("select 1 from admission_applications where school_id = $1", [S1])).rowCount, uid).toBe(0);
+            expect((await client.query("select 1 from admission_application_people where school_id = $1", [S1])).rowCount, uid).toBe(0);
+          }
+          await as(OFF);
+          expect((await attempt("update admission_applications set status = 'accepted' where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("delete from admission_applications where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          // Applications hold their Class: it cannot be removed, so none is lost.
+          await as(null);
+          const lvl9 = await insClassLevel(S1, "Class IX", "IX", 9);
+          await asServer();
+          expect(await submit(childApplication({ first_name: "Vihaan", class_level_id: lvl9 }))).toMatchObject({ kind: "waiting_list", reason: "not_yet" });
+          await as(null);
+          const held = await attempt("delete from class_levels where id = $1", [lvl9]);
+          expect(held?.code).toBe("23503");
+          expect(held?.message).toMatch(/admission_applications/);
+        });
+      });
+
       it("admit_student admits into a Class only; place_student places later, and fills in a missing Class", async () => {
         await inTx(async (as) => {
           await as(OFF);
@@ -9460,6 +9644,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "admission_seats(uuid,uuid)",
         "admission_streams_ok(text[])",
       ];
+      // The public admission form (docs/admissions.md, step 3): only Rahat's server.
+      const serverOnly = ["admission_public_page(text)", "submit_admission_application(text,jsonb)"];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
         "sync_student_subjects(uuid,uuid)",
@@ -9474,6 +9660,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Admissions settings: the stamp and the states behind admission_seats.
         "admission_settings_stamp()",
         "admission_class_states(uuid,uuid)",
+        // The sessions the public form offers, behind its two functions.
+        "admission_offered_sessions(uuid)",
       ];
       const can = async (role: string, fn: string) =>
         one(
@@ -9490,6 +9678,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const role of ["authenticated", "service_role", "anon"]) {
           expect(await can(role, fn), `${role} ${fn}`).toBe(false);
         }
+      }
+      for (const fn of serverOnly) {
+        expect(await can("service_role", fn), fn).toBe(true);
+        expect(await can("authenticated", fn), fn).toBe(false);
+        expect(await can("anon", fn), fn).toBe(false);
       }
       // The form reader's old signature, which named only a half, is gone.
       const old = await client.query(

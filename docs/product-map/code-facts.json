@@ -6199,6 +6199,34 @@
    "api": []
   },
   {
+   "route": "/apply/[school]",
+   "file": "app/apply/[school]/page.tsx",
+   "layouts": [
+    "app/layout.tsx"
+   ],
+   "links": [],
+   "gates": [
+    {
+     "gate": "notFound",
+     "at": "app/apply/[school]/page.tsx:34",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/apply/[school]/page.tsx:46",
+     "from": "screen"
+    }
+   ],
+   "actions": [],
+   "api": [
+    {
+     "route": "/api/apply/*",
+     "at": "app/apply/[school]/ApplyForm.tsx:155",
+     "from": "screen"
+    }
+   ]
+  },
+  {
    "route": "/parent/children/[studentId]",
    "file": "app/parent/(family)/children/[studentId]/page.tsx",
    "layouts": [

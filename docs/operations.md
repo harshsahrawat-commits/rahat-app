@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-05 at 5ec7c5a
+verified: 2026-10-05 at 811721e
 ---
 
 # Operations
@@ -294,7 +294,7 @@ Every environment variable is scoped to Production only. Preview and Development
 | `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY` | Secret |
 | `GOOGLE_DOCAI_*` (seven) | Secret |
 
-So a Preview shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up; `isPublicPath` in `lib/supabase/middleware.ts`), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`AGENTS.md`, "Tests and checks").
+So a Preview shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up; `isPublicPath` in `lib/supabase/middleware.ts`; a school's admission form under `/apply` opens too, and says it isn't available), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`AGENTS.md`, "Tests and checks").
 
 Having no values on a Preview is deliberate: until 20 September 2026 one set of values served both environments, so every Preview, including those built from Dependabot branches, held the secret key, which bypasses RLS. Never add a production value to Preview. Previews that work need a second Supabase project holding made-up data, with its own values scoped to Preview.
 
@@ -318,7 +318,7 @@ Nothing in the repository calls it. An UptimeRobot monitor on the owner's accoun
 2. Copy the file's hand-kept parts somewhere safe, then run `supabase gen types typescript --local > lib/supabase/database.types.ts`. Since CLI 2.118 the output is unformatted: format it with `npx oxfmt lib/supabase/database.types.ts`, then remove the semicolons at the ends of lines, which keeps the file's earlier layout.
 3. Put the hand-kept parts back:
    - the header comment, the multi-line `Json` type, and the `__InternalSupabase` block (the PostgREST version) at the top of `Database`, which the local generator leaves out;
-   - the columns that can be empty, which the generator types as never empty because Postgres records no "may be empty" for a column a function returns: `section`, `grade` and `subject` in `parent_child_attendance`, `class_label` in `parent_children_display` and in `parent_pending_confirmations`, `component`, `conducted_on` and `obtained_marks` in `parent_child_marks`, `class_level_ids` and `section_id` in `my_abilities`, `class_level_ids`, `section_id` and `subject_id` in `my_responsibilities`, `date_of_birth`, `father_name` and `mother_name` in `child_record`, `relation`, `phone` and `email` in `child_family_contacts`, `admission_no`, `place` and `left_on` in `possible_same_child`, `capacity`, `free`, `seats_offered`, `standard_level` and `streams` in `admission_class_states` and in `admission_seats`, and the results of `auth_account_id` and `my_staff_id` (each `| null`, with the comment that explains why);
+   - the columns that can be empty, which the generator types as never empty because Postgres records no "may be empty" for a column a function returns: `section`, `grade` and `subject` in `parent_child_attendance`, `class_label` in `parent_children_display` and in `parent_pending_confirmations`, `component`, `conducted_on` and `obtained_marks` in `parent_child_marks`, `class_level_ids` and `section_id` in `my_abilities`, `class_level_ids`, `section_id` and `subject_id` in `my_responsibilities`, `date_of_birth`, `father_name` and `mother_name` in `child_record`, `relation`, `phone` and `email` in `child_family_contacts`, `admission_no`, `place` and `left_on` in `possible_same_child`, `capacity`, `free`, `seats_offered`, `standard_level` and `streams` in `admission_class_states` and in `admission_seats`, `note` in `admission_offered_sessions`, and the results of `auth_account_id` and `my_staff_id` (each `| null`, with the comment that explains why);
    - the explaining comments on the parent-confirmation columns of `student_guardians`, on the three service-role-only `auth_*` functions and on `guardian_has_confirmed_link`.
 4. `git diff` the file: anything that changed beyond the migration's own tables and functions needs a reason. Then `npm run typecheck`.
 

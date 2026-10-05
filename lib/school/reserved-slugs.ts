@@ -5,15 +5,16 @@
  * school called `parent` could never open its home page, because Rahat's
  * parent page answers first, and one called `app` would send its staff round
  * in a circle after sign-in. The database refuses these with
- * `school_slug_is_allowed()` (migration
- * 20261001130000_small_rules_before_the_first_school.sql), which holds the
- * same list; reserved-slugs.test.ts fails if the two differ, or if a new
+ * `school_slug_is_allowed()` (first in migration
+ * 20261001130000_small_rules_before_the_first_school.sql; the latest
+ * migration that re-pours it holds the list now), which holds the same list; reserved-slugs.test.ts fails if the two differ, or if a new
  * top-level page, folder of public files or forwarding address is not here.
  */
 
 export const RESERVED_SLUGS = [
   "api",
   "app",
+  "apply",
   "auth",
   "login",
   "log-in",

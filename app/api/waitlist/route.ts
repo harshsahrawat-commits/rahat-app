@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getClientIp } from "@/lib/client-ip";
 import { classifyContact, EMAIL_REGEX, canonicalizePhone } from "@/lib/contact";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isWaitlistRole } from "@/lib/waitlist";
@@ -28,27 +29,6 @@ const MAX_FIELD_LEN = 200;
 
 function capField(value: unknown): string {
   return typeof value === "string" ? value.trim().slice(0, MAX_FIELD_LEN) : "";
-}
-
-/**
- * Best-effort client IP. Prefer x-real-ip, which Vercel's proxy sets to the
- * true client address and a client cannot overwrite. Fall back to the LAST
- * entry of x-forwarded-for (the hop nearest our proxy) rather than the first,
- * which is fully client-controlled and was trivially spoofable for bypassing
- * the limit. IP rate limiting on a public form is best-effort by nature.
- */
-function getClientIp(req: NextRequest): string {
-  const real = req.headers.get("x-real-ip");
-  if (real) return real.trim();
-  const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) {
-    const parts = fwd
-      .split(",")
-      .map((p) => p.trim())
-      .filter(Boolean);
-    if (parts.length) return parts[parts.length - 1]!;
-  }
-  return "unknown";
 }
 
 export async function POST(req: NextRequest) {

@@ -5,7 +5,7 @@
    "id": "visitor",
    "name": "Visitor",
    "plain": "Anyone who is not signed in.",
-   "at": "lib/supabase/middleware.ts:31",
+   "at": "lib/supabase/middleware.ts:32",
    "text": "function isPublicPath(path: string): boolean {"
   },
   {
@@ -61,7 +61,7 @@
    "id": "other-school-staff",
    "name": "Staff of another school",
    "plain": "A member of staff typing the address of a school they do not work at.",
-   "at": "app/[school]/layout.tsx:69",
+   "at": "app/[school]/layout.tsx:76",
    "text": "const found = await schoolBySlug(school);"
   }
  ],
@@ -472,7 +472,7 @@
      ],
      "result": "opens",
      "note": "The home page is on the public list, so anyone can open it. Signed-in people are not moved on either. Only the sign-in and sign-up pages do that.",
-     "at": "lib/supabase/middleware.ts:33",
+     "at": "lib/supabase/middleware.ts:34",
      "text": "path === \"/\" ||"
     }
    ],
@@ -589,7 +589,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to the sign-in page, which keeps this address to return to after signing in",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -688,7 +688,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -797,7 +797,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -960,7 +960,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1099,7 +1099,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1319,7 +1319,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1507,7 +1507,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1713,7 +1713,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1887,7 +1887,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2199,7 +2199,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2349,7 +2349,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2563,7 +2563,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2761,7 +2761,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2977,7 +2977,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3141,7 +3141,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3322,7 +3322,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3453,7 +3453,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3627,7 +3627,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3750,7 +3750,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:179",
+     "at": "lib/supabase/middleware.ts:183",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3882,7 +3882,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and /app is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:174",
+     "at": "lib/supabase/middleware.ts:178",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -3920,6 +3920,103 @@
    ],
    "differences": "Admins go to their school's set-up area, other staff to their school's home, parents to /parent. A remembered address is used only when it is inside the person's own school or under /parent. Anything else goes home. A staff member sent with a /parent address goes to the parent pages. A person who is both staff and a parent goes to the staff side.",
    "asBuilt": "It never shows a screen of its own. Only the first school a staff member belongs to is used. If that school's own record can't be found, the person is treated as a parent and sent to /parent (lib/supabase/access.ts:171). On a deployment with no Supabase settings, every non-public page, this one included, sends people to sign in (lib/supabase/middleware.ts:77)."
+  },
+  {
+   "route": "/apply/[school]",
+   "name": "Apply for admission",
+   "area": "Public website",
+   "purpose": "What a school's QR code opens: a parent applies for admission, or joins the waiting list, without signing in. The parent picks the Class; the school's admissions settings decide whether that opens the admission form or the waiting list, and both take the same details.",
+   "shows": [
+    "The school's name, the heading 'Apply for admission' and, on the first step, a line that it takes about ten minutes and what is typed is kept on this phone until it is sent",
+    "'Step N of 6' with a bar, and the six steps: the Class, the child, the parents, home, schooling so far, then identity numbers, a check and the declaration",
+    "Step 1: the sessions when more than one is offered; the school's note for parents; when no session takes applications, 'The school isn't taking applications right now. You can still join the waiting list…'; the Classes offered, each marked 'Admission form' or 'Waiting list'; for a waiting-list Class, why ('at capacity right now', seats not opened yet, or not taking applications); 'Transfer only' Classes explained (CBSE rules); the Class's age rule ('For children 3 years to under 4 years on 31 Mar 2026.')",
+    "Step 2: first name (as on the birth certificate), last name (optional), date of birth with the child's age on the Class's reference date and, when outside the rule, that the school will decide; gender: Girl, Boy, Transgender",
+    "Step 3: Father, Mother and Guardian (with the relation), each with name, mobile number and email; 'Who should the school call first?' and 'Whose email should the school use for your Rahat sign-in?', chosen from the people named",
+    "Step 4: address, locality (optional) and pincode",
+    "Step 5: first school or not; if not, the current or last school, board, last Class, last result and whether the Transfer Certificate is issued or will come later; anything about the latest results (optional); Class X board, roll number, marks and stream for Class XI; the parent's transfer for a Class that takes only transferred families",
+    "Step 6: APAAR ID, PEN and Aadhaar, all optional, each with 'I'd rather not give this'; the child, Class and session to check ('This is a waiting-list entry.' when it is); the declaration; 'Send the application' or 'Join the waiting list'",
+    "After sending: 'Application sent.' or 'You're on the waiting list.', the reference number (ADM-XXXX-XXXX) to keep, whether a confirmation email went to the family's sign-in email, what happens next, a note when the age is outside the rule, and 'Apply for another child'",
+    "Problems beside each field, such as 'Enter a 10-digit Indian mobile number.', 'Enter the 6-digit pincode.', 'Add an email for this person, or choose someone else.'; and after sending, 'Something in the form needs another look…', 'This Class has just stopped taking applications…', 'Too many forms from this phone just now…' or 'Couldn't send just now…'",
+    "No header and no links. For an unknown school, the app's 'page not found'; if the form can't be read, 'The form isn't available just now.'; with no session at all, 'The school isn't taking applications here yet.'"
+   ],
+   "actions": [
+    {
+     "label": "A session (step 1)",
+     "does": "Chooses the session, when more than one is offered",
+     "calls": null,
+     "at": "app/apply/[school]/ApplyForm.tsx:302"
+    },
+    {
+     "label": "A Class (step 1)",
+     "does": "Chooses the Class applied for; it decides between the admission form and the waiting list",
+     "calls": null,
+     "at": "app/apply/[school]/ApplyForm.tsx:315"
+    },
+    {
+     "label": "Next",
+     "does": "Checks the step and moves on, or says beside each field what is missing",
+     "calls": null,
+     "at": "app/apply/[school]/ApplyForm.tsx:507"
+    },
+    {
+     "label": "Back",
+     "does": "Goes to the step before, keeping what was typed",
+     "calls": null,
+     "at": "app/apply/[school]/ApplyForm.tsx:510"
+    },
+    {
+     "label": "I'd rather not give this",
+     "does": "Declines an identity number; the box for it goes",
+     "calls": null,
+     "at": "app/apply/[school]/ApplyForm.tsx:631"
+    },
+    {
+     "label": "The declaration",
+     "does": "Confirms the information is true; needed to send",
+     "calls": null,
+     "at": "app/apply/[school]/ApplyForm.tsx:491"
+    },
+    {
+     "label": "Send the application / Join the waiting list",
+     "does": "Checks every step, then sends the form; the server decides between the application and the waiting list from the Class's state at that moment, saves it, and emails the family's sign-in address",
+     "calls": "app/api/apply/[school]",
+     "at": "app/apply/[school]/ApplyForm.tsx:503"
+    },
+    {
+     "label": "Start again",
+     "does": "Clears what was kept on this phone from an earlier visit",
+     "calls": null,
+     "at": "app/apply/[school]/ApplyForm.tsx:254"
+    },
+    {
+     "label": "Apply for another child",
+     "does": "Starts a new form, keeping the parents and home for a brother or sister",
+     "calls": null,
+     "at": "app/apply/[school]/ApplyForm.tsx:238"
+    }
+   ],
+   "leadsTo": [],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Schools' admission forms are on the public list: anyone can open one, signed in or not, and being signed in changes nothing",
+     "at": "lib/supabase/middleware.ts:44",
+     "text": "isUnderPath(path, \"/apply\") ||"
+    }
+   ],
+   "differences": "None. Everyone sees the same form; it never asks who is signed in.",
+   "asBuilt": "The page reads only admission_public_page, through the service role, which may run that function and touch no table; it never shows a seat count. Sending goes to POST /api/apply/<school>: a size limit, a hidden trap field, five forms per network address in ten minutes and 200 per school an hour, then submit_admission_application, which only Rahat's server may run (migration 20261005160000). The same child, Class and session sent again within an hour returns the first reference. The confirmation email goes only when the email service key is set. What is typed is kept in this browser's storage until it is sent. Documents (photo, birth certificate, report card, Transfer Certificate) are step 4; nothing in the school's Rahat shows applications until the office's list (step 6)."
   },
   {
    "route": "/meet-rahat",
@@ -4048,7 +4145,7 @@
      ],
      "result": "opens",
      "note": "On the public list, so anyone can open it, signed in or not.",
-     "at": "lib/supabase/middleware.ts:34",
+     "at": "lib/supabase/middleware.ts:35",
      "text": "path === \"/meet-rahat\" ||"
     }
    ],
@@ -4178,7 +4275,7 @@
      ],
      "result": "opens",
      "note": "On the public list, so anyone can open it, signed in or not.",
-     "at": "lib/supabase/middleware.ts:35",
+     "at": "lib/supabase/middleware.ts:36",
      "text": "path === \"/our-journey\" ||"
     }
    ],
@@ -4321,7 +4418,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and /parent is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:174",
+     "at": "lib/supabase/middleware.ts:178",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -4415,7 +4512,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in.",
-     "at": "lib/supabase/middleware.ts:174",
+     "at": "lib/supabase/middleware.ts:178",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -4551,7 +4648,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:174",
+     "at": "lib/supabase/middleware.ts:178",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -4721,7 +4818,7 @@
      ],
      "result": "opens",
      "note": "On the public list, so anyone can open it, signed in or not.",
-     "at": "lib/supabase/middleware.ts:37",
+     "at": "lib/supabase/middleware.ts:38",
      "text": "path === \"/privacy\" ||"
     }
    ],
@@ -4815,7 +4912,7 @@
      ],
      "result": "opens",
      "note": "The sign-in page is on the public list.",
-     "at": "lib/supabase/middleware.ts:39",
+     "at": "lib/supabase/middleware.ts:40",
      "text": "path === \"/sign-in\" ||"
     },
     {
@@ -4831,7 +4928,7 @@
      ],
      "result": "redirect:/app",
      "note": "A signed-in person has no use for this page, so it sends them to /app with any remembered address. /app then sends them to their own home.",
-     "at": "lib/supabase/middleware.ts:186",
+     "at": "lib/supabase/middleware.ts:190",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -4877,7 +4974,7 @@
      ],
      "result": "opens",
      "note": "The sign-up page is on the public list.",
-     "at": "lib/supabase/middleware.ts:40",
+     "at": "lib/supabase/middleware.ts:41",
      "text": "path === \"/sign-up\" ||"
     },
     {
@@ -4893,7 +4990,7 @@
      ],
      "result": "redirect:/app",
      "note": "It counts as a sign-in page, so a signed-in person is sent to /app and then on to their own home.",
-     "at": "lib/supabase/middleware.ts:186",
+     "at": "lib/supabase/middleware.ts:190",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -5021,7 +5118,7 @@
      ],
      "result": "opens",
      "note": "On the public list, so anyone can open it, signed in or not.",
-     "at": "lib/supabase/middleware.ts:38",
+     "at": "lib/supabase/middleware.ts:39",
      "text": "path === \"/terms\" ||"
     }
    ],
@@ -5164,7 +5261,7 @@
      ],
      "result": "opens",
      "note": "On the public list, so anyone can open it, signed in or not.",
-     "at": "lib/supabase/middleware.ts:36",
+     "at": "lib/supabase/middleware.ts:37",
      "text": "path === \"/trust\" ||"
     }
    ],

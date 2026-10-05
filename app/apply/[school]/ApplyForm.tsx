@@ -1,0 +1,637 @@
+"use client";
+
+/**
+ * The public admission form's steps (docs/admissions.md, step 3): the Class,
+ * the child, the parents, home, schooling so far, then identity numbers, a
+ * check and the declaration. Each step says what is missing before moving on
+ * (lib/admissions/application.ts), and what the parent types is kept on the
+ * phone until it is sent, so a lost signal or a closed tab loses nothing.
+ *
+ * The form is the same for an application and the waiting list; the chosen
+ * Class decides which, and the server decides again at the moment it is sent.
+ */
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import CheckChip from "@/app/[school]/admin/ui/CheckChip";
+import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
+import {
+  ageAgainstRule,
+  asksClassX,
+  BOARDS,
+  checkStep,
+  chosenClass,
+  emptyDraft,
+  firstProblem,
+  GENDERS,
+  namedPeople,
+  RELATIONS,
+  restoreDraft,
+  STEPS,
+  toApplication,
+  type Draft,
+  type DraftPerson,
+  type Field,
+  type Problems,
+  type PublicClass,
+  type PublicPage,
+  type Relation,
+  type Step,
+  type WaitReason,
+} from "@/lib/admissions/application";
+import { monthsInWords } from "@/lib/admissions/settings";
+import { formatDate } from "@/lib/dates";
+import type { Terms } from "@/lib/terms";
+import { applyCopy } from "./copy";
+
+type Sent = { reference: string; kind: "application" | "waiting_list"; reason: WaitReason | null; emailedTo: string | null; ageOutside: boolean };
+
+const id = (field: string) => `apply-${field}`;
+
+function hasAnything(d: Draft): boolean {
+  return Boolean(d.classId || d.firstName.trim() || d.dateOfBirth || RELATIONS.some((r) => d.people[r].name.trim()));
+}
+
+export default function ApplyForm({ page, terms, today }: { page: PublicPage; terms: Terms; today: string }) {
+  const copy = applyCopy(terms);
+  const storageKey = `rahat-apply:${page.school.slug}`;
+  const onlySession = page.sessions.length === 1 ? page.sessions[0]!.id : "";
+
+  const [draft, setDraft] = useState<Draft>(() => ({ ...emptyDraft(), sessionId: onlySession }));
+  const [step, setStep] = useState<Step>("class");
+  const [problems, setProblems] = useState<Problems>({});
+  const [restored, setRestored] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<Sent | null>(null);
+  const [trap, setTrap] = useState("");
+  const loaded = useRef(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Bring back what was typed on this phone before, if it still fits the form.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw) {
+        const back = restoreDraft(JSON.parse(raw));
+        if (!page.sessions.some((s) => s.id === back.sessionId)) back.sessionId = onlySession;
+        if (!chosenClass(page, back)) back.classId = "";
+        if (hasAnything(back)) {
+          setDraft(back);
+          setRestored(true);
+        }
+      }
+    } catch {
+      // Storage can be blocked or full; the form works without it.
+    }
+    loaded.current = true;
+  }, [storageKey, page, onlySession]);
+
+  useEffect(() => {
+    if (!loaded.current || sent) return;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(draft));
+    } catch {
+      // As above: keeping the draft is a convenience.
+    }
+  }, [draft, storageKey, sent]);
+
+  // A problem goes as soon as its field is put right; new ones wait for Next.
+  useEffect(() => {
+    setProblems((shown) => {
+      const keys = Object.keys(shown) as Field[];
+      if (keys.length === 0) return shown;
+      const now = checkStep(step, draft, chosenClass(page, draft)?.klass ?? null, today);
+      const kept = Object.fromEntries(keys.filter((k) => now[k]).map((k) => [k, now[k]])) as Problems;
+      return Object.keys(kept).length === keys.length && keys.every((k) => kept[k] === shown[k]) ? shown : kept;
+    });
+  }, [draft, step, page, today]);
+
+  const picked = chosenClass(page, draft);
+  const klass = picked?.klass ?? null;
+  const session = page.sessions.find((s) => s.id === draft.sessionId) ?? null;
+  const waiting = klass?.form === "waiting_list";
+  const stepIndex = STEPS.indexOf(step);
+
+  function set(patch: Partial<Draft>) {
+    setDraft((d) => ({ ...d, ...patch }));
+  }
+  function setPerson(relation: Relation, patch: Partial<DraftPerson>) {
+    setDraft((d) => ({ ...d, people: { ...d.people, [relation]: { ...d.people[relation], ...patch } } }));
+  }
+
+  function goTo(next: Step, withProblems: Problems = {}) {
+    setProblems(withProblems);
+    setStep(next);
+    const first = Object.keys(withProblems)[0];
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0 });
+      if (first) document.getElementById(id(first))?.focus();
+      else headingRef.current?.focus();
+    });
+  }
+
+  function onNext() {
+    const found = checkStep(step, draft, klass, today);
+    if (Object.keys(found).length > 0) {
+      setProblems(found);
+      requestAnimationFrame(() => document.getElementById(id(Object.keys(found)[0]!))?.focus());
+      return;
+    }
+    goTo(STEPS[stepIndex + 1]!);
+  }
+
+  async function send() {
+    if (sending) return;
+    setError(null);
+    const problem = firstProblem(draft, klass, today);
+    if (problem) {
+      goTo(problem.step, problem.problems);
+      return;
+    }
+    if (!klass) return;
+    setSending(true);
+    try {
+      const res = await fetch(`/api/apply/${page.school.slug}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ application: toApplication(draft, klass), website: trap }),
+      });
+      const body = (await res.json().catch(() => null)) as
+        | { ok: true; reference: string; kind: Sent["kind"]; reason: WaitReason | null; emailedTo: string | null }
+        | { ok: false; error: string }
+        | null;
+      if (body?.ok) {
+        const age = ageAgainstRule(draft.dateOfBirth, klass.age);
+        setSent({ reference: body.reference, kind: body.kind, reason: body.reason, emailedTo: body.emailedTo, ageOutside: Boolean(age?.outside) });
+        try {
+          window.localStorage.removeItem(storageKey);
+        } catch {
+          // Nothing to tidy if storage is blocked.
+        }
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: 0 });
+          headingRef.current?.focus();
+        });
+        return;
+      }
+      const why = body && !body.ok ? body.error : "save_failed";
+      if (why === "class_unavailable") {
+        setError(copy.errors.classUnavailable);
+        set({ classId: "" });
+        goTo("class");
+      } else if (why === "invalid") setError(copy.errors.invalid);
+      else if (why === "rate_limited") setError(copy.errors.rateLimited);
+      else if (why === "not_found") setError(copy.errors.notFound);
+      else setError(copy.errors.failed);
+    } catch {
+      setError(copy.errors.failed);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function startAgain(keepFamily: boolean) {
+    const fresh = { ...emptyDraft(), sessionId: onlySession };
+    if (keepFamily) {
+      // A brother or sister: the same parents and home.
+      Object.assign(fresh, {
+        people: draft.people,
+        main: draft.main,
+        signIn: draft.signIn,
+        address: draft.address,
+        locality: draft.locality,
+        pincode: draft.pincode,
+      });
+    }
+    setDraft(fresh);
+    setSent(null);
+    setRestored(false);
+    setError(null);
+    goTo("class");
+  }
+
+  const problem = (field: Field) => {
+    const p = problems[field];
+    return p ? copy.problems[p] : null;
+  };
+
+  // ─── after sending ──────────────────────────────────────────────────────
+
+  if (sent) {
+    const wait = sent.kind === "waiting_list";
+    return (
+      <section className="mt-8 flex flex-col gap-6" aria-labelledby={id("done")}>
+        <h2 id={id("done")} ref={headingRef} tabIndex={-1} className="font-heading font-semibold text-text text-[26px] leading-[1.2] focus:outline-none">
+          {wait ? copy.done.titleWait : copy.done.title}
+        </h2>
+        {wait && sent.reason ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.why[sent.reason]}</p> : null}
+        <div className="rounded-md border border-border bg-surface p-5 flex flex-col gap-2">
+          <p className="text-[14px] text-muted">{copy.done.reference}</p>
+          <p className="font-mono text-[28px] font-semibold tracking-wide text-text">{sent.reference}</p>
+          <p className="text-[14px] leading-[1.5] text-muted">{copy.done.keep}</p>
+        </div>
+        <p className="text-[16px] leading-[1.55] text-text">{sent.emailedTo ? copy.done.emailed(sent.emailedTo) : copy.done.notEmailed}</p>
+        <p className="text-[16px] leading-[1.55] text-text">{wait ? copy.done.nextWait : copy.done.next}</p>
+        {sent.ageOutside ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.ageNote}</p> : null}
+        <div>
+          <SecondaryButton type="button" onClick={() => startAgain(true)}>
+            {copy.done.another}
+          </SecondaryButton>
+        </div>
+      </section>
+    );
+  }
+
+  // ─── the steps ──────────────────────────────────────────────────────────
+
+  return (
+    <div className="mt-6 flex flex-col gap-8">
+      {stepIndex === 0 ? <p className="text-[16px] leading-[1.55] text-muted">{copy.intro}</p> : null}
+      {restored ? (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+          {copy.restored}
+          <TextButton type="button" onClick={() => startAgain(false)}>
+            {copy.startAgain}
+          </TextButton>
+        </p>
+      ) : null}
+
+      <nav aria-label={copy.stepOf(stepIndex + 1, STEPS.length)}>
+        <p className="text-[14px] text-muted">{copy.stepOf(stepIndex + 1, STEPS.length)}</p>
+        <ol className="mt-2 grid grid-cols-6 gap-1.5" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <li key={s} className={`h-1.5 rounded-full ${i <= stepIndex ? "bg-primary" : "bg-border"}`} />
+          ))}
+        </ol>
+      </nav>
+
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (step === "finish") void send();
+          else onNext();
+        }}
+        className="flex flex-col gap-6"
+      >
+        {/* Left empty by people; a bot that fills it in is told its form went. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label htmlFor={id("website")}>Website</label>
+          <input id={id("website")} name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
+        </div>
+
+        <h2 ref={headingRef} tabIndex={-1} className="font-heading font-semibold text-text text-[24px] leading-[1.2] focus:outline-none">
+          {step === "class"
+            ? copy.klass.legend
+            : step === "child"
+              ? copy.child.heading
+              : step === "family"
+                ? copy.family.heading
+                : step === "home"
+                  ? copy.home.heading
+                  : step === "schooling"
+                    ? copy.schooling.heading
+                    : copy.finish.reviewHeading}
+        </h2>
+
+        {step === "class" ? (
+          <>
+            {page.sessions.length > 1 ? (
+              <ChoiceGroup
+                name={id("session")}
+                legend={copy.klass.session}
+                options={page.sessions.map((s) => ({ value: s.id, label: s.name }))}
+                value={draft.sessionId}
+                onChange={(v) => set({ sessionId: v, classId: "" })}
+              />
+            ) : null}
+            {session ? (
+              <>
+                {session.note ? <p className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text">{session.note}</p> : null}
+                {!session.taking ? <p className="text-[16px] leading-[1.55] text-text">{copy.klass.closedAll}</p> : null}
+                <div id={id("class")} tabIndex={-1} className="focus:outline-none">
+                  <ChoiceGroup
+                    name={id("class-choice")}
+                    legend={copy.klass.legend}
+                    legendHidden
+                    hint={copy.klass.sessionNote(session.name)}
+                    layout="column"
+                    options={session.classes.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                      description: (
+                        <ClassDetails klass={c} chosen={c.id === draft.classId} taking={session.taking} copy={copy} />
+                      ),
+                    }))}
+                    value={draft.classId}
+                    onChange={(v) => set({ classId: v })}
+                  />
+                </div>
+                {problem("class") ? <p className="text-[14px] text-primary-hover">{problem("class")}</p> : null}
+              </>
+            ) : null}
+          </>
+        ) : null}
+
+        {step === "child" ? (
+          <>
+            <TextField id={id("firstName")} label={copy.child.firstName} hint={copy.child.firstNameHint} value={draft.firstName} onChange={(e) => set({ firstName: e.target.value })} error={problem("firstName")} autoComplete="off" />
+            <TextField id={id("lastName")} label={copy.child.lastName} optional={copy.child.optional} hint={copy.child.lastNameHint} value={draft.lastName} onChange={(e) => set({ lastName: e.target.value })} error={problem("lastName")} autoComplete="off" />
+            <TextField
+              id={id("dateOfBirth")}
+              type="date"
+              label={copy.child.dateOfBirth}
+              value={draft.dateOfBirth}
+              max={today}
+              onChange={(e) => set({ dateOfBirth: e.target.value })}
+              error={problem("dateOfBirth")}
+              after={<AgeLine draft={draft} klass={klass} copy={copy} />}
+            />
+            <div id={id("gender")} tabIndex={-1} className="focus:outline-none">
+              <ChoiceGroup
+                name={id("gender-choice")}
+                legend={copy.child.gender}
+                options={GENDERS.map((g) => ({ value: g, label: copy.child.genders[g] }))}
+                value={draft.gender}
+                onChange={(v) => set({ gender: v as Draft["gender"] })}
+              />
+              {problem("gender") ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem("gender")}</p> : null}
+            </div>
+          </>
+        ) : null}
+
+        {step === "family" ? (
+          <>
+            <p className="-mt-3 text-[16px] leading-[1.55] text-muted">{copy.family.intro}</p>
+            {problem("people") ? (
+              <p id={id("people")} tabIndex={-1} className="text-[14px] text-primary-hover focus:outline-none">
+                {problem("people")}
+              </p>
+            ) : null}
+            {RELATIONS.map((relation) => {
+              const p = draft.people[relation];
+              return (
+                <fieldset key={relation} className="flex min-w-0 flex-col gap-4 rounded-md border border-border p-4">
+                  <legend className="px-1 text-[17px] font-medium text-text">{copy.family.people[relation]}</legend>
+                  <TextField id={id(`${relation}Name`)} label={copy.family.name} value={p.name} onChange={(e) => setPerson(relation, { name: e.target.value })} error={problem(`${relation}Name`)} autoComplete="off" />
+                  {relation === "guardian" ? (
+                    <TextField id={id("guardianRelation")} label={copy.family.guardianRelation} hint={copy.family.guardianRelationHint} value={p.guardianRelation} onChange={(e) => setPerson(relation, { guardianRelation: e.target.value })} error={problem("guardianRelation")} autoComplete="off" />
+                  ) : null}
+                  <TextField id={id(`${relation}Phone`)} type="tel" inputMode="tel" label={copy.family.phone} value={p.phone} onChange={(e) => setPerson(relation, { phone: e.target.value })} error={problem(`${relation}Phone`)} autoComplete="off" />
+                  <TextField id={id(`${relation}Email`)} type="email" inputMode="email" label={copy.family.email} value={p.email} onChange={(e) => setPerson(relation, { email: e.target.value })} error={problem(`${relation}Email`)} autoComplete="off" />
+                </fieldset>
+              );
+            })}
+            <PersonChoice field="main" legend={copy.family.main} hint={copy.family.mainHint} draft={draft} copy={copy} problem={problem("main")} onChange={(r) => set({ main: r })} detail={(p) => p.phone} />
+            <PersonChoice field="signIn" legend={copy.family.signIn} hint={copy.family.signInHint} draft={draft} copy={copy} problem={problem("signIn")} onChange={(r) => set({ signIn: r })} detail={(p) => p.email} />
+          </>
+        ) : null}
+
+        {step === "home" ? (
+          <>
+            <TextAreaField id={id("address")} label={copy.home.address} hint={copy.home.addressHint} rows={3} value={draft.address} onChange={(e) => set({ address: e.target.value })} error={problem("address")} />
+            <TextField id={id("locality")} label={copy.home.locality} optional={copy.child.optional} hint={copy.home.localityHint} value={draft.locality} onChange={(e) => set({ locality: e.target.value })} error={problem("locality")} />
+            <TextField id={id("pincode")} label={copy.home.pincode} inputMode="numeric" autoComplete="postal-code" value={draft.pincode} onChange={(e) => set({ pincode: e.target.value })} error={problem("pincode")} width="w-full sm:max-w-[10rem]" />
+          </>
+        ) : null}
+
+        {step === "schooling" ? (
+          <>
+            <div id={id("firstTime")} tabIndex={-1} className="focus:outline-none">
+              <ChoiceGroup
+                name={id("firstTime-choice")}
+                legend={copy.schooling.firstTime}
+                layout="column"
+                options={[
+                  { value: "yes", label: copy.schooling.firstTimeYes },
+                  { value: "no", label: copy.schooling.firstTimeNo },
+                ]}
+                value={draft.firstTime}
+                onChange={(v) => set({ firstTime: v as Draft["firstTime"] })}
+              />
+              {problem("firstTime") ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem("firstTime")}</p> : null}
+            </div>
+            {draft.firstTime === "no" ? (
+              <>
+                <TextField id={id("previousSchool")} label={copy.schooling.previousSchool} value={draft.previousSchool} onChange={(e) => set({ previousSchool: e.target.value })} error={problem("previousSchool")} />
+                <SelectField id={id("previousBoard")} label={copy.schooling.previousBoard} value={draft.previousBoard} onChange={(e) => set({ previousBoard: e.target.value })} error={problem("previousBoard")}>
+                  <option value="">{copy.schooling.boardNone}</option>
+                  {BOARDS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </SelectField>
+                <TextField id={id("previousClass")} label={copy.schooling.previousClass} optional={copy.child.optional} value={draft.previousClass} onChange={(e) => set({ previousClass: e.target.value })} error={problem("previousClass")} width="w-full sm:max-w-[10rem]" />
+                <TextField id={id("previousResult")} label={copy.schooling.previousResult} optional={copy.child.optional} hint={copy.schooling.previousResultHint} value={draft.previousResult} onChange={(e) => set({ previousResult: e.target.value })} error={problem("previousResult")} />
+                <div id={id("tcStatus")} tabIndex={-1} className="focus:outline-none">
+                  <ChoiceGroup
+                    name={id("tc-choice")}
+                    legend={copy.schooling.tc}
+                    options={[
+                      { value: "issued", label: copy.schooling.tcIssued },
+                      { value: "later", label: copy.schooling.tcLater },
+                    ]}
+                    value={draft.tcStatus}
+                    onChange={(v) => set({ tcStatus: v as Draft["tcStatus"] })}
+                  />
+                  {problem("tcStatus") ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem("tcStatus")}</p> : null}
+                </div>
+              </>
+            ) : null}
+            <TextAreaField id={id("latestRecord")} label={copy.schooling.latestRecord} hint={copy.schooling.latestRecordHint} rows={2} value={draft.latestRecord} onChange={(e) => set({ latestRecord: e.target.value })} error={problem("latestRecord")} />
+            {asksClassX(klass) ? (
+              <fieldset className="flex min-w-0 flex-col gap-4 rounded-md border border-border p-4">
+                <legend className="px-1 text-[17px] font-medium text-text">{copy.schooling.classX.heading}</legend>
+                <TextField id={id("classXBoard")} label={copy.schooling.classX.board} value={draft.classXBoard} onChange={(e) => set({ classXBoard: e.target.value })} error={problem("classXBoard")} />
+                <TextField id={id("classXRollNo")} label={copy.schooling.classX.rollNo} optional={copy.child.optional} value={draft.classXRollNo} onChange={(e) => set({ classXRollNo: e.target.value })} error={problem("classXRollNo")} />
+                <TextField id={id("classXMarks")} label={copy.schooling.classX.marks} optional={copy.child.optional} hint={copy.schooling.classX.marksHint} value={draft.classXMarks} onChange={(e) => set({ classXMarks: e.target.value })} error={problem("classXMarks")} />
+                {klass?.streams?.length ? (
+                  <SelectField id={id("stream")} label={copy.schooling.classX.stream} value={draft.stream} onChange={(e) => set({ stream: e.target.value })} error={problem("stream")}>
+                    <option value="">{copy.schooling.classX.streamNone}</option>
+                    {klass.streams.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </SelectField>
+                ) : (
+                  <TextField id={id("stream")} label={copy.schooling.classX.stream} optional={copy.child.optional} value={draft.stream} onChange={(e) => set({ stream: e.target.value })} error={problem("stream")} />
+                )}
+              </fieldset>
+            ) : null}
+            {klass?.transfer_only ? (
+              <fieldset className="flex min-w-0 flex-col gap-4 rounded-md border border-border p-4">
+                <legend className="px-1 text-[17px] font-medium text-text">{copy.schooling.transfer.heading}</legend>
+                <TextAreaField id={id("transferReason")} label={copy.schooling.transfer.reason} hint={copy.schooling.transfer.reasonHint} rows={2} value={draft.transferReason} onChange={(e) => set({ transferReason: e.target.value })} error={problem("transferReason")} />
+              </fieldset>
+            ) : null}
+          </>
+        ) : null}
+
+        {step === "finish" ? (
+          <>
+            <section className="flex flex-col gap-4" aria-labelledby={id("ids")}>
+              <h3 id={id("ids")} className="text-[18px] font-medium text-text">
+                {copy.finish.heading}
+              </h3>
+              <p className="-mt-2 text-[15px] leading-[1.55] text-muted">{copy.finish.intro}</p>
+              <Identifier field="apaarId" label={copy.finish.apaar} hint={copy.finish.apaarHint} value={draft.apaarId} declined={draft.apaarDeclined} copy={copy} problem={problem("apaarId")} onValue={(v) => set({ apaarId: v })} onDeclined={(v) => set({ apaarDeclined: v })} />
+              <Identifier field="pen" label={copy.finish.pen} hint={copy.finish.penHint} value={draft.pen} declined={draft.penDeclined} copy={copy} problem={problem("pen")} onValue={(v) => set({ pen: v })} onDeclined={(v) => set({ penDeclined: v })} />
+              <Identifier field="aadhaar" label={copy.finish.aadhaar} hint={copy.finish.aadhaarHint} value={draft.aadhaar} declined={draft.aadhaarDeclined} copy={copy} problem={problem("aadhaar")} onValue={(v) => set({ aadhaar: v })} onDeclined={(v) => set({ aadhaarDeclined: v })} />
+            </section>
+            {klass && session ? (
+              <div className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text">
+                <p>{copy.finish.reviewFor([draft.firstName.trim(), draft.lastName.trim()].filter(Boolean).join(" "), klass.name, session.name)}</p>
+                {waiting ? <p className="mt-1 text-muted">{copy.finish.reviewWait}</p> : null}
+              </div>
+            ) : null}
+            <div id={id("declared")} tabIndex={-1} className="focus:outline-none flex flex-col gap-1.5">
+              <CheckChip checked={draft.declared} onChange={() => set({ declared: !draft.declared })} readOnly={sending}>
+                {copy.finish.declare}
+              </CheckChip>
+              {problem("declared") ? <p className="text-[14px] text-primary-hover">{problem("declared")}</p> : null}
+            </div>
+          </>
+        ) : null}
+
+        <FormMessage error={error} />
+
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          {step === "finish" ? (
+            <PrimaryButton type="submit" busy={sending}>
+              {sending ? copy.finish.sending : waiting ? copy.finish.sendWait : copy.finish.send}
+            </PrimaryButton>
+          ) : (
+            <PrimaryButton type="submit">{copy.next}</PrimaryButton>
+          )}
+          {stepIndex > 0 ? (
+            <SecondaryButton type="button" busy={sending} onClick={() => goTo(STEPS[stepIndex - 1]!)}>
+              {copy.back}
+            </SecondaryButton>
+          ) : null}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+type Copy = ReturnType<typeof applyCopy>;
+
+/**
+ * Under a Class's name: the form it opens and, once chosen, why it is the
+ * waiting list, "transfer only" and its age rule, in the box the parent just
+ * pressed rather than below a long list.
+ */
+function ClassDetails({ klass, chosen, taking, copy }: { klass: PublicClass; chosen: boolean; taking: boolean; copy: Copy }) {
+  const form = taking ? (klass.form === "application" ? copy.klass.open : copy.klass.wait) : null;
+  if (!chosen) return form;
+  return (
+    <span className="flex flex-col gap-1">
+      {form ? <span>{form}</span> : null}
+      {klass.form === "waiting_list" && klass.reason && taking ? <span>{copy.klass.reasons[klass.reason]}</span> : null}
+      {klass.transfer_only ? <span>{copy.klass.transferOnly}</span> : null}
+      {klass.age ? <span>{copy.klass.ageRule(klass.age.min_months, klass.age.max_months, formatDate(klass.age.reference_date))}</span> : null}
+    </span>
+  );
+}
+
+/** The child's age on the Class's reference date, and a warning when it is outside the rule. */
+function AgeLine({ draft, klass, copy }: { draft: Draft; klass: PublicClass | null; copy: Copy }) {
+  if (!klass?.age) return null;
+  const age = ageAgainstRule(draft.dateOfBirth, klass.age);
+  if (!age) return null;
+  return (
+    <span className="flex flex-col gap-1">
+      <span>{copy.child.ageOn(monthsInWords(age.months), formatDate(klass.age.reference_date))}</span>
+      {age.outside ? <span className="text-text">{copy.child.ageOutside(klass.name, klass.age.relaxation_days)}</span> : null}
+    </span>
+  );
+}
+
+/** Choose one of the people already named: the main contact, or the sign-in email. */
+function PersonChoice({
+  field,
+  legend,
+  hint,
+  draft,
+  copy,
+  problem,
+  onChange,
+  detail,
+}: {
+  field: "main" | "signIn";
+  legend: string;
+  hint: string;
+  draft: Draft;
+  copy: Copy;
+  problem: string | null;
+  onChange: (r: Relation) => void;
+  detail: (p: DraftPerson) => string;
+}) {
+  const named = namedPeople(draft);
+  return (
+    <div id={id(field)} tabIndex={-1} className="focus:outline-none">
+      {named.length === 0 ? (
+        <fieldset>
+          <legend className="text-[15px] font-medium text-text">{legend}</legend>
+          <p className="mt-1 text-[14px] text-muted">{copy.family.noneNamed}</p>
+        </fieldset>
+      ) : (
+        <ChoiceGroup
+          name={id(`${field}-choice`)}
+          legend={legend}
+          hint={hint}
+          layout="column"
+          options={named.map((r) => ({
+            value: r,
+            label: `${draft.people[r].name.trim()} (${copy.family.people[r].toLowerCase()})`,
+            description: detail(draft.people[r]).trim() || undefined,
+          }))}
+          value={draft[field]}
+          onChange={(v) => onChange(v as Relation)}
+        />
+      )}
+      {problem ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem}</p> : null}
+    </div>
+  );
+}
+
+/** An optional identity number, with "I'd rather not give this". */
+function Identifier({
+  field,
+  label,
+  hint,
+  value,
+  declined,
+  copy,
+  problem,
+  onValue,
+  onDeclined,
+}: {
+  field: Field;
+  label: string;
+  hint: string;
+  value: string;
+  declined: boolean;
+  copy: Copy;
+  problem: string | null;
+  onValue: (v: string) => void;
+  onDeclined: (v: boolean) => void;
+}): ReactNode {
+  return (
+    <div className="flex flex-col gap-2">
+      {declined ? (
+        <p className="text-[15px] font-medium text-text">{label}</p>
+      ) : (
+        <TextField id={id(field)} label={label} optional={copy.child.optional} hint={hint} inputMode="numeric" autoComplete="off" value={value} onChange={(e) => onValue(e.target.value)} error={problem} />
+      )}
+      <div>
+        <CheckChip checked={declined} onChange={() => onDeclined(!declined)}>
+          {copy.finish.decline}
+        </CheckChip>
+      </div>
+    </div>
+  );
+}

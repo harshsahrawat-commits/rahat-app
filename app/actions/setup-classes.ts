@@ -451,8 +451,15 @@ export async function removeClass(slug: string, classId: string): Promise<SetupR
     .select("id, name");
   if (error) {
     const kind = setupErrorKind(error);
-    // A Section added a moment ago holds it (the foreign key RESTRICTs).
-    if (kind === "in_use") return { ok: false, error: (await wordsFor(actor)).errors.hasSections(name) };
+    // A Section added a moment ago holds it (the foreign key RESTRICTs), or
+    // parents' applications do (docs/admissions.md, step 3).
+    if (kind === "in_use") {
+      const words = await wordsFor(actor);
+      return {
+        ok: false,
+        error: error.message?.includes("admission_applications") ? words.errors.hasApplications(name) : words.errors.hasSections(name),
+      };
+    }
     if (kind === "not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
     return failed("class delete", error);
   }
