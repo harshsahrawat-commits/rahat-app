@@ -446,11 +446,14 @@ begin
 end
 $$;
 
--- Two applications from the public admission form (docs/admissions.md, steps
--- 3 and 6), made up, so the office's list and an application's page have
--- something to show locally: one for Class VIII and one on Class IV's waiting
--- list. Written straight into the tables, as submit_admission_application
--- would; no documents (the seed has no files).
+-- Three applications from the public admission form (docs/admissions.md,
+-- steps 3 to 8), made up, so the office's list, an application's page and
+-- accepting have something to show locally: one for Class VIII, one on Class
+-- IV's waiting list, and one for Class VIII from the mother of Aarav Test,
+-- who is already at the school (the same email and phone), so accepting
+-- offers to link the child to her instead of recording her twice. Written
+-- straight into the tables, as submit_admission_application would; no
+-- documents (the seed has no files).
 insert into public.admission_applications (
   id, school_id, session_id, class_level_id, reference, kind, status,
   first_name, last_name, date_of_birth, gender, address, locality, pincode,
@@ -464,7 +467,9 @@ from (values
   ('de000000-0000-4000-8000-0000000000e1', 'ADM-5EED-0001', 'application', 'submitted', 'Anaya', 'Kapoor', '2013-04-11', 'girl',
    '14 Sector 9, Rohini', 'Rohini', '110085', 'Bal Bharati Public School', 'VII', 'Class VIII', '2 days'),
   ('de000000-0000-4000-8000-0000000000e2', 'ADM-5EED-0002', 'waiting_list', 'waiting_list', 'Vihaan', 'Mehta', '2017-09-23', 'boy',
-   '7 Model Town', 'Model Town', '110009', 'Little Angels School', 'III', 'Class IV', '1 day')
+   '7 Model Town', 'Model Town', '110009', 'Little Angels School', 'III', 'Class IV', '1 day'),
+  ('de000000-0000-4000-8000-0000000000e3', 'ADM-5EED-0003', 'application', 'submitted', 'Anika', 'Test', '2013-06-02', 'girl',
+   '12 Pitampura', 'Pitampura', '110034', 'Delhi Public School', 'VII', 'Class VIII', '5 hours')
 ) as v(id, reference, kind, status, first_name, last_name, dob, gender, address, locality, pincode, previous_school, previous_class, class_name, ago)
 join public.class_levels cl on cl.school_id = 'de000000-0000-4000-8000-0000000000a1' and cl.name = v.class_name;
 
@@ -472,4 +477,6 @@ insert into public.admission_application_people (school_id, application_id, rela
 values
   ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e1', 'mother', 'Ritika Kapoor', '9810000001', 'ritika.kapoor@example.test', true, true),
   ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e1', 'father', 'Sameer Kapoor', '9810000002', null, false, false),
-  ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e2', 'father', 'Karan Mehta', '9810000003', 'karan.mehta@example.test', true, true);
+  ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e2', 'father', 'Karan Mehta', '9810000003', 'karan.mehta@example.test', true, true),
+  ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e3', 'mother', 'Pooja Parent Test', '9800000001', 'parent@dev-school.test', true, true),
+  ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e3', 'father', 'Vikram Test', '9800000002', null, false, false);

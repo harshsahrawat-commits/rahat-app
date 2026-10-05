@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACCEPTS_FROM,
   childName,
   hasAdmissionTest,
   maskedAadhaar,
@@ -76,6 +77,13 @@ describe("the office's list of applications", () => {
     expect(NEXT_STEPS.under_review).not.toContain("offered");
     for (const s of STATUSES) expect(NEXT_STEPS[s]).not.toContain("accepted");
     expect(NEXT_STEPS.accepted).toEqual([]);
+  });
+
+  it("accepts an application while it is new, under review, on the waiting list or offered a seat; a declined or withdrawn one is reopened first", () => {
+    expect([...ACCEPTS_FROM]).toEqual(["submitted", "under_review", "waiting_list", "offered"]);
+    for (const s of ["declined", "withdrawn", "accepted"] as const) expect(ACCEPTS_FROM).not.toContain(s);
+    expect(NEXT_STEPS.declined).toEqual(["under_review"]);
+    expect(NEXT_STEPS.withdrawn).toEqual(["under_review"]);
   });
 
   it("holds an admission test only for Classes IX and XI, and shows only an Aadhaar number's last four digits", () => {

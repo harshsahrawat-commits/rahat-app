@@ -93,6 +93,8 @@ export function applicationCopy(t: Terms) {
     decide: {
       adminNote: "The office decides on applications; as the admin you can see them.",
       accepted: "This child has been admitted.",
+      openRecord: "Open the child's record",
+      accept: "Accept and admit…",
       actions: {
         under_review: "Mark under review",
         waiting_list: "Move to the waiting list",

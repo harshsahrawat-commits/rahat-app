@@ -2,26 +2,32 @@
 
 /**
  * The office's decisions on one application (docs/admissions.md, step 7):
- * the next steps open from its status (NEXT_STEPS), the ones that tell the
- * family or close the application asked once more in place, and the
- * admission test result for Classes IX and XI. Each decision is saved from
+ * accepting (step 8, its own page) while the application is open to it
+ * (ACCEPTS_FROM), the next steps open from its status (NEXT_STEPS), the ones
+ * that tell the family or close the application asked once more in place,
+ * and the admission test result for Classes IX and XI. Each decision is saved from
  * the status this page was read at, so two people can't decide at once. The
  * actions revalidate the school's pages, so the page redraws with the change
  * (as School set-up does, useSetupAction.ts, which also wakes a redraw that
  * Next.js 15.5 leaves stuck, #252).
  */
 
+import Link from "next/link";
 import { useState } from "react";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { useSetupAction } from "@/app/[school]/admin/ui/useSetupAction";
 import { FormMessage, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
 import { decideApplication, saveTestResult } from "@/app/actions/admission-decisions";
-import { NEXT_STEPS, type Status } from "@/lib/admissions/applications";
+import { ACCEPTS_FROM, NEXT_STEPS, type Status } from "@/lib/admissions/applications";
 import type { Terms } from "@/lib/terms";
 import { applicationCopy } from "./copy";
 
 /** The steps asked once more before they happen: they email the family, or close the application. */
 const ASKED = new Set<Status>(["declined", "offered", "withdrawn"]);
+
+/** A link that looks like the page's main button. */
+const PRIMARY_LINK =
+  "inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-4 py-2 text-[15px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 export default function Decisions({
   school,
@@ -85,11 +91,10 @@ export default function Decisions({
   };
 
   const steps = NEXT_STEPS[status];
+  const accepts = ACCEPTS_FROM.includes(status);
 
   return (
     <div className="flex flex-col gap-5">
-      {status === "accepted" ? <p className="text-[15px] text-text">{copy.decide.accepted}</p> : null}
-
       {asking ? (
         <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4">
           <p className="text-[15px] leading-[1.55] text-text">
@@ -122,8 +127,13 @@ export default function Decisions({
         </div>
       ) : steps.length > 0 ? (
         <div className="flex flex-wrap gap-2">
+          {accepts ? (
+            <Link href={`/${school}/admissions/${applicationId}/accept`} className={PRIMARY_LINK}>
+              {copy.decide.accept}
+            </Link>
+          ) : null}
           {steps.map((to, i) => {
-            const Button = i === 0 ? PrimaryButton : SecondaryButton;
+            const Button = i === 0 && !accepts ? PrimaryButton : SecondaryButton;
             return (
               <Button
                 key={to}

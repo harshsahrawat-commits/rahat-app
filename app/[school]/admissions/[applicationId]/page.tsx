@@ -30,8 +30,9 @@ const LINK_SECONDS = 600;
  * One application (docs/admissions.md, step 7): everything the family
  * entered, the documents that arrived, the history of the office's decisions,
  * and, for whoever holds "admit children", the next steps (under review,
- * waiting list, a seat offered, declined, withdrawn, reopened) and the
- * admission test result for Classes IX and XI. The admin sees the page and
+ * waiting list, a seat offered, declined, withdrawn, reopened), accepting
+ * (step 8, its own page) and the admission test result for Classes IX and
+ * XI. An accepted application links to the child it admitted. The admin sees the page and
  * changes nothing (the owner, 5 October 2026).
  *
  * Everything is read through the person's own client, so row-level security
@@ -269,6 +270,14 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
 
         <aside className="flex min-w-0 flex-col gap-10">
           <Block title={copy.sections.decide}>
+            {app.status === "accepted" && app.student_id ? (
+              <p className="text-[15px] leading-[1.55] text-text">
+                {copy.decide.accepted}{" "}
+                <Link href={`/${school}/students/${app.student_id}`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+                  {copy.decide.openRecord}
+                </Link>
+              </p>
+            ) : null}
             {decides ? (
               <Decisions
                 school={school}
