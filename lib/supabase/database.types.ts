@@ -11,7 +11,8 @@
 // Checked against a fresh regeneration on 2026-10-03 for the access rule's
 // tidy-up (20261003230000, 47 migrations), on 2026-10-04 for retiring the
 // hidden split (20261004120000, 48 migrations), and on 2026-10-05 for
-// admitting a child (20261005120000, 49): only their changes differ.
+// admitting a child (20261005120000, 49) and admissions settings
+// (20261005140000, 50): only their changes differ.
 
 export type Json =
   | string
@@ -86,6 +87,206 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_age_rules: {
+        Row: {
+          class_level_id: string
+          created_at: string
+          id: string
+          max_months: number | null
+          min_months: number
+          reference_date: string
+          relaxation_days: number
+          school_id: string
+          session_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          class_level_id: string
+          created_at?: string
+          id?: string
+          max_months?: number | null
+          min_months: number
+          reference_date: string
+          relaxation_days?: number
+          school_id: string
+          session_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          class_level_id?: string
+          created_at?: string
+          id?: string
+          max_months?: number | null
+          min_months?: number
+          reference_date?: string
+          relaxation_days?: number
+          school_id?: string
+          session_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_age_rules_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_age_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admission_age_rules_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_age_rules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_class_settings: {
+        Row: {
+          class_level_id: string
+          created_at: string
+          id: string
+          offered: boolean
+          school_id: string
+          seats_offered: number | null
+          session_id: string
+          streams: string[] | null
+          transfer_only: boolean | null
+          updated_at: string
+          updated_by: string | null
+          waiting_list_only: boolean
+        }
+        Insert: {
+          class_level_id: string
+          created_at?: string
+          id?: string
+          offered?: boolean
+          school_id: string
+          seats_offered?: number | null
+          session_id: string
+          streams?: string[] | null
+          transfer_only?: boolean | null
+          updated_at?: string
+          updated_by?: string | null
+          waiting_list_only?: boolean
+        }
+        Update: {
+          class_level_id?: string
+          created_at?: string
+          id?: string
+          offered?: boolean
+          school_id?: string
+          seats_offered?: number | null
+          session_id?: string
+          streams?: string[] | null
+          transfer_only?: boolean | null
+          updated_at?: string
+          updated_by?: string | null
+          waiting_list_only?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_class_settings_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_class_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admission_class_settings_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_class_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_session_settings: {
+        Row: {
+          created_at: string
+          id: string
+          note_for_parents: string | null
+          school_id: string
+          session_id: string
+          taking_applications: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note_for_parents?: string | null
+          school_id: string
+          session_id: string
+          taking_applications?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note_for_parents?: string | null
+          school_id?: string
+          session_id?: string
+          taking_applications?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_session_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admission_session_settings_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_session_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id"]
           },
         ]
@@ -2389,6 +2590,52 @@ export type Database = {
       }
     }
     Functions: {
+      // Kept by hand: capacity, free, seats_offered, standard_level and streams
+      // can be empty (see admission_seats). Called only by Rahat's own functions.
+      admission_class_states: {
+        Args: { p_school_id: string; p_session_id: string }
+        Returns: {
+          capacity: number | null
+          class_level_id: string
+          class_name: string
+          free: number | null
+          new_children: number
+          offered: boolean
+          placed: number
+          seats_offered: number | null
+          sections: number
+          sort_order: number
+          standard_level: number | null
+          state: string
+          streams: string[] | null
+          transfer_only: boolean
+          waiting_list_only: boolean
+        }[]
+      }
+      // Kept by hand, as admission_class_states above: seats are unknown when a
+      // Section has none recorded, and a Class may have no level, new seats
+      // offered or streams; Postgres records no nullability for a RETURNS TABLE column.
+      admission_seats: {
+        Args: { p_school_id: string; p_session_id: string }
+        Returns: {
+          capacity: number | null
+          class_level_id: string
+          class_name: string
+          free: number | null
+          new_children: number
+          offered: boolean
+          placed: number
+          seats_offered: number | null
+          sections: number
+          sort_order: number
+          standard_level: number | null
+          state: string
+          streams: string[] | null
+          transfer_only: boolean
+          waiting_list_only: boolean
+        }[]
+      }
+      admission_streams_ok: { Args: { streams: string[] }; Returns: boolean }
       admit_and_place_student: {
         Args: {
           p_admission_no: string

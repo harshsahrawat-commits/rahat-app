@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-05 at ecb69ab
+verified: 2026-10-05 at 5ec7c5a
 ---
 
 # How Rahat understands a school
@@ -711,6 +711,7 @@ The owner decided on 23 September 2026 (issue #125):
 | Add a member of staff: their account kind, post title and what they do (#225) | The admin (from step 4) |
 | Decide who teaches what, and assign Class teachers | The admin |
 | See the school's set-up, including who the Class teachers are | Every member of staff |
+| Set up admissions: which session takes applications, and each Class's waiting-list switch, new seats, streams and age rule | The office and the admin both (the owner, 5 October 2026), on the "Admissions settings" page ([admissions.md](admissions.md), step 2) |
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office; not the admin (since the access rule's tidy-up, #64) |

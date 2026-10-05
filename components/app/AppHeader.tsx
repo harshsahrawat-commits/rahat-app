@@ -13,6 +13,9 @@ type AppHeaderProps = {
    * appears. The wordmark still leads to the school's home, so the admin can
    * reach every page a principal can. */
   isAdmin?: boolean;
+  /** The admin, or someone who holds "admit children": an "Admissions" link
+   * to the admissions settings (docs/admissions.md). */
+  runsAdmissions?: boolean;
 };
 
 // Full width, inside the same gutters as the pages (lib/page-frame.ts): the web
@@ -22,6 +25,7 @@ export default function AppHeader({
   name,
   school,
   isAdmin = false,
+  runsAdmissions = false,
   isParent = false,
 }: AppHeaderProps) {
   // The menu under the person's name (the owner, 3 October 2026): My details,
@@ -52,6 +56,11 @@ export default function AppHeader({
             <Link href={`/${school}/admin`} className={linkClass}>
               <span className="sm:hidden">Set-up</span>
               <span className="hidden sm:inline">School set-up</span>
+            </Link>
+          ) : null}
+          {runsAdmissions ? (
+            <Link href={`/${school}/admissions/settings`} className={linkClass}>
+              Admissions
             </Link>
           ) : null}
           <Link href={`/${school}/students`} className={linkClass}>

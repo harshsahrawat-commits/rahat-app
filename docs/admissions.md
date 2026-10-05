@@ -2,13 +2,13 @@
 purpose: How a child comes into a school through Rahat, from the parent's first visit to the child's first day, with the owner's decisions, the rules it follows, the design and what is built
 read_when: Building or changing anything about applying, admitting, waiting lists, entry-level admissions, a parent's first sign-in or a teacher hearing of a new child
 kind: living
-verified: 2026-10-05 at ecb69ab
+verified: 2026-10-05 at 5ec7c5a
 ---
 # Admissions
 
 Parents usually visit a school, take a tour, and fill in a paper admission form, or a waiting-list form when the school has no seats. Rahat replaces that paper with one journey: the parent scans the school's QR code and applies on their phone, the office reviews and admits, the parent gets their Rahat sign-in and a welcome guide to the school, and the child's teachers are told so they can help the child settle in.
 
-The owner asked for this on 4 October 2026 and approved the plan on 5 October 2026. **Only what the table at the end marks built exists.** The office's "Admit a child" page (step 1) is the first part: it admits a child directly and is the engine every later step reuses.
+The owner asked for this on 4 October 2026 and approved the plan on 5 October 2026. **Only what the table at the end marks built exists.** The office's "Admit a child" page (step 1) is the first part: it admits a child directly and is the engine every later step reuses. The admissions settings page (step 2) is where the office or the admin chooses which Classes take applications; until the public form (step 3) is built, nothing else uses those settings.
 
 ## 1. The journey
 
@@ -39,12 +39,14 @@ The owner asked for this on 4 October 2026 and approved the plan on 5 October 20
 | Telling teachers | Their Rahat home page and an email. |
 | Fees | None in Rahat for now; a school that charges collects at the school. |
 | Language | English first, built so Hindi can be added. |
+| Next session's Classes before children are promoted (5 October) | "Waiting list until seats are set": a Class of a later session opens only when the school types the new seats it offers, or its Sections have their seats recorded. |
+| When no session takes applications (5 October) | The QR form still takes waiting-list names. |
 
 Decisions from earlier that this follows: admitting a child is the office's work and the admin writes no child record (3 October 2026); a Section's capacity is advisory, "Rahat never turns a child away because a Section is full"; a parent's sign-in is created ready to use with a plain welcome email (#3).
 
 **Defaults applied without asking**, changeable: a decline email with an optional reason; "offer a seat" by email, then the office accepts; Aadhaar, APAAR ID and PEN optional, each with "the parent declines"; gender in the Directorate of Education's words; Rahat records how a child came in (an application, a Directorate allotment, or the direct path); a status page for parents comes with the entry-level lists, and until then parents hear by email.
 
-**Asked at the step that needs them:** seats for next session's Classes before children are promoted, and what the QR page says when no session takes applications (before the settings page); how long a child counts as "new" and whether a move between Sections counts (before the teachers' panel); the entry-level category rules (before the entry-level steps).
+**Asked at the step that needs them:** how long a child counts as "new" and whether a move between Sections counts (before the teachers' panel); the entry-level category rules (before the entry-level steps).
 
 ## 3. What the form asks
 
@@ -86,6 +88,8 @@ Still to read from the circular before the entry-level steps: whether points mus
 
 **The QR code** encodes `app.userahat.com/apply/<school>`. A printed poster fixes the school's web address for good.
 
+**Admissions settings** (`/<school>/admissions/settings`, for the admin and whoever holds "admit children"). Per session: whether it takes applications, and a short note for parents. Per Class: offered or not, "waiting list only", "transfer only" (Rahat starts Classes X and XII this way, CBSE 7.3 and 7.4), the new seats it offers (optional), streams for Class XI, and an age rule (in months, counted on a day, 31 March by default, with the days the head may relax it; a button fills in Delhi's 2026-27 entry ages). Rahat works out each Class's state in the database (`admission_seats`), in this order: the session not taking applications ("not taking applications": the QR form takes waiting-list names only); not offered; "waiting list only"; when new seats are typed, open until that many children have been admitted into the Class in that session, then full; a later session with no new seats typed and no seats recorded for every Section, or a Class with no Sections, "waiting list until seats are set"; a Class whose Sections do not all have seats recorded, open (Rahat cannot count it full); otherwise open while its Sections have free seats, then full. Only "open" gives a parent the admission form.
+
 **Teachers' "New in your classes"** is worked out from the children's places in their Sections; nothing new is stored. Emailing every subject teacher waits for a daily summary, which needs scheduled jobs Rahat does not have yet.
 
 **Email volume.** Each application sends a confirmation, and each admission a welcome and a teacher's email. Resend's free plan allows 100 emails a day, so it must be upgraded before a school opens its QR form (#135).
@@ -98,7 +102,7 @@ One page per pull request, in this order. A step with a migration goes to produc
 |---|---|---|---|
 | 0 | This document; the screens proposed on the product map | — | Done 5 October 2026 (16 screens, 2 changes and 18 arrows proposed on the map for the owner's review) |
 | 1 | The office's "Admit a child" page (the engine) | Yes (`20261005120000_admit_a_child.sql`) | Built 5 October 2026: `/<school>/students/admit`, `app/actions/admit.ts`, `admit_child_with_family` and `possible_same_child` |
-| 2 | Admissions settings for the office and the admin | Yes | Not started |
+| 2 | Admissions settings for the office and the admin | Yes (`20261005140000_admissions_settings.sql`) | Built 5 October 2026: `/<school>/admissions/settings`, `app/actions/admissions-settings.ts`, three settings tables and `admission_seats`; "Admissions" in the header |
 | 3 | The public form (details) | Yes | Not started |
 | 4 | Documents on the form | Yes (a storage bucket) | Not started |
 | 5 | The QR poster | — | Not started |
