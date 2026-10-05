@@ -12,6 +12,7 @@ export function admissionsSettingsCopy(t: Terms) {
     tabTitle: "Admissions settings — Rahat",
     title: "Admissions settings",
     intro: `Which session takes applications from the school's QR form, and for each ${t.Class} whether parents get the admission form or the waiting list. A ${t.Class} is full when its ${t.Sections}' seats are taken; you can also put a ${t.Class} on the waiting list yourself.`,
+    poster: "Print the QR poster for parents →",
     sessionPicker: "Session",
     sessionName: (name: string, current: boolean) => (current ? `${name} (this session)` : name),
     noSessions: `Your school has no session yet. The admin adds one in School set-up.`,
