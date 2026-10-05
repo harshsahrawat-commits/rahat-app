@@ -140,3 +140,28 @@ export function receivedAt(iso: string, now: Date = new Date()): string {
     minute: "2-digit",
   }).format(when);
 }
+
+/**
+ * Where the office can move an application from each status, the same steps
+ * as decide_admission_application (migration 20261005200000), which has the
+ * last word. Accepting is step 8.
+ */
+export const NEXT_STEPS: Record<Status, readonly Status[]> = {
+  submitted: ["under_review", "waiting_list", "declined", "withdrawn"],
+  under_review: ["waiting_list", "declined", "withdrawn"],
+  waiting_list: ["offered", "under_review", "declined", "withdrawn"],
+  offered: ["waiting_list", "withdrawn"],
+  declined: ["under_review"],
+  withdrawn: ["under_review"],
+  accepted: [],
+};
+
+/** The Classes that may hold an admission test: IX and XI. */
+export function hasAdmissionTest(standardLevel: number | null): boolean {
+  return standardLevel === 9 || standardLevel === 11;
+}
+
+/** An Aadhaar number as the office sees it: only its last four digits. */
+export function maskedAadhaar(aadhaar: string): string {
+  return `•••• •••• ${aadhaar.slice(-4)}`;
+}

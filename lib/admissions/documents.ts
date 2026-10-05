@@ -38,6 +38,15 @@ export function kindsFor(firstTimeInSchool: boolean): DocumentKind[] {
   return firstTimeInSchool ? ["photo", "birth_certificate"] : [...DOCUMENT_KINDS];
 }
 
+/** Documents in the order the form asks for them (the photo first), each kind's pages in turn. */
+export function inFormOrder<T extends { kind: string; n: number }>(docs: readonly T[]): T[] {
+  const place = (kind: string) => {
+    const i = (DOCUMENT_KINDS as readonly string[]).indexOf(kind);
+    return i === -1 ? DOCUMENT_KINDS.length : i;
+  };
+  return [...docs].sort((a, b) => place(a.kind) - place(b.kind) || a.n - b.n);
+}
+
 /** Why a file can't be taken, or null when it can. */
 export function fileProblem(file: { type: string; size: number }): "type" | "size" | "empty" | null {
   if (!(file.type in FILE_TYPES)) return "type";

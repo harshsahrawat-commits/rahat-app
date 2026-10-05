@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the two document buckets)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-05 at 3f60900
+verified: 2026-10-05 at 6527f65
 ---
 
 # Operations
@@ -253,7 +253,7 @@ The file's header says it cannot be a migration because the `postgres` role cann
 
 **Where it is defined.** Unlike the `documents` bucket, it is created by a migration (`20261005180000_admission_documents.sql`): private, 10 MB a file, JPEG, PNG or PDF only. Before it was promoted, a read-only check of hosted found that the `postgres` role, which `supabase db push` acts as, holds insert on `storage.buckets` and select on `storage.objects`. The tenant-isolation suite builds its stand-in `storage` schema before the migrations for this reason.
 
-**Who reads and writes it.** It has no policy on `storage.objects`, on purpose: nobody signed in, and no visitor, reads, lists or writes it directly. A file goes in only through a one-time upload link that Rahat's server makes with the secret key (`createSignedUploadUrl`) for an application sent in the last two hours, and such a link never overwrites. Files will come out only through short-lived links the server makes after the person's own permissions have read the application (step 7). Like every stored document, a file is write-once: there is no update or delete path. Removing files is an operator's job with the secret key; the test-data wipe does not yet empty this bucket (#248).
+**Who reads and writes it.** It has no policy on `storage.objects`, on purpose: nobody signed in, and no visitor, reads, lists or writes it directly. A file goes in only through a one-time upload link that Rahat's server makes with the secret key (`createSignedUploadUrl`) for an application sent in the last two hours, and such a link never overwrites. Files come out only through links that work for ten minutes, which the server makes for an application's page after the person's own permissions have read the application (step 7 of `docs/admissions.md`). Like every stored document, a file is write-once: there is no update or delete path. Removing files is an operator's job with the secret key; the test-data wipe does not yet empty this bucket (#248).
 
 **Backups.** A database backup brings back the bucket's entry and the `admission_application_documents` rows, not the files (#7).
 

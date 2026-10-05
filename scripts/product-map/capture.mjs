@@ -223,7 +223,8 @@ async function findLink(page, address, pattern, prefer) {
  * Classes and Sections and on Subjects (each carries the session it shows),
  * a member of staff's own page from the Staff list (the sample teacher),
  * the teacher's own Section from their home page, the parent's child from
- * the parent pages, and another child of the school from Students.
+ * the parent pages, another child of the school from Students, and an
+ * application from the office's Applications.
  */
 async function sampleIds(contexts, args) {
   const ids = {};
@@ -255,6 +256,10 @@ async function sampleIds(contexts, args) {
   ids.studentId = studentIds.includes(ids.childId) ? ids.childId : studentIds[0];
   ids.otherStudentId = studentIds.find((id) => id !== ids.childId);
   await principalPage.close();
+  const officePage = await open("office");
+  const application = await findLink(officePage, `${args.base}/${SCHOOL}/admissions`, new RegExp(`^/${SCHOOL}/admissions/[0-9a-f-]{36}$`), /Anaya/);
+  ids.applicationId = application.pick.split("/").pop();
+  await officePage.close();
   return ids;
 }
 
@@ -273,7 +278,8 @@ function visitsFor(routes, ids) {
       .replace("[school]", SCHOOL)
       .replace("[sectionId]", ids.sectionId)
       .replace("/parent/children/[studentId]", `/parent/children/${ids.childId}`)
-      .replace("[studentId]", ids.studentId);
+      .replace("[studentId]", ids.studentId)
+      .replace("[applicationId]", ids.applicationId);
   const visits = routes.map((route) => ({ route, variant: null, address: fill(route) }));
   const extra = [
     ["/[school]/admin/classes/[classId]", "not-an-id", `/${SCHOOL}/admin/classes/not-an-id`],
@@ -286,6 +292,8 @@ function visitsFor(routes, ids) {
     ["/[school]/sections/[sectionId]/attendance", "no-such-section", `/${SCHOOL}/sections/${NOWHERE}/attendance`],
     ["/[school]/students/[studentId]", "not-an-id", `/${SCHOOL}/students/not-an-id`],
     ["/[school]/students/[studentId]", "no-such-child", `/${SCHOOL}/students/${NOWHERE}`],
+    ["/[school]/admissions/[applicationId]", "not-an-id", `/${SCHOOL}/admissions/not-an-id`],
+    ["/[school]/admissions/[applicationId]", "no-such-application", `/${SCHOOL}/admissions/${NOWHERE}`],
     ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
     ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
   ];

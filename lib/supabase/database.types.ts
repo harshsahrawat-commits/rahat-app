@@ -12,8 +12,9 @@
 // tidy-up (20261003230000, 47 migrations), on 2026-10-04 for retiring the
 // hidden split (20261004120000, 48 migrations), and on 2026-10-05 for
 // admitting a child (20261005120000, 49), admissions settings
-// (20261005140000, 50), the public admission form (20261005160000, 51) and
-// its documents (20261005180000, 52): only their changes differ.
+// (20261005140000, 50), the public admission form (20261005160000, 51), its
+// documents (20261005180000, 52) and the office's decisions (20261005200000,
+// 53): only their changes differ.
 
 export type Json =
   | string
@@ -257,6 +258,57 @@ export type Database = {
           },
         ]
       }
+      admission_application_steps: {
+        Row: {
+          action: string
+          application_id: string
+          by_staff_id: string | null
+          created_at: string
+          from_status: string | null
+          id: string
+          note: string | null
+          school_id: string
+          to_status: string | null
+        }
+        Insert: {
+          action: string
+          application_id: string
+          by_staff_id?: string | null
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          school_id: string
+          to_status?: string | null
+        }
+        Update: {
+          action?: string
+          application_id?: string
+          by_staff_id?: string | null
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          school_id?: string
+          to_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_application_steps_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_application_steps_by_staff_id_fkey"
+            columns: ["by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admission_applications: {
         Row: {
           aadhaar: string | null
@@ -296,6 +348,7 @@ export type Database = {
           stream: string | null
           submitted_at: string
           tc_status: string | null
+          test_result: string | null
           transfer_reason: string | null
           updated_at: string
         }
@@ -337,6 +390,7 @@ export type Database = {
           stream?: string | null
           submitted_at?: string
           tc_status?: string | null
+          test_result?: string | null
           transfer_reason?: string | null
           updated_at?: string
         }
@@ -378,6 +432,7 @@ export type Database = {
           stream?: string | null
           submitted_at?: string
           tc_status?: string | null
+          test_result?: string | null
           transfer_reason?: string | null
           updated_at?: string
         }
@@ -2987,6 +3042,10 @@ export type Database = {
         }
         Returns: Json
       }
+      decide_admission_application: {
+        Args: { p_application_id: string; p_from: string; p_note?: string; p_to: string }
+        Returns: string
+      }
       end_enrollment: {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
@@ -3140,6 +3199,10 @@ export type Database = {
       record_application_documents: {
         Args: { p_reference: string; p_slug: string }
         Returns: Json
+      }
+      record_application_test_result: {
+        Args: { p_application_id: string; p_result: string }
+        Returns: undefined
       }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
