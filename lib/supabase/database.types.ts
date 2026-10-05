@@ -12,8 +12,8 @@
 // tidy-up (20261003230000, 47 migrations), on 2026-10-04 for retiring the
 // hidden split (20261004120000, 48 migrations), and on 2026-10-05 for
 // admitting a child (20261005120000, 49), admissions settings
-// (20261005140000, 50) and the public admission form (20261005160000, 51):
-// only their changes differ.
+// (20261005140000, 50), the public admission form (20261005160000, 51) and
+// its documents (20261005180000, 52): only their changes differ.
 
 export type Json =
   | string
@@ -160,6 +160,50 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_application_documents: {
+        Row: {
+          application_id: string
+          content_type: string
+          id: string
+          kind: string
+          n: number
+          school_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_at: string
+        }
+        Insert: {
+          application_id: string
+          content_type: string
+          id?: string
+          kind: string
+          n: number
+          school_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_at?: string
+        }
+        Update: {
+          application_id?: string
+          content_type?: string
+          id?: string
+          kind?: string
+          n?: number
+          school_id?: string
+          size_bytes?: number
+          storage_path?: string
+          uploaded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_application_documents_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -2848,6 +2892,7 @@ export type Database = {
         }[]
       }
       admission_streams_ok: { Args: { streams: string[] }; Returns: boolean }
+      admission_upload_target: { Args: { p_reference: string; p_slug: string }; Returns: Json }
       admit_and_place_student: {
         Args: {
           p_admission_no: string
@@ -3092,6 +3137,10 @@ export type Database = {
         }[]
       }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
+      record_application_documents: {
+        Args: { p_reference: string; p_slug: string }
+        Returns: Json
+      }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }

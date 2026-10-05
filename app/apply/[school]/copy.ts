@@ -6,6 +6,7 @@
  */
 
 import type { Gender, Problem, Relation, Step, WaitReason } from "@/lib/admissions/application";
+import type { DocumentKind } from "@/lib/admissions/documents";
 import { monthsInWords } from "@/lib/admissions/settings";
 import type { Terms } from "@/lib/terms";
 
@@ -31,6 +32,7 @@ export function applyCopy(t: Terms) {
       family: "Parents",
       home: "Home",
       schooling: "Schooling",
+      documents: "Documents",
       finish: "Send",
     } satisfies Record<Step, string>,
     stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
@@ -122,6 +124,29 @@ export function applyCopy(t: Terms) {
         reasonHint: "Such as: transferred from Pune to Delhi in June 2026, Indian Railways.",
       },
     },
+    documents: {
+      heading: "Documents",
+      intro: "All optional: you can also bring them to the school. A photo of the paper on your phone is fine, or a PDF, up to 10 MB each.",
+      notKept: "Files you choose here aren't kept if you leave this page, so choose them just before sending.",
+      kinds: {
+        photo: { label: "Your child's photo", hint: "A recent passport-size photo, or a clear photo of your child's face." },
+        birth_certificate: { label: "Birth certificate", hint: "Both sides if it has two." },
+        report_card: { label: "Latest report card", hint: "Up to three pages." },
+        transfer_certificate: { label: "Transfer Certificate", hint: "Only if the school has issued it; it can come later." },
+      } satisfies Record<DocumentKind, { label: string; hint: string }>,
+      choose: "Choose a file",
+      chooseAnother: "Add a page",
+      remove: (name: string) => `Remove ${name}`,
+      removeShort: "Remove",
+      size: (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`),
+      problems: {
+        type: "That kind of file can't be taken. Choose a photo (JPEG or PNG) or a PDF.",
+        size: "That file is over 10 MB. Choose a smaller one, or take the photo again.",
+        empty: "That file is empty. Choose it again.",
+      },
+      none: "No documents chosen.",
+      review: (n: number) => (n === 1 ? "1 document to upload." : `${n} documents to upload.`),
+    },
     finish: {
       heading: "Identity numbers",
       intro: "All optional. You can also say you'd rather not give one.",
@@ -139,6 +164,7 @@ export function applyCopy(t: Terms) {
       send: "Send the application",
       sendWait: "Join the waiting list",
       sending: "Sending…",
+      uploading: (done: number, total: number) => `Uploading documents (${done} of ${total})…`,
     },
     problems: {
       required: "Please fill this in.",
@@ -182,6 +208,12 @@ export function applyCopy(t: Terms) {
       nextWait: "If a seat opens, the school's office will contact you.",
       ageNote: "The school will look at your child's age against its rule and decide.",
       another: "Apply for another child",
+      documentsReceived: (list: string) => `Documents received: ${list}.`,
+      pages: (n: number) => `${n} pages`,
+      documentsMissing: (n: number) => (n === 1 ? "1 document didn't upload." : `${n} documents didn't upload.`),
+      retry: "Try the uploads again",
+      retrying: "Uploading again…",
+      documentsLater: "We couldn't take your documents just now. Please bring them to the school.",
     },
   };
 }

@@ -6220,8 +6220,13 @@
    "actions": [],
    "api": [
     {
+     "route": "/api/apply/*/documents",
+     "at": "app/apply/[school]/ApplyForm.tsx:215",
+     "from": "screen"
+    },
+    {
      "route": "/api/apply/*",
-     "at": "app/apply/[school]/ApplyForm.tsx:155",
+     "at": "app/apply/[school]/ApplyForm.tsx:248",
      "from": "screen"
     }
    ]

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkApplication, type WaitReason } from "@/lib/admissions/application";
+import { checkDocuments, documentPath, DOCUMENTS_BUCKET, type DocumentKind } from "@/lib/admissions/documents";
 import { getClientIp } from "@/lib/client-ip";
 import { istToday } from "@/lib/dates";
 import { sendApplicationReceived } from "@/lib/email/application-received";
@@ -20,6 +21,14 @@ import type { Json } from "@/lib/supabase/database.types";
  * waiting list from the Class's state at that moment, and saves it. A
  * confirmation email goes to the email the parents chose for the sign-in;
  * it is best effort, after the save.
+ *
+ * Documents (step 4): the form lists the files the parent chose (kind, page,
+ * type, size); after the save, the answer carries a one-time upload link for
+ * each, made with the service role for that application's folder of the
+ * private bucket admission-documents, which never overwrites. The phone
+ * uploads straight to it, then calls POST /api/apply/<school>/documents to
+ * have what arrived recorded. A link that can't be made leaves the
+ * application saved and says so.
  */
 
 export const runtime = "nodejs";
@@ -36,8 +45,18 @@ const perSchool = createRateLimiter({ windowMs: 60 * 60_000, max: 200 });
 // before parsing.
 const MAX_BODY_BYTES = 32_768;
 
+export type UploadLink = { kind: DocumentKind; n: number; path: string; token: string };
+
 type Answer =
-  | { ok: true; reference: string; kind: "application" | "waiting_list"; reason: WaitReason | null; emailedTo: string | null }
+  | {
+      ok: true;
+      reference: string;
+      kind: "application" | "waiting_list";
+      reason: WaitReason | null;
+      emailedTo: string | null;
+      uploads: UploadLink[];
+      uploadsFailed: boolean;
+    }
   | { ok: false; error: "invalid_request" | "too_large" | "not_found" | "invalid" | "class_unavailable" | "rate_limited" | "save_failed" };
 
 const answer = (body: Answer, status = 200) => NextResponse.json(body, { status });
@@ -62,7 +81,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   const raw = await req.text();
   if (Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) return answer({ ok: false, error: "too_large" }, 413);
 
-  let body: { application?: unknown; website?: unknown };
+  let body: { application?: unknown; website?: unknown; documents?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
@@ -73,13 +92,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   // The hidden field a person never sees: whatever filled it in is told it
   // worked, and nothing is saved or sent.
   if (typeof body.website === "string" && body.website.trim() !== "") {
-    return answer({ ok: true, reference: decoyReference(), kind: "application", reason: null, emailedTo: null });
+    return answer({ ok: true, reference: decoyReference(), kind: "application", reason: null, emailedTo: null, uploads: [], uploadsFailed: false });
   }
 
   const t = istToday();
   const today = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
   const application = checkApplication(body.application, today);
   if (!application) return answer({ ok: false, error: "invalid" }, 400);
+  const documents = checkDocuments(body.documents, application.first_time_in_school);
+  if (!documents) return answer({ ok: false, error: "invalid" }, 400);
 
   const ip = getClientIp(req);
   if (!perAddress.check(ip).ok) return answer({ ok: false, error: "rate_limited" }, 429);
@@ -88,6 +109,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     return answer({ ok: false, error: "rate_limited" }, 429);
   }
 
+  const admin = createAdminClient();
   let saved: {
     reference: string;
     duplicate: boolean;
@@ -98,7 +120,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     session_name: string;
   };
   try {
-    const { data, error } = await createAdminClient().rpc("submit_admission_application", {
+    const { data, error } = await admin.rpc("submit_admission_application", {
       p_slug: school,
       p_application: application as unknown as Json,
     });
@@ -144,5 +166,29 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     }
   }
 
-  return answer({ ok: true, reference: saved.reference, kind: saved.kind, reason: saved.reason, emailedTo });
+  // One-time upload links for the files chosen, also when the same form came
+  // again: the phone may be retrying uploads that failed.
+  let uploads: UploadLink[] = [];
+  let uploadsFailed = false;
+  if (documents.length > 0) {
+    try {
+      const target = await admin.rpc("admission_upload_target", { p_slug: school, p_reference: saved.reference });
+      const ids = target.data as { school_id: string; application_id: string } | null;
+      if (target.error || !ids) throw target.error ?? new Error("no upload target");
+      uploads = await Promise.all(
+        documents.map(async (doc) => {
+          const path = documentPath(ids.school_id, ids.application_id, doc);
+          const signed = await admin.storage.from(DOCUMENTS_BUCKET).createSignedUploadUrl(path);
+          if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
+          return { kind: doc.kind, n: doc.n, path, token: signed.data.token };
+        }),
+      );
+    } catch (err) {
+      console.error("[apply] Couldn't make the upload links (the application is saved):", err);
+      uploads = [];
+      uploadsFailed = true;
+    }
+  }
+
+  return answer({ ok: true, reference: saved.reference, kind: saved.kind, reason: saved.reason, emailedTo, uploads, uploadsFailed });
 }

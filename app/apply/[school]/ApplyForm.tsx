@@ -39,12 +39,38 @@ import {
   type Step,
   type WaitReason,
 } from "@/lib/admissions/application";
+import {
+  ACCEPT,
+  DOCUMENT_KINDS,
+  DOCUMENTS_BUCKET,
+  fileProblem,
+  kindsFor,
+  MAX_FILES,
+  type ChosenDocument,
+  type DocumentKind,
+  type FileType,
+} from "@/lib/admissions/documents";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
+import { createClient } from "@/lib/supabase/client";
 import type { Terms } from "@/lib/terms";
 import { applyCopy } from "./copy";
 
-type Sent = { reference: string; kind: "application" | "waiting_list"; reason: WaitReason | null; emailedTo: string | null; ageOutside: boolean };
+type UploadLink = { kind: DocumentKind; n: number; path: string; token: string };
+type Received = { kind: DocumentKind; n: number };
+type Sent = {
+  reference: string;
+  kind: "application" | "waiting_list";
+  reason: WaitReason | null;
+  emailedTo: string | null;
+  ageOutside: boolean;
+  /** The files that arrived and were recorded; those whose upload failed; links that couldn't be made. */
+  received: Received[];
+  failed: UploadLink[];
+  documentsLater: boolean;
+};
+type Files = Record<DocumentKind, File[]>;
+const NO_FILES: Files = { photo: [], birth_certificate: [], report_card: [], transfer_certificate: [] };
 
 const id = (field: string) => `apply-${field}`;
 
@@ -65,6 +91,11 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
   const [trap, setTrap] = useState("");
+  // Files can't be kept in the phone's storage like the draft; they live here
+  // until the form is sent.
+  const [files, setFiles] = useState<Files>(NO_FILES);
+  const [fileProblems, setFileProblems] = useState<Partial<Record<DocumentKind, string>>>({});
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const loaded = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -141,6 +172,68 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
     goTo(STEPS[stepIndex + 1]!);
   }
 
+  function addFile(kind: DocumentKind, file: File) {
+    const why = fileProblem(file);
+    setFileProblems((p) => ({ ...p, [kind]: why ? copy.documents.problems[why] : undefined }));
+    if (why) return;
+    setFiles((f) => ({ ...f, [kind]: [...f[kind], file].slice(0, MAX_FILES[kind]) }));
+  }
+  function removeFile(kind: DocumentKind, index: number) {
+    setFiles((f) => ({ ...f, [kind]: f[kind].filter((_, i) => i !== index) }));
+    setFileProblems((p) => ({ ...p, [kind]: undefined }));
+  }
+
+  /** The files to send, numbered within each kind, for the kinds this form asks for. */
+  function chosenDocuments(): ChosenDocument[] {
+    return kindsFor(draft.firstTime === "yes").flatMap((kind) =>
+      files[kind].map((f, i) => ({ kind, n: i + 1, type: f.type as FileType, size: f.size })),
+    );
+  }
+
+  /**
+   * Uploads each file through its one-time link, one at a time (gentler on a
+   * phone's signal), then asks Rahat to record what arrived. A file already
+   * there, from an earlier try, counts as uploaded.
+   */
+  async function upload(reference: string, links: UploadLink[]): Promise<{ failed: UploadLink[]; received: Received[] | null }> {
+    const storage = createClient().storage.from(DOCUMENTS_BUCKET);
+    const failed: UploadLink[] = [];
+    setProgress({ done: 0, total: links.length });
+    for (const [i, link] of links.entries()) {
+      const file = files[link.kind][link.n - 1];
+      try {
+        if (!file) throw new Error("file gone");
+        const { error: problem } = await storage.uploadToSignedUrl(link.path, link.token, file, { contentType: file.type });
+        if (problem && !/exists/i.test(problem.message)) failed.push(link);
+      } catch {
+        failed.push(link);
+      }
+      setProgress({ done: i + 1, total: links.length });
+    }
+    let received: Received[] | null = null;
+    try {
+      const res = await fetch(`/api/apply/${page.school.slug}/documents`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reference }),
+      });
+      const body = (await res.json().catch(() => null)) as { ok: true; received: Received[] } | { ok: false } | null;
+      if (body?.ok) received = body.received;
+    } catch {
+      // The files are stored; recording them can happen on a retry.
+    }
+    setProgress(null);
+    return { failed, received };
+  }
+
+  async function retryUploads() {
+    if (!sent || sending) return;
+    setSending(true);
+    const result = await upload(sent.reference, sent.failed);
+    setSent((s) => (s ? { ...s, failed: result.failed, received: result.received ?? s.received } : s));
+    setSending(false);
+  }
+
   async function send() {
     if (sending) return;
     setError(null);
@@ -155,20 +248,39 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
       const res = await fetch(`/api/apply/${page.school.slug}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ application: toApplication(draft, klass), website: trap }),
+        body: JSON.stringify({ application: toApplication(draft, klass), documents: chosenDocuments(), website: trap }),
       });
       const body = (await res.json().catch(() => null)) as
-        | { ok: true; reference: string; kind: Sent["kind"]; reason: WaitReason | null; emailedTo: string | null }
+        | {
+            ok: true;
+            reference: string;
+            kind: Sent["kind"];
+            reason: WaitReason | null;
+            emailedTo: string | null;
+            uploads: UploadLink[];
+            uploadsFailed: boolean;
+          }
         | { ok: false; error: string }
         | null;
       if (body?.ok) {
-        const age = ageAgainstRule(draft.dateOfBirth, klass.age);
-        setSent({ reference: body.reference, kind: body.kind, reason: body.reason, emailedTo: body.emailedTo, ageOutside: Boolean(age?.outside) });
+        // The application is saved: the draft can go.
         try {
           window.localStorage.removeItem(storageKey);
         } catch {
           // Nothing to tidy if storage is blocked.
         }
+        const age = ageAgainstRule(draft.dateOfBirth, klass.age);
+        const uploaded = body.uploads.length > 0 ? await upload(body.reference, body.uploads) : { failed: [], received: [] };
+        setSent({
+          reference: body.reference,
+          kind: body.kind,
+          reason: body.reason,
+          emailedTo: body.emailedTo,
+          ageOutside: Boolean(age?.outside),
+          received: uploaded.received ?? [],
+          failed: uploaded.failed,
+          documentsLater: body.uploadsFailed,
+        });
         requestAnimationFrame(() => {
           window.scrollTo({ top: 0 });
           headingRef.current?.focus();
@@ -205,6 +317,8 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
       });
     }
     setDraft(fresh);
+    setFiles(NO_FILES);
+    setFileProblems({});
     setSent(null);
     setRestored(false);
     setError(null);
@@ -234,6 +348,18 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
         <p className="text-[16px] leading-[1.55] text-text">{sent.emailedTo ? copy.done.emailed(sent.emailedTo) : copy.done.notEmailed}</p>
         <p className="text-[16px] leading-[1.55] text-text">{wait ? copy.done.nextWait : copy.done.next}</p>
         {sent.ageOutside ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.ageNote}</p> : null}
+        {sent.received.length > 0 ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.documentsReceived(receivedInWords(sent.received, copy))}</p> : null}
+        {sent.documentsLater ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.documentsLater}</p> : null}
+        {sent.failed.length > 0 ? (
+          <div className="flex flex-col items-start gap-3">
+            <p role="alert" className="text-[16px] leading-[1.55] text-primary-hover">
+              {copy.done.documentsMissing(sent.failed.length)}
+            </p>
+            <PrimaryButton type="button" busy={sending} onClick={() => void retryUploads()}>
+              {progress ? copy.finish.uploading(progress.done, progress.total) : sending ? copy.done.retrying : copy.done.retry}
+            </PrimaryButton>
+          </div>
+        ) : null}
         <div>
           <SecondaryButton type="button" onClick={() => startAgain(true)}>
             {copy.done.another}
@@ -259,7 +385,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
 
       <nav aria-label={copy.stepOf(stepIndex + 1, STEPS.length)}>
         <p className="text-[14px] text-muted">{copy.stepOf(stepIndex + 1, STEPS.length)}</p>
-        <ol className="mt-2 grid grid-cols-6 gap-1.5" aria-hidden="true">
+        <ol className="mt-2 grid grid-cols-7 gap-1.5" aria-hidden="true">
           {STEPS.map((s, i) => (
             <li key={s} className={`h-1.5 rounded-full ${i <= stepIndex ? "bg-primary" : "bg-border"}`} />
           ))}
@@ -292,7 +418,9 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                   ? copy.home.heading
                   : step === "schooling"
                     ? copy.schooling.heading
-                    : copy.finish.reviewHeading}
+                    : step === "documents"
+                      ? copy.documents.heading
+                      : copy.finish.reviewHeading}
         </h2>
 
         {step === "class" ? (
@@ -470,6 +598,24 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
           </>
         ) : null}
 
+        {step === "documents" ? (
+          <>
+            <p className="-mt-3 text-[16px] leading-[1.55] text-muted">{copy.documents.intro}</p>
+            <p className="-mt-3 text-[14px] leading-[1.5] text-muted">{copy.documents.notKept}</p>
+            {kindsFor(draft.firstTime === "yes").map((kind) => (
+              <DocumentPicker
+                key={kind}
+                kind={kind}
+                files={files[kind]}
+                copy={copy}
+                problem={fileProblems[kind] ?? null}
+                onAdd={(f) => addFile(kind, f)}
+                onRemove={(i) => removeFile(kind, i)}
+              />
+            ))}
+          </>
+        ) : null}
+
         {step === "finish" ? (
           <>
             <section className="flex flex-col gap-4" aria-labelledby={id("ids")}>
@@ -485,6 +631,9 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
               <div className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text">
                 <p>{copy.finish.reviewFor([draft.firstName.trim(), draft.lastName.trim()].filter(Boolean).join(" "), klass.name, session.name)}</p>
                 {waiting ? <p className="mt-1 text-muted">{copy.finish.reviewWait}</p> : null}
+                <p className="mt-1 text-muted">
+                  {chosenDocuments().length > 0 ? copy.documents.review(chosenDocuments().length) : copy.documents.none}
+                </p>
               </div>
             ) : null}
             <div id={id("declared")} tabIndex={-1} className="focus:outline-none flex flex-col gap-1.5">
@@ -501,7 +650,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
         <div className="flex flex-wrap items-center gap-3 pt-2">
           {step === "finish" ? (
             <PrimaryButton type="submit" busy={sending}>
-              {sending ? copy.finish.sending : waiting ? copy.finish.sendWait : copy.finish.send}
+              {progress ? copy.finish.uploading(progress.done, progress.total) : sending ? copy.finish.sending : waiting ? copy.finish.sendWait : copy.finish.send}
             </PrimaryButton>
           ) : (
             <PrimaryButton type="submit">{copy.next}</PrimaryButton>
@@ -518,6 +667,81 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
 }
 
 type Copy = ReturnType<typeof applyCopy>;
+
+/** "Your child's photo, Birth certificate (2 pages)". */
+function receivedInWords(received: Received[], copy: Copy): string {
+  const counts = new Map<DocumentKind, number>();
+  for (const r of received) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
+  return DOCUMENT_KINDS.filter((kind) => counts.has(kind))
+    .map((kind) => [kind, counts.get(kind)!] as const)
+    .map(([kind, n]) => (n > 1 ? `${copy.documents.kinds[kind].label} (${copy.done.pages(n)})` : copy.documents.kinds[kind].label))
+    .join(", ");
+}
+
+/** One kind of document: the files chosen, each removable, and a button to choose one (or add a page). */
+function DocumentPicker({
+  kind,
+  files,
+  copy,
+  problem,
+  onAdd,
+  onRemove,
+}: {
+  kind: DocumentKind;
+  files: File[];
+  copy: Copy;
+  problem: string | null;
+  onAdd: (file: File) => void;
+  onRemove: (index: number) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const words = copy.documents.kinds[kind];
+  return (
+    <fieldset id={id(`doc-${kind}`)} className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-4">
+      <legend className="px-1 text-[17px] font-medium text-text">{words.label}</legend>
+      <p className="-mt-1 text-[13px] leading-[1.5] text-muted">{words.hint}</p>
+      {files.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {files.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="flex min-w-0 items-center gap-3 text-[15px] text-text">
+              <span className="min-w-0 flex-1 truncate">{f.name}</span>
+              <span className="shrink-0 text-[13px] text-muted">{copy.documents.size(f.size)}</span>
+              <TextButton type="button" aria-label={copy.documents.remove(f.name)} onClick={() => onRemove(i)}>
+                {copy.documents.removeShort}
+              </TextButton>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {files.length < MAX_FILES[kind] ? (
+        <div>
+          <input
+            ref={input}
+            id={id(`file-${kind}`)}
+            type="file"
+            accept={ACCEPT}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) onAdd(file);
+            }}
+          />
+          <SecondaryButton type="button" onClick={() => input.current?.click()}>
+            {files.length > 0 ? copy.documents.chooseAnother : copy.documents.choose}
+          </SecondaryButton>
+        </div>
+      ) : null}
+      {problem ? (
+        <p role="alert" className="text-[14px] text-primary-hover">
+          {problem}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
 
 /**
  * Under a Class's name: the form it opens and, once chosen, why it is the

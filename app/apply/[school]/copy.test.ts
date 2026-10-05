@@ -40,6 +40,6 @@ describe("the admission form's words", () => {
 
   it("promise nothing the form does not do yet", () => {
     const words = allStrings(applyCopy(termsFor({ termForClass: "Class", termForSection: "Section" }))).join(" ");
-    expect(words).not.toMatch(/\bsoon\b|upload|access code/i);
+    expect(words).not.toMatch(/\bsoon\b|access code/i);
   });
 });
