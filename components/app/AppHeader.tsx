@@ -14,7 +14,7 @@ type AppHeaderProps = {
    * reach every page a principal can. */
   isAdmin?: boolean;
   /** The admin, or someone who holds "admit children": an "Admissions" link
-   * to the admissions settings (docs/admissions.md). */
+   * to the list of applications (docs/admissions.md, step 6). */
   runsAdmissions?: boolean;
 };
 
@@ -59,7 +59,7 @@ export default function AppHeader({
             </Link>
           ) : null}
           {runsAdmissions ? (
-            <Link href={`/${school}/admissions/settings`} className={linkClass}>
+            <Link href={`/${school}/admissions`} className={linkClass}>
               Admissions
             </Link>
           ) : null}

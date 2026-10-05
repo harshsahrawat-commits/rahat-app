@@ -125,10 +125,10 @@ export default async function AdmissionsSettingsPage({
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <Link
-        href={`/${school}/students`}
+        href={`/${school}/admissions`}
         className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40"
       >
-        ← Students
+        ← Applications
       </Link>
       <h1 className="mt-4 font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
         {copy.title}
