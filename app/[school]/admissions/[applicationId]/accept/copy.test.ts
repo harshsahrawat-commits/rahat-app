@@ -26,12 +26,14 @@ describe("accepting an application's words", () => {
     for (const s of words) expect(s, s).not.toMatch(/\b(Class|Classes|Section|Sections)\b/);
   });
 
-  it("say which parent the school already has, and that the family isn't emailed yet", () => {
+  it("say which parent the school already has, and who gets the sign-in", () => {
     const copy = acceptCopy(termsFor({ termForClass: "Class", termForSection: "Section" }));
     expect(copy.family.known("Pooja Parent Test", "both")).toBe("Pooja Parent Test is already on the school's records, with the same email and mobile.");
     expect(copy.family.known("Pooja Parent Test", "phone")).toBe("Pooja Parent Test is already on the school's records, with the same mobile.");
     expect(copy.family.parentOf("mother", "Aarav Test", "4-A")).toBe("Mother of Aarav Test (4-A)");
     expect(copy.family.parentOf(null, "Aarav Test", null)).toBe("Parent of Aarav Test");
-    expect(copy.noEmail).toMatch(/doesn't email the family/);
+    expect(copy.signInNote("Pooja Parent Test", "parent@dev-school.test")).toBe(
+      "Pooja Parent Test then gets a Rahat sign-in for parent@dev-school.test, as the family chose on the form, and an email saying how to sign in.",
+    );
   });
 });

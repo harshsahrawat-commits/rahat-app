@@ -4343,7 +4343,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ),
         ),
       ).rejects.toThrow(
-        /row-level security|only principal or office may link a child to a guardian carrying a login/i,
+        /row-level security|only staff who admit children may link a child to a guardian carrying a login/i,
       );
       const sgUpd = await asUser(GPAR, (c) =>
         c.query("update student_guardians set relation = 'guardian' where id = $1", [s.sgPriA]),
@@ -5003,9 +5003,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("answers true for a seeded auth user and false for an unknown address", async () => {
-        // The service role is the only caller that gets an answer at all, and
-        // it reaches this function from one place: the admin client inside
-        // createParentAccount.
+        // The service role is the only caller that gets an answer at all. No
+        // code calls it now: the parent's sign-in (step 9) asks auth_account_id
+        // instead, through lib/auth/resolve-account.ts.
         expect(one(await callAs("service_role", "gpar@example.test")).found).toBe(true);
         expect(one(await callAs("service_role", "nobody@example.test")).found).toBe(false);
       });
@@ -5049,7 +5049,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       // The trigger's refusal, matched by text: the message is what an incident
       // responder reads, so it names the column rather than failing anonymously.
-      const REFUSED = /only principal or office may change guardians\.user_id/i;
+      const REFUSED = /only staff who admit children may change guardians\.user_id/i;
 
       // An UNLINKED school-1 guardian — every seeded guardian already holds a
       // login, and the link direction needs a row with none. Inserted on the
@@ -5089,51 +5089,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, uid],
         );
 
-      it("a counselor cannot stamp a login onto a guardian row — the link half", async () => {
-        // The higher-stakes direction, and the one the action's role list never
-        // sees. P2 is school 2's principal: an account with no connection to
-        // this family, exactly what a mistyped address or a malicious clerk
-        // reaches for. Linking it would give that login parent-read of a school-1
-        // child's register entry, with nothing in the ledger to show it.
-        await withUnlinkedGuardian(
-          CNS,
-          async (guardianId) => {
-            await expect(
-              client.query(
-                `update guardians set user_id = $1 where id = $2 and school_id = $3`,
-                [P2, guardianId, S1],
-              ),
-            ).rejects.toThrow(REFUSED);
-          },
-          { admits: true },
-        );
-      });
-
-      it("a counselor cannot clear a login either — the unlink half", async () => {
-        // unlinkParentAccount refuses a counselor in application code and says
-        // in a comment that the database is looser than its role list. This is
-        // that refusal one layer down, where it holds even when the action is
-        // bypassed entirely.
+      it("without 'admit children' nobody stamps a login onto a guardian row — the link half (#239)", async () => {
+        // The higher-stakes direction. P2 is school 2's principal: an account
+        // with no connection to this family, exactly what a mistyped address or
+        // a malicious clerk reaches for. A counsellor who does not admit
+        // children is refused by the table rules (zero rows), and the trigger
+        // refuses on its own a path that skips them, as a security definer
+        // function would: the owner connection, signed in as the counsellor.
+        await withUnlinkedGuardian(CNS, async (guardianId) => {
+          const res = await client.query(`update guardians set user_id = $1 where id = $2 and school_id = $3`, [P2, guardianId, S1]);
+          expect(res.rowCount).toBe(0);
+        });
         await client.query("begin");
         try {
-          await givesAdmit(CNS);
-          await client.query("set local role authenticated");
+          const guardianId = one(
+            await client.query<{ id: string }>(`insert into guardians (school_id, full_name) values ($1, 'Unlinked Parent') returning id`, [S1]),
+          ).id;
           await claimsAs(CNS);
-          await expect(
-            client.query(
-              `update guardians set user_id = null where id = $1 and school_id = $2`,
-              [s.gdnS1, S1],
-            ),
-          ).rejects.toThrow(REFUSED);
+          const err = await attempt(`update guardians set user_id = $1 where id = $2`, [P2, guardianId]);
+          expect(err?.message).toMatch(REFUSED);
         } finally {
           await client.query("rollback");
         }
       });
 
-      it("the office keeps both directions — the action's own path still works; the principal no longer writes the family (#64)", async () => {
-        // The write createParentAccount and unlinkParentAccount actually make,
-        // through the caller's own RLS session. If the trigger broke this, the
-        // fix would have closed the bypass by closing the feature.
+      it("without 'admit children' nobody clears a login either — the unlink half (#239)", async () => {
+        // unlinkParentAccount refuses in application code; this is the same
+        // refusal one layer down, where it holds even when the action is
+        // bypassed entirely.
+        await client.query("begin");
+        try {
+          await client.query("set local role authenticated");
+          await claimsAs(CNS);
+          const res = await client.query(`update guardians set user_id = null where id = $1 and school_id = $2`, [s.gdnS1, S1]);
+          expect(res.rowCount).toBe(0);
+        } finally {
+          await client.query("rollback");
+        }
+        await client.query("begin");
+        try {
+          await claimsAs(CNS);
+          const err = await attempt(`update guardians set user_id = null where id = $1`, [s.gdnS1]);
+          expect(err?.message).toMatch(REFUSED);
+        } finally {
+          await client.query("rollback");
+        }
+      });
+
+      it("whoever admits children gives and takes away a login, a counsellor given it included (#239); the principal without it does not (#64)", async () => {
+        // The write the parent's sign-in makes, through the caller's own RLS
+        // session. If the trigger broke this, it would have closed the bypass
+        // by closing the feature.
         await withUnlinkedGuardian(P1, async (guardianId) => {
           const none = await client.query(
             `update guardians set user_id = $1 where id = $2 and school_id = $3 and user_id is null`,
@@ -5141,18 +5147,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           expect(none.rowCount).toBe(0);
         });
-        for (const uid of [OFF] as const) {
-          await withUnlinkedGuardian(uid, async (guardianId) => {
-            const linked = await client.query(
-              `update guardians set user_id = $1
-                where id = $2 and school_id = $3 and user_id is null`,
-              [P2, guardianId, S1],
-            );
-            expect(linked.rowCount, `user ${uid} must link a login`).toBe(1);
-          });
+        for (const uid of [OFF, CNS] as const) {
+          await withUnlinkedGuardian(
+            uid,
+            async (guardianId) => {
+              const linked = await client.query(
+                `update guardians set user_id = $1
+                  where id = $2 and school_id = $3 and user_id is null`,
+                [P2, guardianId, S1],
+              );
+              expect(linked.rowCount, `user ${uid} must link a login`).toBe(1);
+            },
+            { admits: uid !== OFF },
+          );
 
           await client.query("begin");
           try {
+            if (uid !== OFF) await givesAdmit(uid);
             await client.query("set local role authenticated");
             await claimsAs(uid);
             const cleared = await client.query(
@@ -5168,11 +5179,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("another school's principal still cannot — the tenancy wall, with a trigger in the path", async () => {
-        // P2 holds principal, so the trigger's own role check would pass. What
-        // stops them is guardians_update_privileged's is_member() leg, which
-        // filters the row out before the trigger ever sees it — so the failure
-        // mode here is zero rows matched, not a raised refusal. Re-proven now
-        // that a trigger sits in the same path.
+        // P2 holds nothing in school 1. What stops them is the table rules,
+        // which filter the row out before the trigger ever sees it, so the
+        // failure is zero rows matched, not a raised refusal. Re-proven with a
+        // trigger in the same path.
         await withUnlinkedGuardian(P2, async (guardianId) => {
           const res = await client.query(
             `update guardians set user_id = $1 where id = $2`,
@@ -5276,7 +5286,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     // Two transitions, one invariant: an auth account gains parent-read of a
     // child only through principal or office. A guardian row ACQUIRING a login,
     // and a link being made to a guardian that CARRIES one.
-    describe("a login reaches a child only through principal or office (slice 1f)", () => {
+    describe("a login reaches a child only through whoever admits children (slice 1f, #239)", () => {
       // Seed on the OWNER connection, then act as a staff member, inside one
       // rolled-back transaction — 1e needs the same shape for the same reason:
       // every seeded school-1 guardian already carries a login, so the "no
@@ -5326,11 +5336,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // Matched by text: the message is what an incident responder reads, so
       // each names the rule that refused rather than failing anonymously.
       const REFUSED_CREATE =
-        /only principal or office may create a guardian carrying a login/i;
+        /only staff who admit children may create a guardian carrying a login/i;
       const REFUSED_LINK =
-        /only principal or office may link a child to a guardian carrying a login/i;
+        /only staff who admit children may link a child to a guardian carrying a login/i;
       const REFUSED_UNLINK =
-        /only principal or office may unlink a child from a guardian carrying a login/i;
+        /only staff who admit children may unlink a child from a guardian carrying a login/i;
 
       // The write that would do the damage. gdnS1 carries GPAR's login and today
       // guards stuPriA alone; pointing it at stuPriB hands GPAR a second child,
@@ -5445,34 +5455,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(relabelled.rowCount).toBe(1);
       });
 
-      it("the office can do both — the act the school office owns still works; the principal no longer writes the family (#64)", async () => {
-        // createParentAccount's own role list, one layer down. If the gate broke
-        // this, it would have closed the bypass by closing the feature.
+      it("whoever admits children can do both, a counsellor given it included (#239); the principal without it cannot (#64)", async () => {
+        // The parent's sign-in, one layer down. If the gate broke this, it
+        // would have closed the bypass by closing the feature. Without "admit
+        // children" the trigger refuses before the table rules are asked.
         await expect(
           asUser(P1, (c) =>
             c.query(`insert into guardians (school_id, full_name, user_id) values ($1, 'New Parent', $2)`, [S1, P2]),
           ),
-        ).rejects.toThrow(/row-level security/i);
-        for (const uid of [OFF] as const) {
-          const created = await asUser(uid, (c) =>
-            c.query(
-              `insert into guardians (school_id, full_name, user_id)
-               values ($1, 'New Parent', $2)`,
-              [S1, P2],
-            ),
-          );
-          expect(created.rowCount, `user ${uid} must create a linked guardian`).toBe(1);
-
-          const linked = await asUser(uid, linkStuPriBToGdnS1);
-          expect(linked.rowCount, `user ${uid} must link a login-carrying guardian`).toBe(1);
-        }
+        ).rejects.toThrow(REFUSED_CREATE);
+        const created = await asUser(OFF, (c) =>
+          c.query(`insert into guardians (school_id, full_name, user_id) values ($1, 'New Parent', $2)`, [S1, P2]),
+        );
+        expect(created.rowCount).toBe(1);
+        const linked = await asUser(OFF, linkStuPriBToGdnS1);
+        expect(linked.rowCount).toBe(1);
+        await inTx(async (as) => {
+          await givesAdmit(CNS);
+          await as(CNS);
+          const made = await client.query(`insert into guardians (school_id, full_name, user_id) values ($1, 'New Parent', $2)`, [S1, P2]);
+          expect(made.rowCount).toBe(1);
+          const joined = await linkStuPriBToGdnS1(client);
+          expect(joined.rowCount).toBe(1);
+        });
       });
 
       it("another school's principal still cannot — the tenancy wall, with the triggers in the path", async () => {
-        // P2 holds `principal`, so a role check on its own would wave both
-        // writes through. What refuses them is the SCHOOL: has_role is asked
-        // about school 1, where P2 holds nothing. And the policies are still the
-        // wall underneath — the two no-login cases prove it, because there the
+        // What refuses them is the SCHOOL: has_ability is asked about school
+        // 1, where P2 holds nothing. And the policies are still the wall
+        // underneath; the two no-login cases prove it, because there the
         // triggers allow and RLS is what refuses.
         await expect(
           asUser(P2, (c) =>
@@ -5506,51 +5517,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("repointing a link onto — or off — a login-carrying guardian is refused for counselor and teacher", async () => {
-        // An UPDATE reaches both transitions an INSERT does. Repointing a link
-        // ONTO a login-carrying guardian hands that account a child; repointing
-        // one OFF takes a child away from an account that had it. 1e gates both
-        // directions on the column, so the link gates both too.
-        // Each is given the family records for the case, so the table rules
-        // let the update reach the gate (#64).
-        for (const uid of [CNS, TPRI] as const) {
-          await seededAs(
-            uid,
-            async () => {
-              await givesAdmit(uid);
-              const guardianId = await noLoginGuardian();
-              return one(
-                await client.query<{ id: string }>(
-                  `insert into student_guardians (school_id, student_id, guardian_id)
-                   values ($1, $2, $3) returning id`,
-                  [S1, s.stuPriB, guardianId],
-                ),
-              ).id;
-            },
-            async (linkId) => {
-              await expect(
-                client.query("update student_guardians set guardian_id = $1 where id = $2", [
-                  s.gdnS1,
-                  linkId,
-                ]),
-              ).rejects.toThrow(REFUSED_LINK);
-            },
-          );
-
-          // The other direction: sgPriA is GPAR's only route to stuPriA, and
-          // pointing it at a guardian with no login would quietly cut it.
-          await seededAs(uid, async () => {
-            await givesAdmit(uid);
-            return noLoginGuardian();
-          }, async (guardianId) => {
-            await expect(
-              client.query("update student_guardians set guardian_id = $1 where id = $2", [
-                guardianId,
-                s.sgPriA,
-              ]),
-            ).rejects.toThrow(REFUSED_UNLINK);
-          });
+      it("repointing a link onto, or off, a login-carrying guardian needs 'admit children' (#239)", async () => {
+        // An UPDATE reaches both transitions an INSERT does: repointing a link
+        // onto a guardian who signs in hands that account a child; repointing
+        // one off takes a child away from an account that had it.
+        const noLoginLinkOf = async () => {
+          const guardianId = await noLoginGuardian();
+          return one(
+            await client.query<{ id: string }>(
+              `insert into student_guardians (school_id, student_id, guardian_id) values ($1, $2, $3) returning id`,
+              [S1, s.stuPriB, guardianId],
+            ),
+          ).id;
+        };
+        // Without it, the trigger refuses both, even on a path that skips the
+        // table rules (the owner connection, signed in as a teacher).
+        await client.query("begin");
+        try {
+          const linkId = await noLoginLinkOf();
+          const otherGuardian = await noLoginGuardian();
+          await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: TPRI, role: "authenticated" })]);
+          expect((await attempt("update student_guardians set guardian_id = $1 where id = $2", [s.gdnS1, linkId]))?.message).toMatch(REFUSED_LINK);
+          expect((await attempt("update student_guardians set guardian_id = $1 where id = $2", [otherGuardian, s.sgPriA]))?.message).toMatch(REFUSED_UNLINK);
+        } finally {
+          await client.query("rollback");
         }
+        // With it, a counsellor may do both.
+        await seededAs(
+          CNS,
+          async () => {
+            await givesAdmit(CNS);
+            return { linkId: await noLoginLinkOf(), otherGuardian: await noLoginGuardian() };
+          },
+          async ({ linkId, otherGuardian }) => {
+            const onto = await client.query("update student_guardians set guardian_id = $1 where id = $2", [s.gdnS1, linkId]);
+            expect(onto.rowCount).toBe(1);
+            const off = await client.query("update student_guardians set guardian_id = $1 where id = $2", [otherGuardian, s.sgPriA]);
+            expect(off.rowCount).toBe(1);
+          },
+        );
       });
     });
 
@@ -5624,7 +5629,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // parent off from a child is the same transition an UPDATE reaches, so it
       // reads the same way in the logs.
       const REFUSED_UNLINK =
-        /only principal or office may unlink a child from a guardian carrying a login/i;
+        /only staff who admit children may unlink a child from a guardian carrying a login/i;
 
       // ── the gate itself ─────────────────────────────────────────────────────
       it("a linked-but-unconfirmed parent reads ZERO rows everywhere", async () => {
@@ -5996,14 +6001,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a counselor and a teacher may not clear one, even given the family records", async () => {
+      it("clearing a confirmation needs 'admit children' (#239): a counsellor or teacher given it may; without it the trigger refuses", async () => {
         for (const uid of [CNS, TPRI] as const) {
-          const err = await forgeAs(
-            uid,
-            `update student_guardians set confirmed_at = null, confirmed_by = null where id = $1`,
-            [s.sgPriA],
-          );
-          expect(err?.message, `user ${uid} must not clear a confirmation`).toMatch(REFUSED_CONFIRM);
+          const err = await forgeAs(uid, `update student_guardians set confirmed_at = null, confirmed_by = null where id = $1`, [s.sgPriA]);
+          expect(err, `user ${uid}, given admit children, clears a confirmation`).toBeNull();
+        }
+        // The owner connection signed in as the counsellor skips the table
+        // rules, as a security definer function would; the trigger still refuses.
+        await client.query("begin");
+        try {
+          await claimsAs(CNS);
+          const err = await attempt(`update student_guardians set confirmed_at = null, confirmed_by = null where id = $1`, [s.sgPriA]);
+          expect(err?.message).toMatch(REFUSED_CONFIRM);
+        } finally {
+          await client.query("rollback");
         }
       });
 
@@ -6146,7 +6157,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await idsNow("students")).toEqual([s.stuSec]);
 
           // The school corrects the address: the privileged relink path, the
-          // same one createParentAccount uses, by the office (#64).
+          // same one the parent's sign-in uses, by the office (#64, #239).
           await claimsAs(OFF);
           const relinked = await client.query(
             `update guardians set user_id = $1 where id = $2 and school_id = $3`,
@@ -6278,31 +6289,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           }
         });
 
-        it("a teacher given the family records cannot delete a link to a guardian carrying a login", async () => {
-          // The hole itself: given pupils.admit for the case, the table rules
-          // admit TSEC, so the trigger is what refuses.
+        it("deleting a link to a guardian carrying a login needs 'admit children' (#239): given it, a teacher may", async () => {
           const err = await inTx(async (as) => {
             await giveAbility(TSEC, "pupils.admit");
             await as(TSEC);
             return attempt("delete from student_guardians where id = $1", [s.sgSecPending]);
           });
-          expect(err?.message).toMatch(REFUSED_UNLINK);
-
-          // The outcome, not merely the error: the link is still there.
-          const row = await client.query(
-            "select id from student_guardians where id = $1",
-            [s.sgSecPending],
-          );
-          expect(row.rowCount).toBe(1);
+          expect(err).toBeNull();
         });
 
-        it("a counselor cannot either — the role list is principal and office", async () => {
-          const err = await inTx(async (as) => {
-            await giveAbility(CNS, "pupils.admit");
-            await as(CNS);
-            return attempt("delete from student_guardians where id = $1", [s.sgPriA]);
-          });
-          expect(err?.message).toMatch(REFUSED_UNLINK);
+        it("without it the trigger refuses, even on a path that skips the table rules, and the link stays", async () => {
+          await client.query("begin");
+          try {
+            await claimsAs(CNS);
+            const err = await attempt("delete from student_guardians where id = $1", [s.sgPriA]);
+            expect(err?.message).toMatch(REFUSED_UNLINK);
+            expect((await client.query("select id from student_guardians where id = $1", [s.sgPriA])).rowCount).toBe(1);
+          } finally {
+            await client.query("rollback");
+          }
         });
 
         it("the office still can — correcting a wrong link is its act; the principal no longer writes links (#64)", async () => {
@@ -6319,8 +6324,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
 
         it("another school's principal still cannot — zero rows, not a raise", async () => {
-          // P2 holds principal, so the trigger's role check would pass; what
-          // stops them is the policy's is_member() leg, a layer above.
+          // P2 holds nothing in school 1; what stops them is the table rules,
+          // a layer above the trigger.
           const del = await asUser(P2, (c) =>
             c.query("delete from student_guardians where id = $1", [s.sgSecPending]),
           );
@@ -6566,8 +6571,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   // ── No self-provisioning: an auth-user insert provisions NOTHING (F32) ──────
   // Rahat is invite-only. Accounts are created by the school or by Rahat, and
   // every one of them is born through a controlled path that does its own
-  // explicit provisioning (createParentAccount for a parent today; school and
-  // staff onboarding is the Rahat team's manual act). The testing-era trigger
+  // explicit provisioning (a parent's sign-in when the office accepts their
+  // child's application, lib/admissions/parent-sign-in.ts; staff added by the
+  // admin; a school and its admin by the Rahat team). The testing-era trigger
   // on_auth_user_created did the opposite — it gave EVERY new auth user a
   // 'My school' tenant and a principal staff row, including every parent
   // invited by inviteUserByEmail. Migration 20260806130000 retired it. This is
@@ -8087,6 +8093,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             phone: "9876543210",
             source: "application",
           });
+          // Each person on the application remembers the family record it became (step 9).
+          expect(
+            (await client.query("select relation, guardian_id from admission_application_people where application_id = $1 order by relation", [appId])).rows,
+          ).toEqual([
+            { relation: "father", guardian_id: r.guardian_ids[0] },
+            { relation: "mother", guardian_id: known },
+          ]);
           // The application accepted with the child; the step kept; the ledger holds ids, never names.
           expect(await rowOf("select status, student_id from admission_applications where id = $1", [appId])).toEqual({ status: "accepted", student_id: r.student_id });
           const officeStaff = await staffIdOf(OFF);
@@ -8111,41 +8124,47 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("accepting links a parent who already signs in only for the office or the principal for now (#239); anyone else who admits children is told so", async () => {
+      it("accepting links a parent who already signs in for whoever admits children, a counsellor given it included (#239)", async () => {
         await inTx(async (as) => {
           await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
           await giveAbility(CNS, "pupils.admit");
           await asServer();
           const sentTara = await submit(childApplication({ first_name: "Tara" }));
-          const sentIsha = await submit(childApplication({ first_name: "Isha" }));
           await as(null);
-          const idOf = async (reference: string) =>
-            (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [reference])).id;
-          const motherOf = async (app: string) =>
-            (await rowOf<{ id: string }>("select id from admission_application_people where application_id = $1 and relation = 'mother'", [app])).id;
-          const tara = await idOf(sentTara.reference);
-          const isha = await idOf(sentIsha.reference);
-          const taraMother = await motherOf(tara);
-          const ishaMother = await motherOf(isha);
+          const tara = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [sentTara.reference])).id;
+          const taraMother = (
+            await rowOf<{ id: string }>("select id from admission_application_people where application_id = $1 and relation = 'mother'", [tara])
+          ).id;
           const signsIn = await insId(
             "insert into guardians (school_id, full_name, email, user_id) values ($1, 'Neha Sharma', 'neha@example.test', $2) returning id",
             [S1, GPAR4],
           );
-          const accept = "select public.accept_admission_application($1, 'submitted', $2, '2019-01-01', $3, $4, '2026-04-01', null, null, $5) as r";
-          // The counsellor, given "admit children", accepts, but not with a link to a parent who signs in.
           await as(CNS);
-          expect(await hintFrom(accept, [tara, "Tara Sharma", "ADM-901", s.lvl3, JSON.stringify([{ person_id: taraMother, guardian_id: signsIn }])])).toBe(
-            "family_link_login",
-          );
-          expect((await rowOf<{ status: string }>("select status from admission_applications where id = $1", [tara])).status).toBe("submitted");
-          expect(await hintFrom(accept, [tara, "Tara Sharma", "ADM-901", s.lvl3, "[]"])).toBe("no error");
-          // The office links her.
-          await as(OFF);
-          expect(await hintFrom(accept, [isha, "Isha Sharma", "ADM-902", s.lvl3, JSON.stringify([{ person_id: ishaMother, guardian_id: signsIn }])])).toBe("no error");
+          const r = one(
+            await client.query<{ r: { student_id: string } }>(
+              "select public.accept_admission_application($1, 'submitted', 'Tara Sharma', '2019-01-01', 'ADM-901', $2, '2026-04-01', null, null, $3) as r",
+              [tara, s.lvl3, JSON.stringify([{ person_id: taraMother, guardian_id: signsIn }])],
+            ),
+          ).r;
           await as(null);
-          expect((await rowOf<{ n: number }>("select count(*)::int as n from student_guardians where guardian_id = $1", [signsIn])).n).toBe(1);
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from student_guardians where guardian_id = $1 and student_id = $2", [signsIn, r.student_id])).n).toBe(1);
+          expect((await rowOf<{ guardian_id: string }>("select guardian_id from admission_application_people where id = $1", [taraMother])).guardian_id).toBe(signsIn);
         });
       });
+
+      it("a school admin's sign-in is never a parent's: not on a new guardian, nor put on one, whoever writes it", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          expect(await hintFrom("insert into guardians (school_id, full_name, user_id) values ($1, 'Admin Parent', $2)", [S1, ADM])).toBe("parent_is_admin");
+          const plain = await insId("insert into guardians (school_id, full_name) values ($1, 'Plain Parent') returning id", [S1]);
+          expect(await hintFrom("update guardians set user_id = $1 where id = $2", [ADM, plain])).toBe("parent_is_admin");
+          await as(OFF);
+          expect(await hintFrom("update guardians set user_id = $1 where id = $2", [ADM, plain])).toBe("parent_is_admin");
+          // Any other sign-in is still given by whoever admits children.
+          expect(await hintFrom("update guardians set user_id = $1 where id = $2", [GPAR4, plain])).toBe("no error");
+        });
+      });
+
 
       it("admit_student admits into a Class only; place_student places later, and fills in a missing Class", async () => {
         await inTx(async (as) => {

@@ -24,7 +24,7 @@ import { revalidatePath } from "next/cache";
 import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
-import { resolveStaffAccount } from "@/lib/auth/resolve-account";
+import { resolveAccount } from "@/lib/auth/resolve-account";
 import { EMAIL_REGEX } from "@/lib/contact";
 import { sendStaffWelcome } from "@/lib/email/staff-welcome";
 import { recordEvent } from "@/lib/events";
@@ -181,7 +181,7 @@ export async function addStaffMember(slug: string, input: StaffInput): Promise<A
       console.error("[setup-staff] admin client unavailable:", e);
       return { ok: false, error: copy.errors.signInsUnavailable };
     }
-    const account = await resolveStaffAccount(admin, email);
+    const account = await resolveAccount(admin, email);
     if (account.kind === "failed") return { ok: false, error: account.error, field: "email" };
     userId = account.userId;
     signIn = account.kind;

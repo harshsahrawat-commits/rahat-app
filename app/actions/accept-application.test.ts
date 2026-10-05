@@ -11,12 +11,15 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * what is sent, the duplicate step, and the refusals in words.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockToday } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockToday, mockGiveSignIn } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockToday: vi.fn(),
+  mockGiveSignIn: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+// The parent's sign-in has its own tests (lib/admissions/parent-sign-in.test.ts).
+vi.mock("@/lib/admissions/parent-sign-in", () => ({ giveParentSignIn: mockGiveSignIn }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/attendance/register", async (actual) => ({
   ...(await actual<typeof import("@/lib/attendance/register")>()),
@@ -62,17 +65,22 @@ const input = (over: Partial<AcceptInput> = {}): AcceptInput => ({
 const accepted = { "rpc.accept_admission_application": { data: { student_id: CHILD, enrollment_id: id(10), guardian_ids: [id(11)], linked_guardian_ids: [KNOWN] } } };
 const sentArgs = (supabase: ReturnType<typeof setup>, fn: string) => supabase.callsFor(`rpc.${fn}`)[0]?.args[0] as Record<string, unknown>;
 
+const SIGNED_IN = { ok: true, kind: "created", email: "pooja@example.test", emailed: true };
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockToday.mockReturnValue(TODAY);
+  mockGiveSignIn.mockResolvedValue(SIGNED_IN);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("acceptApplication", () => {
   it("accepts in one step, from the status the page showed, with the links the office kept", async () => {
     const supabase = setup(accepted);
-    expect(await acceptApplication("sunrise", APP, input())).toEqual({ ok: true, id: CHILD });
+    expect(await acceptApplication("sunrise", APP, input())).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN });
     expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
+    // Then the parent the family chose gets their sign-in (step 9).
+    expect(mockGiveSignIn).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL }), APP);
     expect(sentArgs(supabase, "possible_same_child")).toEqual({
       p_school_id: SCHOOL,
       p_full_name: "Anika Test",
@@ -96,7 +104,7 @@ describe("acceptApplication", () => {
 
   it("admits into the Class only when no Section is chosen, and then sends no roll number", async () => {
     const supabase = setup(accepted);
-    expect(await acceptApplication("sunrise", APP, input({ sectionId: null, links: [] }))).toEqual({ ok: true, id: CHILD });
+    expect(await acceptApplication("sunrise", APP, input({ sectionId: null, links: [] }))).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN });
     const args = sentArgs(supabase, "accept_admission_application");
     expect(args).not.toHaveProperty("p_section_id");
     expect(args).not.toHaveProperty("p_roll_no");
@@ -158,8 +166,19 @@ describe("acceptApplication", () => {
     });
     expect(first.callsFor("rpc.accept_admission_application")).toHaveLength(0);
     const second = setup({ ...accepted, ...same });
-    expect(await acceptApplication("sunrise", APP, input({ differentFrom: [OTHER] }))).toEqual({ ok: true, id: CHILD });
+    expect(await acceptApplication("sunrise", APP, input({ differentFrom: [OTHER] }))).toEqual({ ok: true, id: CHILD, signIn: SIGNED_IN });
     expect(second.callsFor("rpc.accept_admission_application")).toHaveLength(1);
+  });
+
+  it("keeps the child admitted when the sign-in can't be given, and says why", async () => {
+    setup(accepted);
+    mockGiveSignIn.mockResolvedValue({ ok: false, error: "Sign-ins can't be given just now. Try again later." });
+    expect(await acceptApplication("sunrise", APP, input())).toEqual({
+      ok: true,
+      id: CHILD,
+      signIn: { ok: false, error: "Sign-ins can't be given just now. Try again later." },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
   it("puts the database's refusals into words, with the field at fault", async () => {
@@ -173,10 +192,6 @@ describe("acceptApplication", () => {
     });
     expect(await refusedBy({ code: "23514", hint: "application_session" })).toMatchObject({ field: "section" });
     expect(await refusedBy({ code: "23514", hint: "family_invalid" })).toEqual({ ok: false, error: "The family's records have changed. Reload the page." });
-    expect(await refusedBy({ code: "42501", hint: "family_link_login" })).toMatchObject({
-      ok: false,
-      error: expect.stringMatching(/^A parent who already signs in to Rahat can be linked only by the office or the principal for now\./),
-    });
     expect(await refusedBy({ code: "23505", hint: "admission_no_taken" })).toMatchObject({ field: "admissionNo" });
     expect(await refusedBy({ code: "23514", hint: "class_unknown" })).toMatchObject({ field: "classLevel" });
     expect(await refusedBy({ code: "23514", hint: "place_outside_session" })).toMatchObject({ field: "admittedOn" });
@@ -186,5 +201,7 @@ describe("acceptApplication", () => {
     });
     expect(await refusedBy({ code: "08006" })).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+    // A refused accept gives no sign-in.
+    expect(mockGiveSignIn).not.toHaveBeenCalled();
   });
 });

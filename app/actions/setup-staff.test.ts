@@ -21,7 +21,7 @@ const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockResolve, mockWel
 vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
-vi.mock("@/lib/auth/resolve-account", () => ({ resolveStaffAccount: mockResolve }));
+vi.mock("@/lib/auth/resolve-account", () => ({ resolveAccount: mockResolve }));
 vi.mock("@/lib/email/staff-welcome", () => ({ sendStaffWelcome: mockWelcome }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => mockAdmin }));
 

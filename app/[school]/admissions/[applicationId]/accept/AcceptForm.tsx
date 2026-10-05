@@ -15,12 +15,15 @@
  * ticked, so they are not recorded twice.
  *
  * Saving asks acceptApplication, which first looks for the child among the
- * school's children, as admitting does; on success the child's record opens.
- * A refused field is marked and receives the focus.
+ * school's children, as admitting does, then gives the parent the family
+ * chose their sign-in (step 9). Then the application's page opens: it shows
+ * the child admitted, links to their record, and says what happened to the
+ * sign-in (the outcome rides in the address as ?signIn=), with "Give the
+ * sign-in" if it could not be given. A refused field is marked and receives
+ * the focus.
  */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
@@ -28,6 +31,7 @@ import { acceptApplication, type AcceptField, type AcceptInput } from "@/app/act
 import type { SameChild } from "@/app/actions/admit";
 import type { Status } from "@/lib/admissions/applications";
 import type { KnownParent } from "@/lib/admissions/known-parents";
+import { signInArrival } from "@/lib/admissions/parent-sign-in-arrival";
 import type { AdmitContext } from "@/lib/admissions/read";
 import { isFull, suggestSection } from "@/lib/admissions/sections";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
@@ -70,7 +74,6 @@ export default function AcceptForm({
   today: string;
 }) {
   const copy = acceptCopy(terms);
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   // The application's session's Sections of a Class, and the one with the most free seats.
@@ -89,6 +92,7 @@ export default function AcceptForm({
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<AcceptField | null>(null);
   const [sameChildren, setSameChildren] = useState<SameChild[] | null>(null);
+  const signInPerson = people.find((p) => p.forSignIn) ?? null;
   const refs = useRef<Partial<Record<AcceptField, HTMLInputElement | HTMLSelectElement | null>>>({});
   const bind = (f: AcceptField) => (el: HTMLInputElement | HTMLSelectElement | null) => {
     refs.current[f] = el;
@@ -128,7 +132,10 @@ export default function AcceptForm({
       setField(null);
       const result = await acceptApplication(school, applicationId, input);
       if (result.ok) {
-        router.push(`/${school}/students/${result.id}`);
+        // A full page load, not router.push: in Next.js 15.5 a move made right
+        // after a save can stall on the old page (#252), and this happens once
+        // per child.
+        window.location.assign(`/${school}/admissions/${applicationId}?signIn=${signInArrival(result.signIn)}`);
         return;
       }
       if (result.sameChildren) {
@@ -378,7 +385,7 @@ export default function AcceptForm({
             </PrimaryButton>
             <FormMessage error={field ? null : error} />
           </div>
-          <p className="text-[14px] text-muted">{copy.noEmail}</p>
+          {signInPerson?.email ? <p className="text-[14px] text-muted">{copy.signInNote(signInPerson.name, signInPerson.email)}</p> : null}
         </div>
       )}
     </form>

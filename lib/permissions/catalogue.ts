@@ -53,7 +53,7 @@ export const PERMISSIONS = [
   { code: "pupils.family", sentence: "See a child's family: parents' names, phone numbers and emails.", byReach: true },
   {
     code: "pupils.admit",
-    sentence: "Admit a new child, correct a child's details, and record a child leaving.",
+    sentence: "Admit a new child and give their parents a sign-in, correct a child's details, and record a child leaving.",
     byReach: true,
   },
   {
