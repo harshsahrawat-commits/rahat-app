@@ -7606,6 +7606,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await set(s.lvl3, "seats_offered", 999);
           now = await states(s.sess1);
           expect(now["Class III"]).toMatchObject({ state: "open", free: 999 - now["Class III"]!.new_children });
+          // A new child counts against the new seats once, also when moved between Class III's
+          // Sections; a child who has left frees the seat.
+          const fresh = now["Class III"]!.new_children;
+          const newcomer = await rowOf<{ id: string }>(
+            "insert into students (school_id, full_name) values ($1, 'New This Year') returning id",
+            [S1],
+          );
+          await client.query("select public.admit_student($1, $2, '2026-06-01')", [newcomer.id, s.lvl3]);
+          const firstPlace = await rowOf<{ id: string }>("select public.place_student($1, $2, '2026-06-01') as id", [
+            newcomer.id,
+            s.secPriA,
+          ]);
+          expect((await states(s.sess1))["Class III"]!.new_children).toBe(fresh + 1);
+          await as(null);
+          await client.query("select public.move_student($1, $2, '2026-06-15')", [firstPlace.id, s.secPriB]);
+          await as(OFF);
+          expect((await states(s.sess1))["Class III"]!.new_children).toBe(fresh + 1);
+          await client.query("select public.withdraw_student($1, '2026-06-30', 'Moved to Pune')", [newcomer.id]);
+          expect((await states(s.sess1))["Class III"]!.new_children).toBe(fresh);
           await set(s.lvl3, "seats_offered", null);
           // Every seat taken: full.
           await as(null);

@@ -33,8 +33,8 @@
 -- seats recorded; in the running session, 'needs_seats' with no Sections;
 -- 'open' when a Section has no seats recorded (seats unknown: capacity is
 -- advisory); else 'open' or 'full' by the seats left. New seats count the
--- children whose first place in the school is in that session's Sections of
--- the Class; accepted applications waiting for a Section join the count when
+-- children now placed in that session's Sections of the Class whose first
+-- place in the school began in that session, each child once; accepted applications waiting for a Section join the count when
 -- accepting is built (step 8).
 --
 -- Rows are read and written by the school's admin and by whoever holds
@@ -236,12 +236,18 @@ as $$
            case when count(sec.id) > 0 and count(sec.id) = count(sec.capacity) then sum(sec.capacity)::integer end as capacity,
            coalesce(sum((select count(*) from public.enrollments e
                          where e.section_id = sec.id and e.school_id = sec.school_id and e.valid_to is null)), 0)::integer as placed,
-           coalesce(sum((select count(*) from public.enrollments e
-                         where e.section_id = sec.id and e.school_id = sec.school_id
-                           and not exists (
-                             select 1 from public.enrollments earlier
-                             where earlier.student_id = e.student_id and earlier.school_id = e.school_id
-                               and earlier.valid_from < (select starts_on from ses)))), 0)::integer as new_children
+           -- Counted per child across the Class, from current places only: a
+           -- child moved between its Sections counts once, and a child who
+           -- has left frees the seat.
+           (select count(distinct e.student_id)
+              from public.enrollments e
+              join public.sections s2 on s2.id = e.section_id and s2.school_id = e.school_id
+             where s2.class_level_id = cl.id and s2.session_id = p_session_id and s2.school_id = p_school_id
+               and e.valid_to is null
+               and not exists (
+                 select 1 from public.enrollments earlier
+                 where earlier.student_id = e.student_id and earlier.school_id = e.school_id
+                   and earlier.valid_from < (select starts_on from ses)))::integer as new_children
     from public.class_levels cl
     left join public.sections sec
       on sec.class_level_id = cl.id and sec.school_id = cl.school_id and sec.session_id = p_session_id
