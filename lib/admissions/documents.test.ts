@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCEPT, checkDocuments, documentPath, fileProblem, kindsFor, MAX_BYTES } from "./documents";
+import { ACCEPT, checkDocuments, documentPath, fileProblem, inFormOrder, kindsFor, MAX_BYTES } from "./documents";
 
 describe("documents on the admission form", () => {
   it("asks a child starting school only for a photo and birth certificate", () => {
@@ -36,5 +36,23 @@ describe("documents on the admission form", () => {
   it("stores each file in its school's and application's folder", () => {
     expect(documentPath("s1", "a1", { kind: "birth_certificate", n: 2, type: "application/pdf" })).toBe("s1/a1/birth_certificate-2.pdf");
     expect(documentPath("s1", "a1", { kind: "photo", n: 1, type: "image/jpeg" })).toBe("s1/a1/photo-1.jpg");
+  });
+
+  it("lists documents in the form's order, the photo first, each kind's pages in turn", () => {
+    const stored = [
+      { kind: "report_card", n: 2 },
+      { kind: "birth_certificate", n: 1 },
+      { kind: "transfer_certificate", n: 1 },
+      { kind: "report_card", n: 1 },
+      { kind: "photo", n: 1 },
+    ];
+    expect(inFormOrder(stored).map((d) => `${d.kind}-${d.n}`)).toEqual([
+      "photo-1",
+      "birth_certificate-1",
+      "report_card-1",
+      "report_card-2",
+      "transfer_certificate-1",
+    ]);
+    expect(stored[0]).toEqual({ kind: "report_card", n: 2 });
   });
 });

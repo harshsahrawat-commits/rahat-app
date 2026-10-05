@@ -6,8 +6,9 @@
  * family or close the application asked once more in place, and the
  * admission test result for Classes IX and XI. Each decision is saved from
  * the status this page was read at, so two people can't decide at once. The
- * actions revalidate the admissions pages, so the page redraws with the
- * change (as School set-up does, useSetupAction.ts).
+ * actions revalidate the school's pages, so the page redraws with the change
+ * (as School set-up does, useSetupAction.ts, which also wakes a redraw that
+ * Next.js 15.5 leaves stuck, #252).
  */
 
 import { useState } from "react";

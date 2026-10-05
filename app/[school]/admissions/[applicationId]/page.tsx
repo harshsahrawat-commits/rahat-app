@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import RefusalView from "@/components/app/RefusalView";
 import { childName, hasAdmissionTest, maskedAadhaar, receivedAt, type Status } from "@/lib/admissions/applications";
-import { DOCUMENTS_BUCKET, type DocumentKind } from "@/lib/admissions/documents";
+import { DOCUMENTS_BUCKET, inFormOrder, type DocumentKind } from "@/lib/admissions/documents";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -74,9 +74,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
       .from("admission_application_documents")
       .select("id, kind, n, storage_path, size_bytes")
       .eq("application_id", app.id)
-      .eq("school_id", schoolId)
-      .order("kind")
-      .order("n"),
+      .eq("school_id", schoolId),
     supabase
       .from("admission_application_steps")
       .select("id, action, from_status, to_status, note, by_staff_id, created_at")
@@ -96,7 +94,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
       .neq("id", app.id),
   ]);
   const people = readData(peopleRows) ?? [];
-  const documents = readData(documentRows) ?? [];
+  const documents = inFormOrder(readData(documentRows) ?? []);
   const steps = readData(stepRows) ?? [];
   const klass = readData(classRow);
   const sessionName = readData(sessionRow)?.name ?? "";
@@ -170,20 +168,22 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
       ) : null}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-        <div className="flex min-w-0 flex-col gap-10">
-          <Block title={copy.sections.child}>
+        {/* In the form's order; on a wide screen the short parts sit side by side so the page uses its width. */}
+        <div className="grid min-w-0 content-start gap-10 xl:grid-cols-2 xl:gap-x-12">
+          <Block title={copy.sections.child} className="xl:col-start-1 xl:row-start-1">
             <Facts
               rows={[
                 [copy.fields.name, name],
                 [copy.fields.dateOfBirth, formatDate(app.date_of_birth)],
-                [copy.fields.age, app.age_months === null ? null : monthsInWords(app.age_months)],
+                // The age is counted only for a Class with an age rule.
+                ...(app.age_months === null ? [] : [[copy.fields.age, monthsInWords(app.age_months)] as [string, string]]),
                 [copy.fields.gender, copy.genders[app.gender] ?? app.gender],
               ]}
             />
           </Block>
 
-          <Block title={copy.sections.family}>
-            <div className="grid gap-4 xl:grid-cols-2">
+          <Block title={copy.sections.family} className="xl:col-span-2 xl:row-start-2">
+            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {people.map((p) => (
                 <div key={p.id} className="rounded-md border border-border p-4">
                   <p className="text-[16px] font-medium text-text">
@@ -207,7 +207,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
             </div>
           </Block>
 
-          <Block title={copy.sections.home}>
+          <Block title={copy.sections.home} className="xl:col-start-2 xl:row-start-1">
             <Facts
               rows={[
                 [copy.fields.address, app.address],
@@ -217,7 +217,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
             />
           </Block>
 
-          <Block title={copy.sections.schooling}>
+          <Block title={copy.sections.schooling} className="xl:col-start-1 xl:row-start-3">
             <Facts
               rows={
                 app.first_time_in_school
@@ -256,7 +256,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
             ) : null}
           </Block>
 
-          <Block title={copy.sections.ids}>
+          <Block title={copy.sections.ids} className="xl:col-start-2 xl:row-start-3">
             <Facts
               rows={[
                 [copy.fields.apaar, identifier(app.apaar_id, app.apaar_declined)],
@@ -350,9 +350,9 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
   );
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+function Block({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section className={`flex min-w-0 flex-col gap-3 ${className}`}>
       <h2 className="font-heading font-semibold text-text text-[22px] leading-[1.2]">{title}</h2>
       {children}
     </section>

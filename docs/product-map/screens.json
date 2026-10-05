@@ -3219,7 +3219,7 @@
     "The heading 'Applications', 'Every application and waiting-list entry from your school's QR form, newest first.', and links to 'Admissions settings' and 'QR poster'",
     "'Session' (All sessions, or one) and 'Class' (All Classes, or one); and status buttons with counts: 'All', 'New', 'Waiting list', and any other status an application has ('Under review', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn')",
     "'5 applications.' or '2 of 5 applications.'",
-    "A table across the page: Child (with 'Possible duplicate' when another application has the same name and date of birth, and 'Outside the age rule' when the form warned), Class and session, Received ('5 Oct, 10:42 am', in India's time), Status, Main contact (name and mobile), Documents ('None', '1 file', '4 files'), Reference",
+    "A table across the page: Child (the child's name opens the application's page; with 'Possible duplicate' when another application has the same name and date of birth, and 'Outside the age rule' when the form warned), Class and session, Received ('5 Oct, 10:42 am', in India's time), Status, Main contact (name and mobile), Documents ('None', '1 file', '4 files'), Reference",
     "With no applications: 'No applications yet. Parents apply from your school's QR poster.' With none matching: 'No applications match these filters.' and 'Show all'",
     "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
@@ -3242,26 +3242,32 @@
      "label": "Admissions settings",
      "to": "/[school]/admissions/settings",
      "when": null,
-     "at": "app/[school]/admissions/page.tsx:104"
+     "at": "app/[school]/admissions/page.tsx:105"
     },
     {
      "label": "QR poster",
      "to": "/[school]/admissions/poster",
      "when": null,
-     "at": "app/[school]/admissions/page.tsx:107"
+     "at": "app/[school]/admissions/page.tsx:108"
     },
     {
      "label": "All / New / Waiting list (status buttons)",
      "to": "/[school]/admissions",
      "when": "Every status button",
-     "at": "app/[school]/admissions/page.tsx:128",
+     "at": "app/[school]/admissions/page.tsx:129",
      "toNote": "/[school]/admissions?status=<status>, keeping the session and Class"
     },
     {
      "label": "Show all",
      "to": "/[school]/admissions",
      "when": "No application matches the filters",
-     "at": "app/[school]/admissions/page.tsx:140"
+     "at": "app/[school]/admissions/page.tsx:141"
+    },
+    {
+     "label": "A child's name",
+     "to": "/[school]/admissions/[applicationId]",
+     "when": "Every application in the table",
+     "at": "app/[school]/admissions/page.tsx:164"
     },
     {
      "label": "Go to your home",
@@ -3317,7 +3323,7 @@
      ],
      "result": "opens",
      "note": "The admin and whoever holds 'admit children' (the Office kind by default), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/page.tsx:55",
+     "at": "app/[school]/admissions/page.tsx:56",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -3329,12 +3335,177 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
-     "at": "app/[school]/admissions/page.tsx:60",
+     "at": "app/[school]/admissions/page.tsx:61",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "The admin and whoever holds 'admit children' (the office by default) see the same list; everyone else on staff is told who the page is for. Nobody can open an application yet: an application's own page is step 7.",
+   "differences": "The admin and whoever holds 'admit children' (the office by default) see the same list; everyone else on staff is told who the page is for. The child's name opens the application's page.",
    "asBuilt": "Every application is read in pages of 1,000 through the person's own client (row-level security, migration 20261005160000), with its main contact and the number of documents recorded (migration 20261005180000). Possible duplicates are worked out among the school's applications only, not against children already admitted. No database change."
+  },
+  {
+   "route": "/[school]/admissions/[applicationId]",
+   "name": "[child's name] (tab title: Application — Rahat)",
+   "area": "Staff",
+   "purpose": "Shows one application or waiting-list entry: everything the family entered, the documents that arrived and the history of the office's decisions. Whoever holds 'admit children' (the office by default) moves it on: under review, the waiting list, a seat offered, declined, withdrawn or reopened, and records the admission test result for Classes IX and XI. The admin sees it and changes nothing.",
+   "shows": [
+    "'← Applications', the child's name as the heading, the status ('New', 'Under review', 'Waiting list', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn'), the Class and session ('Class VIII, 2026-27'), the reference ('ADM-5EED-0001') and 'Received 5 Oct, 10:42 am'; 'Joined the waiting list from the form' for a waiting-list entry",
+    "'Possible duplicate' with the references of other applications that have the same name and date of birth, and 'Outside the Class's age rule: 3 years 2 months on the day it is counted. The form warned the family.' when it was",
+    "On the left: 'The child' (name, date of birth, the age on the counting day when the Class has an age rule, gender); 'Parents or guardian', a card for each person with their relation, mobile and email, marked 'Main contact' and 'Sign-in email'; 'Home' (address, locality, pincode); 'Schooling so far' (the first school, or the current or last school, board, last Class, last result, Transfer Certificate and latest results, with 'Class X' details and the parent's transfer when given); 'Identity numbers' (APAAR ID, PEN, and Aadhaar showing only its last four digits, or 'Not given', or 'The parent chose not to give it')",
+    "On the right: 'Decide', with the next steps open from the status (for the admin instead: 'The office decides on applications; as the admin you can see them.', and the test result for Classes IX and XI); 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
+    "After a decision: 'Done.', 'Done. Email sent to ritika.kapoor@example.test.', or 'Done, but the email couldn't be sent: tell the family yourself.', and the page shows the new status and history",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Mark under review / Move to the waiting list / Reopen / Back to the waiting list",
+     "does": "Moves the application one step, from the status the page was read at (someone else's change first is refused with 'Someone changed this application a moment ago. Reload the page to see it.'), and records it in the history. No email",
+     "calls": "admission-decisions.decideApplication",
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:132"
+    },
+    {
+     "label": "Offer a seat… (then 'Offer the seat and email the family')",
+     "does": "For a waiting-list entry: asked once more, then marks a seat offered and emails the family's sign-in address that a seat has opened, asking them to contact the office with their reference",
+     "calls": "admission-decisions.decideApplication",
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:115"
+    },
+    {
+     "label": "Decline… (then 'A note for the family', optional, and 'Decline and email the family')",
+     "does": "Asked once more, then declines it and emails the family that the school can't offer a place, with the note if one is written (up to 500 characters)",
+     "calls": "admission-decisions.decideApplication",
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:99"
+    },
+    {
+     "label": "Mark withdrawn… (then 'Mark withdrawn')",
+     "does": "When the family has said they no longer want a place: asked once more, then marks it withdrawn. No email",
+     "calls": "admission-decisions.decideApplication",
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:115"
+    },
+    {
+     "label": "Cancel",
+     "does": "Closes the question without changing anything",
+     "calls": null,
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:118"
+    },
+    {
+     "label": "Admission test result, then Save",
+     "does": "Classes IX and XI only: sets the result (such as '62/100', up to 200 characters), or clears it when left empty; recorded in the history",
+     "calls": "admission-decisions.saveTestResult",
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:159"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Applications",
+     "to": "/[school]/admissions",
+     "when": null,
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:133"
+    },
+    {
+     "label": "A possible duplicate's reference",
+     "to": "/[school]/admissions/[applicationId]",
+     "when": "Another application has the same name and date of birth",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:156",
+     "toNote": "that application's own page"
+    },
+    {
+     "label": "Open (a document)",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:308",
+     "toNote": "the stored file, through a link that works for ten minutes"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The admin (who sees it and changes nothing) and whoever holds 'admit children' (the Office kind by default, who decides), the only people row-level security lets read applications",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:47",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "not-found",
+     "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' under the app header",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:54",
+     "text": "if (!isUuid(applicationId)) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "not-found",
+     "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:62",
+     "text": "if (!app) notFound();"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228), whatever the address names",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:52",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Whoever holds 'admit children' (the office by default) sees the application and decides; the admin sees the same page with 'The office decides on applications; as the admin you can see them.' in place of the buttons (the owner, 5 October 2026); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting a child is step 8 and is not here yet.",
+   "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only."
   },
   {
    "route": "/[school]/admissions/settings",
