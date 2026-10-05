@@ -34,7 +34,8 @@ export const metadata = { title: "Applications — Rahat" };
  * in, its status, the main contact, how many documents arrived and the
  * reference, with "Possible duplicate" when another application has the same
  * name and date of birth, and "Outside the age rule" when the form warned.
- * What "Admissions" in the header opens.
+ * The child's name opens the application's page (step 7). What "Admissions"
+ * in the header opens.
  *
  * For the school's admin and whoever holds "admit children" (pupils.admit),
  * the only people row-level security lets read applications. The school is
@@ -159,7 +160,12 @@ export default async function ApplicationsPage({
                   {shown.map((r) => (
                     <tr key={r.id} className="border-t border-border align-top">
                       <td className="px-4 py-3">
-                        <span className="text-text font-medium">{childName(r)}</span>
+                        <Link
+                          href={`/${school}/admissions/${r.id}`}
+                          className="text-text font-medium underline underline-offset-4 decoration-muted/50 hover:decoration-text"
+                        >
+                          {childName(r)}
+                        </Link>
                         <span className="mt-1 flex flex-wrap gap-1.5">
                           {duplicates.has(r.id) ? (
                             <span title={copy.duplicateHint} className="rounded border border-primary/60 px-1.5 py-0.5 text-[12px] text-primary-hover">

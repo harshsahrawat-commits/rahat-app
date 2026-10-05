@@ -445,3 +445,31 @@ begin
   cross join (values (stu_1), (stu_2), (stu_3)) as s(id);
 end
 $$;
+
+-- Two applications from the public admission form (docs/admissions.md, steps
+-- 3 and 6), made up, so the office's list and an application's page have
+-- something to show locally: one for Class VIII and one on Class IV's waiting
+-- list. Written straight into the tables, as submit_admission_application
+-- would; no documents (the seed has no files).
+insert into public.admission_applications (
+  id, school_id, session_id, class_level_id, reference, kind, status,
+  first_name, last_name, date_of_birth, gender, address, locality, pincode,
+  first_time_in_school, previous_school, previous_board, previous_class, tc_status, declared, submitted_at
+)
+select v.id::uuid, 'de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-000000000a01', cl.id,
+       v.reference, v.kind, v.status, v.first_name, v.last_name, v.dob::date, v.gender,
+       v.address, v.locality, v.pincode, false, v.previous_school, 'CBSE', v.previous_class, 'later', true,
+       now() - v.ago::interval
+from (values
+  ('de000000-0000-4000-8000-0000000000e1', 'ADM-5EED-0001', 'application', 'submitted', 'Anaya', 'Kapoor', '2013-04-11', 'girl',
+   '14 Sector 9, Rohini', 'Rohini', '110085', 'Bal Bharati Public School', 'VII', 'Class VIII', '2 days'),
+  ('de000000-0000-4000-8000-0000000000e2', 'ADM-5EED-0002', 'waiting_list', 'waiting_list', 'Vihaan', 'Mehta', '2017-09-23', 'boy',
+   '7 Model Town', 'Model Town', '110009', 'Little Angels School', 'III', 'Class IV', '1 day')
+) as v(id, reference, kind, status, first_name, last_name, dob, gender, address, locality, pincode, previous_school, previous_class, class_name, ago)
+join public.class_levels cl on cl.school_id = 'de000000-0000-4000-8000-0000000000a1' and cl.name = v.class_name;
+
+insert into public.admission_application_people (school_id, application_id, relation, full_name, phone, email, is_primary, for_sign_in)
+values
+  ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e1', 'mother', 'Ritika Kapoor', '9810000001', 'ritika.kapoor@example.test', true, true),
+  ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e1', 'father', 'Sameer Kapoor', '9810000002', null, false, false),
+  ('de000000-0000-4000-8000-0000000000a1', 'de000000-0000-4000-8000-0000000000e2', 'father', 'Karan Mehta', '9810000003', 'karan.mehta@example.test', true, true);

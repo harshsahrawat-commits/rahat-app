@@ -7936,6 +7936,78 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("decisions on an application: only a holder of admit children moves it, one step at a time, from where it was read; every step kept; a test result for IX and XI only", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await asServer();
+          const sent = await submit(childApplication());
+          await as(null);
+          const appId = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [sent.reference])).id;
+          const decide = "select public.decide_admission_application($1, $2, $3, $4) as s";
+          // The admin sees applications but doesn't decide; nor does a teacher, or another school.
+          for (const uid of [ADM, TPRI, CUSTK, P2]) {
+            await as(uid);
+            expect(await hintFrom(decide, [appId, "submitted", "under_review", null]), uid).toBe("application_decide_not_allowed");
+          }
+          await as(OFF);
+          expect(one(await client.query<{ s: string }>(decide, [appId, "submitted", "under_review", null])).s).toBe("under_review");
+          // Read before that change: refused, so two people can't decide at once.
+          expect(await hintFrom(decide, [appId, "submitted", "waiting_list", null])).toBe("application_moved");
+          // Only along the steps: a seat is offered from the waiting list, not from review.
+          expect(await hintFrom(decide, [appId, "under_review", "offered", null])).toBe("application_step_invalid");
+          expect(await hintFrom(decide, [appId, "under_review", "accepted", null])).toBe("application_step_invalid");
+          await client.query(decide, [appId, "under_review", "declined", "  The Class is full for this year.  "]);
+          await client.query(decide, [appId, "declined", "under_review", null]);
+          expect(await hintFrom(decide, [S1, "submitted", "under_review", null])).toBe("application_unknown");
+          // Every step kept, with who decided and the note.
+          const officeStaff = await staffIdOf(OFF);
+          const steps = await client.query<{ from_status: string; to_status: string; note: string | null; by_staff_id: string }>(
+            "select from_status, to_status, note, by_staff_id from admission_application_steps where application_id = $1 and action = 'status' order by created_at, id",
+            [appId],
+          );
+          expect(steps.rows.map((r) => `${r.from_status}>${r.to_status}`).sort()).toEqual(
+            ["declined>under_review", "submitted>under_review", "under_review>declined"].sort(),
+          );
+          expect(steps.rows.find((r) => r.to_status === "declined")!.note).toBe("The Class is full for this year.");
+          expect(steps.rows.every((r) => r.by_staff_id === officeStaff)).toBe(true);
+          expect((await rowOf<{ status: string }>("select status from admission_applications where id = $1", [appId])).status).toBe("under_review");
+          // Nobody writes the history or the status directly.
+          expect((await attempt("update admission_application_steps set note = 'x' where application_id = $1", [appId]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("update admission_applications set status = 'accepted' where id = $1", [appId]))?.message).toMatch(/permission denied/i);
+          // The ledger: ids and the step, no note.
+          await as(null);
+          const ledger = await client.query<{ actor_id: string; payload: Record<string, unknown> }>(
+            "select actor_id, payload from events where entity_id = $1 and action = 'admission_application.status_changed'",
+            [appId],
+          );
+          expect(ledger.rowCount).toBe(3);
+          expect(ledger.rows.every((e) => e.actor_id === officeStaff && Object.keys(e.payload).sort().join() === "from,to")).toBe(true);
+          // A test result: Class III has no admission test; Class XI has.
+          await as(OFF);
+          expect(await hintFrom("select public.record_application_test_result($1, '62/100')", [appId])).toBe("application_no_test");
+          await as(null);
+          const lvl11 = await insClassLevel(S1, "Class XI", "XI", 11);
+          await asServer();
+          const xi = await submit(childApplication({ first_name: "Zara", class_level_id: lvl11, stream: "Science" }));
+          await as(null);
+          const xiId = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [xi.reference])).id;
+          await as(ADM);
+          expect(await hintFrom("select public.record_application_test_result($1, '62/100')", [xiId])).toBe("application_decide_not_allowed");
+          await as(OFF);
+          await client.query("select public.record_application_test_result($1, '  62/100 ')", [xiId]);
+          expect((await rowOf<{ test_result: string }>("select test_result from admission_applications where id = $1", [xiId])).test_result).toBe("62/100");
+          await client.query("select public.record_application_test_result($1, '')", [xiId]);
+          expect((await rowOf<{ test_result: string | null }>("select test_result from admission_applications where id = $1", [xiId])).test_result).toBeNull();
+          // The admin reads the whole history; a teacher, a school-added kind and another school read none.
+          await as(ADM);
+          expect((await client.query("select 1 from admission_application_steps where school_id = $1", [S1])).rowCount).toBe(5);
+          for (const uid of [TPRI, CUSTK, P2]) {
+            await as(uid);
+            expect((await client.query("select 1 from admission_application_steps where school_id = $1", [S1])).rowCount, uid).toBe(0);
+          }
+        });
+      });
+
       it("admit_student admits into a Class only; place_student places later, and fills in a missing Class", async () => {
         await inTx(async (as) => {
           await as(OFF);
@@ -9730,6 +9802,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Admissions settings (docs/admissions.md, step 2).
         "admission_seats(uuid,uuid)",
         "admission_streams_ok(text[])",
+        // The office's decisions on an application (docs/admissions.md, step 7).
+        "decide_admission_application(uuid,text,text,text)",
+        "record_application_test_result(uuid,text)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [

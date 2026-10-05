@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   childName,
+  hasAdmissionTest,
+  maskedAadhaar,
+  NEXT_STEPS,
+  STATUSES,
   filtersFrom,
   inScope,
   likelyDuplicates,
@@ -64,5 +68,18 @@ describe("the office's list of applications", () => {
     // 31 December, 8 pm in London, is already New Year's Day in India: this year.
     expect(receivedAt("2025-12-31T20:00:00Z", now)).toMatch(/^1 Jan,? 1:30\s?am$/i);
     expect(receivedAt("2025-06-01T05:00:00Z", now)).toMatch(/^1 Jun 2025,? 10:30\s?am$/i);
+  });
+
+  it("moves along the same steps as the database, and never accepts here", () => {
+    expect(NEXT_STEPS.submitted).toEqual(["under_review", "waiting_list", "declined", "withdrawn"]);
+    expect(NEXT_STEPS.waiting_list).toContain("offered");
+    expect(NEXT_STEPS.under_review).not.toContain("offered");
+    for (const s of STATUSES) expect(NEXT_STEPS[s]).not.toContain("accepted");
+    expect(NEXT_STEPS.accepted).toEqual([]);
+  });
+
+  it("holds an admission test only for Classes IX and XI, and shows only an Aadhaar number's last four digits", () => {
+    expect([8, 9, 10, 11, 12, null].map(hasAdmissionTest)).toEqual([false, true, false, true, false, false]);
+    expect(maskedAadhaar("123412349012")).toBe("•••• •••• 9012");
   });
 });
