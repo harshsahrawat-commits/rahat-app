@@ -265,6 +265,8 @@ create table if not exists storage.buckets (
   id text primary key,
   name text not null,
   public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[],
   created_at timestamptz not null default now()
 );
 
@@ -273,6 +275,8 @@ create table if not exists storage.objects (
   bucket_id text references storage.buckets(id),
   name text not null,
   owner uuid,
+  -- The storage service writes the size and type here once a file is in.
+  metadata jsonb,
   created_at timestamptz not null default now()
 );
 
@@ -298,6 +302,9 @@ async function applySchema(): Promise<void> {
   await client.query("drop schema if exists public cascade");
   await client.query("create schema public");
   await client.query(AUTH_SHIM);
+  // Storage first: since the admission documents (migration 20261005180000)
+  // a migration creates a bucket, as it does on hosted.
+  await client.query(STORAGE_SHIM);
 
   const dir = join(process.cwd(), "supabase", "migrations");
   const files = readdirSync(dir)
@@ -307,9 +314,8 @@ async function applySchema(): Promise<void> {
     await client.query(readFileSync(join(dir, file), "utf8"));
   }
 
-  // Storage wall: shim the platform-owned storage schema, then replay the real
-  // out-of-band bucket policy verbatim (the same file we apply to prod).
-  await client.query(STORAGE_SHIM);
+  // Storage wall: replay the real out-of-band bucket policy verbatim (the
+  // same file we apply to prod) onto the shim made above.
   await client.query(
     readFileSync(
       join(process.cwd(), "supabase", "storage", "documents_bucket.sql"),
@@ -7849,6 +7855,87 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("admission documents: a private bucket with limits; the server records only files that arrived in the application's folder and fit; the office and the admin read them; nobody writes them", async () => {
+        await inTx(async (as) => {
+          const bucket = await rowOf<{ public: boolean; file_size_limit: string; allowed_mime_types: string[] }>(
+            "select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'admission-documents'",
+          );
+          expect(bucket).toEqual({ public: false, file_size_limit: "10485760", allowed_mime_types: ["image/jpeg", "image/png", "application/pdf"] });
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await asServer();
+          const sent = await submit(childApplication());
+          const other = await submit(childApplication({ first_name: "Other" }));
+          type Target = { school_id: string; application_id: string } | null;
+          const target = async (ref: string) =>
+            one(await client.query<{ t: Target }>("select public.admission_upload_target('s1', $1) as t", [ref])).t;
+          const ids = (await target(sent.reference))!;
+          expect(ids.school_id).toBe(S1);
+          expect(await target("ADM-0000-0000")).toBeNull();
+          const otherIds = (await target(other.reference))!;
+          await as(null);
+          const folder = `${ids.school_id}/${ids.application_id}/`;
+          const file = (name: string, type: string | null, size: number | null, bucketId = "admission-documents") =>
+            client.query("insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3)", [
+              bucketId,
+              name,
+              type === null ? null : JSON.stringify({ mimetype: type, size }),
+            ]);
+          await file(`${folder}photo-1.jpg`, "image/jpeg", 2000);
+          await file(`${folder}photo-1.png`, "image/png", 2000); // the same page again, another type: the first stays
+          await file(`${folder}birth_certificate-1.pdf`, "application/pdf", 5000);
+          await file(`${folder}report_card-4.jpg`, "image/jpeg", 1000); // beyond a report card's three pages
+          await file(`${folder}report_card-1.jpg`, "application/pdf", 1000); // the type doesn't match the name
+          await file(`${folder}report_card-2.jpg`, "image/jpeg", 10485761); // over 10 MB
+          await file(`${folder}transfer_certificate-1.pdf`, null, null); // not finished arriving
+          await file(`${folder}notes.txt`, "text/plain", 10); // not a name Rahat gives
+          await file(`${otherIds.school_id}/${otherIds.application_id}/photo-1.jpg`, "image/jpeg", 2000); // another application's
+          await asServer();
+          type Got = { kind: string; n: number }[];
+          const record = async (ref: string) =>
+            one(await client.query<{ r: Got }>("select public.record_application_documents('s1', $1) as r", [ref])).r;
+          expect(await record(sent.reference)).toEqual([
+            { kind: "birth_certificate", n: 1 },
+            { kind: "photo", n: 1 },
+          ]);
+          // Again: nothing new, nothing doubled.
+          expect(await record(sent.reference)).toHaveLength(2);
+          expect(await hintFrom("select public.record_application_documents('s1', 'ADM-0000-0000')")).toBe("application_unknown");
+          await as(null);
+          const saved = await client.query<{ storage_path: string; content_type: string; size_bytes: number }>(
+            "select storage_path, content_type, size_bytes from admission_application_documents where application_id = $1 order by storage_path",
+            [ids.application_id],
+          );
+          expect(saved.rows).toEqual([
+            { storage_path: `${folder}birth_certificate-1.pdf`, content_type: "application/pdf", size_bytes: 5000 },
+            { storage_path: `${folder}photo-1.jpg`, content_type: "image/jpeg", size_bytes: 2000 },
+          ]);
+          // Who reads them, and that nobody writes them.
+          for (const uid of [OFF, ADM]) {
+            await as(uid);
+            expect((await client.query("select 1 from admission_application_documents where school_id = $1", [S1])).rowCount, uid).toBe(2);
+          }
+          for (const uid of [TPRI, CUSTK, P2]) {
+            await as(uid);
+            expect((await client.query("select 1 from admission_application_documents where school_id = $1", [S1])).rowCount, uid).toBe(0);
+          }
+          await as(OFF);
+          expect((await attempt("delete from admission_application_documents where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("update admission_application_documents set size_bytes = 1 where school_id = $1", [S1]))?.message).toMatch(
+            /permission denied/i,
+          );
+          // Old applications get no upload link, and after a day nothing more is recorded.
+          await as(null);
+          await client.query("update admission_applications set submitted_at = now() - interval '3 hours' where id = $1", [ids.application_id]);
+          await asServer();
+          expect(await target(sent.reference)).toBeNull();
+          expect(await record(sent.reference)).toHaveLength(2);
+          await as(null);
+          await client.query("update admission_applications set submitted_at = now() - interval '2 days' where id = $1", [ids.application_id]);
+          await asServer();
+          expect(await hintFrom("select public.record_application_documents('s1', $1)", [sent.reference])).toBe("application_unknown");
+        });
+      });
+
       it("admit_student admits into a Class only; place_student places later, and fills in a missing Class", async () => {
         await inTx(async (as) => {
           await as(OFF);
@@ -9645,7 +9732,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "admission_streams_ok(text[])",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
-      const serverOnly = ["admission_public_page(text)", "submit_admission_application(text,jsonb)"];
+      const serverOnly = [
+        "admission_public_page(text)",
+        "submit_admission_application(text,jsonb)",
+        // Its documents (step 4).
+        "admission_upload_target(text,text)",
+        "record_application_documents(text,text)",
+      ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
         "sync_student_subjects(uuid,uuid)",

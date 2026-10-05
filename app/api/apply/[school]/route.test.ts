@@ -54,10 +54,21 @@ const SAVED = {
   age_outside_rule: false,
 };
 
-function wire(result: { data?: unknown; error?: unknown } = { data: SAVED, error: null }) {
-  const rpc = vi.fn().mockResolvedValue({ data: null, error: null, ...result });
-  mockedAdmin.mockReturnValue({ rpc } as unknown as ReturnType<typeof createAdminClient>);
-  return rpc;
+const TARGET = { school_id: "school-1", application_id: "app-1" };
+
+function wire(
+  result: { data?: unknown; error?: unknown } = { data: SAVED, error: null },
+  { target = { data: TARGET, error: null } as { data: unknown; error: unknown }, linkError = null as unknown } = {},
+) {
+  const rpc = vi.fn(async (fn: string) =>
+    fn === "admission_upload_target" ? target : { data: null, error: null, ...result },
+  );
+  const createSignedUploadUrl = vi.fn(async (path: string) =>
+    linkError ? { data: null, error: linkError } : { data: { path, token: `token-for-${path}`, signedUrl: "x" }, error: null },
+  );
+  const storage = { from: vi.fn(() => ({ createSignedUploadUrl })) };
+  mockedAdmin.mockReturnValue({ rpc, storage } as unknown as ReturnType<typeof createAdminClient>);
+  return Object.assign(rpc, { createSignedUploadUrl, storage });
 }
 
 let ip = 0;
@@ -108,7 +119,15 @@ describe("POST /api/apply/<school>", () => {
     const sent = application();
     const res = await post({ application: sent, website: "" });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, reference: "ADM-7F3A-91C2", kind: "application", reason: null, emailedTo: "neha@example.test" });
+    expect(await res.json()).toEqual({
+      ok: true,
+      reference: "ADM-7F3A-91C2",
+      kind: "application",
+      reason: null,
+      emailedTo: "neha@example.test",
+      uploads: [],
+      uploadsFailed: false,
+    });
     expect(rpc).toHaveBeenCalledWith("submit_admission_application", { p_slug: "sunrise", p_application: sent });
     expect(mockedEmail).toHaveBeenCalledWith({
       to: "neha@example.test",
@@ -143,6 +162,35 @@ describe("POST /api/apply/<school>", () => {
     expect((await post({ application: application() })).status).toBe(400);
     wire({ error: { hint: null, code: "08006", message: "connection" } });
     expect(await (await post({ application: application() })).json()).toEqual({ ok: false, error: "save_failed" });
+  });
+
+  it("gives a one-time upload link for each file chosen, in the application's folder", async () => {
+    const rpc = wire();
+    const documents = [
+      { kind: "photo", n: 1, type: "image/jpeg", size: 200_000 },
+      { kind: "birth_certificate", n: 1, type: "application/pdf", size: 900_000 },
+    ];
+    const res = await post({ application: application(), documents });
+    expect(await res.json()).toMatchObject({
+      ok: true,
+      uploadsFailed: false,
+      uploads: [
+        { kind: "photo", n: 1, path: "school-1/app-1/photo-1.jpg", token: "token-for-school-1/app-1/photo-1.jpg" },
+        { kind: "birth_certificate", n: 1, path: "school-1/app-1/birth_certificate-1.pdf", token: "token-for-school-1/app-1/birth_certificate-1.pdf" },
+      ],
+    });
+    expect(rpc).toHaveBeenCalledWith("admission_upload_target", { p_slug: "sunrise", p_reference: "ADM-7F3A-91C2" });
+    expect(rpc.storage.from).toHaveBeenCalledWith("admission-documents");
+  });
+
+  it("refuses a file list the form can't have, and keeps the application when links can't be made", async () => {
+    wire();
+    // A first-timer has no report card.
+    const res = await post({ application: application(), documents: [{ kind: "report_card", n: 1, type: "image/jpeg", size: 1000 }] });
+    expect(res.status).toBe(400);
+    wire(undefined, { linkError: { message: "storage down" } });
+    const failed = await post({ application: application(), documents: [{ kind: "photo", n: 1, type: "image/jpeg", size: 1000 }] });
+    expect(await failed.json()).toMatchObject({ ok: true, reference: "ADM-7F3A-91C2", uploads: [], uploadsFailed: true });
   });
 
   it("takes five forms in ten minutes from one address", async () => {

@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the documents bucket)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the two document buckets)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-05 at 811721e
+verified: 2026-10-05 at 3f60900
 ---
 
 # Operations
@@ -246,6 +246,24 @@ The file's header says it cannot be a migration because the `postgres` role cann
 2. Add a new timestamped migration with the same SQL, and the bucket's size limit and allowed file types if #46 is done with it. Point `supabase/storage.policy.test.ts` at the migration, and make the tenant-isolation suite create its stand-in `storage` schema before the migration loop instead of after.
 3. Remove the file from `sql_paths` in `supabase/config.toml`, and update `AGENTS.md` and this section.
 4. Promote it like any migration ("Promoting a migration").
+
+## The admission documents bucket
+
+**What it is.** One private Storage bucket, `admission-documents`, holding the files parents upload with a school's public admission form: the child's photo, birth certificate, latest report card and Transfer Certificate (docs/admissions.md, step 4). Every file lives at `{school_id}/{application_id}/{kind}-{n}.{jpg|png|pdf}`, and each one that arrived is recorded in `admission_application_documents`.
+
+**Where it is defined.** Unlike the `documents` bucket, it is created by a migration (`20261005180000_admission_documents.sql`): private, 10 MB a file, JPEG, PNG or PDF only. Before it was promoted, a read-only check of hosted found that the `postgres` role, which `supabase db push` acts as, holds insert on `storage.buckets` and select on `storage.objects`. The tenant-isolation suite builds its stand-in `storage` schema before the migrations for this reason.
+
+**Who reads and writes it.** It has no policy on `storage.objects`, on purpose: nobody signed in, and no visitor, reads, lists or writes it directly. A file goes in only through a one-time upload link that Rahat's server makes with the secret key (`createSignedUploadUrl`) for an application sent in the last two hours, and such a link never overwrites. Files will come out only through short-lived links the server makes after the person's own permissions have read the application (step 7). Like every stored document, a file is write-once: there is no update or delete path. Removing files is an operator's job with the secret key; the test-data wipe does not yet empty this bucket (#248).
+
+**Backups.** A database backup brings back the bucket's entry and the `admission_application_documents` rows, not the files (#7).
+
+Read-only check of hosted, over the read-only connection:
+
+```sql
+select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'admission-documents';
+select count(*) from storage.objects where bucket_id = 'admission-documents';
+select policyname from pg_policies where schemaname = 'storage';
+```
 
 ## Hosted settings read in the dashboard
 

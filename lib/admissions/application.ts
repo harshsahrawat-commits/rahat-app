@@ -161,7 +161,7 @@ export function restoreDraft(stored: unknown): Draft {
 
 // ─── the steps and their checks ─────────────────────────────────────────────
 
-export const STEPS = ["class", "child", "family", "home", "schooling", "finish"] as const;
+export const STEPS = ["class", "child", "family", "home", "schooling", "documents", "finish"] as const;
 export type Step = (typeof STEPS)[number];
 
 /** Each kind of problem a field can have; the page's copy says it in words. */
@@ -341,6 +341,10 @@ export function checkStep(step: Step, draft: Draft, klass: PublicClass | null, t
       if (klass?.transfer_only) text(problems, "transferReason", draft.transferReason, MAX.transferReason, true);
       break;
     }
+    case "documents":
+      // Every document is optional, and a file the bucket wouldn't take is
+      // refused as it is chosen (lib/admissions/documents.ts).
+      break;
     case "finish": {
       if (draft.apaarId.trim() && !draft.apaarDeclined && !/^[0-9]{12}$/.test(digits(draft.apaarId))) problems.apaarId = "digits12";
       if (draft.pen.trim() && !draft.penDeclined && !/^[0-9]{11}$/.test(digits(draft.pen))) problems.pen = "digits11";

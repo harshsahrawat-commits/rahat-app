@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { ACCEPT, checkDocuments, documentPath, fileProblem, kindsFor, MAX_BYTES } from "./documents";
+
+describe("documents on the admission form", () => {
+  it("asks a child starting school only for a photo and birth certificate", () => {
+    expect(kindsFor(true)).toEqual(["photo", "birth_certificate"]);
+    expect(kindsFor(false)).toEqual(["photo", "birth_certificate", "report_card", "transfer_certificate"]);
+  });
+
+  it("takes JPEG, PNG and PDF up to 10 MB, and nothing else", () => {
+    expect(ACCEPT).toBe("image/jpeg,image/png,application/pdf");
+    expect(fileProblem({ type: "image/jpeg", size: 2_000_000 })).toBeNull();
+    expect(fileProblem({ type: "application/pdf", size: MAX_BYTES })).toBeNull();
+    expect(fileProblem({ type: "application/pdf", size: MAX_BYTES + 1 })).toBe("size");
+    expect(fileProblem({ type: "image/heic", size: 1000 })).toBe("type");
+    expect(fileProblem({ type: "image/png", size: 0 })).toBe("empty");
+  });
+
+  it("accepts a list numbered from 1 within each kind's limit, for the kinds the form asks for", () => {
+    const ok = [
+      { kind: "photo", n: 1, type: "image/jpeg", size: 1000 },
+      { kind: "report_card", n: 1, type: "image/jpeg", size: 1000 },
+      { kind: "report_card", n: 2, type: "application/pdf", size: 1000 },
+    ];
+    expect(checkDocuments(ok, false)).toEqual(ok);
+    expect(checkDocuments(undefined, false)).toEqual([]);
+    expect(checkDocuments(ok, true)).toBeNull();
+    expect(checkDocuments([{ kind: "photo", n: 2, type: "image/jpeg", size: 1000 }], false)).toBeNull();
+    expect(checkDocuments([{ kind: "report_card", n: 2, type: "image/jpeg", size: 1000 }], false)).toBeNull();
+    expect(checkDocuments([{ kind: "report_card", n: 4, type: "image/jpeg", size: 1000 }], false)).toBeNull();
+    expect(checkDocuments([{ kind: "photo", n: 1, type: "image/gif", size: 1000 }], false)).toBeNull();
+    expect(checkDocuments([{ kind: "passport", n: 1, type: "image/jpeg", size: 1000 }], false)).toBeNull();
+    expect(checkDocuments("photo", false)).toBeNull();
+  });
+
+  it("stores each file in its school's and application's folder", () => {
+    expect(documentPath("s1", "a1", { kind: "birth_certificate", n: 2, type: "application/pdf" })).toBe("s1/a1/birth_certificate-2.pdf");
+    expect(documentPath("s1", "a1", { kind: "photo", n: 1, type: "image/jpeg" })).toBe("s1/a1/photo-1.jpg");
+  });
+});
