@@ -25,8 +25,9 @@ export function isUnderPath(pathname: string, prefix: string): boolean {
  * (every staff page's address starts with its school, so any top-level path may
  * be a school), beside /parent and the /app entry redirector, so we protect by
  * EXCLUSION: everything that isn't a known public surface is protected.
- * Public = marketing pages, the auth pages + callback, and /api (route handlers
- * do their own auth and must never be redirected to an HTML sign-in page).
+ * Public = marketing pages, the auth pages + callback, schools' admission
+ * forms under /apply, and /api (route handlers do their own auth and must
+ * never be redirected to an HTML sign-in page).
  */
 function isPublicPath(path: string): boolean {
   return (
@@ -38,6 +39,9 @@ function isPublicPath(path: string): boolean {
     path === "/terms" ||
     path === "/sign-in" ||
     path === "/sign-up" ||
+    // A school's public admission form, opened from its QR code
+    // (docs/admissions.md, step 3).
+    isUnderPath(path, "/apply") ||
     isUnderPath(path, "/auth") ||
     isUnderPath(path, "/api")
   );

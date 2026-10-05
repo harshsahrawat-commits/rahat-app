@@ -2,13 +2,13 @@
 purpose: How a child comes into a school through Rahat, from the parent's first visit to the child's first day, with the owner's decisions, the rules it follows, the design and what is built
 read_when: Building or changing anything about applying, admitting, waiting lists, entry-level admissions, a parent's first sign-in or a teacher hearing of a new child
 kind: living
-verified: 2026-10-05 at 5ec7c5a
+verified: 2026-10-05 at 811721e
 ---
 # Admissions
 
 Parents usually visit a school, take a tour, and fill in a paper admission form, or a waiting-list form when the school has no seats. Rahat replaces that paper with one journey: the parent scans the school's QR code and applies on their phone, the office reviews and admits, the parent gets their Rahat sign-in and a welcome guide to the school, and the child's teachers are told so they can help the child settle in.
 
-The owner asked for this on 4 October 2026 and approved the plan on 5 October 2026. **Only what the table at the end marks built exists.** The office's "Admit a child" page (step 1) is the first part: it admits a child directly and is the engine every later step reuses. The admissions settings page (step 2) is where the office or the admin chooses which Classes take applications; until the public form (step 3) is built, nothing else uses those settings.
+The owner asked for this on 4 October 2026 and approved the plan on 5 October 2026. **Only what the table at the end marks built exists.** The office's "Admit a child" page (step 1) is the first part: it admits a child directly and is the engine every later step reuses. The admissions settings page (step 2) is where the office or the admin chooses which Classes take applications, and the public form (step 3) is where parents apply or join the waiting list; until the office's list (step 6), nothing in the school's Rahat shows what parents send.
 
 ## 1. The journey
 
@@ -84,7 +84,7 @@ Still to read from the circular before the entry-level steps: whether points mus
 
 **The child's name.** The application keeps the first and last name as typed; on admitting they are joined into the child's one recorded name (`students.full_name`), which the office can correct before saving.
 
-**The public form** is the one part of Rahat used mostly on phones, so it follows the public website's rule (`docs/marketing-website.md`), checked at phone widths, not the web app's desktop rule. Abuse is kept down with a hidden trap field, limits per network address and per school, size limits, and documents that go straight from the phone to a private storage bucket that limits file size and type. Each application has a public reference number and a private access code sent to the parent; Rahat keeps only a fingerprint of the code.
+**The public form** (`/apply/<school>`, built in step 3) is the one part of Rahat used mostly on phones, so it follows the public website's rule (`docs/marketing-website.md`), checked at 360 and 390 pixels as well as on a laptop, not the web app's desktop rule. It has six short steps (the Class, the child, the parents, home, schooling so far, then identity numbers, a check and the declaration); each says what is missing before moving on, and what the parent types is kept on the phone until it is sent. The page reads only `admission_public_page` (the school's name and words, the sessions offered, each offered Class with the form it opens and its age rule, never a seat count), and sending goes to `POST /api/apply/<school>`, then `submit_admission_application`; only Rahat's server may run either function, and they touch no table for anyone else. The server decides again, at the moment the form arrives, whether it is an application or a waiting-list entry, and the same child, Class and session sent again within an hour returns the first reference. Abuse is kept down with a hidden trap field, limits per network address (five forms in ten minutes) and per school (200 an hour), and a size limit; documents (step 4) will go straight from the phone to a private storage bucket that limits file size and type. Each application has a reference number (ADM-XXXX-XXXX), shown to the parent and emailed to the family's sign-in address. The private access code for following an application comes with the status page (entry level), because until then it would open nothing. A session or Class that parents have applied for cannot be removed in School set-up, so no application is ever lost.
 
 **The QR code** encodes `app.userahat.com/apply/<school>`. A printed poster fixes the school's web address for good.
 
@@ -103,7 +103,7 @@ One page per pull request, in this order. A step with a migration goes to produc
 | 0 | This document; the screens proposed on the product map | — | Done 5 October 2026 (16 screens, 2 changes and 18 arrows proposed on the map for the owner's review) |
 | 1 | The office's "Admit a child" page (the engine) | Yes (`20261005120000_admit_a_child.sql`) | Built 5 October 2026: `/<school>/students/admit`, `app/actions/admit.ts`, `admit_child_with_family` and `possible_same_child` |
 | 2 | Admissions settings for the office and the admin | Yes (`20261005140000_admissions_settings.sql`) | Built 5 October 2026: `/<school>/admissions/settings`, `app/actions/admissions-settings.ts`, three settings tables and `admission_seats`; "Admissions" in the header |
-| 3 | The public form (details) | Yes | Not started |
+| 3 | The public form (details) | Yes (`20261005160000_public_admission_form.sql`) | Built 5 October 2026: `/apply/<school>`, `POST /api/apply/<school>`, `admission_applications` and their people, `admission_public_page` and `submit_admission_application`; `apply` reserved as a school address |
 | 4 | Documents on the form | Yes (a storage bucket) | Not started |
 | 5 | The QR poster | — | Not started |
 | 6 | The office's list of applications | — | Not started |

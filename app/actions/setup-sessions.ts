@@ -238,13 +238,16 @@ export async function removeSession(slug: string, sessionId: string): Promise<Se
   if (error) {
     const kind = setupErrorKind(error);
     if (kind === "in_use") {
-      // Its Sections hold it (or, in a race, it became current).
+      // Its Sections hold it, or parents' applications do (docs/admissions.md,
+      // step 3), or, in a race, it became current.
       const words = await wordsFor(actor);
       return {
         ok: false,
         error: error.message?.includes("schools_current_session_fkey")
           ? words.errors.removeCurrent
-          : words.errors.removeHasSections,
+          : error.message?.includes("admission_applications")
+            ? words.errors.removeHasApplications
+            : words.errors.removeHasSections,
       };
     }
     if (kind === "not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };

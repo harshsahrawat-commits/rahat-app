@@ -8,10 +8,16 @@ import { describe, expect, it } from "vitest";
 import { RESERVED_SLUGS, isAllowedSlug } from "./reserved-slugs";
 
 const ROOT = path.resolve(__dirname, "../..");
-const MIGRATION = readFileSync(
-  path.join(ROOT, "supabase/migrations/20261001130000_small_rules_before_the_first_school.sql"),
-  "utf8",
-);
+// The database's list is the one in the latest migration that pours
+// school_slug_is_allowed() (first 20261001130000; 'apply' joined in
+// 20261005160000, the public admission form).
+const MIGRATIONS_DIR = path.join(ROOT, "supabase/migrations");
+const MIGRATION = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"))
+  .filter((sql) => sql.includes("function public.school_slug_is_allowed(slug text)"))
+  .at(-1)!;
 
 /** The names a request to app.userahat.com/<name> could reach besides a school. */
 function rahatPageNames(): string[] {

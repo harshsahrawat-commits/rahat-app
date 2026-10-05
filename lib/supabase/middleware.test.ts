@@ -116,7 +116,7 @@ describe("updateSession — a signed-out visitor", () => {
   });
 
   it("passes straight through the public pages", async () => {
-    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/auth/callback", "/api/waitlist"]) {
+    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/auth/callback", "/api/waitlist", "/apply/sunrise"]) {
       wire(null);
       const res = await updateSession(req(path));
       expect(location(res), path).toBeNull();

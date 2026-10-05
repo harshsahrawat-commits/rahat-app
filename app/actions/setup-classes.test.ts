@@ -498,6 +498,20 @@ describe("removeClass", () => {
     expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "Class IV has Sections. Remove them first." });
   });
 
+  it("says parents have applied when their applications hold it (docs/admissions.md, step 3)", async () => {
+    setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      "class_levels.delete": {
+        error: {
+          code: "23503",
+          message: 'violates foreign key constraint "admission_applications_class_level_id_school_id_fkey" on table "admission_applications"',
+        },
+      },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "Parents have applied for Class IV, so it can't be removed." });
+  });
+
   it("removes a Class with no Sections, from the admin's school, and records its name", async () => {
     const supabase = setup({
       "class_levels.select": { data: { id: "c4", name: "Class IV" } },

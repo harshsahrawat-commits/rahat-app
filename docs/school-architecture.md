@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-05 at 5ec7c5a
+verified: 2026-10-05 at 811721e
 ---
 
 # How Rahat understands a school
@@ -319,7 +319,9 @@ hold different children.
   ([part 13](#13-built-now-and-later)).
 - Nothing that holds records can be removed from under them. A Class or a
   session that has Sections cannot be removed; the admin removes the Sections
-  first. Since step 4b, a Section cannot be removed once one of its
+  first. A Class or a session that parents have applied for through the
+  school's admission form cannot be removed at all ([admissions.md](admissions.md),
+  step 3). Since step 4b, a Section cannot be removed once one of its
   whole-Section teaching groups has had a teacher, or once anyone has held a
   responsibility for it, such as its Class teacher. Since step 5a, a Section
   that holds children, attendance or tests cannot be removed at all

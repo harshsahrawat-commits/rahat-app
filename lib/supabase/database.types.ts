@@ -11,8 +11,9 @@
 // Checked against a fresh regeneration on 2026-10-03 for the access rule's
 // tidy-up (20261003230000, 47 migrations), on 2026-10-04 for retiring the
 // hidden split (20261004120000, 48 migrations), and on 2026-10-05 for
-// admitting a child (20261005120000, 49) and admissions settings
-// (20261005140000, 50): only their changes differ.
+// admitting a child (20261005120000, 49), admissions settings
+// (20261005140000, 50) and the public admission form (20261005160000, 51):
+// only their changes differ.
 
 export type Json =
   | string
@@ -159,6 +160,204 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_application_people: {
+        Row: {
+          application_id: string
+          created_at: string
+          email: string | null
+          for_sign_in: boolean
+          full_name: string
+          guardian_relation: string | null
+          id: string
+          is_primary: boolean
+          phone: string | null
+          relation: string
+          school_id: string
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          email?: string | null
+          for_sign_in?: boolean
+          full_name: string
+          guardian_relation?: string | null
+          id?: string
+          is_primary?: boolean
+          phone?: string | null
+          relation: string
+          school_id: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          email?: string | null
+          for_sign_in?: boolean
+          full_name?: string
+          guardian_relation?: string | null
+          id?: string
+          is_primary?: boolean
+          phone?: string | null
+          relation?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_application_people_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      admission_applications: {
+        Row: {
+          aadhaar: string | null
+          aadhaar_declined: boolean
+          address: string
+          age_months: number | null
+          age_outside_rule: boolean
+          apaar_declined: boolean
+          apaar_id: string | null
+          class_level_id: string
+          class_x_board: string | null
+          class_x_marks: string | null
+          class_x_roll_no: string | null
+          created_at: string
+          date_of_birth: string
+          declared: boolean
+          first_name: string
+          first_time_in_school: boolean
+          gender: string
+          id: string
+          kind: string
+          last_name: string | null
+          latest_record: string | null
+          locality: string | null
+          pen: string | null
+          pen_declined: boolean
+          pincode: string
+          previous_board: string | null
+          previous_class: string | null
+          previous_result: string | null
+          previous_school: string | null
+          reference: string
+          school_id: string
+          session_id: string
+          source: string
+          status: string
+          stream: string | null
+          submitted_at: string
+          tc_status: string | null
+          transfer_reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          aadhaar?: string | null
+          aadhaar_declined?: boolean
+          address: string
+          age_months?: number | null
+          age_outside_rule?: boolean
+          apaar_declined?: boolean
+          apaar_id?: string | null
+          class_level_id: string
+          class_x_board?: string | null
+          class_x_marks?: string | null
+          class_x_roll_no?: string | null
+          created_at?: string
+          date_of_birth: string
+          declared: boolean
+          first_name: string
+          first_time_in_school: boolean
+          gender: string
+          id?: string
+          kind: string
+          last_name?: string | null
+          latest_record?: string | null
+          locality?: string | null
+          pen?: string | null
+          pen_declined?: boolean
+          pincode: string
+          previous_board?: string | null
+          previous_class?: string | null
+          previous_result?: string | null
+          previous_school?: string | null
+          reference: string
+          school_id: string
+          session_id: string
+          source?: string
+          status: string
+          stream?: string | null
+          submitted_at?: string
+          tc_status?: string | null
+          transfer_reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          aadhaar?: string | null
+          aadhaar_declined?: boolean
+          address?: string
+          age_months?: number | null
+          age_outside_rule?: boolean
+          apaar_declined?: boolean
+          apaar_id?: string | null
+          class_level_id?: string
+          class_x_board?: string | null
+          class_x_marks?: string | null
+          class_x_roll_no?: string | null
+          created_at?: string
+          date_of_birth?: string
+          declared?: boolean
+          first_name?: string
+          first_time_in_school?: boolean
+          gender?: string
+          id?: string
+          kind?: string
+          last_name?: string | null
+          latest_record?: string | null
+          locality?: string | null
+          pen?: string | null
+          pen_declined?: boolean
+          pincode?: string
+          previous_board?: string | null
+          previous_class?: string | null
+          previous_result?: string | null
+          previous_school?: string | null
+          reference?: string
+          school_id?: string
+          session_id?: string
+          source?: string
+          status?: string
+          stream?: string | null
+          submitted_at?: string
+          tc_status?: string | null
+          transfer_reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_applications_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_applications_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admission_applications_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -2612,6 +2811,19 @@ export type Database = {
           waiting_list_only: boolean
         }[]
       }
+      // Kept by hand: a session's note for parents can be empty. Called only by
+      // Rahat's own functions (docs/admissions.md, step 3).
+      admission_offered_sessions: {
+        Args: { p_school_id: string }
+        Returns: {
+          name: string
+          note: string | null
+          session_id: string
+          starts_on: string
+          taking: boolean
+        }[]
+      }
+      admission_public_page: { Args: { p_slug: string }; Returns: Json }
       // Kept by hand, as admission_class_states above: seats are unknown when a
       // Section has none recorded, and a Class may have no level, new seats
       // offered or streams; Postgres records no nullability for a RETURNS TABLE column.
@@ -2894,6 +3106,10 @@ export type Database = {
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
+      submit_admission_application: {
+        Args: { p_application: Json; p_slug: string }
+        Returns: Json
+      }
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
       teaches_group: { Args: { g: string }; Returns: boolean }

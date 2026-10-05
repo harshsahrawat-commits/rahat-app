@@ -89,6 +89,7 @@ export function sessionCopy(t: Terms) {
       termGone: "That term no longer exists.",
       removeCurrent: "The current session cannot be removed. Make another session current first.",
       removeHasSections: `This session has ${t.Sections}. Remove them in ${t.Classes} and ${t.Sections} first.`,
+      removeHasApplications: "Parents have applied for this session, so it can't be removed.",
     },
   };
 }

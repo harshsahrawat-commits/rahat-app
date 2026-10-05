@@ -231,6 +231,22 @@ describe("removeSession", () => {
     });
   });
 
+  it("says parents have applied when their applications hold it (docs/admissions.md, step 3)", async () => {
+    setup({
+      "schools.select": { data: { current_session_id: "s1" } },
+      "academic_sessions.delete": {
+        error: {
+          code: "23503",
+          message: 'violates foreign key constraint "admission_applications_session_id_school_id_fkey" on table "admission_applications"',
+        },
+      },
+    });
+    expect(await removeSession("sunrise", "s0")).toEqual({
+      ok: false,
+      error: "Parents have applied for this session, so it can't be removed.",
+    });
+  });
+
   it("removes an empty session and records its name", async () => {
     setup({
       "schools.select": { data: { current_session_id: "s1" } },

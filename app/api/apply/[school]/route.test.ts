@@ -1,0 +1,153 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { emptyDraft, toApplication, type Draft, type PublicClass } from "@/lib/admissions/application";
+import { sendApplicationReceived } from "@/lib/email/application-received";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { POST } from "./route";
+
+// The service-role client and the email are mocked: the database function's
+// own checks are proven in the tenant-isolation suite, the email's words in
+// lib/email/application-received.test.ts. Here: what the route lets through,
+// what it asks the database, and how it answers.
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("@/lib/email/application-received", () => ({ sendApplicationReceived: vi.fn() }));
+
+const mockedAdmin = vi.mocked(createAdminClient);
+const mockedEmail = vi.mocked(sendApplicationReceived);
+
+const SESSION = "00000000-0000-4000-8000-000000000001";
+const CLASS = "00000000-0000-4000-8000-000000000002";
+const klass: PublicClass = { id: CLASS, name: "Class VIII", level: 8, form: "application", reason: null, transfer_only: false, streams: null, age: null };
+
+function application() {
+  const d: Draft = {
+    ...emptyDraft(),
+    sessionId: SESSION,
+    classId: CLASS,
+    firstName: "Aarav",
+    lastName: "Sharma",
+    dateOfBirth: "2013-05-14",
+    gender: "boy",
+    main: "father",
+    signIn: "mother",
+    address: "12 Park Street",
+    pincode: "110034",
+    firstTime: "yes",
+    declared: true,
+  };
+  d.people = {
+    father: { name: "Rohit Sharma", guardianRelation: "", phone: "9876543210", email: "" },
+    mother: { name: "Neha Sharma", guardianRelation: "", phone: "", email: "neha@example.test" },
+    guardian: { name: "", guardianRelation: "", phone: "", email: "" },
+  };
+  return toApplication(d, klass);
+}
+
+const SAVED = {
+  reference: "ADM-7F3A-91C2",
+  duplicate: false,
+  kind: "application",
+  reason: null,
+  school_name: "Sunrise School",
+  class_name: "Class VIII",
+  session_name: "2026-27",
+  age_outside_rule: false,
+};
+
+function wire(result: { data?: unknown; error?: unknown } = { data: SAVED, error: null }) {
+  const rpc = vi.fn().mockResolvedValue({ data: null, error: null, ...result });
+  mockedAdmin.mockReturnValue({ rpc } as unknown as ReturnType<typeof createAdminClient>);
+  return rpc;
+}
+
+let ip = 0;
+function post(body: unknown, { school = "sunrise", headers = {} as Record<string, string> } = {}) {
+  ip += 1;
+  const req = new NextRequest(`http://localhost/api/apply/${school}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": `10.1.0.${ip}`, ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+  return POST(req, { params: Promise.resolve({ school }) });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  wire();
+  mockedEmail.mockResolvedValue({ ok: true });
+});
+
+describe("POST /api/apply/<school>", () => {
+  it("refuses an address that can't be a school's, a body that isn't JSON, and one too large", async () => {
+    expect((await post({ application: application() }, { school: "Not A School" })).status).toBe(404);
+    expect((await post("plain", { headers: { "content-type": "text/plain" } })).status).toBe(415);
+    expect((await post({ application: application(), pad: "x".repeat(40_000) })).status).toBe(413);
+    expect((await post("{not json")).status).toBe(400);
+  });
+
+  it("tells a bot that filled in the hidden field it worked, and saves nothing", async () => {
+    const rpc = wire();
+    const res = await post({ application: application(), website: "http://spam.example" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, reference: expect.stringMatching(/^ADM-[0-9A-F]{4}-[0-9A-F]{4}$/) });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(mockedEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuses an application whose shape is wrong before asking the database", async () => {
+    const rpc = wire();
+    const res = await post({ application: { ...application(), declared: false } });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, error: "invalid" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("saves through the database function and emails the family's sign-in address", async () => {
+    const rpc = wire();
+    const sent = application();
+    const res = await post({ application: sent, website: "" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, reference: "ADM-7F3A-91C2", kind: "application", reason: null, emailedTo: "neha@example.test" });
+    expect(rpc).toHaveBeenCalledWith("submit_admission_application", { p_slug: "sunrise", p_application: sent });
+    expect(mockedEmail).toHaveBeenCalledWith({
+      to: "neha@example.test",
+      parentName: "Neha Sharma",
+      childName: "Aarav Sharma",
+      school: "Sunrise School",
+      className: "Class VIII",
+      sessionName: "2026-27",
+      reference: "ADM-7F3A-91C2",
+      kind: "application",
+      reason: null,
+    });
+  });
+
+  it("sends no second email for the same form sent again, and says when no email went", async () => {
+    wire({ data: { ...SAVED, duplicate: true } });
+    expect(await (await post({ application: application() })).json()).toMatchObject({ ok: true, emailedTo: null });
+    expect(mockedEmail).not.toHaveBeenCalled();
+    wire();
+    mockedEmail.mockResolvedValue({ ok: false, skipped: true });
+    expect(await (await post({ application: application() })).json()).toMatchObject({ ok: true, emailedTo: null });
+  });
+
+  it("puts the database's refusals into answers the page understands", async () => {
+    wire({ error: { hint: "application_class_unavailable", code: "23514", message: "" } });
+    expect((await post({ application: application() })).status).toBe(409);
+    wire({ error: { hint: "application_school_unknown", code: "P0002", message: "" } });
+    expect((await post({ application: application() })).status).toBe(404);
+    wire({ error: { hint: "application_invalid", code: "23514", message: "" } });
+    expect((await post({ application: application() })).status).toBe(400);
+    wire({ error: { hint: null, code: "23514", message: "check" } });
+    expect((await post({ application: application() })).status).toBe(400);
+    wire({ error: { hint: null, code: "08006", message: "connection" } });
+    expect(await (await post({ application: application() })).json()).toEqual({ ok: false, error: "save_failed" });
+  });
+
+  it("takes five forms in ten minutes from one address", async () => {
+    const same = { "x-real-ip": "10.9.9.9" };
+    for (let i = 0; i < 5; i++) expect((await post({ application: application() }, { headers: same })).status).toBe(200);
+    expect((await post({ application: application() }, { headers: same })).status).toBe(429);
+  });
+});
