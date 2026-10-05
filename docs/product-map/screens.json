@@ -84,7 +84,7 @@
     },
     {
      "label": "Admissions",
-     "to": "/[school]/admissions/settings",
+     "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
      "at": "components/app/AppHeader.tsx:62"
     },
@@ -3211,12 +3211,138 @@
    "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The browser tab names the class ('Attendance, 4-A — Rahat'); someone who may not open the register gets 'Page not found — Rahat'. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page."
   },
   {
+   "route": "/[school]/admissions",
+   "name": "Applications",
+   "area": "Staff",
+   "purpose": "Lets the school's admin and whoever holds 'admit children' (the office by default) see every application and waiting-list entry from the school's QR form, newest first, filtered by session, Class and status.",
+   "shows": [
+    "The heading 'Applications', 'Every application and waiting-list entry from your school's QR form, newest first.', and links to 'Admissions settings' and 'QR poster'",
+    "'Session' (All sessions, or one) and 'Class' (All Classes, or one); and status buttons with counts: 'All', 'New', 'Waiting list', and any other status an application has ('Under review', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn')",
+    "'5 applications.' or '2 of 5 applications.'",
+    "A table across the page: Child (with 'Possible duplicate' when another application has the same name and date of birth, and 'Outside the age rule' when the form warned), Class and session, Received ('5 Oct, 10:42 am', in India's time), Status, Main contact (name and mobile), Documents ('None', '1 file', '4 files'), Reference",
+    "With no applications: 'No applications yet. Parents apply from your school's QR poster.' With none matching: 'No applications match these filters.' and 'Show all'",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Session (menu)",
+     "does": "Shows the applications of one session, or all; kept in the address",
+     "calls": null,
+     "at": "app/[school]/admissions/ListFilters.tsx:41"
+    },
+    {
+     "label": "Class (menu)",
+     "does": "Shows the applications of one Class, or all; kept in the address",
+     "calls": null,
+     "at": "app/[school]/admissions/ListFilters.tsx:55"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Admissions settings",
+     "to": "/[school]/admissions/settings",
+     "when": null,
+     "at": "app/[school]/admissions/page.tsx:104"
+    },
+    {
+     "label": "QR poster",
+     "to": "/[school]/admissions/poster",
+     "when": null,
+     "at": "app/[school]/admissions/page.tsx:107"
+    },
+    {
+     "label": "All / New / Waiting list (status buttons)",
+     "to": "/[school]/admissions",
+     "when": "Every status button",
+     "at": "app/[school]/admissions/page.tsx:128",
+     "toNote": "/[school]/admissions?status=<status>, keeping the session and Class"
+    },
+    {
+     "label": "Show all",
+     "to": "/[school]/admissions",
+     "when": "No application matches the filters",
+     "at": "app/[school]/admissions/page.tsx:140"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default), the only people row-level security lets read applications",
+     "at": "app/[school]/admissions/page.tsx:55",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/admissions/page.tsx:60",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "The admin and whoever holds 'admit children' (the office by default) see the same list; everyone else on staff is told who the page is for. Nobody can open an application yet: an application's own page is step 7.",
+   "asBuilt": "Every application is read in pages of 1,000 through the person's own client (row-level security, migration 20261005160000), with its main contact and the number of documents recorded (migration 20261005180000). Possible duplicates are worked out among the school's applications only, not against children already admitted. No database change."
+  },
+  {
    "route": "/[school]/admissions/settings",
    "name": "Admissions settings",
    "area": "Staff",
    "purpose": "Lets the school's admin and whoever holds 'admit children' (the office by default) choose which session takes applications from the school's QR form, and for each Class whether parents get the admission form or the waiting list, its new seats, streams and age rule.",
    "shows": [
-    "A '← Students' link, the heading 'Admissions settings' and a line saying what it is for, and 'Print the QR poster for parents →'",
+    "A '← Applications' link, the heading 'Admissions settings' and a line saying what it is for, and 'Print the QR poster for parents →'",
     "When there is more than one: the session buttons, this session and any later one, the chosen one dark",
     "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'A note for parents' and 'Save' ('Saved.')",
     "'Classes': one row per Class with its state ('Open: admission form', 'Full: waiting list', 'Waiting list only', 'Not offered', 'Not taking applications' or 'Waiting list until seats are set') and what it means, its seats ('3 of 80 seats taken', '2 children · seats not recorded for every Section', 'No Sections in this session', or '0 of 30 new seats taken'), seats free when open, 'Transfer only', the streams and the age rule ('Age: 3 years to under 4 years'), and 'Change'",
@@ -3284,8 +3410,8 @@
    ],
    "leadsTo": [
     {
-     "label": "← Students",
-     "to": "/[school]/students",
+     "label": "← Applications",
+     "to": "/[school]/admissions",
      "when": null,
      "at": "app/[school]/admissions/settings/page.tsx:128"
     },
@@ -4143,7 +4269,7 @@
     }
    ],
    "differences": "None. Everyone sees the same form; it never asks who is signed in.",
-   "asBuilt": "The page reads only admission_public_page, through the service role, which may run that function and touch no table; it never shows a seat count. Sending goes to POST /api/apply/<school>: a size limit, a hidden trap field, five forms per network address in ten minutes and 200 per school an hour, then submit_admission_application, which only Rahat's server may run (migration 20261005160000). The same child, Class and session sent again within an hour returns the first reference. The confirmation email goes only when the email service key is set. What is typed is kept in this browser's storage until it is sent; chosen files are not. Documents go straight from the browser to the private bucket admission-documents (10 MB, JPEG, PNG or PDF) through one-time links the server makes only for an application sent in the last two hours, which never overwrite; POST /api/apply/<school>/documents then records what arrived (record_application_documents, migration 20261005180000). Nobody signed in, and no visitor, can read or list the bucket. Nothing in the school's Rahat shows applications or their documents until the office's list (step 6) and an application's page (step 7)."
+   "asBuilt": "The page reads only admission_public_page, through the service role, which may run that function and touch no table; it never shows a seat count. Sending goes to POST /api/apply/<school>: a size limit, a hidden trap field, five forms per network address in ten minutes and 200 per school an hour, then submit_admission_application, which only Rahat's server may run (migration 20261005160000). The same child, Class and session sent again within an hour returns the first reference. The confirmation email goes only when the email service key is set. What is typed is kept in this browser's storage until it is sent; chosen files are not. Documents go straight from the browser to the private bucket admission-documents (10 MB, JPEG, PNG or PDF) through one-time links the server makes only for an application sent in the last two hours, which never overwrite; POST /api/apply/<school>/documents then records what arrived (record_application_documents, migration 20261005180000). Nobody signed in, and no visitor, can read or list the bucket. The office sees applications in its list (/[school]/admissions, step 6); an application's own page, with its documents, is step 7."
   },
   {
    "route": "/meet-rahat",
