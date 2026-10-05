@@ -33,7 +33,8 @@
 --
 -- HINTS raised here: application_unknown, application_decide_not_allowed,
 -- application_moved, application_step_invalid, application_session,
--- family_invalid. admit_and_place_student and admit_student raise their own
+-- family_invalid, family_link_login (a parent who already signs in is linked
+-- only by the office or the principal for now, #239). admit_and_place_student and admit_student raise their own
 -- (record_moves, class_unknown, admission_no_taken, admission_is_dated, and
 -- the place guard's).
 --
@@ -170,8 +171,16 @@ begin
     else
       v_linked := v_linked || v_guardian;
     end if;
-    insert into public.student_guardians (school_id, student_id, guardian_id, relation, is_primary_contact)
-    values (v_app.school_id, v_student, v_guardian, v_person.relation, v_person.is_primary);
+    begin
+      insert into public.student_guardians (school_id, student_id, guardian_id, relation, is_primary_contact)
+      values (v_app.school_id, v_student, v_guardian, v_person.relation, v_person.is_primary);
+    exception when insufficient_privilege then
+      -- student_guardians_login_link_privileged: a parent who already signs
+      -- in is linked to a child only by the office or the principal, by job
+      -- title, until step 9 moves that rule to "admit children" (#239).
+      raise exception 'only the office or the principal links a child to a parent who already signs in'
+        using errcode = 'insufficient_privilege', hint = 'family_link_login';
+    end;
   end loop;
 
   v_staff := public.my_staff_id(v_app.school_id);

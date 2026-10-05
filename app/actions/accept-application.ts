@@ -92,6 +92,8 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.session, field: "section" };
     case "family_invalid":
       return { ok: false, error: words.links };
+    case "family_link_login":
+      return { ok: false, error: words.linkLogin };
     case "record_moves":
       return { ok: false, error: words.fullName, field: "fullName" };
     case "class_unknown":

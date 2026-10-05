@@ -8111,6 +8111,42 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("accepting links a parent who already signs in only for the office or the principal for now (#239); anyone else who admits children is told so", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await giveAbility(CNS, "pupils.admit");
+          await asServer();
+          const sentTara = await submit(childApplication({ first_name: "Tara" }));
+          const sentIsha = await submit(childApplication({ first_name: "Isha" }));
+          await as(null);
+          const idOf = async (reference: string) =>
+            (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [reference])).id;
+          const motherOf = async (app: string) =>
+            (await rowOf<{ id: string }>("select id from admission_application_people where application_id = $1 and relation = 'mother'", [app])).id;
+          const tara = await idOf(sentTara.reference);
+          const isha = await idOf(sentIsha.reference);
+          const taraMother = await motherOf(tara);
+          const ishaMother = await motherOf(isha);
+          const signsIn = await insId(
+            "insert into guardians (school_id, full_name, email, user_id) values ($1, 'Neha Sharma', 'neha@example.test', $2) returning id",
+            [S1, GPAR4],
+          );
+          const accept = "select public.accept_admission_application($1, 'submitted', $2, '2019-01-01', $3, $4, '2026-04-01', null, null, $5) as r";
+          // The counsellor, given "admit children", accepts, but not with a link to a parent who signs in.
+          await as(CNS);
+          expect(await hintFrom(accept, [tara, "Tara Sharma", "ADM-901", s.lvl3, JSON.stringify([{ person_id: taraMother, guardian_id: signsIn }])])).toBe(
+            "family_link_login",
+          );
+          expect((await rowOf<{ status: string }>("select status from admission_applications where id = $1", [tara])).status).toBe("submitted");
+          expect(await hintFrom(accept, [tara, "Tara Sharma", "ADM-901", s.lvl3, "[]"])).toBe("no error");
+          // The office links her.
+          await as(OFF);
+          expect(await hintFrom(accept, [isha, "Isha Sharma", "ADM-902", s.lvl3, JSON.stringify([{ person_id: ishaMother, guardian_id: signsIn }])])).toBe("no error");
+          await as(null);
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from student_guardians where guardian_id = $1", [signsIn])).n).toBe(1);
+        });
+      });
+
       it("admit_student admits into a Class only; place_student places later, and fills in a missing Class", async () => {
         await inTx(async (as) => {
           await as(OFF);

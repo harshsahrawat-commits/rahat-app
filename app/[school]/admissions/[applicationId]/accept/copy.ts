@@ -63,6 +63,8 @@ export function acceptCopy(t: Terms) {
       invalid: "This application can't be accepted now. Go back to it and reload.",
       session: `That ${t.Section} is in another session than the application. Choose one of its session's ${t.Sections}.`,
       links: "The family's records have changed. Reload the page.",
+      linkLogin:
+        "A parent who already signs in to Rahat can be linked only by the office or the principal for now. Untick the link to add them as a new person, or ask the office.",
       gone: "This application is no longer here. Go back to Applications.",
       notAllowed: "Only staff who admit children can accept an application.",
     },

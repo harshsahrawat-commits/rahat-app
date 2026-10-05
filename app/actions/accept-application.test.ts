@@ -173,6 +173,10 @@ describe("acceptApplication", () => {
     });
     expect(await refusedBy({ code: "23514", hint: "application_session" })).toMatchObject({ field: "section" });
     expect(await refusedBy({ code: "23514", hint: "family_invalid" })).toEqual({ ok: false, error: "The family's records have changed. Reload the page." });
+    expect(await refusedBy({ code: "42501", hint: "family_link_login" })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/^A parent who already signs in to Rahat can be linked only by the office or the principal for now\./),
+    });
     expect(await refusedBy({ code: "23505", hint: "admission_no_taken" })).toMatchObject({ field: "admissionNo" });
     expect(await refusedBy({ code: "23514", hint: "class_unknown" })).toMatchObject({ field: "classLevel" });
     expect(await refusedBy({ code: "23514", hint: "place_outside_session" })).toMatchObject({ field: "admittedOn" });
