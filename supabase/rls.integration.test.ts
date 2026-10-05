@@ -6924,7 +6924,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance and parent links refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -6933,6 +6933,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         const restrict = fks.rows.filter((r) => r.action === "r").map((r) => r.tbl);
         expect(restrict).toEqual([
+          "admission_applications",
           "attendance",
           "enrollments",
           "marks",
@@ -8005,6 +8006,108 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(uid);
             expect((await client.query("select 1 from admission_application_steps where school_id = $1", [S1])).rowCount, uid).toBe(0);
           }
+        });
+      });
+
+      it("accepting an application: only a holder of admit children, from where it was read; the child admitted and placed, the family recorded or linked to a parent already at the school, the application accepted with the child", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await asServer();
+          const sent = await submit(childApplication({ first_name: "Kiara" }));
+          await as(null);
+          const appId = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [sent.reference])).id;
+          const people = (await client.query<{ id: string; relation: string }>("select id, relation from admission_application_people where application_id = $1", [appId])).rows;
+          const mother = people.find((p) => p.relation === "mother")!.id;
+          const father = people.find((p) => p.relation === "father")!.id;
+          // A parent already at the school (an older brother's mother), a parent at another school, and a child with a number.
+          const brother = await insStudent(S1, "Kabir Sharma");
+          await client.query("update students set admission_no = 'DUP-1' where id = $1", [brother]);
+          const known = await insId("insert into guardians (school_id, full_name, email) values ($1, 'Neha Sharma', 'neha@example.test') returning id", [S1]);
+          await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'mother')", [S1, brother, known]);
+          const elsewhere = await insId("insert into guardians (school_id, full_name) values ($1, 'Someone Else') returning id", [S2]);
+          const laterSection = await insSection(S1, fx.next, s.lvl3, "N");
+          const accept = "select public.accept_admission_application($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) as r";
+          const args = (over: { from?: string; number?: string; section?: string | null; links?: unknown } = {}) => [
+            appId,
+            over.from ?? "submitted",
+            "Kiara Sharma",
+            "2019-01-01",
+            over.number ?? "ADM-777",
+            s.lvl3,
+            "2026-04-01",
+            over.section === undefined ? s.secPriB : over.section,
+            "41",
+            JSON.stringify(over.links ?? [{ person_id: mother, guardian_id: known }]),
+          ];
+          // The admin sees applications but doesn't accept; nor does a teacher, a school-added kind or another school.
+          for (const uid of [ADM, TPRI, CUSTK, P2]) {
+            await as(uid);
+            expect(await hintFrom(accept, args()), uid).toBe("application_decide_not_allowed");
+          }
+          await as(OFF);
+          // Read before a change; a Section of another session; links that are not this application's or not this school's.
+          expect(await hintFrom(accept, args({ from: "under_review" }))).toBe("application_moved");
+          expect(await hintFrom(accept, args({ section: laterSection }))).toBe("application_session");
+          expect(await hintFrom(accept, args({ links: [{ person_id: mother, guardian_id: elsewhere }] }))).toBe("family_invalid");
+          expect(await hintFrom(accept, args({ links: [{ person_id: brother, guardian_id: known }] }))).toBe("family_invalid");
+          expect(await hintFrom(accept, args({ links: [{ person_id: "not-an-id", guardian_id: known }] }))).toBe("family_invalid");
+          expect(
+            await hintFrom(accept, args({ links: [{ person_id: mother, guardian_id: known }, { person_id: father, guardian_id: known }] })),
+          ).toBe("family_invalid");
+          // The engine's own refusals stand, and a refused accept keeps nothing.
+          expect(await hintFrom(accept, args({ number: "DUP-1" }))).toBe("admission_no_taken");
+          expect((await rowOf<{ status: string }>("select status from admission_applications where id = $1", [appId])).status).toBe("submitted");
+          // Accepted: the child admitted and placed, the father recorded, the mother linked.
+          const r = one(
+            await client.query<{ r: { student_id: string; enrollment_id: string; guardian_ids: string[]; linked_guardian_ids: string[] } }>(accept, args()),
+          ).r;
+          expect(r.linked_guardian_ids).toEqual([known]);
+          expect(r.guardian_ids).toHaveLength(1);
+          await as(null);
+          expect(
+            await rowOf("select full_name, date_of_birth::text as dob, father_name, mother_name, admission_no from students where id = $1", [r.student_id]),
+          ).toEqual({ full_name: "Kiara Sharma", dob: "2019-01-01", father_name: "Rohit Sharma", mother_name: "Neha Sharma", admission_no: "ADM-777" });
+          expect(await rowOf("select section_id, roll_no from enrollments where student_id = $1 and valid_to is null", [r.student_id])).toEqual({
+            section_id: s.secPriB,
+            roll_no: "41",
+          });
+          expect(
+            (
+              await client.query(
+                "select guardian_id, relation, is_primary_contact, confirmed_at from student_guardians where student_id = $1 order by relation",
+                [r.student_id],
+              )
+            ).rows,
+          ).toEqual([
+            { guardian_id: r.guardian_ids[0], relation: "father", is_primary_contact: true, confirmed_at: null },
+            { guardian_id: known, relation: "mother", is_primary_contact: false, confirmed_at: null },
+          ]);
+          expect(await rowOf("select full_name, phone, source from guardians where id = $1", [r.guardian_ids[0]])).toEqual({
+            full_name: "Rohit Sharma",
+            phone: "9876543210",
+            source: "application",
+          });
+          // The application accepted with the child; the step kept; the ledger holds ids, never names.
+          expect(await rowOf("select status, student_id from admission_applications where id = $1", [appId])).toEqual({ status: "accepted", student_id: r.student_id });
+          const officeStaff = await staffIdOf(OFF);
+          expect(await rowOf("select from_status, to_status, by_staff_id from admission_application_steps where application_id = $1", [appId])).toEqual({
+            from_status: "submitted",
+            to_status: "accepted",
+            by_staff_id: officeStaff,
+          });
+          expect(
+            (await rowOf<{ payload: unknown }>("select payload from events where entity_id = $1 and action = 'admission_application.status_changed'", [appId])).payload,
+          ).toEqual({ from: "submitted", to: "accepted", student_id: r.student_id });
+          expect(
+            (await rowOf<{ payload: unknown }>("select payload from events where entity_id = $1 and action = 'student.family_recorded'", [r.student_id])).payload,
+          ).toEqual({ guardian_ids: r.guardian_ids, linked_guardian_ids: [known] });
+          // An accepted application keeps its child: no second accept, no decision after it, no row without the child.
+          expect((await attempt("update admission_applications set student_id = null where id = $1", [appId]))?.code).toBe("23514");
+          await as(OFF);
+          expect(await hintFrom(accept, args())).toBe("application_moved");
+          expect(await hintFrom(accept, args({ from: "accepted" }))).toBe("application_step_invalid");
+          expect(await hintFrom("select public.decide_admission_application($1, 'accepted', 'under_review', null)", [appId])).toBe("application_step_invalid");
+          expect((await attempt("update admission_applications set student_id = null where id = $1", [appId]))?.message).toMatch(/permission denied/i);
         });
       });
 
@@ -9805,6 +9908,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The office's decisions on an application (docs/admissions.md, step 7).
         "decide_admission_application(uuid,text,text,text)",
         "record_application_test_result(uuid,text)",
+        // Accepting an application (docs/admissions.md, step 8).
+        "accept_admission_application(uuid,text,text,date,text,uuid,date,uuid,text,jsonb)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [

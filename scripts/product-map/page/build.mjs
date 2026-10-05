@@ -62,6 +62,7 @@ const SHORT = {
   "/[school]/students/admit": "Admit a child",
   "/[school]/admissions": "Applications",
   "/[school]/admissions/[applicationId]": "An application",
+  "/[school]/admissions/[applicationId]/accept": "Accept an application",
   "/[school]/admissions/settings": "Admissions settings",
   "/[school]/admissions/poster": "QR poster",
   "/apply/[school]": "Apply for admission",

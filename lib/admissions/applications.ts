@@ -156,6 +156,14 @@ export const NEXT_STEPS: Record<Status, readonly Status[]> = {
   accepted: [],
 };
 
+/**
+ * The statuses an application is accepted from (step 8): new, under review,
+ * on the waiting list, or offered a seat. A declined or withdrawn one is
+ * reopened first. The same list as accept_admission_application
+ * (migration 20261005220000), which has the last word.
+ */
+export const ACCEPTS_FROM: readonly Status[] = ["submitted", "under_review", "waiting_list", "offered"];
+
 /** The Classes that may hold an admission test: IX and XI. */
 export function hasAdmissionTest(standardLevel: number | null): boolean {
   return standardLevel === 9 || standardLevel === 11;

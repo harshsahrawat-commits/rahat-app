@@ -346,6 +346,7 @@ export type Database = {
           source: string
           status: string
           stream: string | null
+          student_id: string | null
           submitted_at: string
           tc_status: string | null
           test_result: string | null
@@ -388,6 +389,7 @@ export type Database = {
           source?: string
           status: string
           stream?: string | null
+          student_id?: string | null
           submitted_at?: string
           tc_status?: string | null
           test_result?: string | null
@@ -430,6 +432,7 @@ export type Database = {
           source?: string
           status?: string
           stream?: string | null
+          student_id?: string | null
           submitted_at?: string
           tc_status?: string | null
           test_result?: string | null
@@ -456,6 +459,13 @@ export type Database = {
             columns: ["session_id", "school_id"]
             isOneToOne: false
             referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_applications_student_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -2888,6 +2898,21 @@ export type Database = {
       }
     }
     Functions: {
+      accept_admission_application: {
+        Args: {
+          p_admission_no: string
+          p_admitted_on: string
+          p_application_id: string
+          p_class_level_id: string
+          p_date_of_birth: string
+          p_from: string
+          p_full_name: string
+          p_links?: Json
+          p_roll_no?: string
+          p_section_id?: string
+        }
+        Returns: Json
+      }
       // Kept by hand: capacity, free, seats_offered, standard_level and streams
       // can be empty (see admission_seats). Called only by Rahat's own functions.
       admission_class_states: {

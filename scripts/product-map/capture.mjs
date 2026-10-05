@@ -257,7 +257,8 @@ async function sampleIds(contexts, args) {
   ids.otherStudentId = studentIds.find((id) => id !== ids.childId);
   await principalPage.close();
   const officePage = await open("office");
-  const application = await findLink(officePage, `${args.base}/${SCHOOL}/admissions`, new RegExp(`^/${SCHOOL}/admissions/[0-9a-f-]{36}$`), /Anaya/);
+  // The application from a parent the school already has, so the Accept page shows its link.
+  const application = await findLink(officePage, `${args.base}/${SCHOOL}/admissions`, new RegExp(`^/${SCHOOL}/admissions/[0-9a-f-]{36}$`), /Anika/);
   ids.applicationId = application.pick.split("/").pop();
   await officePage.close();
   return ids;
@@ -294,6 +295,8 @@ function visitsFor(routes, ids) {
     ["/[school]/students/[studentId]", "no-such-child", `/${SCHOOL}/students/${NOWHERE}`],
     ["/[school]/admissions/[applicationId]", "not-an-id", `/${SCHOOL}/admissions/not-an-id`],
     ["/[school]/admissions/[applicationId]", "no-such-application", `/${SCHOOL}/admissions/${NOWHERE}`],
+    ["/[school]/admissions/[applicationId]/accept", "not-an-id", `/${SCHOOL}/admissions/not-an-id/accept`],
+    ["/[school]/admissions/[applicationId]/accept", "no-such-application", `/${SCHOOL}/admissions/${NOWHERE}/accept`],
     ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
     ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
   ];
