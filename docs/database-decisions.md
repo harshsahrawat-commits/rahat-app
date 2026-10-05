@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-04 at 44e90a4
+verified: 2026-10-05 at ecb69ab
 ---
 
 # Database decisions
@@ -76,9 +76,10 @@ store, and a full event-stream stack, were rejected.
   number (`lib/ingestion/resolve-document.ts`), and at commit both that index
   and the unique `identity_claims (school_id, claim_type, value)` refuse a
   number another child holds (ADR 0012). A child who comes back is admitted
-  again (`admit_student`), never added twice; the search before adding a
-  child by hand is the rebuilt screens' (#76, step 5b). Staff have no such
-  record.
+  again (`admit_student`), never added twice. Before the office admits a
+  child by hand, `possible_same_child` looks for the same admission number,
+  or the same name and date of birth, without revealing any date of birth
+  (#76; `docs/admissions.md`, step 1). Staff have no such record.
 - **Where a fact came from.** The columns `source`, `entered_via`,
   `confidence`, `verified_by` and `verified_at` exist on `students`,
   `guardians`, `identity_claims` and `student_claims`. Only the last two name a

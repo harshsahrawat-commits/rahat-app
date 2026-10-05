@@ -55,7 +55,6 @@ export const PERMISSIONS = [
     code: "pupils.admit",
     sentence: "Admit a new child, correct a child's details, and record a child leaving.",
     byReach: true,
-    notBuilt: "No screen admits children yet.",
   },
   {
     code: "pupils.place",

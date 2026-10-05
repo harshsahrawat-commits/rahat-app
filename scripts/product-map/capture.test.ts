@@ -72,6 +72,7 @@ describe("an honest refusal is read as one (#228)", () => {
       { why: "other_school" },
       { why: "admin_only" },
       { why: "register_takers_only" },
+      { why: "admitters_only" },
       { why: "left_school", school: "Dev School", lastDay: "2 October 2026" },
     ] as const) {
       const words = refusalWords(reason, who);

@@ -9,8 +9,9 @@
 // Supabase CLI 2.118 writes the file unformatted, so it was formatted with
 // `npx oxfmt` and the trailing semicolons removed, which keeps the layout.
 // Checked against a fresh regeneration on 2026-10-03 for the access rule's
-// tidy-up (20261003230000, 47 migrations), and on 2026-10-04 for retiring
-// the hidden split (20261004120000, 48 migrations): only their changes differ.
+// tidy-up (20261003230000, 47 migrations), on 2026-10-04 for retiring the
+// hidden split (20261004120000, 48 migrations), and on 2026-10-05 for
+// admitting a child (20261005120000, 49): only their changes differ.
 
 export type Json =
   | string
@@ -2403,6 +2404,22 @@ export type Database = {
         }
         Returns: Json
       }
+      admit_child_with_family: {
+        Args: {
+          p_admission_no: string
+          p_admitted_on: string
+          p_class_level_id: string
+          p_date_of_birth: string
+          p_family?: Json
+          p_father_name: string
+          p_full_name: string
+          p_mother_name: string
+          p_roll_no?: string
+          p_school_id: string
+          p_section_id?: string
+        }
+        Returns: Json
+      }
       admit_student: {
         Args: {
           p_admitted_on: string
@@ -2596,6 +2613,24 @@ export type Database = {
       place_student: {
         Args: { p_from: string; p_roll_no?: string; p_section_id: string; p_student_id: string }
         Returns: string
+      }
+      // Kept by hand: a child may have no admission number, no place today and
+      // no last day; Postgres records no nullability for a RETURNS TABLE column.
+      possible_same_child: {
+        Args: {
+          p_admission_no: string
+          p_date_of_birth: string
+          p_full_name: string
+          p_school_id: string
+        }
+        Returns: {
+          admission_no: string | null
+          full_name: string
+          left_on: string | null
+          place: string | null
+          same_number: boolean
+          student_id: string
+        }[]
       }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
