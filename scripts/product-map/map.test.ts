@@ -72,6 +72,18 @@ describe("every screen in the code is on the map, and nothing else", () => {
   });
 });
 
+describe("the map page can draw every screen", () => {
+  // scripts/product-map/page/build.mjs gives each screen a short card name in
+  // SHORT and refuses to build without one, so a new screen fails here, in
+  // its own pull request, rather than when the page is next published.
+  it("gives every screen of screens.json a short name on the map page, and no other", () => {
+    const build = readFileSync(path.join(ROOT, "scripts/product-map/page/build.mjs"), "utf8");
+    const block = /const SHORT = \{([\s\S]*?)\n\};/.exec(build)?.[1] ?? "";
+    const named = [...block.matchAll(/^\s*"([^"]+)":/gm)].map((m) => m[1]);
+    expect(named.sort()).toEqual(words.screens.map((s) => s.route).sort());
+  });
+});
+
 describe("the map's evidence still says what it did", () => {
   it("every quoted line is still at its place, word for word", () => {
     for (const s of words.screens) {
