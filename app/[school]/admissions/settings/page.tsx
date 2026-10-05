@@ -134,6 +134,14 @@ export default async function AdmissionsSettingsPage({
         {copy.title}
       </h1>
       <p className={`mt-3 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      <p className="mt-3 text-[16px]">
+        <Link
+          href={`/${school}/admissions/poster`}
+          className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
+        >
+          {copy.poster}
+        </Link>
+      </p>
       {chosen ? (
         <AdmissionsSettings
           key={chosen.id}

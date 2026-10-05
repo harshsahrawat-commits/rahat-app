@@ -3216,7 +3216,7 @@
    "area": "Staff",
    "purpose": "Lets the school's admin and whoever holds 'admit children' (the office by default) choose which session takes applications from the school's QR form, and for each Class whether parents get the admission form or the waiting list, its new seats, streams and age rule.",
    "shows": [
-    "A '← Students' link, the heading 'Admissions settings' and a line saying what it is for",
+    "A '← Students' link, the heading 'Admissions settings' and a line saying what it is for, and 'Print the QR poster for parents →'",
     "When there is more than one: the session buttons, this session and any later one, the chosen one dark",
     "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'A note for parents' and 'Save' ('Saved.')",
     "'Classes': one row per Class with its state ('Open: admission form', 'Full: waiting list', 'Waiting list only', 'Not offered', 'Not taking applications' or 'Waiting list until seats are set') and what it means, its seats ('3 of 80 seats taken', '2 children · seats not recorded for every Section', 'No Sections in this session', or '0 of 30 new seats taken'), seats free when open, 'Transfer only', the streams and the age rule ('Age: 3 years to under 4 years'), and 'Change'",
@@ -3288,6 +3288,12 @@
      "to": "/[school]/students",
      "when": null,
      "at": "app/[school]/admissions/settings/page.tsx:128"
+    },
+    {
+     "label": "Print the QR poster for parents →",
+     "to": "/[school]/admissions/poster",
+     "when": null,
+     "at": "app/[school]/admissions/settings/page.tsx:139"
     },
     {
      "label": "A session button",
@@ -3368,6 +3374,108 @@
    ],
    "differences": "The admin and whoever holds 'admit children' (the office by default) see and change the same settings. Everyone else on staff is told 'This page is for the staff who run admissions.' The header shows them an 'Admissions' link.",
    "asBuilt": "The school comes from the address; the session from '?session=', this session by default, and only this session and later ones are offered. Each Class's state is the database's answer (admission_seats). A later session's Classes stay 'Waiting list until seats are set' until new seats are typed or every Section has seats recorded (the owner, 5 October 2026). Accepted applications are not counted yet: there are none until the QR form and accepting are built (docs/admissions.md, steps 3 and 8)."
+  },
+  {
+   "route": "/[school]/admissions/poster",
+   "name": "QR poster",
+   "area": "Staff",
+   "purpose": "Lets the school's admin and whoever holds 'admit children' (the office by default) print the A4 poster whose QR code opens the school's public admission form, to put up at the gate, the office and reception.",
+   "shows": [
+    "A '← Admissions settings' link and the heading 'QR poster'",
+    "What it is for: print it and put it up where parents will see it; parents scan it with their phone's camera to apply, or to join the waiting list, without signing in",
+    "'The code opens app.userahat.com/apply/<school>. Your school's web address doesn't change, so a printed poster keeps working.' and that what the form offers follows the admissions settings",
+    "'Print the poster', with 'A4, portrait. To send it to a print shop, choose “Save as PDF” in the print window.'",
+    "The poster as it will print, beside them on a wide screen and below on a narrow one: the school's name, 'Apply for admission', 'Scan with your phone's camera', the QR code, 'Or type this address' with the address, 'No sign-in needed. It takes about ten minutes. If a Class is full, you can join its waiting list.', and 'Rahat' at the foot; black on white whatever the screen's theme",
+    "Printing leaves only the poster, filling one A4 page",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Print the poster",
+     "does": "Opens the browser's print window; the page's print style leaves only the poster, on one A4 page",
+     "calls": null,
+     "at": "app/[school]/admissions/poster/page.tsx:75"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Admissions settings",
+     "to": "/[school]/admissions/settings",
+     "when": null,
+     "at": "app/[school]/admissions/poster/page.tsx:61"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The same people as Admissions settings: the admin and whoever holds 'admit children' (the Office kind by default)",
+     "at": "app/[school]/admissions/poster/page.tsx:37",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/admissions/poster/page.tsx:42",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "The admin and whoever holds 'admit children' (the office by default) see and print the same poster; everyone else on staff is told who the page is for.",
+   "asBuilt": "The code is drawn on the server as one SVG path (lib/admissions/poster.ts, the qrcode library, error correction Q so a scuffed poster still scans) and opens <NEXT_PUBLIC_SITE_URL or https://app.userahat.com>/apply/<school> (lib/app-url.ts). A school's web address is fixed once it exists for everyone signed in (schools_address_fixed, #131), so a printed code keeps working. No database change."
   },
   {
    "route": "/[school]/students",

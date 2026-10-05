@@ -2,7 +2,7 @@
 purpose: How a child comes into a school through Rahat, from the parent's first visit to the child's first day, with the owner's decisions, the rules it follows, the design and what is built
 read_when: Building or changing anything about applying, admitting, waiting lists, entry-level admissions, a parent's first sign-in or a teacher hearing of a new child
 kind: living
-verified: 2026-10-05 at 3f60900
+verified: 2026-10-05 at 0a959e4
 ---
 # Admissions
 
@@ -88,7 +88,7 @@ Still to read from the circular before the entry-level steps: whether points mus
 
 **Documents** (built in step 4): the form's sixth step offers the child's photo and birth certificate (up to two pages) and, for a child who has been to school, the latest report card (up to three pages) and the Transfer Certificate (up to two, "it can come later"). All are optional, because no child may be refused for lack of age proof or a late Transfer Certificate (RTE 14(2) and 5(3)), and a family can bring papers to the school instead. JPEG, PNG or PDF up to 10 MB each; HEIC is left out because most browsers cannot show it to the office, and a phone turns its photos into JPEG for a form that asks for JPEG. After the form is saved, the server gives the phone a one-time upload link for each file, in the application's folder of the private bucket `admission-documents` (`docs/operations.md`, "The admission documents bucket"); the phone uploads straight to it, then asks Rahat to record what arrived (`record_application_documents`). If a file fails, the confirmation says so and offers to try again; if the links can't be made, it asks the family to bring the papers. Chosen files are not kept on the phone like the typed answers.
 
-**The QR code** encodes `app.userahat.com/apply/<school>`. A printed poster fixes the school's web address for good.
+**The QR poster** (`/<school>/admissions/poster`, built in step 5, for the same people as the settings) is an A4 sheet: the school's name, "Apply for admission", the QR code, the address typed out for anyone without a scanner, and a line that no sign-in is needed and a full Class has a waiting list. The code encodes `app.userahat.com/apply/<school>` (`NEXT_PUBLIC_SITE_URL` when it is set, `lib/app-url.ts`), drawn on the server as one SVG path with error correction Q, so a scuffed or folded poster still scans; printing leaves only the sheet, black on white. A printed poster fixes the school's web address for good, which Rahat already guarantees: nobody signed in can change it (`schools_address_fixed`, #131), so the Rahat team must not change a school's address once its poster is up.
 
 **Admissions settings** (`/<school>/admissions/settings`, for the admin and whoever holds "admit children"). Per session: whether it takes applications, and a short note for parents. Per Class: offered or not, "waiting list only", "transfer only" (Rahat starts Classes X and XII this way, CBSE 7.3 and 7.4), the new seats it offers (optional), streams for Class XI, and an age rule (in months, counted on a day, 31 March by default, with the days the head may relax it; a button fills in Delhi's 2026-27 entry ages). Rahat works out each Class's state in the database (`admission_seats`), in this order: the session not taking applications ("not taking applications": the QR form takes waiting-list names only); not offered; "waiting list only"; when new seats are typed, open until that many children have been admitted into the Class in that session, then full; a later session with no new seats typed and no seats recorded for every Section, or a Class with no Sections, "waiting list until seats are set"; a Class whose Sections do not all have seats recorded, open (Rahat cannot count it full); otherwise open while its Sections have free seats, then full. Only "open" gives a parent the admission form.
 
@@ -107,7 +107,7 @@ One page per pull request, in this order. A step with a migration goes to produc
 | 2 | Admissions settings for the office and the admin | Yes (`20261005140000_admissions_settings.sql`) | Built 5 October 2026: `/<school>/admissions/settings`, `app/actions/admissions-settings.ts`, three settings tables and `admission_seats`; "Admissions" in the header |
 | 3 | The public form (details) | Yes (`20261005160000_public_admission_form.sql`) | Built 5 October 2026: `/apply/<school>`, `POST /api/apply/<school>`, `admission_applications` and their people, `admission_public_page` and `submit_admission_application`; `apply` reserved as a school address |
 | 4 | Documents on the form | Yes (`20261005180000_admission_documents.sql`, a storage bucket) | Built 5 October 2026: the form's Documents step, the private bucket `admission-documents`, `admission_application_documents`, `POST /api/apply/<school>/documents` |
-| 5 | The QR poster | — | Not started |
+| 5 | The QR poster | — | Built 5 October 2026: `/<school>/admissions/poster` (linked from Admissions settings), the code drawn on the server (`lib/admissions/poster.ts`) |
 | 6 | The office's list of applications | — | Not started |
 | 7 | An application's page: review, decline, waiting list | — | Not started |
 | 8 | Accepting an application | Yes | Not started |

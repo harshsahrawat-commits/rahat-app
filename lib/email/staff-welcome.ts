@@ -7,6 +7,7 @@
  * best-effort sender.
  */
 
+import { appUrl } from "@/lib/app-url";
 import { sendEmail, type SendEmailResult } from "./resend";
 
 export type StaffWelcomeInput = {
@@ -44,10 +45,8 @@ Rahat`;
   return { subject, text };
 }
 
-/** Where people sign in: NEXT_PUBLIC_SITE_URL, as the parent invite already uses; the live app when unset. */
-export function appUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://app.userahat.com").replace(/\/$/, "");
-}
+/** Where people sign in (lib/app-url.ts). */
+export { appUrl };
 
 export async function sendStaffWelcome(input: Omit<StaffWelcomeInput, "appUrl">): Promise<SendEmailResult> {
   const { subject, text } = buildStaffWelcome({ ...input, appUrl: appUrl() });
