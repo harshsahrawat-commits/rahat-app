@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-04 at 44e90a4
+verified: 2026-10-05 at ecb69ab
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -112,7 +112,7 @@ health from them, and the screens ask the database which codes a person holds.
 | `staff.manage` | Add, change and remove staff, and define kinds | admin only |
 | `pupils.details` | A child's personal details: date of birth, admission | by reach (below) |
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
-| `pupils.admit` | Admit a new child, correct a child's details, record a child leaving | no screen admits children yet; the office's by default (the owner, 3 October 2026) |
+| `pupils.admit` | Admit a new child, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026); the "Admit a child" page admits (docs/admissions.md, step 1); correcting details and recording a leaving have no screen yet |
 | `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes |
 | `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026) |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
@@ -140,7 +140,7 @@ away, for the whole school, some Classes or one Section, from a date (`staff_abi
 Taken away wins over everything else; given comes next; then the kind's tick and reach; then
 responsibilities.
 
-The Kinds screen shows "No screen admits children yet.", "No screen moves children yet." or
+The Kinds screen shows "No screen moves children yet." or
 "Not in Rahat yet." beside a tick whose feature is not built, and nothing beside the rest.
 
 ## 4. The default kinds

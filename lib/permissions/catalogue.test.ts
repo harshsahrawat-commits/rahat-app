@@ -89,7 +89,6 @@ describe("the permission catalogue", () => {
   it("says which ticks change nothing yet, because nothing is built for them", () => {
     const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
     expect(notBuilt).toEqual([
-      "pupils.admit",
       "pupils.place",
       "documents.capture",
       "tasks.review",

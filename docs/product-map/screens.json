@@ -3208,9 +3208,10 @@
    "route": "/[school]/students",
    "name": "Students",
    "area": "Staff",
-   "purpose": "The whole school's list of children, so staff can open a child's record.",
+   "purpose": "The whole school's list of children, so staff can open a child's record; for whoever admits children, the way to admit a new one.",
    "shows": [
     "The heading 'Students'",
+    "For whoever holds 'admit children' (the office by default): an 'Admit a child' button beside the heading",
     "A count: 'No students on the register yet.', '1 student on the register.' or 'N students on the register.'",
     "Every child who is not archived, sorted by name, in two or three columns. Each shows the name and 'Adm <number>' when there is one",
     "When there are none: 'No children are on the register yet.'",
@@ -3218,10 +3219,16 @@
    ],
    "actions": [
     {
+     "label": "Admit a child",
+     "does": "Opens the 'Admit a child' page. Shown only to whoever holds 'admit children'",
+     "calls": null,
+     "at": "app/[school]/students/page.tsx:54"
+    },
+    {
      "label": "A child's name (Open <name>'s record)",
      "does": "Opens that child's record",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:64"
+     "at": "app/[school]/students/page.tsx:78"
     },
     {
      "label": "Sign out on this device",
@@ -3244,10 +3251,16 @@
    ],
    "leadsTo": [
     {
+     "label": "Admit a child",
+     "to": "/[school]/students/admit",
+     "when": "Whoever holds 'admit children' (the office by default; anyone the admin gives it to)",
+     "at": "app/[school]/students/page.tsx:54"
+    },
+    {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/students/page.tsx:61"
+     "at": "app/[school]/students/page.tsx:76"
     },
     {
      "label": "Rahat (wordmark)",
@@ -3307,12 +3320,194 @@
      ],
      "result": "opens",
      "note": "Every staff kind sees the same full list. There is no role check; the school is the one in the address on this page; the school is the one in the address",
-     "at": "app/[school]/students/page.tsx:31",
+     "at": "app/[school]/students/page.tsx:35",
      "text": "const actor = await staffForPage(school);"
     }
    ],
-   "differences": "The list is the same for every staff kind. Only the header links differ: the admin sees School set-up and Students; everyone else on staff sees Students.",
-   "asBuilt": "The page takes the school from the address, so someone on the staff of two schools sees each school's own children (#209). Archived children are left out. There is no search, no filter and no class or Section on a row. There is no way in the app to add a child: the paperwork pipeline that did it was parked on 2 October 2026 (#210)."
+   "differences": "The list is the same for every staff kind. Whoever holds 'admit children' (the office by default) also sees 'Admit a child'. The header links differ: the admin sees School set-up and Students; everyone else on staff sees Students.",
+   "asBuilt": "The page takes the school from the address, so someone on the staff of two schools sees each school's own children (#209). Archived children are left out. There is no search, no filter and no class or Section on a row. Children are added from 'Admit a child' (docs/admissions.md, step 1); the paperwork pipeline that used to add them was parked on 2 October 2026 (#210)."
+  },
+  {
+   "route": "/[school]/students/admit",
+   "name": "Admit a child",
+   "area": "Staff",
+   "purpose": "Lets whoever holds 'admit children' (the office by default) admit a child without an application: a child allotted a seat by the Directorate of Education, a walk-in, or a child already at the school. The child, their admission, their place in a Section and the family's contacts are saved together.",
+   "shows": [
+    "A '← Students' link, the heading 'Admit a child' and a line saying what it is for",
+    "'The child': First name (as on the birth certificate), Last name (optional), Date of birth with the day in words",
+    "'Admission': Admission number, filled in with Rahat's suggestion of the next number in the school's sequence (the hint names it); Date of admission (today to begin with); the Class; the Section, listed by session with how full each is ('8-B · 32 of 35', or '30 children' when no seats are recorded), the one with most free seats marked '(suggested)', and 'Not placed in a Section yet'; Roll number (optional), filled in with the next one in that Section",
+    "When the chosen Section is full: '8-B has 35 children and room for 35. Admitting this child makes it 36. You can still go ahead.'",
+    "When the Class has no Sections in this session or a later one: 'This Class has no Sections yet. The child is admitted into the Class and placed later.'",
+    "'Family': Father, Mother and Guardian (a guardian only if the child lives with someone other than their parents), each with name, phone and email, all optional; then 'Main contact' among those named, or 'Choose later'",
+    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section or 'Left the school on …') with 'Open their record', and 'This is a different child: admit' or 'Go back'",
+    "Refusals beside the field at fault, such as 'Enter the child's first name.', 'The date of birth can't be in the future.', 'That admission number already belongs to Diya Test.', 'Choose the Class the child joins.', 'Enter a 10-digit mobile number.', 'The date of admission is after that Section's session ends. …'; and below the button 'Check the family's names, phones and emails.', 'Only staff who admit children can do this.', 'Couldn't reach Rahat just now. Try again in a moment.' or 'Couldn't save. Try again in a moment.'",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Class",
+     "does": "Chooses the Class; the Section is set to Rahat's suggestion and the roll number to the next one there",
+     "calls": null,
+     "at": "app/[school]/students/admit/AdmitForm.tsx:240"
+    },
+    {
+     "label": "Section",
+     "does": "Chooses the Section (or 'Not placed in a Section yet'); the roll number follows unless it was typed",
+     "calls": null,
+     "at": "app/[school]/students/admit/AdmitForm.tsx:259"
+    },
+    {
+     "label": "Main contact",
+     "does": "Chooses whom the school contacts first, among the family named",
+     "calls": null,
+     "at": "app/[school]/students/admit/AdmitForm.tsx:372"
+    },
+    {
+     "label": "Admit (Admitting… while saving)",
+     "does": "Checks the form, looks for the child among the school's children, then saves the child, admission, place and family in one step and opens the child's record",
+     "calls": "app/actions/admit.admitChild",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:417"
+    },
+    {
+     "label": "This is a different child: admit",
+     "does": "Admits after the office confirms the child shown is someone else",
+     "calls": "app/actions/admit.admitChild",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:407"
+    },
+    {
+     "label": "Go back",
+     "does": "Closes the list of possible matches without saving",
+     "calls": null,
+     "at": "app/[school]/students/admit/AdmitForm.tsx:410"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:134"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:145"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Students",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "app/[school]/students/admit/page.tsx:48"
+    },
+    {
+     "label": "Admitted: the child's record",
+     "to": "/[school]/students/[studentId]",
+     "when": "After saving",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:133"
+    },
+    {
+     "label": "Open their record",
+     "to": "/[school]/students/[studentId]",
+     "when": "A possible match, in a new tab",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:397"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:43"
+    },
+    {
+     "label": "School set-up",
+     "to": "/[school]/admin",
+     "when": "Header, admin only",
+     "at": "components/app/AppHeader.tsx:52"
+    },
+    {
+     "label": "Students",
+     "to": "/[school]/students",
+     "when": "Header",
+     "at": "components/app/AppHeader.tsx:57"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who may not admit children, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "office"
+     ],
+     "result": "opens",
+     "note": "The Office kind holds 'admit children' (the owner, 3 October 2026)",
+     "at": "app/[school]/students/admit/page.tsx:33",
+     "text": "if (!can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "They do not hold 'admit children': 'This page is for the staff who admit children.' and who they are signed in as, with 'Go to your home', under the app header (#228). The admin can give the ability to a kind or a person; the admin's own account writes no child record",
+     "at": "app/[school]/students/admit/page.tsx:38",
+     "text": "return <RefusalView words={refusalWords({ why: \"admitters_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Only whoever holds 'admit children' sees the form: the Office kind by default, and any kind or person the admin gives it to. Everyone else on staff, the admin included, is told 'This page is for the staff who admit children.' and who they are signed in as.",
+   "asBuilt": "The school comes from the address. The Sections offered are this session's and any later session's, so a child can be admitted ahead into next year's Sections once they exist. A child's place starts on the date of admission, or on the session's first day if that is later. The family's contacts are saved with the child in the same step; a parent's link starts unconfirmed, and giving a parent a Rahat sign-in comes later (docs/admissions.md, step 9). Re-admitting a child who left is not here yet; the duplicate check shows such a child with their last day."
   },
   {
    "route": "/[school]/students/[studentId]",

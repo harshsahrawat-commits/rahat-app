@@ -2,13 +2,13 @@
 purpose: How a child comes into a school through Rahat, from the parent's first visit to the child's first day, with the owner's decisions, the rules it follows, the design and what is built
 read_when: Building or changing anything about applying, admitting, waiting lists, entry-level admissions, a parent's first sign-in or a teacher hearing of a new child
 kind: living
-verified: 2026-10-05 at fb22d2e
+verified: 2026-10-05 at ecb69ab
 ---
 # Admissions
 
 Parents usually visit a school, take a tour, and fill in a paper admission form, or a waiting-list form when the school has no seats. Rahat replaces that paper with one journey: the parent scans the school's QR code and applies on their phone, the office reviews and admits, the parent gets their Rahat sign-in and a welcome guide to the school, and the child's teachers are told so they can help the child settle in.
 
-The owner asked for this on 4 October 2026 and approved the plan on 5 October 2026. **Nothing in this document is built yet** unless the table at the end says so. Until then, Rahat has no way to add a child: the paperwork pipeline that did it is parked (#210), and the database's admitting engine (`admit_and_place_student`, migration `20261004120000_retire_the_hidden_split.sql`) has no screen.
+The owner asked for this on 4 October 2026 and approved the plan on 5 October 2026. **Only what the table at the end marks built exists.** The office's "Admit a child" page (step 1) is the first part: it admits a child directly and is the engine every later step reuses.
 
 ## 1. The journey
 
@@ -97,7 +97,7 @@ One page per pull request, in this order. A step with a migration goes to produc
 | Step | What | Database change | Status |
 |---|---|---|---|
 | 0 | This document; the screens proposed on the product map | — | Done 5 October 2026 (16 screens, 2 changes and 18 arrows proposed on the map for the owner's review) |
-| 1 | The office's "Admit a child" page (the engine) | Yes | Not started |
+| 1 | The office's "Admit a child" page (the engine) | Yes (`20261005120000_admit_a_child.sql`) | Built 5 October 2026: `/<school>/students/admit`, `app/actions/admit.ts`, `admit_child_with_family` and `possible_same_child` |
 | 2 | Admissions settings for the office and the admin | Yes | Not started |
 | 3 | The public form (details) | Yes | Not started |
 | 4 | Documents on the form | Yes (a storage bucket) | Not started |

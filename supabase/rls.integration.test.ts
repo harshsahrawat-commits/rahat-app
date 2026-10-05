@@ -7391,6 +7391,118 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 1 of the admissions plan (docs/admissions.md): the office admits a
+      // child with the family's contacts in one step (20261005120000).
+      it("admit_child_with_family: the office admits a child and records the family in one step", async () => {
+        await inTx(async (as) => {
+          await as(OFF);
+          const family = [
+            { relation: "father", full_name: " Ravi Kumar ", phone: "9800000011", email: "ravi@example.com", is_primary_contact: true },
+            { relation: "mother", full_name: "Sunita Kumar", phone: "", email: "" },
+          ];
+          const r = (
+            await rowOf<{ r: { student_id: string; enrollment_id: string; guardian_ids: string[] } }>(
+              "select public.admit_child_with_family($1, 'Family Child', '2018-02-02', 'Ravi Kumar', 'Sunita Kumar', 'FAM-1', null, '2026-06-01', $2, '7', $3::jsonb) as r",
+              [S1, s.secSec, JSON.stringify(family)],
+            )
+          ).r;
+          expect(r.enrollment_id).toBeTruthy();
+          expect(r.guardian_ids).toHaveLength(2);
+          await as(null);
+          const people = await client.query<Record<string, unknown>>(
+            `select g.full_name, g.phone, g.email, g.source, g.user_id, sg.relation, sg.is_primary_contact,
+                    sg.confirmed_at, sg.denied_at
+               from student_guardians sg join guardians g on g.id = sg.guardian_id
+              where sg.student_id = $1 order by sg.relation`,
+            [r.student_id],
+          );
+          expect(people.rows).toEqual([
+            { full_name: "Ravi Kumar", phone: "9800000011", email: "ravi@example.com", source: "manual", user_id: null,
+              relation: "father", is_primary_contact: true, confirmed_at: null, denied_at: null },
+            { full_name: "Sunita Kumar", phone: null, email: null, source: "manual", user_id: null,
+              relation: "mother", is_primary_contact: false, confirmed_at: null, denied_at: null },
+          ]);
+          const events = await client.query<{ action: string; payload: Record<string, unknown> }>(
+            "select action, payload from events where entity_id = $1 order by action",
+            [r.student_id],
+          );
+          expect(events.rows.map((e) => e.action)).toEqual(["student.admitted", "student.created", "student.family_recorded"]);
+          // Ids only: no name, phone or email in the ledger.
+          expect(events.rows[2]!.payload).toEqual({ guardian_ids: r.guardian_ids });
+        });
+      });
+
+      it("admit_child_with_family: a family that doesn't fit saves nothing at all", async () => {
+        await inTx(async (as) => {
+          await as(OFF);
+          const admit = (family: unknown) =>
+            hintFrom(
+              "select public.admit_child_with_family($1, 'Half Saved', null, null, null, null, $2, '2026-06-01', null, null, $3::jsonb)",
+              [S1, s.lvl3, JSON.stringify(family)],
+            );
+          const ravi = { relation: "father", full_name: "Ravi" };
+          expect(await admit([{ ...ravi, is_primary_contact: true }, { relation: "mother", full_name: "Sunita", is_primary_contact: true }])).toBe("family_invalid");
+          expect(await admit([ravi, { ...ravi }])).toBe("family_invalid");
+          expect(await admit([{ ...ravi, phone: "98000-00011" }])).toBe("family_invalid");
+          expect(await admit([{ ...ravi, email: "not an email" }])).toBe("family_invalid");
+          expect(await admit([{ relation: "uncle", full_name: "Mohan" }])).toBe("family_invalid");
+          expect(await admit([{ relation: "guardian", full_name: "  " }])).toBe("family_invalid");
+          expect(await admit([ravi, ravi, ravi, ravi])).toBe("family_invalid");
+          expect(await admit({ relation: "father" })).toBe("family_invalid");
+          await as(null);
+          const made = await client.query("select 1 from students where full_name = 'Half Saved'");
+          expect(made.rowCount).toBe(0);
+          // A guardian alone, with a phone, is a family that fits.
+          await as(OFF);
+          expect(await admit([{ relation: "guardian", full_name: "Aunt Meera", phone: "9800000012" }])).toBe("no error");
+        });
+      });
+
+      it("admit_child_with_family is the office's: a teacher, the admin and a school-added kind admit no one", async () => {
+        await inTx(async (as) => {
+          for (const uid of [TPRI, ADM, CUSTK]) {
+            await as(uid);
+            const tried = await attempt(
+              "select public.admit_child_with_family($1, 'Not Theirs', null, null, null, null, $2, '2026-06-01', null, null, '[]'::jsonb)",
+              [S1, s.lvl3],
+            );
+            expect(tried?.message, uid).toMatch(/row-level security/i);
+          }
+          await as(null);
+          const made = await client.query("select 1 from students where full_name = 'Not Theirs'");
+          expect(made.rowCount).toBe(0);
+        });
+      });
+
+      it("possible_same_child: the office finds a child by admission number, or by name and date of birth; no one else hears anything", async () => {
+        await inTx(async (as) => {
+          await as(OFF);
+          const r = (
+            await rowOf<{ r: { student_id: string } }>(
+              "select public.admit_child_with_family($1, 'Asha  Verma', '2017-07-07', null, null, 'dup-42', null, '2026-06-01', $2, null, '[]'::jsonb) as r",
+              [S1, s.secSec],
+            )
+          ).r;
+          const look = (name: string, dob: string | null, adm: string | null) =>
+            client.query<Record<string, unknown>>("select * from public.possible_same_child($1, $2, $3, $4)", [S1, name, dob, adm]);
+          const byNumber = await look("Someone Else", null, " DUP-42 ");
+          expect(byNumber.rows).toHaveLength(1);
+          expect(byNumber.rows[0]).toMatchObject({ student_id: r.student_id, admission_no: "dup-42", same_number: true, left_on: null });
+          expect(byNumber.rows[0]!.place).toBe("7-A");
+          // Never the date of birth.
+          expect(Object.keys(byNumber.rows[0]!).sort()).toEqual(["admission_no", "full_name", "left_on", "place", "same_number", "student_id"]);
+          const byNameAndBirth = await look(" asha verma ", "2017-07-07", "NEW-77");
+          expect(byNameAndBirth.rows.map((x) => [x.student_id, x.same_number])).toEqual([[r.student_id, false]]);
+          // The same name on another day, or another name on the same day, is a different child.
+          expect((await look("Asha Verma", "2017-07-08", null)).rowCount).toBe(0);
+          expect((await look("Asha Varma", "2017-07-07", null)).rowCount).toBe(0);
+          for (const uid of [TPRI, ADM, CUSTK, P2]) {
+            await as(uid);
+            expect((await look("Someone Else", null, "DUP-42")).rowCount, uid).toBe(0);
+          }
+        });
+      });
+
       it("admit_student admits into a Class only; place_student places later, and fills in a missing Class", async () => {
         await inTx(async (as) => {
           await as(OFF);
@@ -9179,6 +9291,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "children_i_class_teach()",
         "child_never_placed(uuid)",
         "guardians_in_scope()",
+        // Admitting a child (docs/admissions.md, step 1).
+        "admit_child_with_family(uuid,text,date,text,text,text,uuid,date,uuid,text,jsonb)",
+        "possible_same_child(uuid,text,date,text)",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [

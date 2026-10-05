@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { can } from "@/lib/permissions/check";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { fetchRegisterRows } from "@/lib/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -21,6 +22,9 @@ export const metadata = { title: "Students — Rahat" };
  * The school is the one in the address, never the person's first staff
  * record: someone on the staff of two schools sees each school's own
  * children under its own address (#209).
+ *
+ * Whoever holds "admit children" (pupils.admit; the office by default) has
+ * an "Admit a child" button here (docs/admissions.md, step 1).
  */
 export default async function StudentsPage({
   params,
@@ -36,13 +40,24 @@ export default async function StudentsPage({
   // array, so it must be the WHOLE register — an unpaged select truncates at
   // PostgREST's row cap without saying so, and the count then lies.
   const students = await fetchRegisterRows(supabase, schoolId);
+  const admits = can(actor, "pupils.admit");
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <div>
-        <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
-          Students
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
+            Students
+          </h1>
+          {admits ? (
+            <Link
+              href={`/${school}/students/admit`}
+              className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[16px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            >
+              Admit a child
+            </Link>
+          ) : null}
+        </div>
         <p className="mt-2 text-muted text-[17px]">
           {students.length === 0
             ? "No students on the register yet."

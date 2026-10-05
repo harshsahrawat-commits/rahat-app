@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-05 at fb22d2e
+verified: 2026-10-05 at ecb69ab
 ---
 
 # How Rahat understands a school
@@ -711,7 +711,7 @@ The owner decided on 23 September 2026 (issue #125):
 | Add a member of staff: their account kind, post title and what they do (#225) | The admin (from step 4) |
 | Decide who teaches what, and assign Class teachers | The admin |
 | See the school's set-up, including who the Class teachers are | Every member of staff |
-| Admit a new child and place them in a Section | The office (the owner, 3 October 2026); no screen does it yet. The paperless admissions journey that will do it, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
+| Admit a new child and place them in a Section | The office (the owner, 3 October 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office; not the admin (since the access rule's tidy-up, #64) |
 | Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the principal, the office, the counsellor or the admin (the owner, 1 October 2026) |
@@ -721,8 +721,9 @@ The owner decided on 23 September 2026 (issue #125):
 The database holds these rules itself: attendance, tests, marks and health
 since #64, and admitting a child, placing and moving children, subject choices
 and the family's records since the access rule's tidy-up (migration
-`20261003230000_access_rule_tidy_up.sql`). No screen admits or moves children
-yet.
+`20261003230000_access_rule_tidy_up.sql`). The office admits a child on the
+"Admit a child" page ([admissions.md](admissions.md), step 1); no screen moves
+children yet.
 
 ### Protecting the admin account
 
@@ -894,8 +895,12 @@ Children and their records:
   the school's children first, and the same real child entered twice is listed
   for someone to decide ([part 4](#4-five-facts-about-a-student); #76). 5a:
   an admission number another child holds is refused, and a child already on
-  the list is admitted again rather than added twice (`admit_student`). The
-  search before adding, and the list of possible duplicates, are 5b.
+  the list is admitted again rather than added twice (`admit_student`). Since
+  the "Admit a child" page ([admissions.md](admissions.md), step 1), the
+  office's form looks first (`possible_same_child`): the same admission
+  number is refused with the other child's name, and a child with the same
+  name and date of birth is shown for the office to confirm. A list of
+  possible duplicates already on the register is still to come.
 - **Children not yet in a Section.** The school's list shows who is "Not placed
   in a Section", with a "Place in a Section" action. A child who arrived from an
   uploaded form is placed this way (#77). 5a: a child can be admitted with no
@@ -1355,7 +1360,8 @@ brackets, what replaced it.
   5a: an admission number another child holds is refused, a returning child is
   admitted again rather than added, and a child from a form is admitted and
   waits as "Not placed in a Section". Adding by hand and the search before it
-  return with 5b's screens; importing a list is step 7.)*
+  returned with the "Admit a child" page on 5 October 2026; importing a list
+  is step 7.)*
 - **Nothing moves, promotes or withdraws a child, and no screen decides which
   teacher teaches which old class.** The Rahat team links teachers to old classes
   by hand. "Remove" on a roster hides the child from the whole school. It records
