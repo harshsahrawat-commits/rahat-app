@@ -74,31 +74,37 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:47"
     },
     {
      "label": "School set-up ('Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:56"
+    },
+    {
+     "label": "Admissions",
+     "to": "/[school]/admissions/settings",
+     "when": "The admin and staff who admit children (the office by default)",
+     "at": "components/app/AppHeader.tsx:62"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:57"
+     "at": "components/app/AppHeader.tsx:66"
     },
     {
      "label": "My details (the menu under their name)",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "Switch to parent side (the menu under their name)",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/AppHeader.tsx:32"
+     "at": "components/app/AppHeader.tsx:36"
     }
    ]
   },
@@ -549,7 +555,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header, every staff member",
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up ('Set-up' on a phone)",
@@ -769,7 +775,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Staff, app header",
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up",
@@ -932,7 +938,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -1071,7 +1077,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -1291,7 +1297,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -1479,7 +1485,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -1685,7 +1691,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -1859,7 +1865,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -2171,7 +2177,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -2535,7 +2541,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -2733,7 +2739,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -2949,7 +2955,7 @@
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up (header; 'Set-up' on a phone)",
@@ -3101,7 +3107,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "Students",
@@ -3205,6 +3211,165 @@
    "asBuilt": "The school comes from the address. Any teacher can open any Section of the school by typing its address, even one from a past or future session. Only days inside that session and within the last 7 days are offered. A '?day=' outside that window quietly falls back to today. The browser tab names the class ('Attendance, 4-A — Rahat'); someone who may not open the register gets 'Page not found — Rahat'. There is deliberately no 'mark everyone present' button. Who marked a child is recorded by the database, not sent by the page."
   },
   {
+   "route": "/[school]/admissions/settings",
+   "name": "Admissions settings",
+   "area": "Staff",
+   "purpose": "Lets the school's admin and whoever holds 'admit children' (the office by default) choose which session takes applications from the school's QR form, and for each Class whether parents get the admission form or the waiting list, its new seats, streams and age rule.",
+   "shows": [
+    "A '← Students' link, the heading 'Admissions settings' and a line saying what it is for",
+    "When there is more than one: the session buttons, this session and any later one, the chosen one dark",
+    "'Applications for 2026-27': 'Taking applications' with 'Yes: parents can apply' and 'No: parents can only join the waiting list', the hint that the QR form still takes waiting-list names when no session takes applications, 'A note for parents' and 'Save' ('Saved.')",
+    "'Classes': one row per Class with its state ('Open: admission form', 'Full: waiting list', 'Waiting list only', 'Not offered', 'Not taking applications' or 'Waiting list until seats are set') and what it means, its seats ('3 of 80 seats taken', '2 children · seats not recorded for every Section', 'No Sections in this session', or '0 of 30 new seats taken'), seats free when open, 'Transfer only', the streams and the age rule ('Age: 3 years to under 4 years'), and 'Change'",
+    "Change opens the Class's choices in place: Offered, Waiting list only, Transfer only; New seats offered; Streams (Class XI); the age rule (from, to under, the day it is counted on, the days the head may relax it); Save, Cancel and 'Remove the age rule'",
+    "'Fill in Delhi's ages': Delhi's 2026-27 ages for Nursery, KG and Class I with the circular named, three choices of the school's own Classes (first guessed from their names), and 'Fill in these ages' ('Ages filled in.')",
+    "When the school has no session: 'Your school has no session yet. The admin adds one in School set-up.'",
+    "Refusals beside the field at fault, such as 'Enter a number of seats from 0 to 999, or leave it empty.', 'The upper age must be above the lower one.', 'Keep the note to 300 characters.'; and 'Couldn't save. Try again in a moment.' or 'Couldn't reach Rahat just now. Try again in a moment.'",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Save (the session)",
+     "does": "Saves whether the session takes applications and the note for parents",
+     "calls": "app/actions/admissions-settings.saveSessionSettings",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:200"
+    },
+    {
+     "label": "Change (a Class)",
+     "does": "Opens or closes that Class's choices in place",
+     "calls": null,
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:233"
+    },
+    {
+     "label": "Save (a Class)",
+     "does": "Saves the Class's choices, then its age rule when one is given",
+     "calls": "app/actions/admissions-settings.saveClassSettings",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:409"
+    },
+    {
+     "label": "Cancel",
+     "does": "Closes the Class's choices without saving",
+     "calls": null,
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:412"
+    },
+    {
+     "label": "Remove the age rule",
+     "does": "Removes the Class's age rule for the session",
+     "calls": "app/actions/admissions-settings.removeAgeRule",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:419"
+    },
+    {
+     "label": "Fill in these ages",
+     "does": "Fills in Delhi's 2026-27 ages for the Classes chosen as Nursery, KG and Class I",
+     "calls": "app/actions/admissions-settings.fillDelhiAges",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:490"
+    },
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:134"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:145"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Students",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "app/[school]/admissions/settings/page.tsx:128"
+    },
+    {
+     "label": "A session button",
+     "to": "/[school]/admissions/settings",
+     "when": "More than one session offered",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:108",
+     "toNote": "/[school]/admissions/settings?session=<id>"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:179",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default) set admissions up (the owner, 5 October 2026)",
+     "at": "app/[school]/admissions/settings/page.tsx:43",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/admissions/settings/page.tsx:48",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "The admin and whoever holds 'admit children' (the office by default) see and change the same settings. Everyone else on staff is told 'This page is for the staff who run admissions.' The header shows them an 'Admissions' link.",
+   "asBuilt": "The school comes from the address; the session from '?session=', this session by default, and only this session and later ones are offered. Each Class's state is the database's answer (admission_seats). A later session's Classes stay 'Waiting list until seats are set' until new seats are typed or every Section has seats recorded (the owner, 5 October 2026). Accepted applications are not counted yet: there are none until the QR form and accepting are built (docs/admissions.md, steps 3 and 8)."
+  },
+  {
    "route": "/[school]/students",
    "name": "Students",
    "area": "Staff",
@@ -3266,7 +3431,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up",
@@ -3422,19 +3587,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:43"
+     "at": "components/app/AppHeader.tsx:47"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:52"
+     "at": "components/app/AppHeader.tsx:56"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:57"
+     "at": "components/app/AppHeader.tsx:66"
     },
     {
      "label": "Go to your home",
@@ -3557,7 +3722,7 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:31"
+     "at": "components/app/AppHeader.tsx:35"
     },
     {
      "label": "School set-up",

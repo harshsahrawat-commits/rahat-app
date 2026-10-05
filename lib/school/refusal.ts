@@ -36,6 +36,11 @@ export type RefusalReason =
    * "admit children" (pupils.admit): by default everyone but the office.
    */
   | { why: "admitters_only" }
+  /**
+   * Admissions settings (docs/admissions.md, step 2), opened by staff who are
+   * neither the school's admin nor hold "admit children".
+   */
+  | { why: "admissions_only" }
   /** A member of staff whose last day has passed. */
   | { why: "left_school"; school: string; lastDay: string };
 
@@ -64,6 +69,8 @@ export function refusalWords(reason: RefusalReason, signedIn: SignedInAs): Refus
       return { title: "This page is for the staff who take this class's attendance.", body: who(signedIn) };
     case "admitters_only":
       return { title: "This page is for the staff who admit children.", body: who(signedIn) };
+    case "admissions_only":
+      return { title: "This page is for the staff who run admissions.", body: who(signedIn) };
     case "left_school":
       return {
         title: `Your time at ${reason.school} ended on ${reason.lastDay}.`,
@@ -74,4 +81,4 @@ export function refusalWords(reason: RefusalReason, signedIn: SignedInAs): Refus
 
 /** The patterns the screenshot tool reads a refusal by: one per title above. */
 export const REFUSAL_PATTERN =
-  /this page is for (the school['’]s staff|the school['’]s admin|the staff who take this class['’]s attendance|the staff who admit children)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;
+  /this page is for (the school['’]s staff|the school['’]s admin|the staff who take this class['’]s attendance|the staff who admit children|the staff who run admissions)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;

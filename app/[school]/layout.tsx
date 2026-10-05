@@ -131,10 +131,15 @@ export default async function SchoolLayout({
   // The name menu shows the person's name, and the parent side to someone who
   // is also a parent (never the admin). A failed read of either only leaves
   // the menu plainer; the page is not stopped for it.
-  const [me, family] = await Promise.all([
+  const [me, family, codes] = await Promise.all([
     supabase.from("staff").select("full_name").eq("school_id", found.id).eq("user_id", user.id).maybeSingle(),
     isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
+    // Admissions (docs/admissions.md) are set up by the admin and whoever
+    // holds "admit children": they get the header's Admissions link. A failed
+    // read only leaves the link out.
+    isAdmin ? Promise.resolve(null) : supabase.rpc("my_codes", { s: found.id }),
   ]);
+  const runsAdmissions = isAdmin || Boolean(codes && !codes.error && (codes.data ?? []).includes("pupils.admit"));
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
 
   return (
@@ -143,6 +148,7 @@ export default async function SchoolLayout({
         name={me.data?.full_name || fallbackName}
         school={school}
         isAdmin={isAdmin}
+        runsAdmissions={runsAdmissions}
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
       />
       <main id="main">{children}</main>

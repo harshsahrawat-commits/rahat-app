@@ -7503,6 +7503,168 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 2 of the admissions plan (docs/admissions.md): the settings and
+      // each Class's state (20261005140000).
+      it("admissions settings: the office and the admin set them up; a teacher, a school-added kind and another school neither see nor change them", async () => {
+        await inTx(async (as) => {
+          await as(OFF);
+          expect(
+            await attempt(
+              "insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)",
+              [S1, s.sess1],
+            ),
+          ).toBeNull();
+          await as(ADM);
+          expect(
+            await attempt(
+              "insert into admission_class_settings (school_id, session_id, class_level_id, waiting_list_only) values ($1, $2, $3, true)",
+              [S1, s.sess1, s.lvl7],
+            ),
+          ).toBeNull();
+          expect(
+            await attempt(
+              `insert into admission_age_rules (school_id, session_id, class_level_id, reference_date, min_months, max_months)
+               values ($1, $2, $3, '2026-03-31', 60, 72)`,
+              [S1, s.sess1, s.lvl3],
+            ),
+          ).toBeNull();
+          for (const uid of [TPRI, CUSTK, P2]) {
+            await as(uid);
+            for (const table of ["admission_session_settings", "admission_class_settings", "admission_age_rules"]) {
+              const seen = await client.query(`select 1 from ${table} where school_id = $1`, [S1]);
+              expect(seen.rowCount, `${uid} reads ${table}`).toBe(0);
+            }
+            const tried = await attempt(
+              "insert into admission_class_settings (school_id, session_id, class_level_id) values ($1, $2, $3)",
+              [S1, s.sess1, s.lvl3],
+            );
+            expect(tried?.message, uid).toMatch(/row-level security/i);
+          }
+          await as(null);
+          const who = await rowOf<{ updated_by: string }>(
+            "select updated_by from admission_session_settings where session_id = $1",
+            [s.sess1],
+          );
+          expect(who.updated_by).toBe(await staffIdOf(OFF));
+          await as(OFF);
+          // A setting stays with its session and Class.
+          expect(
+            await hintFrom("update admission_class_settings set class_level_id = $1 where session_id = $2", [s.lvl3, s.sess1]),
+          ).toBe("admission_setting_moves");
+          // An age rule's oldest age is above its youngest; an age rule can be removed.
+          const sameAge = await attempt(
+            `insert into admission_age_rules (school_id, session_id, class_level_id, reference_date, min_months, max_months)
+             values ($1, $2, $3, '2026-03-31', 60, 60)`,
+            [S1, s.sess1, s.lvl7],
+          );
+          expect(sameAge?.code).toBe("23514");
+          expect(await attempt("delete from admission_age_rules where class_level_id = $1", [s.lvl3])).toBeNull();
+          // Streams are named, each once trimmed.
+          const blankStream = await attempt(
+            "update admission_class_settings set streams = $1 where class_level_id = $2",
+            [["Science", " "], s.lvl7],
+          );
+          expect(blankStream?.code).toBe("23514");
+        });
+      });
+
+      it("admission_seats works out each Class's state from the settings and the seats, for the office and the admin only", async () => {
+        await inTx(async (as) => {
+          type Row = { class_name: string; state: string; free: number | null; capacity: number | null; placed: number; new_children: number; transfer_only: boolean };
+          const states = async (session: string) =>
+            Object.fromEntries(
+              (await client.query<Row>("select * from public.admission_seats($1, $2)", [S1, session])).rows.map((r) => [r.class_name, r]),
+            );
+          await as(OFF);
+          // Nothing set: the session takes no applications.
+          let now = await states(s.sess1);
+          expect(now["Class III"]!.state).toBe("closed");
+          expect(now["Class VII"]!.state).toBe("closed");
+          await client.query(
+            "insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)",
+            [S1, s.sess1],
+          );
+          now = await states(s.sess1);
+          // Seats recorded on every Section: open while seats are left.
+          expect(now["Class III"]).toMatchObject({ state: "open", capacity: 80 });
+          expect(now["Class III"]!.free).toBe(80 - now["Class III"]!.placed);
+          const set = (level: string, column: string, value: unknown) =>
+            client.query(
+              `insert into admission_class_settings (school_id, session_id, class_level_id, ${column}) values ($1, $2, $3, $4)
+               on conflict (session_id, class_level_id) do update set ${column} = excluded.${column}`,
+              [S1, s.sess1, level, value],
+            );
+          await set(s.lvl7, "waiting_list_only", true);
+          await set(s.lvl3, "offered", false);
+          now = await states(s.sess1);
+          expect(now["Class VII"]!.state).toBe("waiting_list");
+          expect(now["Class III"]!.state).toBe("not_offered");
+          await set(s.lvl3, "offered", true);
+          // New seats offered count the children whose first place is in this session.
+          await set(s.lvl3, "seats_offered", 0);
+          expect((await states(s.sess1))["Class III"]).toMatchObject({ state: "full", free: 0 });
+          await set(s.lvl3, "seats_offered", 999);
+          now = await states(s.sess1);
+          expect(now["Class III"]).toMatchObject({ state: "open", free: 999 - now["Class III"]!.new_children });
+          // A new child counts against the new seats once, also when moved between Class III's
+          // Sections; a child who has left frees the seat.
+          const fresh = now["Class III"]!.new_children;
+          const newcomer = await rowOf<{ id: string }>(
+            "insert into students (school_id, full_name) values ($1, 'New This Year') returning id",
+            [S1],
+          );
+          await client.query("select public.admit_student($1, $2, '2026-06-01')", [newcomer.id, s.lvl3]);
+          const firstPlace = await rowOf<{ id: string }>("select public.place_student($1, $2, '2026-06-01') as id", [
+            newcomer.id,
+            s.secPriA,
+          ]);
+          expect((await states(s.sess1))["Class III"]!.new_children).toBe(fresh + 1);
+          await as(null);
+          await client.query("select public.move_student($1, $2, '2026-06-15')", [firstPlace.id, s.secPriB]);
+          await as(OFF);
+          expect((await states(s.sess1))["Class III"]!.new_children).toBe(fresh + 1);
+          await client.query("select public.withdraw_student($1, '2026-06-30', 'Moved to Pune')", [newcomer.id]);
+          expect((await states(s.sess1))["Class III"]!.new_children).toBe(fresh);
+          await set(s.lvl3, "seats_offered", null);
+          // Every seat taken: full.
+          await as(null);
+          await client.query(
+            `update sections sec set capacity = greatest(1, (select count(*) from enrollments e where e.section_id = sec.id and e.valid_to is null))
+              where sec.class_level_id = $1 and sec.session_id = $2`,
+            [s.lvl3, s.sess1],
+          );
+          // A Class with no Sections waits for seats; Class X is transfer only unless the school says otherwise.
+          await insClassLevel(S1, "Class IX", "IX", 9);
+          await insClassLevel(S1, "Class X", "X", 10);
+          await as(OFF);
+          now = await states(s.sess1);
+          expect(now["Class III"]!.state).toBe("full");
+          expect(now["Class IX"]).toMatchObject({ state: "needs_seats", transfer_only: false });
+          expect(now["Class X"]).toMatchObject({ state: "needs_seats", transfer_only: true });
+          // Next session: on the waiting list until seats are set (the owner, 5 October 2026).
+          await as(null);
+          const later = fx.next;
+          await client.query(
+            "insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)",
+            [S1, later],
+          );
+          await as(OFF);
+          expect((await states(later))["Class III"]!.state).toBe("needs_seats");
+          await client.query(
+            "insert into admission_class_settings (school_id, session_id, class_level_id, seats_offered) values ($1, $2, $3, 30)",
+            [S1, later, s.lvl3],
+          );
+          expect((await states(later))["Class III"]).toMatchObject({ state: "open", free: 30 });
+          // No one else hears anything.
+          for (const uid of [TPRI, CUSTK, P2]) {
+            await as(uid);
+            expect((await client.query("select * from public.admission_seats($1, $2)", [S1, s.sess1])).rowCount, uid).toBe(0);
+          }
+          await as(ADM);
+          expect((await client.query("select * from public.admission_seats($1, $2)", [S1, s.sess1])).rowCount).toBeGreaterThan(0);
+        });
+      });
+
       it("admit_student admits into a Class only; place_student places later, and fills in a missing Class", async () => {
         await inTx(async (as) => {
           await as(OFF);
@@ -9294,6 +9456,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Admitting a child (docs/admissions.md, step 1).
         "admit_child_with_family(uuid,text,date,text,text,text,uuid,date,uuid,text,jsonb)",
         "possible_same_child(uuid,text,date,text)",
+        // Admissions settings (docs/admissions.md, step 2).
+        "admission_seats(uuid,uuid)",
+        "admission_streams_ok(text[])",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
@@ -9306,6 +9471,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "my_abilities(text)",
         "my_responsibilities()",
         "marks_published_guard()",
+        // Admissions settings: the stamp and the states behind admission_seats.
+        "admission_settings_stamp()",
+        "admission_class_states(uuid,uuid)",
       ];
       const can = async (role: string, fn: string) =>
         one(
