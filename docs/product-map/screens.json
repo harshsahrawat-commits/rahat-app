@@ -4129,7 +4129,7 @@
     "'← Admissions settings', the heading 'Entry-level admissions' and an intro on Delhi's process (published criteria and points, lists with everyone's points, a quarter of the seats to the Directorate's lottery, locked once published)",
     "Session buttons when there is more than one session; the session after this one is chosen first, since entry-level admissions run the year before",
     "A status line: 'Draft: not published yet. Parents don't see it.' or 'Published on 6 Oct 2026. It is locked: nothing here can change, as Delhi requires.'",
-    "'Seats': a box for each entry Class (Nursery, KG and Class I), and under it '10 to the Directorate's lottery (a quarter), 30 open seats', or 'No new children this session' when empty; 'Save the seats'",
+    "'Seats': a card for each entry Class (Nursery, KG and Class I) with its seats and '10 to the Directorate's lottery (a quarter), 30 open seats' (or 'No new children this session' when empty); then 'Set-aside seats': boxes for brothers and sisters of children here, children of former students, children of the school's staff (each with 'Filled by' points or lottery) and a management quota ('Chosen by the management. Parents don't apply for these on the form; the office admits the children chosen, with Admit a child.'); and 'General seats: 33, filled by points' with its own choice; 'Save the seats'",
     "'Schedule': Delhi's eleven steps, each with a date (from and until for the two windows of parents' questions), 'Needed' beside forms opening, the last day for forms, the first list and closing, and Delhi's 2026-27 date as a guide; 'Save the schedule'",
     "'Criteria and points': Rahat's checked list (distance from home, a brother or sister studies here, a parent studied here, a parent works here, girl child, first or second child, single parent, the school's own community for a minority school), each a tick box with a hint; a ticked one asks for its points (two for first or second child, the community's name for a minority school). Distance has bands, each with a name, points and its localities one per line, 'Add a band' up to eight and 'Remove this band'. 'The most a child can get: 100 points.' and 'Most Delhi schools use 100. Rahat publishes any total.'; 'Save the criteria'",
     "'Publish': what is still needed (seats, a criterion, localities, the needed dates, dates in order) or 'Ready to publish.', 'Save the changes above first: publishing uses what is saved.' when something is unsaved, 'Publish the scheme…' and then 'Once published, nothing here can change for this session. Publish it?' with 'Yes, publish and lock it' and 'Not yet'",
@@ -4142,25 +4142,25 @@
      "label": "Save the seats",
      "does": "Saves each entry Class's seats for the session; an empty box means the Class takes no new children",
      "calls": "app/actions/entry-scheme.saveEntrySeats",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:232"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:333"
     },
     {
      "label": "Save the schedule",
      "does": "Saves the dated steps; a step without a date is left out",
      "calls": "app/actions/entry-scheme.saveEntrySchedule",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:343"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:449"
     },
     {
      "label": "Save the criteria",
      "does": "Saves the chosen criteria with their points, and the distance bands with their localities",
      "calls": "app/actions/entry-scheme.saveEntryCriteria",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:567"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:673"
     },
     {
      "label": "Yes, publish and lock it",
      "does": "Publishes the scheme as saved, if nobody has changed it since the page was read, and locks it for the session",
      "calls": "app/actions/entry-scheme.publishEntryScheme",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:633"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:739"
     }
    ],
    "leadsTo": [
@@ -4174,7 +4174,7 @@
      "label": "A session button",
      "to": "/[school]/admissions/entry-level",
      "when": "more than one session",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:133"
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:138"
     },
     {
      "label": "Go to your home",
@@ -4247,7 +4247,7 @@
     }
    ],
    "differences": "The admin and whoever holds 'admit children' see and change the same page. Once a session's scheme is published, everyone sees it as text.",
-   "asBuilt": "Entry level is Nursery, KG and Class I (standard levels up to 1). Parents don't see the scheme yet: the entry-level form comes with step 14 of docs/admissions.md. Nothing in Rahat unpublishes a scheme."
+   "asBuilt": "Entry level is Nursery, KG and Class I (standard levels up to 1). Set-aside seats came the same day as the scheme (step 13b): one group per child, unfilled group seats pass to the general seats, the management quota is seats only. Parents don't see the scheme yet: the entry-level form comes with step 14 of docs/admissions.md. Nothing in Rahat unpublishes a scheme."
   },
   {
    "route": "/[school]/admissions/poster",

@@ -8242,6 +8242,75 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 13b (20261006200000): set-aside seats, saved with the seats; a scheme filled by lottery alone needs no criteria.
+      it("entry-level set-aside seats: groups saved with a Class's seats, within its open seats; read like the scheme; a lottery-only scheme publishes without criteria", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 90, -2) returning id",
+            [S1],
+          );
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, s.sess1, part, JSON.stringify(value)]);
+          const saveHint = (part: string, value: unknown) =>
+            hintFrom("select public.save_entry_scheme($1, $2, $3, $4::jsonb)", [S1, s.sess1, part, JSON.stringify(value)]);
+          // Modern School, Vasant Vihar, Nursery 2026-27: 150 seats; 30 discretionary, 22 siblings, 22 alumni, 5 staff; the rest general.
+          const modern = [
+            { kind: "management", seats: 30, fill: "discretion" },
+            { kind: "sibling", seats: 22, fill: "lottery" },
+            { kind: "alumni", seats: 22, fill: "lottery" },
+            { kind: "staff_child", seats: 5, fill: "lottery" },
+          ];
+
+          await as(OFF);
+          // As the app deployed before this step sends it: no groups, the general seats by points.
+          const scheme = one(await save("classes", [{ class_level_id: nursery, seats: 40 }])).id as string;
+          expect(await rowOf<{ general_fill: string }>("select general_fill from entry_scheme_classes where scheme_id = $1", [scheme])).toEqual({ general_fill: "points" });
+          await save("classes", [{ class_level_id: nursery, seats: 150, general_fill: "lottery", groups: modern }]);
+          expect(
+            (await client.query("select kind, seats, fill from entry_seat_groups where scheme_id = $1 order by seats desc, kind", [scheme])).rows,
+          ).toEqual([
+            { kind: "management", seats: 30, fill: "discretion" },
+            { kind: "alumni", seats: 22, fill: "lottery" },
+            { kind: "sibling", seats: 22, fill: "lottery" },
+            { kind: "staff_child", seats: 5, fill: "lottery" },
+          ]);
+
+          // Within the open seats (a quarter of 40 goes to the Directorate's lottery, so 30 are open); each group once; the management quota at the school's discretion only.
+          expect(await saveHint("classes", [{ class_level_id: nursery, seats: 40, groups: [{ kind: "sibling", seats: 31, fill: "lottery" }] }])).toBe("entry_groups_exceed");
+          expect(await saveHint("classes", [{ class_level_id: nursery, seats: 40, groups: [{ kind: "management", seats: 5, fill: "points" }] }])).toBe("entry_group");
+          expect(await saveHint("classes", [{ class_level_id: nursery, seats: 40, groups: [{ kind: "sibling", seats: 5, fill: "discretion" }] }])).toBe("entry_group");
+          expect(await saveHint("classes", [{ class_level_id: nursery, seats: 40, groups: [{ kind: "girl_child", seats: 5, fill: "lottery" }] }])).toBe("entry_group");
+          expect(
+            await saveHint("classes", [{ class_level_id: nursery, seats: 40, groups: [{ kind: "sibling", seats: 2, fill: "lottery" }, { kind: "sibling", seats: 3, fill: "points" }] }]),
+          ).toBe("entry_group");
+          expect(await saveHint("classes", [{ class_level_id: nursery, seats: 40, general_fill: "interview" }])).toBe("entry_group");
+          // A refused save changes nothing.
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from entry_seat_groups where scheme_id = $1", [scheme])).n).toBe(4);
+          expect((await attempt("insert into entry_seat_groups (scheme_id, school_id, class_level_id, kind, seats, fill) values ($1, $2, $3, 'sibling', 1, 'lottery')", [scheme, S1, nursery]))?.message).toMatch(/permission denied/i);
+
+          // Read like the rest of the scheme.
+          for (const [uid, n] of [[OFF, 4], [ADM, 4], [TPRI, 0], [GPAR, 0], [P2, 0]] as const) {
+            await as(uid);
+            expect((await client.query("select 1 from entry_seat_groups where scheme_id = $1", [scheme])).rowCount, uid).toBe(n);
+          }
+
+          // Every seat by lottery: the scheme publishes with no criteria.
+          await as(OFF);
+          await save("steps", [
+            { step: "forms_open", starts_on: "2026-12-04" },
+            { step: "forms_close", starts_on: "2026-12-27" },
+            { step: "first_list", starts_on: "2027-01-23" },
+            { step: "closing", starts_on: "2027-03-19" },
+          ]);
+          const seen = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seen]);
+          expect((await rowOf<{ status: string }>("select status from entry_schemes where id = $1", [scheme])).status).toBe("published");
+          // Locked: its seats and groups can't change.
+          expect(await saveHint("classes", [{ class_level_id: nursery, seats: 150, groups: [] }])).toBe("entry_scheme_published");
+        });
+      });
+
       // Step 11 (20261006160000): the welcome guide, for a parent.
       it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
         await inTx(async (as) => {

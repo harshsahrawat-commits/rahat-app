@@ -3,6 +3,9 @@ import {
   REQUIRED_STEPS,
   STEPS,
   criteriaProblem,
+  fillsByPoints,
+  generalSeats,
+  groupsProblem,
   lotterySeats,
   missingBeforePublishing,
   openSeats,
@@ -83,15 +86,52 @@ describe("what the database would refuse", () => {
   });
 });
 
+describe("set-aside seats (step 13b)", () => {
+  // Modern School, Vasant Vihar, Nursery 2026-27: 150 seats, 38 to the lottery,
+  // then 30 discretionary, 22 siblings, 22 alumni, 5 staff, 33 general.
+  const modern = [
+    { kind: "management", seats: 30, fill: "discretion" },
+    { kind: "sibling", seats: 22, fill: "lottery" },
+    { kind: "alumni", seats: 22, fill: "lottery" },
+    { kind: "staff_child", seats: 5, fill: "points" },
+  ] as const;
+
+  it("leaves the general seats what the groups don't take of the open seats", () => {
+    expect(openSeats(150)).toBe(112);
+    expect(generalSeats(150, [...modern])).toBe(33);
+    expect(generalSeats(40, [])).toBe(30);
+  });
+
+  it("refuses groups that take more than the open seats, a group twice, or a management quota by points", () => {
+    expect(groupsProblem(150, [...modern])).toBeNull();
+    expect(groupsProblem(40, [{ kind: "sibling", seats: 31, fill: "lottery" }])).toBe("groupsExceed");
+    expect(groupsProblem(40, [{ kind: "sibling", seats: 2, fill: "lottery" }, { kind: "sibling", seats: 3, fill: "points" }])).toBe("groupFill");
+    expect(groupsProblem(40, [{ kind: "management", seats: 5, fill: "points" }])).toBe("groupFill");
+    expect(groupsProblem(40, [{ kind: "alumni", seats: 3, fill: "discretion" }])).toBe("groupFill");
+    expect(groupsProblem(40, [{ kind: "alumni", seats: 0, fill: "lottery" }])).toBe("groupSeats");
+  });
+
+  it("knows when some seats are filled by points", () => {
+    expect(fillsByPoints([{ generalFill: "lottery", groups: [{ kind: "sibling", seats: 2, fill: "lottery" }] }])).toBe(false);
+    expect(fillsByPoints([{ generalFill: "lottery", groups: [{ kind: "staff_child", seats: 2, fill: "points" }] }])).toBe(true);
+    expect(fillsByPoints([{ generalFill: "points", groups: [] }])).toBe(true);
+  });
+});
+
 describe("what is still needed before publishing", () => {
   const complete = {
-    classes: [{ seats: 40 }],
+    classes: [{ seats: 40, generalFill: "points" as const, groups: [] }],
     criteria: [distance([{ label: "Up to 2 km", points: 80, localities: ["Pitampura"] }]), sibling],
     steps: [day("forms_open", "2026-12-04"), day("forms_close", "2026-12-27"), day("first_list", "2027-01-23"), day("closing", "2027-03-19")],
   };
 
   it("is nothing for a complete scheme", () => {
     expect(missingBeforePublishing(complete)).toEqual([]);
+  });
+
+  it("asks for no criteria when every seat is filled by lottery", () => {
+    expect(missingBeforePublishing({ ...complete, criteria: [], classes: [{ seats: 40, generalFill: "lottery", groups: [] }] })).toEqual([]);
+    expect(missingBeforePublishing({ ...complete, criteria: [] })).toEqual(["criteria"]);
   });
 
   it("names each missing part, in the page's order", () => {

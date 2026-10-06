@@ -1383,18 +1383,21 @@ export type Database = {
       entry_scheme_classes: {
         Row: {
           class_level_id: string
+          general_fill: string
           scheme_id: string
           school_id: string
           seats: number
         }
         Insert: {
           class_level_id: string
+          general_fill?: string
           scheme_id: string
           school_id: string
           seats: number
         }
         Update: {
           class_level_id?: string
+          general_fill?: string
           scheme_id?: string
           school_id?: string
           seats?: number
@@ -1510,6 +1513,48 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      entry_seat_groups: {
+        Row: {
+          class_level_id: string
+          fill: string
+          kind: string
+          scheme_id: string
+          school_id: string
+          seats: number
+        }
+        Insert: {
+          class_level_id: string
+          fill: string
+          kind: string
+          scheme_id: string
+          school_id: string
+          seats: number
+        }
+        Update: {
+          class_level_id?: string
+          fill?: string
+          kind?: string
+          scheme_id?: string
+          school_id?: string
+          seats?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_seat_groups_scheme_id_class_level_id_fkey"
+            columns: ["scheme_id", "class_level_id"]
+            isOneToOne: false
+            referencedRelation: "entry_scheme_classes"
+            referencedColumns: ["scheme_id", "class_level_id"]
+          },
+          {
+            foreignKeyName: "entry_seat_groups_scheme_id_school_id_fkey"
+            columns: ["scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }

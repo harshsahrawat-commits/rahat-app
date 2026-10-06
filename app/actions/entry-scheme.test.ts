@@ -59,8 +59,34 @@ describe("the parts", () => {
   it("sends the seats, leaving out a Class with none, and refuses a seat count out of range first", async () => {
     const supabase = as("office");
     await saveEntrySeats("sunrise", SESSION, [{ classLevelId: NURSERY, seats: 40 }, { classLevelId: id(5), seats: null }]);
-    expect(sent(supabase, "save_entry_scheme")).toEqual({ p_school_id: SCHOOL, p_session_id: SESSION, p_part: "classes", p_value: [{ class_level_id: NURSERY, seats: 40 }] });
+    expect(sent(supabase, "save_entry_scheme")).toEqual({
+      p_school_id: SCHOOL,
+      p_session_id: SESSION,
+      p_part: "classes",
+      p_value: [{ class_level_id: NURSERY, seats: 40, general_fill: "points", groups: [] }],
+    });
     expect(await saveEntrySeats("sunrise", SESSION, [{ classLevelId: NURSERY, seats: 1000 }])).toEqual({ ok: false, error: "Seats are a whole number from 1 to 999, or empty." });
+  });
+
+  it("sends each Class's set-aside seats and how its general seats are filled (step 13b), refusing groups the open seats can't hold", async () => {
+    const supabase = as("office");
+    const groups = [
+      { kind: "management", seats: 30, fill: "discretion" },
+      { kind: "sibling", seats: 22, fill: "lottery" },
+    ] as const;
+    expect(await saveEntrySeats("sunrise", SESSION, [{ classLevelId: NURSERY, seats: 150, generalFill: "lottery", groups: [...groups] }])).toEqual({ ok: true });
+    expect(sent(supabase, "save_entry_scheme")).toMatchObject({
+      p_part: "classes",
+      p_value: [{ class_level_id: NURSERY, seats: 150, general_fill: "lottery", groups: [...groups] }],
+    });
+    expect(await saveEntrySeats("sunrise", SESSION, [{ classLevelId: NURSERY, seats: 40, groups: [{ kind: "sibling", seats: 31, fill: "lottery" }] }])).toEqual({
+      ok: false,
+      error: "Set-aside seats can't be more than the open seats, the three quarters left after the Directorate's lottery.",
+    });
+    expect(await saveEntrySeats("sunrise", SESSION, [{ classLevelId: NURSERY, seats: 40, groups: [{ kind: "management", seats: 5, fill: "points" }] }])).toEqual({
+      ok: false,
+      error: "Each group is listed once, filled by points or by lottery.",
+    });
   });
 
   it("tidies the criteria as the database stores them, and refuses what it would refuse", async () => {

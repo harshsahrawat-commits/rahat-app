@@ -10,7 +10,7 @@
 
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import type { Band, CriterionDraft, CriterionKind, StepCode, StepDate } from "./entry-scheme-rules";
+import type { Band, ClassSeats, CriterionDraft, CriterionKind, Fill, GroupKind, SeatGroup, StepCode, StepDate } from "./entry-scheme-rules";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -35,7 +35,7 @@ export type EntryScheme = {
   publishedAt: string | null;
   /** The version the page shows, which publishing must still match. */
   updatedAt: string;
-  classes: { classLevelId: string; seats: number }[];
+  classes: ClassSeats[];
   criteria: CriterionDraft[];
   steps: StepDate[];
 };
@@ -51,8 +51,9 @@ export async function readEntryScheme(supabase: ServerSupabase, schoolId: string
       .maybeSingle(),
   );
   if (!scheme) return null;
-  const [classes, criteria, options, localities, steps] = await Promise.all([
-    supabase.from("entry_scheme_classes").select("class_level_id, seats").eq("scheme_id", scheme.id),
+  const [classes, groups, criteria, options, localities, steps] = await Promise.all([
+    supabase.from("entry_scheme_classes").select("class_level_id, seats, general_fill").eq("scheme_id", scheme.id),
+    supabase.from("entry_seat_groups").select("class_level_id, kind, seats, fill").eq("scheme_id", scheme.id),
     supabase.from("entry_criteria").select("id, kind, community, sort_order").eq("scheme_id", scheme.id).order("sort_order"),
     supabase.from("entry_criterion_options").select("id, criterion_id, label, choice, points, sort_order").eq("scheme_id", scheme.id).order("sort_order"),
     supabase.from("entry_localities").select("option_id, name").eq("scheme_id", scheme.id).order("name"),
@@ -60,13 +61,21 @@ export async function readEntryScheme(supabase: ServerSupabase, schoolId: string
   ]);
   const kinds = new Map((await readCriterionKinds(supabase)).map((k) => [k.code, k]));
   const optionRows = readData(options) ?? [];
+  const groupRows = readData(groups) ?? [];
   const localityRows = readData(localities) ?? [];
   return {
     id: scheme.id,
     status: scheme.status as EntryScheme["status"],
     publishedAt: scheme.published_at,
     updatedAt: scheme.updated_at,
-    classes: (readData(classes) ?? []).map((c) => ({ classLevelId: c.class_level_id, seats: c.seats })),
+    classes: (readData(classes) ?? []).map((c) => ({
+      classLevelId: c.class_level_id,
+      seats: c.seats,
+      generalFill: c.general_fill as Fill,
+      groups: groupRows
+        .filter((g) => g.class_level_id === c.class_level_id)
+        .map((g): SeatGroup => ({ kind: g.kind as GroupKind, seats: g.seats, fill: g.fill as SeatGroup["fill"] })),
+    })),
     criteria: (readData(criteria) ?? []).map((c): CriterionDraft => {
       const own = optionRows.filter((o) => o.criterion_id === c.id);
       const answer = kinds.get(c.kind)?.answer ?? "yes";
