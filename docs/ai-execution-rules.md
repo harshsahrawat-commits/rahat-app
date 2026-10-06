@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-06 at 5aa3f6b
 ---
 # Choosing how Rahat uses AI
 
@@ -29,16 +29,24 @@ This document does not replace either.
   Claude Managed Agents is the leading recommendation discussed so far.
   Earlier recommendations to assemble LangGraph and Deep Agents locally, or
   to build the core experience around a manual loop, are superseded proposals.
+- **No new AI features until version 1 is complete** (the owner, 6 October
+  2026, recorded in `AGENTS.md`). Version 1 is built as an ordinary system;
+  ideas for where AI could cut manual work are collected on
+  [issue #268](https://github.com/harshsahrawat-commits/rahat-app/issues/268)
+  and reviewed together once version 1 is done. This guide applies when they
+  are designed.
 - **The NextGen School dataset is separate work.** This guide neither
   specifies that dataset nor authorizes a database operation.
 
-Current code has six bounded Claude calls, listed in
-[what Rahat is, section 13](rahat-product-architecture.md#13-what-exists-today-and-what-this-document-does-not-decide),
-each checked against a schema. [Remark generation](../app/api/draft-parent-remark/route.ts)
-also has a limited retry. Nothing in Rahat is agentic yet. The
-[remark screen](../components/app/DraftParentRemarkSection.tsx) holds the draft
-in page state. Personal agents, their persistent memory and communication
-are not implemented. The feature inventory and existing dependencies are in
+The product today makes one bounded Claude call, checked against a schema:
+the permissions Rahat proposes for a school's new kind of staff account
+([action](../app/actions/setup-kinds.ts)), listed in
+[what Rahat is, section 13](rahat-product-architecture.md#13-what-exists-today-and-what-this-document-does-not-decide).
+The parent-remark draft and roster parsing left with the old class pages in
+step 5a, and the form reader with the paperwork pipeline (#210). Nothing in
+Rahat is agentic yet. Personal agents, their persistent memory and
+communication are not implemented. The feature inventory and existing
+dependencies are in
 [issue #157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 Do not confuse a dependency, provider capability or design note with a shipped
 Rahat feature. Check current code before starting a change.
