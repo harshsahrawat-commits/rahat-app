@@ -1,0 +1,99 @@
+/**
+ * Telling a child's Class teacher (docs/admissions.md, step 12). When the
+ * office admits a child straight into a Section ("Admit a child", or accepting
+ * an application), the Section's Class teacher on the child's first day gets a
+ * short email (lib/email/new-child.ts).
+ *
+ * Best effort, like the parent's welcome: the child is admitted whatever
+ * happens here, and the teacher's home page shows the child under "New in
+ * your classes" anyway. Nothing here throws. A Section with no Class teacher,
+ * or one who has left, means no email. The address is the one the teacher
+ * signs in with, read from the sign-in itself because a person may change it
+ * (as for parents, parent-sign-in-state.ts); a teacher without a sign-in is
+ * written to at the email the school recorded, without the line about their
+ * Rahat home.
+ *
+ * Every read is the office's own: the school's staff read places, Sections,
+ * sessions, responsibilities and the staff list.
+ */
+
+import { todayInIndia } from "@/lib/attendance/register";
+import { formatDate } from "@/lib/dates";
+import { sendNewChildEmail } from "@/lib/email/new-child";
+import { sectionLabel } from "@/lib/school/labels";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { signInAddress } from "./parent-sign-in-state";
+
+export type TeacherTold = "sent" | "no_class_teacher" | "not_sent";
+
+export async function tellClassTeacher(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  { studentId, sectionId, childName }: { studentId: string; sectionId: string; childName: string },
+): Promise<TeacherTold> {
+  const { supabase, schoolId } = actor;
+  try {
+    const [place, section, school] = await Promise.all([
+      supabase
+        .from("enrollments")
+        .select("valid_from, session_id")
+        .eq("school_id", schoolId)
+        .eq("student_id", studentId)
+        .eq("section_id", sectionId)
+        .is("valid_to", null)
+        .maybeSingle(),
+      supabase.from("sections").select("name, class_levels(name, short_name)").eq("id", sectionId).eq("school_id", schoolId).maybeSingle(),
+      supabase.from("schools").select("name").eq("id", schoolId).maybeSingle(),
+    ]);
+    if (place.error || section.error || school.error) throw place.error ?? section.error ?? school.error;
+    if (!place.data || !section.data?.class_levels) return "not_sent";
+    const firstDay = place.data.valid_from;
+
+    // The Class teacher on the child's first day, or today when that has passed.
+    const today = todayInIndia();
+    const on = firstDay > today ? firstDay : today;
+    const [held, session] = await Promise.all([
+      supabase
+        .from("responsibility_assignments")
+        .select("staff_id")
+        .eq("school_id", schoolId)
+        .eq("code", "class_teacher")
+        .eq("section_id", sectionId)
+        .lte("valid_from", on)
+        .or(`valid_to.is.null,valid_to.gte.${on}`)
+        .order("valid_from", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase.from("academic_sessions").select("starts_on").eq("id", place.data.session_id).eq("school_id", schoolId).maybeSingle(),
+    ]);
+    if (held.error || session.error) throw held.error ?? session.error;
+    if (!held.data) return "no_class_teacher";
+    const teacher = await supabase
+      .from("staff")
+      .select("full_name, email, user_id, left_on")
+      .eq("id", held.data.staff_id)
+      .eq("school_id", schoolId)
+      .maybeSingle();
+    if (teacher.error) throw teacher.error;
+    if (!teacher.data || (teacher.data.left_on && teacher.data.left_on < on)) return "no_class_teacher";
+
+    const signsIn = teacher.data.user_id !== null;
+    const to = (signsIn ? await signInAddress(teacher.data.user_id!) : null) ?? teacher.data.email;
+    if (!to) return "not_sent";
+
+    const sent = await sendNewChildEmail({
+      to,
+      teacherName: teacher.data.full_name ?? "",
+      childName,
+      section: sectionLabel({ name: section.data.class_levels.name, shortName: section.data.class_levels.short_name }, section.data.name),
+      school: school.data?.name ?? "",
+      firstDay: formatDate(firstDay),
+      later: firstDay > today,
+      midSession: session.data?.starts_on !== undefined && firstDay > session.data.starts_on,
+      signsIn,
+    });
+    return sent.ok ? "sent" : "not_sent";
+  } catch (e) {
+    console.error("[tell-class-teacher] couldn't tell the Class teacher:", e);
+    return "not_sent";
+  }
+}

@@ -8,7 +8,10 @@
  *   - "Take attendance for another class": any teacher takes any class's
  *     attendance, such as the teacher who has 8-B in the first period when
  *     its Class teacher is away;
- *   - "What you teach", as plain text until the teaching-group pages come.
+ *   - "What you teach", as plain text until the teaching-group pages come;
+ *   - "New in your classes" (docs/admissions.md, step 12): the children who
+ *     joined the school, or moved into the class, in the last 30 days, in
+ *     their classes or their groups (lib/school/new-in-my-classes.ts).
  * There is no co-class teacher (the owner, 1 October 2026), and no tour
  * (#81). The school comes from the address (#34).
  */
@@ -22,6 +25,8 @@ import { sectionLabel } from "@/lib/school/labels";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { formatDate } from "@/lib/dates";
+import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
 import AnotherClass, { type ClassChoice } from "./AnotherClass";
 import { homeCopy } from "./home-copy";
 
@@ -72,6 +77,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   ]);
 
   const words = homeCopy(termsFor(settings));
+  const fresh = await readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today });
 
   const yourClasses = (readData(responsibilities) ?? [])
     .map((r) => ({ id: r.id, sectionId: r.section_id, label: labelOf(r.sections) }))
@@ -146,6 +152,36 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       <h1 className="font-heading font-semibold text-text text-[32px] md:text-[40px] leading-[1.15] tracking-tight">
         {words.title(actor.fullName)}
       </h1>
+
+      {fresh.length > 0 ? (
+        <section aria-labelledby="new-children" className="mt-10">
+          <h2 id="new-children" className="font-heading font-semibold text-text text-[24px] md:text-[26px]">
+            {words.newHeading}
+          </h2>
+          <p className={`mt-2 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{words.newIntro}</p>
+          <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-3">
+            {fresh.map((c) => (
+              <li key={c.studentId} className="rounded-md border border-border bg-surface px-5 py-4">
+                <Link
+                  href={`/${school}/students/${c.studentId}`}
+                  className="font-medium text-text text-[17px] underline underline-offset-4 decoration-muted/50 hover:decoration-text"
+                >
+                  {c.name}
+                </Link>
+                <p className="mt-1 text-muted text-[15px]">
+                  {c.sectionLabel}
+                  {c.yourClass ? ` · ${words.yourClassTag}` : ""}
+                </p>
+                <p className="mt-1 text-text text-[15px]">
+                  {c.kind === "moved"
+                    ? words.moved(c.movedFrom ?? "", formatDate(c.since))
+                    : `${words.joined(formatDate(c.since))}${c.midSession ? `, ${words.midSession}` : ""}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {nothing ? (
         <p className={`mt-6 text-muted text-[17px] md:text-[18px] leading-[1.55] ${PROSE}`}>{words.nothingYet}</p>

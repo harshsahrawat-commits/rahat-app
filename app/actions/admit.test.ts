@@ -12,7 +12,8 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * lib/admissions/parent-sign-in.test.ts), and the refusals in words.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockToday, mockReadKnownParents, mockGiveSignIn } = vi.hoisted(() => ({
+const { mockTellClassTeacher, mockStaffForAction, mockRevalidatePath, mockToday, mockReadKnownParents, mockGiveSignIn } = vi.hoisted(() => ({
+  mockTellClassTeacher: vi.fn(),
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockToday: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("@/lib/admissions/known-parents", () => ({ readKnownParents: mockReadKnownParents }));
 vi.mock("@/lib/admissions/parent-sign-in", () => ({ giveSignInOnAdmission: mockGiveSignIn }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/admissions/tell-class-teacher", () => ({ tellClassTeacher: mockTellClassTeacher }));
 vi.mock("@/lib/attendance/register", async (actual) => ({
   ...(await actual<typeof import("@/lib/attendance/register")>()),
   todayInIndia: mockToday,
@@ -108,6 +110,8 @@ describe("admitChild", () => {
       ],
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+    // The Section's Class teacher hears of the child (step 12).
+    expect(mockTellClassTeacher).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL }), expect.objectContaining({ studentId: CHILD, sectionId: SECTION }));
   });
 
   it("admits into the Class only when no Section is chosen, and then sends no roll number", async () => {
@@ -116,6 +120,8 @@ describe("admitChild", () => {
     const args = sentArgs(supabase, "admit_child_with_family");
     expect(args).not.toHaveProperty("p_section_id");
     expect(args).not.toHaveProperty("p_roll_no");
+    // No Section, no Class teacher to tell yet.
+    expect(mockTellClassTeacher).not.toHaveBeenCalled();
   });
 
   it("checks the form before asking who is asking", async () => {

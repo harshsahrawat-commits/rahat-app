@@ -29,6 +29,7 @@ import type { SameChild } from "@/app/actions/admit";
 import { todayInIndia } from "@/lib/attendance/register";
 import { ACCEPTS_FROM, type Status } from "@/lib/admissions/applications";
 import { giveParentSignIn, type SignInOutcome } from "@/lib/admissions/parent-sign-in";
+import { tellClassTeacher } from "@/lib/admissions/tell-class-teacher";
 import { isValidISODate } from "@/lib/dates";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
@@ -168,6 +169,8 @@ export async function acceptApplication(slug: string, applicationId: string, inp
   // The ledger lines (the child, the admission, the family, the application's
   // step) are written by the database step itself.
   const signIn = await giveParentSignIn(actor, applicationId);
+  // The Section's Class teacher hears of the child (step 12): best effort.
+  if (input.sectionId) await tellClassTeacher(actor, { studentId, sectionId: input.sectionId, childName: checked.name });
   revalidatePath("/[school]", "layout");
   return { ok: true, id: studentId, signIn };
 }

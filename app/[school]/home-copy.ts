@@ -31,6 +31,13 @@ export function homeCopy(t: Terms) {
       open: "Open the register",
       none: `No ${t.Sections} are set up for this session yet.`,
     },
+    /** New in your classes (docs/admissions.md, step 12): children who joined in the last 30 days. */
+    newHeading: "New in your classes",
+    newIntro: "Children who joined the school, or moved into your class, in the last 30 days. Help them settle in, and catch up with what the class has already done.",
+    joined: (date: string) => `Joined ${date}`,
+    moved: (from: string, date: string) => (from ? `Moved from ${from} on ${date}` : `Moved here on ${date}`),
+    midSession: "joined mid-session",
+    yourClassTag: "your class",
     teachHeading: "What you teach",
     /** "Mathematics for 8-B", or "Mathematics for 9-A and 9-B" */
     wholeGroup: (subject: string, sections: readonly string[]) =>

@@ -6344,9 +6344,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/students/${c.studentId}",
+     "pattern": "/*/students/*",
+     "at": "app/[school]/page.tsx:166",
+     "from": "screen",
+     "targets": [
+      "/[school]/students/[studentId]",
+      "/[school]/students/admit"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/sections/${c.sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/page.tsx:162",
+     "at": "app/[school]/page.tsx:198",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -6471,17 +6482,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:42",
+     "at": "app/[school]/page.tsx:47",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:41",
+     "at": "app/[school]/page.tsx:46",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:44",
+     "at": "app/[school]/page.tsx:49",
      "from": "screen"
     },
     {
