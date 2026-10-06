@@ -80,6 +80,36 @@ export const PARENT_COPY = {
   },
 
   /**
+   * The school's welcome guide (docs/admissions.md, step 11): what the school's
+   * admin wrote, with each child's Class teacher and book list. Rendered as
+   * "<welcomeTo> <school name>." when the family has one school.
+   */
+  guide: {
+    menu: "Welcome guide",
+    heading: "Welcome guides",
+    welcomeTo: "Welcome to",
+    intro: "What your school wants every new family to know, and the books for your child's Class.",
+    parts: {
+      timings: "School timings",
+      firstDay: "The first day",
+      uniform: "Uniform",
+      contacts: "Whom to contact",
+    },
+    notWritten: "The school hasn't written its welcome guide yet. Its office can tell you the timings and where to buy the uniform.",
+    classTeacher: "Class teacher",
+    bookList: "Book list",
+    uploaded: "Uploaded",
+    noBookList: "No book list here yet. The school adds it when it's ready.",
+    open: "Open",
+    openPage: "Open page",
+    linksNote: "Each link works for ten minutes. Reload the page for new ones.",
+    linksFailed: "Couldn't make the links to the book list just now. Reload the page.",
+    /** Joined around the child's name: "Go to Aarav's page". */
+    goTo: "Go to",
+    childsPage: "'s page",
+  },
+
+  /**
    * The register. Sentences that carry a number are split at the seam and
    * joined in JSX: "In school on 46 of the 50 days marked."
    */

@@ -8111,6 +8111,104 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 11 (20261006160000): the welcome guide, for a parent.
+      it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
+        await inTx(async (as) => {
+          type Guide = {
+            student_id: string;
+            school_id: string;
+            school_name: string;
+            class_label: string | null;
+            class_name: string | null;
+            class_teacher: string | null;
+            timings: string | null;
+            uniform: string | null;
+            guide_updated_at: string | null;
+            book_list: { n: number; path: string; type: string }[] | null;
+          };
+          const guides = async (uid: string) => {
+            await as(uid);
+            const rows = (await client.query<Guide>("select * from public.parent_welcome_guides()")).rows;
+            return [...rows].sort((a, b) => a.student_id.localeCompare(b.student_id));
+          };
+          await as(null);
+          await client.query("insert into school_welcome_guides (school_id, timings, uniform) values ($1, '7:45 am to 2 pm.', 'Shah Uniforms.')", [S1]);
+          const lastYear = "c0000000-0000-4000-8000-000000000001";
+          const thisYear = "c0000000-0000-4000-8000-000000000002";
+          const classVII = "c0000000-0000-4000-8000-000000000003";
+          const path = (klass: string, list: string, n: number) => `${S1}/book-lists/${klass}/${list}-${n}.pdf`;
+          const page = (klass: string, list: string, n: number, at: string) =>
+            client.query(
+              "insert into class_book_lists (school_id, class_level_id, list_id, n, storage_path, content_type, size_bytes, uploaded_at) values ($1, $2, $3, $4, $5, 'application/pdf', 100, $6)",
+              [S1, klass, list, n, path(klass, list, n), at],
+            );
+          await page(s.lvl3, lastYear, 1, "2025-04-01T04:00:00Z");
+          await page(s.lvl3, thisYear, 1, "2026-04-01T04:00:00Z");
+          await page(s.lvl3, thisYear, 2, "2026-04-01T04:00:00Z");
+          await page(s.lvl7, classVII, 1, "2026-05-01T04:00:00Z");
+          // TPRI is 3-A's Class teacher from the session's first day.
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+          const tpri = await insId("select id from staff where user_id = $1", [TPRI]);
+          const ct = await insId(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01') returning id",
+            [S1, tpri, s.secPriA],
+          );
+          const tpriName = (await rowOf<{ full_name: string }>("select full_name from staff where id = $1", [tpri])).full_name;
+          const newest = [
+            { n: 1, path: path(s.lvl3, thisYear, 1), type: "application/pdf" },
+            { n: 2, path: path(s.lvl3, thisYear, 2), type: "application/pdf" },
+          ];
+
+          // The parent of 3-A: the guide, the Class teacher, this year's list only.
+          const gpar = await guides(GPAR);
+          expect(gpar).toHaveLength(1);
+          expect(gpar[0]).toMatchObject({
+            student_id: s.stuPriA,
+            school_id: S1,
+            school_name: "School One",
+            class_label: "3-A",
+            class_name: "Class III",
+            class_teacher: tpriName,
+            timings: "7:45 am to 2 pm.",
+            uniform: "Shah Uniforms.",
+          });
+          expect(gpar[0]!.book_list).toEqual(newest);
+
+          // Two schools: 3-B has no Class teacher and the same Class's list; School Two has no guide and no list.
+          const gpar2 = await guides(GPAR2);
+          expect(gpar2.map((g) => [g.student_id, g.class_label, g.class_teacher, g.guide_updated_at === null, g.book_list === null])).toEqual(
+            [
+              [s.stuPriB, "3-B", null, false, false],
+              [s.stuS2, "3-A", null, true, true],
+            ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+          );
+          expect(gpar2.find((g) => g.student_id === s.stuPriB)!.book_list).toEqual(newest);
+
+          // Nothing before a yes, and nothing for anyone who guards nobody: staff, the admin, another school.
+          for (const uid of [GPAR3, P1, TPRI, OFF, CNS, ADM, PAR, P2]) {
+            expect(await guides(uid), uid).toEqual([]);
+          }
+
+          // A responsibility that has ended names nobody.
+          await as(null);
+          await client.query("update responsibility_assignments set valid_to = '2026-05-31' where id = $1", [ct]);
+          expect((await guides(GPAR))[0]!.class_teacher).toBeNull();
+
+          // A child with no place this session still gets the book list of the Class they were admitted to.
+          await as(null);
+          await client.query("update enrollments set valid_to = '2026-09-30', status = 'section_changed' where student_id = $1 and valid_to is null", [s.stuPriA]);
+          await client.query("update student_admissions set class_level_id = $2 where student_id = $1", [s.stuPriA, s.lvl7]);
+          const unplaced = (await guides(GPAR))[0]!;
+          expect([unplaced.class_label, unplaced.class_name, unplaced.class_teacher]).toEqual([null, "Class VII", null]);
+          expect(unplaced.book_list).toEqual([{ n: 1, path: path(s.lvl7, classVII, 1), type: "application/pdf" }]);
+
+          // A no takes it all away again.
+          await as(null);
+          await client.query("update student_guardians set denied_at = now(), denied_by = $1 where student_id = $2", [GPAR, s.stuPriA]);
+          expect(await guides(GPAR)).toEqual([]);
+        });
+      });
+
       it("decisions on an application: only a holder of admit children moves it, one step at a time, from where it was read; every step kept; a test result for IX and XI only", async () => {
         await inTx(async (as) => {
           await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
@@ -10179,6 +10277,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "accept_admission_application(uuid,text,text,date,text,uuid,date,uuid,text,jsonb)",
         // The welcome guide's book lists (docs/admissions.md, step 10): the admin checks inside.
         "record_book_list(uuid,uuid,uuid)",
+        // The welcome guide for a parent (step 11): self-scoped to the caller's own confirmed children.
+        "parent_welcome_guides()",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [

@@ -1,5 +1,5 @@
 import type { ChildAttendance } from "./attendance-view";
-import type { ChildRecord, ChildRow, Loaded, PendingRow } from "./parent-view";
+import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
 /**
  * The parent surface's ONLY data path.
@@ -116,6 +116,12 @@ export function fetchAttendance(
     `/api/parent/children/${encodeURIComponent(studentId)}/attendance${query}`,
     (b) => b.attendance as ChildAttendance,
   );
+}
+
+/** The school's welcome guide for every school where this parent has said yes,
+ *  with each child's Class teacher and book list (docs/admissions.md, step 11). */
+export function fetchGuide(): Promise<Loaded<GuideSchool[]>> {
+  return request("/api/parent/guide", (b) => (b.schools ?? []) as GuideSchool[]);
 }
 
 /** The parent's yes, for one child. */

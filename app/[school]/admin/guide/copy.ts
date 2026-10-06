@@ -11,8 +11,6 @@ export function welcomeGuideCopy(t: Terms) {
   return {
     title: "Welcome guide",
     intro: `What a new family reads after their first sign-in: your school's timings, the first day, the uniform and whom to contact, and the book list for their child's ${t.Class}. Keep it up to date: parents always see it as it is now.`,
-    // Until step 11 of docs/admissions.md shows the guide to parents; that step removes it.
-    notYet: "Parents can't open the guide in Rahat yet. It reaches them in the next update: once after they confirm their child, and from their menu.",
     textHeading: "About your school",
     parts: {
       timings: {
@@ -29,7 +27,7 @@ export function welcomeGuideCopy(t: Terms) {
     count: (used: number, limit: number) => `${used.toLocaleString("en-IN")} of ${limit.toLocaleString("en-IN")} characters`,
     save: "Save the guide",
     saving: "Saving…",
-    saved: "Saved.",
+    saved: "Saved. Parents see the guide as it is now.",
     lastSaved: (when: string) => `Last saved ${when}.`,
     listsHeading: "Book lists",
     listsIntro: `Each ${t.Class}'s book list, as your school's own file: one PDF, or up to three photos of the printed list. Upload a new one when the list changes, usually every year. Parents see the newest; the earlier ones stay here as records.`,
@@ -42,7 +40,7 @@ export function welcomeGuideCopy(t: Terms) {
     choose: (klass: string) => `The book list for ${klass}`,
     chooseHint: "One PDF, or up to three photos: JPEG or PNG, up to 10 MB each.",
     uploading: (done: number, total: number) => (total === 1 ? "Uploading…" : `Uploading ${done} of ${total}…`),
-    uploaded: (klass: string) => `Done. This is now the book list for ${klass}.`,
+    uploaded: (klass: string) => `Done. Parents of ${klass} now see this list.`,
     cancel: "Cancel",
     earlier: (n: number) => (n === 1 ? "1 earlier list" : `${n} earlier lists`),
     earlierList: (when: string, pages: number) => `Uploaded ${when}, ${pages === 1 ? "1 page" : `${pages} pages`}`,

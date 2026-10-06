@@ -34,7 +34,8 @@ export default function ConfirmationFlow({
   onConfirmed,
 }: {
   school: PendingSchool;
-  onConfirmed: () => Promise<void>;
+  /** Told which child was just confirmed: the home opens the welcome guide afterwards (step 11). */
+  onConfirmed: (studentId: string) => Promise<void>;
 }) {
   const [stage, setStage] = useState<"school" | "children">("school");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -73,7 +74,7 @@ export default function ConfirmationFlow({
     }
     // Re-read both lists: a confirmed child leaves the pending list, and when
     // the last one does the home state machine takes this screen away.
-    await onConfirmed();
+    await onConfirmed(studentId);
     setBusyChildId(null);
     childrenHeadingRef.current?.focus();
   }

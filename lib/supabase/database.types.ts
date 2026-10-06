@@ -3306,6 +3306,28 @@ export type Database = {
           student_id: string
         }[]
       }
+      // Kept by hand: everything after the school's name can be empty (a child
+      // not placed, no Class teacher, no guide written, no book list); Postgres
+      // records no nullability for a RETURNS TABLE column.
+      parent_welcome_guides: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          book_list: Json | null
+          book_list_uploaded_at: string | null
+          class_label: string | null
+          class_name: string | null
+          class_teacher: string | null
+          contacts: string | null
+          first_day: string | null
+          guide_updated_at: string | null
+          school_id: string
+          school_name: string
+          student_id: string
+          student_name: string
+          timings: string | null
+          uniform: string | null
+        }[]
+      }
       permission_code_is_known: { Args: { code: string }; Returns: boolean }
       place_student: {
         Args: { p_from: string; p_roll_no?: string; p_section_id: string; p_student_id: string }

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { fetchChildren, fetchPending } from "./parent-api";
-import { homeModel, type HomeModel } from "./parent-view";
+import { fetchChildren, fetchGuide, fetchPending } from "./parent-api";
+import { GUIDE_PATH, homeModel, opensAfterConfirming, type HomeModel } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import ConfirmationFlow from "./ConfirmationFlow";
@@ -22,10 +22,18 @@ import FamilyHome from "./FamilyHome";
  * the two reads run again, because unmounting the confirmation flow between
  * siblings would reset it to stage one and ask a parent who just confirmed one
  * child whether this is really their school.
+ *
+ * THE WELCOME GUIDE OPENS BY ITSELF ONCE (docs/admissions.md, step 11): when
+ * the last question is answered, the children the parent has just said yes to
+ * decide, through `opensAfterConfirming`, whether the school's guide comes
+ * first. The yes is given once per child, so the guide opens once; afterwards
+ * it is in the menu under the parent's name.
  */
 export default function ParentHome() {
   const router = useRouter();
   const [model, setModel] = useState<HomeModel | null>(null);
+  // The children confirmed in this visit, until the guide has been checked for them.
+  const [justConfirmed, setJustConfirmed] = useState<string[]>([]);
 
   const refresh = useCallback(async () => {
     const [pending, children] = await Promise.all([fetchPending(), fetchChildren()]);
@@ -43,7 +51,24 @@ export default function ParentHome() {
     if (isStaff) router.replace("/app");
   }, [isStaff, router]);
 
-  if (model === null || model.kind === "staff") {
+  // Every question answered, and some just now: the guide first, when the
+  // school has something there for those children; otherwise the family as
+  // before. A failed read of the guide never stands in the way.
+  const checkGuide = model?.kind === "children" && justConfirmed.length > 0;
+  useEffect(() => {
+    if (!checkGuide) return;
+    let live = true;
+    void fetchGuide().then((guide) => {
+      if (!live) return;
+      if (opensAfterConfirming(guide, justConfirmed)) router.replace(GUIDE_PATH);
+      else setJustConfirmed([]);
+    });
+    return () => {
+      live = false;
+    };
+  }, [checkGuide, justConfirmed, router]);
+
+  if (model === null || model.kind === "staff" || checkGuide) {
     return (
       <Shell>
         <p role="status" aria-live="polite" className="text-muted text-[17px]">
@@ -81,7 +106,10 @@ export default function ParentHome() {
         <ConfirmationFlow
           key={model.school.schoolId}
           school={model.school}
-          onConfirmed={refresh}
+          onConfirmed={async (studentId) => {
+            setJustConfirmed((done) => [...done, studentId]);
+            await refresh();
+          }}
         />
       </Shell>
     );

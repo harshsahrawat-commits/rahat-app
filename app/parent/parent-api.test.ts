@@ -5,6 +5,7 @@ import {
   denyInvitation,
   fetchChild,
   fetchChildren,
+  fetchGuide,
   fetchPending,
 } from "./parent-api";
 
@@ -120,6 +121,14 @@ describe("reading the family", () => {
     respond({ ok: true, child: {} });
     await fetchChild("../pending");
     expect(calls[0]!.url).toBe("/api/parent/children/..%2Fpending");
+  });
+
+  it("asks /api/parent/guide for the school's welcome guide (step 11)", async () => {
+    const schools = [{ schoolId: "s1", schoolName: "Sunrise Public School", guide: null, children: [] }];
+    respond({ ok: true, linkMinutes: 10, schools });
+    expect(await fetchGuide()).toEqual({ ok: true, value: schools });
+    expect(calls[0]!.url).toBe("/api/parent/guide");
+    expect(lastInit().cache).toBe("no-store");
   });
 });
 
