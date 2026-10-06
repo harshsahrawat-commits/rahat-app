@@ -8,7 +8,8 @@
  * The person became a guardian when the application was accepted
  * (admission_application_people.guardian_id, migration 20261005240000):
  *  - a guardian who already signs in (a brother's or sister's parent the
- *    office linked) keeps that sign-in; the child has joined it;
+ *    office linked) keeps that sign-in; the child has joined it, and the
+ *    welcome goes to the address that sign-in uses;
  *  - otherwise the email's sign-in is found or made (lib/auth/resolve-account.ts,
  *    the same as for staff) and put on the guardian. A parent with a child at
  *    another Rahat school, or who works at one, keeps the sign-in they have.
@@ -17,8 +18,8 @@
  * they say the child is theirs, which is what protects a family whose email
  * was mistyped on the form. The sign-in is put on the guardian through the
  * office's own session, so the table rules and the triggers decide (only
- * whoever admits children, and never a school admin's sign-in); only finding
- * or making the account uses the secret key. A sign-in made here and then not
+ * whoever admits children, and never a school admin's sign-in); only finding,
+ * making or reading the account uses the secret key. A sign-in made here and then not
  * linked is removed again, as for staff. The ledger gets ids, never an email.
  *
  * Server-only on purpose, not a server action: it takes an actor the caller
@@ -72,10 +73,10 @@ export async function giveParentSignIn(actor: StaffActor, applicationId: string)
   if (guardianRow.error || !guardianRow.data) return { ok: false, error: words.tryAgain };
   const guardian = guardianRow.data;
   const email = person.email;
-  const welcome = (kind: "new" | "existing") =>
+  const welcome = (kind: "new" | "existing", to: string) =>
     sendParentWelcome({
       kind,
-      to: email,
+      to,
       parentName: person.full_name,
       childName: childRow.data?.full_name ?? childName(app),
       school: schoolRow.data?.name ?? "",
@@ -93,11 +94,14 @@ export async function giveParentSignIn(actor: StaffActor, applicationId: string)
       payload: { application_id: app.id, student_id: app.student_id, account, emailed },
     });
 
-  // A parent the school already had, who signs in: the child joined that sign-in.
+  // A parent the school already had, who signs in: the child joined that
+  // sign-in. The welcome goes to the address they sign in with, which is not
+  // the form's when the office linked them by their mobile alone.
   if (guardian.user_id) {
-    const sent = await welcome("existing");
+    const to = (await signInAddress(guardian.user_id)) ?? email;
+    const sent = await welcome("existing", to);
     await record("already", sent.ok);
-    return { ok: true, kind: "existing", email, emailed: sent.ok };
+    return { ok: true, kind: "existing", email: to, emailed: sent.ok };
   }
 
   let admin: ReturnType<typeof createAdminClient>;
@@ -132,7 +136,24 @@ export async function giveParentSignIn(actor: StaffActor, applicationId: string)
     return { ok: false, error: words.couldntSave };
   }
 
-  const sent = await welcome(account.kind === "created" ? "new" : "existing");
+  const sent = await welcome(account.kind === "created" ? "new" : "existing", email);
   await record(account.kind, sent.ok);
   return { ok: true, kind: account.kind, email, emailed: sent.ok };
+}
+
+/**
+ * The email address a sign-in uses, read with the secret key because only
+ * the account service knows it; null when it can't be read, and the form's
+ * email is used instead, which is the same address unless the office linked
+ * the parent by their mobile.
+ */
+async function signInAddress(userId: string): Promise<string | null> {
+  try {
+    const found = await createAdminClient().auth.admin.getUserById(userId);
+    if (found.error) throw found.error;
+    return found.data.user?.email ?? null;
+  } catch (e) {
+    console.error("[parent-sign-in] couldn't read the sign-in's address:", e);
+    return null;
+  }
 }

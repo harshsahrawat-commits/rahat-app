@@ -9,12 +9,13 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * admin's) are proven in the tenant-isolation suite.
  */
 
-const { mockCreateAdminClient, mockResolveAccount, mockSendWelcome, mockRecordEvent, mockDeleteUser } = vi.hoisted(() => ({
+const { mockCreateAdminClient, mockResolveAccount, mockSendWelcome, mockRecordEvent, mockDeleteUser, mockGetUserById } = vi.hoisted(() => ({
   mockCreateAdminClient: vi.fn(),
   mockResolveAccount: vi.fn(),
   mockSendWelcome: vi.fn(),
   mockRecordEvent: vi.fn(),
   mockDeleteUser: vi.fn(),
+  mockGetUserById: vi.fn(),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClient }));
 vi.mock("@/lib/auth/resolve-account", () => ({ resolveAccount: mockResolveAccount }));
@@ -55,7 +56,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockDeleteUser.mockResolvedValue({ error: null });
-  mockCreateAdminClient.mockReturnValue({ auth: { admin: { deleteUser: mockDeleteUser } } });
+  mockGetUserById.mockResolvedValue({ data: { user: { id: USER, email: EMAIL } }, error: null });
+  mockCreateAdminClient.mockReturnValue({ auth: { admin: { deleteUser: mockDeleteUser, getUserById: mockGetUserById } } });
   mockResolveAccount.mockResolvedValue({ kind: "created", userId: USER });
   mockSendWelcome.mockResolvedValue({ ok: true });
 });
@@ -92,12 +94,36 @@ describe("giving the parent their sign-in", () => {
     expect(mockSendWelcome).toHaveBeenCalledWith(expect.objectContaining({ kind: "existing" }));
   });
 
-  it("asks nothing of the account service when the family record already signs in (a brother's or sister's parent)", async () => {
+  it("adds the child to the sign-in a brother's or sister's parent already has, making and changing nothing", async () => {
     const { supabase, actor } = actorWith(world({ "guardians.select": { data: { id: GUARDIAN, user_id: USER } } }));
     expect(await giveParentSignIn(actor, APP)).toEqual({ ok: true, kind: "existing", email: EMAIL, emailed: true });
-    expect(mockCreateAdminClient).not.toHaveBeenCalled();
+    expect(mockResolveAccount).not.toHaveBeenCalled();
     expect(supabase.callsFor("guardians").some((c) => c.method === "update")).toBe(false);
+    expect(mockSendWelcome).toHaveBeenCalledWith(expect.objectContaining({ kind: "existing", to: EMAIL }));
     expect(mockRecordEvent.mock.calls[0]![1].payload).toMatchObject({ account: "already" });
+  });
+
+  it("welcomes that parent at the address they sign in with, when the office linked them by their mobile and the form has another email", async () => {
+    mockGetUserById.mockResolvedValue({ data: { user: { id: USER, email: "pooja.sharma@example.test" } }, error: null });
+    const { actor } = actorWith(world({ "guardians.select": { data: { id: GUARDIAN, user_id: USER } } }));
+    expect(await giveParentSignIn(actor, APP)).toEqual({ ok: true, kind: "existing", email: "pooja.sharma@example.test", emailed: true });
+    expect(mockGetUserById).toHaveBeenCalledWith(USER);
+    expect(mockSendWelcome).toHaveBeenCalledWith(expect.objectContaining({ kind: "existing", to: "pooja.sharma@example.test" }));
+  });
+
+  it("falls back to the form's email when the sign-in's own address can't be read", async () => {
+    const cases = [
+      () => mockGetUserById.mockResolvedValue({ data: { user: null }, error: { message: "unavailable" } }),
+      () =>
+        mockCreateAdminClient.mockImplementation(() => {
+          throw new Error("SUPABASE_SECRET_KEY is not set.");
+        }),
+    ];
+    for (const fail of cases) {
+      fail();
+      const { actor } = actorWith(world({ "guardians.select": { data: { id: GUARDIAN, user_id: USER } } }));
+      expect(await giveParentSignIn(actor, APP)).toEqual({ ok: true, kind: "existing", email: EMAIL, emailed: true });
+    }
   });
 
   it("says when the welcome email couldn't be sent, with the sign-in given", async () => {

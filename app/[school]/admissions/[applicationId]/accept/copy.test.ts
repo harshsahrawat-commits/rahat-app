@@ -35,5 +35,8 @@ describe("accepting an application's words", () => {
     expect(copy.signInNote("Pooja Parent Test", "parent@dev-school.test")).toBe(
       "Pooja Parent Test then gets a Rahat sign-in for parent@dev-school.test, as the family chose on the form, and an email saying how to sign in.",
     );
+    expect(copy.signInJoins("Pooja Parent Test")).toBe(
+      "Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.",
+    );
   });
 });

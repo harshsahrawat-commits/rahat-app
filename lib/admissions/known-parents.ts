@@ -18,7 +18,7 @@ import { readData } from "@/lib/supabase/read-guard";
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
 export type ApplicationPerson = { id: string; phone: string | null; email: string | null };
-export type GuardianRow = { id: string; full_name: string; phone: string | null; email: string | null; created_at: string };
+export type GuardianRow = { id: string; full_name: string; phone: string | null; email: string | null; created_at: string; user_id?: string | null };
 export type Matched = "email" | "phone" | "both";
 
 export type KnownParent = {
@@ -27,6 +27,8 @@ export type KnownParent = {
   /** The name the school has for them, which may differ from the form's. */
   name: string;
   by: Matched;
+  /** They already sign in to Rahat, so a child linked to them joins that sign-in (step 9). */
+  signsIn: boolean;
   children: { name: string; relation: string | null; place: string | null }[];
 };
 
@@ -76,7 +78,7 @@ export async function readKnownParents(
   const phones = [...new Set(people.map((p) => p.phone).filter((p): p is string => Boolean(p)))];
   if (emails.length === 0 && phones.length === 0) return [];
 
-  const columns = "id, full_name, phone, email, created_at";
+  const columns = "id, full_name, phone, email, created_at, user_id";
   const [byEmail, byPhone] = await Promise.all([
     Promise.all(
       emails.map((email) => supabase.from("guardians").select(columns).eq("school_id", schoolId).ilike("email", literally(email))),
@@ -125,6 +127,7 @@ export async function readKnownParents(
   return picks.map((pick) => ({
     ...pick,
     name: found.get(pick.guardianId)!.full_name,
+    signsIn: Boolean(found.get(pick.guardianId)!.user_id),
     children: links
       .filter((l) => l.guardian_id === pick.guardianId)
       .map((l) => ({

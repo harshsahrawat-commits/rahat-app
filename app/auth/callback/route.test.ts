@@ -70,7 +70,7 @@ describe("GET /auth/callback — magic-link code exchange", () => {
     expect(res.headers.get("location")).toBe("http://localhost/app?next=%2Flogin");
   });
 
-  it("carries the parent invite's /parent through the entry point", async () => {
+  it("carries a parent's /parent through the entry point", async () => {
     const { client } = stubSupabase({ error: null });
     mockedCreateClient.mockResolvedValue(client as never);
 

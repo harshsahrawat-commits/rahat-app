@@ -3354,6 +3354,7 @@
     "On the right: 'Decide', with 'Accept and admit…' while the application is new, under review, on the waiting list or offered a seat, then the next steps open from the status (for the admin instead: 'The office decides on applications; as the admin you can see them.', and the test result for Classes IX and XI); 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
     "After a decision: 'Done.', 'Done. Email sent to ritika.kapoor@example.test.', or 'Done, but the email couldn't be sent: tell the family yourself.', and the page shows the new status and history",
     "Once accepted: 'This child has been admitted.' with 'Open the child's record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' with its state: 'Not given yet: Rahat couldn't give it when the application was accepted.', 'Has a Rahat sign-in. Hasn't confirmed that Anika is their child yet.', 'Signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', or 'Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.'",
+    "Arriving from accepting, the 'Parent's sign-in' part also says what happened: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Not given yet' with 'Give the sign-in'",
     "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
@@ -3405,13 +3406,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:155"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:164"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:178",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:187",
      "toNote": "that application's own page"
     },
     {
@@ -3424,13 +3425,13 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:297"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:306"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:362",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:380",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -3487,7 +3488,7 @@
      ],
      "result": "opens",
      "note": "The admin (who sees it and changes nothing) and whoever holds 'admit children' (the Office kind by default, who decides), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:49",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:58",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -3497,7 +3498,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' under the app header",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:56",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:65",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -3507,7 +3508,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:64",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:73",
      "text": "if (!app) notFound();"
     },
     {
@@ -3519,7 +3520,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228), whatever the address names",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:54",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:63",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
@@ -3530,14 +3531,14 @@
    "route": "/[school]/admissions/[applicationId]/accept",
    "name": "Accept [child's name] (tab title: Accept an application — Rahat)",
    "area": "Staff",
-   "purpose": "Lets whoever holds 'admit children' (the office by default) accept an application: Rahat admits the child into the Class and Section chosen, records the family from the application, links a parent the school already has, and marks the application accepted, in one step. Then the parent the family chose gets a Rahat sign-in and a welcome email, and the page says what happened.",
+   "purpose": "Lets whoever holds 'admit children' (the office by default) accept an application: Rahat admits the child into the Class and Section chosen, records the family from the application, links a parent the school already has, and marks the application accepted, in one step. Then the parent the family chose gets a Rahat sign-in and a welcome email, and the application's page opens and says what happened.",
    "shows": [
     "'← [child's name]'s application', 'Accept [child's name]', and 'Rahat admits the child into the Class you choose, places them in a Section, records the family from the application and marks the application accepted, all in one step.'",
     "'The child': 'Name on the school's record' (the name from the form, which the office can correct), 'Date of birth' (from the form, editable), and 'Applied for Class VIII, 2026-27.'",
     "'Admission': 'Admission number' (Rahat suggests the next number in the school's sequence, such as DEV-007), 'Date of admission' (today), the Class (the one applied for), the Section (the Class's Sections in the application's session, with how full each is: '8-A · 2 of 40 (suggested)', and 'Not placed in a Section yet'), 'Roll number' (the next in the Section, optional). A full Section is said plainly and can still be chosen. With no Section in that session: 'This Class has no Sections in 2026-27 yet. The child is admitted into the Class and placed later.'",
     "'Family': a card for each person on the application (name and relation, mobile, email, 'Main contact', 'Sign-in email'). A person with the same email or mobile as a parent the school already has shows 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and a ticked 'Use the record the school already has, so this parent isn't recorded twice'",
-    "'Accept and admit' ('Admitting…' while saving) and 'Pooja Parent Test then gets a Rahat sign-in for parent@dev-school.test, as the family chose on the form, and an email saying how to sign in.'",
-    "After saving, in place of the form: 'Anika Test is admitted', 'Admission number DEV-007 · Class VIII · 8-A, roll 3 · from 5 October 2026', and 'Parent's sign-in': 'Done. The sign-in is ready, and a welcome email went to …', 'Done. … already had a Rahat sign-in, so the child was added to it and an email went to them.', 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', or why it wasn't given with 'Try again'; then 'Open Anika Test's record' and 'Back to the application'",
+    "'Accept and admit' ('Admitting…' while saving) and 'Pooja Parent Test then gets a Rahat sign-in for parent@dev-school.test, as the family chose on the form, and an email saying how to sign in.', or, when that parent is linked to a record that already signs in, 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
+    "After saving, the application's page opens (a full page load), saying the child has been admitted, linking to their record, and saying what happened to the parent's sign-in",
     "With a child of the same name and date of birth already in the school: 'This child may already be on the register', each such child with 'Open their record', 'This is a different child: accept' and 'Go back'",
     "Refusals in words, such as 'That admission number already belongs to Diya Test.', 'Someone changed this application a moment ago. Go back to it and reload.' or 'That Section is in another session than the application.'",
     "An application already accepted: '[name] has been admitted from this application.' with 'Open the child's record'. One declined or withdrawn: 'This application is declined. To accept it, reopen it on its page first.'",
@@ -3546,27 +3547,21 @@
    "actions": [
     {
      "label": "Accept and admit",
-     "does": "Checks the form, looks for the same child among the school's children, then admits the child, places them, records the family (or links the parents ticked), and marks the application accepted with the child, in one step; then gives the parent the family chose their sign-in and welcome email, and shows what happened in place of the form",
+     "does": "Checks the form, looks for the same child among the school's children, then admits the child, places them, records the family (or links the parents ticked), and marks the application accepted with the child, in one step; then gives the parent the family chose their sign-in and welcome email, and opens the application's page, which says what happened",
      "calls": "accept-application.acceptApplication",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:137"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:136"
     },
     {
      "label": "Use the record the school already has… (tick box)",
      "does": "Links the new child to the parent the school already records instead of adding them again; untick to add them as a new person",
      "calls": null,
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:382"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:333"
     },
     {
      "label": "This is a different child: accept",
      "does": "Accepts after the office confirms the child with the same name and date of birth is someone else",
      "calls": "accept-application.acceptApplication",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:424"
-    },
-    {
-     "label": "Try again (the parent's sign-in)",
-     "does": "When the sign-in couldn't be given on accepting: gives it again, with the welcome email",
-     "calls": "parent-sign-in.giveSignInAgain",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:189"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:375"
     }
    ],
    "leadsTo": [
@@ -3577,16 +3572,10 @@
      "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:71"
     },
     {
-     "label": "Open [child's name]'s record",
-     "to": "/[school]/students/[studentId]",
-     "when": "After accepting",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:196"
-    },
-    {
-     "label": "Back to the application",
+     "label": "Accepted: the application's page",
      "to": "/[school]/admissions/[applicationId]",
-     "when": "After accepting",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:199"
+     "when": "After accepting: a full page load (#252), with ?signIn= in the address saying what happened to the parent's sign-in",
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:141"
     },
     {
      "label": "Open the child's record",
@@ -3598,7 +3587,7 @@
      "label": "Open their record",
      "to": "/[school]/students/[studentId]",
      "when": "A child with the same name and date of birth is shown; opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:417"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:368"
     },
     {
      "label": "Go to your home",

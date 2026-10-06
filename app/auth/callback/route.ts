@@ -8,9 +8,10 @@ import { signInFailure } from "@/lib/sign-in-failures";
  * we exchange it for a session, then hand the remembered address to /app.
  *
  * Sign-in no longer comes through here: the email carries a six-digit code that
- * is typed into /sign-in (components/auth/AuthForm.tsx). What still arrives is
- * an invitation link (issue #3) and any sign-in email sent while the hosted
- * template was still a link.
+ * is typed into /sign-in (components/auth/AuthForm.tsx), and a parent's or a
+ * staff member's sign-in is made ready to use with a welcome email that has no
+ * link (issue #3). What can still arrive is a sign-in email sent while the
+ * hosted template was still a link.
  *
  * The callback never goes to `next` itself. `safeNext()` stops an open
  * redirect (`?next=https://evil.com` would otherwise send a freshly

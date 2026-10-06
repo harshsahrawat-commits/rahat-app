@@ -2,8 +2,8 @@
 
 /**
  * Give an accepted application's parent their sign-in again, when it could
- * not be given on accepting (docs/admissions.md, step 9): the "Try again" on
- * the Accept page and "Give the sign-in" on the application's page. Only
+ * not be given on accepting (docs/admissions.md, step 9): "Give the sign-in"
+ * on the application's page. Only
  * whoever holds "admit children" (pupils.admit); the database holds the same
  * rule on the sign-in itself (migration 20261005240000). The work is
  * lib/admissions/parent-sign-in.ts, the same as on accepting.

@@ -93,6 +93,9 @@ export default function AcceptForm({
   const [field, setField] = useState<AcceptField | null>(null);
   const [sameChildren, setSameChildren] = useState<SameChild[] | null>(null);
   const signInPerson = people.find((p) => p.forSignIn) ?? null;
+  // Linked to a record that already signs in, that parent keeps their sign-in
+  // and the child joins it; otherwise the form's email gets one (step 9).
+  const signInJoins = signInPerson ? known.find((k) => k.personId === signInPerson.id && k.signsIn && linked[k.personId]) : undefined;
   const refs = useRef<Partial<Record<AcceptField, HTMLInputElement | HTMLSelectElement | null>>>({});
   const bind = (f: AcceptField) => (el: HTMLInputElement | HTMLSelectElement | null) => {
     refs.current[f] = el;
@@ -385,7 +388,11 @@ export default function AcceptForm({
             </PrimaryButton>
             <FormMessage error={field ? null : error} />
           </div>
-          {signInPerson?.email ? <p className="text-[14px] text-muted">{copy.signInNote(signInPerson.name, signInPerson.email)}</p> : null}
+          {signInJoins ? (
+            <p className="text-[14px] text-muted">{copy.signInJoins(signInJoins.name)}</p>
+          ) : signInPerson?.email ? (
+            <p className="text-[14px] text-muted">{copy.signInNote(signInPerson.name, signInPerson.email)}</p>
+          ) : null}
         </div>
       )}
     </form>

@@ -17,6 +17,7 @@ export function acceptCopy(t: Terms) {
     intro: `Rahat admits the child into the ${t.Class} you choose, places them in a ${t.Section}, records the family from the application and marks the application accepted, all in one step.`,
     signInNote: (name: string, email: string) =>
       `${name} then gets a Rahat sign-in for ${email}, as the family chose on the form, and an email saying how to sign in.`,
+    signInJoins: (name: string) => `${name} already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.`,
     child: {
       heading: "The child",
       name: "Name on the school's record",
