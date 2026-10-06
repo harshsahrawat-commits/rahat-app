@@ -215,6 +215,7 @@ export type Database = {
           email: string | null
           for_sign_in: boolean
           full_name: string
+          guardian_id: string | null
           guardian_relation: string | null
           id: string
           is_primary: boolean
@@ -228,6 +229,7 @@ export type Database = {
           email?: string | null
           for_sign_in?: boolean
           full_name: string
+          guardian_id?: string | null
           guardian_relation?: string | null
           id?: string
           is_primary?: boolean
@@ -241,6 +243,7 @@ export type Database = {
           email?: string | null
           for_sign_in?: boolean
           full_name?: string
+          guardian_id?: string | null
           guardian_relation?: string | null
           id?: string
           is_primary?: boolean
@@ -254,6 +257,13 @@ export type Database = {
             columns: ["application_id", "school_id"]
             isOneToOne: false
             referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_application_people_guardian_fkey"
+            columns: ["guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
             referencedColumns: ["id", "school_id"]
           },
         ]

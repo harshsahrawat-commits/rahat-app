@@ -15,6 +15,11 @@
  * child has is refused with their name, and a child with the same name and
  * date of birth needs the office's word that this one is different.
  *
+ * Once the child is admitted, the parent the family chose gets their Rahat
+ * sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts).
+ * That step is best effort: if it fails, the child stays admitted, the answer
+ * says why, and the office can try again.
+ *
  * The school comes from the address (#34).
  */
 
@@ -23,6 +28,7 @@ import { acceptCopy } from "@/app/[school]/admissions/[applicationId]/accept/cop
 import type { SameChild } from "@/app/actions/admit";
 import { todayInIndia } from "@/lib/attendance/register";
 import { ACCEPTS_FROM, type Status } from "@/lib/admissions/applications";
+import { giveParentSignIn, type SignInOutcome } from "@/lib/admissions/parent-sign-in";
 import { isValidISODate } from "@/lib/dates";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
@@ -51,7 +57,9 @@ export type AcceptInput = {
 
 export type AcceptField = "fullName" | "dateOfBirth" | "admissionNo" | "classLevel" | "section" | "rollNo" | "admittedOn";
 
-export type AcceptResult = { ok: true; id: string } | { ok: false; error: string; field?: AcceptField; sameChildren?: SameChild[] };
+export type AcceptResult =
+  | { ok: true; id: string; signIn: SignInOutcome }
+  | { ok: false; error: string; field?: AcceptField; sameChildren?: SameChild[] };
 
 const tidy = (value: string | null | undefined) => (value ?? "").trim().replace(/\s+/g, " ");
 
@@ -92,8 +100,6 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.session, field: "section" };
     case "family_invalid":
       return { ok: false, error: words.links };
-    case "family_link_login":
-      return { ok: false, error: words.linkLogin };
     case "record_moves":
       return { ok: false, error: words.fullName, field: "fullName" };
     case "class_unknown":
@@ -161,6 +167,7 @@ export async function acceptApplication(slug: string, applicationId: string, inp
 
   // The ledger lines (the child, the admission, the family, the application's
   // step) are written by the database step itself.
+  const signIn = await giveParentSignIn(actor, applicationId);
   revalidatePath("/[school]", "layout");
-  return { ok: true, id: studentId };
+  return { ok: true, id: studentId, signIn };
 }

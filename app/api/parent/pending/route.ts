@@ -4,7 +4,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
-// A parent lands here straight from the invitation link, and again on any
+// A parent lands here right after their first sign-in, and again on any
 // screen that has to ask "is there anything waiting?". One cheap indexed read,
 // no model call — sized so a flaky connection retrying a handful of times is
 // never punished.
@@ -17,8 +17,9 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * ordinary parent read returns zero rows: the three parent SELECT policies and
  * `parent_children_display()` all require a live confirmation (migration
  * 20260806120000). That is deliberate and it is enforced in the database,
- * because an invitation arrives as a magic link and following one already
- * establishes a session — so the session itself has to be worth nothing until
+ * because the school gives the sign-in to the email the family typed on the
+ * form (docs/admissions.md, step 9), and whoever holds that inbox can sign in
+ * with the emailed code — so the session itself has to be worth nothing until
  * the parent says yes.
  *
  * Which leaves one question the parent must be able to answer before
@@ -27,8 +28,8 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * class label. The child's DATE OF BIRTH is held back and appears at no stage
  * before confirmation (founder ruling, 2026-08-05): it is identity-fraud
  * sensitive and adds nothing to a parent recognising their own child. Showing
- * a name and a class to a misdirected invitation is an accepted risk, ruled
- * the same day.
+ * a name and a class to a misdirected sign-in is an accepted risk, ruled the
+ * same day.
  *
  * The response therefore carries exactly the five columns the function
  * returns. Anything wider belongs on the post-confirmation endpoints.

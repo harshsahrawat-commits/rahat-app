@@ -4465,7 +4465,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:358",
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:368",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -4473,14 +4473,15 @@
      ]
     },
     {
-     "kind": "push",
-     "written": "/${school}/students/${result.id}",
-     "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:131",
+     "kind": "assign",
+     "written": "/${school}/admissions/${applicationId}?signIn=${signInArrival(result.signIn)}",
+     "pattern": "/*/admissions/*",
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:141",
      "from": "screen",
      "targets": [
-      "/[school]/students/[studentId]",
-      "/[school]/students/admit"
+      "/[school]/admissions/[applicationId]",
+      "/[school]/admissions/poster",
+      "/[school]/admissions/settings"
      ]
     },
     {
@@ -4697,17 +4698,17 @@
    "actions": [
     {
      "action": "accept-application.acceptApplication",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:27",
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:30",
      "from": "screen"
     },
     {
      "action": "accept-application.AcceptField",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:27",
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:30",
      "from": "screen"
     },
     {
      "action": "accept-application.AcceptInput",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:27",
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:30",
      "from": "screen"
     },
     {
@@ -4750,7 +4751,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:134",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:164",
      "from": "screen",
      "targets": [
       "/[school]/admissions"
@@ -4760,7 +4761,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${t.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:157",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:187",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -4772,7 +4773,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:276",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:306",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -4782,7 +4783,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:317",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:380",
      "from": "screen"
     },
     {
@@ -4904,27 +4905,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:46",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:56",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:55",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:65",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:63",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:73",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:45",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:55",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:48",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:58",
      "from": "screen"
     },
     {
@@ -4987,6 +4988,11 @@
     {
      "action": "admission-decisions.saveTestResult",
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "parent-sign-in.giveSignInAgain",
+     "at": "app/[school]/admissions/[applicationId]/GiveSignIn.tsx:14",
      "from": "screen"
     },
     {

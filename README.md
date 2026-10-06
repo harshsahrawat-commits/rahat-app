@@ -55,10 +55,10 @@ Local mail never leaves the machine. A code works for ten minutes, once, and ask
 for a new one cancels the one before it.
 
 Run the app on port 3000. Signing in works on any port, but an emailed link that
-comes back through `/auth/callback`, such as a parent invitation, fails with no
-error on any other: the local redirect allow-list (`additional_redirect_urls` in
-`supabase/config.toml`) names only port 3000. Auth settings and the email templates
-are read only when the stack starts (`supabase stop && supabase start`).
+comes back through `/auth/callback` fails with no error on any other: the local
+redirect allow-list (`additional_redirect_urls` in `supabase/config.toml`) names
+only port 3000. Auth settings and the email templates are read only when the stack
+starts (`supabase stop && supabase start`).
 
 Public sign-ups are off (`enable_signup = false` under `[auth]` in
 `supabase/config.toml` says why), so an account added by hand must be created

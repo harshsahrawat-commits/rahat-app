@@ -125,6 +125,31 @@ export function applicationCopy(t: Terms) {
         saved: "Done.",
       },
     },
+    parentSignIn: {
+      heading: "Parent's sign-in",
+      chosen: (name: string, relation: string, email: string) => `${name} (${relation}) chose ${email} on the form.`,
+      none: "Not given yet: Rahat couldn't give it when the application was accepted.",
+      pending: (child: string) => `Has a Rahat sign-in. Hasn't confirmed that ${child} is their child yet.`,
+      confirmed: (child: string, when: string) => `Signs in to Rahat, and confirmed ${child} on ${when}.`,
+      denied: (child: string, when: string) => `Said on ${when} that ${child} isn't their child. Check the email with the family.`,
+      give: "Give the sign-in",
+      done: {
+        created: (email: string) => `Done. The sign-in is ready, and a welcome email went to ${email}.`,
+        existing: (email: string) => `Done. ${email} already had a Rahat sign-in, so the child was added to it and an email went to them.`,
+        notEmailed: "Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.",
+      },
+      errors: {
+        notAccepted: "A parent's sign-in is given once the application is accepted.",
+        noEmail: "The application has no sign-in email to give.",
+        admin: "That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.",
+        otherParent:
+          "That email already signs in for another parent at your school, so it wasn't given to this record. If they are the same person, ask Rahat's team to join the two records.",
+        unavailable: "Sign-ins can't be given just now. Try again later.",
+        notAllowed: "Only staff who admit children can give a parent their sign-in.",
+        tryAgain: "Couldn't reach Rahat just now. Try again in a moment.",
+        couldntSave: "Couldn't give the sign-in. Try again in a moment.",
+      },
+    },
     test: {
       label: "Admission test result",
       hint: "Such as 62/100. Leave it empty to clear it.",

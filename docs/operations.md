@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the two document buckets)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-05 at 6527f65
+verified: 2026-10-06 at 95e28e3
 ---
 
 # Operations
@@ -101,7 +101,7 @@ For a real recovery, after "Restore to new project" (same region, Mumbai). Each 
 
 1. **Sign-ups off, first.** Authentication → Sign In / Providers → "Allow new users to sign up" OFF. A restored project comes back with it on; Rahat keeps it off (`enable_signup = false` under `[auth]` in `supabase/config.toml` says why).
 2. **Sign-in email.** Authentication → custom SMTP on, through Resend, sending from `no-reply@mail.userahat.com`, with a Resend API key as the password (the `RESEND_API_KEY` notes in `.env.example`). The SMTP host, port, username and sender name were never recorded: copy them from the old project, or from Resend's SMTP settings page. Authentication → Rate Limits → emails per hour 150.
-3. **Site URL and redirect URLs.** Authentication → URL Configuration. Production's own values were never written down (#4). Copy them from the old project; if it cannot be opened, use what Rahat needs (a choice, not a record): Site URL `https://app.userahat.com`, and `https://app.userahat.com/**` in the redirect list. Only an emailed link, such as a parent invitation, uses them. Write the values used into "Hosted settings read in the dashboard".
+3. **Site URL and redirect URLs.** Authentication → URL Configuration. Production's own values were never written down (#4). Copy them from the old project; if it cannot be opened, use what Rahat needs (a choice, not a record): Site URL `https://app.userahat.com`, and `https://app.userahat.com/**` in the redirect list. Only an emailed link uses them, and no Rahat email carries one today: sign-in emails carry a code, and welcome emails have no link. Write the values used into "Hosted settings read in the dashboard".
 4. **Email templates and the code.** Authentication → Emails: paste `supabase/email-templates/magic-link.html` into Magic Link (subject "Your Rahat sign-in code"), `confirm-signup.html` into Confirm signup (subject "Welcome to Rahat: your sign-in code") and `email-change.html` into Change email address (subject "Your code to change your Rahat email"). Then Authentication → Sign In / Providers → Email: OTP expiration 600 seconds, length 6, and Secure email change off.
 5. **Database password.** Database → Settings → reset it.
 6. **Keys.** Settings → API keys: create a secret key, and note the publishable key and the project's new address, `https://<new-ref>.supabase.co`.

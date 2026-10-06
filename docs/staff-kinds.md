@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-05 at 5ec7c5a
+verified: 2026-10-05 at 95e28e3
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -112,7 +112,7 @@ health from them, and the screens ask the database which codes a person holds.
 | `staff.manage` | Add, change and remove staff, and define kinds | admin only |
 | `pupils.details` | A child's personal details: date of birth, admission | by reach (below) |
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
-| `pupils.admit` | Admit a new child, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026); the "Admit a child" page admits (docs/admissions.md, step 1), and the holder also sets up admissions with the admin (step 2); correcting details and recording a leaving have no screen yet |
+| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving or taking away a parent's sign-in follows this ability since step 9 (#239); correcting details and recording a leaving have no screen yet |
 | `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes |
 | `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026) |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
@@ -247,13 +247,12 @@ rules allow (and those on places and subject choices for Rahat's own follow-up w
 write the rules refuse is left to them, so the person is told it is not theirs to make rather
 than something about the record.
 
-**Still on the older account words** (no screen uses any of them today): giving a parent a
-sign-in and linking it to a child (`guardians_user_id_privileged`, the `student_guardians`
-triggers and `app/actions/guardians.ts`: the principal or the office), consents (the
-principal, the office or the counsellor), and the principal's and office's edits to other
-staff's names and email addresses (`staff_update_privileged`; all three are #239). The hidden
-primary/secondary split is gone: retired on 4 October 2026
-(`20261004120000_retire_the_hidden_split.sql`).
+**Still on the older account words** (no screen uses either today): consents (the principal,
+the office or the counsellor), and the principal's and office's edits to other staff's names
+and email addresses (`staff_update_privileged`; both are #239). Giving a parent a sign-in and
+linking it to a child moved to `pupils.admit` with admissions step 9
+(`20261005240000_parent_sign_ins.sql`). The hidden primary/secondary split is gone: retired on
+4 October 2026 (`20261004120000_retire_the_hidden_split.sql`).
 
 ## 7. In the code (step 4a, migration `20260929120000_staff_kinds_and_designations.sql`; the access rule, `20261003180000_access_rule_in_force.sql`)
 

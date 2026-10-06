@@ -15,7 +15,9 @@ export function acceptCopy(t: Terms) {
     back: (name: string) => `← ${name}'s application`,
     title: (name: string) => `Accept ${name}`,
     intro: `Rahat admits the child into the ${t.Class} you choose, places them in a ${t.Section}, records the family from the application and marks the application accepted, all in one step.`,
-    noEmail: "Rahat doesn't email the family about this yet, so tell them yourself.",
+    signInNote: (name: string, email: string) =>
+      `${name} then gets a Rahat sign-in for ${email}, as the family chose on the form, and an email saying how to sign in.`,
+    signInJoins: (name: string) => `${name} already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.`,
     child: {
       heading: "The child",
       name: "Name on the school's record",
@@ -63,8 +65,6 @@ export function acceptCopy(t: Terms) {
       invalid: "This application can't be accepted now. Go back to it and reload.",
       session: `That ${t.Section} is in another session than the application. Choose one of its session's ${t.Sections}.`,
       links: "The family's records have changed. Reload the page.",
-      linkLogin:
-        "A parent who already signs in to Rahat can be linked only by the office or the principal for now. Untick the link to add them as a new person, or ask the office.",
       gone: "This application is no longer here. Go back to Applications.",
       notAllowed: "Only staff who admit children can accept an application.",
     },

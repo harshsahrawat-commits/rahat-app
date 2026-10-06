@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import RefusalView from "@/components/app/RefusalView";
 import { childName, hasAdmissionTest, maskedAadhaar, receivedAt, type Status } from "@/lib/admissions/applications";
 import { DOCUMENTS_BUCKET, inFormOrder, type DocumentKind } from "@/lib/admissions/documents";
+import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -20,6 +21,7 @@ import { termsFor } from "@/lib/terms";
 import { applicationsCopy } from "../copy";
 import { applicationCopy } from "./copy";
 import Decisions from "./Decisions";
+import GiveSignIn from "./GiveSignIn";
 
 export const metadata = { title: "Application — Rahat" };
 
@@ -40,8 +42,16 @@ const LINK_SECONDS = 600;
  * files with the secret key, since nobody reads the private bucket directly.
  * An Aadhaar number shows only its last four digits.
  */
-export default async function ApplicationPage({ params }: { params: Promise<{ school: string; applicationId: string }> }) {
+export default async function ApplicationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string; applicationId: string }>;
+  searchParams: Promise<{ signIn?: string | string[] }>;
+}) {
   const { school, applicationId } = await params;
+  // What accepting just did to the parent's sign-in (?signIn=, step 9).
+  const arrived = arrivalFrom((await searchParams).signIn);
   const actor = await staffForPage(school);
   if (!actor) notFound();
 
@@ -68,7 +78,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
   const [peopleRows, documentRows, stepRows, sessionRow, classRow, twinsRow] = await Promise.all([
     supabase
       .from("admission_application_people")
-      .select("id, relation, guardian_relation, full_name, phone, email, is_primary, for_sign_in")
+      .select("id, relation, guardian_relation, full_name, phone, email, is_primary, for_sign_in, guardian_id")
       .eq("application_id", app.id)
       .eq("school_id", schoolId),
     supabase
@@ -125,6 +135,26 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
   }
 
   const decides = can(actor, "pupils.admit");
+
+  // An accepted application's parent sign-in (step 9): whether the guardian the
+  // chosen parent became signs in, and whether they have confirmed the child.
+  const signInPerson = people.find((p) => p.for_sign_in) ?? null;
+  let signIn: { given: boolean; confirmedAt: string | null; deniedAt: string | null } | null = null;
+  if (app.status === "accepted" && app.student_id && signInPerson?.guardian_id) {
+    const [guardianRow, linkRow] = await Promise.all([
+      supabase.from("guardians").select("user_id").eq("id", signInPerson.guardian_id).eq("school_id", schoolId).maybeSingle(),
+      supabase
+        .from("student_guardians")
+        .select("confirmed_at, denied_at")
+        .eq("student_id", app.student_id)
+        .eq("guardian_id", signInPerson.guardian_id)
+        .eq("school_id", schoolId)
+        .maybeSingle(),
+    ]);
+    const link = readData(linkRow);
+    signIn = { given: Boolean(readData(guardianRow)?.user_id), confirmedAt: link?.confirmed_at ?? null, deniedAt: link?.denied_at ?? null };
+  }
+  const childFirst = app.first_name;
   const testable = hasAdmissionTest(klass?.standard_level ?? null);
   const identifier = (value: string | null, declined: boolean, show: (v: string) => string = (v) => v) =>
     value ? show(value) : declined ? copy.declinedByParent : copy.notGiven;
@@ -298,6 +328,39 @@ export default async function ApplicationPage({ params }: { params: Promise<{ sc
               </>
             )}
           </Block>
+
+          {signIn && signInPerson ? (
+            <Block title={copy.parentSignIn.heading}>
+              <p className="text-[15px] leading-[1.55] text-text">
+                {copy.parentSignIn.chosen(
+                  signInPerson.full_name,
+                  signInPerson.relation === "guardian" && signInPerson.guardian_relation
+                    ? signInPerson.guardian_relation
+                    : copy.relations[signInPerson.relation as keyof typeof copy.relations],
+                  signInPerson.email ?? "",
+                )}
+              </p>
+              {signIn.given && arrived && arrived !== "failed" ? (
+                <p role="status" className="text-[15px] leading-[1.55] text-text">
+                  {arrived === "not-emailed"
+                    ? copy.parentSignIn.done.notEmailed
+                    : arrived === "created"
+                      ? copy.parentSignIn.done.created(signInPerson.email ?? "")
+                      : copy.parentSignIn.done.existing(signInPerson.email ?? "")}
+                </p>
+              ) : null}
+              <p className="text-[15px] leading-[1.55] text-text">
+                {!signIn.given
+                  ? copy.parentSignIn.none
+                  : signIn.deniedAt
+                    ? copy.parentSignIn.denied(childFirst, receivedAt(signIn.deniedAt))
+                    : signIn.confirmedAt
+                      ? copy.parentSignIn.confirmed(childFirst, receivedAt(signIn.confirmedAt))
+                      : copy.parentSignIn.pending(childFirst)}
+              </p>
+              {decides ? <GiveSignIn school={school} applicationId={app.id} terms={terms} given={signIn.given} /> : null}
+            </Block>
+          ) : null}
 
           <Block title={copy.sections.documents}>
             {documents.length === 0 ? (

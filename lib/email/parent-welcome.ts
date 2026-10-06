@@ -1,0 +1,56 @@
+/**
+ * The note a parent receives when the office accepts their application and
+ * Rahat gives them their sign-in (docs/admissions.md, step 9; #3: "a plain
+ * welcome email, with no link in it", as staff get, lib/email/staff-welcome.ts).
+ * It says where to sign in, that a six-digit code will be emailed, and that
+ * Rahat first asks them to confirm the child is theirs. It carries no link.
+ *
+ * Two kinds: a sign-in made now, or one the parent already had (a child at
+ * another Rahat school, a brother or sister here, or a job at a school), which
+ * the new child joins. Pure builder plus a best-effort sender.
+ */
+
+import { appUrl } from "@/lib/app-url";
+import { sendEmail, type SendEmailResult } from "./resend";
+
+export type ParentWelcomeInput = {
+  kind: "new" | "existing";
+  to: string;
+  parentName: string;
+  childName: string;
+  school: string;
+  className: string;
+  sessionName: string;
+  /** Where the parent signs in, without a trailing slash: https://app.userahat.com */
+  appUrl: string;
+};
+
+const firstNameOf = (name: string, fallback: string) => name.trim().split(/\s+/)[0] || fallback;
+
+export function buildParentWelcome(input: ParentWelcomeInput): { subject: string; text: string } {
+  const parent = firstNameOf(input.parentName, "there");
+  const child = firstNameOf(input.childName, "your child");
+  const host = input.appUrl.replace(/^https?:\/\//, "");
+  const admitted = `${input.school} has admitted ${input.childName} to ${input.className} for ${input.sessionName}.`;
+  const body =
+    input.kind === "new"
+      ? `${admitted} Your Rahat sign-in is ready: it is this email address, ${input.to}.
+
+To sign in, open ${host} in a browser, type your email address, and a six-digit code will be emailed to you. There is no password and no link to click. The first time, Rahat asks you to confirm that ${child} is your child.`
+      : `${admitted} You already have a Rahat sign-in, and ${child} has been added to it.
+
+Next time you sign in at ${host}, Rahat asks you to confirm that ${child} is your child.`;
+  const text = `Hello ${parent},
+
+${body}
+
+If you were not expecting this, tell the school's office.
+
+Rahat, for ${input.school}`;
+  return { subject: `${input.school}: your Rahat sign-in for ${child}`, text };
+}
+
+export async function sendParentWelcome(input: Omit<ParentWelcomeInput, "appUrl">): Promise<SendEmailResult> {
+  const { subject, text } = buildParentWelcome({ ...input, appUrl: appUrl() });
+  return sendEmail({ to: input.to, subject, text });
+}
