@@ -6511,7 +6511,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:161",
+     "at": "app/[school]/students/[studentId]/page.tsx:166",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -6636,27 +6636,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:83",
+     "at": "app/[school]/students/[studentId]/page.tsx:88",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:85",
+     "at": "app/[school]/students/[studentId]/page.tsx:90",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:97",
+     "at": "app/[school]/students/[studentId]/page.tsx:102",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:84",
+     "at": "app/[school]/students/[studentId]/page.tsx:89",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:99",
+     "at": "app/[school]/students/[studentId]/page.tsx:104",
      "from": "screen"
     },
     {
@@ -6713,12 +6713,12 @@
    "actions": [
     {
      "action": "guardians.unlinkParentAccount",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:21",
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:22",
      "from": "screen"
     },
     {
      "action": "parent-sign-in.changeParentSignIn",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:22",
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:23",
      "from": "screen"
     },
     {
@@ -6751,7 +6751,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:397",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:495",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -6759,14 +6759,13 @@
      ]
     },
     {
-     "kind": "push",
-     "written": "/${school}/students/${result.id}",
-     "pattern": "/*/students/*",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:133",
+     "kind": "assign",
+     "written": "/${school}/students/${result.id}${result.signIn ?",
+     "pattern": "/*/students/*${result.signIn ",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:156",
      "from": "screen",
      "targets": [
-      "/[school]/students/[studentId]",
-      "/[school]/students/admit"
+      "/[school]/students/[studentId]"
      ]
     },
     {
@@ -6960,22 +6959,22 @@
    "actions": [
     {
      "action": "admit.admitChild",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:26",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:33",
      "from": "screen"
     },
     {
      "action": "admit.AdmitField",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:26",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:33",
      "from": "screen"
     },
     {
      "action": "admit.AdmitInput",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:26",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:33",
      "from": "screen"
     },
     {
      "action": "admit.SameChild",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:26",
+     "at": "app/[school]/students/admit/AdmitForm.tsx:33",
      "from": "screen"
     },
     {

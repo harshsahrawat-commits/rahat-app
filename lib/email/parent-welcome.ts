@@ -39,7 +39,10 @@ export function buildParentWelcome(input: ParentWelcomeInput): { subject: string
   const given = input.reason === "given";
   const howToSignIn = `To sign in, open ${host} in a browser, type your email address, and a six-digit code will be emailed to you. There is no password and no link to click. The first time, Rahat asks you to confirm that ${child} is your child.`;
   const nextTime = `Next time you sign in at ${host}, Rahat asks you to confirm that ${child} is your child.`;
-  const admitted = `${input.school} has admitted ${input.childName} to ${input.className} for ${input.sessionName}.`;
+  // A child admitted into a Class with no session named (not placed yet, or a
+  // name that couldn't be read) is said without it.
+  const into = input.className ? ` to ${input.className}${input.sessionName ? ` for ${input.sessionName}` : ""}` : "";
+  const admitted = `${input.school} has admitted ${input.childName}${into}.`;
   const body =
     input.kind === "new"
       ? `${given ? `${input.school} has given you a Rahat sign-in for ${input.childName}. It is this email address, ${input.to}.` : `${admitted} Your Rahat sign-in is ready: it is this email address, ${input.to}.`}

@@ -7441,7 +7441,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           expect(events.rows.map((e) => e.action)).toEqual(["student.admitted", "student.created", "student.family_recorded"]);
           // Ids only: no name, phone or email in the ledger.
-          expect(events.rows[2]!.payload).toEqual({ guardian_ids: r.guardian_ids });
+          expect(events.rows[2]!.payload).toEqual({ guardian_ids: r.guardian_ids, linked_guardian_ids: [] });
         });
       });
 
@@ -7468,6 +7468,72 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // A guardian alone, with a phone, is a family that fits.
           await as(OFF);
           expect(await admit([{ relation: "guardian", full_name: "Aunt Meera", phone: "9800000012" }])).toBe("no error");
+        });
+      });
+
+      // Step 9b (20261006120000): a brother's or sister's parent the school
+      // already has is linked, as accepting does, not recorded a second time.
+      it("admit_child_with_family links a parent the school already has, as it stands, and refuses any other guardian", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const known = await insId(
+            "insert into guardians (school_id, full_name, email, user_id) values ($1, 'Neha Sharma', 'neha@example.test', $2) returning id",
+            [S1, GPAR4],
+          );
+          const elsewhere = await insId("insert into guardians (school_id, full_name) values ($1, 'Other School Parent') returning id", [S2]);
+          await as(OFF);
+          const family = [
+            { relation: "mother", full_name: "Neha Sharma", phone: "9800000021", email: "neha.s@example.test", is_primary_contact: true, guardian_id: known },
+            { relation: "father", full_name: "Rohit Sharma" },
+          ];
+          const r = (
+            await rowOf<{
+              r: { student_id: string; guardian_ids: string[]; linked_guardian_ids: string[]; family: { relation: string; guardian_id: string }[] };
+            }>(
+              "select public.admit_child_with_family($1, 'Younger Sharma', '2019-03-03', 'Rohit Sharma', 'Neha Sharma', 'FAM-9', $2, '2026-06-01', null, null, $3::jsonb) as r",
+              [S1, s.lvl3, JSON.stringify(family)],
+            )
+          ).r;
+          expect(r.linked_guardian_ids).toEqual([known]);
+          expect(r.guardian_ids).toHaveLength(1);
+          expect(r.family).toEqual([
+            { relation: "mother", guardian_id: known },
+            { relation: "father", guardian_id: r.guardian_ids[0] },
+          ]);
+          await as(null);
+          // The known record is linked as it stands (its email unchanged), once, unconfirmed.
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from guardians where full_name = 'Neha Sharma'")).n).toBe(1);
+          expect((await rowOf<{ email: string }>("select email from guardians where id = $1", [known])).email).toBe("neha@example.test");
+          expect(
+            (
+              await rowOf<{ n: number }>(
+                "select count(*)::int as n from student_guardians where guardian_id = $1 and student_id = $2 and relation = 'mother' and confirmed_at is null",
+                [known, r.student_id],
+              )
+            ).n,
+          ).toBe(1);
+          const ledger = await rowOf<{ payload: Record<string, unknown> }>(
+            "select payload from events where entity_id = $1 and action = 'student.family_recorded'",
+            [r.student_id],
+          );
+          expect(ledger.payload).toEqual({ guardian_ids: r.guardian_ids, linked_guardian_ids: [known] });
+          // Another school's guardian, a malformed id, or one guardian named twice: nothing is saved.
+          await as(OFF);
+          const admit = (people: unknown) =>
+            hintFrom(
+              "select public.admit_child_with_family($1, 'Not Linked', null, null, null, null, $2, '2026-06-01', null, null, $3::jsonb)",
+              [S1, s.lvl3, JSON.stringify(people)],
+            );
+          expect(await admit([{ relation: "mother", full_name: "X", guardian_id: elsewhere }])).toBe("family_invalid");
+          expect(await admit([{ relation: "mother", full_name: "X", guardian_id: "not-an-id" }])).toBe("family_invalid");
+          expect(
+            await admit([
+              { relation: "mother", full_name: "X", guardian_id: known },
+              { relation: "father", full_name: "Y", guardian_id: known },
+            ]),
+          ).toBe("family_invalid");
+          await as(null);
+          expect((await client.query("select 1 from students where full_name = 'Not Linked'")).rowCount).toBe(0);
         });
       });
 

@@ -12,6 +12,17 @@
  * children (possible_same_child): an admission number another child has is
  * refused with their name; a child with the same name and date of birth is
  * shown, and the office confirms that this one is different before admitting.
+ * Then for the family among the school's parents (step 9b, as accepting does,
+ * lib/admissions/known-parents.ts): a parent with the same email or mobile as
+ * one the school already has (a brother's or sister's parent) is shown, and
+ * the office chooses to use that record rather than recording them twice.
+ *
+ * Once the child is admitted, the parent whose email the office picked gets
+ * their Rahat sign-in and a plain welcome email (step 9b,
+ * lib/admissions/parent-sign-in.ts): a linked parent who already signs in
+ * keeps that sign-in, and the child joins it. That step is best effort: if
+ * it fails, the child stays admitted, the answer says why, and the child's
+ * record offers to give it again (step 9a).
  *
  * The school comes from the address (#34). A read that fails while checking
  * answers "Couldn't reach Rahat just now" (#142).
@@ -19,6 +30,8 @@
 
 import { revalidatePath } from "next/cache";
 import { admitCopy, type Relation } from "@/app/[school]/students/admit/copy";
+import { readKnownParents, type KnownParent } from "@/lib/admissions/known-parents";
+import { giveSignInOnAdmission, type SignInOutcome } from "@/lib/admissions/parent-sign-in";
 import { todayInIndia } from "@/lib/attendance/register";
 import { EMAIL_REGEX, PHONE_REGEX, canonicalizePhone } from "@/lib/contact";
 import { isValidISODate } from "@/lib/dates";
@@ -47,6 +60,12 @@ export type AdmitInput = {
   mainContact: Relation | null;
   /** The children the office has confirmed this one is not. */
   differentFrom: string[];
+  /** Whose email gets the Rahat sign-in (step 9b), or null for none. */
+  signIn: Relation | null;
+  /** Parents the school already has, to be linked rather than recorded again. */
+  links: { relation: Relation; guardianId: string }[];
+  /** The records of parents the school already has that the office has been shown. */
+  knownSeen: string[];
 };
 
 export type AdmitField =
@@ -65,8 +84,8 @@ export type AdmitField =
 export type SameChild = { id: string; name: string; admissionNo: string | null; place: string | null; leftOn: string | null };
 
 export type AdmitResult =
-  | { ok: true; id: string }
-  | { ok: false; error: string; field?: AdmitField; sameChildren?: SameChild[] };
+  | { ok: true; id: string; signIn: SignInOutcome | null }
+  | { ok: false; error: string; field?: AdmitField; sameChildren?: SameChild[]; knownParents?: KnownParent[] };
 
 type Family = { relation: Relation; full_name: string; phone: string | null; email: string | null; is_primary_contact: boolean }[];
 
@@ -145,6 +164,11 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
 export async function admitChild(slug: string, input: AdmitInput): Promise<AdmitResult> {
   const checked = check(input);
   if (!checked.ok) return checked;
+  // The sign-in goes to a parent of the form who has an email.
+  const signIn = input.signIn ? (checked.family.find((p) => p.relation === input.signIn) ?? null) : null;
+  if (input.signIn && !signIn?.email) {
+    return { ok: false, error: words.signInEmail(admitCopy(DEFAULT_TERMS).family.people[input.signIn]), field: `${input.signIn}Email` };
+  }
 
   const gate = await staffForAction(slug);
   if (!gate.ok) {
@@ -180,6 +204,23 @@ export async function admitChild(slug: string, input: AdmitInput): Promise<Admit
     };
   }
 
+  // Parents the school already has (the same email or mobile): shown once,
+  // and linked when the office keeps them ticked. A link must still match.
+  let known: KnownParent[];
+  try {
+    known = await readKnownParents(
+      actor.supabase,
+      actor.schoolId,
+      checked.family.map((p) => ({ id: p.relation, phone: p.phone, email: p.email })),
+    );
+  } catch {
+    return { ok: false, error: words.tryAgain };
+  }
+  const unseen = known.some((k) => !input.knownSeen.includes(k.guardianId));
+  const stale = input.links.some((l) => !known.some((k) => k.personId === l.relation && k.guardianId === l.guardianId));
+  if (unseen || stale) return { ok: false, error: words.knownParents, knownParents: known };
+  const linkOf = new Map(input.links.map((l) => [l.relation, l.guardianId]));
+
   const { data, error } = await actor.supabase.rpc("admit_child_with_family", {
     p_school_id: actor.schoolId,
     p_full_name: checked.name,
@@ -191,14 +232,59 @@ export async function admitChild(slug: string, input: AdmitInput): Promise<Admit
     p_admitted_on: input.admittedOn,
     ...(input.sectionId ? { p_section_id: input.sectionId } : {}),
     ...(checked.rollNo && input.sectionId ? { p_roll_no: checked.rollNo } : {}),
-    p_family: checked.family,
+    p_family: checked.family.map((p) => (linkOf.has(p.relation) ? { ...p, guardian_id: linkOf.get(p.relation) } : p)),
   });
   if (error) return refusal(error);
-  const studentId = (data as { student_id?: string } | null)?.student_id;
+  const result = data as { student_id?: string; family?: { relation: Relation; guardian_id: string }[] } | null;
+  const studentId = result?.student_id;
   if (!studentId) return { ok: false, error: words.couldntSave };
 
   // The ledger lines (student.created, student.admitted, the family) are
   // written by the database step itself.
   revalidatePath("/[school]", "layout");
-  return { ok: true, id: studentId };
+
+  // The parent's sign-in: best effort, the child is admitted either way.
+  const guardianId = signIn ? result?.family?.find((f) => f.relation === signIn.relation)?.guardian_id : undefined;
+  let outcome: SignInOutcome | null = null;
+  if (signIn?.email) {
+    if (!guardianId) {
+      outcome = { ok: false, error: words.signInCouldnt };
+    } else {
+      try {
+        outcome = await giveSignInOnAdmission(actor, {
+          guardianId,
+          email: signIn.email,
+          parentName: signIn.full_name,
+          childName: checked.name,
+          ...(await welcomeNames(actor, input.classLevelId, input.sectionId)),
+          payload: { student_id: studentId },
+        });
+      } catch (e) {
+        console.error("[admit] the parent's sign-in failed:", e);
+        outcome = { ok: false, error: words.signInCouldnt };
+      }
+    }
+  }
+  return { ok: true, id: studentId, signIn: outcome };
+}
+
+/**
+ * The names the welcome email says: the school, the Class and the session the
+ * child joins (the chosen Section's, or the school's current one when the
+ * child isn't placed yet). A name that can't be read is left out.
+ */
+async function welcomeNames(
+  actor: { supabase: Parameters<typeof readKnownParents>[0]; schoolId: string },
+  classLevelId: string,
+  sectionId: string | null,
+): Promise<{ school: string; className: string; sessionName: string }> {
+  const { supabase, schoolId } = actor;
+  const [klass, section, school] = await Promise.all([
+    supabase.from("class_levels").select("name").eq("id", classLevelId).eq("school_id", schoolId).maybeSingle(),
+    sectionId ? supabase.from("sections").select("session_id").eq("id", sectionId).eq("school_id", schoolId).maybeSingle() : null,
+    supabase.from("schools").select("name, current_session_id").eq("id", schoolId).maybeSingle(),
+  ]);
+  const sessionId = section?.data?.session_id ?? school.data?.current_session_id ?? null;
+  const session = sessionId ? await supabase.from("academic_sessions").select("name").eq("id", sessionId).maybeSingle() : null;
+  return { school: school.data?.name ?? "", className: klass.data?.name ?? "", sessionName: session?.data?.name ?? "" };
 }

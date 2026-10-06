@@ -12,8 +12,15 @@
  *
  * Saving asks admitChild, which first looks for the child among the school's
  * children: a child with the same name and date of birth is shown here, and
- * the office confirms this one is different before it is admitted. On
- * success the child's record opens.
+ * the office confirms this one is different before it is admitted. Then for
+ * the family among the school's parents (step 9b): a parent with the same
+ * email or mobile as one the school already has is shown under their name,
+ * with "Use the record the school already has" ticked, as accepting does.
+ *
+ * "Rahat sign-in" picks whose email gets the parent's sign-in (the main
+ * contact's by default, or no sign-in for now). On success the child's record
+ * opens by a full page load (a router.push could stall, #252), saying what
+ * happened to the sign-in (?signIn=).
  *
  * Keyboard and screen readers (see ../../admin/ui/fields.tsx): a refused
  * field is marked and receives the focus; the outcome is also said in the
@@ -21,9 +28,11 @@
  */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
+import { acceptCopy } from "@/app/[school]/admissions/[applicationId]/accept/copy";
 import { admitChild, type AdmitField, type AdmitInput, type SameChild } from "@/app/actions/admit";
+import type { KnownParent } from "@/lib/admissions/known-parents";
+import { signInArrival } from "@/lib/admissions/parent-sign-in-arrival";
 import type { AdmitContext, AdmitSection } from "@/lib/admissions/read";
 import { isFull, suggestSection } from "@/lib/admissions/sections";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
@@ -51,7 +60,8 @@ export default function AdmitForm({
   today: string;
 }) {
   const copy = admitCopy(terms);
-  const router = useRouter();
+  // The words accepting uses for a parent the school already has, so both pages say it alike.
+  const knownWords = acceptCopy(terms).family;
   const [pending, startTransition] = useTransition();
 
   const [firstName, setFirstName] = useState("");
@@ -68,6 +78,10 @@ export default function AdmitForm({
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<AdmitField | null>(null);
   const [sameChildren, setSameChildren] = useState<SameChild[] | null>(null);
+  const [signInChoice, setSignInChoice] = useState<Relation | "">("");
+  const [signInTouched, setSignInTouched] = useState(false);
+  const [known, setKnown] = useState<KnownParent[]>([]);
+  const [linked, setLinked] = useState<Record<string, boolean>>({});
   const refs = useRef<Partial<Record<AdmitField, HTMLInputElement | HTMLSelectElement | null>>>({});
   const bind = (f: AdmitField) => (el: HTMLInputElement | HTMLSelectElement | null) => {
     refs.current[f] = el;
@@ -112,6 +126,9 @@ export default function AdmitForm({
   }
 
   function submit(differentFrom: string[]) {
+    const links = known
+      .filter((k) => linked[k.guardianId] && people[k.personId as Relation]?.name.trim())
+      .map((k) => ({ relation: k.personId as Relation, guardianId: k.guardianId }));
     const input: AdmitInput = {
       firstName,
       lastName,
@@ -124,17 +141,34 @@ export default function AdmitForm({
       family: RELATIONS.map((relation) => ({ relation, ...people[relation] })),
       mainContact: main || null,
       differentFrom,
+      signIn: signIn || null,
+      links,
+      knownSeen: known.map((k) => k.guardianId),
     };
     startTransition(async () => {
       setError(null);
       setField(null);
       const result = await admitChild(school, input);
       if (result.ok) {
-        router.push(`/${school}/students/${result.id}`);
+        // A full page load, not router.push: in Next.js 15.5 a move made right
+        // after a save can stall on the old page (#252), and this happens once
+        // per child.
+        window.location.assign(`/${school}/students/${result.id}${result.signIn ? `?signIn=${signInArrival(result.signIn)}` : ""}`);
         return;
       }
       if (result.sameChildren) {
         setSameChildren(result.sameChildren);
+        return;
+      }
+      if (result.knownParents) {
+        // A parent shown for the first time starts ticked: use the record the school has.
+        setLinked((all) => ({
+          ...Object.fromEntries(result.knownParents!.map((k) => [k.guardianId, all[k.guardianId] ?? true])),
+        }));
+        setKnown(result.knownParents);
+        setSameChildren(null);
+        setError(result.error);
+        setField(null);
         return;
       }
       setSameChildren(null);
@@ -146,6 +180,18 @@ export default function AdmitForm({
 
   const errorFor = (f: AdmitField) => (field === f ? error : null);
   const named = RELATIONS.filter((r) => people[r].name.trim());
+  // Whose email gets the sign-in: the office's choice, or the main contact's,
+  // or the first parent's with an email; never someone without one.
+  const withEmail = named.filter((r) => people[r].email.trim());
+  const signIn: Relation | "" = signInTouched
+    ? withEmail.includes(signInChoice as Relation)
+      ? signInChoice
+      : ""
+    : main && withEmail.includes(main)
+      ? main
+      : (withEmail[0] ?? "");
+  const knownFor = (r: Relation) => known.find((k) => k.personId === r) ?? null;
+  const signInKnown = signIn ? knownFor(signIn) : null;
   const ids = (suffix: string) => `admit-${suffix}`;
 
   return (
@@ -355,6 +401,34 @@ export default function AdmitForm({
                   readOnly={pending}
                   width="w-full"
                 />
+                {(() => {
+                  const match = knownFor(relation);
+                  if (!match || !people[relation].name.trim()) return null;
+                  return (
+                    <div className="flex flex-col gap-2 rounded-md border border-primary/60 bg-bg p-3 text-[14px] leading-[1.5] text-text">
+                      <p>{knownWords.known(match.name, match.by)}</p>
+                      {match.children.length > 0 ? (
+                        <ul className="text-muted">
+                          {match.children.map((c) => (
+                            <li key={`${c.name}-${c.place ?? ""}`}>{knownWords.parentOf(c.relation, c.name, c.place)}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1.5 text-[15px] leading-[1.45] text-text">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(linked[match.guardianId])}
+                          onChange={(e) => {
+                            if (!pending) setLinked((all) => ({ ...all, [match.guardianId]: e.target.checked }));
+                          }}
+                          aria-readonly={pending || undefined}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                        />
+                        <span className="min-w-0">{knownWords.link}</span>
+                      </label>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}
@@ -374,6 +448,30 @@ export default function AdmitForm({
           />
         ) : null}
         {field === "mainContact" && error ? <p className="text-[14px] text-primary-hover">{error}</p> : null}
+        {named.length > 0 ? (
+          withEmail.length > 0 ? (
+            <ChoiceGroup
+              name={ids("sign-in")}
+              legend={copy.family.signIn}
+              hint={copy.family.signInHint}
+              options={[
+                ...withEmail.map((r) => ({ value: r, label: `${copy.family.people[r]}: ${people[r].email.trim()}` })),
+                { value: "", label: copy.family.noSignIn },
+              ]}
+              value={signIn}
+              onChange={(v) => {
+                setSignInChoice(v as Relation | "");
+                setSignInTouched(true);
+              }}
+              readOnly={pending}
+            />
+          ) : (
+            <p className="text-[14px] leading-[1.5] text-muted">{copy.family.signInNeedsEmail}</p>
+          )
+        ) : null}
+        {signInKnown?.signsIn && linked[signInKnown.guardianId] ? (
+          <p className="text-[14px] leading-[1.5] text-muted">{copy.family.signInJoins(signInKnown.name)}</p>
+        ) : null}
       </fieldset>
 
       {sameChildren ? (
