@@ -1,0 +1,225 @@
+"use client";
+
+/**
+ * The "Parent's sign-in" part of a child's record (docs/admissions.md, step
+ * 9a): who signs in to Rahat for the child, and what each has answered about
+ * the child. Whoever holds "admit children" (the office by default) corrects
+ * the email a parent signs in with, gives the sign-in to another of the
+ * child's parents (it leaves the one who had it: one parent signs in for a
+ * child), or takes it away. Each is asked once more in place, saying what it
+ * will change, brothers and sisters included, since a parent's sign-in covers
+ * all their children at the school. The admin sees it and changes nothing.
+ * The actions revalidate the school's pages, so the page redraws with the
+ * change (useSetupAction).
+ */
+
+import { useState } from "react";
+import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
+import { FormMessage, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
+import { useSetupAction } from "@/app/[school]/admin/ui/useSetupAction";
+import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy";
+import { unlinkParentAccount } from "@/app/actions/guardians";
+import { changeParentSignIn } from "@/app/actions/parent-sign-in";
+import type { SignInState } from "@/lib/admissions/parent-sign-in-state";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { joinNames, relationWord, SIGN_IN_COPY as words } from "./copy";
+
+const H2 = "font-heading font-semibold text-text text-[22px] leading-[1.2] tracking-tight";
+
+export type RecordParent = {
+  guardianId: string;
+  name: string;
+  relation: string | null;
+  email: string | null;
+  isPrimary: boolean;
+  signsIn: boolean;
+  signInEmail: string | null;
+  state: SignInState;
+  /** When they confirmed or denied the child, in words. */
+  atWords: string | null;
+  /** Their other children at the school, whom a change to their sign-in also reaches. */
+  others: { name: string; place: string | null }[];
+};
+
+type Open = { kind: "change" | "give" | "take"; guardianId: string };
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
+const childrenOf = (list: RecordParent["others"]) => joinNames(list.map((c) => (c.place ? `${c.name} (${c.place})` : c.name)));
+
+export default function ParentSignIn({
+  school,
+  studentId,
+  child,
+  parents,
+  canChange,
+  isAdmin,
+}: {
+  school: string;
+  studentId: string;
+  /** The child's first name, as the sentences say it. */
+  child: string;
+  parents: RecordParent[];
+  canChange: boolean;
+  isAdmin: boolean;
+}) {
+  const done = applicationCopy(DEFAULT_TERMS).parentSignIn.done;
+  const action = useSetupAction();
+  const [open, setOpen] = useState<Open | null>(null);
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const holders = parents.filter((p) => p.signsIn);
+
+  function start(kind: Open["kind"], p: RecordParent) {
+    setOpen({ kind, guardianId: p.guardianId });
+    setEmail(kind === "change" ? (p.signInEmail ?? p.email ?? "") : kind === "give" ? (p.email ?? "") : "");
+    setEmailError(null);
+    action.setError(null);
+  }
+
+  function cancel() {
+    setOpen(null);
+    setEmailError(null);
+    action.setError(null);
+  }
+
+  function save(p: RecordParent) {
+    if (!open) return;
+    setEmailError(null);
+    if (open.kind === "take") {
+      action.run(() => unlinkParentAccount(school, { guardianId: p.guardianId }), {
+        doneMessage: words.done.taken(p.name),
+        onDone: () => setOpen(null),
+      });
+      return;
+    }
+    action.run(
+      async () => {
+        const result = await changeParentSignIn(school, { studentId, guardianId: p.guardianId, email });
+        if (!result.ok && result.field === "email") setEmailError(result.error);
+        return result;
+      },
+      {
+        doneMessage: (r) => {
+          const first = !r.emailed ? done.notEmailed : r.kind === "created" ? done.created(r.email) : done.existing(r.email);
+          return r.movedFrom.length > 0 ? `${first} ${words.done.moved(joinNames(r.movedFrom))}` : first;
+        },
+        onDone: () => setOpen(null),
+      },
+    );
+  }
+
+  function stateLine(p: RecordParent): string {
+    if (p.state === "confirmed") return words.confirmed(child, p.atWords ?? "");
+    if (p.state === "denied") return words.denied(child, p.atWords ?? "");
+    return words.pending(child);
+  }
+
+  function notes(p: RecordParent): string[] {
+    if (!open) return [];
+    if (open.kind === "change") return [words.notes.change(child, childrenOf(p.others))];
+    if (open.kind === "take") return [words.notes.take(p.name, child, childrenOf(p.others))];
+    const from = holders.filter((h) => h.guardianId !== p.guardianId);
+    const fromChildren = [...new Map(from.flatMap((h) => h.others).map((c) => [`${c.name}|${c.place ?? ""}`, c])).values()];
+    return [
+      from.length > 0 ? words.notes.moveFrom(joinNames(from.map((h) => h.name)), child, childrenOf(fromChildren)) : null,
+      p.others.length > 0 ? words.notes.alsoCovers(firstName(p.name), childrenOf(p.others)) : null,
+    ].filter((n): n is string => Boolean(n));
+  }
+
+  return (
+    <section aria-labelledby="parent-sign-in" className="mt-10">
+      <h2 id="parent-sign-in" className={H2}>
+        {words.heading}
+      </h2>
+      <p className="mt-2 max-w-[75ch] text-[15px] leading-[1.55] text-muted">{words.intro(child)}</p>
+      {parents.length === 0 ? (
+        <p className="mt-4 text-[15px] text-muted">{words.noParents}</p>
+      ) : (
+        <>
+          {holders.length === 0 ? <p className="mt-4 text-[15px] text-text">{words.nobody(child)}</p> : null}
+          <ul className="mt-4 flex flex-col divide-y divide-border border-y border-border">
+            {parents.map((p) => (
+              <li key={p.guardianId} className="flex flex-col gap-4 py-5">
+                <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-3">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <p className="text-[16px] text-text">
+                      {p.name}{" "}
+                      <span className="text-muted">
+                        ({relationWord(p.relation)}
+                        {p.isPrimary ? `, ${words.mainContact}` : ""})
+                      </span>
+                    </p>
+                    <p className="text-[15px] text-text [overflow-wrap:anywhere]">{p.signsIn ? words.signsIn(p.signInEmail) : words.doesNotSignIn}</p>
+                    {p.signsIn ? <p className="text-[15px] text-muted">{stateLine(p)}</p> : null}
+                  </div>
+                  {canChange && !open ? (
+                    <div className="flex flex-wrap gap-3">
+                      {p.signsIn ? (
+                        <>
+                          <SecondaryButton type="button" busy={action.pending} onClick={() => start("change", p)}>
+                            {words.actions.change}
+                          </SecondaryButton>
+                          <SecondaryButton type="button" busy={action.pending} onClick={() => start("take", p)}>
+                            {words.actions.take}
+                          </SecondaryButton>
+                        </>
+                      ) : (
+                        <SecondaryButton type="button" busy={action.pending} onClick={() => start("give", p)}>
+                          {holders.length > 0 ? words.actions.giveInstead(firstName(p.name)) : words.actions.give(firstName(p.name))}
+                        </SecondaryButton>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+                {open?.guardianId === p.guardianId ? (
+                  <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
+                    {open.kind !== "take" ? (
+                      <TextField
+                        id={`sign-in-email-${p.guardianId}`}
+                        type="email"
+                        label={words.form.email(firstName(p.name))}
+                        hint={words.form.emailHint}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        error={emailError}
+                        autoComplete="off"
+                        readOnly={action.pending}
+                        width={WIDTH.wide}
+                      />
+                    ) : null}
+                    <div className="flex max-w-[75ch] flex-col gap-1 text-[15px] leading-[1.55] text-text">
+                      {notes(p).map((note) => (
+                        <p key={note}>{note}</p>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <PrimaryButton type="button" busy={action.pending} onClick={() => save(p)}>
+                        {action.pending
+                          ? words.form.saving
+                          : open.kind === "change"
+                            ? words.form.saveChange
+                            : open.kind === "give"
+                              ? words.form.saveGive
+                              : words.form.saveTake}
+                      </PrimaryButton>
+                      <SecondaryButton type="button" busy={action.pending} onClick={cancel}>
+                        {words.actions.cancel}
+                      </SecondaryButton>
+                      <FormMessage error={emailError ? null : action.error} />
+                    </div>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {isAdmin && !canChange ? <p className="mt-3 text-[14px] text-muted">{words.adminNote}</p> : null}
+      {open ? null : (
+        <div className="mt-3">
+          <FormMessage error={action.error} done={action.done} />
+        </div>
+      )}
+    </section>
+  );
+}

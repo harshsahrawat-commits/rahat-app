@@ -128,10 +128,13 @@ export function applicationCopy(t: Terms) {
     parentSignIn: {
       heading: "Parent's sign-in",
       chosen: (name: string, relation: string, email: string) => `${name} (${relation}) chose ${email} on the form.`,
-      none: "Not given yet: Rahat couldn't give it when the application was accepted.",
-      pending: (child: string) => `Has a Rahat sign-in. Hasn't confirmed that ${child} is their child yet.`,
-      confirmed: (child: string, when: string) => `Signs in to Rahat, and confirmed ${child} on ${when}.`,
-      denied: (child: string, when: string) => `Said on ${when} that ${child} isn't their child. Check the email with the family.`,
+      none: (child: string) => `No parent signs in to Rahat for ${child} yet.`,
+      failedOnAccept: "Rahat couldn't give it when the application was accepted.",
+      pending: (name: string, child: string) => `${name} has a Rahat sign-in, and hasn't confirmed that ${child} is their child yet.`,
+      confirmed: (name: string, child: string, when: string) => `${name} signs in to Rahat, and confirmed ${child} on ${when}.`,
+      denied: (name: string, child: string, when: string) =>
+        `${name} said on ${when} that ${child} isn't their child. Check the email with the family.`,
+      onRecord: "To correct the email, give the sign-in to the other parent or take it away, use the child's record.",
       give: "Give the sign-in",
       done: {
         created: (email: string) => `Done. The sign-in is ready, and a welcome email went to ${email}.`,
@@ -148,6 +151,10 @@ export function applicationCopy(t: Terms) {
         notAllowed: "Only staff who admit children can give a parent their sign-in.",
         tryAgain: "Couldn't reach Rahat just now. Try again in a moment.",
         couldntSave: "Couldn't give the sign-in. Try again in a moment.",
+        invalidEmail: "That email address doesn't look right.",
+        unchanged: "That is already the email this parent signs in with.",
+        notOnRecord: "That parent isn't on this child's record any more. Reload the page.",
+        stillSignsIn: (names: string) => `The sign-in was given, but ${names} still signs in too. Take that sign-in away below.`,
       },
     },
     test: {

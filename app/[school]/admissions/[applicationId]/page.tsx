@@ -5,6 +5,7 @@ import RefusalView from "@/components/app/RefusalView";
 import { childName, hasAdmissionTest, maskedAadhaar, receivedAt, type Status } from "@/lib/admissions/applications";
 import { DOCUMENTS_BUCKET, inFormOrder, type DocumentKind } from "@/lib/admissions/documents";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
+import { readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -136,24 +137,15 @@ export default async function ApplicationPage({
 
   const decides = can(actor, "pupils.admit");
 
-  // An accepted application's parent sign-in (step 9): whether the guardian the
-  // chosen parent became signs in, and whether they have confirmed the child.
+  // An accepted application's parent sign-in (steps 9 and 9a): who signs in
+  // for the child now, read as the child's record reads it (the office may have
+  // corrected it, or given it to the other parent, there), and what each has
+  // answered: an answer counts only for the sign-in that gave it.
   const signInPerson = people.find((p) => p.for_sign_in) ?? null;
-  let signIn: { given: boolean; confirmedAt: string | null; deniedAt: string | null } | null = null;
-  if (app.status === "accepted" && app.student_id && signInPerson?.guardian_id) {
-    const [guardianRow, linkRow] = await Promise.all([
-      supabase.from("guardians").select("user_id").eq("id", signInPerson.guardian_id).eq("school_id", schoolId).maybeSingle(),
-      supabase
-        .from("student_guardians")
-        .select("confirmed_at, denied_at")
-        .eq("student_id", app.student_id)
-        .eq("guardian_id", signInPerson.guardian_id)
-        .eq("school_id", schoolId)
-        .maybeSingle(),
-    ]);
-    const link = readData(linkRow);
-    signIn = { given: Boolean(readData(guardianRow)?.user_id), confirmedAt: link?.confirmed_at ?? null, deniedAt: link?.denied_at ?? null };
-  }
+  const parentsNow = app.status === "accepted" && app.student_id ? await readParentsOnRecord(supabase, schoolId, app.student_id) : null;
+  const holders = parentsNow?.filter((p) => p.signsIn) ?? [];
+  // The address the arrival message names: the chosen parent's sign-in's own.
+  const arrivedAt = (holders.find((h) => h.guardianId === signInPerson?.guardian_id) ?? holders[0])?.signInEmail ?? signInPerson?.email ?? "";
   const childFirst = app.first_name;
   const testable = hasAdmissionTest(klass?.standard_level ?? null);
   const identifier = (value: string | null, declined: boolean, show: (v: string) => string = (v) => v) =>
@@ -329,7 +321,7 @@ export default async function ApplicationPage({
             )}
           </Block>
 
-          {signIn && signInPerson ? (
+          {parentsNow && signInPerson ? (
             <Block title={copy.parentSignIn.heading}>
               <p className="text-[15px] leading-[1.55] text-text">
                 {copy.parentSignIn.chosen(
@@ -340,25 +332,40 @@ export default async function ApplicationPage({
                   signInPerson.email ?? "",
                 )}
               </p>
-              {signIn.given && arrived && arrived !== "failed" ? (
+              {holders.length > 0 && arrived && arrived !== "failed" ? (
                 <p role="status" className="text-[15px] leading-[1.55] text-text">
                   {arrived === "not-emailed"
                     ? copy.parentSignIn.done.notEmailed
                     : arrived === "created"
-                      ? copy.parentSignIn.done.created(signInPerson.email ?? "")
-                      : copy.parentSignIn.done.existing(signInPerson.email ?? "")}
+                      ? copy.parentSignIn.done.created(arrivedAt)
+                      : copy.parentSignIn.done.existing(arrivedAt)}
                 </p>
               ) : null}
-              <p className="text-[15px] leading-[1.55] text-text">
-                {!signIn.given
-                  ? copy.parentSignIn.none
-                  : signIn.deniedAt
-                    ? copy.parentSignIn.denied(childFirst, receivedAt(signIn.deniedAt))
-                    : signIn.confirmedAt
-                      ? copy.parentSignIn.confirmed(childFirst, receivedAt(signIn.confirmedAt))
-                      : copy.parentSignIn.pending(childFirst)}
-              </p>
-              {decides ? <GiveSignIn school={school} applicationId={app.id} terms={terms} given={signIn.given} /> : null}
+              {holders.length === 0 ? (
+                <p className="text-[15px] leading-[1.55] text-text">
+                  {copy.parentSignIn.none(childFirst)}
+                  {arrived === "failed" ? ` ${copy.parentSignIn.failedOnAccept}` : ""}
+                </p>
+              ) : (
+                holders.map((h) => (
+                  <p key={h.guardianId} className="text-[15px] leading-[1.55] text-text">
+                    {h.state === "denied"
+                      ? copy.parentSignIn.denied(h.name, childFirst, receivedAt(h.at ?? ""))
+                      : h.state === "confirmed"
+                        ? copy.parentSignIn.confirmed(h.name, childFirst, receivedAt(h.at ?? ""))
+                        : copy.parentSignIn.pending(h.name, childFirst)}
+                  </p>
+                ))
+              )}
+              {decides ? <GiveSignIn school={school} applicationId={app.id} terms={terms} given={holders.length > 0} /> : null}
+              {decides && app.student_id ? (
+                <p className="text-[14px] leading-[1.5] text-muted">
+                  {copy.parentSignIn.onRecord}{" "}
+                  <Link href={`/${school}/students/${app.student_id}`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+                    {copy.decide.openRecord}
+                  </Link>
+                </p>
+              ) : null}
             </Block>
           ) : null}
 
