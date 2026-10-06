@@ -4035,6 +4035,12 @@
      "at": "app/[school]/admissions/settings/page.tsx:139"
     },
     {
+     "label": "Entry level: Nursery, KG and Class I, by published points",
+     "to": "/[school]/admissions/entry-level",
+     "when": null,
+     "at": "app/[school]/admissions/settings/page.tsx:147"
+    },
+    {
      "label": "A session button",
      "to": "/[school]/admissions/settings",
      "when": "More than one session offered",
@@ -4113,6 +4119,135 @@
    ],
    "differences": "The admin and whoever holds 'admit children' (the office by default) see and change the same settings. Everyone else on staff is told 'This page is for the staff who run admissions.' The header shows them an 'Admissions' link.",
    "asBuilt": "The school comes from the address; the session from '?session=', this session by default, and only this session and later ones are offered. Each Class's state is the database's answer (admission_seats). A later session's Classes stay 'Waiting list until seats are set' until new seats are typed or every Section has seats recorded (the owner, 5 October 2026). Accepted applications are not counted yet: there are none until the QR form and accepting are built (docs/admissions.md, steps 3 and 8)."
+  },
+  {
+   "route": "/[school]/admissions/entry-level",
+   "name": "Entry-level admissions",
+   "area": "Staff",
+   "purpose": "A session's scheme for Nursery, KG and Class I, as the Delhi Directorate of Education requires of private schools: the seats each entry Class declares, the criteria (from Rahat's checked list) with their points, the distance bands with their localities, and Delhi's dated schedule; then publishing, which locks it.",
+   "shows": [
+    "'← Admissions settings', the heading 'Entry-level admissions' and an intro on Delhi's process (published criteria and points, lists with everyone's points, a quarter of the seats to the Directorate's lottery, locked once published)",
+    "Session buttons when there is more than one session; the session after this one is chosen first, since entry-level admissions run the year before",
+    "A status line: 'Draft: not published yet. Parents don't see it.' or 'Published on 6 Oct 2026. It is locked: nothing here can change, as Delhi requires.'",
+    "'Seats': a box for each entry Class (Nursery, KG and Class I), and under it '10 to the Directorate's lottery (a quarter), 30 open seats', or 'No new children this session' when empty; 'Save the seats'",
+    "'Schedule': Delhi's eleven steps, each with a date (from and until for the two windows of parents' questions), 'Needed' beside forms opening, the last day for forms, the first list and closing, and Delhi's 2026-27 date as a guide; 'Save the schedule'",
+    "'Criteria and points': Rahat's checked list (distance from home, a brother or sister studies here, a parent studied here, a parent works here, girl child, first or second child, single parent, the school's own community for a minority school), each a tick box with a hint; a ticked one asks for its points (two for first or second child, the community's name for a minority school). Distance has bands, each with a name, points and its localities one per line, 'Add a band' up to eight and 'Remove this band'. 'The most a child can get: 100 points.' and 'Most Delhi schools use 100. Rahat publishes any total.'; 'Save the criteria'",
+    "'Publish': what is still needed (seats, a criterion, localities, the needed dates, dates in order) or 'Ready to publish.', 'Save the changes above first: publishing uses what is saved.' when something is unsaved, 'Publish the scheme…' and then 'Once published, nothing here can change for this session. Publish it?' with 'Yes, publish and lock it' and 'Not yet'",
+    "Once published: the seats, the schedule and the criteria shown as text, with no boxes or buttons",
+    "With no sessions: 'No sessions yet. The admin adds them in School set-up.'; with no Nursery, KG or Class I: 'This school has no Nursery, KG or Class I yet...'",
+    "Refusals in words, such as 'A locality can be in one band only.' or 'Someone changed the scheme a moment ago. Reload the page, check it, then publish.'"
+   ],
+   "actions": [
+    {
+     "label": "Save the seats",
+     "does": "Saves each entry Class's seats for the session; an empty box means the Class takes no new children",
+     "calls": "app/actions/entry-scheme.saveEntrySeats",
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:232"
+    },
+    {
+     "label": "Save the schedule",
+     "does": "Saves the dated steps; a step without a date is left out",
+     "calls": "app/actions/entry-scheme.saveEntrySchedule",
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:343"
+    },
+    {
+     "label": "Save the criteria",
+     "does": "Saves the chosen criteria with their points, and the distance bands with their localities",
+     "calls": "app/actions/entry-scheme.saveEntryCriteria",
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:567"
+    },
+    {
+     "label": "Yes, publish and lock it",
+     "does": "Publishes the scheme as saved, if nobody has changed it since the page was read, and locks it for the session",
+     "calls": "app/actions/entry-scheme.publishEntryScheme",
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:633"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Admissions settings",
+     "to": "/[school]/admissions/settings",
+     "when": null,
+     "at": "app/[school]/admissions/entry-level/page.tsx:80"
+    },
+    {
+     "label": "A session button",
+     "to": "/[school]/admissions/entry-level",
+     "when": "more than one session",
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:133"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default) set admissions up (the owner, 5 October 2026)",
+     "at": "app/[school]/admissions/entry-level/page.tsx:45",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/admissions/entry-level/page.tsx:50",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "The admin and whoever holds 'admit children' see and change the same page. Once a session's scheme is published, everyone sees it as text.",
+   "asBuilt": "Entry level is Nursery, KG and Class I (standard levels up to 1). Parents don't see the scheme yet: the entry-level form comes with step 14 of docs/admissions.md. Nothing in Rahat unpublishes a scheme."
   },
   {
    "route": "/[school]/admissions/poster",

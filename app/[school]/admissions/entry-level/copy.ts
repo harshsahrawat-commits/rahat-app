@@ -1,0 +1,126 @@
+/**
+ * The words of the entry-level set-up page (docs/admissions.md, step 13): the
+ * session's scheme of criteria and points for Nursery, KG and Class I, as the
+ * Delhi Directorate of Education requires of private schools. Class and
+ * Section come from the school's own words (lib/terms.ts). Plain sentences;
+ * a refusal says what to do next.
+ */
+
+import type { StepCode } from "@/lib/admissions/entry-scheme-rules";
+import type { Terms } from "@/lib/terms";
+
+export function entryLevelCopy(t: Terms) {
+  return {
+    title: "Entry-level admissions",
+    back: "← Admissions settings",
+    intro: `For Nursery, KG and ${t.Class} I, Delhi's Directorate of Education has each private school publish its criteria and their points before forms open, give every applicant points, and publish lists with everyone's points (circular of 22 November 2025). A quarter of the seats go to the Directorate's own lottery for poorer families and children with disabilities; the rest are your open seats. Set up the session's scheme here, then publish it. Once published, it cannot change.`,
+    sessionPicker: "Session",
+    sessionName: (name: string, current: boolean) => (current ? `${name} (this session)` : name),
+    noSessions: `No sessions yet. The admin adds them in School set-up.`,
+    noEntryClasses: `This school has no Nursery, KG or ${t.Class} I yet. The admin adds them in School set-up, under ${t.Classes} and ${t.Sections}.`,
+    status: {
+      draft: "Draft: not published yet. Parents don't see it.",
+      published: (when: string) => `Published on ${when}. It is locked: nothing here can change, as Delhi requires.`,
+    },
+    seats: {
+      heading: "Seats",
+      intro: `The seats each entry ${t.Class} declares to the Directorate.`,
+      introEdit: `Leave a ${t.Class} empty if it takes no new children this session.`,
+      label: (klass: string) => `Seats in ${klass}`,
+      split: (lottery: number, open: number) => `${lottery} to the Directorate's lottery (a quarter), ${open} open seats`,
+      none: "No new children this session",
+      save: "Save the seats",
+      saved: "Seats saved.",
+    },
+    criteria: {
+      heading: "Criteria and points",
+      intro: "Choose from the criteria Rahat has checked against Delhi's rules, and give each its points. Criteria Delhi has abolished, such as interviews or the parents' education, are not on the list.",
+      points: "Points",
+      community: "Your community",
+      communityHint: "As your school states it, such as Christian or Sikh.",
+      bandsIntro: "Bands of distance from the school, nearest first, each with its points and the localities in it.",
+      bandLabel: (n: number) => `Band ${n}`,
+      bandPlaceholder: "Such as Up to 2 km",
+      bandName: "Name of the band",
+      localities: "Localities, one per line",
+      localitiesCount: (n: number) => (n === 1 ? "1 locality" : `${n} localities`),
+      addBand: "Add a band",
+      removeBand: "Remove this band",
+      total: (n: number) => `The most a child can get: ${n} points.`,
+      totalHint: "Most Delhi schools use 100. Rahat publishes any total.",
+      save: "Save the criteria",
+      saved: "Criteria saved.",
+      none: "No criteria chosen yet.",
+    },
+    schedule: {
+      heading: "Schedule",
+      intro: "Delhi's steps for the session, with the dates the Directorate's circular sets. Its dates for 2026-27 are beside each step as a guide; each year's circular gives new ones.",
+      steps: {
+        criteria_uploaded: "Criteria and points uploaded to the Directorate",
+        forms_open: "Forms open",
+        forms_close: "Last day for forms",
+        applicants_uploaded: "Applicants uploaded to the Directorate",
+        points_uploaded: "Points uploaded to the Directorate",
+        first_list: "First list, with every applicant's points",
+        first_queries: "Parents' questions about the first list",
+        second_list: "Second list",
+        second_queries: "Parents' questions about the second list",
+        later_list: "A later list, if any",
+        closing: "Admissions close",
+      } satisfies Record<StepCode, string>,
+      from: "From",
+      until: "Until",
+      day: "Date",
+      required: "Needed",
+      guide: (date: string) => `In 2026-27: ${date}`,
+      guideWindow: (from: string, until: string) => `In 2026-27: ${from} to ${until}`,
+      save: "Save the schedule",
+      saved: "Schedule saved.",
+    },
+    publish: {
+      heading: "Publish",
+      intro: "Publishing locks the scheme for the session, as Delhi requires once criteria are uploaded. Check the points and the localities first.",
+      missing: {
+        seats: `Seats for at least one entry ${t.Class}.`,
+        criteria: "At least one criterion with its points.",
+        localities: "Localities for the distance bands, so parents can choose theirs.",
+        steps: "Dates for forms opening, the last day for forms, the first list and closing.",
+        order: "The schedule's dates in order: no step before the one above it.",
+      },
+      ready: "Ready to publish.",
+      stillNeeded: "Still needed before publishing:",
+      unsaved: "Save the changes above first: publishing uses what is saved.",
+      publish: "Publish the scheme…",
+      confirm: "Once published, nothing here can change for this session. Publish it?",
+      yes: "Yes, publish and lock it",
+      cancel: "Not yet",
+      published: "Published. The scheme is locked.",
+    },
+    readOnly: {
+      yes: "Yes",
+      noLocalities: "No localities listed.",
+      notSet: "Not set",
+    },
+    errors: {
+      notAllowed: "Only the school's admin, or whoever admits children, sets up entry-level admissions.",
+      signIn: "Sign in again.",
+      tryAgain: "Couldn't reach Rahat just now. Try again in a moment.",
+      couldntSave: "Couldn't save. Try again in a moment.",
+      gone: "That session is no longer in your school. Reload the page.",
+      published: "This scheme is already published, so it can't change.",
+      changed: "Someone changed the scheme a moment ago. Reload the page, check it, then publish.",
+      seats: "Seats are a whole number from 1 to 999, or empty.",
+      notEntryLevel: `Only Nursery, KG and ${t.Class} I take entry-level admissions.`,
+      points: "Points are a whole number from 0 to 1,000.",
+      bands: "Distance needs one to eight bands.",
+      bandLabel: "Give each band a name, such as Up to 2 km, in 60 characters or fewer.",
+      community: "Name your community, in 60 characters or fewer.",
+      localityTwice: "A locality can be in one band only.",
+      localityLong: "Keep each locality to 80 characters.",
+      unknown: "That criterion isn't on Rahat's list. Reload the page.",
+      step: "A date is missing, or a window ends before it starts.",
+      incomplete: "The scheme isn't complete yet. See what is still needed.",
+      order: "The schedule's dates are not in order.",
+    },
+  };
+}
