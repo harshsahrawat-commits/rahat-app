@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-06 at 690d03d
+verified: 2026-10-06 at 1e294e8
 ---
 
 # Operations
@@ -47,7 +47,7 @@ For each promotion, from a clean checkout of the approved commit:
 5. `supabase db push`.
 6. Check the result over the read-only connection: the new version is in `supabase_migrations.schema_migrations` under the file's own name, and the change itself is there. A second `supabase db push --dry-run` must answer "Remote database is up to date." `GET /api/health` must still answer 200.
 7. `gh pr merge --match-head-commit <sha>`.
-8. `supabase logout` (the owner).
+8. `supabase logout` (the owner), then delete that login's `cli_…` token on the account's Access Tokens page ([supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens)). `logout` removes only this Mac's copy; the token stays on the account as a live key until deleted, and the account holds at most 20, after which `supabase login` fails ("User can have up to 20 personal access tokens"), as it did on 6 October 2026 (#265).
 
 First done on 21 September 2026 (#11).
 
