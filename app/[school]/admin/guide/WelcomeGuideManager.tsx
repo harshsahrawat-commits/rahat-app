@@ -122,7 +122,7 @@ export default function WelcomeGuideManager({
             ))}
           </ul>
         )}
-        {classes.some((c) => c.current) ? <p className="text-[13px] text-muted">{copy.linksNote}</p> : null}
+        {classes.some((c) => c.current) ? <p className="text-[13px] text-muted">{allLinked(classes) ? copy.linksNote : copy.couldntOpen}</p> : null}
       </section>
     </div>
   );
@@ -266,4 +266,9 @@ function BookListRow({ school, klass, copy }: { school: string; klass: GuideClas
       )}
     </li>
   );
+}
+
+/** Whether every page shown has its link; a link the server couldn't make is said, not hidden. */
+function allLinked(classes: GuideClass[]): boolean {
+  return classes.every((c) => [c.current, ...c.earlier].every((l) => !l || l.pages.every((p) => p.url)));
 }
