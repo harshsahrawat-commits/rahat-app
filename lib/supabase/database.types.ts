@@ -1235,6 +1235,284 @@ export type Database = {
           },
         ]
       }
+      entry_criteria: {
+        Row: {
+          community: string | null
+          id: string
+          kind: string
+          scheme_id: string
+          school_id: string
+          sort_order: number
+        }
+        Insert: {
+          community?: string | null
+          id?: string
+          kind: string
+          scheme_id: string
+          school_id: string
+          sort_order: number
+        }
+        Update: {
+          community?: string | null
+          id?: string
+          kind?: string
+          scheme_id?: string
+          school_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_criteria_kind_fkey"
+            columns: ["kind"]
+            isOneToOne: false
+            referencedRelation: "entry_criterion_kinds"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "entry_criteria_scheme_id_school_id_fkey"
+            columns: ["scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      entry_criterion_kinds: {
+        Row: {
+          answer: string
+          choices: Json | null
+          code: string
+          hint: string
+          label: string
+          minority_only: boolean
+          sort_order: number
+        }
+        Insert: {
+          answer: string
+          choices?: Json | null
+          code: string
+          hint: string
+          label: string
+          minority_only?: boolean
+          sort_order: number
+        }
+        Update: {
+          answer?: string
+          choices?: Json | null
+          code?: string
+          hint?: string
+          label?: string
+          minority_only?: boolean
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      entry_criterion_options: {
+        Row: {
+          choice: string | null
+          criterion_id: string
+          id: string
+          label: string
+          points: number
+          scheme_id: string
+          school_id: string
+          sort_order: number
+        }
+        Insert: {
+          choice?: string | null
+          criterion_id: string
+          id?: string
+          label: string
+          points: number
+          scheme_id: string
+          school_id: string
+          sort_order: number
+        }
+        Update: {
+          choice?: string | null
+          criterion_id?: string
+          id?: string
+          label?: string
+          points?: number
+          scheme_id?: string
+          school_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_criterion_options_criterion_id_scheme_id_fkey"
+            columns: ["criterion_id", "scheme_id"]
+            isOneToOne: false
+            referencedRelation: "entry_criteria"
+            referencedColumns: ["id", "scheme_id"]
+          },
+        ]
+      }
+      entry_localities: {
+        Row: {
+          id: string
+          name: string
+          option_id: string
+          scheme_id: string
+          school_id: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          option_id: string
+          scheme_id: string
+          school_id: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          option_id?: string
+          scheme_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_localities_option_id_scheme_id_fkey"
+            columns: ["option_id", "scheme_id"]
+            isOneToOne: false
+            referencedRelation: "entry_criterion_options"
+            referencedColumns: ["id", "scheme_id"]
+          },
+        ]
+      }
+      entry_scheme_classes: {
+        Row: {
+          class_level_id: string
+          scheme_id: string
+          school_id: string
+          seats: number
+        }
+        Insert: {
+          class_level_id: string
+          scheme_id: string
+          school_id: string
+          seats: number
+        }
+        Update: {
+          class_level_id?: string
+          scheme_id?: string
+          school_id?: string
+          seats?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_scheme_classes_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "entry_scheme_classes_scheme_id_school_id_fkey"
+            columns: ["scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      entry_scheme_steps: {
+        Row: {
+          ends_on: string | null
+          scheme_id: string
+          school_id: string
+          starts_on: string
+          step: string
+        }
+        Insert: {
+          ends_on?: string | null
+          scheme_id: string
+          school_id: string
+          starts_on: string
+          step: string
+        }
+        Update: {
+          ends_on?: string | null
+          scheme_id?: string
+          school_id?: string
+          starts_on?: string
+          step?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_scheme_steps_scheme_id_school_id_fkey"
+            columns: ["scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      entry_schemes: {
+        Row: {
+          created_at: string
+          id: string
+          published_at: string | null
+          published_by: string | null
+          school_id: string
+          session_id: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          published_at?: string | null
+          published_by?: string | null
+          school_id: string
+          session_id: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          published_at?: string | null
+          published_by?: string | null
+          school_id?: string
+          session_id?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_schemes_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_schemes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_schemes_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "entry_schemes_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           action: string
@@ -3352,6 +3630,7 @@ export type Database = {
         }[]
       }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
+      publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
       record_application_documents: {
         Args: { p_reference: string; p_slug: string }
         Returns: Json
@@ -3365,6 +3644,10 @@ export type Database = {
         Returns: number
       }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
+      save_entry_scheme: {
+        Args: { p_part: string; p_school_id: string; p_session_id: string; p_value: Json }
+        Returns: string
+      }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }

@@ -8111,6 +8111,137 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 13 (20261006180000): the entry-level scheme, set up by the office or the admin, then published and locked.
+      it("entry-level scheme: Rahat's checked list for everyone signed in; a scheme saved part by part and published only by the admin or whoever admits children; checked, ordered, then locked", async () => {
+        await inTx(async (as) => {
+          // Rahat's checked list: read by anyone signed in, written by nobody.
+          for (const uid of [TPRI, GPAR, P2]) {
+            await as(uid);
+            expect((await client.query("select code from entry_criterion_kinds order by sort_order")).rows.map((r) => r.code), uid).toEqual([
+              "distance", "sibling", "alumni", "staff_child", "girl_child", "birth_order", "single_parent", "own_community",
+            ]);
+          }
+          await as(ADM);
+          expect((await attempt("insert into entry_criterion_kinds (code, label, hint, answer, sort_order) values ('interview', 'Interview', 'No', 'yes', 99)"))?.message).toMatch(/permission denied/i);
+
+          // A Nursery to set up: entry level is Nursery, KG and Class I.
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 90, -2) returning id",
+            [S1],
+          );
+          const save = (part: string, value: unknown, school = S1, session = s.sess1) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [school, session, part, JSON.stringify(value)]);
+          const saveHint = (part: string, value: unknown, school = S1, session = s.sess1) =>
+            hintFrom("select public.save_entry_scheme($1, $2, $3, $4::jsonb)", [school, session, part, JSON.stringify(value)]);
+          const criteria = [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 80, localities: ["Pitampura", "Shalimar Bagh"] }, { label: "2 to 5 km", points: 70, localities: ["Rohini"] }] },
+            { kind: "sibling", points: 10 },
+            { kind: "birth_order", choices: { first: 10, second: 5 } },
+          ];
+          const steps = [
+            { step: "forms_open", starts_on: "2026-12-04" },
+            { step: "forms_close", starts_on: "2026-12-27" },
+            { step: "first_list", starts_on: "2027-01-23" },
+            { step: "first_queries", starts_on: "2027-01-24", ends_on: "2027-02-03" },
+            { step: "closing", starts_on: "2027-03-19" },
+          ];
+
+          // Only the admin or whoever admits children: not a teacher, a parent, or another school's principal.
+          for (const uid of [TPRI, GPAR, P2]) {
+            await as(uid);
+            expect(await saveHint("classes", [{ class_level_id: nursery, seats: 40 }]), uid).toBe("entry_scheme_not_allowed");
+          }
+          // The office saves each part whole; the admin may too. Another school's session is not this school's.
+          await as(OFF);
+          expect(await saveHint("classes", [], S1, s.sess2)).toBe("entry_scheme_session_unknown");
+          expect(await saveHint("classes", [{ class_level_id: s.lvl3, seats: 40 }])).toBe("entry_class_not_entry_level");
+          const scheme = one(await save("classes", [{ class_level_id: nursery, seats: 40 }])).id as string;
+          await save("criteria", criteria);
+          await as(ADM);
+          await save("steps", steps);
+          expect(
+            (await client.query("select step, starts_on::text, ends_on::text from entry_scheme_steps where scheme_id = $1 order by starts_on", [scheme])).rows,
+          ).toEqual([
+            { step: "forms_open", starts_on: "2026-12-04", ends_on: null },
+            { step: "forms_close", starts_on: "2026-12-27", ends_on: null },
+            { step: "first_list", starts_on: "2027-01-23", ends_on: null },
+            { step: "first_queries", starts_on: "2027-01-24", ends_on: "2027-02-03" },
+            { step: "closing", starts_on: "2027-03-19", ends_on: null },
+          ]);
+
+          // The criteria's rules.
+          await as(OFF);
+          expect(await saveHint("criteria", [{ kind: "interview", points: 10 }])).toBe("entry_criterion_unknown");
+          expect(await saveHint("criteria", [{ kind: "sibling", points: 10 }, { kind: "sibling", points: 5 }])).toBe("entry_criterion_twice");
+          expect(await saveHint("criteria", [{ kind: "own_community", points: 40 }])).toBe("entry_community");
+          expect(await saveHint("criteria", [{ kind: "sibling" }])).toBe("entry_points");
+          expect(await saveHint("criteria", [{ kind: "birth_order", choices: { first: 10 } }])).toBe("entry_points");
+          expect(await saveHint("criteria", [{ kind: "distance", bands: [] }])).toBe("entry_bands");
+          expect(
+            await saveHint("criteria", [{ kind: "distance", bands: [{ label: "Near", points: 80, localities: ["Rohini"] }, { label: "Far", points: 10, localities: ["rohini"] }] }]),
+          ).toBe("entry_locality_twice");
+          expect(await saveHint("steps", [{ step: "interview_day", starts_on: "2026-12-10" }])).toBe("entry_step_unknown");
+          expect(await saveHint("steps", [{ step: "first_queries", starts_on: "2027-02-03", ends_on: "2027-01-24" }])).toBe("entry_step_unknown");
+          // A refused save changes nothing: the good criteria are still there.
+          expect(
+            (await client.query("select c.kind, o.label, o.points from entry_criteria c join entry_criterion_options o on o.criterion_id = c.id where c.scheme_id = $1 order by c.sort_order, o.sort_order", [scheme])).rows,
+          ).toEqual([
+            { kind: "distance", label: "Up to 2 km", points: 80 },
+            { kind: "distance", label: "2 to 5 km", points: 70 },
+            { kind: "sibling", label: "Yes", points: 10 },
+            { kind: "birth_order", label: "First child", points: 10 },
+            { kind: "birth_order", label: "Second child", points: 5 },
+          ]);
+          expect((await client.query("select name from entry_localities where scheme_id = $1 order by name", [scheme])).rows.map((r) => r.name)).toEqual([
+            "Pitampura", "Rohini", "Shalimar Bagh",
+          ]);
+          // Nobody writes the tables directly.
+          expect((await attempt("insert into entry_scheme_classes (scheme_id, school_id, class_level_id, seats) values ($1, $2, $3, 5)", [scheme, S1, nursery]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("update entry_schemes set status = 'published', published_at = now() where id = $1", [scheme]))?.message).toMatch(/permission denied/i);
+
+          // Who reads a scheme: the office and the admin; not a teacher, a parent or another school.
+          for (const [uid, n] of [[OFF, 1], [ADM, 1], [TPRI, 0], [GPAR, 0], [P2, 0]] as const) {
+            await as(uid);
+            for (const table of ["entry_schemes", "entry_scheme_classes", "entry_criteria", "entry_criterion_options", "entry_localities", "entry_scheme_steps"]) {
+              expect((await client.query(`select 1 from ${table} where school_id = $1 limit 1`, [S1])).rowCount, `${uid} ${table}`).toBe(n);
+            }
+          }
+
+          // Publishing: complete, in order, from the version read, by the same people.
+          await as(OFF);
+          const seen = async () => (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          const publishHint = async (when: string) => hintFrom("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, when]);
+          expect(await publishHint("2026-01-01T00:00:00Z")).toBe("entry_scheme_changed");
+          await save("steps", steps.filter((x) => x.step !== "closing"));
+          expect(await publishHint(await seen())).toBe("entry_scheme_incomplete");
+          await save("steps", [...steps, { step: "second_list", starts_on: "2027-01-30" }]);
+          expect(await publishHint(await seen())).toBe("entry_steps_order");
+          await save("steps", steps);
+          await as(TPRI);
+          expect(await hintFrom("select public.publish_entry_scheme($1, now())", [scheme])).toBe("entry_scheme_not_allowed");
+          await as(OFF);
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, await seen()]);
+          expect(await rowOf<{ status: string; by: boolean }>("select status, published_by is not null as by from entry_schemes where id = $1", [scheme])).toEqual({ status: "published", by: true });
+
+          // Locked: nothing changes, and it isn't published twice.
+          expect(await saveHint("classes", [{ class_level_id: nursery, seats: 30 }])).toBe("entry_scheme_published");
+          expect(await publishHint(await seen())).toBe("entry_scheme_published");
+          await as(null);
+          expect(
+            (await client.query("select action, payload from events where entity_type = 'entry_scheme' and entity_id = $1 order by created_at, id", [scheme])).rows.map((r) => [r.action, r.payload.part ?? null]),
+          ).toEqual([
+            ["entry_scheme.saved", "classes"],
+            ["entry_scheme.saved", "criteria"],
+            ["entry_scheme.saved", "steps"],
+            ["entry_scheme.saved", "steps"],
+            ["entry_scheme.saved", "steps"],
+            ["entry_scheme.saved", "steps"],
+            ["entry_scheme.published", null],
+          ]);
+        });
+      });
+
       // Step 11 (20261006160000): the welcome guide, for a parent.
       it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
         await inTx(async (as) => {
@@ -10279,6 +10410,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "record_book_list(uuid,uuid,uuid)",
         // The welcome guide for a parent (step 11): self-scoped to the caller's own confirmed children.
         "parent_welcome_guides()",
+        // The entry-level scheme (step 13): the admin or whoever admits children, checked inside.
+        "save_entry_scheme(uuid,uuid,text,jsonb)",
+        "publish_entry_scheme(uuid,timestamp with time zone)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [
