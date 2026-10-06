@@ -792,6 +792,60 @@ export type Database = {
           },
         ]
       }
+      class_book_lists: {
+        Row: {
+          class_level_id: string
+          content_type: string
+          id: string
+          list_id: string
+          n: number
+          school_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          class_level_id: string
+          content_type: string
+          id?: string
+          list_id: string
+          n: number
+          school_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          class_level_id?: string
+          content_type?: string
+          id?: string
+          list_id?: string
+          n?: number
+          school_id?: string
+          size_bytes?: number
+          storage_path?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_book_lists_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "class_book_lists_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_levels: {
         Row: {
           created_at: string
@@ -1572,6 +1626,51 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      school_welcome_guides: {
+        Row: {
+          contacts: string
+          first_day: string
+          school_id: string
+          timings: string
+          uniform: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          contacts?: string
+          first_day?: string
+          school_id: string
+          timings?: string
+          uniform?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          contacts?: string
+          first_day?: string
+          school_id?: string
+          timings?: string
+          uniform?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_welcome_guides_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_welcome_guides_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3238,6 +3337,10 @@ export type Database = {
       record_application_test_result: {
         Args: { p_application_id: string; p_result: string }
         Returns: undefined
+      }
+      record_book_list: {
+        Args: { p_class_level_id: string; p_list_id: string; p_school_id: string }
+        Returns: number
       }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }

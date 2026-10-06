@@ -8009,6 +8009,108 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 10 (20261006140000): the school's welcome guide and its book lists.
+      it("the welcome guide: the admin writes it, stamped by the database; the school's staff read it; parents and another school don't", async () => {
+        await inTx(async (as) => {
+          await as(ADM);
+          await client.query(
+            "insert into school_welcome_guides (school_id, timings, uniform) values ($1, 'Classes I to XII: 7:45 am to 2 pm.', 'Shah Uniforms, Main Market.')",
+            [S1],
+          );
+          // Who saved it is the database's word, even when the writer names someone else.
+          await client.query("update school_welcome_guides set first_day = 'Come by 7:30.', updated_by = null where school_id = $1", [S1]);
+          await as(null);
+          const stamped = await rowOf<{ updated_by: string; admin: string }>(
+            "select g.updated_by, (select st.id from staff st where st.user_id = $2 and st.school_id = $1) as admin from school_welcome_guides g where g.school_id = $1",
+            [S1, ADM],
+          );
+          expect(stamped.updated_by).toBe(stamped.admin);
+          for (const uid of [P1, TPRI, OFF, CNS, ADM]) {
+            await as(uid);
+            expect((await client.query("select timings from school_welcome_guides where school_id = $1", [S1])).rowCount, uid).toBe(1);
+          }
+          for (const uid of [GPAR, P2]) {
+            await as(uid);
+            expect((await client.query("select timings from school_welcome_guides where school_id = $1", [S1])).rowCount, uid).toBe(0);
+          }
+          // Only the admin writes it: other staff change nothing, and can't start one.
+          for (const uid of [P1, OFF]) {
+            await as(uid);
+            expect((await client.query("update school_welcome_guides set timings = 'x' where school_id = $1", [S1])).rowCount, uid).toBe(0);
+            expect((await attempt("insert into school_welcome_guides (school_id) values ($1)", [S2]))?.message, uid).toMatch(/row-level security/i);
+          }
+          await as(ADM);
+          expect((await attempt("update school_welcome_guides set timings = repeat('x', 2001) where school_id = $1", [S1]))?.code).toBe("23514");
+          expect((await attempt("delete from school_welcome_guides where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+        });
+      });
+
+      it("book lists: a private bucket with limits; the admin records only an upload's pages that arrived in its Class's folder and fit; the school's staff read them; nobody writes them directly", async () => {
+        await inTx(async (as) => {
+          const bucket = await rowOf<{ public: boolean; file_size_limit: string; allowed_mime_types: string[] }>(
+            "select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'school-guides'",
+          );
+          expect(bucket).toEqual({ public: false, file_size_limit: "10485760", allowed_mime_types: ["image/jpeg", "image/png", "application/pdf"] });
+          const list = "b0000000-0000-4000-8000-000000000001";
+          const other = "b0000000-0000-4000-8000-000000000002";
+          const never = "b0000000-0000-4000-8000-000000000003";
+          const folder = `${S1}/book-lists/${s.lvl3}/`;
+          const file = (name: string, type: string | null, size: number | null) =>
+            client.query("insert into storage.objects (bucket_id, name, metadata) values ('school-guides', $1, $2)", [
+              name,
+              type === null ? null : JSON.stringify({ mimetype: type, size }),
+            ]);
+          await as(null);
+          await file(`${folder}${list}-1.pdf`, "application/pdf", 50000);
+          await file(`${folder}${list}-2.jpg`, "image/jpeg", 2000);
+          await file(`${folder}${list}-2.png`, "image/png", 2000); // the same page again, another type: one stays
+          await file(`${folder}${list}-4.jpg`, "image/jpeg", 2000); // beyond three pages
+          await file(`${folder}${list}-3.jpg`, "application/pdf", 1000); // the type doesn't match the name
+          await file(`${folder}${list}-3.pdf`, "application/pdf", 10485761); // over 10 MB
+          await file(`${folder}${other}-1.pdf`, "application/pdf", 1000); // another upload's page
+          await file(`${S1}/book-lists/${s.lvl7}/${list}-1.pdf`, "application/pdf", 1000); // another Class's folder
+          const record = async (school: string, klass: string, id: string) =>
+            one(await client.query<{ n: number }>("select public.record_book_list($1, $2, $3) as n", [school, klass, id])).n;
+          await as(ADM);
+          expect(await record(S1, s.lvl3, list)).toBe(2);
+          // Again: nothing new, nothing doubled, and the ledger has one line for it.
+          expect(await record(S1, s.lvl3, list)).toBe(2);
+          await as(null);
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from events where action = 'book_list.uploaded' and payload->>'list_id' = $1", [list])).n).toBe(1);
+          expect(
+            (await client.query<{ n: number }>("select n from class_book_lists where list_id = $1 order by n", [list])).rows.map((r) => r.n),
+          ).toEqual([1, 2]);
+          // Only the school's admin; only this school's Classes; an upload with no page arrived is refused.
+          for (const uid of [OFF, P1, P2]) {
+            await as(uid);
+            expect(await hintFrom("select public.record_book_list($1, $2, $3)", [S1, s.lvl3, other]), uid).toBe("book_list_not_allowed");
+          }
+          await as(ADM);
+          expect(await hintFrom("select public.record_book_list($1, $2, $3)", [S1, s.lvlS2, list])).toBe("class_unknown");
+          expect(await hintFrom("select public.record_book_list($1, $2, $3)", [S1, s.lvl3, never])).toBe("book_list_empty");
+          // Who reads them, and that nobody writes them directly.
+          for (const uid of [P1, TPRI, OFF, ADM]) {
+            await as(uid);
+            expect((await client.query("select 1 from class_book_lists where school_id = $1", [S1])).rowCount, uid).toBe(2);
+          }
+          for (const uid of [GPAR, P2]) {
+            await as(uid);
+            expect((await client.query("select 1 from class_book_lists where school_id = $1", [S1])).rowCount, uid).toBe(0);
+          }
+          await as(ADM);
+          expect(
+            (
+              await attempt(
+                "insert into class_book_lists (school_id, class_level_id, list_id, n, storage_path, content_type, size_bytes) values ($1, $2, $3, 1, 'x', 'application/pdf', 1)",
+                [S1, s.lvl3, never],
+              )
+            )?.message,
+          ).toMatch(/permission denied/i);
+          expect((await attempt("update class_book_lists set size_bytes = 1 where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("delete from class_book_lists where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+        });
+      });
+
       it("decisions on an application: only a holder of admit children moves it, one step at a time, from where it was read; every step kept; a test result for IX and XI only", async () => {
         await inTx(async (as) => {
           await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
@@ -10075,6 +10177,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "record_application_test_result(uuid,text)",
         // Accepting an application (docs/admissions.md, step 8).
         "accept_admission_application(uuid,text,text,date,text,uuid,date,uuid,text,jsonb)",
+        // The welcome guide's book lists (docs/admissions.md, step 10): the admin checks inside.
+        "record_book_list(uuid,uuid,uuid)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [
@@ -10097,6 +10201,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "marks_published_guard()",
         // Admissions settings: the stamp and the states behind admission_seats.
         "admission_settings_stamp()",
+        // The welcome guide's stamp (step 10).
+        "welcome_guide_stamp()",
         "admission_class_states(uuid,uuid)",
         // The sessions the public form offers, behind its two functions.
         "admission_offered_sessions(uuid)",

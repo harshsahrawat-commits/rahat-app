@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the two document buckets)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-06 at 95e28e3
+verified: 2026-10-06 at 2690009
 ---
 
 # Operations
@@ -262,6 +262,24 @@ Read-only check of hosted, over the read-only connection:
 ```sql
 select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'admission-documents';
 select count(*) from storage.objects where bucket_id = 'admission-documents';
+select policyname from pg_policies where schemaname = 'storage';
+```
+
+## The school guides bucket
+
+**What it is.** One private Storage bucket, `school-guides`, holding the files a school's admin uploads for its welcome guide: each Class's book list, as one PDF or up to three photos (docs/admissions.md, step 10). Every page lives at `{school_id}/book-lists/{class_level_id}/{list_id}-{n}.{jpg|png|pdf}`, and each one that arrived is recorded in `class_book_lists`; the newest list of a Class is its book list, and the earlier ones stay as its records.
+
+**Where it is defined.** Created by a migration (`20261006140000_welcome_guide.sql`), like `admission-documents`: private, 10 MB a file, JPEG, PNG or PDF only.
+
+**Who reads and writes it.** It has no policy on `storage.objects`, on purpose: nobody signed in, and no visitor, reads, lists or writes it directly. A page goes in only through a one-time upload link that Rahat's server makes with the secret key (`createSignedUploadUrl`) for the school's admin, after the admin's own read has found the Class, and such a link never overwrites. `record_book_list` then records the pages, checking the admin again and each file's name, type and size. Files come out only through links that work for ten minutes, which the server makes after the person's own permissions have read the list. A file is write-once: there is no update or delete path, so a wrong list is replaced by uploading the right one, and stays among the earlier lists. Removing a Class, which School set-up allows only while it has no Sections, removes the records of its book lists with it, and their files stay in the bucket. Removing files is an operator's job with the secret key; the test-data wipe does not yet empty this bucket either (#248).
+
+**Backups.** A database backup brings back the bucket's entry and the `class_book_lists` rows, not the files (#7).
+
+Read-only check of hosted, over the read-only connection:
+
+```sql
+select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'school-guides';
+select count(*) from storage.objects where bucket_id = 'school-guides';
 select policyname from pg_policies where schemaname = 'storage';
 ```
 

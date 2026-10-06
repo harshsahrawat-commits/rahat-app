@@ -80,6 +80,7 @@ const SHORT = {
   "/parent/me": "My details (parent)",
   "/[school]/admin/teaching": "Who teaches what",
   "/[school]/admin/settings": "Settings",
+  "/[school]/admin/guide": "Welcome guide",
   "/[school]/admin/[area]": "Any other set-up address",
 };
 const AREAS = [

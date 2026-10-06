@@ -153,6 +153,12 @@
      "to": "/[school]/admin/settings",
      "when": "Admin",
      "at": "app/[school]/admin/AdminRail.tsx:55"
+    },
+    {
+     "label": "Welcome guide",
+     "to": "/[school]/admin/guide",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:55"
     }
    ]
   },
@@ -843,7 +849,7 @@
    "purpose": "The admin's starting point: what a school sets up in Rahat, in order, and how far each part has got.",
    "shows": [
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
-    "'What to set up': six cards, Step 1 to Step 6, in the order a school is set up: Session and terms, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings",
+    "'What to set up': seven cards, Step 1 to Step 7, in the order a school is set up: Session and terms, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings, Welcome guide",
     "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
     "Session status: 'Current session: 2026-27 · 2 terms', or 'No session yet', or 'No current session chosen'",
     "Classes status: 'No Classes yet', or '15 Classes · 30 Sections in 2026-27'",
@@ -851,6 +857,7 @@
     "Staff status: '1 staff member' or '24 staff', plus '3 without a sign-in' when any",
     "Who teaches what status: 'No current session chosen', 'no Sections in 2026-27 yet', or '28 of 30 Sections have a Class teacher · 4 subjects without a teacher' (or 'every subject has a teacher')",
     "Settings status: 'Words: Class and Section · Pass mark 33%, not used yet' or 'Pass mark not set'",
+    "Welcome guide status: 'Nothing written yet' or '3 of 4 parts written', plus 'book lists for 5 of 15 Classes' once the school has Classes",
     "A closing note: 'Your staff see what you set up here, on their home page and in the attendance register.'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -860,37 +867,43 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:158"
+     "at": "app/[school]/admin/page.tsx:171"
     },
     {
      "label": "Classes and Sections (Step 2 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:158"
+     "at": "app/[school]/admin/page.tsx:171"
     },
     {
      "label": "Subjects (Step 3 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:158"
+     "at": "app/[school]/admin/page.tsx:171"
     },
     {
      "label": "Staff (Step 4 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:158"
+     "at": "app/[school]/admin/page.tsx:171"
     },
     {
      "label": "Who teaches what (Step 5 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:158"
+     "at": "app/[school]/admin/page.tsx:171"
     },
     {
      "label": "Settings (Step 6 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:158"
+     "at": "app/[school]/admin/page.tsx:171"
+    },
+    {
+     "label": "Welcome guide (Step 7 card)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:171"
     },
     {
      "label": "Overview (side menu)",
@@ -935,6 +948,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
@@ -969,7 +988,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:20",
+     "at": "app/[school]/admin/page.tsx:21",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -1070,6 +1089,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
@@ -1294,6 +1319,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
@@ -1478,6 +1509,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
@@ -1688,6 +1725,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
@@ -1862,6 +1905,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
@@ -1933,6 +1982,183 @@
    ],
    "differences": null,
    "asBuilt": "Nothing outside School set-up reads the pass mark yet, and nothing reads the board or UDISE code."
+  },
+  {
+   "route": "/[school]/admin/guide",
+   "name": "Welcome guide",
+   "area": "School set-up",
+   "purpose": "The school's welcome guide for new families, written by the admin: the school's timings, the first day, the uniform and whom to contact, and each Class's book list as the school's own uploaded file.",
+   "shows": [
+    "Heading 'Welcome guide', an intro on what a new family reads after their first sign-in, and the note 'Parents can't open the guide in Rahat yet. It reaches them in the next update: once after they confirm their child, and from their menu.'",
+    "'About your school': four boxes, School timings, The first day, Uniform and Whom to contact, each with a hint and a count such as '120 of 2,000 characters'; 'Save the guide'; 'Last saved 6 Oct, 1:05 pm' once saved",
+    "'How parents see it', beside the boxes on a wide screen: the parts as typed, 'Not written yet: parents don't see this part.' for an empty one, or 'Nothing written yet. Parents will see the book list for their child's Class on its own.'",
+    "'Book lists': an intro (one PDF, or up to three photos of the printed list; upload a new one when the list changes; parents see the newest; the earlier ones stay as records), then one row per Class: 'No book list yet', or '2 pages, uploaded 6 Oct, 1:10 pm' with 'Open page 1', 'Open page 2' (or 'Open' for one page)",
+    "Under a Class with earlier lists: '1 earlier list' (or 'N earlier lists'), which opens to each earlier upload's date, its pages and its Open links",
+    "Choosing files for a Class: 'The book list for 8', a file chooser for JPEG, PNG or PDF, 'Upload a list' (showing 'Uploading 1 of 2…' while it sends) and 'Cancel'",
+    "Refusals in words: more than three photos, a PDF with photos, another file type, a file over 10 MB, or 'The file couldn't be uploaded. Check your connection and try again.'",
+    "With no Classes yet: 'Add your Classes first, under Classes and Sections.'; with any list: 'Each link works for ten minutes; reload the page for new ones.', or 'Couldn't make the links to the files just now; reload the page.' when a link couldn't be made",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Save the guide",
+     "does": "Saves the four parts as written (each up to 2,000 characters; empty parts are allowed); the database records who saved it and when",
+     "calls": "app/actions/setup-welcome-guide.saveWelcomeGuide",
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:56"
+    },
+    {
+     "label": "Upload a list / Upload a new list",
+     "does": "Opens the file chooser for that Class",
+     "calls": null,
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:220"
+    },
+    {
+     "label": "Upload a list (with files chosen)",
+     "does": "Checks the files, gets one-time upload links for that Class, sends each page straight to the private store, then records the pages that arrived; the new list becomes the Class's book list and the one before it moves to the earlier lists",
+     "calls": "app/actions/setup-welcome-guide.bookListUploadLinks, app/actions/setup-welcome-guide.recordBookList",
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:247"
+    },
+    {
+     "label": "Cancel",
+     "does": "Closes the file chooser without uploading",
+     "calls": null,
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:259"
+    },
+    {
+     "label": "N earlier lists",
+     "does": "Shows or hides the Class's earlier book lists",
+     "calls": null,
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:203"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Open / Open page N (a book list)",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "app/[school]/admin/guide/WelcomeGuideManager.tsx:136",
+     "toNote": "the stored file, through a link that works for ten minutes"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:34"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Rahat (header)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:35"
+    },
+    {
+     "label": "School set-up (header; 'Set-up' on a phone)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:40"
+    },
+    {
+     "label": "Students (header)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/AppHeader.tsx:45"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/guide/page.tsx:30",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', under the usual header (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Parents cannot open the guide yet: step 11 of docs/admissions.md shows it to them, once after they confirm their child and from their menu, and the page says so. Book lists are kept for good: nothing in Rahat deletes one, so an upload by mistake is replaced by uploading the right list, and stays among the earlier lists."
   },
   {
    "route": "/[school]/admin/staff",
@@ -2170,6 +2396,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
@@ -2538,6 +2770,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
      "label": "Rahat (header)",
      "to": "/[school]",
      "when": null,
@@ -2732,6 +2970,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
@@ -2948,6 +3192,12 @@
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:35"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:35"
     },
