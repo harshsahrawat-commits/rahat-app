@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PROSE } from "@/lib/page-frame";
 import { createClient } from "@/lib/supabase/server";
+import { GUIDE_PARTS, isWritten } from "@/lib/school/welcome-guide-rules";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 import { ADMIN_COPY, setUpAreas } from "./copy";
 import { requireAdminSchool } from "./guard";
@@ -25,7 +26,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -41,6 +42,9 @@ export default async function AdminOverview({
       .select("id", { count: "exact", head: true })
       .eq("school_id", found.id)
       .is("user_id", null),
+    // The welcome guide (docs/admissions.md, step 10): its parts written, and the Classes with a book list.
+    supabase.from("school_welcome_guides").select("timings, first_day, uniform, contacts").eq("school_id", found.id).maybeSingle(),
+    supabase.from("class_book_lists").select("class_level_id").eq("school_id", found.id),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -48,6 +52,9 @@ export default async function AdminOverview({
   const subjectCount = readCount(subjectCountRes);
   const staffCount = readCount(staffCountRes);
   const withoutSignIn = readCount(noSignInRes);
+  const guide = readData(guideRes);
+  const partsWritten = guide ? GUIDE_PARTS.filter((p) => isWritten(guide[p])).length : 0;
+  const classesWithLists = new Set((readData(bookListsRes) ?? []).map((r) => r.class_level_id)).size;
   const current = sessions.find((s) => s.id === currentId) ?? null;
 
   let termCount = 0;
@@ -137,6 +144,12 @@ export default async function AdminOverview({
             ],
           },
     settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)] },
+    guide: {
+      parts: [
+        status.guideParts(partsWritten, GUIDE_PARTS.length),
+        ...(classCount > 0 ? [status.bookLists(terms, classesWithLists, classCount)] : []),
+      ],
+    },
   };
 
   return (

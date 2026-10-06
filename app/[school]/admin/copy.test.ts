@@ -12,6 +12,7 @@ import { choiceHeading, settingsCopy } from "./settings/copy";
 import { staffCopy } from "./staff/copy";
 import { subjectsCopy } from "./subjects/copy";
 import { teachingCopy } from "./teaching/copy";
+import { welcomeGuideCopy } from "./guide/copy";
 
 /**
  * Every word School set-up can show, checked for Rahat's voice and for the
@@ -35,6 +36,7 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   staff: staffCopy,
   teaching: teachingCopy,
   settings: settingsCopy,
+  guide: welcomeGuideCopy,
 };
 
 const COMBINATIONS: Terms[] = CLASS_WORDS.flatMap((c) =>
@@ -191,7 +193,7 @@ describe("the admin area's words", () => {
 });
 
 describe("the set-up areas", () => {
-  it("has the six areas of the plan, in order, titled in the school's words", () => {
+  it("has the areas of the plan, in order, titled in the school's words, the welcome guide last (docs/admissions.md, step 10)", () => {
     expect(setUpAreas(DEFAULT_TERMS).map((a) => a.title)).toEqual([
       "Session and terms",
       "Classes and Sections",
@@ -199,6 +201,7 @@ describe("the set-up areas", () => {
       "Staff",
       "Who teaches what",
       "Settings",
+      "Welcome guide",
     ]);
     expect(setUpAreas(termsFor({ termForClass: "Standard", termForSection: "Division" }))[1].title).toBe(
       "Standards and Divisions",
@@ -209,7 +212,7 @@ describe("the set-up areas", () => {
     const ready = setUpAreas(DEFAULT_TERMS)
       .filter((a) => a.ready)
       .map((a) => a.slug);
-    expect(ready).toEqual(["session", "classes", "subjects", "staff", "teaching", "settings"]);
+    expect(ready).toEqual(["session", "classes", "subjects", "staff", "teaching", "settings", "guide"]);
   });
 
   it("gives each a unique, lowercase address and a one-line summary", () => {
