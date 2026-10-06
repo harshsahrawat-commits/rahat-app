@@ -17,9 +17,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { publishEntryScheme, saveEntryCriteria, saveEntrySchedule, saveEntrySeats } from "@/app/actions/entry-scheme";
 import {
+  GROUP_KINDS,
   MAX_BANDS,
   REQUIRED_STEPS,
   STEPS,
+  generalSeats,
   lotterySeats,
   missingBeforePublishing,
   openSeats,
@@ -27,6 +29,9 @@ import {
   totalPoints,
   type CriterionDraft,
   type CriterionKind,
+  type Fill,
+  type GroupKind,
+  type SeatGroup,
   type StepCode,
   type StepDate,
 } from "@/lib/admissions/entry-scheme-rules";
@@ -34,12 +39,12 @@ import { formatDate } from "@/lib/dates";
 import type { Terms } from "@/lib/terms";
 import { PrimaryButton, SecondaryButton, TextButton } from "../../admin/ui/buttons";
 import CheckChip from "../../admin/ui/CheckChip";
-import { FormMessage, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
+import { FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
 import { useSetupAction } from "../../admin/ui/useSetupAction";
 import { entryLevelCopy } from "./copy";
 
 export type SessionChoice = { id: string; name: string; current: boolean };
-export type EntryClass = { id: string; name: string; seats: number | null };
+export type EntryClass = { id: string; name: string; seats: number | null; generalFill: Fill; groups: SeatGroup[] };
 type SchemeView = {
   id: string;
   status: "draft" | "published";
@@ -146,10 +151,8 @@ export default function EntrySchemeEditor({
         {locked && scheme?.publishedAt ? copy.status.published(formatDate(scheme.publishedAt.slice(0, 10))) : copy.status.draft}
       </p>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <SeatsPanel school={school} copy={copy} session={session.id} classes={classes} locked={locked} onChange={(on) => mark("seats", on)} />
-        <SchedulePanel school={school} copy={copy} session={session.id} steps={scheme?.steps ?? []} locked={locked} onChange={(on) => mark("steps", on)} />
-      </div>
+      <SeatsPanel school={school} copy={copy} session={session.id} classes={classes} locked={locked} onChange={(on) => mark("seats", on)} />
+      <SchedulePanel school={school} copy={copy} session={session.id} steps={scheme?.steps ?? []} locked={locked} onChange={(on) => mark("steps", on)} />
       <CriteriaPanel school={school} copy={copy} session={session.id} kinds={kinds} saved={scheme?.criteria ?? []} locked={locked} onChange={(on) => mark("criteria", on)} />
       {locked ? null : (
         <PublishPanel
@@ -162,6 +165,30 @@ export default function EntrySchemeEditor({
       )}
     </div>
   );
+}
+
+type UiSeats = { seats: string; generalFill: Fill; groups: Record<GroupKind, { seats: string; fill: Fill }> };
+
+function uiSeats(c: EntryClass): UiSeats {
+  return {
+    seats: c.seats === null ? "" : String(c.seats),
+    generalFill: c.generalFill,
+    groups: Object.fromEntries(
+      GROUP_KINDS.map((kind) => {
+        const g = c.groups.find((x) => x.kind === kind);
+        return [kind, { seats: g ? String(g.seats) : "", fill: g && g.fill !== "discretion" ? g.fill : "points" }];
+      }),
+    ) as UiSeats["groups"],
+  };
+}
+
+/** The groups typed for a Class, as the action takes them: an empty box is no group. */
+function groupsOf(ui: UiSeats): SeatGroup[] {
+  return GROUP_KINDS.filter((kind) => ui.groups[kind].seats.trim()).map((kind) => ({
+    kind,
+    seats: whole(ui.groups[kind].seats),
+    fill: kind === "management" ? "discretion" : ui.groups[kind].fill,
+  }));
 }
 
 function SeatsPanel({
@@ -179,8 +206,13 @@ function SeatsPanel({
   locked: boolean;
   onChange: (unsaved: boolean) => void;
 }) {
-  const [seats, setSeats] = useState<Record<string, string>>(Object.fromEntries(classes.map((c) => [c.id, c.seats === null ? "" : String(c.seats)])));
+  const [ui, setUi] = useState<Record<string, UiSeats>>(Object.fromEntries(classes.map((c) => [c.id, uiSeats(c)])));
   const action = useSetupAction();
+  const change = (id: string, next: Partial<UiSeats>) => {
+    setUi((all) => ({ ...all, [id]: { ...all[id]!, ...next } }));
+    onChange(true);
+  };
+  const fillWord = (fill: Fill | "discretion") => (fill === "discretion" ? copy.seats.byManagement : copy.seats.fills[fill].toLowerCase());
   return (
     <section aria-labelledby="entry-seats" className={PANEL}>
       <div className="flex flex-col gap-1">
@@ -189,33 +221,102 @@ function SeatsPanel({
         </h2>
         <p className={INTRO}>{locked ? copy.seats.intro : `${copy.seats.intro} ${copy.seats.introEdit}`}</p>
       </div>
-      <ul className="flex flex-col gap-4">
+      <ul className="grid gap-4 lg:grid-cols-2">
         {classes.map((c) => {
-          const n = whole(seats[c.id] ?? "");
-          return (
-            <li key={c.id} className="flex flex-col gap-1">
-              {locked ? (
+          const u = ui[c.id]!;
+          const n = whole(u.seats);
+          const counted = Number.isInteger(n) && n > 0;
+          const groups = groupsOf(u);
+          const general = counted ? generalSeats(n, groups.filter((g) => Number.isInteger(g.seats))) : null;
+          if (locked) {
+            return (
+              <li key={c.id} className="flex flex-col gap-1 rounded-md border border-border bg-bg p-4">
                 <p className="text-[16px] text-text">
                   <span className="font-medium">{c.name}</span>: {c.seats === null ? copy.seats.none : c.seats}
                 </p>
-              ) : (
+                {c.seats !== null ? (
+                  <>
+                    <p className="text-[14px] text-muted tabular-nums">{copy.seats.split(lotterySeats(c.seats), openSeats(c.seats))}</p>
+                    {c.groups.map((g) => (
+                      <p key={g.kind} className="text-[15px] text-text tabular-nums">
+                        {copy.seats.groupLine(copy.seats.groups[g.kind], g.seats, fillWord(g.fill))}
+                      </p>
+                    ))}
+                    <p className="text-[15px] text-text tabular-nums">{copy.seats.general(generalSeats(c.seats, c.groups), copy.seats.fills[c.generalFill])}</p>
+                  </>
+                ) : null}
+              </li>
+            );
+          }
+          return (
+            <li key={c.id} className="flex flex-col gap-4 rounded-md border border-border bg-bg p-4">
+              <div className="flex flex-col gap-1">
                 <TextField
                   id={`seats-${c.id}`}
                   label={copy.seats.label(c.name)}
                   inputMode="numeric"
-                  value={seats[c.id] ?? ""}
-                  onChange={(e) => {
-                    setSeats((all) => ({ ...all, [c.id]: e.target.value }));
-                    onChange(true);
-                  }}
+                  value={u.seats}
+                  onChange={(e) => change(c.id, { seats: e.target.value })}
                   readOnly={action.pending}
                   width={WIDTH.short}
                 />
-              )}
-              {Number.isInteger(n) && n > 0 ? (
-                <p className="text-[14px] text-muted tabular-nums">{copy.seats.split(lotterySeats(n), openSeats(n))}</p>
-              ) : !locked && !seats[c.id]?.trim() ? (
-                <p className="text-[14px] text-muted">{copy.seats.none}</p>
+                <p className="text-[14px] text-muted tabular-nums">
+                  {counted ? copy.seats.split(lotterySeats(n), openSeats(n)) : copy.seats.none}
+                </p>
+              </div>
+              {counted ? (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1">
+                    <p className="text-[15px] font-medium text-text">{copy.seats.groupsHeading}</p>
+                    <p className="text-[13px] text-muted max-w-[70ch]">{copy.seats.groupsHint}</p>
+                  </div>
+                  {GROUP_KINDS.map((kind) => (
+                    <div key={kind} className="flex flex-wrap items-end gap-3">
+                      <TextField
+                        id={`group-${c.id}-${kind}`}
+                        label={copy.seats.groups[kind]}
+                        inputMode="numeric"
+                        value={u.groups[kind].seats}
+                        onChange={(e) => change(c.id, { groups: { ...u.groups, [kind]: { ...u.groups[kind], seats: e.target.value } } })}
+                        readOnly={action.pending}
+                        width={WIDTH.short}
+                      />
+                      {kind === "management" ? (
+                        <p className="max-w-[40ch] pb-2 text-[13px] text-muted">{copy.seats.managementHint}</p>
+                      ) : (
+                        <SelectField
+                          id={`group-${c.id}-${kind}-fill`}
+                          label={copy.seats.fill}
+                          value={u.groups[kind].fill}
+                          onChange={(e) =>
+                            change(c.id, { groups: { ...u.groups, [kind]: { ...u.groups[kind], fill: e.target.value as Fill } } })
+                          }
+                          disabled={action.pending}
+                          width={WIDTH.short}
+                        >
+                          <option value="points">{copy.seats.fills.points}</option>
+                          <option value="lottery">{copy.seats.fills.lottery}</option>
+                        </SelectField>
+                      )}
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">
+                    <p className="pb-2 text-[15px] font-medium text-text tabular-nums">
+                      {copy.seats.general(general ?? 0, copy.seats.fills[u.generalFill])}
+                    </p>
+                    <SelectField
+                      id={`general-${c.id}-fill`}
+                      label={copy.seats.generalFill}
+                      value={u.generalFill}
+                      onChange={(e) => change(c.id, { generalFill: e.target.value as Fill })}
+                      disabled={action.pending}
+                      width={WIDTH.short}
+                    >
+                      <option value="points">{copy.seats.fills.points}</option>
+                      <option value="lottery">{copy.seats.fills.lottery}</option>
+                    </SelectField>
+                  </div>
+                </div>
               ) : null}
             </li>
           );
@@ -232,7 +333,12 @@ function SeatsPanel({
                   saveEntrySeats(
                     school,
                     session,
-                    classes.map((c) => ({ classLevelId: c.id, seats: seats[c.id]?.trim() ? whole(seats[c.id]!) : null })),
+                    classes.map((c) => {
+                      const u = ui[c.id]!;
+                      return u.seats.trim()
+                        ? { classLevelId: c.id, seats: whole(u.seats), generalFill: u.generalFill, groups: groupsOf(u) }
+                        : { classLevelId: c.id, seats: null };
+                    }),
                   ),
                 { doneMessage: copy.seats.saved, onDone: () => onChange(false) },
               )
@@ -598,7 +704,7 @@ function PublishPanel({
   const action = useSetupAction();
   const [confirming, setConfirming] = useState(false);
   const missing = missingBeforePublishing({
-    classes: classes.filter((c) => c.seats !== null).map((c) => ({ seats: c.seats! })),
+    classes: classes.filter((c) => c.seats !== null).map((c) => ({ seats: c.seats!, generalFill: c.generalFill, groups: c.groups })),
     criteria: scheme?.criteria ?? [],
     steps: scheme?.steps ?? [],
   });

@@ -5338,7 +5338,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level?session=${s.id}",
      "pattern": "/*/admissions/entry-level",
-     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:133",
+     "at": "app/[school]/admissions/entry-level/EntrySchemeEditor.tsx:138",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level"
@@ -5498,7 +5498,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/actions/entry-scheme.ts:43",
+     "at": "app/actions/entry-scheme.ts:47",
      "from": "screen"
     },
     {

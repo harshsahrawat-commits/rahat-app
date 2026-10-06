@@ -69,10 +69,10 @@ export default async function EntryLevelPage({
   const chosen = offered.find((s) => typeof asked === "string" && s.id === asked) ?? next ?? current ?? offered[0] ?? null;
   const entryClasses = (readData(classRows) ?? []).filter((c) => isEntryLevel(c.standard_level)).map((c) => ({ id: c.id, name: c.name }));
   const scheme = chosen ? await readEntryScheme(supabase, schoolId, chosen.id) : null;
-  const classes: EntryClass[] = entryClasses.map((c) => ({
-    ...c,
-    seats: scheme?.classes.find((s) => s.classLevelId === c.id)?.seats ?? null,
-  }));
+  const classes: EntryClass[] = entryClasses.map((c) => {
+    const saved = scheme?.classes.find((s) => s.classLevelId === c.id);
+    return { ...c, seats: saved?.seats ?? null, generalFill: saved?.generalFill ?? "points", groups: saved?.groups ?? [] };
+  });
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>

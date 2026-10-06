@@ -37,6 +37,42 @@ export function openSeats(seats: number): number {
   return seats - lotterySeats(seats);
 }
 
+// ─── set-aside seats (step 13b) ─────────────────────────────────────────────
+
+/**
+ * The groups a Class may keep seats for (migration 20261006200000): one group
+ * per child, chosen by the parent among those the child qualifies for; the
+ * management quota is seats only, filled by the office with "Admit a child".
+ */
+export const GROUP_KINDS = ["sibling", "alumni", "staff_child", "management"] as const;
+export type GroupKind = (typeof GROUP_KINDS)[number];
+export type Fill = "points" | "lottery";
+export type SeatGroup = { kind: GroupKind; seats: number; fill: Fill | "discretion" };
+export type ClassSeats = { classLevelId: string; seats: number; generalFill: Fill; groups: SeatGroup[] };
+
+/** The general seats: the open seats the groups leave. */
+export function generalSeats(seats: number, groups: readonly { seats: number }[]): number {
+  return openSeats(seats) - groups.reduce((sum, g) => sum + g.seats, 0);
+}
+
+export type GroupsProblem = "groupSeats" | "groupFill" | "groupsExceed";
+
+/** What is wrong with a Class's set-aside seats, or null, as the database would refuse them. */
+export function groupsProblem(seats: number, groups: readonly SeatGroup[]): GroupsProblem | null {
+  for (const g of groups) {
+    if (!Number.isInteger(g.seats) || g.seats < 1 || g.seats > MAX_SEATS) return "groupSeats";
+    if ((g.kind === "management") !== (g.fill === "discretion")) return "groupFill";
+  }
+  if (new Set(groups.map((g) => g.kind)).size !== groups.length) return "groupFill";
+  if (generalSeats(seats, groups) < 0) return "groupsExceed";
+  return null;
+}
+
+/** Whether some of the scheme's seats are filled by points, so it needs criteria. */
+export function fillsByPoints(classes: readonly { generalFill: Fill; groups: readonly SeatGroup[] }[]): boolean {
+  return classes.some((c) => c.generalFill === "points" || c.groups.some((g) => g.fill === "points"));
+}
+
 /** Entry level is below six: Nursery, KG and Class I (standard levels up to 1). */
 export const isEntryLevel = (standardLevel: number | null) => standardLevel !== null && standardLevel <= 1;
 
@@ -129,13 +165,14 @@ export type Missing = "seats" | "criteria" | "localities" | "steps" | "order";
 
 /** What a draft still lacks before it can be published, in the order the page asks for it. */
 export function missingBeforePublishing(scheme: {
-  classes: readonly { seats: number }[];
+  classes: readonly { seats: number; generalFill: Fill; groups: readonly SeatGroup[] }[];
   criteria: readonly CriterionDraft[];
   steps: readonly StepDate[];
 }): Missing[] {
   const missing: Missing[] = [];
   if (scheme.classes.length === 0) missing.push("seats");
-  if (scheme.criteria.length === 0) missing.push("criteria");
+  // Criteria are needed when some seats are filled by points (step 13b).
+  if (scheme.criteria.length === 0 && (scheme.classes.length === 0 || fillsByPoints(scheme.classes))) missing.push("criteria");
   const distance = scheme.criteria.find((c) => c.answer === "bands");
   if (distance && distance.answer === "bands" && distance.bands.every((b) => b.localities.length === 0)) missing.push("localities");
   if (!REQUIRED_STEPS.every((code) => scheme.steps.some((s) => s.step === code))) missing.push("steps");

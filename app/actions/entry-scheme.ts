@@ -16,11 +16,15 @@
 import { revalidatePath } from "next/cache";
 import { entryLevelCopy } from "@/app/[school]/admissions/entry-level/copy";
 import {
+  GROUP_KINDS,
   MAX_SEATS,
   STEP_CODES,
   criteriaProblem,
+  groupsProblem,
   parseLocalities,
   type CriterionDraft,
+  type Fill,
+  type SeatGroup,
   type StepDate,
 } from "@/lib/admissions/entry-scheme-rules";
 import { isValidISODate } from "@/lib/dates";
@@ -61,6 +65,8 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
     entry_step_unknown: words.step,
     entry_steps_order: words.order,
     entry_scheme_incomplete: words.incomplete,
+    entry_group: words.groupFill,
+    entry_groups_exceed: words.groupsExceed,
   };
   if (error.hint && byHint[error.hint]) return { ok: false, error: byHint[error.hint]! };
   if (error.code === "42501") return { ok: false, error: words.notAllowed };
@@ -84,17 +90,29 @@ async function save(slug: string, sessionId: string, part: "classes" | "criteria
   return { ok: true };
 }
 
-/** The seats each entry Class declares; a Class left out takes no new children this session. */
-export async function saveEntrySeats(slug: string, sessionId: string, rows: { classLevelId: string; seats: number | null }[]): Promise<SetupResult> {
+/**
+ * The seats each entry Class declares, with how its general seats are filled
+ * and its set-aside seats (step 13b); a Class left out takes no new children
+ * this session.
+ */
+export async function saveEntrySeats(
+  slug: string,
+  sessionId: string,
+  rows: { classLevelId: string; seats: number | null; generalFill?: Fill; groups?: SeatGroup[] }[],
+): Promise<SetupResult> {
   if (!isUuid(sessionId)) return { ok: false, error: words.gone };
-  const value: { class_level_id: string; seats: number }[] = [];
+  const value: { class_level_id: string; seats: number; general_fill: Fill; groups: SeatGroup[] }[] = [];
   for (const r of Array.isArray(rows) ? rows : []) {
     if (!isUuid(r?.classLevelId)) return { ok: false, error: words.gone };
     if (r.seats === null) continue;
     if (!Number.isInteger(r.seats) || r.seats < 1 || r.seats > MAX_SEATS) return { ok: false, error: words.seats };
-    value.push({ class_level_id: r.classLevelId, seats: r.seats });
+    const generalFill: Fill = r.generalFill === "lottery" ? "lottery" : "points";
+    const groups = (Array.isArray(r.groups) ? r.groups : []).filter((g) => (GROUP_KINDS as readonly string[]).includes(g?.kind));
+    const problem = groupsProblem(r.seats, groups);
+    if (problem) return { ok: false, error: words[problem] };
+    value.push({ class_level_id: r.classLevelId, seats: r.seats, general_fill: generalFill, groups: groups.map((g) => ({ kind: g.kind, seats: g.seats, fill: g.fill })) });
   }
-  return save(slug, sessionId, "classes", value);
+  return save(slug, sessionId, "classes", value as unknown as Json);
 }
 
 /** The chosen criteria with their points, and the distance bands with their localities. */
