@@ -8526,6 +8526,186 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 15 (20261006240000): checking the claims, by Rahat's records and by the office.
+      it("entry-level claims: Rahat's records settle what they can and leave the rest; only whoever admits children decides a claim, from the status read; nobody writes claims directly", async () => {
+        await inTx(async (as) => {
+          const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 0, -2) returning id",
+            [S1],
+          );
+          await as(OFF);
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, fx.next, part, JSON.stringify(value)]);
+          const scheme = one(
+            await save("classes", [{ class_level_id: nursery, seats: 40, groups: [{ kind: "staff_child", seats: 2, fill: "lottery" }] }]),
+          ).id as string;
+          await save("criteria", [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 70, localities: ["Pitampura"] }, { label: "2 to 5 km", points: 50, localities: ["Rohini"] }] },
+            { kind: "sibling", points: 10 },
+            { kind: "girl_child", points: 5 },
+            { kind: "alumni", points: 5 },
+          ]);
+          await save("steps", [
+            { step: "forms_open", starts_on: day(-1) },
+            { step: "forms_close", starts_on: day(10) },
+            { step: "first_list", starts_on: day(20) },
+            { step: "closing", starts_on: day(60) },
+          ]);
+          const seen = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seen]);
+
+          // Rahat's records: "Pri A" in 3-A, whose parent has the mobile 9811111111; the office's email is on the staff.
+          await as(null);
+          const pitampura = await insId("select id from entry_localities where scheme_id = $1 and name = 'Pitampura'", [scheme]);
+          const near = await insId("select option_id as id from entry_localities where id = $1", [pitampura]);
+          const far = await insId("select option_id as id from entry_localities where scheme_id = $1 and name = 'Rohini'", [scheme]);
+          const guardian = await insId("insert into guardians (school_id, full_name, phone) values ($1, 'Sunita A', '9811111111') returning id", [S1]);
+          await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'mother')", [S1, s.stuPriA, guardian]);
+          const officeEmail = (await rowOf<{ email: string }>("select email from staff where user_id = $1 and school_id = $2", [OFF, S1])).email;
+
+          const apply = (over: Record<string, unknown>, entry: unknown) =>
+            childApplication({ session_id: fx.next, class_level_id: nursery, date_of_birth: "2023-01-10", entry, ...over });
+          await asServer();
+          // Mira: a girl, a sister in 3-A in the same family, Pitampura with no proof uploaded.
+          const mira = await submit(
+            apply(
+              {
+                first_name: "Mira",
+                gender: "girl",
+                people: [{ relation: "mother", guardian_relation: null, full_name: "Sunita A", phone: "9811111111", email: "sunita@example.test", is_primary: true, for_sign_in: true }],
+              },
+              { group: "general", claims: [{ kind: "distance", locality_id: pitampura }, { kind: "sibling", details: { name: "Pri", section: "3-A" } }] },
+            ),
+          );
+          // Kabir: a boy, "a sister in 3-A" from another family, a typed locality with its proof, a father on the staff, an alumni claim with its proof.
+          const kabir = await submit(
+            apply(
+              {
+                first_name: "Kabir",
+                gender: "boy",
+                people: [{ relation: "father", guardian_relation: null, full_name: "Raj Mehra", phone: "9822222222", email: officeEmail, is_primary: true, for_sign_in: true }],
+              },
+              {
+                group: "staff_child",
+                claims: [
+                  { kind: "distance", locality_typed: "Model Town" },
+                  { kind: "sibling", details: { name: "Pri", section: "3 A" } },
+                  { kind: "staff_child", details: { parent: "father" } },
+                  { kind: "alumni", details: { parent: "father", year: "1999" } },
+                ],
+              },
+            ),
+          );
+          const ids = async (ref: string) =>
+            one(await client.query<{ t: { school_id: string; application_id: string } }>("select public.admission_upload_target('s1', $1) as t", [ref])).t;
+          const k = await ids(kabir.reference);
+          await as(null);
+          for (const name of ["address_proof-1.jpg", "alumni_proof-1.pdf"]) {
+            await client.query("insert into storage.objects (bucket_id, name, metadata) values ('admission-documents', $1, $2)", [
+              `${k.school_id}/${k.application_id}/${name}`,
+              JSON.stringify(name.endsWith("pdf") ? { mimetype: "application/pdf", size: 900 } : { mimetype: "image/jpeg", size: 900 }),
+            ]);
+          }
+          await asServer();
+          await client.query("select public.record_application_documents('s1', $1)", [kabir.reference]);
+          await as(null);
+          const appOf = async (ref: string) => (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [ref])).id;
+          const miraId = await appOf(mira.reference);
+          const kabirId = await appOf(kabir.reference);
+          type Row = { kind: string; status: string; reason: string | null; by_rahat: boolean; finding: string | null; found: string | null };
+          const claimsOf = async (app: string) =>
+            (await client.query<Row>("select kind, status, reason, by_rahat, finding, found from admission_application_claims where application_id = $1 order by kind", [app])).rows;
+          const claimId = async (app: string, kind: string) =>
+            (await rowOf<{ id: string }>("select id from admission_application_claims where application_id = $1 and kind = $2", [app, kind])).id;
+
+          // Only whoever admits children runs the checks: not the admin, a teacher, a parent or another school.
+          for (const uid of [ADM, TPRI, GPAR, P2]) {
+            await as(uid);
+            expect(await hintFrom("select public.check_entry_claims($1)", [scheme]), uid).toBe("entry_claims_not_allowed");
+          }
+
+          // Today: Mira's address proof may still be uploading (a day's grace), so distance is left.
+          await as(OFF);
+          let counts = one(await client.query<{ r: { accepted: number; refused: number; left: number } }>("select public.check_entry_claims($1) as r", [scheme])).r;
+          expect(counts).toEqual({ accepted: 3, refused: 0, left: 4 });
+          await as(null);
+          expect(await claimsOf(miraId)).toEqual([
+            { kind: "distance", status: "unchecked", reason: null, by_rahat: false, finding: null, found: null },
+            { kind: "girl_child", status: "accepted", reason: null, by_rahat: true, finding: "girl", found: null },
+            { kind: "sibling", status: "accepted", reason: null, by_rahat: true, finding: "sibling_found", found: "Pri A, 3-A" },
+          ]);
+          expect(await claimsOf(kabirId)).toEqual([
+            { kind: "alumni", status: "unchecked", reason: null, by_rahat: false, finding: null, found: null },
+            { kind: "distance", status: "unchecked", reason: null, by_rahat: false, finding: null, found: null },
+            { kind: "sibling", status: "unchecked", reason: null, by_rahat: false, finding: "sibling_other_family", found: "Pri A, 3-A" },
+            { kind: "staff_child", status: "accepted", reason: null, by_rahat: true, finding: "staff_found", found: expect.any(String) },
+          ]);
+
+          // A day on, Mira's address proof never came: refused, no proof. Decisions already made stay.
+          await client.query("update admission_applications set submitted_at = now() - interval '2 days' where id = any($1)", [[miraId, kabirId]]);
+          await as(OFF);
+          counts = one(await client.query<{ r: { accepted: number; refused: number; left: number } }>("select public.check_entry_claims($1) as r", [scheme])).r;
+          expect(counts).toEqual({ accepted: 0, refused: 1, left: 3 });
+          await as(null);
+          expect((await claimsOf(miraId)).find((c) => c.kind === "distance")).toMatchObject({ status: "refused", reason: "no_proof", by_rahat: true });
+
+          // The office decides the rest: only from the status it read, a refusal with its reason, a typed locality with a distance band.
+          const decide = (claim: string, seenStatus: string, status: string, reason: string | null = null, note: string | null = null, band: string | null = null) =>
+            hintFrom("select public.decide_entry_claim($1, $2, $3, $4, $5, $6)", [claim, seenStatus, status, reason, note, band]);
+          const typedClaim = await claimId(kabirId, "distance");
+          const alumniClaim = await claimId(kabirId, "alumni");
+          const siblingClaim = await claimId(kabirId, "sibling");
+          for (const uid of [ADM, TPRI, GPAR, P2]) {
+            await as(uid);
+            expect(await decide(alumniClaim, "unchecked", "accepted"), uid).toMatch(/entry_claims_not_allowed|entry_claim_unknown/);
+          }
+          await as(OFF);
+          expect(await decide(typedClaim, "unchecked", "accepted")).toBe("entry_claim_invalid");
+          expect(await decide(typedClaim, "unchecked", "accepted", null, null, await claimId(miraId, "sibling"))).toBe("entry_claim_invalid");
+          const siblingOption = (await rowOf<{ option_id: string }>("select option_id from admission_application_claims where id = $1", [siblingClaim])).option_id;
+          expect(await decide(typedClaim, "unchecked", "accepted", null, null, siblingOption)).toBe("entry_claim_invalid");
+          expect(await decide(alumniClaim, "unchecked", "accepted", null, null, near)).toBe("entry_claim_invalid");
+          expect(await decide(siblingClaim, "unchecked", "refused")).toBe("entry_claim_invalid");
+          expect(await decide(siblingClaim, "unchecked", "refused", "looks fake")).toBe("entry_claim_invalid");
+          expect(await decide(siblingClaim, "accepted", "refused", "not_found")).toBe("entry_claim_moved");
+          expect(await decide(typedClaim, "unchecked", "accepted", null, "Model Town is 3 km away", far)).toBe("no error");
+          expect(await decide(siblingClaim, "unchecked", "refused", "not_found", "Pri A's parents are not this family")).toBe("no error");
+          expect(await decide(alumniClaim, "unchecked", "accepted")).toBe("no error");
+          // A decision can be put back to check, and Rahat's own decisions overruled.
+          expect(await decide(alumniClaim, "accepted", "unchecked", null, "a note")).toBe("entry_claim_invalid");
+          expect(await decide(alumniClaim, "accepted", "unchecked")).toBe("no error");
+          expect(await decide(await claimId(miraId, "distance"), "refused", "accepted")).toBe("no error");
+          await as(null);
+          const decided = await rowOf<{ status: string; placed: number; note: string; by_rahat: boolean; by: boolean }>(
+            "select c.status, o.points as placed, c.note, c.by_rahat, c.decided_by is not null as by from admission_application_claims c join entry_criterion_options o on o.id = c.placed_option_id where c.id = $1",
+            [typedClaim],
+          );
+          expect(decided).toEqual({ status: "accepted", placed: 50, note: "Model Town is 3 km away", by_rahat: false, by: true });
+          expect((await rowOf<{ status: string; decided_at: string | null }>("select status, decided_at from admission_application_claims where id = $1", [alumniClaim]))).toEqual({ status: "unchecked", decided_at: null });
+          // The ledger: the run with its counts, and each decision with its reason, never the note.
+          const runs = (await client.query<{ payload: Record<string, number> }>("select payload from events where entity_id = $1 and action = 'entry_claims.checked' order by created_at, id", [scheme])).rows;
+          expect(runs.map((r) => r.payload)).toEqual([
+            { accepted: 3, refused: 0, left: 4 },
+            { accepted: 0, refused: 1, left: 3 },
+          ]);
+          const refusedEvent = await rowOf<{ payload: Record<string, unknown> }>(
+            "select payload from events where entity_id = $1 and action = 'entry_claim.decided'",
+            [siblingClaim],
+          );
+          expect(refusedEvent.payload).toEqual({ application_id: kabirId, from: "unchecked", to: "refused", reason: "not_found" });
+
+          // Read as before; written by nobody directly.
+          for (const [uid, n] of [[OFF, 7], [ADM, 7], [TPRI, 0], [GPAR, 0], [P2, 0]] as const) {
+            await as(uid);
+            expect((await client.query("select 1 from admission_application_claims where scheme_id = $1", [scheme])).rowCount, uid).toBe(n);
+          }
+          await as(OFF);
+          expect((await attempt("update admission_application_claims set status = 'accepted' where scheme_id = $1", [scheme]))?.message).toMatch(/permission denied/i);
+        });
+      });
+
       // Step 11 (20261006160000): the welcome guide, for a parent.
       it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
         await inTx(async (as) => {

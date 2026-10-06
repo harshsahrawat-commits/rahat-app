@@ -84,6 +84,16 @@ export default async function EntryLevelPage({
       </Link>
       <h1 className="mt-4 font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">{copy.title}</h1>
       <p className={`mt-3 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      {chosen && scheme?.status === "published" ? (
+        <p className="mt-3 text-[16px]">
+          <Link
+            href={`/${school}/admissions/entry-level/claims?session=${chosen.id}`}
+            className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
+          >
+            {copy.checkClaims}
+          </Link>
+        </p>
+      ) : null}
       {!chosen ? (
         <p className={`mt-8 text-text text-[16px] ${PROSE}`}>{copy.noSessions}</p>
       ) : entryClasses.length === 0 ? (

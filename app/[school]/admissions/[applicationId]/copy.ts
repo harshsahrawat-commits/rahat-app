@@ -6,6 +6,7 @@
 
 import type { Relation } from "@/lib/admissions/application";
 import type { DocumentKind } from "@/lib/admissions/documents";
+import type { Reason } from "@/lib/admissions/entry-claim-checks";
 import type { DetailKey, EntryGroup } from "@/lib/admissions/entry-claims";
 import type { Terms } from "@/lib/terms";
 
@@ -103,17 +104,40 @@ export function applicationCopy(t: Terms) {
       points: "Points",
       proof: "Proof",
       typed: (name: string) => `${name}, typed by the family: not in your list, so it has no band yet`,
+      typedPlaced: (name: string) => `${name}, typed by the family`,
       fromGender: "From the child's gender",
       groupOnly: "For the group",
       details: { name: "name", section: `${t.Section}`, parent: "parent", year: "left in", post: "post" } satisfies Record<DetailKey, string>,
       proofs: {
         school_records: "Your own records",
         birth_certificate: "Birth certificate",
+        fromForm: "The form (the birth certificate is seen at admission)",
         uploaded: (what: string) => `${what}: uploaded`,
         missing: (what: string) => `${what}: not uploaded`,
       },
       total: (n: number, max: number) => `Claimed: ${n} of ${max} points, if every claim is proved.`,
-      check: "Check each claim against the original papers. A claim not proved earns no points.",
+      checked: "Checked",
+      checks: {
+        toCheck: "To check",
+        accepted: "Accepted",
+        acceptedByRahat: "Accepted (Rahat's records)",
+        placed: (band: string) => `Accepted, placed in ${band}`,
+        refused: (reason: string) => `Refused: ${reason}`,
+      },
+      reasons: {
+        no_proof: "no proof",
+        unreadable: "the proof can't be read",
+        name_mismatch: "the name doesn't match",
+        address_mismatch: "the address doesn't match",
+        not_accepted_document: "not an accepted document",
+        not_found: "not found in the school's records",
+        outside_bands: "outside every distance band",
+        other: "another reason",
+      } satisfies Record<Reason, string>,
+      checkedSoFar: (n: number, left: number) => `Points so far: ${n}, with ${left === 1 ? "1 claim" : `${left} claims`} still to check.`,
+      checkedTotal: (n: number, max: number) => `Points after checking: ${n} of ${max}.`,
+      check: "A claim's points count once it is accepted.",
+      checkLink: "Check the claims",
       lotteryOnly: "This scheme gives no points: the seats are filled by lottery.",
     },
     history: {

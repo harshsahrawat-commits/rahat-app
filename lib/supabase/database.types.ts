@@ -167,39 +167,66 @@ export type Database = {
       admission_application_claims: {
         Row: {
           application_id: string
+          by_rahat: boolean
           created_at: string
+          decided_at: string | null
+          decided_by: string | null
           details: NonNullable<Json>
+          finding: string | null
+          found: string | null
           id: string
           kind: string
           locality_id: string | null
           locality_typed: string | null
+          note: string | null
           option_id: string | null
+          placed_option_id: string | null
+          reason: string | null
           scheme_id: string
           school_id: string
+          status: string
         }
         Insert: {
           application_id: string
+          by_rahat?: boolean
           created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
           details?: NonNullable<Json>
+          finding?: string | null
+          found?: string | null
           id?: string
           kind: string
           locality_id?: string | null
           locality_typed?: string | null
+          note?: string | null
           option_id?: string | null
+          placed_option_id?: string | null
+          reason?: string | null
           scheme_id: string
           school_id: string
+          status?: string
         }
         Update: {
           application_id?: string
+          by_rahat?: boolean
           created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
           details?: NonNullable<Json>
+          finding?: string | null
+          found?: string | null
           id?: string
           kind?: string
           locality_id?: string | null
           locality_typed?: string | null
+          note?: string | null
           option_id?: string | null
+          placed_option_id?: string | null
+          reason?: string | null
           scheme_id?: string
           school_id?: string
+          status?: string
         }
         Relationships: [
           {
@@ -208,6 +235,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "admission_applications"
             referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_application_claims_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "admission_application_claims_kind_fkey"
@@ -226,6 +260,13 @@ export type Database = {
           {
             foreignKeyName: "admission_application_claims_option_id_scheme_id_fkey"
             columns: ["option_id", "scheme_id"]
+            isOneToOne: false
+            referencedRelation: "entry_criterion_options"
+            referencedColumns: ["id", "scheme_id"]
+          },
+          {
+            foreignKeyName: "admission_application_claims_placed_fkey"
+            columns: ["placed_option_id", "scheme_id"]
             isOneToOne: false
             referencedRelation: "entry_criterion_options"
             referencedColumns: ["id", "scheme_id"]
@@ -3544,6 +3585,7 @@ export type Database = {
       auth_end_sessions: { Args: { target: string }; Returns: number }
       // Kept by hand: a child may have no relation, phone or email recorded;
       // Postgres records no nullability for a RETURNS TABLE column.
+      check_entry_claims: { Args: { p_scheme_id: string }; Returns: Json }
       child_family_contacts: {
         Args: { p_student: string }
         Returns: {
@@ -3589,6 +3631,17 @@ export type Database = {
       }
       decide_admission_application: {
         Args: { p_application_id: string; p_from: string; p_note?: string; p_to: string }
+        Returns: string
+      }
+      decide_entry_claim: {
+        Args: {
+          p_band?: string
+          p_claim_id: string
+          p_note?: string
+          p_reason?: string
+          p_seen: string
+          p_status: string
+        }
         Returns: string
       }
       end_enrollment: {

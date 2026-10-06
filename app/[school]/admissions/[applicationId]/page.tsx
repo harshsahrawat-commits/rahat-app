@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import RefusalView from "@/components/app/RefusalView";
 import { childName, hasAdmissionTest, maskedAadhaar, receivedAt, type Status } from "@/lib/admissions/applications";
 import { DOCUMENTS_BUCKET, inFormOrder, type DocumentKind } from "@/lib/admissions/documents";
+import { checkedPoints } from "@/lib/admissions/entry-claim-checks";
 import { DETAILS, PROOF, type DetailKey, type EntryGroup } from "@/lib/admissions/entry-claims";
 import { readApplicationClaims, type ApplicationClaim } from "@/lib/admissions/entry-scheme";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
@@ -288,6 +289,7 @@ export default async function ApplicationPage({
           {entry ? (
             <Block title={copy.entry.heading} className="xl:col-span-2 xl:row-start-4">
               <Claims
+                checkHref={`/${school}/admissions/entry-level/claims?session=${app.session_id}&class=${app.class_level_id}`}
                 group={(app.entry_group ?? "general") as EntryGroup}
                 claims={entry.claims}
                 max={entry.max}
@@ -449,12 +451,14 @@ export default async function ApplicationPage({
 
 /** An entry-level application's group and claims, one row per claim, for the office to check against the originals. */
 function Claims({
+  checkHref,
   group,
   claims,
   max,
   documents,
   copy,
 }: {
+  checkHref: string;
   group: EntryGroup;
   claims: ApplicationClaim[];
   max: number;
@@ -463,8 +467,12 @@ function Claims({
 }) {
   const words = copy.entry;
   const total = claims.reduce((sum, c) => sum + (c.points ?? 0), 0);
+  const checked = checkedPoints(claims);
   const answer = (c: ApplicationClaim) => {
-    if (c.kind === "distance") return c.locality ? `${c.locality}, ${c.option ?? ""}`.replace(/, $/, "") : words.typed(c.typed ?? "");
+    if (c.kind === "distance") {
+      if (c.locality) return `${c.locality}, ${c.option ?? ""}`.replace(/, $/, "");
+      return c.placed ? words.typedPlaced(c.typed ?? "") : words.typed(c.typed ?? "");
+    }
     if (c.kind === "girl_child") return words.fromGender;
     // In the order the form asks them.
     const order = (DETAILS[c.kind] ?? []).map((d) => d.key as string);
@@ -477,7 +485,7 @@ function Claims({
   const proof = (c: ApplicationClaim) => {
     const how = PROOF[c.kind];
     if (how === "school_records") return words.proofs.school_records;
-    if (how === "birth_certificate") return documents.includes("birth_certificate") ? words.proofs.uploaded(words.proofs.birth_certificate) : words.proofs.missing(words.proofs.birth_certificate);
+    if (how === "birth_certificate") return words.proofs.fromForm;
     if (!how) return "—";
     const what = copy.documents.kinds[how];
     return documents.includes(how) ? words.proofs.uploaded(what) : words.proofs.missing(what);
@@ -490,13 +498,14 @@ function Claims({
       </p>
       {claims.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left text-[15px]">
+          <table className="w-full min-w-[48rem] text-left text-[15px]">
             <thead>
               <tr className="border-b border-border text-muted">
                 <th className="py-2 pr-4 font-normal">{words.claim}</th>
                 <th className="py-2 pr-4 font-normal">{words.answer}</th>
                 <th className="py-2 pr-4 font-normal text-right">{words.points}</th>
-                <th className="py-2 font-normal">{words.proof}</th>
+                <th className="py-2 pr-4 font-normal">{words.proof}</th>
+                <th className="py-2 font-normal">{words.checked}</th>
               </tr>
             </thead>
             <tbody>
@@ -504,8 +513,20 @@ function Claims({
                 <tr key={c.kind} className="border-b border-border/60 align-top">
                   <td className="py-2 pr-4 text-text">{c.label}</td>
                   <td className="py-2 pr-4 text-text [overflow-wrap:anywhere]">{answer(c)}</td>
-                  <td className="py-2 pr-4 text-right text-text tabular-nums">{c.points ?? (c.kind === "distance" ? "—" : words.groupOnly)}</td>
-                  <td className="py-2 text-muted">{proof(c)}</td>
+                  <td className="py-2 pr-4 text-right text-text tabular-nums">{c.points ?? c.placedPoints ?? (c.kind === "distance" ? "—" : words.groupOnly)}</td>
+                  <td className="py-2 pr-4 text-muted">{proof(c)}</td>
+                  <td className="py-2 text-text">
+                    {c.status === "accepted"
+                      ? c.placed
+                        ? words.checks.placed(c.placed)
+                        : c.byRahat
+                          ? words.checks.acceptedByRahat
+                          : words.checks.accepted
+                      : c.status === "refused"
+                        ? words.checks.refused(c.reason ? words.reasons[c.reason] : "")
+                        : words.checks.toCheck}
+                    {c.note ? <span className="block text-[13px] text-muted">{c.note}</span> : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -513,7 +534,17 @@ function Claims({
         </div>
       ) : null}
       <p className="text-[15px] text-text">{max > 0 ? words.total(total, max) : words.lotteryOnly}</p>
-      <p className="text-[14px] text-muted">{words.check}</p>
+      {max > 0 ? (
+        <p className="text-[15px] font-medium text-text">
+          {checked.toCheck === 0 ? words.checkedTotal(checked.points, max) : words.checkedSoFar(checked.points, checked.toCheck)}
+        </p>
+      ) : null}
+      <p className="text-[14px] text-muted">
+        {words.check}{" "}
+        <Link href={checkHref} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+          {words.checkLink}
+        </Link>
+      </p>
     </div>
   );
 }
