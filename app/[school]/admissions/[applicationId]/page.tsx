@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import RefusalView from "@/components/app/RefusalView";
 import { childName, hasAdmissionTest, maskedAadhaar, receivedAt, type Status } from "@/lib/admissions/applications";
 import { DOCUMENTS_BUCKET, inFormOrder, type DocumentKind } from "@/lib/admissions/documents";
+import { DETAILS, PROOF, type DetailKey, type EntryGroup } from "@/lib/admissions/entry-claims";
+import { readApplicationClaims, type ApplicationClaim } from "@/lib/admissions/entry-scheme";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
 import { readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { monthsInWords } from "@/lib/admissions/settings";
@@ -36,7 +38,9 @@ const LINK_SECONDS = 600;
  * waiting list, a seat offered, declined, withdrawn, reopened), accepting
  * (step 8, its own page) and the admission test result for Classes IX and
  * XI. An accepted application links to the child it admitted. The admin sees the page and
- * changes nothing (the owner, 5 October 2026).
+ * changes nothing (the owner, 5 October 2026). An entry-level application
+ * (step 14) shows the group it applies in and the points claimed, each claim
+ * with what the family said and its proof, for the office to check.
  *
  * Everything is read through the person's own client, so row-level security
  * decides; only after that read does the server make short-lived links to the
@@ -105,6 +109,8 @@ export default async function ApplicationPage({
       .ilike("first_name", app.first_name.replace(/[\\%_]/g, (c) => `\\${c}`))
       .neq("id", app.id),
   ]);
+  // An entry-level application's group and claims (step 14).
+  const entry = app.entry_scheme_id ? await readApplicationClaims(supabase, app.id, app.entry_scheme_id) : null;
   const people = readData(peopleRows) ?? [];
   const documents = inFormOrder(readData(documentRows) ?? []);
   const steps = readData(stepRows) ?? [];
@@ -279,6 +285,18 @@ export default async function ApplicationPage({
             ) : null}
           </Block>
 
+          {entry ? (
+            <Block title={copy.entry.heading} className="xl:col-span-2 xl:row-start-4">
+              <Claims
+                group={(app.entry_group ?? "general") as EntryGroup}
+                claims={entry.claims}
+                max={entry.max}
+                documents={documents.map((d) => d.kind as DocumentKind)}
+                copy={copy}
+              />
+            </Block>
+          ) : null}
+
           <Block title={copy.sections.ids} className="xl:col-start-2 xl:row-start-3">
             <Facts
               rows={[
@@ -426,6 +444,77 @@ export default async function ApplicationPage({
         </aside>
       </div>
     </section>
+  );
+}
+
+/** An entry-level application's group and claims, one row per claim, for the office to check against the originals. */
+function Claims({
+  group,
+  claims,
+  max,
+  documents,
+  copy,
+}: {
+  group: EntryGroup;
+  claims: ApplicationClaim[];
+  max: number;
+  documents: DocumentKind[];
+  copy: ReturnType<typeof applicationCopy>;
+}) {
+  const words = copy.entry;
+  const total = claims.reduce((sum, c) => sum + (c.points ?? 0), 0);
+  const answer = (c: ApplicationClaim) => {
+    if (c.kind === "distance") return c.locality ? `${c.locality}, ${c.option ?? ""}`.replace(/, $/, "") : words.typed(c.typed ?? "");
+    if (c.kind === "girl_child") return words.fromGender;
+    // In the order the form asks them.
+    const order = (DETAILS[c.kind] ?? []).map((d) => d.key as string);
+    const details = Object.entries(c.details)
+      .sort(([a], [b]) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
+      .map(([k, v]) => `${words.details[k as DetailKey] ?? k}: ${k === "parent" ? (copy.relations[v as keyof typeof copy.relations] ?? v) : v}`)
+      .join("; ");
+    return [c.option && c.option !== "Yes" ? c.option : null, details || null].filter(Boolean).join(". ") || "—";
+  };
+  const proof = (c: ApplicationClaim) => {
+    const how = PROOF[c.kind];
+    if (how === "school_records") return words.proofs.school_records;
+    if (how === "birth_certificate") return documents.includes("birth_certificate") ? words.proofs.uploaded(words.proofs.birth_certificate) : words.proofs.missing(words.proofs.birth_certificate);
+    if (!how) return "—";
+    const what = copy.documents.kinds[how];
+    return documents.includes(how) ? words.proofs.uploaded(what) : words.proofs.missing(what);
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-[15px] text-text">
+        <span className="text-muted">{words.group}: </span>
+        {words.groups[group] ?? group}
+      </p>
+      {claims.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-left text-[15px]">
+            <thead>
+              <tr className="border-b border-border text-muted">
+                <th className="py-2 pr-4 font-normal">{words.claim}</th>
+                <th className="py-2 pr-4 font-normal">{words.answer}</th>
+                <th className="py-2 pr-4 font-normal text-right">{words.points}</th>
+                <th className="py-2 font-normal">{words.proof}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {claims.map((c) => (
+                <tr key={c.kind} className="border-b border-border/60 align-top">
+                  <td className="py-2 pr-4 text-text">{c.label}</td>
+                  <td className="py-2 pr-4 text-text [overflow-wrap:anywhere]">{answer(c)}</td>
+                  <td className="py-2 pr-4 text-right text-text tabular-nums">{c.points ?? (c.kind === "distance" ? "—" : words.groupOnly)}</td>
+                  <td className="py-2 text-muted">{proof(c)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      <p className="text-[15px] text-text">{max > 0 ? words.total(total, max) : words.lotteryOnly}</p>
+      <p className="text-[14px] text-muted">{words.check}</p>
+    </div>
   );
 }
 

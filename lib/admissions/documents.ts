@@ -1,22 +1,30 @@
 /**
  * Documents on the public admission form, the pure part (docs/admissions.md,
- * step 4): the four kinds the owner chose, how many files each may have, the
+ * step 4): the four kinds the owner chose, and the proofs for an entry-level
+ * form's claims (step 14, ./entry-claims.ts), how many files each may have, the
  * types and size the private bucket admission-documents accepts, the files a
  * parent has chosen, and where each is stored. The bucket and the database
  * (migration 20261005180000) hold the same rules and have the last word.
  */
 
+import { PROOF_KINDS, type ProofKind } from "./entry-claims";
+
 export const DOCUMENTS_BUCKET = "admission-documents";
 
-export const DOCUMENT_KINDS = ["photo", "birth_certificate", "report_card", "transfer_certificate"] as const;
+export const DOCUMENT_KINDS = ["photo", "birth_certificate", "report_card", "transfer_certificate", ...PROOF_KINDS] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
-/** A photo once; a birth certificate or Transfer Certificate in up to two pages; a report card in up to three. */
+/** A photo once; a report card in up to three pages; anything else in up to two. */
 export const MAX_FILES: Record<DocumentKind, number> = {
   photo: 1,
   birth_certificate: 2,
   report_card: 3,
   transfer_certificate: 2,
+  address_proof: 2,
+  alumni_proof: 2,
+  birth_order_proof: 2,
+  single_parent_proof: 2,
+  community_proof: 2,
 };
 
 /** 10 MB, the bucket's own limit. */
@@ -33,9 +41,13 @@ export type FileType = keyof typeof FILE_TYPES;
 /** For the file picker's accept attribute. */
 export const ACCEPT = Object.keys(FILE_TYPES).join(",");
 
-/** The documents a form asks for: no report card or Transfer Certificate for a child starting school. */
-export function kindsFor(firstTimeInSchool: boolean): DocumentKind[] {
-  return firstTimeInSchool ? ["photo", "birth_certificate"] : [...DOCUMENT_KINDS];
+/**
+ * The documents a form asks for: no report card or Transfer Certificate for a
+ * child starting school, and the proof for each entry-level claim made.
+ */
+export function kindsFor(firstTimeInSchool: boolean, proofs: readonly ProofKind[] = []): DocumentKind[] {
+  const base: DocumentKind[] = firstTimeInSchool ? ["photo", "birth_certificate"] : ["photo", "birth_certificate", "report_card", "transfer_certificate"];
+  return [...base, ...PROOF_KINDS.filter((k) => proofs.includes(k))];
 }
 
 /** Documents in the order the form asks for them (the photo first), each kind's pages in turn. */
@@ -60,13 +72,13 @@ export type ChosenDocument = { kind: DocumentKind; n: number; type: FileType; si
 
 /**
  * What the server accepts as the list of files to come: each kind the form
- * asks for, numbered from 1 without gaps up to its limit, with a type and
+ * asks for (the proofs only for the claims the application makes), numbered from 1 without gaps up to its limit, with a type and
  * size the bucket takes. Returns the list, or null.
  */
-export function checkDocuments(input: unknown, firstTimeInSchool: boolean): ChosenDocument[] | null {
+export function checkDocuments(input: unknown, firstTimeInSchool: boolean, proofs: readonly ProofKind[] = []): ChosenDocument[] | null {
   if (input === undefined || input === null) return [];
-  if (!Array.isArray(input) || input.length > 8) return null;
-  const allowed = kindsFor(firstTimeInSchool);
+  if (!Array.isArray(input) || input.length > 20) return null;
+  const allowed = kindsFor(firstTimeInSchool, proofs);
   const seen = new Map<DocumentKind, number[]>();
   for (const raw of input) {
     if (!raw || typeof raw !== "object") return null;

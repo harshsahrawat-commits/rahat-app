@@ -29,6 +29,7 @@ import type { Terms } from "@/lib/terms";
 import { PrimaryButton, SecondaryButton, TextButton } from "../../admin/ui/buttons";
 import CheckChip from "../../admin/ui/CheckChip";
 import { ChoiceGroup, FormMessage, SelectField, TextField, WIDTH } from "../../admin/ui/fields";
+import { formatDate } from "@/lib/dates";
 import { admissionsSettingsCopy } from "./copy";
 
 export type SessionChoice = { id: string; name: string; current: boolean };
@@ -49,6 +50,8 @@ export type ClassRow = {
   seatsOffered: number | null;
   streams: string[];
   age: { referenceDate: string; minMonths: number; maxMonths: number | null; relaxationDays: number } | null;
+  /** In the session's published entry-level scheme, which decides it on the QR form until closing (step 14). */
+  entry: { formsOpen: string; formsClose: string; closing: string } | null;
 };
 
 const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
@@ -228,6 +231,11 @@ function ClassLine({ row, terms, editing, onEdit }: { row: ClassRow; terms: Term
           {copy.states[row.state]}
         </span>
         <span className="text-[13px] text-muted">{copy.stateHelp[row.state]}</span>
+        {row.entry ? (
+          <span className="text-[13px] text-text">
+            {copy.entryScheme(formatDate(row.entry.formsOpen), formatDate(row.entry.formsClose), formatDate(row.entry.closing))}
+          </span>
+        ) : null}
       </div>
       <p className="text-[14px] leading-[1.5] text-muted tabular-nums">{facts.join(" · ")}</p>
       <TextButton type="button" aria-expanded={editing} aria-label={copy.changeLabel(row.name)} onClick={onEdit}>

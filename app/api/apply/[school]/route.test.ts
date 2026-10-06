@@ -127,6 +127,7 @@ describe("POST /api/apply/<school>", () => {
       emailedTo: "neha@example.test",
       uploads: [],
       uploadsFailed: false,
+      firstList: null,
     });
     expect(rpc).toHaveBeenCalledWith("submit_admission_application", { p_slug: "sunrise", p_application: sent });
     expect(mockedEmail).toHaveBeenCalledWith({
@@ -139,6 +140,7 @@ describe("POST /api/apply/<school>", () => {
       reference: "ADM-7F3A-91C2",
       kind: "application",
       reason: null,
+      firstList: null,
     });
   });
 
@@ -191,6 +193,52 @@ describe("POST /api/apply/<school>", () => {
     wire(undefined, { linkError: { message: "storage down" } });
     const failed = await post({ application: application(), documents: [{ kind: "photo", n: 1, type: "image/jpeg", size: 1000 }] });
     expect(await failed.json()).toMatchObject({ ok: true, reference: "ADM-7F3A-91C2", uploads: [], uploadsFailed: true });
+  });
+
+  describe("an entry-level form (step 14)", () => {
+    const LOCALITY = "00000000-0000-4000-8000-0000000000aa";
+    const entryApplication = () => ({
+      ...application(),
+      entry: {
+        group: "sibling",
+        claims: [
+          { kind: "distance", locality_id: LOCALITY },
+          { kind: "sibling", details: { name: "Anika Sharma", section: "4-B" } },
+        ],
+      },
+    });
+
+    it("sends the group and claims to the database, and answers with the day of the first list", async () => {
+      const rpc = wire({ data: { ...SAVED, class_name: "Nursery", first_list: "2027-01-23" }, error: null });
+      const sent = entryApplication();
+      const res = await post({ application: sent });
+      expect(await res.json()).toMatchObject({ ok: true, firstList: "2027-01-23" });
+      expect(rpc).toHaveBeenCalledWith("submit_admission_application", { p_slug: "sunrise", p_application: sent });
+      expect(mockedEmail).toHaveBeenCalledWith(expect.objectContaining({ className: "Nursery", firstList: "2027-01-23" }));
+    });
+
+    it("lets the phone upload the proof for a claim made, and no other", async () => {
+      wire();
+      const proof = { kind: "address_proof", n: 1, type: "application/pdf", size: 5000 };
+      const ok = await post({ application: entryApplication(), documents: [proof] });
+      expect(await ok.json()).toMatchObject({ ok: true, uploads: [{ kind: "address_proof", n: 1, path: "school-1/app-1/address_proof-1.pdf" }] });
+      // No alumni claim, so no alumni proof; and no proofs at all without an entry part.
+      expect((await post({ application: entryApplication(), documents: [{ ...proof, kind: "alumni_proof" }] })).status).toBe(400);
+      expect((await post({ application: application(), documents: [proof] })).status).toBe(400);
+    });
+
+    it("refuses an entry part of the wrong shape, and says when forms aren't open", async () => {
+      const rpc = wire();
+      const bad = { ...entryApplication(), entry: { group: "management", claims: [] } };
+      expect((await post({ application: bad })).status).toBe(400);
+      const twice = { ...entryApplication(), entry: { group: "general", claims: [{ kind: "sibling" }, { kind: "sibling" }] } };
+      expect((await post({ application: twice })).status).toBe(400);
+      expect(rpc).not.toHaveBeenCalled();
+      wire({ error: { hint: "application_entry_closed", code: "23514", message: "" } });
+      const closed = await post({ application: entryApplication() });
+      expect(closed.status).toBe(409);
+      expect(await closed.json()).toEqual({ ok: false, error: "entry_closed" });
+    });
   });
 
   it("takes five forms in ten minutes from one address", async () => {

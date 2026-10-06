@@ -5,11 +5,29 @@
  * as it is sent. The page uses these to say what is missing before moving on;
  * the server route uses checkApplication on whatever arrives; the database
  * (submit_admission_application, migration 20261005160000) checks again and
- * has the last word.
+ * has the last word. An entry Class in a published scheme adds a "Your
+ * points" step (step 14; the claims themselves are in ./entry-claims.ts).
  */
 
 import { canonicalizePhone, EMAIL_REGEX, PHONE_REGEX } from "@/lib/contact";
 import { isValidISODate } from "@/lib/dates";
+import {
+  asksLocality,
+  checkEntry,
+  claimsAsked,
+  DETAILS,
+  emptyEntryDraft,
+  entryLocality,
+  groupChoices,
+  isClaimed,
+  restoreEntryDraft,
+  toEntry,
+  TYPED,
+  type EntryDraft,
+  type PublicEntryClass,
+  type PublicEntryScheme,
+  type SentEntry,
+} from "./entry-claims";
 import { ageInMonths } from "./settings";
 
 // ─── what the page is given (admission_public_page) ─────────────────────────
@@ -29,9 +47,23 @@ export type PublicClass = {
   transfer_only: boolean;
   streams: string[] | null;
   age: AgeRule | null;
+  /** Nursery, KG or Class I in a published entry-level scheme (step 14): its seats and groups. */
+  entry?: PublicEntryClass | null;
+  /** The session's scheme, joined on by chosenClass for an entry Class. */
+  scheme?: PublicEntryScheme | null;
 };
 
-export type PublicSession = { id: string; name: string; taking: boolean; note: string | null; classes: PublicClass[] };
+export type PublicSession = {
+  id: string;
+  name: string;
+  taking: boolean;
+  note: string | null;
+  classes: PublicClass[];
+  /** Offered only for its entry-level scheme: only its entry Classes are shown. */
+  entry_only?: boolean;
+  /** Its published entry-level scheme, as parents see it. */
+  entry?: PublicEntryScheme | null;
+};
 
 export type PublicPage = {
   school: { name: string; slug: string };
@@ -86,6 +118,8 @@ export type Draft = {
   aadhaar: string;
   aadhaarDeclined: boolean;
   declared: boolean;
+  /** The "Your points" step of an entry-level form. */
+  entry: EntryDraft;
 };
 
 const NOBODY: DraftPerson = { name: "", guardianRelation: "", phone: "", email: "" };
@@ -123,6 +157,7 @@ export function emptyDraft(): Draft {
     aadhaar: "",
     aadhaarDeclined: false,
     declared: false,
+    entry: emptyEntryDraft(),
   };
 }
 
@@ -135,7 +170,7 @@ export function restoreDraft(stored: unknown): Draft {
   if (!stored || typeof stored !== "object") return draft;
   const s = stored as Record<string, unknown>;
   for (const key of Object.keys(draft) as (keyof Draft)[]) {
-    if (key === "people") continue;
+    if (key === "people" || key === "entry") continue;
     const value = s[key];
     if (typeof value === typeof draft[key]) (draft as Record<string, unknown>)[key] = value;
   }
@@ -150,6 +185,7 @@ export function restoreDraft(stored: unknown): Draft {
       }
     }
   }
+  draft.entry = restoreEntryDraft(s.entry);
   if (!(GENDERS as readonly string[]).includes(draft.gender)) draft.gender = "";
   if (!(RELATIONS as readonly string[]).includes(draft.main)) draft.main = "";
   if (!(RELATIONS as readonly string[]).includes(draft.signIn)) draft.signIn = "";
@@ -161,8 +197,17 @@ export function restoreDraft(stored: unknown): Draft {
 
 // ─── the steps and their checks ─────────────────────────────────────────────
 
-export const STEPS = ["class", "child", "family", "home", "schooling", "documents", "finish"] as const;
+export const STEPS = ["class", "child", "family", "home", "schooling", "points", "documents", "finish"] as const;
 export type Step = (typeof STEPS)[number];
+
+/** Whether a Class takes the entry-level form: in a published scheme, with the scheme joined on. */
+export const isEntry = (klass: PublicClass | null): klass is PublicClass & { entry: PublicEntryClass; scheme: PublicEntryScheme } =>
+  Boolean(klass?.entry && klass.scheme);
+
+/** The steps of the chosen Class's form: "Your points" only for an entry-level form. */
+export function stepsFor(klass: PublicClass | null): Step[] {
+  return STEPS.filter((s) => s !== "points" || isEntry(klass));
+}
 
 /** Each kind of problem a field can have; the page's copy says it in words. */
 export type Problem =
@@ -182,7 +227,9 @@ export type Problem =
   | "mainNeedsPhone"
   | "signInNeedsEmail"
   | "stream"
-  | "declare";
+  | "declare"
+  | "notOpen"
+  | "year";
 
 export type Field =
   | "class"
@@ -215,7 +262,11 @@ export type Field =
   | "apaarId"
   | "pen"
   | "aadhaar"
-  | "declared";
+  | "declared"
+  | "entryLocality"
+  | "entryLocalityTyped"
+  | "entryGroup"
+  | `claim-${string}`;
 
 export type Problems = Partial<Record<Field, Problem>>;
 
@@ -247,11 +298,12 @@ export function namedPeople(draft: Draft): Relation[] {
   return RELATIONS.filter((r) => tidy(draft.people[r].name) !== "");
 }
 
-/** The Class the draft is for, in the session it names. */
+/** The Class the draft is for, in the session it names, with the session's scheme joined on for an entry Class. */
 export function chosenClass(page: PublicPage, draft: Draft): { session: PublicSession; klass: PublicClass } | null {
   const session = page.sessions.find((s) => s.id === draft.sessionId);
   const klass = session?.classes.find((c) => c.id === draft.classId);
-  return session && klass ? { session, klass } : null;
+  if (!session || !klass) return null;
+  return { session, klass: klass.entry && session.entry ? { ...klass, scheme: session.entry } : { ...klass, scheme: null } };
 }
 
 /** Whether a Class asks for Class X details and a stream (Class XI). */
@@ -273,6 +325,8 @@ export function checkStep(step: Step, draft: Draft, klass: PublicClass | null, t
   switch (step) {
     case "class":
       if (!klass) problems.class = "choose";
+      // Outside the scheme's window the page shows the dates, not the form (the owner, 6 October 2026).
+      else if (isEntry(klass) && klass.scheme.stage !== "open") problems.class = "notOpen";
       break;
     case "child": {
       text(problems, "firstName", draft.firstName, MAX.firstName, true);
@@ -313,7 +367,8 @@ export function checkStep(step: Step, draft: Draft, klass: PublicClass | null, t
     }
     case "home": {
       text(problems, "address", draft.address, MAX.address, true);
-      text(problems, "locality", draft.locality, MAX.locality, false);
+      // An entry-level form asks the locality on "Your points", from the school's list.
+      if (!(isEntry(klass) && asksLocality(klass.scheme))) text(problems, "locality", draft.locality, MAX.locality, false);
       const pin = digits(draft.pincode);
       if (!pin) problems.pincode = "required";
       else if (!/^[1-9][0-9]{5}$/.test(pin)) problems.pincode = "pincode";
@@ -341,6 +396,9 @@ export function checkStep(step: Step, draft: Draft, klass: PublicClass | null, t
       if (klass?.transfer_only) text(problems, "transferReason", draft.transferReason, MAX.transferReason, true);
       break;
     }
+    case "points":
+      if (isEntry(klass)) checkPoints(problems, draft, klass, today);
+      break;
     case "documents":
       // Every document is optional, and a file the bucket wouldn't take is
       // refused as it is chosen (lib/admissions/documents.ts).
@@ -356,9 +414,35 @@ export function checkStep(step: Step, draft: Draft, klass: PublicClass | null, t
   return problems;
 }
 
+/** "Your points": the locality, each claim's details, and the group when the child qualifies for one. */
+function checkPoints(problems: Problems, draft: Draft, klass: PublicClass & { entry: PublicEntryClass; scheme: PublicEntryScheme }, today: string) {
+  const { scheme, entry: seats } = klass;
+  const e = draft.entry;
+  if (asksLocality(scheme)) {
+    if (e.localityId === TYPED) text(problems, "entryLocalityTyped", e.localityTyped, MAX.locality, true);
+    else if (!scheme.localities.some((l) => l.id === e.localityId)) problems.entryLocality = "choose";
+  }
+  const named = namedPeople(draft);
+  for (const { kind, criterion } of claimsAsked(scheme, seats)) {
+    if (!isClaimed(e, kind, criterion)) continue;
+    for (const d of DETAILS[kind] ?? []) {
+      const field: Field = `claim-${kind}-${d.key}`;
+      const value = tidy(e.claims[kind]?.details[d.key] ?? "");
+      if (d.key === "parent") {
+        if (!named.includes(value as Relation)) problems[field] = "choose";
+      } else if (d.key === "year") {
+        if (!value) problems[field] = "required";
+        else if (!/^(19|20)[0-9]{2}$/.test(value) || value > today.slice(0, 4)) problems[field] = "year";
+      } else text(problems, field, value, d.max, d.required);
+    }
+  }
+  const open = groupChoices(scheme, seats, e);
+  if (open.length > 1 && !(e.group && open.includes(e.group))) problems.entryGroup = "choose";
+}
+
 /** The first step with a problem, and its problems; null when the whole form is ready to send. */
 export function firstProblem(draft: Draft, klass: PublicClass | null, today: string): { step: Step; problems: Problems } | null {
-  for (const step of STEPS) {
+  for (const step of stepsFor(klass)) {
     const problems = checkStep(step, draft, klass, today);
     if (Object.keys(problems).length > 0) return { step, problems };
   }
@@ -422,6 +506,8 @@ export type Application = {
   transfer_reason: string | null;
   declared: boolean;
   people: ApplicationPerson[];
+  /** The group and claims of an entry-level form; null otherwise. */
+  entry: SentEntry | null;
 };
 
 const orNull = (s: string) => tidy(s) || null;
@@ -439,7 +525,7 @@ export function toApplication(draft: Draft, klass: PublicClass): Application {
     date_of_birth: draft.dateOfBirth,
     gender: draft.gender as Gender,
     address: tidy(draft.address),
-    locality: orNull(draft.locality),
+    locality: isEntry(klass) && asksLocality(klass.scheme) ? entryLocality(klass.scheme, draft.entry) : orNull(draft.locality),
     pincode: digits(draft.pincode),
     first_time_in_school: firstTime,
     previous_school: firstTime ? null : orNull(draft.previousSchool),
@@ -474,6 +560,7 @@ export function toApplication(draft: Draft, klass: PublicClass): Application {
         for_sign_in: draft.signIn === relation,
       };
     }),
+    entry: isEntry(klass) ? toEntry(klass.scheme, klass.entry, draft.entry) : null,
   };
 }
 
@@ -532,7 +619,8 @@ export function checkApplication(input: unknown, today: string): Application | n
     str("stream", MAX.stream, false) &&
     str("transfer_reason", MAX.transferReason, false) &&
     a.declared === true &&
-    checkPeople(a.people);
+    checkPeople(a.people) &&
+    (a.entry === null || a.entry === undefined || checkEntry(a.entry));
   return ok ? (a as unknown as Application) : null;
 }
 

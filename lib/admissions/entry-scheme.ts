@@ -2,7 +2,8 @@
  * Reading a school's entry-level scheme (docs/admissions.md, step 13): Rahat's
  * checked list of criteria and, for one session, the scheme the school has
  * drafted or published, in the shape the set-up page edits
- * (./entry-scheme-rules.ts). Reads go through the person's own client: the
+ * (./entry-scheme-rules.ts); and an entry-level application's claims against
+ * it (step 14), for the application's page. Reads go through the person's own client: the
  * checked list is read by anyone signed in, a scheme by the school's admin
  * and whoever holds "admit children". A failed read throws (readData), so the
  * page says "couldn't load" rather than showing an empty scheme.
@@ -94,4 +95,58 @@ export async function readEntryScheme(supabase: ServerSupabase, schoolId: string
     }),
     steps: (readData(steps) ?? []).map((s) => ({ step: s.step as StepCode, startsOn: s.starts_on, endsOn: s.ends_on })),
   };
+}
+
+// ─── an application's claims (step 14) ──────────────────────────────────────
+
+export type ApplicationClaim = {
+  kind: string;
+  /** Rahat's label for the criterion, such as "A brother or sister studies here". */
+  label: string;
+  /** The option claimed: a band, a choice or "Yes"; null for a group-only claim or a typed locality. */
+  option: string | null;
+  points: number | null;
+  locality: string | null;
+  typed: string | null;
+  details: Record<string, string>;
+};
+
+/**
+ * An entry-level application's claims, in the scheme's order (then any
+ * group-only claim), with the most points the scheme gives, read through the
+ * person's own client: the admin and whoever holds "admit children".
+ */
+export async function readApplicationClaims(
+  supabase: ServerSupabase,
+  applicationId: string,
+  schemeId: string,
+): Promise<{ claims: ApplicationClaim[]; max: number }> {
+  const [claimRows, criteria, options, localities, kinds] = await Promise.all([
+    supabase.from("admission_application_claims").select("kind, option_id, locality_id, locality_typed, details").eq("application_id", applicationId),
+    supabase.from("entry_criteria").select("id, kind, sort_order").eq("scheme_id", schemeId),
+    supabase.from("entry_criterion_options").select("id, criterion_id, label, points").eq("scheme_id", schemeId),
+    supabase.from("entry_localities").select("id, name").eq("scheme_id", schemeId),
+    readCriterionKinds(supabase),
+  ]);
+  const criterionRows = readData(criteria) ?? [];
+  const optionRows = readData(options) ?? [];
+  const localityRows = readData(localities) ?? [];
+  const order = (kind: string) => criterionRows.find((c) => c.kind === kind)?.sort_order ?? 100 + kinds.findIndex((k) => k.code === kind);
+  const claims = (readData(claimRows) ?? [])
+    .map((c): ApplicationClaim => {
+      const option = optionRows.find((o) => o.id === c.option_id) ?? null;
+      const details = c.details && typeof c.details === "object" && !Array.isArray(c.details) ? (c.details as Record<string, unknown>) : {};
+      return {
+        kind: c.kind,
+        label: kinds.find((k) => k.code === c.kind)?.label ?? c.kind,
+        option: option?.label ?? null,
+        points: option?.points ?? null,
+        locality: localityRows.find((l) => l.id === c.locality_id)?.name ?? null,
+        typed: c.locality_typed,
+        details: Object.fromEntries(Object.entries(details).filter((e): e is [string, string] => typeof e[1] === "string")),
+      };
+    })
+    .sort((a, b) => order(a.kind) - order(b.kind));
+  const max = criterionRows.reduce((sum, c) => sum + Math.max(0, ...optionRows.filter((o) => o.criterion_id === c.id).map((o) => o.points)), 0);
+  return { claims, max };
 }

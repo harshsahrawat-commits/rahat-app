@@ -9,6 +9,12 @@
  *
  * The form is the same for an application and the waiting list; the chosen
  * Class decides which, and the server decides again at the moment it is sent.
+ *
+ * Nursery, KG or Class I in a published entry-level scheme (step 14) shows the
+ * scheme when it is chosen, and only its dates outside the window for forms.
+ * Its form adds "Your points" (the locality, the claims and the group, in
+ * lib/admissions/entry-claims.ts) and asks for the proof of each claim made
+ * among the documents.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -24,10 +30,11 @@ import {
   emptyDraft,
   firstProblem,
   GENDERS,
+  isEntry,
   namedPeople,
   RELATIONS,
   restoreDraft,
-  STEPS,
+  stepsFor,
   toApplication,
   type Draft,
   type DraftPerson,
@@ -50,6 +57,27 @@ import {
   type DocumentKind,
   type FileType,
 } from "@/lib/admissions/documents";
+import {
+  asksLocality,
+  chosenGroup,
+  claimedPoints,
+  claimsAsked,
+  criterionMax,
+  criterionOf,
+  DETAILS,
+  groupChoices,
+  isClaimed,
+  PROOF,
+  proofsFor,
+  schemeMax,
+  TYPED,
+  type ClaimDraft,
+  type EntryDraft,
+  type EntryGroup,
+  type PublicCriterion,
+  type PublicEntryClass,
+  type PublicEntryScheme,
+} from "@/lib/admissions/entry-claims";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
@@ -64,13 +92,15 @@ type Sent = {
   reason: WaitReason | null;
   emailedTo: string | null;
   ageOutside: boolean;
+  /** The day of the first list, for an entry-level application. */
+  firstList: string | null;
   /** The files that arrived and were recorded; those whose upload failed; links that couldn't be made. */
   received: Received[];
   failed: UploadLink[];
   documentsLater: boolean;
 };
 type Files = Record<DocumentKind, File[]>;
-const NO_FILES: Files = { photo: [], birth_certificate: [], report_card: [], transfer_certificate: [] };
+const NO_FILES = Object.fromEntries(DOCUMENT_KINDS.map((k) => [k, []])) as unknown as Files;
 
 const id = (field: string) => `apply-${field}`;
 
@@ -141,14 +171,26 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
   const picked = chosenClass(page, draft);
   const klass = picked?.klass ?? null;
   const session = page.sessions.find((s) => s.id === draft.sessionId) ?? null;
-  const waiting = klass?.form === "waiting_list";
-  const stepIndex = STEPS.indexOf(step);
+  const waiting = !isEntry(klass) && klass?.form === "waiting_list";
+  const steps = stepsFor(klass);
+  const stepIndex = Math.max(0, steps.indexOf(step));
+  // Outside an entry-level scheme's window the page shows the dates only (the owner, 6 October 2026).
+  const datesOnly = isEntry(klass) && klass.scheme.stage !== "open";
 
   function set(patch: Partial<Draft>) {
     setDraft((d) => ({ ...d, ...patch }));
   }
   function setPerson(relation: Relation, patch: Partial<DraftPerson>) {
     setDraft((d) => ({ ...d, people: { ...d.people, [relation]: { ...d.people[relation], ...patch } } }));
+  }
+  function setEntry(patch: Partial<EntryDraft>) {
+    setDraft((d) => ({ ...d, entry: { ...d.entry, ...patch } }));
+  }
+  function setClaim(kind: string, patch: Partial<ClaimDraft>) {
+    setDraft((d) => {
+      const was = d.entry.claims[kind] ?? { on: false, choice: "", details: {} };
+      return { ...d, entry: { ...d.entry, claims: { ...d.entry.claims, [kind]: { ...was, ...patch } } } };
+    });
   }
 
   function goTo(next: Step, withProblems: Problems = {}) {
@@ -169,7 +211,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
       requestAnimationFrame(() => document.getElementById(id(Object.keys(found)[0]!))?.focus());
       return;
     }
-    goTo(STEPS[stepIndex + 1]!);
+    goTo(steps[stepIndex + 1]!);
   }
 
   function addFile(kind: DocumentKind, file: File) {
@@ -183,9 +225,12 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
     setFileProblems((p) => ({ ...p, [kind]: undefined }));
   }
 
+  /** The proofs the claims made need (an entry-level form only). */
+  const proofs = isEntry(klass) ? proofsFor(klass.scheme, klass.entry, draft.entry) : [];
+
   /** The files to send, numbered within each kind, for the kinds this form asks for. */
   function chosenDocuments(): ChosenDocument[] {
-    return kindsFor(draft.firstTime === "yes").flatMap((kind) =>
+    return kindsFor(draft.firstTime === "yes", proofs).flatMap((kind) =>
       files[kind].map((f, i) => ({ kind, n: i + 1, type: f.type as FileType, size: f.size })),
     );
   }
@@ -259,6 +304,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
             emailedTo: string | null;
             uploads: UploadLink[];
             uploadsFailed: boolean;
+            firstList: string | null;
           }
         | { ok: false; error: string }
         | null;
@@ -277,6 +323,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
           reason: body.reason,
           emailedTo: body.emailedTo,
           ageOutside: Boolean(age?.outside),
+          firstList: body.firstList ?? null,
           received: uploaded.received ?? [],
           failed: uploaded.failed,
           documentsLater: body.uploadsFailed,
@@ -291,6 +338,9 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
       if (why === "class_unavailable") {
         setError(copy.errors.classUnavailable);
         set({ classId: "" });
+        goTo("class");
+      } else if (why === "entry_closed") {
+        setError(copy.errors.entryClosed);
         goTo("class");
       } else if (why === "invalid") setError(copy.errors.invalid);
       else if (why === "rate_limited") setError(copy.errors.rateLimited);
@@ -314,6 +364,8 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
         address: draft.address,
         locality: draft.locality,
         pincode: draft.pincode,
+        // The same home: the locality chosen for points too.
+        entry: { ...fresh.entry, localityId: draft.entry.localityId, localityTyped: draft.entry.localityTyped },
       });
     }
     setDraft(fresh);
@@ -346,7 +398,9 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
           <p className="text-[14px] leading-[1.5] text-muted">{copy.done.keep}</p>
         </div>
         <p className="text-[16px] leading-[1.55] text-text">{sent.emailedTo ? copy.done.emailed(sent.emailedTo) : copy.done.notEmailed}</p>
-        <p className="text-[16px] leading-[1.55] text-text">{wait ? copy.done.nextWait : copy.done.next}</p>
+        <p className="text-[16px] leading-[1.55] text-text">
+          {sent.firstList ? copy.done.nextEntry(formatDate(sent.firstList)) : wait ? copy.done.nextWait : copy.done.next}
+        </p>
         {sent.ageOutside ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.ageNote}</p> : null}
         {sent.received.length > 0 ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.documentsReceived(receivedInWords(sent.received, copy))}</p> : null}
         {sent.documentsLater ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.documentsLater}</p> : null}
@@ -383,10 +437,10 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
         </p>
       ) : null}
 
-      <nav aria-label={copy.stepOf(stepIndex + 1, STEPS.length)}>
-        <p className="text-[14px] text-muted">{copy.stepOf(stepIndex + 1, STEPS.length)}</p>
-        <ol className="mt-2 grid grid-cols-7 gap-1.5" aria-hidden="true">
-          {STEPS.map((s, i) => (
+      <nav aria-label={copy.stepOf(stepIndex + 1, steps.length)}>
+        <p className="text-[14px] text-muted">{copy.stepOf(stepIndex + 1, steps.length)}</p>
+        <ol className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-hidden="true">
+          {steps.map((s, i) => (
             <li key={s} className={`h-1.5 rounded-full ${i <= stepIndex ? "bg-primary" : "bg-border"}`} />
           ))}
         </ol>
@@ -418,7 +472,9 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                   ? copy.home.heading
                   : step === "schooling"
                     ? copy.schooling.heading
-                    : step === "documents"
+                    : step === "points"
+                      ? copy.entry.points.heading
+                      : step === "documents"
                       ? copy.documents.heading
                       : copy.finish.reviewHeading}
         </h2>
@@ -437,7 +493,9 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
             {session ? (
               <>
                 {session.note ? <p className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text">{session.note}</p> : null}
-                {!session.taking ? <p className="text-[16px] leading-[1.55] text-text">{copy.klass.closedAll}</p> : null}
+                {!session.taking && !session.entry_only ? (
+                  <p className="text-[16px] leading-[1.55] text-text">{session.entry ? copy.klass.closedOthers : copy.klass.closedAll}</p>
+                ) : null}
                 <div id={id("class")} tabIndex={-1} className="focus:outline-none">
                   <ChoiceGroup
                     name={id("class-choice")}
@@ -449,7 +507,13 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                       value: c.id,
                       label: c.name,
                       description: (
-                        <ClassDetails klass={c} chosen={c.id === draft.classId} taking={session.taking} copy={copy} />
+                        <ClassDetails
+                          klass={c}
+                          scheme={c.entry ? (session.entry ?? null) : null}
+                          chosen={c.id === draft.classId}
+                          taking={session.taking}
+                          copy={copy}
+                        />
                       ),
                     }))}
                     value={draft.classId}
@@ -457,6 +521,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                   />
                 </div>
                 {problem("class") ? <p className="text-[14px] text-primary-hover">{problem("class")}</p> : null}
+                {isEntry(klass) ? <SchemePanel klass={klass} today={today} copy={copy} /> : null}
               </>
             ) : null}
           </>
@@ -519,7 +584,10 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
         {step === "home" ? (
           <>
             <TextAreaField id={id("address")} label={copy.home.address} hint={copy.home.addressHint} rows={3} value={draft.address} onChange={(e) => set({ address: e.target.value })} error={problem("address")} />
-            <TextField id={id("locality")} label={copy.home.locality} optional={copy.child.optional} hint={copy.home.localityHint} value={draft.locality} onChange={(e) => set({ locality: e.target.value })} error={problem("locality")} />
+            {/* An entry-level form asks the locality on "Your points", from the school's list. */}
+            {isEntry(klass) && asksLocality(klass.scheme) ? null : (
+              <TextField id={id("locality")} label={copy.home.locality} optional={copy.child.optional} hint={copy.home.localityHint} value={draft.locality} onChange={(e) => set({ locality: e.target.value })} error={problem("locality")} />
+            )}
             <TextField id={id("pincode")} label={copy.home.pincode} inputMode="numeric" autoComplete="postal-code" value={draft.pincode} onChange={(e) => set({ pincode: e.target.value })} error={problem("pincode")} width="w-full sm:max-w-[10rem]" />
           </>
         ) : null}
@@ -598,6 +666,10 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
           </>
         ) : null}
 
+        {step === "points" && isEntry(klass) ? (
+          <PointsStep draft={draft} klass={klass} copy={copy} problem={problem} setEntry={setEntry} setClaim={setClaim} />
+        ) : null}
+
         {step === "documents" ? (
           <>
             <p className="-mt-3 text-[16px] leading-[1.55] text-muted">{copy.documents.intro}</p>
@@ -613,6 +685,25 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                 onRemove={(i) => removeFile(kind, i)}
               />
             ))}
+            {proofs.length > 0 ? (
+              <section className="flex flex-col gap-4" aria-labelledby={id("proofs")}>
+                <h3 id={id("proofs")} className="pt-2 text-[18px] font-medium text-text">
+                  {copy.documents.proofsHeading}
+                </h3>
+                <p className="-mt-2 text-[15px] leading-[1.55] text-muted">{copy.documents.proofsIntro}</p>
+                {proofs.map((kind) => (
+                  <DocumentPicker
+                    key={kind}
+                    kind={kind}
+                    files={files[kind]}
+                    copy={copy}
+                    problem={fileProblems[kind] ?? null}
+                    onAdd={(f) => addFile(kind, f)}
+                    onRemove={(i) => removeFile(kind, i)}
+                  />
+                ))}
+              </section>
+            ) : null}
           </>
         ) : null}
 
@@ -631,6 +722,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
               <div className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text">
                 <p>{copy.finish.reviewFor([draft.firstName.trim(), draft.lastName.trim()].filter(Boolean).join(" "), klass.name, session.name)}</p>
                 {waiting ? <p className="mt-1 text-muted">{copy.finish.reviewWait}</p> : null}
+                {isEntry(klass) ? <p className="mt-1 text-muted">{reviewPoints(draft, klass, copy)}</p> : null}
                 <p className="mt-1 text-muted">
                   {chosenDocuments().length > 0 ? copy.documents.review(chosenDocuments().length) : copy.documents.none}
                 </p>
@@ -648,7 +740,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
         <FormMessage error={error} />
 
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          {step === "finish" ? (
+          {datesOnly ? null : step === "finish" ? (
             <PrimaryButton type="submit" busy={sending}>
               {progress ? copy.finish.uploading(progress.done, progress.total) : sending ? copy.finish.sending : waiting ? copy.finish.sendWait : copy.finish.send}
             </PrimaryButton>
@@ -656,7 +748,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
             <PrimaryButton type="submit">{copy.next}</PrimaryButton>
           )}
           {stepIndex > 0 ? (
-            <SecondaryButton type="button" busy={sending} onClick={() => goTo(STEPS[stepIndex - 1]!)}>
+            <SecondaryButton type="button" busy={sending} onClick={() => goTo(steps[stepIndex - 1]!)}>
               {copy.back}
             </SecondaryButton>
           ) : null}
@@ -748,7 +840,34 @@ function DocumentPicker({
  * waiting list, "transfer only" and its age rule, in the box the parent just
  * pressed rather than below a long list.
  */
-function ClassDetails({ klass, chosen, taking, copy }: { klass: PublicClass; chosen: boolean; taking: boolean; copy: Copy }) {
+function ClassDetails({
+  klass,
+  scheme,
+  chosen,
+  taking,
+  copy,
+}: {
+  klass: PublicClass;
+  scheme: PublicEntryScheme | null;
+  chosen: boolean;
+  taking: boolean;
+  copy: Copy;
+}) {
+  if (scheme) {
+    // An entry Class: its window for forms; the scheme opens below once it is chosen.
+    const line =
+      scheme.stage === "open"
+        ? copy.entry.line.open(formatDate(scheme.forms_close))
+        : scheme.stage === "before"
+          ? copy.entry.line.before(formatDate(scheme.forms_open))
+          : copy.entry.line.after(formatDate(scheme.forms_close));
+    return (
+      <span className="flex flex-col gap-1">
+        <span>{line}</span>
+        {chosen && klass.age ? <span>{copy.klass.ageRule(klass.age.min_months, klass.age.max_months, formatDate(klass.age.reference_date))}</span> : null}
+      </span>
+    );
+  }
   const form = taking ? (klass.form === "application" ? copy.klass.open : copy.klass.wait) : null;
   if (!chosen) return form;
   return (
@@ -857,5 +976,309 @@ function Identifier({
         </CheckChip>
       </div>
     </div>
+  );
+}
+
+type EntryClass = PublicClass & { entry: PublicEntryClass; scheme: PublicEntryScheme };
+
+/** A criterion in the parent's words: the school's community named, else Rahat's own label. */
+function criterionLabel(c: PublicCriterion, copy: Copy): string {
+  if (c.kind === "own_community" && c.community) return copy.entry.points.community(c.community);
+  return copy.entry.points.labels[c.kind] ?? c.label;
+}
+
+/** The group's seats and how they are filled. */
+function groupSeats(klass: EntryClass, group: EntryGroup) {
+  return group === "general" ? klass.entry.general : (klass.entry.groups.find((g) => g.kind === group) ?? klass.entry.general);
+}
+
+/** "Points claimed: 95 of 100, in the general seats.", for the check before sending. */
+function reviewPoints(draft: Draft, klass: EntryClass, copy: Copy): string {
+  const group = copy.entry.points.groups[chosenGroup(klass.scheme, klass.entry, draft.entry)];
+  if (klass.scheme.criteria.length === 0) return copy.finish.reviewLottery(group);
+  return copy.finish.reviewPoints(claimedPoints(klass.scheme, draft.entry, draft.gender).total, schemeMax(klass.scheme), group);
+}
+
+/** The next list, or closing, still ahead after forms close. */
+function nextDate(scheme: PublicEntryScheme, today: string) {
+  return scheme.steps
+    .filter((s) => (s.step === "first_list" || s.step === "second_list" || s.step === "later_list" || s.step === "closing") && s.starts_on >= today)
+    .sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0] as
+    | { step: "first_list" | "second_list" | "later_list" | "closing"; starts_on: string }
+    | undefined;
+}
+
+/**
+ * The published scheme, under the Class list once an entry Class is chosen:
+ * where forms stand (open until, open on, or closed with the next date), then
+ * the seats, the points and the dates, so a parent can read it before forms
+ * open, as Delhi requires schools to publish it.
+ */
+function SchemePanel({ klass, today, copy }: { klass: EntryClass; today: string; copy: Copy }) {
+  const { scheme, entry: seats } = klass;
+  const words = copy.entry;
+  const next = nextDate(scheme, today);
+  const bands = scheme.criteria.find((c) => c.answer === "bands");
+  const where =
+    scheme.stage === "open"
+      ? words.stage.open(formatDate(scheme.forms_close))
+      : scheme.stage === "before"
+        ? words.stage.before(formatDate(scheme.forms_open), formatDate(scheme.forms_close))
+        : [words.stage.after(formatDate(scheme.forms_close)), next ? words.stage.next[next.step](formatDate(next.starts_on)) : ""].join(" ").trim();
+  return (
+    <section className="flex flex-col gap-5 rounded-md border border-border bg-surface p-5" aria-labelledby={id("scheme")}>
+      <p className="text-[17px] font-medium leading-[1.5] text-text">{where}</p>
+      <h3 id={id("scheme")} className="font-heading font-semibold text-text text-[20px] leading-[1.25]">
+        {words.scheme.heading(klass.name)}
+      </h3>
+      <div className="flex flex-col gap-2 text-[15px] leading-[1.55] text-text">
+        <p>{words.scheme.seats(klass.name, seats.seats, seats.lottery)}</p>
+        <ul className="flex flex-col gap-1">
+          <li>{words.scheme.general(seats.general.seats, seats.general.fill)}</li>
+          {seats.groups.map((g) => (
+            <li key={g.kind}>{words.scheme.group(words.points.groups[g.kind], g.seats, g.fill)}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex flex-col gap-2">
+        <h4 className="text-[16px] font-medium text-text">{words.scheme.pointsHeading}</h4>
+        {scheme.criteria.length === 0 ? (
+          <p className="text-[15px] leading-[1.55] text-text">{words.scheme.noPoints}</p>
+        ) : (
+          <>
+            <ul className="flex flex-col gap-2 text-[15px] leading-[1.5] text-text">
+              {scheme.criteria.map((c) => (
+                <li key={c.kind}>
+                  <span className="font-medium">{criterionLabel(c, copy)}</span>
+                  {c.answer === "yes" ? `: ${words.points.pointsBeside(c.options[0]?.points ?? 0)}` : null}
+                  {c.answer !== "yes" ? (
+                    <ul className="mt-1 flex flex-col gap-0.5 pl-4 text-muted">
+                      {c.options.map((o) => (
+                        <li key={o.id}>{words.scheme.bandLine(o.label, o.points)}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <p className="text-[15px] text-text">{words.scheme.max(schemeMax(scheme))}</p>
+            {bands ? (
+              <details className="text-[15px] leading-[1.5] text-text">
+                <summary className="cursor-pointer underline underline-offset-4 decoration-muted/60">{words.scheme.localitiesSummary}</summary>
+                <ul className="mt-2 flex flex-col gap-2">
+                  {bands.options.map((o) => {
+                    const names = scheme.localities.filter((l) => l.option_id === o.id).map((l) => l.name);
+                    return (
+                      <li key={o.id}>
+                        <span className="font-medium">{o.label}</span>: {names.length > 0 ? names.join(", ") : words.scheme.noLocalities}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            ) : null}
+          </>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <h4 className="text-[16px] font-medium text-text">{words.scheme.datesHeading}</h4>
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 text-[15px] leading-[1.45]">
+          {scheme.steps.map((s) => (
+            <div key={s.step} className="contents">
+              <dt className="text-text">{words.scheme.steps[s.step]}</dt>
+              <dd className="text-right text-muted">{s.ends_on ? words.scheme.window(formatDate(s.starts_on), formatDate(s.ends_on)) : formatDate(s.starts_on)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * "Your points" (step 14): the locality, chosen from the school's list or
+ * typed; each claim the scheme takes, with the details the office needs to
+ * check it and where its proof comes from; the girl child from the child's
+ * gender; the group of seats, when the child qualifies for one; and the points
+ * the answers would earn.
+ */
+function PointsStep({
+  draft,
+  klass,
+  copy,
+  problem,
+  setEntry,
+  setClaim,
+}: {
+  draft: Draft;
+  klass: EntryClass;
+  copy: Copy;
+  problem: (field: Field) => string | null;
+  setEntry: (patch: Partial<EntryDraft>) => void;
+  setClaim: (kind: string, patch: Partial<ClaimDraft>) => void;
+}) {
+  const { scheme, entry: seats } = klass;
+  const words = copy.entry.points;
+  const e = draft.entry;
+  const named = namedPeople(draft);
+  const distance = scheme.criteria.find((c) => c.answer === "bands") ?? null;
+  const locality = scheme.localities.find((l) => l.id === e.localityId);
+  const band = locality && distance ? distance.options.find((o) => o.id === locality.option_id) : null;
+  const girl = criterionOf(scheme, "girl_child");
+  const asked = claimsAsked(scheme, seats);
+  const choices = groupChoices(scheme, seats, e);
+  const group = chosenGroup(scheme, seats, e);
+  const points = claimedPoints(scheme, e, draft.gender);
+  const proofNote = (kind: string) =>
+    PROOF[kind] === "school_records" ? words.proof.school_records : PROOF[kind] && PROOF[kind] !== "birth_certificate" ? words.proof.upload : null;
+
+  return (
+    <>
+      <p className="-mt-3 text-[16px] leading-[1.55] text-muted">{words.intro}</p>
+
+      {distance ? (
+        <div className="flex flex-col gap-3">
+          <SelectField
+            id={id("entryLocality")}
+            label={words.locality}
+            hint={words.localityHint}
+            value={e.localityId}
+            onChange={(ev) => setEntry({ localityId: ev.target.value })}
+            error={problem("entryLocality")}
+          >
+            <option value="">{words.localityChoose}</option>
+            {scheme.localities.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+            <option value={TYPED}>{words.localityTypedOption}</option>
+          </SelectField>
+          {band ? <p className="text-[15px] text-text">{words.band(band.label, band.points)}</p> : null}
+          {e.localityId === TYPED ? (
+            <TextField
+              id={id("entryLocalityTyped")}
+              label={words.localityTyped}
+              hint={words.localityTypedHint}
+              value={e.localityTyped}
+              onChange={(ev) => setEntry({ localityTyped: ev.target.value })}
+              error={problem("entryLocalityTyped")}
+            />
+          ) : null}
+          {e.localityId ? <p className="text-[14px] text-muted">{words.addressProof}</p> : null}
+        </div>
+      ) : null}
+
+      {girl && draft.gender === "girl" ? <p className="text-[16px] text-text">{words.girl(criterionMax(girl))}</p> : null}
+
+      {asked.length > 0 ? (
+        <section className="flex flex-col gap-4" aria-labelledby={id("claims")}>
+          <h3 id={id("claims")} className="text-[18px] font-medium text-text">
+            {words.claimsHeading}
+          </h3>
+          {asked.map(({ kind, criterion }) => {
+            const claim = e.claims[kind] ?? { on: false, choice: "", details: {} };
+            const claimed = isClaimed(e, kind, criterion);
+            const label = criterion ? criterionLabel(criterion, copy) : (words.labels[kind] ?? kind);
+            const note = claimed ? proofNote(kind) : null;
+            if (criterion?.answer === "choice") {
+              return (
+                <div key={kind} className="flex flex-col gap-1.5">
+                  <ChoiceGroup
+                    name={id(`claim-${kind}-choice`)}
+                    legend={label}
+                    options={[
+                      ...criterion.options.map((o) => ({ value: o.choice ?? o.id, label: o.label, description: words.pointsBeside(o.points) })),
+                      { value: "none", label: words.neither },
+                    ]}
+                    value={claim.choice}
+                    onChange={(v) => setClaim(kind, { choice: v })}
+                  />
+                  {note ? <p className="text-[14px] text-muted">{note}</p> : null}
+                </div>
+              );
+            }
+            return (
+              <div key={kind} className="flex flex-col gap-3 rounded-md border border-border p-4">
+                <div>
+                  <CheckChip checked={claim.on} onChange={() => setClaim(kind, { on: !claim.on })}>
+                    {label}
+                  </CheckChip>
+                  <p className="mt-1.5 text-[14px] text-muted">
+                    {criterion ? words.pointsBeside(criterion.options[0]?.points ?? 0) : words.groupOnly(words.groups[kind as EntryGroup] ?? kind)}
+                  </p>
+                </div>
+                {claim.on
+                  ? (DETAILS[kind] ?? []).map((d) => {
+                      const field: Field = `claim-${kind}-${d.key}`;
+                      const value = claim.details[d.key] ?? "";
+                      const setDetail = (v: string) => setClaim(kind, { details: { ...claim.details, [d.key]: v } });
+                      if (d.key === "parent") {
+                        return (
+                          <div key={d.key} id={id(field)} tabIndex={-1} className="focus:outline-none">
+                            {named.length === 0 ? (
+                              <p className="text-[14px] text-muted">{words.noParents}</p>
+                            ) : (
+                              <ChoiceGroup
+                                name={id(`${field}-choice`)}
+                                legend={words.details.parent}
+                                options={named.map((r) => ({ value: r, label: `${draft.people[r].name.trim()} (${copy.family.people[r].toLowerCase()})` }))}
+                                value={value}
+                                onChange={setDetail}
+                              />
+                            )}
+                            {problem(field) ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem(field)}</p> : null}
+                          </div>
+                        );
+                      }
+                      return (
+                        <TextField
+                          key={d.key}
+                          id={id(field)}
+                          label={words.details[d.key]}
+                          optional={d.required ? undefined : copy.child.optional}
+                          hint={words.detailHints[d.key]}
+                          inputMode={d.key === "year" ? "numeric" : undefined}
+                          width={d.key === "year" || d.key === "section" ? "w-full sm:max-w-[10rem]" : undefined}
+                          value={value}
+                          onChange={(ev) => setDetail(ev.target.value)}
+                          error={problem(field)}
+                          autoComplete="off"
+                        />
+                      );
+                    })
+                  : null}
+                {note ? <p className="text-[14px] text-muted">{note}</p> : null}
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {seats.groups.length > 0 ? (
+        <div id={id("entryGroup")} tabIndex={-1} className="focus:outline-none">
+          {choices.length > 1 ? (
+            <ChoiceGroup
+              name={id("entryGroup-choice")}
+              legend={words.group}
+              hint={words.groupHint}
+              layout="column"
+              options={choices.map((g) => ({ value: g, label: words.groups[g], description: words.groupDetail(groupSeats(klass, g).seats, groupSeats(klass, g).fill) }))}
+              value={e.group}
+              onChange={(v) => setEntry({ group: v as EntryGroup })}
+            />
+          ) : (
+            <p className="text-[16px] text-text">{words.onlyGeneral}</p>
+          )}
+          {problem("entryGroup") ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem("entryGroup")}</p> : null}
+        </div>
+      ) : null}
+
+      <div className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text" aria-live="polite">
+        {scheme.criteria.length > 0 ? <p className="font-medium">{words.total(points.total, schemeMax(scheme))}</p> : null}
+        {points.lines.some((l) => l.placedLater) ? <p className="mt-1 text-muted">{words.localityLater}</p> : null}
+        {groupSeats(klass, group).fill === "lottery" ? <p className="mt-1 text-muted">{words.byLottery(words.groups[group])}</p> : null}
+      </div>
+    </>
   );
 }

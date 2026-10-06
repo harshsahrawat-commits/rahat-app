@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkApplication, type WaitReason } from "@/lib/admissions/application";
 import { checkDocuments, documentPath, DOCUMENTS_BUCKET, type DocumentKind } from "@/lib/admissions/documents";
+import { proofsOfClaims } from "@/lib/admissions/entry-claims";
 import { getClientIp } from "@/lib/client-ip";
 import { istToday } from "@/lib/dates";
 import { sendApplicationReceived } from "@/lib/email/application-received";
@@ -29,6 +30,11 @@ import type { Json } from "@/lib/supabase/database.types";
  * uploads straight to it, then calls POST /api/apply/<school>/documents to
  * have what arrived recorded. A link that can't be made leaves the
  * application saved and says so.
+ *
+ * Entry level (step 14): for Nursery, KG or Class I in a published scheme the
+ * application carries its group and claims, which the database checks against
+ * the scheme, and the files may include the proof for each claim made. Outside
+ * the scheme's window the database refuses the form (entry_closed).
  */
 
 export const runtime = "nodejs";
@@ -56,8 +62,13 @@ type Answer =
       emailedTo: string | null;
       uploads: UploadLink[];
       uploadsFailed: boolean;
+      /** The day of the first list, for an entry-level application. */
+      firstList: string | null;
     }
-  | { ok: false; error: "invalid_request" | "too_large" | "not_found" | "invalid" | "class_unavailable" | "rate_limited" | "save_failed" };
+  | {
+      ok: false;
+      error: "invalid_request" | "too_large" | "not_found" | "invalid" | "class_unavailable" | "entry_closed" | "rate_limited" | "save_failed";
+    };
 
 const answer = (body: Answer, status = 200) => NextResponse.json(body, { status });
 
@@ -92,14 +103,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   // The hidden field a person never sees: whatever filled it in is told it
   // worked, and nothing is saved or sent.
   if (typeof body.website === "string" && body.website.trim() !== "") {
-    return answer({ ok: true, reference: decoyReference(), kind: "application", reason: null, emailedTo: null, uploads: [], uploadsFailed: false });
+    return answer({ ok: true, reference: decoyReference(), kind: "application", reason: null, emailedTo: null, uploads: [], uploadsFailed: false, firstList: null });
   }
 
   const t = istToday();
   const today = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
   const application = checkApplication(body.application, today);
   if (!application) return answer({ ok: false, error: "invalid" }, 400);
-  const documents = checkDocuments(body.documents, application.first_time_in_school);
+  const documents = checkDocuments(body.documents, application.first_time_in_school, proofsOfClaims(application.entry ?? null));
   if (!documents) return answer({ ok: false, error: "invalid" }, 400);
 
   const ip = getClientIp(req);
@@ -118,6 +129,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     school_name: string;
     class_name: string;
     session_name: string;
+    first_list: string | null;
   };
   try {
     const { data, error } = await admin.rpc("submit_admission_application", {
@@ -127,6 +139,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     if (error) {
       if (error.hint === "application_school_unknown") return answer({ ok: false, error: "not_found" }, 404);
       if (error.hint === "application_class_unavailable") return answer({ ok: false, error: "class_unavailable" }, 409);
+      if (error.hint === "application_entry_closed") return answer({ ok: false, error: "entry_closed" }, 409);
       if (error.hint === "application_invalid" || INVALID_CODES.has(error.code)) {
         console.error("[apply] Refused by the database:", error.message);
         return answer({ ok: false, error: "invalid" }, 400);
@@ -159,6 +172,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
         reference: saved.reference,
         kind: saved.kind,
         reason: saved.reason,
+        firstList: saved.first_list ?? null,
       });
       if (sent.ok) emailedTo = signIn.email;
     } catch (err) {
@@ -190,5 +204,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     }
   }
 
-  return answer({ ok: true, reference: saved.reference, kind: saved.kind, reason: saved.reason, emailedTo, uploads, uploadsFailed });
+  return answer({
+    ok: true,
+    reference: saved.reference,
+    kind: saved.kind,
+    reason: saved.reason,
+    emailedTo,
+    uploads,
+    uploadsFailed,
+    firstList: saved.first_list ?? null,
+  });
 }
