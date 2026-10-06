@@ -1,12 +1,14 @@
 /**
- * The words of a school's public admission form (docs/admissions.md, step 3),
- * in one place so the form can be offered in Hindi later. Parents read these
+ * The words of a school's public admission form (docs/admissions.md, steps 3
+ * and 14), in one place so the form can be offered in Hindi later. Parents read these
  * on a phone, often in a hurry: short sentences, no Rahat jargon, and the
  * school's own words for Class and Section (lib/terms.ts).
  */
 
 import type { Gender, Problem, Relation, Step, WaitReason } from "@/lib/admissions/application";
 import type { DocumentKind } from "@/lib/admissions/documents";
+import type { DetailKey, EntryGroup } from "@/lib/admissions/entry-claims";
+import type { Fill, StepCode } from "@/lib/admissions/entry-scheme-rules";
 import { monthsInWords } from "@/lib/admissions/settings";
 import type { Terms } from "@/lib/terms";
 
@@ -32,6 +34,7 @@ export function applyCopy(t: Terms) {
       family: "Parents",
       home: "Home",
       schooling: "Schooling",
+      points: "Points",
       documents: "Documents",
       finish: "Send",
     } satisfies Record<Step, string>,
@@ -45,6 +48,7 @@ export function applyCopy(t: Terms) {
       open: "Admission form",
       wait: "Waiting list",
       closedAll: "The school isn't taking applications right now. You can still join the waiting list, and the school will contact you if a seat opens.",
+      closedOthers: `The school isn't taking applications for its other ${t.Classes} right now: you can join their waiting list, and the school will contact you if a seat opens.`,
       reasons: {
         full: `This ${t.Class} is at capacity right now. You can join the waiting list, and the school will contact you if a seat opens.`,
         not_yet: `The school hasn't opened this ${t.Class}'s seats yet. You can join the waiting list, and the school will contact you.`,
@@ -133,7 +137,17 @@ export function applyCopy(t: Terms) {
         birth_certificate: { label: "Birth certificate", hint: "Both sides if it has two." },
         report_card: { label: "Latest report card", hint: "Up to three pages." },
         transfer_certificate: { label: "Transfer Certificate", hint: "Only if the school has issued it; it can come later." },
+        address_proof: {
+          label: "Proof of address",
+          hint: "One of: a ration card, domicile certificate, voter card, electricity, telephone or water bill, passport, or a parent's Aadhaar.",
+        },
+        alumni_proof: { label: "Proof that a parent studied here", hint: "Such as the school's leaving certificate or a mark sheet from the school." },
+        birth_order_proof: { label: "Proof of first or second child", hint: "Such as the birth certificate of your elder child, or a signed declaration, as the school asks." },
+        single_parent_proof: { label: "Proof of single parenthood", hint: "Such as a death certificate, a divorce decree or a court order." },
+        community_proof: { label: "Proof of community", hint: "Such as a certificate from your community's body." },
       } satisfies Record<DocumentKind, { label: string; hint: string }>,
+      proofsHeading: "Proof for your points",
+      proofsIntro: "Upload a photo or PDF of each paper now, and bring the originals when the school checks them. A claim without proof by then earns no points; your application still counts.",
       choose: "Choose a file",
       chooseAnother: "Add a page",
       remove: (name: string) => `Remove ${name}`,
@@ -160,11 +174,111 @@ export function applyCopy(t: Terms) {
       reviewHeading: "Check and send",
       reviewFor: (child: string, klass: string, session: string) => `${child}, for ${klass} in ${session}.`,
       reviewWait: "This is a waiting-list entry.",
+      reviewPoints: (points: number, max: number, group: string) => `Points claimed: ${points} of ${max}, in the ${group.toLowerCase()}.`,
+      reviewLottery: (group: string) => `Applying in the ${group.toLowerCase()}.`,
       declare: "The information in this form is true to the best of my knowledge.",
       send: "Send the application",
       sendWait: "Join the waiting list",
       sending: "Sending…",
       uploading: (done: number, total: number) => `Uploading documents (${done} of ${total})…`,
+    },
+    entry: {
+      /** In the list of Classes, under an entry Class's name. */
+      line: {
+        open: (until: string) => `Admission form, until ${until}`,
+        before: (from: string) => `Forms open on ${from}`,
+        after: (closed: string) => `Forms closed on ${closed}`,
+      },
+      stage: {
+        open: (until: string) => `Forms are open until ${until}.`,
+        before: (from: string, until: string) => `Forms open on ${from}, and the last day for forms is ${until}. Here is how the school gives its seats, so you can read it before then.`,
+        after: (closed: string) => `Forms closed on ${closed}.`,
+        next: {
+          first_list: (on: string) => `The first list is on ${on}.`,
+          second_list: (on: string) => `The second list is on ${on}.`,
+          later_list: (on: string) => `A later list is on ${on}.`,
+          closing: (on: string) => `Admissions close on ${on}.`,
+        } as Record<"first_list" | "second_list" | "later_list" | "closing", (on: string) => string>,
+      },
+      scheme: {
+        heading: (klass: string) => `How the school fills ${klass}`,
+        seats: (klass: string, seats: number, lottery: number) =>
+          `${klass} has ${seats} seats. A quarter, ${lottery}, are filled by the Directorate of Education's own lottery for children of poorer families and children with disabilities; apply for those on the Directorate's website.`,
+        general: (n: number, fill: Fill) => `General seats: ${n}, ${fill === "points" ? "by points" : "by lottery"}.`,
+        group: (label: string, n: number, fill: Fill) => `${label}: ${n}, ${fill === "points" ? "by points" : "by lottery"}.`,
+        pointsHeading: "Points",
+        noPoints: "The school fills these seats by lottery, so no points are given.",
+        max: (n: number) => `The most a child can get: ${n} points.`,
+        bandLine: (band: string, points: number) => `${band}: ${points} points`,
+        localitiesSummary: "Localities in each distance band",
+        noLocalities: "No localities listed.",
+        datesHeading: "Dates",
+        steps: {
+          criteria_uploaded: "Criteria and points published",
+          forms_open: "Forms open",
+          forms_close: "Last day for forms",
+          applicants_uploaded: "List of applicants put up",
+          points_uploaded: "Every applicant's points put up",
+          first_list: "First list, with every applicant's points",
+          first_queries: "Questions about the first list",
+          second_list: "Second list",
+          second_queries: "Questions about the second list",
+          later_list: "A later list, if any",
+          closing: "Admissions close",
+        } satisfies Record<StepCode, string>,
+        window: (from: string, until: string) => `${from} to ${until}`,
+      },
+      points: {
+        heading: "Your points",
+        intro: "Tell the school what earns your child points. The school checks each claim against the original papers before its lists; a claim you can't prove by then earns no points.",
+        locality: "Your locality",
+        localityHint: "The school gives points for how near you live, by locality.",
+        localityChoose: "Choose your locality",
+        localityTypedOption: "My locality isn't on the list",
+        localityTyped: "Type your locality",
+        localityTypedHint: "The school places it in a distance band when it checks your address proof.",
+        band: (band: string, points: number) => `${band}: ${points} points.`,
+        addressProof: "Upload your proof of address in the next step.",
+        claimsHeading: "What else applies to your child",
+        pointsBeside: (n: number) => (n === 1 ? "1 point" : `${n} points`),
+        groupOnly: (group: string) => `No points, but it lets your child apply in the ${group.toLowerCase()}.`,
+        neither: "Neither",
+        labels: {
+          sibling: "A brother or sister studies at the school",
+          alumni: "A parent studied at the school",
+          staff_child: "A parent works at the school",
+          birth_order: "First or second child",
+          single_parent: "A single parent brings up the child",
+        } as Record<string, string>,
+        community: (community: string) => `Your child belongs to the ${community} community`,
+        details: {
+          name: "Brother's or sister's name",
+          section: `Their ${t.Section}`,
+          parent: "Which parent?",
+          year: "Year they left the school",
+          post: "Their post",
+        } satisfies Record<DetailKey, string>,
+        detailHints: { section: "Such as 4-B.", year: "Such as 1998.", post: "Such as PGT Chemistry." } as Partial<Record<DetailKey, string>>,
+        noParents: "Add the parent's name in the Parents step first.",
+        proof: {
+          school_records: "The school checks this in its own records.",
+          upload: "Upload the proof in the next step.",
+        },
+        girl: (points: number) => `Girl child: ${points} points, from your child's details.`,
+        group: "Which seats is your child applying for?",
+        groupHint: "One group per child. Seats a group leaves empty go to the general seats.",
+        groups: {
+          general: "General seats",
+          sibling: "Seats for brothers and sisters",
+          alumni: "Seats for children of former students",
+          staff_child: "Seats for children of the school's staff",
+        } satisfies Record<EntryGroup, string>,
+        groupDetail: (n: number, fill: Fill) => `${n} seats, ${fill === "points" ? "by points" : "by lottery"}`,
+        onlyGeneral: "Your child applies in the general seats.",
+        total: (n: number, max: number) => `Your points, if the school confirms them: ${n} of ${max}.`,
+        localityLater: "Points for distance come once the school places your locality.",
+        byLottery: (group: string) => `The ${group.toLowerCase()} are filled by lottery, so points don't decide them.`,
+      },
     },
     problems: {
       required: "Please fill this in.",
@@ -184,10 +298,13 @@ export function applyCopy(t: Terms) {
       signInNeedsEmail: "Add an email for this person, or choose someone else.",
       stream: "Choose one of the school's streams.",
       declare: "Please tick to confirm.",
+      notOpen: `Forms for this ${t.Class} aren't open now. The dates are above.`,
+      year: "Enter the year, such as 1998.",
     } satisfies Record<Problem, string>,
     errors: {
       invalid: "Something in the form needs another look. Go back through the steps and try again.",
       classUnavailable: `This ${t.Class} has just stopped taking applications. Go back to the first step and choose again.`,
+      entryClosed: `Forms for this ${t.Class} aren't open now. Go back to the first step to see the dates.`,
       rateLimited: "Too many forms from this phone just now. Wait a few minutes and send again.",
       notFound: "We couldn't find this school any more. Check the address on the school's poster.",
       failed: "Couldn't send just now. Check your connection and try again; what you typed is kept.",
@@ -205,6 +322,8 @@ export function applyCopy(t: Terms) {
       emailed: (email: string) => `We've sent this to ${email}.`,
       notEmailed: "Write the reference number down: we couldn't send an email just now.",
       next: "The school's office will look at your application and contact you.",
+      nextEntry: (firstList: string) =>
+        `The school checks each claim against the original papers, so keep them ready. Its first list, with every applicant's points, is on ${firstList}.`,
       nextWait: "If a seat opens, the school's office will contact you.",
       ageNote: "The school will look at your child's age against its rule and decide.",
       another: "Apply for another child",

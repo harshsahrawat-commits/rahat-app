@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
+import { readEntryScheme } from "@/lib/admissions/entry-scheme";
 import { referenceDateFor, type ClassState } from "@/lib/admissions/settings";
+import { istToday } from "@/lib/dates";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
@@ -75,7 +77,7 @@ export default async function AdmissionsSettingsPage({
   let taking = false;
   let note = "";
   if (chosen) {
-    const [seats, sessionSettings, ages] = await Promise.all([
+    const [seats, sessionSettings, ages, scheme] = await Promise.all([
       supabase.rpc("admission_seats", { p_school_id: schoolId, p_session_id: chosen.id }),
       supabase
         .from("admission_session_settings")
@@ -88,7 +90,15 @@ export default async function AdmissionsSettingsPage({
         .select("class_level_id, reference_date, min_months, max_months, relaxation_days")
         .eq("school_id", schoolId)
         .eq("session_id", chosen.id),
+      readEntryScheme(supabase, schoolId, chosen.id),
     ]);
+    // A published entry-level scheme decides its Classes on the QR form until its closing day (step 14).
+    const t = istToday();
+    const today = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
+    const dayOf = (step: string) => scheme?.steps.find((x) => x.step === step)?.startsOn ?? null;
+    const closing = dayOf("closing");
+    const inScheme =
+      scheme?.status === "published" && closing && closing >= today ? new Set(scheme.classes.map((c) => c.classLevelId)) : new Set<string>();
     const ageByClass = new Map((readData(ages) ?? []).map((a) => [a.class_level_id, a]));
     const s = readData(sessionSettings);
     taking = s?.taking_applications ?? false;
@@ -118,6 +128,7 @@ export default async function AdmissionsSettingsPage({
               relaxationDays: age.relaxation_days,
             }
           : null,
+        entry: inScheme.has(r.class_level_id) ? { formsOpen: dayOf("forms_open") ?? "", formsClose: dayOf("forms_close") ?? "", closing: closing ?? "" } : null,
       };
     });
   }

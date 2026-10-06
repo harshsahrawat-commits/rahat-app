@@ -164,6 +164,81 @@ export type Database = {
           },
         ]
       }
+      admission_application_claims: {
+        Row: {
+          application_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          kind: string
+          locality_id: string | null
+          locality_typed: string | null
+          option_id: string | null
+          scheme_id: string
+          school_id: string
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          kind: string
+          locality_id?: string | null
+          locality_typed?: string | null
+          option_id?: string | null
+          scheme_id: string
+          school_id: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          kind?: string
+          locality_id?: string | null
+          locality_typed?: string | null
+          option_id?: string | null
+          scheme_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_application_claims_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_application_claims_kind_fkey"
+            columns: ["kind"]
+            isOneToOne: false
+            referencedRelation: "entry_criterion_kinds"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "admission_application_claims_locality_id_fkey"
+            columns: ["locality_id"]
+            isOneToOne: false
+            referencedRelation: "entry_localities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admission_application_claims_option_id_scheme_id_fkey"
+            columns: ["option_id", "scheme_id"]
+            isOneToOne: false
+            referencedRelation: "entry_criterion_options"
+            referencedColumns: ["id", "scheme_id"]
+          },
+          {
+            foreignKeyName: "admission_application_claims_scheme_id_school_id_fkey"
+            columns: ["scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       admission_application_documents: {
         Row: {
           application_id: string
@@ -335,6 +410,8 @@ export type Database = {
           created_at: string
           date_of_birth: string
           declared: boolean
+          entry_group: string | null
+          entry_scheme_id: string | null
           first_name: string
           first_time_in_school: boolean
           gender: string
@@ -378,6 +455,8 @@ export type Database = {
           created_at?: string
           date_of_birth: string
           declared: boolean
+          entry_group?: string | null
+          entry_scheme_id?: string | null
           first_name: string
           first_time_in_school: boolean
           gender: string
@@ -421,6 +500,8 @@ export type Database = {
           created_at?: string
           date_of_birth?: string
           declared?: boolean
+          entry_group?: string | null
+          entry_scheme_id?: string | null
           first_name?: string
           first_time_in_school?: boolean
           gender?: string
@@ -455,6 +536,13 @@ export type Database = {
             columns: ["class_level_id", "school_id"]
             isOneToOne: false
             referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "admission_applications_entry_scheme_fkey"
+            columns: ["entry_scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
             referencedColumns: ["id", "school_id"]
           },
           {
@@ -3506,6 +3594,20 @@ export type Database = {
       end_enrollment: {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
+      }
+      entry_level_offers: {
+        Args: { p_school_id: string }
+        Returns: {
+          closing: string
+          first_list: string
+          forms_close: string
+          forms_open: string
+          name: string
+          scheme_id: string
+          session_id: string
+          stage: string
+          starts_on: string
+        }[]
       }
       groups_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }

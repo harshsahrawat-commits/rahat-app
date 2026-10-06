@@ -54,6 +54,8 @@ export function admissionsSettingsCopy(t: Terms) {
         full: "Every seat is taken, so parents join the waiting list.",
         needs_seats: `Set the new seats it offers, or record seats for its ${t.Sections}, before it opens.`,
       } satisfies Record<ClassState, string>,
+      entryScheme: (open: string, close: string, closing: string) =>
+        `On the QR form, its published entry-level scheme decides until ${closing}: forms from ${open} to ${close}, dates only outside them.`,
       free: (free: number) => (free === 1 ? "1 seat free" : `${free} seats free`),
       transferOnly: "Transfer only",
       streams: (list: readonly string[]) => `Streams: ${list.join(", ")}`,

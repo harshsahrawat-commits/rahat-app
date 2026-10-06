@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-06 at 1e294e8
+verified: 2026-10-06 at cc814c9
 ---
 
 # Operations
@@ -249,7 +249,7 @@ The file's header says it cannot be a migration because the `postgres` role cann
 
 ## The admission documents bucket
 
-**What it is.** One private Storage bucket, `admission-documents`, holding the files parents upload with a school's public admission form: the child's photo, birth certificate, latest report card and Transfer Certificate (docs/admissions.md, step 4). Every file lives at `{school_id}/{application_id}/{kind}-{n}.{jpg|png|pdf}`, and each one that arrived is recorded in `admission_application_documents`.
+**What it is.** One private Storage bucket, `admission-documents`, holding the files parents upload with a school's public admission form: the child's photo, birth certificate, latest report card and Transfer Certificate (docs/admissions.md, step 4), and on an entry-level form the proof for each claim made: address, a parent's studies, first or second child, single parenthood or community (step 14). Every file lives at `{school_id}/{application_id}/{kind}-{n}.{jpg|png|pdf}`, and each one that arrived is recorded in `admission_application_documents`.
 
 **Where it is defined.** Unlike the `documents` bucket, it is created by a migration (`20261005180000_admission_documents.sql`): private, 10 MB a file, JPEG, PNG or PDF only. Before it was promoted, a read-only check of hosted found that the `postgres` role, which `supabase db push` acts as, holds insert on `storage.buckets` and select on `storage.objects`. The tenant-isolation suite builds its stand-in `storage` schema before the migrations for this reason.
 

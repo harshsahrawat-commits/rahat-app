@@ -2,13 +2,15 @@
  * The email a parent receives after sending the school's admission form
  * (docs/admissions.md, step 3): the reference number, the Class and session,
  * whether it is an application or a place on the waiting list, and what
- * happens next. It goes to the email the parents chose for the family's Rahat
+ * happens next (for an entry-level application, that the school checks the
+ * claims and the day of the first list). It goes to the email the parents chose for the family's Rahat
  * sign-in, and carries no link, like every email Rahat sends. Pure builder
  * plus a best-effort sender: the application is saved whether or not the
  * email goes.
  */
 
 import type { WaitReason } from "@/lib/admissions/application";
+import { formatDate } from "@/lib/dates";
 import { sendEmail, type SendEmailResult } from "./resend";
 
 export type ApplicationReceivedInput = {
@@ -23,6 +25,8 @@ export type ApplicationReceivedInput = {
   kind: "application" | "waiting_list";
   /** Why the waiting list, when it is one. */
   reason: WaitReason | null;
+  /** The day of the first list, for an entry-level application (step 14). */
+  firstList?: string | null;
 };
 
 function firstNameOf(name: string): string {
@@ -48,7 +52,9 @@ export function buildApplicationReceived(input: ApplicationReceivedInput): { sub
     : `${input.school} has received the admission application for ${input.childName}, for ${forWhat}.`;
   const next = waiting
     ? "If a seat opens, the school's office will contact you on the phone number or email you gave."
-    : "The school's office will look at the application and contact you on the phone number or email you gave.";
+    : input.firstList
+      ? `The school checks each claim for points against the original papers, so bring them when it asks. Its first list, with every applicant's points, is on ${formatDate(input.firstList)}.`
+      : "The school's office will look at the application and contact you on the phone number or email you gave.";
   const text = `Hello ${first},
 
 ${opening}

@@ -6,6 +6,7 @@
 
 import type { Relation } from "@/lib/admissions/application";
 import type { DocumentKind } from "@/lib/admissions/documents";
+import type { DetailKey, EntryGroup } from "@/lib/admissions/entry-claims";
 import type { Terms } from "@/lib/terms";
 
 export function applicationCopy(t: Terms) {
@@ -74,6 +75,11 @@ export function applicationCopy(t: Terms) {
         birth_certificate: "Birth certificate",
         report_card: "Report card",
         transfer_certificate: "Transfer Certificate",
+        address_proof: "Proof of address",
+        alumni_proof: "Proof a parent studied here",
+        birth_order_proof: "Proof of first or second child",
+        single_parent_proof: "Proof of single parenthood",
+        community_proof: "Proof of community",
       } satisfies Record<DocumentKind, string>,
       page: (n: number) => `page ${n}`,
       open: "Open",
@@ -82,6 +88,33 @@ export function applicationCopy(t: Terms) {
       linkNote: "Each link works for ten minutes; reload the page for new ones.",
       couldntOpen: "Couldn't make a link just now; reload the page.",
       size: (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`),
+    },
+    entry: {
+      heading: "Points claimed",
+      group: "Applying in",
+      groups: {
+        general: "General seats",
+        sibling: "Seats for brothers and sisters",
+        alumni: "Seats for children of former students",
+        staff_child: "Seats for children of the school's staff",
+      } satisfies Record<EntryGroup, string>,
+      claim: "Claim",
+      answer: "What the family said",
+      points: "Points",
+      proof: "Proof",
+      typed: (name: string) => `${name}, typed by the family: not in your list, so it has no band yet`,
+      fromGender: "From the child's gender",
+      groupOnly: "For the group",
+      details: { name: "name", section: `${t.Section}`, parent: "parent", year: "left in", post: "post" } satisfies Record<DetailKey, string>,
+      proofs: {
+        school_records: "Your own records",
+        birth_certificate: "Birth certificate",
+        uploaded: (what: string) => `${what}: uploaded`,
+        missing: (what: string) => `${what}: not uploaded`,
+      },
+      total: (n: number, max: number) => `Claimed: ${n} of ${max} points, if every claim is proved.`,
+      check: "Check each claim against the original papers. A claim not proved earns no points.",
+      lotteryOnly: "This scheme gives no points: the seats are filled by lottery.",
     },
     history: {
       received: "Received from the QR form",

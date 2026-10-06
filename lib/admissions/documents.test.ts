@@ -55,4 +55,14 @@ describe("documents on the admission form", () => {
     ]);
     expect(stored[0]).toEqual({ kind: "report_card", n: 2 });
   });
+
+  it("asks for the proof of each entry-level claim made, up to two pages each, and takes no proof that wasn't asked for (step 14)", () => {
+    expect(kindsFor(true, ["address_proof", "alumni_proof"])).toEqual(["photo", "birth_certificate", "address_proof", "alumni_proof"]);
+    const proof = { kind: "address_proof", n: 2, type: "application/pdf", size: 1000 };
+    expect(checkDocuments([{ ...proof, n: 1 }, proof], true, ["address_proof"])).toHaveLength(2);
+    expect(checkDocuments([{ ...proof, n: 3 }], true, ["address_proof"])).toBeNull();
+    expect(checkDocuments([{ ...proof, n: 1 }], true)).toBeNull();
+    expect(documentPath("s1", "a1", { kind: "community_proof", n: 1, type: "image/png" })).toBe("s1/a1/community_proof-1.png");
+  });
 });
+

@@ -6,10 +6,12 @@ import {
   emptyDraft,
   firstProblem,
   restoreDraft,
+  stepsFor,
   toApplication,
   type Draft,
   type PublicClass,
 } from "./application";
+import { TYPED, type PublicEntryScheme } from "./entry-claims";
 
 const TODAY = "2026-10-05";
 const SESSION = "00000000-0000-4000-8000-000000000001";
@@ -193,5 +195,70 @@ describe("a draft kept on the phone", () => {
     expect(back.declared).toBe(false);
     expect(restoreDraft({ gender: "robot", main: 7, people: { father: { name: 3 } } })).toEqual(emptyDraft());
     expect(restoreDraft("nonsense")).toEqual(emptyDraft());
+  });
+});
+
+describe("an entry-level form (step 14)", () => {
+  const NEAR = "00000000-0000-4000-8000-0000000000b1";
+  const PITAMPURA = "00000000-0000-4000-8000-0000000000c1";
+  const scheme = (stage: PublicEntryScheme["stage"] = "open"): PublicEntryScheme => ({
+    stage,
+    forms_open: "2026-10-01",
+    forms_close: "2026-10-20",
+    first_list: "2026-11-01",
+    closing: "2026-12-01",
+    steps: [],
+    criteria: [
+      { kind: "distance", label: "Distance from home", answer: "bands", community: null, options: [{ id: NEAR, label: "Up to 2 km", choice: null, points: 70 }] },
+      { kind: "alumni", label: "A parent studied here", answer: "yes", community: null, options: [{ id: "o-al", label: "Yes", choice: null, points: 10 }] },
+    ],
+    localities: [{ id: PITAMPURA, name: "Pitampura", option_id: NEAR }],
+  });
+  const nursery = (stage: PublicEntryScheme["stage"] = "open") =>
+    klass({
+      name: "Nursery",
+      level: -2,
+      entry: { seats: 40, lottery: 10, general: { seats: 25, fill: "points" }, groups: [{ kind: "alumni", seats: 5, fill: "lottery" }] },
+      scheme: scheme(stage),
+    });
+  const entryDraft = (over: Partial<Draft["entry"]> = {}) => filled({ firstTime: "yes", previousSchool: "", tcStatus: "", entry: { localityId: PITAMPURA, localityTyped: "", claims: {}, group: "", ...over } });
+
+  it("adds Your points before the documents, only for an entry Class", () => {
+    expect(stepsFor(klass())).not.toContain("points");
+    expect(stepsFor(nursery())).toEqual(["class", "child", "family", "home", "schooling", "points", "documents", "finish"]);
+  });
+
+  it("shows the dates only outside the window", () => {
+    expect(checkStep("class", entryDraft(), nursery("before"), TODAY)).toEqual({ class: "notOpen" });
+    expect(checkStep("class", entryDraft(), nursery("after"), TODAY)).toEqual({ class: "notOpen" });
+    expect(checkStep("class", entryDraft(), nursery(), TODAY)).toEqual({});
+  });
+
+  it("asks the locality, each claim's details, and the group once the child qualifies for one", () => {
+    expect(checkStep("points", entryDraft({ localityId: "" }), nursery(), TODAY)).toEqual({ entryLocality: "choose" });
+    expect(checkStep("points", entryDraft({ localityId: TYPED }), nursery(), TODAY)).toEqual({ entryLocalityTyped: "required" });
+    const alumni = entryDraft({ claims: { alumni: { on: true, choice: "", details: { parent: "guardian", year: "2030" } } } });
+    expect(checkStep("points", alumni, nursery(), TODAY)).toEqual({ "claim-alumni-parent": "choose", "claim-alumni-year": "year", entryGroup: "choose" });
+    const ready = entryDraft({ group: "alumni", claims: { alumni: { on: true, choice: "", details: { parent: "mother", year: "1998" } } } });
+    expect(checkStep("points", ready, nursery(), TODAY)).toEqual({});
+    // The home step no longer asks the locality: "Your points" does.
+    expect(checkStep("home", filled({ locality: "x".repeat(101) }), nursery(), TODAY)).toEqual({});
+  });
+
+  it("sends the entry part, and the chosen locality as the application's", () => {
+    const d = entryDraft({ group: "alumni", claims: { alumni: { on: true, choice: "", details: { parent: "mother", year: "1998" } } } });
+    expect(firstProblem(d, nursery(), TODAY)).toBeNull();
+    const a = toApplication(d, nursery());
+    expect(a.locality).toBe("Pitampura");
+    expect(a.entry).toEqual({
+      group: "alumni",
+      claims: [
+        { kind: "distance", locality_id: PITAMPURA },
+        { kind: "alumni", details: { parent: "mother", year: "1998" } },
+      ],
+    });
+    expect(checkApplication(a, TODAY)).toEqual(a);
+    expect(toApplication(filled(), klass()).entry).toBeNull();
+    expect(checkApplication({ ...a, entry: { group: "nobody", claims: [] } }, TODAY)).toBeNull();
   });
 });

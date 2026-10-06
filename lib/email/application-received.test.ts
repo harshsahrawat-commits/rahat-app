@@ -37,4 +37,11 @@ describe("the email after the admission form", () => {
       "because the school has not opened this Class's seats yet.",
     );
   });
+
+  it("for an entry-level application, says the claims are checked and gives the day of the first list", () => {
+    const { text } = buildApplicationReceived({ ...base, className: "Nursery", firstList: "2027-01-23" });
+    expect(text).toContain("The school checks each claim for points against the original papers");
+    expect(text).toContain("Its first list, with every applicant's points, is on 23 Jan 2027.");
+    expect(text).not.toContain("will look at the application");
+  });
 });

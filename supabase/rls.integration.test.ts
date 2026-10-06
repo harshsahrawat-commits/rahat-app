@@ -8311,6 +8311,221 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 14 (20261006220000): the entry-level form, with its claims and group.
+      it("entry-level form: a published scheme's Classes take forms only in its window, with claims checked against the scheme; the office and the admin read the claims; nobody writes them", async () => {
+        await inTx(async (as) => {
+          // Today in India, and days around it, so the window is open now.
+          const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 0, -2) returning id",
+            [S1],
+          );
+          // This session takes ordinary applications; the next one only through its scheme.
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await as(OFF);
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, fx.next, part, JSON.stringify(value)]);
+          const scheme = one(
+            await save("classes", [
+              {
+                class_level_id: nursery,
+                seats: 40,
+                general_fill: "points",
+                groups: [
+                  { kind: "sibling", seats: 4, fill: "lottery" },
+                  { kind: "alumni", seats: 3, fill: "lottery" },
+                  { kind: "management", seats: 5, fill: "discretion" },
+                ],
+              },
+            ]),
+          ).id as string;
+          await save("criteria", [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 70, localities: ["Pitampura"] }, { label: "2 to 5 km", points: 50, localities: ["Rohini"] }] },
+            { kind: "sibling", points: 10 },
+            { kind: "girl_child", points: 5 },
+            { kind: "birth_order", choices: { first: 10, second: 5 } },
+          ]);
+          await save("steps", [
+            { step: "forms_open", starts_on: day(-1) },
+            { step: "forms_close", starts_on: day(10) },
+            { step: "first_list", starts_on: day(20) },
+            { step: "closing", starts_on: day(60) },
+          ]);
+          const seen = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seen]);
+          await as(null);
+          const pitampura = await insId("select id from entry_localities where scheme_id = $1 and name = 'Pitampura'", [scheme]);
+          const nearBand = await insId("select option_id as id from entry_localities where id = $1", [pitampura]);
+
+          // The page: the next session is offered for its entry Classes only, with the scheme as parents see it.
+          type EntryPage = {
+            sessions: {
+              id: string;
+              entry_only: boolean;
+              entry: { stage: string; criteria: { kind: string }[]; localities: { id: string; name: string }[] } | null;
+              classes: { id: string; name: string; entry: { seats: number; lottery: number; general: { seats: number }; groups: { kind: string }[] } | null }[];
+            }[];
+          };
+          const page = async () => {
+            await asServer();
+            const p = one(await client.query<{ p: EntryPage }>("select public.admission_public_page('s1') as p")).p;
+            await as(null);
+            return p;
+          };
+          let p = await page();
+          const next = p.sessions.find((x) => x.id === fx.next)!;
+          expect(next.entry_only).toBe(true);
+          expect(next.entry!.stage).toBe("open");
+          expect(next.entry!.criteria.map((c) => c.kind)).toEqual(["distance", "sibling", "girl_child", "birth_order"]);
+          expect(next.entry!.localities.map((l) => l.name)).toEqual(["Pitampura", "Rohini"]);
+          expect(next.classes.map((c) => c.name)).toEqual(["Nursery"]);
+          // 40 seats: 10 to the Directorate's lottery, 4 + 3 + 5 set aside, 18 general; the management quota is not on the form.
+          expect(next.classes[0]!.entry).toMatchObject({ seats: 40, lottery: 10, general: { seats: 18 } });
+          expect(next.classes[0]!.entry!.groups.map((g) => g.kind)).toEqual(["sibling", "alumni"]);
+          expect(p.sessions.find((x) => x.id === s.sess1)!.entry_only).toBe(false);
+
+          const entryApp = (over: Record<string, unknown> = {}, entry: unknown = undefined) =>
+            childApplication({
+              session_id: fx.next,
+              class_level_id: nursery,
+              first_name: "Mira",
+              date_of_birth: "2023-01-10",
+              gender: "girl",
+              entry: entry !== undefined ? entry : {
+                group: "sibling",
+                claims: [
+                  { kind: "distance", locality_id: pitampura },
+                  { kind: "sibling", details: { name: "Anika Sharma", section: "4-B" } },
+                  { kind: "birth_order", choice: "second" },
+                ],
+              },
+              ...over,
+            });
+
+          // Sent: the claims with the scheme's own options; the girl child from the gender; the locality from the list.
+          await asServer();
+          const sent = await submit(entryApp());
+          expect(sent).toMatchObject({ kind: "application", duplicate: false, first_list: day(20) });
+          await as(null);
+          const app = await rowOf<{ id: string; entry_scheme_id: string; entry_group: string; locality: string; status: string }>(
+            "select id, entry_scheme_id, entry_group, locality, status from admission_applications where reference = $1",
+            [sent.reference],
+          );
+          expect(app).toMatchObject({ entry_scheme_id: scheme, entry_group: "sibling", locality: "Pitampura", status: "submitted" });
+          const claims = await client.query<{ kind: string; points: number | null; option_id: string | null; locality_id: string | null; details: unknown }>(
+            `select c.kind, o.points, c.option_id, c.locality_id, c.details
+               from admission_application_claims c left join entry_criterion_options o on o.id = c.option_id
+              where c.application_id = $1 order by c.kind`,
+            [app.id],
+          );
+          expect(claims.rows).toEqual([
+            { kind: "birth_order", points: 5, option_id: expect.any(String), locality_id: null, details: {} },
+            { kind: "distance", points: 70, option_id: nearBand, locality_id: pitampura, details: {} },
+            { kind: "girl_child", points: 5, option_id: expect.any(String), locality_id: null, details: {} },
+            { kind: "sibling", points: 10, option_id: expect.any(String), locality_id: null, details: { name: "Anika Sharma", section: "4-B" } },
+          ]);
+          // The ledger: ids, the scheme and the group, no claim.
+          const ledger = await rowOf<{ payload: Record<string, unknown> }>(
+            "select payload from events where entity_id = $1 and action = 'admission_application.submitted'",
+            [app.id],
+          );
+          expect(ledger.payload).toEqual({ kind: "application", session_id: fx.next, class_level_id: nursery, entry_scheme_id: scheme, entry_group: "sibling" });
+
+          // A typed locality waits for the office; a group with no claim points earns none; general is always open.
+          await asServer();
+          const typed = await submit(
+            entryApp({ first_name: "Kabir", gender: "boy" }, { group: "alumni", claims: [{ kind: "distance", locality_typed: "Model Town" }, { kind: "alumni", details: { parent: "mother", year: "1998" } }] }),
+          );
+          await as(null);
+          const typedClaims = await client.query<{ kind: string; option_id: string | null; locality_typed: string | null }>(
+            "select c.kind, c.option_id, c.locality_typed from admission_application_claims c join admission_applications a on a.id = c.application_id where a.reference = $1 order by c.kind",
+            [typed.reference],
+          );
+          expect(typedClaims.rows).toEqual([
+            { kind: "alumni", option_id: null, locality_typed: null },
+            { kind: "distance", option_id: null, locality_typed: "Model Town" },
+          ]);
+          expect((await rowOf<{ locality: string }>("select locality from admission_applications where reference = $1", [typed.reference])).locality).toBe("Model Town");
+
+          // What doesn't fit the scheme is refused, and nothing is kept.
+          await asServer();
+          const refused = async (over: Record<string, unknown>, entry: unknown) =>
+            hintFrom("select public.submit_admission_application('s1', $1)", [JSON.stringify(entryApp({ first_name: `Ira${Math.random()}`.slice(0, 20), ...over }, entry))]);
+          expect(await refused({}, { group: "general", claims: [{ kind: "girl_child" }] })).toBe("application_invalid");
+          expect(await refused({}, { group: "general", claims: [{ kind: "single_parent" }] })).toBe("application_invalid");
+          expect(await refused({}, { group: "general", claims: [{ kind: "interview" }] })).toBe("application_invalid");
+          expect(await refused({}, { group: "management", claims: [] })).toBe("application_invalid");
+          expect(await refused({}, { group: "staff_child", claims: [] })).toBe("application_invalid");
+          expect(await refused({}, { group: "sibling", claims: [] })).toBe("application_invalid");
+          expect(await refused({}, { group: "general", claims: [{ kind: "birth_order", choice: "third" }] })).toBe("application_invalid");
+          expect(await refused({}, { group: "general", claims: [{ kind: "distance", locality_id: s.sess1 }] })).toBe("application_invalid");
+          expect(await refused({}, { group: "general", claims: [{ kind: "distance" }] })).toBe("application_invalid");
+          expect(await refused({}, { group: "general", claims: [{ kind: "sibling" }, { kind: "sibling" }] })).toBe("application_invalid");
+          expect(await refused({}, { group: "general", claims: [{ kind: "sibling", details: { name: 7 } }] })).toBe("application_invalid");
+          expect(await refused({}, { group: "general", claims: [{ kind: "sibling", details: ["a"] }] })).toBe("application_invalid");
+          expect(await refused({}, null)).toBe("application_invalid");
+          // An ordinary Class takes no entry part: the page was out of date.
+          expect(await refused({ session_id: s.sess1, class_level_id: s.lvl3 }, { group: "general", claims: [] })).toBe("application_class_unavailable");
+          await as(null);
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from admission_applications where entry_scheme_id = $1", [scheme])).n).toBe(2);
+
+          // Proofs arrive with the documents.
+          await asServer();
+          const ids = one(await client.query<{ t: { school_id: string; application_id: string } }>("select public.admission_upload_target('s1', $1) as t", [sent.reference])).t;
+          await as(null);
+          await client.query("insert into storage.objects (bucket_id, name, metadata) values ('admission-documents', $1, $2)", [
+            `${ids.school_id}/${ids.application_id}/address_proof-1.pdf`,
+            JSON.stringify({ mimetype: "application/pdf", size: 4000 }),
+          ]);
+          await client.query("insert into storage.objects (bucket_id, name, metadata) values ('admission-documents', $1, $2)", [
+            `${ids.school_id}/${ids.application_id}/address_proof-3.pdf`,
+            JSON.stringify({ mimetype: "application/pdf", size: 4000 }),
+          ]);
+          await asServer();
+          expect(one(await client.query<{ r: unknown }>("select public.record_application_documents('s1', $1) as r", [sent.reference])).r).toEqual([
+            { kind: "address_proof", n: 1 },
+          ]);
+
+          // Who reads the claims, and that nobody writes them.
+          for (const [uid, n] of [[OFF, 6], [ADM, 6], [TPRI, 0], [CUSTK, 0], [GPAR, 0], [P2, 0]] as const) {
+            await as(uid);
+            expect((await client.query("select 1 from admission_application_claims where school_id = $1", [S1])).rowCount, uid).toBe(n);
+          }
+          await as(OFF);
+          expect((await attempt("update admission_application_claims set option_id = null where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("delete from admission_application_claims where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          expect(
+            (await attempt("insert into admission_application_claims (school_id, application_id, scheme_id, kind) values ($1, $2, $3, 'sibling')", [S1, app.id, scheme]))?.message,
+          ).toMatch(/permission denied/i);
+          for (const fn of ["select public.entry_level_offers($1)"]) {
+            expect((await attempt(fn, [S1]))?.message).toMatch(/permission denied/i);
+          }
+
+          // Before forms open, and after the last day: the dates only, and no form.
+          await as(null);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'forms_open'", [scheme, day(1)]);
+          p = await page();
+          expect(p.sessions.find((x) => x.id === fx.next)!.entry!.stage).toBe("before");
+          await asServer();
+          expect(await refused({}, { group: "general", claims: [] })).toBe("application_entry_closed");
+          await as(null);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'forms_open'", [scheme, day(-5)]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'forms_close'", [scheme, day(-1)]);
+          p = await page();
+          expect(p.sessions.find((x) => x.id === fx.next)!.entry!.stage).toBe("after");
+          await asServer();
+          expect(await refused({}, { group: "general", claims: [] })).toBe("application_entry_closed");
+          // After closing day the Class follows the admissions settings again: a session not taking applications isn't offered.
+          await as(null);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'closing'", [scheme, day(-1)]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'first_list'", [scheme, day(-2)]);
+          p = await page();
+          expect(p.sessions.map((x) => x.id)).toEqual([s.sess1]);
+          expect(p.sessions[0]!.classes.find((c) => c.id === nursery)).toMatchObject({ entry: null });
+        });
+      });
+
       // Step 11 (20261006160000): the welcome guide, for a parent.
       it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
         await inTx(async (as) => {
