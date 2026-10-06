@@ -309,13 +309,19 @@
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentMenu.tsx:34"
+     "at": "app/parent/ParentMenu.tsx:41"
+    },
+    {
+     "label": "Welcome guide",
+     "to": "/parent/guide",
+     "when": "A parent with at least one confirmed child (the parent endpoint's children)",
+     "at": "app/parent/ParentMenu.tsx:43"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentMenu.tsx:35"
+     "at": "app/parent/ParentMenu.tsx:44"
     }
    ]
   }
@@ -1989,7 +1995,7 @@
    "area": "School set-up",
    "purpose": "The school's welcome guide for new families, written by the admin: the school's timings, the first day, the uniform and whom to contact, and each Class's book list as the school's own uploaded file.",
    "shows": [
-    "Heading 'Welcome guide', an intro on what a new family reads after their first sign-in, and the note 'Parents can't open the guide in Rahat yet. It reaches them in the next update: once after they confirm their child, and from their menu.'",
+    "Heading 'Welcome guide' and an intro on what a new family reads after their first sign-in",
     "'About your school': four boxes, School timings, The first day, Uniform and Whom to contact, each with a hint and a count such as '120 of 2,000 characters'; 'Save the guide'; 'Last saved 6 Oct, 1:05 pm' once saved",
     "'How parents see it', beside the boxes on a wide screen: the parts as typed, 'Not written yet: parents don't see this part.' for an empty one, or 'Nothing written yet. Parents will see the book list for their child's Class on its own.'",
     "'Book lists': an intro (one PDF, or up to three photos of the printed list; upload a new one when the list changes; parents see the newest; the earlier ones stay as records), then one row per Class: 'No book list yet', or '2 pages, uploaded 6 Oct, 1:10 pm' with 'Open page 1', 'Open page 2' (or 'Open' for one page)",
@@ -2158,7 +2164,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Parents cannot open the guide yet: step 11 of docs/admissions.md shows it to them, once after they confirm their child and from their menu, and the page says so. Book lists are kept for good: nothing in Rahat deletes one, so an upload by mistake is replaced by uploading the right list, and stays among the earlier lists."
+   "asBuilt": "Parents read the guide on their own page (/parent/guide, step 11 of docs/admissions.md): it opens by itself once after they say yes to a newly admitted child, and from their menu. Book lists are kept for good: nothing in Rahat deletes one, so an upload by mistake is replaced by uploading the right list, and stays among the earlier lists."
   },
   {
    "route": "/[school]/admin/staff",
@@ -5188,6 +5194,7 @@
     "'Couldn't load' with the server's own message (for example 'Couldn't load right now. Try again in a moment.' or 'Couldn't reach Rahat. Check your connection and try again.') and 'Try again'",
     "When a school is waiting for an answer, one school at a time: 'You've been invited as a parent at [school name].' and 'Is this your child's school?' with 'That's the school' and 'This isn't right'",
     "Then 'Confirm your children' and 'The school linked these children to your email address. Confirm each one that belongs to your family.' Each child gets a card with name and class only (never date of birth) and a 'This is my child' button ('Saving…' while saving). An error line appears if a save fails, and 'These aren't my children' sits at the bottom.",
+    "After the last yes: 'One moment.' while Rahat looks at the school's welcome guide, then the guide itself when there is something in it for those children, or the child's page as before",
     "Pop-up 'This isn't your family?' with 'You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.' and 'Go back' / 'Yes, this isn't my family'. An error line appears if the answer can't be saved.",
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class",
@@ -5277,6 +5284,12 @@
    "leadsTo": [
     {
      "label": "automatic redirect",
+     "to": "/parent/guide",
+     "when": "right after the parent says yes to the last child waiting, when the school has written its guide or the child's Class has a book list (once: the yes is given once per child)",
+     "at": "app/parent/ParentHome.tsx:63"
+    },
+    {
+     "label": "automatic redirect",
      "to": "/parent/children/[studentId]",
      "when": "exactly one confirmed child and nothing waiting",
      "at": "app/parent/FamilyHome.tsx:33"
@@ -5303,7 +5316,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "a member of staff with no family here (on to their own home)",
-     "at": "app/parent/ParentHome.tsx:43"
+     "at": "app/parent/ParentHome.tsx:51"
     }
    ],
    "access": [
@@ -5340,7 +5353,7 @@
      ],
      "result": "redirect:/[school]/admin",
      "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
-     "at": "app/parent/ParentHome.tsx:43",
+     "at": "app/parent/ParentHome.tsx:51",
      "text": "if (isStaff) router.replace(\"/app\");"
     },
     {
@@ -5354,7 +5367,7 @@
      ],
      "result": "redirect:/[school]",
      "note": "A member of staff with no family here lands on their own school's home, by way of /app. The owner's decision, 2 October 2026 (#202). A member of staff who is also a parent sees only their own children instead.",
-     "at": "app/parent/ParentHome.tsx:43",
+     "at": "app/parent/ParentHome.tsx:51",
      "text": "if (isStaff) router.replace(\"/app\");"
     }
    ],
@@ -5590,6 +5603,116 @@
    ],
    "differences": "The row of children's names shows only with two or more children. The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
    "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202)."
+  },
+  {
+   "route": "/parent/guide",
+   "name": "Welcome to the school (the school's welcome guide)",
+   "area": "Parents",
+   "purpose": "The school's welcome guide, for a parent: what the school's admin wrote (timings, the first day, the uniform, whom to contact) and, for each of their children, the Class teacher and the book list of the child's Class. It opens by itself once, right after the parent says yes to a newly admitted child, and from the menu under their name.",
+   "shows": [
+    "Header: the 'Rahat' wordmark and the menu under the parent's name",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the guide can't be read",
+    "With one school: 'Welcome to [school name].'; with children at two or more schools: 'Welcome guides', then each school's name over its own guide",
+    "'What your school wants every new family to know, and the books for your child's Class.'",
+    "The parts the school has written, in order, each under its heading: 'School timings', 'The first day', 'Uniform', 'Whom to contact'; a part left empty is not shown. If the school has written nothing: 'The school hasn't written its welcome guide yet. Its office can tell you the timings and where to buy the uniform.'",
+    "A card per child, beside the guide on a wide screen: the child's name, their Section (such as '4-A') or else their Class, 'Class teacher' and the name once the child is in a Section that has one, and 'Book list, Class IV' with 'Uploaded 6 Oct 2026' and 'Open' (or 'Open page 1', 'Open page 2'), or 'No book list here yet. The school adds it when it's ready.'",
+    "Under the cards: 'Each link works for ten minutes. Reload the page for new ones.', or 'Couldn't make the links to the book list just now. Reload the page.'",
+    "A button: 'Go to [child's name]'s page' with one child, 'Go to your children' with two or more"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Open / Open page N (a book list)",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "app/parent/WelcomeGuide.tsx:158",
+     "toNote": "the stored file, through a link that works for ten minutes"
+    },
+    {
+     "label": "Go to [child's name]'s page",
+     "to": "/parent/children/[studentId]",
+     "when": "one confirmed child",
+     "at": "app/parent/WelcomeGuide.tsx:78"
+    },
+    {
+     "label": "Go to your children",
+     "to": "/parent",
+     "when": "two or more confirmed children",
+     "at": "app/parent/WelcomeGuide.tsx:78"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:134"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:178",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the guide of each school where they have one.",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only the guides of the schools where they have said yes to a child, and only their own children's cards. The Class teacher is named only for a child placed in a Section that has one; a child not placed yet shows their Class and its book list. With children at two schools, each school's guide is shown under its name.",
+   "asBuilt": "Everything comes from GET /api/parent/guide, which reads parent_welcome_guides() (migration 20261006160000), self-scoped to the parent's own confirmed children. Only the newest book list of a Class is shown; the earlier ones stay with the school. The guide opens by itself only after a yes given in Rahat, so a parent who confirmed before step 11 finds it in the menu instead."
   },
   {
    "route": "/privacy",

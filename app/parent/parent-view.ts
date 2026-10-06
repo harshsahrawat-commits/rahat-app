@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/dates";
+import { formatDate, istToday } from "@/lib/dates";
 import { PARENT_COPY } from "./copy";
 
 /**
@@ -270,3 +270,79 @@ export function deniedScreen(message: string): {
 } {
   return { message, action: { label: PARENT_COPY.signOut, kind: "sign-out" } };
 }
+
+// ── The school's welcome guide (docs/admissions.md, step 11) ────────────────
+
+/** One page of a book list, as /api/parent/guide gives it: a ten-minute link, or null when it couldn't be made. */
+export type GuidePageLink = { n: number; type: string; url: string | null };
+
+export type GuideChild = {
+  id: string;
+  fullName: string;
+  /** The child's Section, as the child's page shows it; null until placed. */
+  classLabel: string | null;
+  /** The Class the book list is for; null when the school hasn't said. */
+  className: string | null;
+  /** Named only once the child is in a Section that has one (the owner's default, 6 October 2026). */
+  classTeacher: string | null;
+  bookList: { uploadedAt: string | null; pages: GuidePageLink[] } | null;
+};
+
+export type GuideText = { timings: string; firstDay: string; uniform: string; contacts: string; updatedAt: string };
+
+export type GuideSchool = {
+  schoolId: string;
+  schoolName: string;
+  /** Null until the school's admin first saves its guide. */
+  guide: GuideText | null;
+  children: GuideChild[];
+};
+
+/** The parts the school has written, in the order the admin writes them; an empty part is left out. */
+export function guideParts(guide: GuideText | null): Array<{ label: string; text: string }> {
+  if (!guide) return [];
+  const labels = PARENT_COPY.guide.parts;
+  return [
+    { label: labels.timings, text: guide.timings },
+    { label: labels.firstDay, text: guide.firstDay },
+    { label: labels.uniform, text: guide.uniform },
+    { label: labels.contacts, text: guide.contacts },
+  ]
+    .map((part) => ({ ...part, text: part.text.trim() }))
+    .filter((part) => part.text.length > 0);
+}
+
+/**
+ * Whether the guide opens by itself after the parent has just said yes to
+ * these children (the owner's decision, 6 October 2026: it opens by itself
+ * once, for the parent of a newly admitted child, and every parent can open
+ * it from their menu). The yes happens once per child, so this is the "once".
+ *
+ * Only when there is something to read for one of those children: their
+ * school has written a part, or their Class has a book list. A guide with
+ * nothing in it would be a page that exists only to be tapped past, so the
+ * parent goes on to their child as before. A failed read never stands
+ * between a parent and their child either.
+ */
+export function opensAfterConfirming(guide: Loaded<GuideSchool[]>, justConfirmed: readonly string[]): boolean {
+  if (!guide.ok || justConfirmed.length === 0) return false;
+  return guide.value.some(
+    (school) =>
+      school.children.some((child) => justConfirmed.includes(child.id)) &&
+      (guideParts(school.guide).length > 0 ||
+        school.children.some((child) => justConfirmed.includes(child.id) && child.bookList !== null)),
+  );
+}
+
+/** "6 Oct 2026", the day in India a book list was uploaded. */
+export function uploadedOn(timestamp: string | null): string | null {
+  if (!timestamp) return null;
+  const when = new Date(timestamp);
+  if (Number.isNaN(when.getTime())) return null;
+  const d = istToday(when);
+  return formatDate(`${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`);
+}
+
+/** Where the guide lives: one page for the whole family, a school at a time. */
+export const GUIDE_PATH = "/parent/guide";
+

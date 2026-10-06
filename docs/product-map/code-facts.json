@@ -7691,6 +7691,95 @@
    "api": []
   },
   {
+   "route": "/parent/guide",
+   "file": "app/parent/(family)/guide/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/parent/layout.tsx",
+    "app/parent/(family)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "push",
+     "computed": "leaveFor",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "page.url",
+     "at": "app/parent/WelcomeGuide.tsx:158",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/parent/layout.tsx:37",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/parent/layout.tsx:37",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
    "route": "/parent/me",
    "file": "app/parent/me/page.tsx",
    "layouts": [
@@ -7844,11 +7933,17 @@
      "kind": "push",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentHome.tsx:43",
+     "at": "app/parent/ParentHome.tsx:51",
      "from": "screen",
      "targets": [
       "/app"
      ]
+    },
+    {
+     "kind": "push",
+     "computed": "GUIDE_PATH",
+     "at": "app/parent/ParentHome.tsx:63",
+     "from": "screen"
     },
     {
      "kind": "redirect",

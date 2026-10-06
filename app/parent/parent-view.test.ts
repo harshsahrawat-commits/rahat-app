@@ -9,10 +9,14 @@ import {
   gateDecision,
   groupChildren,
   groupPending,
+  guideParts,
   homeModel,
   identityFields,
+  opensAfterConfirming,
   pendingCard,
+  uploadedOn,
   type ChildRow,
+  type GuideSchool,
   type Loaded,
   type PendingRow,
 } from "./parent-view";
@@ -342,6 +346,58 @@ describe("the screen a denial ends on", () => {
     const screen = deniedScreen("anything");
     expect(screen.action.kind).toBe("sign-out");
     expect(Object.keys(screen)).toEqual(["message", "action"]);
+  });
+});
+
+// ── The school's welcome guide (docs/admissions.md, step 11) ────────────────
+describe("the welcome guide", () => {
+  const WRITTEN = { timings: " 7:45 am to 2 pm. ", firstDay: "", uniform: "Shah Uniforms.", contacts: "  ", updatedAt: "2026-10-06T07:00:00Z" };
+  const LIST = { uploadedAt: "2026-10-05T20:00:00Z", pages: [{ n: 1, type: "application/pdf", url: "https://files.test/1" }] };
+  const school = (over: Partial<GuideSchool> = {}): GuideSchool => ({
+    schoolId: SCHOOL_A.schoolId,
+    schoolName: SCHOOL_A.schoolName,
+    guide: WRITTEN,
+    children: [{ id: "child-1", fullName: "Aarav Sharma", classLabel: "4-A", className: "Class IV", classTeacher: "Kavita Rao", bookList: null }],
+    ...over,
+  });
+  const ok = (value: GuideSchool[]): Loaded<GuideSchool[]> => ({ ok: true, value });
+
+  it("shows the parts the school wrote, in the admin's order, and leaves an empty part out", () => {
+    expect(guideParts(WRITTEN)).toEqual([
+      { label: "School timings", text: "7:45 am to 2 pm." },
+      { label: "Uniform", text: "Shah Uniforms." },
+    ]);
+    expect(guideParts(null)).toEqual([]);
+  });
+
+  it("opens by itself after a yes when the school has written something for that child", () => {
+    expect(opensAfterConfirming(ok([school()]), ["child-1"])).toBe(true);
+  });
+
+  it("opens for the child's book list alone, when the school has written nothing", () => {
+    const listOnly = school({ guide: null, children: [{ ...school().children[0]!, bookList: LIST }] });
+    expect(opensAfterConfirming(ok([listOnly]), ["child-1"])).toBe(true);
+  });
+
+  it("does not open when there is nothing to read, or nothing was just confirmed, or the read failed", () => {
+    expect(opensAfterConfirming(ok([school({ guide: null })]), ["child-1"])).toBe(false);
+    expect(opensAfterConfirming(ok([school({ guide: { ...WRITTEN, timings: "", uniform: "" } })]), ["child-1"])).toBe(false);
+    expect(opensAfterConfirming(ok([school()]), [])).toBe(false);
+    expect(opensAfterConfirming({ ok: false, error: "Couldn't load right now." }, ["child-1"])).toBe(false);
+  });
+
+  it("looks only at the school of the children just confirmed", () => {
+    // A brother at another school with a written guide doesn't open it for this child.
+    const other = school({ schoolId: SCHOOL_B.schoolId, schoolName: SCHOOL_B.schoolName, children: [{ ...school().children[0]!, id: "child-2" }] });
+    expect(opensAfterConfirming(ok([school({ guide: null }), other]), ["child-1"])).toBe(false);
+    expect(opensAfterConfirming(ok([school({ guide: null }), other]), ["child-1", "child-2"])).toBe(true);
+  });
+
+  it("dates a book list by India's day, the way an Indian parent reads it", () => {
+    // 8:00 pm UTC on 5 October is 1:30 am on 6 October in India.
+    expect(uploadedOn("2026-10-05T20:00:00Z")).toBe("6 Oct 2026");
+    expect(uploadedOn(null)).toBeNull();
+    expect(uploadedOn("not a time")).toBeNull();
   });
 });
 
