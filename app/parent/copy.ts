@@ -56,8 +56,10 @@ export const PARENT_COPY = {
 
   /**
    * The one dialog. A no at either stage arrives here first. It asks the parent
-   * to tell the office themselves, because Rahat only records the answer: no
-   * staff screen shows it yet (#108; the office's view of it is part of #3).
+   * to tell the office themselves too: the office sees the answer on the
+   * child's record and the application's page, where it corrects the email
+   * (docs/admissions.md, steps 9 and 9a), but only a call says what the right
+   * address is.
    */
   dialog: {
     heading: "This isn't your family?",

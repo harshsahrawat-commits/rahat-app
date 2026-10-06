@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { receivedAt } from "@/lib/admissions/applications";
+import { readOtherChildren, readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
+import { can } from "@/lib/permissions/check";
 import { codesForChild, staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { isUuid } from "@/lib/school/sessions";
@@ -9,12 +12,17 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
+import ParentSignIn, { type RecordParent } from "./ParentSignIn";
 
 export const metadata = { title: "Student — Rahat" };
 
 /**
  * The school-level student record: one child, as the person looking may see
- * them (the owner's access rule of 3 October 2026, #64). View-only.
+ * them (the owner's access rule of 3 October 2026, #64). View-only, except
+ * the parent's sign-in (docs/admissions.md, step 9a): whoever admits children
+ * (the office by default) corrects the email a parent signs in with, gives the
+ * sign-in to the child's other parent, or takes it away (ParentSignIn.tsx); the
+ * admin sees it.
  *
  * Every member of staff finds any child: their name, admission number, and
  * Class and Section today. The rest is shown by what reaches this child for
@@ -132,6 +140,17 @@ export default async function StudentRecordPage({
         placeNow.sections.name,
       )
     : null;
+  // The parent's sign-in, for whoever changes it and for the admin: who signs
+  // in and what each has answered, and each parent's other children, whom a
+  // change to their sign-in also reaches.
+  const canChange = can(actor, "pupils.admit");
+  const signIns = canChange || isAdmin ? await readParentsOnRecord(supabase, schoolId, studentId) : [];
+  const otherChildren = canChange ? await readOtherChildren(supabase, schoolId, signIns.map((p) => p.guardianId), studentId) : {};
+  const recordParents: RecordParent[] = signIns.map(({ at, ...p }) => ({
+    ...p,
+    atWords: at ? receivedAt(at) : null,
+    others: otherChildren[p.guardianId] ?? [],
+  }));
   const hidden = !sees.details || !sees.family || !sees.health;
   const terms = termsFor(settings);
 
@@ -202,6 +221,16 @@ export default async function StudentRecordPage({
               )}
             </div>
           </>
+        ) : null}
+        {canChange || isAdmin ? (
+          <ParentSignIn
+            school={school}
+            studentId={studentId}
+            child={student.full_name.trim().split(/\s+/)[0] || student.full_name}
+            parents={recordParents}
+            canChange={canChange}
+            isAdmin={isAdmin}
+          />
         ) : null}
         {sees.health ? (
           health ? (

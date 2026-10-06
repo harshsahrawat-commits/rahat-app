@@ -6,8 +6,9 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * Taking a parent's sign-in off a guardian record, with Supabase and "who is
  * asking" mocked. The database's own rule on the column (only whoever admits
  * children, migration 20261005240000) is proven in the tenant-isolation
- * suite; here: the checks that come first, the compare-and-set, what it never
- * touches, and the ledger line.
+ * suite; here: the checks that come first, the compare-and-set against the
+ * sign-in it read, the old answers cleared, what it never touches, and the
+ * ledger line. The work is lib/admissions/parent-sign-in.ts.
  */
 
 const { mockStaffForAction, mockRevalidatePath, mockRecordEvent, mockCreateAdminClient } = vi.hoisted(() => ({
@@ -30,7 +31,7 @@ const AUTH_USER = "00000000-0000-4000-8000-000000000003";
 
 /** A guardian on this school's register who holds a sign-in, and a clear that matches it. */
 const linked = (over: MockResponses = {}): MockResponses => ({
-  "guardians.select": { data: { id: GUARDIAN } },
+  "guardians.select": { data: { id: GUARDIAN, user_id: AUTH_USER } },
   "guardians.update": { data: [{ id: GUARDIAN }] },
   ...over,
 });
@@ -98,7 +99,7 @@ describe("unlinkParentAccount: the write", () => {
     const after = chain.slice(update);
     expect(after).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", GUARDIAN] }));
     expect(after).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
-    expect(after).toContainEqual(expect.objectContaining({ method: "not", args: ["user_id", "is", null] }));
+    expect(after).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", AUTH_USER] }));
     const event = mockRecordEvent.mock.calls[0]![1];
     expect(event).toMatchObject({ schoolId: SCHOOL, actorId: STAFF, entityType: "guardian", entityId: GUARDIAN, action: "guardian.account_unlinked" });
     expect(event.payload).toEqual({ guardian_id: GUARDIAN, unlinked_count: 1 });
@@ -113,13 +114,36 @@ describe("unlinkParentAccount: the write", () => {
     expect(mockCreateAdminClient).not.toHaveBeenCalled();
   });
 
+  it("clears the answers the old sign-in gave on the record's links, so the parent is asked again and shows on the record", async () => {
+    const supabase = setup();
+    await unlinkParentAccount("sunrise", { guardianId: GUARDIAN });
+    const links = supabase.callsFor("student_guardians");
+    const updates = links.filter((c) => c.method === "update").map((c) => c.args[0]);
+    expect(updates).toEqual(expect.arrayContaining([{ confirmed_at: null, confirmed_by: null }, { denied_at: null, denied_by: null }]));
+    expect(links).toContainEqual(expect.objectContaining({ method: "eq", args: ["guardian_id", GUARDIAN] }));
+    expect(links).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+  });
+
   it("reports a guardian with no sign-in to remove calmly, never as a success", async () => {
-    for (const data of [[], null]) {
-      setup(linked({ "guardians.update": { data } }));
+    for (const responses of [
+      linked({ "guardians.select": { data: { id: GUARDIAN, user_id: null } } }),
+      linked({ "guardians.update": { data: [] } }),
+      linked({ "guardians.update": { data: null } }),
+    ]) {
+      setup(responses);
       expect(await unlinkParentAccount("sunrise", { guardianId: GUARDIAN })).toEqual({ ok: false, error: "That parent doesn't have a sign-in to remove." });
     }
     expect(mockRecordEvent).not.toHaveBeenCalled();
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("says Rahat couldn't be reached when the read fails, rather than that the parent is gone", async () => {
+    const supabase = setup(linked({ "guardians.select": { error: { code: "08006", message: "connection lost" } } }));
+    expect(await unlinkParentAccount("sunrise", { guardianId: GUARDIAN })).toEqual({
+      ok: false,
+      error: "Couldn't reach Rahat just now. Try again in a moment.",
+    });
+    expect(supabase.callsFor("guardians").some((c) => c.method === "update")).toBe(false);
   });
 
   it("returns calm words on a write failure", async () => {

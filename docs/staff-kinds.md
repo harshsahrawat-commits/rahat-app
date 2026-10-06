@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-05 at 95e28e3
+verified: 2026-10-06 at 4293aea
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -112,7 +112,7 @@ health from them, and the screens ask the database which codes a person holds.
 | `staff.manage` | Add, change and remove staff, and define kinds | admin only |
 | `pupils.details` | A child's personal details: date of birth, admission | by reach (below) |
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
-| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving or taking away a parent's sign-in follows this ability since step 9 (#239); correcting details and recording a leaving have no screen yet |
+| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; correcting details and recording a leaving have no screen yet |
 | `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes |
 | `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026) |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |

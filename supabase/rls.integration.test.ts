@@ -8165,6 +8165,50 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("correcting a sign-in from the child's record (step 9a): the office moves it to the right account and clears the old one's no, so the parent shows on the record again and is asked again", async () => {
+        await inTx(async (as) => {
+          const STRANGER = "00000000-3333-3333-3333-0000000000f9";
+          await as(null);
+          await client.query("insert into auth.users (id, email) values ($1, 'stranger@example.test')", [STRANGER]);
+          const child = await insId("insert into students (school_id, full_name) values ($1, 'Asha Child') returning id", [S1]);
+          const mother = await insId(
+            "insert into guardians (school_id, full_name, email, user_id) values ($1, 'Asha Mother', 'asha@exmaple.test', $2) returning id",
+            [S1, STRANGER],
+          );
+          await client.query(
+            "insert into student_guardians (school_id, student_id, guardian_id, relation, is_primary_contact) values ($1, $2, $3, 'mother', true)",
+            [S1, child, mother],
+          );
+          // The mistyped address's owner said the child isn't theirs: the mother drops off the record's family list.
+          await client.query("update student_guardians set denied_at = now(), denied_by = $1 where guardian_id = $2", [STRANGER, mother]);
+          const contacts = async () =>
+            (await client.query<{ guardian_id: string }>("select guardian_id from public.child_family_contacts($1)", [child])).rows.map((r) => r.guardian_id);
+          await as(OFF);
+          expect(await contacts()).toEqual([]);
+
+          // The office corrects the email: the sign-in moves to the right account
+          // (compare-and-set against the one read), then the old one's answers go.
+          const moved = await client.query("update guardians set user_id = $1, email = 'asha@example.test' where id = $2 and user_id = $3", [
+            GPAR4,
+            mother,
+            STRANGER,
+          ]);
+          expect(moved.rowCount).toBe(1);
+          const cleared = await client.query(
+            "update student_guardians set denied_at = null, denied_by = null where guardian_id = $1 and denied_by is not null and denied_by <> $2",
+            [mother, GPAR4],
+          );
+          expect(cleared.rowCount).toBe(1);
+          expect(await contacts()).toEqual([mother]);
+
+          // The right parent is asked about the child, and sees nothing of the child until they confirm.
+          await as(GPAR4);
+          const pending = await client.query<{ student_id: string }>("select student_id from public.parent_pending_confirmations()");
+          expect(pending.rows.map((r) => r.student_id)).toContain(child);
+          expect((await client.query("select id from students where id = $1", [child])).rowCount).toBe(0);
+        });
+      });
+
 
       it("admit_student admits into a Class only; place_student places later, and fills in a missing Class", async () => {
         await inTx(async (as) => {

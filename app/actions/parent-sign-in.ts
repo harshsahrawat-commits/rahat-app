@@ -1,19 +1,24 @@
 "use server";
 
 /**
- * Give an accepted application's parent their sign-in again, when it could
- * not be given on accepting (docs/admissions.md, step 9): "Give the sign-in"
- * on the application's page. Only
- * whoever holds "admit children" (pupils.admit); the database holds the same
- * rule on the sign-in itself (migration 20261005240000). The work is
- * lib/admissions/parent-sign-in.ts, the same as on accepting.
+ * A parent's sign-in, from the office's pages (docs/admissions.md, steps 9 and
+ * 9a). Only whoever holds "admit children" (pupils.admit); the database holds
+ * the same rule on the sign-in itself (migration 20261005240000). The work is
+ * lib/admissions/parent-sign-in.ts.
  *
- * The school comes from the address (#34).
+ *  - giveSignInAgain: an accepted application's parent, when it could not be
+ *    given on accepting ("Give the sign-in" on the application's page).
+ *  - changeParentSignIn: from the child's record, give one of the child's
+ *    parents the sign-in for an email: correcting the email they sign in with,
+ *    or moving it to them from the child's other parent.
+ *
+ * Taking a sign-in away is app/actions/guardians.ts. The school comes from the
+ * address (#34).
  */
 
 import { revalidatePath } from "next/cache";
 import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy";
-import { giveParentSignIn } from "@/lib/admissions/parent-sign-in";
+import { giveParentSignIn, setParentSignIn } from "@/lib/admissions/parent-sign-in";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
@@ -33,5 +38,30 @@ export async function giveSignInAgain(slug: string, applicationId: string): Prom
   if (!can(gate.actor, "pupils.admit")) return { ok: false, error: words.notAllowed };
   const outcome = await giveParentSignIn(gate.actor, applicationId);
   if (outcome.ok) revalidatePath("/[school]", "layout");
+  return outcome;
+}
+
+export type ChangeSignInResult =
+  | { ok: true; kind: "created" | "existing"; email: string; emailed: boolean; movedFrom: string[] }
+  | { ok: false; error: string; field?: "email" };
+
+/** The refusals that are about the email typed, shown beside it. */
+const ABOUT_THE_EMAIL = new Set<string>([words.invalidEmail, words.unchanged, words.admin, words.otherParent]);
+
+export async function changeParentSignIn(
+  slug: string,
+  input: { studentId: string; guardianId: string; email: string },
+): Promise<ChangeSignInResult> {
+  if (!isUuid(input?.studentId) || !isUuid(input?.guardianId)) return { ok: false, error: words.notOnRecord };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? copy.errors.signIn : words.notAllowed };
+  }
+  if (!can(gate.actor, "pupils.admit")) return { ok: false, error: words.notAllowed };
+  const outcome = await setParentSignIn(gate.actor, { studentId: input.studentId, guardianId: input.guardianId, email: String(input.email ?? "") });
+  // Also after a refusal: when a sign-in was given but the other parent's could
+  // not be taken away, the page must show both.
+  revalidatePath("/[school]", "layout");
+  if (!outcome.ok) return ABOUT_THE_EMAIL.has(outcome.error) ? { ...outcome, field: "email" } : outcome;
   return outcome;
 }

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-05 at 95e28e3
+verified: 2026-10-06 at 4293aea
 ---
 
 # How Rahat understands a school
@@ -1086,8 +1086,9 @@ signed-in people, and run Supabase's advisor again (#47).
   ready to use, they sign in with a six-digit code, and Rahat sends a plain
   welcome email with no link. The school's office sees when a parent has said
   "This isn't my family". Built for a child admitted from an application
-  ([admissions.md](admissions.md), step 9); a child admitted directly gives no
-  parent a sign-in yet.
+  ([admissions.md](admissions.md), step 9), and the office corrects, moves or
+  takes away a parent's sign-in on the child's record (step 9a); a child
+  admitted directly gives no parent a sign-in yet.
 - **Parents confirm and correct their child's details** in Rahat, and a
   change takes effect when the parent saves it, with no approval by the office
   (the owner's decision, 23 September 2026; #112). In Classes XI and XII they

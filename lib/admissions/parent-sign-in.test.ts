@@ -22,7 +22,7 @@ vi.mock("@/lib/auth/resolve-account", () => ({ resolveAccount: mockResolveAccoun
 vi.mock("@/lib/email/parent-welcome", () => ({ sendParentWelcome: mockSendWelcome }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { giveParentSignIn } from "./parent-sign-in";
+import { giveParentSignIn, setParentSignIn } from "./parent-sign-in";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -179,5 +179,142 @@ describe("giving the parent their sign-in", () => {
     });
     const second = actorWith(world());
     expect(await giveParentSignIn(second.actor, APP)).toEqual({ ok: false, error: "Sign-ins can't be given just now. Try again later." });
+  });
+});
+
+describe("changing a child's parent sign-in from the child's record (step 9a)", () => {
+  const MOTHER = GUARDIAN;
+  const FATHER = id(10);
+  const OLD = id(11);
+  const family = (over: MockResponses = {}): MockResponses => ({
+    "student_guardians.select": { data: [{ guardian_id: MOTHER }, { guardian_id: FATHER }] },
+    "students.select": { data: { full_name: "Anika Test" } },
+    "schools.select": { data: { name: "Sunrise School" } },
+    "guardians.select": {
+      data: [
+        { id: MOTHER, full_name: "Pooja Parent Test", email: "pooja@exmaple.test", user_id: OLD },
+        { id: FATHER, full_name: "Vikram Test", email: "vikram@example.test", user_id: null },
+      ],
+    },
+    "guardians.update": { data: [{ id: "row" }] },
+    ...over,
+  });
+  /** Each update of guardians, with the filters that followed it. */
+  const guardianUpdates = (supabase: ReturnType<typeof actorWith>["supabase"]) => {
+    const calls = supabase.callsFor("guardians");
+    return calls.flatMap((c, i) => {
+      if (c.method !== "update") return [];
+      const next = calls.findIndex((d, j) => j > i && ["select", "update"].includes(d.method) && d.args.length !== 1);
+      return [{ set: c.args[0], filters: calls.slice(i + 1, next === -1 ? undefined : next + 1) }];
+    });
+  };
+
+  it("corrects the email a parent signs in with: the record and its sign-in move to the right address, which is welcomed", async () => {
+    const { supabase, actor } = actorWith(family());
+    const outcome = await setParentSignIn(actor, { studentId: CHILD, guardianId: MOTHER, email: " Pooja@Example.test " });
+    expect(outcome).toEqual({ ok: true, kind: "created", email: "pooja@example.test", emailed: true, movedFrom: [] });
+    expect(mockResolveAccount).toHaveBeenCalledWith(expect.anything(), "pooja@example.test");
+    const [put] = guardianUpdates(supabase);
+    expect(put?.set).toEqual({ user_id: USER, email: "pooja@example.test" });
+    // A compare-and-set against the sign-in read: never over a change made a moment ago.
+    expect(put?.filters).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", OLD] }));
+    expect(put?.filters).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    // The old sign-in's answers go; the new one confirms the child itself.
+    const links = supabase.callsFor("student_guardians");
+    expect(links.filter((c) => c.method === "update").map((c) => c.args[0])).toEqual(
+      expect.arrayContaining([{ confirmed_at: null, confirmed_by: null }, { denied_at: null, denied_by: null }]),
+    );
+    expect(links).toContainEqual(expect.objectContaining({ method: "neq", args: ["confirmed_by", USER] }));
+    expect(mockSendWelcome).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "new", reason: "given", to: "pooja@example.test", childName: "Anika Test", school: "Sunrise School" }),
+    );
+    const event = mockRecordEvent.mock.calls.find((c) => c[1].action === "guardian.sign_in_given")![1];
+    expect(event.payload).toEqual({ student_id: CHILD, account: "created", emailed: true, corrected: true, moved_from: [] });
+    expect(JSON.stringify(mockRecordEvent.mock.calls.map((c) => c[1]))).not.toContain("example.test");
+  });
+
+  it("gives the sign-in to the other parent and takes it from the one who had it: one parent signs in for a child", async () => {
+    const { supabase, actor } = actorWith(family());
+    const outcome = await setParentSignIn(actor, { studentId: CHILD, guardianId: FATHER, email: "vikram@example.test" });
+    expect(outcome).toEqual({ ok: true, kind: "created", email: "vikram@example.test", emailed: true, movedFrom: ["Pooja Parent Test"] });
+    const [put, letGo] = guardianUpdates(supabase);
+    expect(put?.set).toEqual({ user_id: USER, email: "vikram@example.test" });
+    expect(put?.filters).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", FATHER] }));
+    expect(put?.filters).toContainEqual(expect.objectContaining({ method: "is", args: ["user_id", null] }));
+    expect(letGo?.set).toEqual({ user_id: null });
+    expect(letGo?.filters).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", MOTHER] }));
+    expect(letGo?.filters).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", OLD] }));
+    const actions = mockRecordEvent.mock.calls.map((c) => [c[1].action, c[1].entityId]);
+    expect(actions).toEqual(expect.arrayContaining([["guardian.account_unlinked", MOTHER], ["guardian.sign_in_given", FATHER]]));
+    expect(mockRecordEvent.mock.calls.find((c) => c[1].action === "guardian.sign_in_given")![1].payload).toMatchObject({ corrected: false, moved_from: [MOTHER] });
+  });
+
+  it("moves a family's one sign-in between its parents when the father is to use the same email: the mother lets go of it first", async () => {
+    mockResolveAccount.mockResolvedValue({ kind: "existing", userId: OLD });
+    const { supabase, actor } = actorWith(family());
+    const outcome = await setParentSignIn(actor, { studentId: CHILD, guardianId: FATHER, email: "pooja@exmaple.test" });
+    expect(outcome).toEqual({ ok: true, kind: "existing", email: "pooja@exmaple.test", emailed: true, movedFrom: ["Pooja Parent Test"] });
+    expect(guardianUpdates(supabase).map((u) => u.set)).toEqual([{ user_id: null }, { user_id: OLD, email: "pooja@exmaple.test" }]);
+    expect(mockSendWelcome).toHaveBeenCalledWith(expect.objectContaining({ kind: "existing", reason: "given" }));
+  });
+
+  it("refuses a malformed email, a parent no longer on the child's record, and an email that is already the sign-in's, changing nothing", async () => {
+    let { supabase, actor } = actorWith(family());
+    expect(await setParentSignIn(actor, { studentId: CHILD, guardianId: MOTHER, email: "not an email" })).toEqual({
+      ok: false,
+      error: "That email address doesn't look right.",
+    });
+    expect(supabase.calls).toHaveLength(0);
+    ({ supabase, actor } = actorWith(family()));
+    expect(await setParentSignIn(actor, { studentId: CHILD, guardianId: id(99), email: "x@example.test" })).toEqual({
+      ok: false,
+      error: "That parent isn't on this child's record any more. Reload the page.",
+    });
+    mockResolveAccount.mockResolvedValue({ kind: "existing", userId: OLD });
+    ({ supabase, actor } = actorWith(family()));
+    expect(await setParentSignIn(actor, { studentId: CHILD, guardianId: MOTHER, email: "Pooja.Sharma@example.test" })).toEqual({
+      ok: false,
+      error: "That is already the email this parent signs in with.",
+    });
+    expect(supabase.callsFor("guardians").some((c) => c.method === "update")).toBe(false);
+    expect(mockSendWelcome).not.toHaveBeenCalled();
+  });
+
+  it("says why the database refused, and removes a sign-in it made for nothing", async () => {
+    const refusing = (error: object): MockResponses["guardians.update"] => (chain) =>
+      chain.some((c) => c.method === "update" && (c.args[0] as { user_id: string | null }).user_id) ? { error } : { data: [{ id: "row" }] };
+    for (const [error, said] of [
+      [{ code: "23514", hint: "parent_is_admin" }, "That email is a school admin's sign-in"],
+      [{ code: "23505" }, "That email already signs in for another parent at your school"],
+    ] as const) {
+      mockDeleteUser.mockClear();
+      const { supabase, actor } = actorWith(family({ "guardians.update": refusing(error) }));
+      const outcome = await setParentSignIn(actor, { studentId: CHILD, guardianId: FATHER, email: "vikram@example.test" });
+      expect(outcome.ok ? "" : outcome.error).toContain(said);
+      expect(mockDeleteUser).toHaveBeenCalledWith(USER);
+      // Nothing was taken from the mother when the father could not be given it.
+      expect(guardianUpdates(supabase).some((u) => (u.set as { user_id: unknown }).user_id === null)).toBe(false);
+    }
+    expect(mockSendWelcome).not.toHaveBeenCalled();
+  });
+
+  it("says plainly when the sign-in was given but the other parent's could not be taken away", async () => {
+    const { actor } = actorWith(
+      family({
+        "guardians.update": (chain) =>
+          chain.some((c) => c.method === "update" && (c.args[0] as { user_id: string | null }).user_id === null) ? { data: [] } : { data: [{ id: "row" }] },
+      }),
+    );
+    expect(await setParentSignIn(actor, { studentId: CHILD, guardianId: FATHER, email: "vikram@example.test" })).toEqual({
+      ok: false,
+      error: "The sign-in was given, but Pooja Parent Test still signs in too. Take that sign-in away below.",
+    });
+    expect(mockSendWelcome).toHaveBeenCalled();
+  });
+
+  it("reports a welcome that couldn't be sent, with the sign-in given", async () => {
+    mockSendWelcome.mockResolvedValue({ ok: false, skipped: true });
+    const { actor } = actorWith(family());
+    expect(await setParentSignIn(actor, { studentId: CHILD, guardianId: MOTHER, email: "pooja@example.test" })).toMatchObject({ ok: true, emailed: false });
   });
 });

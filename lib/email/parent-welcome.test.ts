@@ -31,4 +31,16 @@ describe("the parent's welcome email", () => {
     expect(text).not.toContain("is ready");
     expect(text).not.toMatch(/https?:\/\//);
   });
+
+  it("says the school gave the sign-in, not that it admitted the child, when the office gives it from the child's record", () => {
+    const made = buildParentWelcome({ ...base, reason: "given" }).text;
+    expect(made).toContain("Sunrise School has given you a Rahat sign-in for Anaya Kapoor. It is this email address, ritika.kapoor@example.test.");
+    expect(made).toContain("Rahat asks you to confirm that Anaya is your child.");
+    expect(made).not.toContain("admitted");
+    const joined = buildParentWelcome({ ...base, kind: "existing", reason: "given" }).text;
+    expect(joined).toContain("Sunrise School has added Anaya Kapoor to your Rahat sign-in.");
+    expect(joined).toContain("Next time you sign in at app.userahat.com");
+    expect(joined).not.toContain("admitted");
+    for (const text of [made, joined]) expect(text).not.toMatch(/https?:\/\//);
+  });
 });
