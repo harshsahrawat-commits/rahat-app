@@ -31,6 +31,7 @@ export const SIGN_IN_COPY = {
   confirmed: (child: string, when: string) => `Confirmed ${child} on ${when}.`,
   denied: (child: string, when: string) => `Said on ${when} that ${child} isn't their child. Check the email with the family.`,
   adminNote: "The office gives and changes parents' sign-ins; as the admin you can see them.",
+  arrivedFailed: "Rahat couldn't give the sign-in when the child was admitted. Give it below.",
   actions: {
     change: "Change the email",
     give: (name: string) => `Give ${name} the sign-in`,

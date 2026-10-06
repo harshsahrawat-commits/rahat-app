@@ -69,7 +69,8 @@ describe("giving the parent their sign-in", () => {
     expect(mockResolveAccount).toHaveBeenCalledWith(expect.anything(), EMAIL);
     const chain = supabase.callsFor("guardians");
     const update = chain.findIndex((c) => c.method === "update");
-    expect(chain[update]?.args[0]).toEqual({ user_id: USER });
+    // The record's email becomes the one the sign-in is for (the same here).
+    expect(chain[update]?.args[0]).toEqual({ user_id: USER, email: EMAIL });
     expect(chain.slice(update)).toContainEqual(expect.objectContaining({ method: "is", args: ["user_id", null] }));
     expect(chain.slice(update)).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
     expect(mockSendWelcome).toHaveBeenCalledWith({

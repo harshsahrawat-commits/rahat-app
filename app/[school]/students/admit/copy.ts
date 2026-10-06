@@ -59,6 +59,12 @@ export function admitCopy(t: Terms) {
       main: "Main contact",
       mainHint: "Whom the school contacts first.",
       noMain: "Choose later",
+      signIn: "Rahat sign-in",
+      signInHint:
+        "This parent gets a Rahat sign-in for their email, and an email saying how to sign in, with no link in it. They see the child only after confirming the child is theirs.",
+      noSignIn: "No sign-in for now",
+      signInNeedsEmail: "To give a parent a Rahat sign-in, enter their email.",
+      signInJoins: (name: string) => `${name} already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.`,
     },
     optional: "Optional",
     save: "Admit",
@@ -95,6 +101,9 @@ export function admitCopy(t: Terms) {
       notAllowed: "Only staff who admit children can do this.",
       signIn: "Your sign-in has ended. Sign in again.",
       tryAgain: "Couldn't reach Rahat just now. Try again in a moment.",
+      signInEmail: (who: string) => `Enter the ${who.toLowerCase()}'s email to give them the Rahat sign-in, or choose no sign-in for now.`,
+      knownParents: "Some of this family is already on the school's records. Check them above, then admit again.",
+      signInCouldnt: "Couldn't give the sign-in. Give it from the child's record.",
       couldntSave: "Couldn't save. Try again in a moment.",
     },
   };

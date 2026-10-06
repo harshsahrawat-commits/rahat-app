@@ -7,15 +7,21 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * own rules (only "admit children" writes; the child, admission, place and
  * family saved together; the duplicate check answering the office alone) are
  * proven in the tenant-isolation suite; here: the checks that come first,
- * what is sent, the duplicate step, and the refusals in words.
+ * what is sent, the duplicate step, parents the school already has, the
+ * parent's sign-in after admitting (step 9b; the work itself is tested in
+ * lib/admissions/parent-sign-in.test.ts), and the refusals in words.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockToday } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockToday, mockReadKnownParents, mockGiveSignIn } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockToday: vi.fn(),
+  mockReadKnownParents: vi.fn(),
+  mockGiveSignIn: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+vi.mock("@/lib/admissions/known-parents", () => ({ readKnownParents: mockReadKnownParents }));
+vi.mock("@/lib/admissions/parent-sign-in", () => ({ giveSignInOnAdmission: mockGiveSignIn }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/attendance/register", async (actual) => ({
   ...(await actual<typeof import("@/lib/attendance/register")>()),
@@ -57,6 +63,9 @@ const input = (over: Partial<AdmitInput> = {}): AdmitInput => ({
   ],
   mainContact: "father",
   differentFrom: [],
+  signIn: null,
+  links: [],
+  knownSeen: [],
   ...over,
 });
 
@@ -66,13 +75,15 @@ const sentArgs = (supabase: ReturnType<typeof setup>, fn: string) => supabase.ca
 beforeEach(() => {
   vi.clearAllMocks();
   mockToday.mockReturnValue(TODAY);
+  mockReadKnownParents.mockResolvedValue([]);
+  mockGiveSignIn.mockResolvedValue({ ok: true, kind: "created", email: "rakesh@example.com", emailed: true });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("admitChild", () => {
   it("admits the child with the family in one step, in the school from the address", async () => {
     const supabase = setup(admitted);
-    expect(await admitChild("sunrise", input())).toEqual({ ok: true, id: CHILD });
+    expect(await admitChild("sunrise", input())).toEqual({ ok: true, id: CHILD, signIn: null });
     expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
     expect(sentArgs(supabase, "possible_same_child")).toEqual({
       p_school_id: SCHOOL,
@@ -101,7 +112,7 @@ describe("admitChild", () => {
 
   it("admits into the Class only when no Section is chosen, and then sends no roll number", async () => {
     const supabase = setup(admitted);
-    expect(await admitChild("sunrise", input({ sectionId: null, rollNo: "12" }))).toEqual({ ok: true, id: CHILD });
+    expect(await admitChild("sunrise", input({ sectionId: null, rollNo: "12" }))).toEqual({ ok: true, id: CHILD, signIn: null });
     const args = sentArgs(supabase, "admit_child_with_family");
     expect(args).not.toHaveProperty("p_section_id");
     expect(args).not.toHaveProperty("p_roll_no");
@@ -167,7 +178,7 @@ describe("admitChild", () => {
     });
     expect(first.callsFor("rpc.admit_child_with_family")).toHaveLength(0);
     const second = setup({ ...admitted, ...same });
-    expect(await admitChild("sunrise", input({ differentFrom: [OTHER] }))).toEqual({ ok: true, id: CHILD });
+    expect(await admitChild("sunrise", input({ differentFrom: [OTHER] }))).toEqual({ ok: true, id: CHILD, signIn: null });
     expect(second.callsFor("rpc.admit_child_with_family")).toHaveLength(1);
   });
 
@@ -190,6 +201,112 @@ describe("admitChild", () => {
 
   it("says 'couldn't reach' when the duplicate check cannot be read", async () => {
     setup({ "rpc.possible_same_child": { error: { message: "connection reset" } } });
+    expect(await admitChild("sunrise", input())).toEqual({ ok: false, error: "Couldn't reach Rahat just now. Try again in a moment." });
+  });
+
+  it("gives the parent the office picked the sign-in after admitting, with the admission's names", async () => {
+    const supabase = setup({
+      "rpc.admit_child_with_family": {
+        data: { student_id: CHILD, family: [{ relation: "father", guardian_id: id(7) }, { relation: "mother", guardian_id: id(8) }] },
+      },
+      "class_levels.select": { data: { name: "Class III" } },
+      "sections.select": { data: { session_id: id(20) } },
+      "schools.select": { data: { name: "Sunrise School", current_session_id: id(21) } },
+      "academic_sessions.select": { data: { name: "2026-27" } },
+    });
+    const result = await admitChild("sunrise", input({ signIn: "father" }));
+    expect(result).toEqual({ ok: true, id: CHILD, signIn: { ok: true, kind: "created", email: "rakesh@example.com", emailed: true } });
+    expect(mockGiveSignIn).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL }), {
+      guardianId: id(7),
+      email: "rakesh@example.com",
+      parentName: "Rakesh Sharma",
+      childName: "Aarav Sharma",
+      school: "Sunrise School",
+      className: "Class III",
+      sessionName: "2026-27",
+      payload: { student_id: CHILD },
+    });
+    // The session is the chosen Section's.
+    expect(supabase.callsFor("academic_sessions")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", id(20)] }));
+  });
+
+  it("refuses a sign-in for a parent with no email, beside their email, before anything else", async () => {
+    const supabase = setup(admitted);
+    expect(await admitChild("sunrise", input({ signIn: "mother" }))).toEqual({
+      ok: false,
+      error: "Enter the mother's email to give them the Rahat sign-in, or choose no sign-in for now.",
+      field: "motherEmail",
+    });
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("keeps the child admitted when the sign-in can't be given, and says so", async () => {
+    mockGiveSignIn.mockRejectedValue(new Error("boom"));
+    setup({ "rpc.admit_child_with_family": { data: { student_id: CHILD, family: [{ relation: "father", guardian_id: id(7) }] } } });
+    expect(await admitChild("sunrise", input({ signIn: "father" }))).toEqual({
+      ok: true,
+      id: CHILD,
+      signIn: { ok: false, error: "Couldn't give the sign-in. Give it from the child's record." },
+    });
+    mockGiveSignIn.mockResolvedValue({ ok: false, error: "That email is a school admin's sign-in." });
+    setup({ "rpc.admit_child_with_family": { data: { student_id: CHILD, family: [{ relation: "father", guardian_id: id(7) }] } } });
+    expect(await admitChild("sunrise", input({ signIn: "father" }))).toMatchObject({ ok: true, signIn: { ok: false } });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("shows the parents the school already has once, then links the ones the office keeps ticked", async () => {
+    const neha = {
+      personId: "mother",
+      guardianId: id(30),
+      name: "Neha Sharma",
+      by: "phone",
+      children: [{ name: "Diya Sharma", relation: "mother", place: "4-A" }],
+      signsIn: true,
+    };
+    mockReadKnownParents.mockResolvedValue([neha]);
+    const family = [
+      { relation: "father" as const, name: "Rakesh Sharma", phone: "", email: "rakesh@example.com" },
+      { relation: "mother" as const, name: "Neha Sharma", phone: "9876500000", email: "" },
+    ];
+    const first = setup(admitted);
+    expect(await admitChild("sunrise", input({ family }))).toEqual({
+      ok: false,
+      error: "Some of this family is already on the school's records. Check them above, then admit again.",
+      knownParents: [neha],
+    });
+    expect(first.callsFor("rpc.admit_child_with_family")).toHaveLength(0);
+    expect(mockReadKnownParents).toHaveBeenCalledWith(expect.anything(), SCHOOL, [
+      { id: "father", phone: null, email: "rakesh@example.com" },
+      { id: "mother", phone: "9876500000", email: null },
+    ]);
+
+    const second = setup(admitted);
+    const linked = input({ family, knownSeen: [id(30)], links: [{ relation: "mother", guardianId: id(30) }] });
+    expect(await admitChild("sunrise", linked)).toMatchObject({ ok: true });
+    expect((sentArgs(second, "admit_child_with_family").p_family as object[])[1]).toEqual({
+      relation: "mother",
+      full_name: "Neha Sharma",
+      phone: "9876500000",
+      email: null,
+      is_primary_contact: false,
+      guardian_id: id(30),
+    });
+
+    // Unticked: the parent is recorded again, as the office chose.
+    const third = setup(admitted);
+    expect(await admitChild("sunrise", input({ family, knownSeen: [id(30)] }))).toMatchObject({ ok: true });
+    expect((sentArgs(third, "admit_child_with_family").p_family as object[])[1]).not.toHaveProperty("guardian_id");
+  });
+
+  it("asks again when a link no longer matches the parents found, and says 'couldn't reach' when they can't be looked up", async () => {
+    mockReadKnownParents.mockResolvedValue([]);
+    setup(admitted);
+    expect(await admitChild("sunrise", input({ knownSeen: [id(30)], links: [{ relation: "mother", guardianId: id(30) }] }))).toMatchObject({
+      ok: false,
+      knownParents: [],
+    });
+    mockReadKnownParents.mockRejectedValue(new Error("read failed"));
+    setup(admitted);
     expect(await admitChild("sunrise", input())).toEqual({ ok: false, error: "Couldn't reach Rahat just now. Try again in a moment." });
   });
 });

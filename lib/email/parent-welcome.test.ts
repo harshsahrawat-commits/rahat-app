@@ -32,6 +32,11 @@ describe("the parent's welcome email", () => {
     expect(text).not.toMatch(/https?:\/\//);
   });
 
+  it("says the admission without a Class or session it doesn't have", () => {
+    expect(buildParentWelcome({ ...base, sessionName: "" }).text).toContain("Sunrise School has admitted Anaya Kapoor to Class VIII.");
+    expect(buildParentWelcome({ ...base, className: "", sessionName: "" }).text).toContain("Sunrise School has admitted Anaya Kapoor.");
+  });
+
   it("says the school gave the sign-in, not that it admitted the child, when the office gives it from the child's record", () => {
     const made = buildParentWelcome({ ...base, reason: "given" }).text;
     expect(made).toContain("Sunrise School has given you a Rahat sign-in for Anaya Kapoor. It is this email address, ritika.kapoor@example.test.");

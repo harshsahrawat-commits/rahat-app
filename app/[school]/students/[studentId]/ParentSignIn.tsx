@@ -10,7 +10,8 @@
  * will change, brothers and sisters included, since a parent's sign-in covers
  * all their children at the school. The admin sees it and changes nothing.
  * The actions revalidate the school's pages, so the page redraws with the
- * change (useSetupAction).
+ * change (useSetupAction). Arriving from "Admit a child" (step 9b), it first
+ * says what admitting did to the sign-in (?signIn=).
  */
 
 import { useState } from "react";
@@ -20,6 +21,7 @@ import { useSetupAction } from "@/app/[school]/admin/ui/useSetupAction";
 import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy";
 import { unlinkParentAccount } from "@/app/actions/guardians";
 import { changeParentSignIn } from "@/app/actions/parent-sign-in";
+import type { Arrival } from "@/lib/admissions/parent-sign-in-arrival";
 import type { SignInState } from "@/lib/admissions/parent-sign-in-state";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { joinNames, relationWord, SIGN_IN_COPY as words } from "./copy";
@@ -53,6 +55,7 @@ export default function ParentSignIn({
   parents,
   canChange,
   isAdmin,
+  arrived = null,
 }: {
   school: string;
   studentId: string;
@@ -61,6 +64,8 @@ export default function ParentSignIn({
   parents: RecordParent[];
   canChange: boolean;
   isAdmin: boolean;
+  /** What admitting just did to the sign-in, from the address. */
+  arrived?: Arrival | null;
 }) {
   const done = applicationCopy(DEFAULT_TERMS).parentSignIn.done;
   const action = useSetupAction();
@@ -132,6 +137,19 @@ export default function ParentSignIn({
         {words.heading}
       </h2>
       <p className="mt-2 max-w-[75ch] text-[15px] leading-[1.55] text-muted">{words.intro(child)}</p>
+      {arrived === "failed" && holders.length === 0 ? (
+        <p role="status" className="mt-4 text-[15px] leading-[1.55] text-text">
+          {words.arrivedFailed}
+        </p>
+      ) : arrived && arrived !== "failed" && holders.length > 0 ? (
+        <p role="status" className="mt-4 text-[15px] leading-[1.55] text-text">
+          {arrived === "not-emailed"
+            ? done.notEmailed
+            : arrived === "created"
+              ? done.created(holders[0]!.signInEmail ?? "")
+              : done.existing(holders[0]!.signInEmail ?? "")}
+        </p>
+      ) : null}
       {parents.length === 0 ? (
         <p className="mt-4 text-[15px] text-muted">{words.noParents}</p>
       ) : (

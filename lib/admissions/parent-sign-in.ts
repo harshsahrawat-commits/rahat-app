@@ -79,25 +79,61 @@ export async function giveParentSignIn(actor: StaffActor, applicationId: string)
   if (!app || app.status !== "accepted" || !app.student_id) return { ok: false, error: words.notAccepted };
   if (!person?.email || !person.guardian_id) return { ok: false, error: words.noEmail };
 
-  const [guardianRow, childRow, classRow, sessionRow] = await Promise.all([
-    supabase.from("guardians").select("id, user_id").eq("id", person.guardian_id).eq("school_id", schoolId).maybeSingle(),
+  const [childRow, classRow, sessionRow] = await Promise.all([
     // The name the office recorded on accepting, which may correct the form's.
     supabase.from("students").select("full_name").eq("id", app.student_id).eq("school_id", schoolId).maybeSingle(),
     supabase.from("class_levels").select("name").eq("id", app.class_level_id).maybeSingle(),
     supabase.from("academic_sessions").select("name").eq("id", app.session_id).maybeSingle(),
   ]);
+  return giveSignInOnAdmission(actor, {
+    guardianId: person.guardian_id,
+    email: person.email,
+    parentName: person.full_name,
+    childName: childRow.data?.full_name ?? childName(app),
+    school: schoolRow.data?.name ?? "",
+    className: classRow.data?.name ?? "",
+    sessionName: sessionRow.data?.name ?? "",
+    payload: { application_id: app.id, student_id: app.student_id },
+  });
+}
+
+/**
+ * The sign-in for a parent of a child just admitted, from an application
+ * (step 9) or by "Admit a child" (step 9b). A record that already signs in
+ * keeps its sign-in, and the child joins it: the welcome goes to the address
+ * that sign-in uses, which is not the email given when the office linked the
+ * parent by their mobile alone. Otherwise the email's sign-in is found or
+ * made, and put on the record with that email. Then the welcome email, "has
+ * admitted … to …".
+ */
+export async function giveSignInOnAdmission(
+  actor: StaffActor,
+  input: {
+    guardianId: string;
+    email: string;
+    parentName: string;
+    childName: string;
+    school: string;
+    className: string;
+    sessionName: string;
+    /** What the ledger line says the sign-in was for: ids only. */
+    payload: Record<string, string>;
+  },
+): Promise<SignInOutcome> {
+  const { supabase, schoolId } = actor;
+  const guardianRow = await supabase.from("guardians").select("id, user_id").eq("id", input.guardianId).eq("school_id", schoolId).maybeSingle();
   if (guardianRow.error || !guardianRow.data) return { ok: false, error: words.tryAgain };
   const guardian = guardianRow.data;
-  const email = person.email;
+  const email = input.email.trim().toLowerCase();
   const welcome = (kind: "new" | "existing", to: string) =>
     sendParentWelcome({
       kind,
       to,
-      parentName: person.full_name,
-      childName: childRow.data?.full_name ?? childName(app),
-      school: schoolRow.data?.name ?? "",
-      className: classRow.data?.name ?? "",
-      sessionName: sessionRow.data?.name ?? "",
+      parentName: input.parentName,
+      childName: input.childName,
+      school: input.school,
+      className: input.className,
+      sessionName: input.sessionName,
     });
   const record = (account: "created" | "existing" | "already", emailed: boolean) =>
     recordEvent(supabase, {
@@ -107,12 +143,10 @@ export async function giveParentSignIn(actor: StaffActor, applicationId: string)
       entityId: guardian.id,
       action: "guardian.sign_in_given",
       // Ids and facts only: the address never enters the ledger.
-      payload: { application_id: app.id, student_id: app.student_id, account, emailed },
+      payload: { ...input.payload, account, emailed },
     });
 
-  // A parent the school already had, who signs in: the child joined that
-  // sign-in. The welcome goes to the address they sign in with, which is not
-  // the form's when the office linked them by their mobile alone.
+  // A parent the school already had, who signs in: the child joined that sign-in.
   if (guardian.user_id) {
     const to = (await signInAddress(guardian.user_id)) ?? email;
     const sent = await welcome("existing", to);
@@ -131,10 +165,11 @@ export async function giveParentSignIn(actor: StaffActor, applicationId: string)
   if (account.kind === "failed") return { ok: false, error: account.error };
 
   // Compare-and-set through the office's own session: a sign-in someone gave a
-  // moment ago is never overwritten.
+  // moment ago is never overwritten. The record's email becomes the one the
+  // sign-in is for.
   const linked = await supabase
     .from("guardians")
-    .update({ user_id: account.userId })
+    .update({ user_id: account.userId, email })
     .eq("id", guardian.id)
     .eq("school_id", schoolId)
     .is("user_id", null)

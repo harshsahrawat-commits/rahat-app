@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { receivedAt } from "@/lib/admissions/applications";
+import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
 import { readOtherChildren, readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { can } from "@/lib/permissions/check";
 import { codesForChild, staffForPage } from "@/lib/school/staff-actor";
@@ -74,10 +75,14 @@ function Panel({ heading, rows }: { heading: string; rows: Row[] }) {
 
 export default async function StudentRecordPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
+  searchParams: Promise<{ signIn?: string | string[] }>;
 }) {
   const { school, studentId } = await params;
+  // What admitting just did to the parent's sign-in (?signIn=, step 9b).
+  const arrived = arrivalFrom((await searchParams).signIn);
   // A mistyped or cut-short address names no child: say so, rather than let
   // the look-up fail and offer a "Try again" that can never work (#202).
   if (!isUuid(studentId)) notFound();
@@ -230,6 +235,7 @@ export default async function StudentRecordPage({
             parents={recordParents}
             canChange={canChange}
             isAdmin={isAdmin}
+            arrived={arrived}
           />
         ) : null}
         {sees.health ? (
