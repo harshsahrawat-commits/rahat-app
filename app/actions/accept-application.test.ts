@@ -11,7 +11,8 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * what is sent, the duplicate step, and the refusals in words.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockToday, mockGiveSignIn } = vi.hoisted(() => ({
+const { mockTellClassTeacher, mockStaffForAction, mockRevalidatePath, mockToday, mockGiveSignIn } = vi.hoisted(() => ({
+  mockTellClassTeacher: vi.fn(),
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockToday: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 // The parent's sign-in has its own tests (lib/admissions/parent-sign-in.test.ts).
 vi.mock("@/lib/admissions/parent-sign-in", () => ({ giveParentSignIn: mockGiveSignIn }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/admissions/tell-class-teacher", () => ({ tellClassTeacher: mockTellClassTeacher }));
 vi.mock("@/lib/attendance/register", async (actual) => ({
   ...(await actual<typeof import("@/lib/attendance/register")>()),
   todayInIndia: mockToday,
@@ -100,6 +102,8 @@ describe("acceptApplication", () => {
       p_links: [{ person_id: MOTHER, guardian_id: KNOWN }],
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+    // The Section's Class teacher hears of the child (step 12).
+    expect(mockTellClassTeacher).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL }), expect.objectContaining({ studentId: CHILD, sectionId: SECTION }));
   });
 
   it("admits into the Class only when no Section is chosen, and then sends no roll number", async () => {
@@ -108,6 +112,8 @@ describe("acceptApplication", () => {
     const args = sentArgs(supabase, "accept_admission_application");
     expect(args).not.toHaveProperty("p_section_id");
     expect(args).not.toHaveProperty("p_roll_no");
+    // No Section, no Class teacher to tell yet.
+    expect(mockTellClassTeacher).not.toHaveBeenCalled();
     expect(args.p_links).toEqual([]);
   });
 

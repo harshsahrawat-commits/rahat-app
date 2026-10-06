@@ -32,6 +32,7 @@ import { revalidatePath } from "next/cache";
 import { admitCopy, type Relation } from "@/app/[school]/students/admit/copy";
 import { readKnownParents, type KnownParent } from "@/lib/admissions/known-parents";
 import { giveSignInOnAdmission, type SignInOutcome } from "@/lib/admissions/parent-sign-in";
+import { tellClassTeacher } from "@/lib/admissions/tell-class-teacher";
 import { todayInIndia } from "@/lib/attendance/register";
 import { EMAIL_REGEX, PHONE_REGEX, canonicalizePhone } from "@/lib/contact";
 import { isValidISODate } from "@/lib/dates";
@@ -242,6 +243,9 @@ export async function admitChild(slug: string, input: AdmitInput): Promise<Admit
   // The ledger lines (student.created, student.admitted, the family) are
   // written by the database step itself.
   revalidatePath("/[school]", "layout");
+
+  // The Section's Class teacher hears of the child (step 12): best effort.
+  if (input.sectionId) await tellClassTeacher(actor, { studentId, sectionId: input.sectionId, childName: checked.name });
 
   // The parent's sign-in: best effort, the child is admitted either way.
   const guardianId = signIn ? result?.family?.find((f) => f.relation === signIn.relation)?.guardian_id : undefined;

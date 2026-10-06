@@ -498,6 +498,7 @@
    "purpose": "A staff member's start page. It shows what they are responsible for today and, for a teacher, the way into the attendance register.",
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
+    "'New in your classes', shown when a child new to the person's classes is in a Section they are Class teacher of or in a group they teach: 'Children who joined the school, or moved into your class, in the last 30 days. Help them settle in, and catch up with what the class has already done.', then a card per child with their name (a link to their record), their Section and 'your class' for the person's own, and 'Joined 6 Oct 2026' (with ', joined mid-session' after the session began) or 'Moved from 4-B on 3 Oct 2026'",
     "One block for each Section the person is Class teacher of today: 'Your class: 8-B' with one line about today's attendance. The line reads 'No children are placed in this class today.', 'Today's attendance: not taken yet', 'Today's attendance: 3 of 40 marked' or 'Today's attendance: all 40 marked'",
     "Teachers only: a 'Take attendance' button under each of their own classes",
     "Teachers only: a 'Take attendance for another class' block with the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
@@ -552,10 +553,16 @@
    ],
    "leadsTo": [
     {
+     "label": "[a new child's name] (New in your classes)",
+     "to": "/[school]/students/[studentId]",
+     "when": "a child who joined the school in the last 30 days is in the person's class or teaching groups",
+     "at": "app/[school]/page.tsx:166"
+    },
+    {
      "label": "Take attendance",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Teacher, under each class they are Class teacher of",
-     "at": "app/[school]/page.tsx:162"
+     "at": "app/[school]/page.tsx:198"
     },
     {
      "label": "Open the register",
@@ -628,7 +635,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): 'Take attendance' under their own classes and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:44",
+     "at": "app/[school]/page.tsx:49",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -641,7 +648,7 @@
      ],
      "result": "opens",
      "note": "Opens without any attendance buttons and without the 'another class' block. They see their class lines, what they teach, or the 'Nothing is assigned to you today' line",
-     "at": "app/[school]/page.tsx:44",
+     "at": "app/[school]/page.tsx:49",
      "text": "const teacher = takesAttendance(actor);"
     }
    ],
