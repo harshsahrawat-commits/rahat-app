@@ -3614,7 +3614,7 @@
     "'← Applications', the child's name as the heading, the status ('New', 'Under review', 'Waiting list', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn'), the Class and session ('Class VIII, 2026-27'), the reference ('ADM-5EED-0001') and 'Received 5 Oct, 10:42 am'; 'Joined the waiting list from the form' for a waiting-list entry",
     "'Possible duplicate' with the references of other applications that have the same name and date of birth, and 'Outside the Class's age rule: 3 years 2 months on the day it is counted. The form warned the family.' when it was",
     "On the left: 'The child' (name, date of birth, the age on the counting day when the Class has an age rule, gender); 'Parents or guardian', a card for each person with their relation, mobile and email, marked 'Main contact' and 'Sign-in email'; 'Home' (address, locality, pincode); 'Schooling so far' (the first school, or the current or last school, board, last Class, last result, Transfer Certificate and latest results, with 'Class X' details and the parent's transfer when given); 'Identity numbers' (APAAR ID, PEN, and Aadhaar showing only its last four digits, or 'Not given', or 'The parent chose not to give it')",
-    "For an entry-level application, 'Points claimed': 'Applying in: Seats for brothers and sisters', then a row per claim with what the family said ('Pitampura, Up to 2 km'; 'name: Kabir Kapoor; Section: 2-A'; a typed locality 'not in your list, so it has no band yet'), its points ('For the group' when it earns none) and its proof ('Proof of address: uploaded', 'not uploaded', or 'Your own records'), 'Claimed: 90 of 95 points, if every claim is proved.' and 'Check each claim against the original papers. A claim not proved earns no points.'",
+    "For an entry-level application, 'Points claimed': 'Applying in: Seats for brothers and sisters', then a row per claim with what the family said ('Pitampura, Up to 2 km'; 'name: Kabir Kapoor; Section: 2-A'; a typed locality 'not in your list, so it has no band yet' until it is placed), its points ('For the group' when it earns none), its proof ('Proof of address: uploaded', 'not uploaded', 'Your own records', or for a girl child 'The form (the birth certificate is seen at admission)') and its check ('To check', 'Accepted', 'Accepted (Rahat's records)', 'Accepted, placed in 2 to 5 km', 'Refused: no proof', with any note); 'Claimed: 90 of 95 points, if every claim is proved.', 'Points so far: 75, with 2 claims still to check.' or 'Points after checking: 85 of 95.', and 'A claim's points count once it is accepted.' with 'Check the claims'",
     "On the right: 'Decide', with 'Accept and admit…' while the application is new, under review, on the waiting list or offered a seat, then the next steps open from the status (for the admin instead: 'The office decides on applications; as the admin you can see them.', and the test result for Classes IX and XI); 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
     "After a decision: 'Done.', 'Done. Email sent to ritika.kapoor@example.test.', or 'Done, but the email couldn't be sent: tell the family yourself.', and the page shows the new status and history",
     "Once accepted: 'This child has been admitted.' with 'Open the child's record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open the child's record'",
@@ -3670,13 +3670,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:162"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:163"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:185",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:186",
      "toNote": "that application's own page"
     },
     {
@@ -3689,19 +3689,26 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:316"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:318"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:382"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:384"
+    },
+    {
+     "label": "Check the claims",
+     "to": "/[school]/admissions/entry-level/claims",
+     "when": "An entry-level application",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:544",
+     "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:405",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:407",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -3758,7 +3765,7 @@
      ],
      "result": "opens",
      "note": "The admin (who sees it and changes nothing) and whoever holds 'admit children' (the Office kind by default, who decides), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:63",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:64",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -3768,7 +3775,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' under the app header",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:70",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:71",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -3778,7 +3785,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:78",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:79",
      "text": "if (!app) notFound();"
     },
     {
@@ -3790,12 +3797,12 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228), whatever the address names",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:68",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:69",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
    "differences": "Whoever holds 'admit children' (the office by default) sees the application and decides; the admin sees the same page with 'The office decides on applications; as the admin you can see them.' in place of the buttons (the owner, 5 October 2026); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Accept and admit…' (the office only).",
-   "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); nothing on the page changes them yet."
+   "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); they are checked on the claims page (step 15)."
   },
   {
    "route": "/[school]/admissions/[applicationId]/accept",
@@ -4128,6 +4135,7 @@
    "purpose": "A session's scheme for Nursery, KG and Class I, as the Delhi Directorate of Education requires of private schools: the seats each entry Class declares, the criteria (from Rahat's checked list) with their points, the distance bands with their localities, and Delhi's dated schedule; then publishing, which locks it.",
    "shows": [
     "'← Admissions settings', the heading 'Entry-level admissions' and an intro on Delhi's process (published criteria and points, lists with everyone's points, a quarter of the seats to the Directorate's lottery, locked once published)",
+    "Once the session's scheme is published, 'Check the claims on its applications →'",
     "Session buttons when there is more than one session; the session after this one is chosen first, since entry-level admissions run the year before",
     "A status line: 'Draft: not published yet. Parents don't see it.' or 'Published on 6 Oct 2026. It is locked: nothing here can change, as Delhi requires.'",
     "'Seats': a card for each entry Class (Nursery, KG and Class I) with its seats and '10 to the Directorate's lottery (a quarter), 30 open seats' (or 'No new children this session' when empty); then 'Set-aside seats': boxes for brothers and sisters of children here, children of former students, children of the school's staff (each with 'Filled by' points or lottery) and a management quota ('Chosen by the management. Parents don't apply for these on the form; the office admits the children chosen, with Admit a child.'); and 'General seats: 33, filled by points' with its own choice; 'Save the seats'",
@@ -4170,6 +4178,12 @@
      "to": "/[school]/admissions/settings",
      "when": null,
      "at": "app/[school]/admissions/entry-level/page.tsx:80"
+    },
+    {
+     "label": "Check the claims on its applications →",
+     "to": "/[school]/admissions/entry-level/claims",
+     "when": "The session's scheme is published",
+     "at": "app/[school]/admissions/entry-level/page.tsx:90"
     },
     {
      "label": "A session button",
@@ -4248,7 +4262,149 @@
     }
    ],
    "differences": "The admin and whoever holds 'admit children' see and change the same page. Once a session's scheme is published, everyone sees it as text.",
-   "asBuilt": "Entry level is Nursery, KG and Class I (standard levels up to 1). Set-aside seats came the same day as the scheme (step 13b): one group per child, unfilled group seats pass to the general seats, the management quota is seats only. Parents don't see the scheme yet: the entry-level form comes with step 14 of docs/admissions.md. Nothing in Rahat unpublishes a scheme."
+   "asBuilt": "Entry level is Nursery, KG and Class I (standard levels up to 1). Set-aside seats came the same day as the scheme (step 13b): one group per child, unfilled group seats pass to the general seats, the management quota is seats only. Parents apply under a published scheme on the QR form (step 14), and its claims are checked from 'Check the claims on its applications →' (step 15). Nothing in Rahat unpublishes a scheme."
+  },
+  {
+   "route": "/[school]/admissions/entry-level/claims",
+   "name": "Checking claims",
+   "area": "Staff",
+   "purpose": "The claims on a published scheme's entry-level applications, one Class at a time, each accepted or refused before the lists so every child's points are settled: Rahat's own records settle what they can, and the office reads the uploaded proofs and places a typed locality in a distance band (step 15).",
+   "shows": [
+    "'← Entry-level admissions', the heading 'Checking claims' and what the page is for: a claim's points count once it is accepted; Rahat settles a girl child, a brother or sister at the school, a parent on its staff and a missing proof; the office reads the proofs; originals are seen when a child is offered a seat",
+    "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no claims to check.' when it has none",
+    "The counts: 'N claims to check', 'N accepted', 'N refused'",
+    "For whoever holds 'admit children': 'Check against Rahat's records', with what it does, then 'Done: 3 accepted and 1 refused by Rahat's records; 2 claims are left for you.'; for the admin: 'The office checks claims; as the admin you can see them.'",
+    "The filters 'To check (N)', 'Refused (N)', 'Accepted (N)', and twenty claims at a time with '← Earlier' and 'Later →'",
+    "A card per claim: the child's name, the reference and 'Open the application'; the claim with its points (or 'No points: it lets the child apply in the …'), what the family said ('Pitampura, Up to 2 km', 'Name: Kabir; Section: 2-A', a typed locality 'typed by the family: not in your list'), Rahat's finding ('Rahat's records: Pri A, 3-A, with a parent's mobile or email from this form.', '… but in a family with other contacts. Check with the family.', 'no child of that name …', 'No proof was uploaded.'); the family's address, parents and the seats they apply in; and beside it the proof itself (a photo, or the PDF in a frame) with 'Open', or 'Checked in the school's own records: no paper is needed.' or 'No proof uploaded.'",
+    "To decide: 'Accept', or for a typed locality 'Place it in a band' and 'Accept in this band'; 'Refuse…' opens 'Why' (the reasons that fit the claim, such as 'The address doesn't match the form', 'Not a document the school accepts', 'Outside every distance band') and 'A note', then 'Refuse the claim' or 'Cancel'",
+    "A decided claim says 'Accepted', 'Placed in 2 to 5 km: 50 points' or 'Refused: …', its note, 'Settled by Rahat's records, …' or 'By <name>, …', and 'Put back to check'",
+    "Refusals in words, such as 'Someone decided this claim a moment ago. Reload the page to see it.'; and 'Each proof's link works for ten minutes; reload the page for new ones.'",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Check against Rahat's records",
+     "does": "Settles every unchecked claim of the scheme that Rahat's records can (girl child accepted; a brother or sister accepted when a child of that first name has a parent with a mobile or email from the form; a parent accepted when on the staff; a claim with no proof a day after the form refused) and notes what it found for the rest; never changes a decision already made",
+     "calls": "app/actions/entry-claims.checkClaims",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:64"
+    },
+    {
+     "label": "Accept / Accept in this band",
+     "does": "Accepts the claim from the status the page showed; a typed locality is accepted with the band chosen",
+     "calls": "app/actions/entry-claims.decideClaim",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:225"
+    },
+    {
+     "label": "Refuse… (then 'Refuse the claim')",
+     "does": "Refuses the claim with the reason chosen and an optional note, kept with the claim",
+     "calls": "app/actions/entry-claims.decideClaim",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:252"
+    },
+    {
+     "label": "Put back to check",
+     "does": "Puts a decided claim, Rahat's or the office's, back among those to check",
+     "calls": "app/actions/entry-claims.decideClaim",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:263"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Entry-level admissions",
+     "to": "/[school]/admissions/entry-level",
+     "when": null,
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:172"
+    },
+    {
+     "label": "Open the application",
+     "to": "/[school]/admissions/[applicationId]",
+     "when": null,
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:159"
+    },
+    {
+     "label": "A filter (To check, Refused, Accepted)",
+     "to": "/[school]/admissions/entry-level/claims",
+     "when": null,
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:82"
+    },
+    {
+     "label": "Open (a proof)",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:294",
+     "toNote": "the stored file, through a link that works for ten minutes"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who decides",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:54",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:59",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Whoever holds 'admit children' runs Rahat's checks and decides; the admin sees the same claims with 'The office checks claims; as the admin you can see them.' in place of the buttons.",
+   "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute links to the proofs. Rahat's checks are check_entry_claims and a decision is decide_entry_claim, only from the status the page showed (migration 20261006240000); the ledger records each run with its counts and each decision with its reason, never the note. No AI reads the proofs (the owner, 6 October 2026; the idea is on #268)."
   },
   {
    "route": "/[school]/admissions/poster",

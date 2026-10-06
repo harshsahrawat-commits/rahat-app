@@ -5052,7 +5052,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:162",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:163",
      "from": "screen",
      "targets": [
       "/[school]/admissions"
@@ -5062,7 +5062,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${t.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:185",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:186",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -5075,7 +5075,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:316",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:318",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -5086,7 +5086,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:382",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:384",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -5096,7 +5096,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:405",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:407",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "checkHref",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:544",
      "from": "screen"
     },
     {
@@ -5218,27 +5224,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:61",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:62",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:70",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:71",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:78",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:79",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:60",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:61",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:63",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:64",
      "from": "screen"
     },
     {
@@ -5327,6 +5333,261 @@
    "api": []
   },
   {
+   "route": "/[school]/admissions/entry-level/claims",
+   "file": "app/[school]/admissions/entry-level/claims/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/[school]/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/${school}/admissions/${app.id}",
+     "pattern": "/*/admissions/*",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:159",
+     "from": "screen",
+     "targets": [
+      "/[school]/admissions/[applicationId]",
+      "/[school]/admissions/entry-level",
+      "/[school]/admissions/poster",
+      "/[school]/admissions/settings"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "f.href",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:82",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:294",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admissions/entry-level${chosen ?",
+     "pattern": "/*/admissions/entry-level${chosen ",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:172",
+     "from": "screen",
+     "targets": [
+      "/[school]/admissions/[applicationId]"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "screen",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "screen",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/RefusalView.tsx:31",
+     "from": "screen",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/[school]/layout.tsx:53",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "pattern": "/*",
+     "at": "components/app/AppHeader.tsx:47",
+     "from": "layout",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin",
+     "pattern": "/*/admin",
+     "at": "components/app/AppHeader.tsx:56",
+     "from": "layout",
+     "targets": [
+      "/[school]/admin"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admissions",
+     "pattern": "/*/admissions",
+     "at": "components/app/AppHeader.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/[school]/admissions"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/students",
+     "pattern": "/*/students",
+     "at": "components/app/AppHeader.tsx:66",
+     "from": "layout",
+     "targets": [
+      "/[school]/students"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:52",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:51",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:54",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:67",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:85",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/layout.tsx:130",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:24",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:76",
+     "from": "layout"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/layout.tsx:129",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "entry-claims.checkClaims",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "entry-claims.decideClaim",
+     "at": "app/[school]/admissions/entry-level/claims/ClaimsBoard.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/RefusalView.tsx:2",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
    "route": "/[school]/admissions/entry-level",
    "file": "app/[school]/admissions/entry-level/page.tsx",
    "layouts": [
@@ -5352,6 +5613,16 @@
      "from": "screen",
      "targets": [
       "/[school]/admissions/settings"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admissions/entry-level/claims?session=${chosen.id}",
+     "pattern": "/*/admissions/entry-level/claims",
+     "at": "app/[school]/admissions/entry-level/page.tsx:90",
+     "from": "screen",
+     "targets": [
+      "/[school]/admissions/entry-level/claims"
      ]
     },
     {
