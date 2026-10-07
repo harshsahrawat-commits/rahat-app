@@ -85,12 +85,18 @@ export default async function EntryLevelPage({
       <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
       <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
       {chosen && scheme?.status === "published" ? (
-        <p className="mt-3 text-[18px]">
+        <p className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[18px]">
           <Link
             href={`/${school}/admissions/entry-level/claims?session=${chosen.id}`}
             className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
           >
             {copy.checkClaims}
+          </Link>
+          <Link
+            href={`/${school}/admissions/entry-level/lists?session=${chosen.id}`}
+            className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
+          >
+            {copy.lists}
           </Link>
         </p>
       ) : null}

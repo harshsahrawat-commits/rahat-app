@@ -4174,6 +4174,12 @@
      "at": "app/[school]/admissions/entry-level/page.tsx:90"
     },
     {
+     "label": "Build and publish its lists →",
+     "to": "/[school]/admissions/entry-level/lists",
+     "when": "The session's scheme is published",
+     "at": "app/[school]/admissions/entry-level/page.tsx:96"
+    },
+    {
      "label": "A session button",
      "to": "/[school]/admissions/entry-level",
      "when": "more than one session",
@@ -4303,6 +4309,12 @@
      "at": "app/[school]/admissions/entry-level/claims/page.tsx:172"
     },
     {
+     "label": "Once every claim is settled, build the lists →",
+     "to": "/[school]/admissions/entry-level/lists",
+     "when": "The session's scheme is published",
+     "at": "app/[school]/admissions/entry-level/claims/page.tsx:182"
+    },
+    {
      "label": "Open the application",
      "to": "/[school]/admissions/[applicationId]",
      "when": null,
@@ -4393,6 +4405,134 @@
    ],
    "differences": "Whoever holds 'admit children' runs Rahat's checks and decides; the admin sees the same claims with 'The office checks claims; as the admin you can see them.' in place of the buttons.",
    "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute links to the proofs. Rahat's checks are check_entry_claims and a decision is decide_entry_claim, only from the status the page showed (migration 20261006240000); the ledger records each run with its counts and each decision with its reason, never the note. No AI reads the proofs (the owner, 6 October 2026; the idea is on #268)."
+  },
+  {
+   "route": "/[school]/admissions/entry-level/lists",
+   "name": "Lists",
+   "area": "Staff",
+   "purpose": "Each entry Class's first list and waiting list, built from the points that stand after checking claims and the seats each family applied for: who is offered a seat in each set-aside group and in the general seats, who waits, and which seats a draw of lots decides; published once forms have closed and every draw is held, then fixed (step 16).",
+   "shows": [
+    "'← Entry-level admissions', the heading 'Lists' and what the page is for: seats a group leaves empty pass to the general seats, a child whose claim to a group was refused is placed in the general seats, twins go together, seats filled by lottery and ties on equal points go to a filmed draw of lots, and a published list is fixed",
+    "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no lists.' when it has none",
+    "Where the list stands: 'No applications for this Class yet.', 'N claims are still to check in this Class. The list is built once every claim is settled.' with 'Checking claims', 'Not built yet.', 'Built 7 Oct, 5:30 pm by <name>. Build it again after anything changes…' or 'Published … A published list is fixed for good.'; and 'The scheme's first list is on 23 Jan 2027.'",
+    "For whoever holds 'admit children': 'Build the first list' (then 'Build it again') and 'Publish the first list…', with why it can't be published yet ('You can publish it once forms have closed on 27 Dec 2026.', 'This list needs 2 draws of lots for 7 children before it can be published. Recording a draw isn't in Rahat yet.'); for the admin: 'The office builds and publishes the lists; as the admin you can see them.'",
+    "Twins: the applications Rahat thinks are twins ('Tara Rao and Tarun Rao, born 2 Feb 2023', with why) and those confirmed, with 'They're twins' or 'Not twins'",
+    "Seats: '<Class> declares N seats. N go to the Directorate's own lottery.' and the management quota's seats, which the school fills itself",
+    "A part for each group of seats, the general seats last ('Seats for brothers and sisters', 'Seats for children of former students', 'Seats for children of the school's staff', 'General seats'): its seats and how they are filled ('20 seats, by points, 2 of them left empty by other groups.'), how many children applied, and a table: the place ('Offered a seat', 'Waiting list 2', 'In the draw', 'Tied at 70 for the last 2 seats: the draw decides', 'Tied at 50: waiting list 3 to 4, by the draw'), the child with the reference ('Twin of Tarun: together', 'Applied for the seats for children of former students; that claim was refused'), each criterion's points ('0, refused', '—' for no claim) and the total",
+    "Refusals in words, such as 'The applications or their claims changed since the list was built. Build it again, then publish.'",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Build the first list / Build it again",
+     "does": "Builds the Class's draft list from the checked points and groups (refused while a claim is unchecked); building again replaces the draft",
+     "calls": "app/actions/entry-lists.buildList",
+     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:55"
+    },
+    {
+     "label": "Publish the first list… (then 'Publish')",
+     "does": "Asked once more, then publishes and fixes the draft the page showed: only after forms close, with no draw left to hold, and while it still matches the applications and their claims",
+     "calls": "app/actions/entry-lists.publishList",
+     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:75"
+    },
+    {
+     "label": "They're twins",
+     "does": "Confirms the applications as twins (or triplets), who then go through the list together",
+     "calls": "app/actions/entry-lists.confirmTwins",
+     "at": "app/[school]/admissions/entry-level/lists/TwinsPanel.tsx:90"
+    },
+    {
+     "label": "Not twins",
+     "does": "Undoes confirmed twins, while the list is not published",
+     "calls": "app/actions/entry-lists.separateTwins",
+     "at": "app/[school]/admissions/entry-level/lists/TwinsPanel.tsx:94"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Entry-level admissions",
+     "to": "/[school]/admissions/entry-level",
+     "when": null,
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:195"
+    },
+    {
+     "label": "Checking claims",
+     "to": "/[school]/admissions/entry-level/claims",
+     "when": "Claims of the Class are still to check",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:129"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who builds and publishes",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:50",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:55",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Whoever holds 'admit children' builds, publishes and confirms twins; the admin sees the same lists and twins with 'The office builds and publishes the lists; as the admin you can see them.' in place of the buttons.",
+   "asBuilt": "Everything is read through the person's own client (row-level security). Building is build_entry_list, which fills entry_list_entries from entry_list_compute; publishing is publish_entry_list, only from the draft the page showed, after forms close, with no draw left and still matching the data; twins are confirm_entry_twins and separate_entry_twins (migration 20261007120000). The ledger records each build with its counts, each publishing and each twins decision. The owner decided (7 October 2026): draw first, every tie to the draw, twins together with one seat over."
   },
   {
    "route": "/[school]/admissions/poster",

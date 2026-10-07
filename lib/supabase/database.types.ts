@@ -1477,6 +1477,128 @@ export type Database = {
           },
         ]
       }
+      entry_list_entries: {
+        Row: {
+          application_id: string
+          applied_group: string
+          breakdown: NonNullable<Json>
+          list_id: string
+          outcome: string
+          place: number | null
+          points: number
+          school_id: string
+          seat_group: string
+          twin_set: string | null
+        }
+        Insert: {
+          application_id: string
+          applied_group: string
+          breakdown: NonNullable<Json>
+          list_id: string
+          outcome: string
+          place?: number | null
+          points: number
+          school_id: string
+          seat_group: string
+          twin_set?: string | null
+        }
+        Update: {
+          application_id?: string
+          applied_group?: string
+          breakdown?: NonNullable<Json>
+          list_id?: string
+          outcome?: string
+          place?: number | null
+          points?: number
+          school_id?: string
+          seat_group?: string
+          twin_set?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_list_entries_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "entry_list_entries_list_id_school_id_fkey"
+            columns: ["list_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_lists"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      entry_lists: {
+        Row: {
+          built_at: string
+          built_by: string | null
+          class_level_id: string
+          id: string
+          published_at: string | null
+          published_by: string | null
+          round: string
+          scheme_id: string
+          school_id: string
+          status: string
+        }
+        Insert: {
+          built_at?: string
+          built_by?: string | null
+          class_level_id: string
+          id?: string
+          published_at?: string | null
+          published_by?: string | null
+          round?: string
+          scheme_id: string
+          school_id: string
+          status?: string
+        }
+        Update: {
+          built_at?: string
+          built_by?: string | null
+          class_level_id?: string
+          id?: string
+          published_at?: string | null
+          published_by?: string | null
+          round?: string
+          scheme_id?: string
+          school_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_lists_built_by_fkey"
+            columns: ["built_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_lists_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_lists_scheme_id_class_level_id_fkey"
+            columns: ["scheme_id", "class_level_id"]
+            isOneToOne: false
+            referencedRelation: "entry_scheme_classes"
+            referencedColumns: ["scheme_id", "class_level_id"]
+          },
+          {
+            foreignKeyName: "entry_lists_scheme_id_school_id_fkey"
+            columns: ["scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       entry_localities: {
         Row: {
           id: string
@@ -1680,6 +1802,58 @@ export type Database = {
           },
           {
             foreignKeyName: "entry_seat_groups_scheme_id_school_id_fkey"
+            columns: ["scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      entry_twins: {
+        Row: {
+          application_id: string
+          class_level_id: string
+          confirmed_at: string
+          confirmed_by: string | null
+          scheme_id: string
+          school_id: string
+          twin_set: string
+        }
+        Insert: {
+          application_id: string
+          class_level_id: string
+          confirmed_at?: string
+          confirmed_by?: string | null
+          scheme_id: string
+          school_id: string
+          twin_set: string
+        }
+        Update: {
+          application_id?: string
+          class_level_id?: string
+          confirmed_at?: string
+          confirmed_by?: string | null
+          scheme_id?: string
+          school_id?: string
+          twin_set?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_twins_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "entry_twins_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_twins_scheme_id_school_id_fkey"
             columns: ["scheme_id", "school_id"]
             isOneToOne: false
             referencedRelation: "entry_schemes"
@@ -3585,6 +3759,10 @@ export type Database = {
       auth_end_sessions: { Args: { target: string }; Returns: number }
       // Kept by hand: a child may have no relation, phone or email recorded;
       // Postgres records no nullability for a RETURNS TABLE column.
+      build_entry_list: {
+        Args: { p_class_level_id: string; p_scheme_id: string }
+        Returns: string
+      }
       check_entry_claims: { Args: { p_scheme_id: string }; Returns: Json }
       child_family_contacts: {
         Args: { p_student: string }
@@ -3629,6 +3807,7 @@ export type Database = {
         }
         Returns: Json
       }
+      confirm_entry_twins: { Args: { p_application_ids: string[] }; Returns: string }
       decide_admission_application: {
         Args: { p_application_id: string; p_from: string; p_note?: string; p_to: string }
         Returns: string
@@ -3660,6 +3839,19 @@ export type Database = {
           session_id: string
           stage: string
           starts_on: string
+        }[]
+      }
+      entry_list_compute: {
+        Args: { p_class_level_id: string; p_scheme_id: string }
+        Returns: {
+          application_id: string
+          applied_group: string
+          breakdown: Json
+          outcome: string
+          place: number | null
+          points: number
+          seat_group: string
+          twin_set: string | null
         }[]
       }
       groups_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -3829,6 +4021,7 @@ export type Database = {
           student_id: string
         }[]
       }
+      publish_entry_list: { Args: { p_list_id: string; p_seen: string }; Returns: undefined }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
       record_application_documents: {
@@ -3860,6 +4053,7 @@ export type Database = {
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
+      separate_entry_twins: { Args: { p_twin_set: string }; Returns: undefined }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
       submit_admission_application: {
         Args: { p_application: Json; p_slug: string }
