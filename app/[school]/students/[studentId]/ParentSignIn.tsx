@@ -26,7 +26,7 @@ import type { SignInState } from "@/lib/admissions/parent-sign-in-state";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { joinNames, relationWord, SIGN_IN_COPY as words } from "./copy";
 
-const H2 = "font-heading font-semibold text-text text-[22px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 
 export type RecordParent = {
   guardianId: string;
@@ -160,7 +160,7 @@ export default function ParentSignIn({
               <li key={p.guardianId} className="flex flex-col gap-4 py-5">
                 <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-3">
                   <div className="flex min-w-0 flex-col gap-1">
-                    <p className="text-[16px] text-text">
+                    <p className="text-[18px] text-text">
                       {p.name}{" "}
                       <span className="text-muted">
                         ({relationWord(p.relation)}
@@ -232,7 +232,7 @@ export default function ParentSignIn({
           </ul>
         </>
       )}
-      {isAdmin && !canChange ? <p className="mt-3 text-[14px] text-muted">{words.adminNote}</p> : null}
+      {isAdmin && !canChange ? <p className="mt-3 text-[15px] text-muted">{words.adminNote}</p> : null}
       {open ? null : (
         <div className="mt-3">
           <FormMessage error={action.error} done={action.done} />

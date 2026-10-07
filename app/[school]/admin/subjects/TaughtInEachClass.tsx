@@ -15,7 +15,7 @@ import SessionSwitcher, { type SessionPill } from "../ui/SessionSwitcher";
 
 export type ClassSummaryView = { id: string; name: string; summary: ClassSubjectsSummary };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const LINK =
   "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
 
@@ -93,7 +93,7 @@ export default function TaughtInEachClass({
                     key={c.id}
                     className="px-4 py-3 sm:px-5 md:grid md:grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] md:items-start md:gap-6"
                   >
-                    <h3 className="font-heading font-semibold text-[17px] leading-[1.3]">
+                    <h3 className="font-heading font-semibold text-[18px] leading-[1.3]">
                       <Link
                         href={`${base}/subjects/${c.id}?session=${encodeURIComponent(shown.id)}`}
                         className={`inline-flex min-h-[44px] items-center ${LINK}`}

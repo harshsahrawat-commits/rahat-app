@@ -63,7 +63,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <Link
                   key={child.id}
                   href={childPath(child.id)}
-                  className="inline-flex items-center min-h-[44px] px-4 rounded-md border border-border text-text text-[15px] hover:border-muted/50 transition-colors"
+                  className="inline-flex items-center min-h-[44px] px-4 rounded-md border border-border text-text text-[15px] hover:border-edge transition-colors"
                 >
                   {child.fullName}
                 </Link>
@@ -73,30 +73,30 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
         ) : null}
 
         {record === null ? (
-          <p role="status" aria-live="polite" className="text-muted text-[17px]">
+          <p role="status" aria-live="polite" className="text-muted text-[18px]">
             {PARENT_COPY.loading}
           </p>
         ) : !record.ok ? (
           <div className="max-w-[720px]">
-            <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+            <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
               {PARENT_COPY.failed.heading}
             </h1>
             {/* The endpoint's own words, unrewritten. */}
-            <p className="mt-4 text-muted text-[17px] leading-[1.6]">{record.error}</p>
+            <p className="mt-4 text-muted text-[18px] leading-[1.6]">{record.error}</p>
             <Link
               href="/parent"
-              className="mt-8 inline-flex items-center text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[16px] min-h-[44px]"
+              className="mt-8 inline-flex items-center text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[18px] min-h-[44px]"
             >
               {PARENT_COPY.family.home}
             </Link>
           </div>
         ) : (
           <>
-            <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[40px] leading-[1.1] tracking-tight">
+            <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.1] tracking-tight">
               {record.value.fullName}
             </h1>
             {listRow?.classLabel || listRow?.schoolName ? (
-              <p className="mt-3 text-[16px] leading-[1.5]">
+              <p className="mt-3 text-[18px] leading-[1.5]">
                 {listRow.classLabel ? (
                   <span className="block text-text">{listRow.classLabel}</span>
                 ) : null}

@@ -105,7 +105,7 @@ export default function Decisions({
               id="decision-note"
               label={
                 <>
-                  {copy.decide.decline.reason} <span className="text-[13px] font-normal text-muted">{copy.decide.decline.optional}</span>
+                  {copy.decide.decline.reason} <span className="text-[15px] font-normal text-muted">{copy.decide.decline.optional}</span>
                 </>
               }
               rows={3}

@@ -46,7 +46,7 @@ export type SessionView = {
   terms: TermView[];
 };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const COMMON = ADMIN_COPY.common;
 
 export default function SessionsManager({
@@ -199,7 +199,7 @@ function SessionCard({
             <span
               ref={currentChip}
               tabIndex={-1}
-              className="rounded border border-text px-2 py-0.5 text-[13px] font-medium text-text focus:outline-none"
+              className="rounded border border-text px-2 py-0.5 text-[15px] font-medium text-text focus:outline-none"
             >
               {copy.list.current}
             </span>
@@ -261,9 +261,9 @@ function SessionCard({
         {editing ? null : (
           <div className="mt-2">
             {session.current ? (
-              <p className="text-[14px] text-muted">{copy.list.cannotRemoveCurrent}</p>
+              <p className="text-[15px] text-muted">{copy.list.cannotRemoveCurrent}</p>
             ) : session.hasSections ? (
-              <p className="text-[14px] text-muted">{copy.list.cannotRemoveSections}</p>
+              <p className="text-[15px] text-muted">{copy.list.cannotRemoveSections}</p>
             ) : (
               <ConfirmRemove
                 label={COMMON.remove}
@@ -320,7 +320,7 @@ function TermsBlock({ school, session, copy }: { school: string; session: Sessio
           <span aria-hidden="true">{copy.terms.add}</span>
           <span className="sr-only">{copy.terms.addFor(session.name)}</span>
         </h5>
-        <p className="mt-1 text-[13px] text-muted">{copy.terms.fitsInside(range)}</p>
+        <p className="mt-1 text-[15px] text-muted">{copy.terms.fitsInside(range)}</p>
         <SessionForm
           idPrefix={`term-${session.id}`}
           copy={copy}

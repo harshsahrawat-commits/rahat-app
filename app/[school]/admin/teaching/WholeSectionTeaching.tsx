@@ -28,9 +28,9 @@ export type WholeSectionView = { id: string; label: string; subjects: WholeSubje
 
 export type WholeClassView = { id: string; name: string; sections: WholeSectionView[] };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
-const H3 = "font-heading font-semibold text-[19px] leading-[1.3] text-text";
-const H4 = "text-[16px] font-medium leading-[1.4] text-text";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
+const H3 = "font-heading font-semibold text-[22px] leading-[1.3] text-text";
+const H4 = "text-[18px] font-medium leading-[1.4] text-text";
 
 export default function WholeSectionTeaching({
   school,

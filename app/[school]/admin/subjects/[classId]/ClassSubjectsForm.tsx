@@ -248,9 +248,9 @@ export default function ClassSubjectsForm({
               >
                 {/* The visible name; the group's own legend, hidden, is what a screen reader hears. */}
                 <p aria-hidden="true" className="mb-2 flex flex-wrap items-center gap-2 2xl:mb-0 2xl:min-h-[44px]">
-                  <span className="text-[16px] font-medium text-text">{s.name}</span>
+                  <span className="text-[18px] font-medium text-text">{s.name}</span>
                   {s.archived ? (
-                    <span className="rounded border border-muted/75 px-1.5 py-0.5 text-[13px] text-muted">
+                    <span className="rounded border border-edge px-1.5 py-0.5 text-[15px] text-muted">
                       {words.archivedTag}
                     </span>
                   ) : null}
@@ -306,7 +306,7 @@ export default function ClassSubjectsForm({
                   </ChoiceGroup>
                   {row.taught !== "by_choice" && error ? (
                     // No field to tie it to, so it is announced as it appears.
-                    <p role="alert" className="mt-2 text-[14px] text-primary-hover">
+                    <p role="alert" className="mt-2 text-[15px] text-primary-hover">
                       {error}
                     </p>
                   ) : null}

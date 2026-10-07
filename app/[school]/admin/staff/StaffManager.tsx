@@ -75,7 +75,7 @@ function typedName(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
 }
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const COMMON = ADMIN_COPY.common;
 
 /** "TGT · Teacher · Sign-in ready": a dot for the eye, a comma for a screen reader. */
@@ -218,7 +218,7 @@ export function StaffRow({
       <h3
         ref={heading}
         tabIndex={-1}
-        className={`${linked ? "" : "sr-only "}text-[16px] font-medium leading-[1.4] text-text focus:outline-none`}
+        className={`${linked ? "" : "sr-only "}text-[18px] font-medium leading-[1.4] text-text focus:outline-none`}
       >
         {linked ? (
           <Link
@@ -231,12 +231,12 @@ export function StaffRow({
           person.name
         )}
       </h3>
-      <p className="text-[14px] text-muted">
+      <p className="text-[15px] text-muted">
         <Parts parts={about} />
       </p>
-      {person.does ? <p className="text-[14px] text-text">{person.does}</p> : null}
+      {person.does ? <p className="text-[15px] text-text">{person.does}</p> : null}
       {dates.length > 0 ? (
-        <p className="text-[14px] text-muted">
+        <p className="text-[15px] text-muted">
           <Parts parts={dates} />
         </p>
       ) : null}

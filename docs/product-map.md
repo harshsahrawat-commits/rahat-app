@@ -2,7 +2,7 @@
 purpose: What the product map is, where its facts come from, and how it stays true to the code
 read_when: Adding, removing or changing a screen, a link between screens, or who can open a screen; or working from a change request made on the map
 kind: living
-verified: 2026-10-06 at 2d9a7f9
+verified: 2026-10-07 at d4dc50c
 ---
 # The product map
 

@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { newsreader, newsreaderItalic, geist, sourceCodePro, mukta, kalam } from "./fonts";
+import { lexend, newsreader } from "./fonts";
 import "./globals.css";
-import { THEME_BOOTSTRAP } from "@/lib/marketing/theme";
-import ThemeFollower from "@/components/app/ThemeFollower";
 
 // One constant so the positioning is attested once, not per metadata field.
 const SITE_TITLE = "Rahat — one system for the whole school";
@@ -52,11 +50,11 @@ export const metadata: Metadata = {
   },
 };
 
+// Rahat is light only (the owner, 7 October 2026), so the browser's bar takes
+// the paper colour whatever the device's own setting.
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FBF1F1" },
-    { media: "(prefers-color-scheme: dark)", color: "#2A1518" },
-  ],
+  themeColor: "#FBF1F1",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
 };
@@ -83,12 +81,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
-      className={`${newsreader.variable} ${newsreaderItalic.variable} ${geist.variable} ${sourceCodePro.variable} ${mukta.variable} ${kalam.variable}`}
+      className={`${lexend.variable} ${newsreader.variable}`}
     >
       <head>
-        {/* The theme script changes only this html data attribute before hydration. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -107,7 +102,6 @@ export default function RootLayout({
           Skip to content
         </a>
         {children}
-        <ThemeFollower />
       </body>
     </html>
   );

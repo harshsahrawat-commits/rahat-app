@@ -9,10 +9,10 @@
  * value was refused when it lands on the field.
  *
  * READABLE ON THE BRAND'S PINK. Error text uses the darker wine
- * (primary-hover, 5.2:1 on the page and 4.7:1 on a card) and field outlines
- * a darker border (muted at 75%, 3:1), because the everyday wine and border
- * colours fall below the WCAG AA line at these sizes. Fields inside a card
- * are filled with the page colour so their edge stays visible.
+ * (primary-hover, 6.5:1 on the page) and field outlines the edge colour
+ * (color-edge, 3.7:1), because the dividing-line colour is too faint to see
+ * as the edge of something to type into. Fields inside a card are filled with
+ * the page colour so their edge stays visible.
  *
  * While a form is saving, its fields are read-only rather than disabled: a
  * disabled control drops the keyboard focus to the top of the page.
@@ -23,9 +23,9 @@
 import type { ComponentProps, ReactNode } from "react";
 
 const CONTROL =
-  "bg-bg text-text placeholder:text-muted border rounded-md px-3 py-2 text-[16px] min-h-[44px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 read-only:opacity-80 transition-colors";
+  "bg-bg text-text placeholder:text-muted border rounded-md px-3 py-2 text-[18px] min-h-[44px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 read-only:opacity-80 transition-colors";
 
-const BORDER = "border-muted/75";
+const BORDER = "border-edge";
 const BORDER_INVALID = "border-primary";
 
 /** The widths controls are given, so a wide page spends its width on columns
@@ -62,17 +62,17 @@ export function FieldFrame({ id, label, hint, error, optional, after, children, 
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
       <label htmlFor={id} className="text-[15px] font-medium text-text">
         {label}
-        {optional ? <span className="ml-2 text-[13px] font-normal text-muted">{optional}</span> : null}
+        {optional ? <span className="ml-2 text-[15px] font-normal text-muted">{optional}</span> : null}
       </label>
       {hint ? (
-        <p id={`${id}-hint`} className="text-[13px] leading-[1.5] text-muted">
+        <p id={`${id}-hint`} className="text-[15px] leading-[1.5] text-muted">
           {hint}
         </p>
       ) : null}
       {children}
       {after}
       {error ? (
-        <p id={`${id}-error`} className="text-[14px] text-primary-hover">
+        <p id={`${id}-error`} className="text-[15px] text-primary-hover">
           {error}
         </p>
       ) : null}
@@ -127,7 +127,7 @@ export function TextField({
       className={frameClassName}
       after={
         after ? (
-          <p id={`${id}-after`} className="text-[13px] text-muted">
+          <p id={`${id}-after`} className="text-[15px] text-muted">
             {after}
           </p>
         ) : null
@@ -136,7 +136,7 @@ export function TextField({
       {suffix ? (
         <span className="flex items-center gap-2">
           {input}
-          <span aria-hidden="true" className="text-[16px] text-muted">
+          <span aria-hidden="true" className="text-[18px] text-muted">
             {suffix}
           </span>
         </span>
@@ -261,7 +261,7 @@ export function ChoiceGroup({
     <fieldset aria-describedby={hint ? `${name}-hint` : undefined} className="min-w-0">
       <legend className={legendHidden ? "sr-only" : "text-[15px] font-medium text-text"}>{legend}</legend>
       {hint ? (
-        <p id={`${name}-hint`} className="mt-1 text-[13px] leading-[1.5] text-muted">
+        <p id={`${name}-hint`} className="mt-1 text-[15px] leading-[1.5] text-muted">
           {hint}
         </p>
       ) : null}
@@ -273,7 +273,7 @@ export function ChoiceGroup({
               key={o.value}
               className={`flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2.5 min-h-[44px] transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-offset-2 ${
                 checked ? "border-text bg-text text-bg" : `${BORDER} bg-bg text-text hover:border-muted`
-              } ${layout === "compact" ? "text-[14px] leading-tight" : ""}`}
+              } ${layout === "compact" ? "text-[15px] leading-tight" : ""}`}
             >
               <input
                 type="radio"
@@ -288,7 +288,7 @@ export function ChoiceGroup({
               <span className="min-w-0">
                 <span className="block text-[15px]">{o.label}</span>
                 {o.description ? (
-                  <span className={`mt-0.5 block text-[13px] leading-[1.45] ${checked ? "text-bg/85" : "text-muted"}`}>
+                  <span className={`mt-0.5 block text-[15px] leading-[1.45] ${checked ? "text-bg/85" : "text-muted"}`}>
                     {o.description}
                   </span>
                 ) : null}
@@ -312,11 +312,11 @@ export function FormMessage({ error, done, id }: { error?: string | null; done?:
   return (
     <>
       {error ? (
-        <p id={id} role="alert" className="text-[14px] text-primary-hover">
+        <p id={id} role="alert" className="text-[15px] text-primary-hover">
           {error}
         </p>
       ) : null}
-      <p role="status" className={error || !done ? "sr-only" : "text-[14px] text-muted"}>
+      <p role="status" className={error || !done ? "sr-only" : "text-[15px] text-muted"}>
         {error ? "" : (done ?? "")}
       </p>
     </>

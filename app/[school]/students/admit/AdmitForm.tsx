@@ -42,7 +42,7 @@ import { ChoiceGroup, FormMessage, SelectField, TextField, WIDTH } from "../../a
 import { admitCopy, type Relation } from "./copy";
 
 const RELATIONS: readonly Relation[] = ["father", "mother", "guardian"];
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const PANEL = "rounded-md border border-border bg-surface p-5 sm:p-6 flex flex-col gap-5 min-w-0";
 
 type Person = { name: string; phone: string; email: string };
@@ -318,12 +318,12 @@ export default function AdmitForm({
                   <option value="">{copy.admission.notPlaced}</option>
                 </SelectField>
               ) : (
-                <p className="self-end text-[14px] leading-[1.5] text-muted">{copy.admission.noSections}</p>
+                <p className="self-end text-[15px] leading-[1.5] text-muted">{copy.admission.noSections}</p>
               )
             ) : null}
           </div>
           {section && isFull(section) && section.capacity !== null ? (
-            <p role="status" className="rounded-md border border-border bg-bg px-4 py-3 text-[14px] leading-[1.5] text-text">
+            <p role="status" className="rounded-md border border-border bg-bg px-4 py-3 text-[15px] leading-[1.5] text-text">
               {copy.admission.full(section.label, section.children, section.capacity)}
             </p>
           ) : null}
@@ -353,14 +353,14 @@ export default function AdmitForm({
         <legend className="sr-only">{copy.family.heading}</legend>
         <div className="flex flex-col gap-1">
           <h2 className={H2}>{copy.family.heading}</h2>
-          <p className="text-[14px] leading-[1.5] text-muted max-w-[70ch]">{copy.family.intro}</p>
+          <p className="text-[15px] leading-[1.5] text-muted max-w-[70ch]">{copy.family.intro}</p>
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
           {RELATIONS.map((relation) => {
             const who = copy.family.people[relation];
             return (
               <div key={relation} className="flex min-w-0 flex-col gap-4">
-                <h3 className="font-heading text-[19px] leading-[1.3] text-text">{who}</h3>
+                <h3 className="font-heading font-semibold text-[22px] leading-[1.3] text-text">{who}</h3>
                 <TextField
                   id={ids(`${relation}-name`)}
                   ref={bind(`${relation}Name`)}
@@ -405,7 +405,7 @@ export default function AdmitForm({
                   const match = knownFor(relation);
                   if (!match || !people[relation].name.trim()) return null;
                   return (
-                    <div className="flex flex-col gap-2 rounded-md border border-primary/60 bg-bg p-3 text-[14px] leading-[1.5] text-text">
+                    <div className="flex flex-col gap-2 rounded-md border border-primary/60 bg-bg p-3 text-[15px] leading-[1.5] text-text">
                       <p>{knownWords.known(match.name, match.by)}</p>
                       {match.children.length > 0 ? (
                         <ul className="text-muted">
@@ -447,7 +447,7 @@ export default function AdmitForm({
             readOnly={pending}
           />
         ) : null}
-        {field === "mainContact" && error ? <p className="text-[14px] text-primary-hover">{error}</p> : null}
+        {field === "mainContact" && error ? <p className="text-[15px] text-primary-hover">{error}</p> : null}
         {named.length > 0 ? (
           withEmail.length > 0 ? (
             <ChoiceGroup
@@ -466,11 +466,11 @@ export default function AdmitForm({
               readOnly={pending}
             />
           ) : (
-            <p className="text-[14px] leading-[1.5] text-muted">{copy.family.signInNeedsEmail}</p>
+            <p className="text-[15px] leading-[1.5] text-muted">{copy.family.signInNeedsEmail}</p>
           )
         ) : null}
         {signInKnown?.signsIn && linked[signInKnown.guardianId] ? (
-          <p className="text-[14px] leading-[1.5] text-muted">{copy.family.signInJoins(signInKnown.name)}</p>
+          <p className="text-[15px] leading-[1.5] text-muted">{copy.family.signInJoins(signInKnown.name)}</p>
         ) : null}
       </fieldset>
 
@@ -484,8 +484,8 @@ export default function AdmitForm({
             {sameChildren.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-bg px-4 py-3">
                 <span className="min-w-0">
-                  <span className="block text-[16px] text-text">{c.name}</span>
-                  <span className="block text-[13px] text-muted tabular-nums">
+                  <span className="block text-[18px] text-text">{c.name}</span>
+                  <span className="block text-[15px] text-muted tabular-nums">
                     {[c.admissionNo ? `Adm ${c.admissionNo}` : null, copy.same.place(c.place, c.leftOn ? dayInWords(c.leftOn) : null)]
                       .filter(Boolean)
                       .join(" · ")}

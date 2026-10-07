@@ -22,7 +22,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Terms } from "@/lib/terms";
 import { welcomeGuideCopy } from "./copy";
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const PANEL = "rounded-md border border-border bg-surface p-5 sm:p-6 flex flex-col gap-5 min-w-0";
 
 export type GuideList = { uploadedWords: string; pages: { n: number; url: string | null }[] };
@@ -70,7 +70,7 @@ export default function WelcomeGuideManager({
                 readOnly={save.pending}
                 width="w-full"
               />
-              <p className="text-[13px] text-muted tabular-nums">{copy.count(text[part].length, PART_LIMIT)}</p>
+              <p className="text-[15px] text-muted tabular-nums">{copy.count(text[part].length, PART_LIMIT)}</p>
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-4">
@@ -79,7 +79,7 @@ export default function WelcomeGuideManager({
             </PrimaryButton>
             <FormMessage error={save.error} done={save.done} />
           </div>
-          {lastSaved ? <p className="text-[14px] text-muted">{copy.lastSaved(lastSaved)}</p> : null}
+          {lastSaved ? <p className="text-[15px] text-muted">{copy.lastSaved(lastSaved)}</p> : null}
         </form>
 
         <section aria-labelledby="guide-preview" className={PANEL}>
@@ -87,16 +87,16 @@ export default function WelcomeGuideManager({
             <h2 id="guide-preview" className={H2}>
               {copy.preview.heading}
             </h2>
-            <p className="text-[14px] leading-[1.5] text-muted">{copy.preview.intro}</p>
+            <p className="text-[15px] leading-[1.5] text-muted">{copy.preview.intro}</p>
           </div>
           {GUIDE_PARTS.some((p) => isWritten(text[p])) ? (
             GUIDE_PARTS.map((part) => (
               <div key={part} className="flex flex-col gap-1">
-                <h3 className="font-heading text-[19px] leading-[1.3] text-text">{copy.parts[part].label}</h3>
+                <h3 className="font-heading font-semibold text-[22px] leading-[1.3] text-text">{copy.parts[part].label}</h3>
                 {isWritten(text[part]) ? (
                   <p className="whitespace-pre-line text-[15px] leading-[1.6] text-text [overflow-wrap:anywhere]">{text[part].trim()}</p>
                 ) : (
-                  <p className="text-[14px] text-muted">{copy.preview.notWritten}</p>
+                  <p className="text-[15px] text-muted">{copy.preview.notWritten}</p>
                 )}
               </div>
             ))
@@ -111,7 +111,7 @@ export default function WelcomeGuideManager({
           <h2 id="book-lists" className={H2}>
             {copy.listsHeading}
           </h2>
-          <p className="max-w-[80ch] text-[14px] leading-[1.5] text-muted">{copy.listsIntro}</p>
+          <p className="max-w-[80ch] text-[15px] leading-[1.5] text-muted">{copy.listsIntro}</p>
         </div>
         {classes.length === 0 ? (
           <p className="text-[15px] text-muted">{copy.noClasses}</p>
@@ -122,7 +122,7 @@ export default function WelcomeGuideManager({
             ))}
           </ul>
         )}
-        {classes.some((c) => c.current) ? <p className="text-[13px] text-muted">{allLinked(classes) ? copy.linksNote : copy.couldntOpen}</p> : null}
+        {classes.some((c) => c.current) ? <p className="text-[15px] text-muted">{allLinked(classes) ? copy.linksNote : copy.couldntOpen}</p> : null}
       </section>
     </div>
   );
@@ -189,7 +189,7 @@ function BookListRow({ school, klass, copy }: { school: string; klass: GuideClas
     <li className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-[16px] font-medium text-text">{klass.name}</p>
+          <p className="text-[18px] font-medium text-text">{klass.name}</p>
           {klass.current ? (
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-text">
               <span>{copy.current(klass.current.pages.length, klass.current.uploadedWords)}</span>
@@ -199,7 +199,7 @@ function BookListRow({ school, klass, copy }: { school: string; klass: GuideClas
             <p className="text-[15px] text-muted">{copy.noList}</p>
           )}
           {klass.earlier.length > 0 ? (
-            <details className="text-[14px] text-muted">
+            <details className="text-[15px] text-muted">
               <summary className="cursor-pointer">{copy.earlier(klass.earlier.length)}</summary>
               <ul className="mt-2 flex flex-col gap-1">
                 {klass.earlier.map((l, i) => (
@@ -229,7 +229,7 @@ function BookListRow({ school, klass, copy }: { school: string; klass: GuideClas
         <div className="flex flex-col gap-3 rounded-md border border-border bg-bg p-4">
           <label className="flex flex-col gap-1 text-[15px] font-medium text-text" htmlFor={`book-list-${klass.id}`}>
             {copy.choose(klass.name)}
-            <span className="text-[13px] font-normal text-muted">{copy.chooseHint}</span>
+            <span className="text-[15px] font-normal text-muted">{copy.chooseHint}</span>
           </label>
           <input
             id={`book-list-${klass.id}`}

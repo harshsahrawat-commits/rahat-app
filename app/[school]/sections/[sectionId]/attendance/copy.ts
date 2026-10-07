@@ -17,9 +17,12 @@ export const ATTENDANCE_COPY = {
   noClassTeacher: "No Class teacher yet",
 
   dayHeading: "Day",
-  /** Under the day buttons: which days can no longer be changed. */
+  /**
+   * Under the day buttons: which days can no longer be changed. The date's
+   * spaces don't break, so "Thu, 1 Oct" never splits across two lines.
+   */
   window: (oldestLabel: string) =>
-    `Attendance can be changed for 7 days, today included. Days before ${oldestLabel} can't be changed.`,
+    `Attendance can be changed for 7 days, today included. Days before ${oldestLabel.replaceAll(" ", " ")} can't be changed.`,
   noDays: "This class's session has no days that can still be marked.",
 
   statuses: {

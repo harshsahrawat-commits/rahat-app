@@ -50,7 +50,7 @@ export function SecondaryButton({ busy, onClick, className = "", ...rest }: Butt
     <button
       aria-disabled={busy || undefined}
       onClick={guard(busy, onClick)}
-      className={`${BASE} bg-bg text-text border border-muted/75 hover:border-muted ${className}`}
+      className={`${BASE} bg-bg text-text border border-edge hover:border-muted ${className}`}
       {...rest}
     />
   );
@@ -135,7 +135,7 @@ export function ConfirmRemove({
       onKeyDown={(e) => {
         if (e.key === "Escape") cancel();
       }}
-      className="flex flex-col gap-3 rounded-md border border-muted/75 bg-bg p-3 sm:p-4"
+      className="flex flex-col gap-3 rounded-md border border-edge bg-bg p-3 sm:p-4"
     >
       <p id={questionId} className="text-[15px] leading-[1.5] text-text">
         {question}
@@ -149,7 +149,7 @@ export function ConfirmRemove({
         </PrimaryButton>
       </div>
       {error ? (
-        <p role="alert" className="text-[14px] text-primary-hover">
+        <p role="alert" className="text-[15px] text-primary-hover">
           {error}
         </p>
       ) : null}

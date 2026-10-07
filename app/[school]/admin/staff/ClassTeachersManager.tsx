@@ -46,8 +46,8 @@ export type ResponsibilityView = {
   to: string | null;
 };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
-const H3 = "font-heading font-semibold text-[17px] leading-[1.3] text-text";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+const H3 = "font-heading font-semibold text-[18px] leading-[1.3] text-text";
 
 export default function ClassTeachersManager({
   school,
@@ -182,7 +182,7 @@ function SectionTeachers({
       ) : (
         <div className="flex flex-wrap items-center gap-x-4">
           {staff.length === 0 ? (
-            <p className="py-2 text-[14px] text-muted">{words.noStaff}</p>
+            <p className="py-2 text-[15px] text-muted">{words.noStaff}</p>
           ) : (
             <TextButton
               ref={opener}
@@ -197,10 +197,10 @@ function SectionTeachers({
       )}
       {earlier.length > 0 ? (
         <details className="mt-1 pb-2">
-          <summary className="cursor-pointer py-1 text-[14px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
+          <summary className="cursor-pointer py-1 text-[15px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
             {words.earlier(earlier.length)}
           </summary>
-          <ul className="mt-1 text-[14px] text-muted">
+          <ul className="mt-1 text-[15px] text-muted">
             {earlier.map((a) => (
               <li key={a.id} className="py-0.5">
                 <Parts parts={[a.staffName, a.codeLabel, words.between(dayInWords(a.from) ?? a.from, dayInWords(a.to!) ?? a.to!)]} />

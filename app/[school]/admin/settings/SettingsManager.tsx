@@ -41,11 +41,11 @@ import { choiceHeading, settingsCopy, type SettingsCopy } from "./copy";
 import { BOARD_SUGGESTIONS, checkSchoolDetails, type DetailsInput } from "./details";
 import { classRenames } from "./rename";
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 // A card is a column, so each Save sits at the foot of its card and the
 // buttons of cards side by side line up.
 const CARD = "flex min-w-0 flex-col rounded-md border border-border bg-surface p-5 sm:p-6";
-const NOTE = "text-[14px] leading-[1.5] text-muted";
+const NOTE = "text-[15px] leading-[1.5] text-muted";
 const COMMON = ADMIN_COPY.common;
 
 function isClassWord(value: string): value is ClassWord {
@@ -205,8 +205,8 @@ function SchoolDetailsCard({ school, saved, copy }: { school: string; saved: Det
                       setBoard(suggestion);
                       if (invalid === "board") setInvalid(null);
                     }}
-                    className={`inline-flex min-h-[44px] items-center rounded-md border px-3 text-[14px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
-                      chosen ? "border-text bg-text text-bg" : "border-muted/75 bg-bg text-text hover:border-muted"
+                    className={`inline-flex min-h-[44px] items-center rounded-md border px-3 text-[15px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+                      chosen ? "border-text bg-text text-bg" : "border-edge bg-bg text-text hover:border-muted"
                     }`}
                   >
                     {suggestion}

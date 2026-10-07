@@ -1,66 +1,51 @@
 ---
-purpose: How Rahat's screens look (version A, A touch of paper), where the colours and fonts live, and how light and dark are chosen
-read_when: Changing colours, fonts, headings, navigation or light and dark mode on any product screen
+purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
+read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-10-03 at 6a9150e
+verified: 2026-10-07 at d4dc50c
 ---
 # How Rahat's screens look
 
-**Decided by the owner on 1 October 2026:** version A, "A touch of paper". The
-product keeps its screens as they are and takes two things from the public
-website: the paper texture under every page, and the website's handwriting,
-Kalam, for headings and navigation only. Body text stays Geist; the wordmark
-stays Newsreader. The three versions compared on that day (A, B "Paper and
-ink", C "Paper meets light") are on the owner's style canvas; the owner chose A.
-No illustrations in the product for now; the website's drawing mode and large
-pointer stay on the website.
+**Decided by the owner on 7 October 2026**, one question at a time, against Nielsen Norman Group's usability research, WCAG 2.2 and the design systems of Figma, Material Design, Apple, IBM Carbon, GOV.UK and Atlassian. It replaces "A touch of paper" (version A, 1 October 2026). The people using Rahat are school staff and parents, mostly 35 to 45 and older, on laptops and desktops, so readability and simplicity come first: a screen should explain itself through clear words, familiar icons and small, quick reactions, not instructions.
+
+The owner keeps a visual version of these rules, with live previews of each component, on a private claude.ai page (the "Rahat" design system). This file is the version agents build from; the two say the same.
+
+## What is decided
+
+- **Light only.** No dark mode and no switch for one, in the product or on the website. The owner's reasoning: build first, then make it beautiful, and most users over 35 are not comfortable with dark mode.
+- **No paper texture in the product.** Product screens use the plain paper colour; texture behind text makes letters harder to read. The texture stays on the website and in slides and documents.
+- **Two typefaces.** Lexend for everything in the product, page titles included, and for the website's body text, menus and buttons. Newsreader for the Rahat wordmark and the website's headlines and large figures. There is no third typeface: references such as ADM-3f9a-c210 are Lexend with tabular figures.
+- **Five text sizes**, each 1.2 times the one below: 32 (page title), 26 (section), 22 (sub-heading), 18 (body), 15 (small). Nothing a person needs is smaller than 15px. The wordmark is 24.
+- **Three colour families**, in shades: neutrals, wine for what people act on, and deep red only when something needs fixing. No green, no yellow, no traffic-light colours; a state is always also a word, an icon or a fill.
+- **Errors** are a solid deep red bar at the top with a white-on-red label under each field that needs fixing, each with a warning icon and plain words.
+- **Success** is quiet: a tick and "Saved" beside the button that fades; a grey "Done" box only for completions that matter. **Waiting** matches its length: nothing under a second, a spinner in the button up to ten, a wine progress bar with a count beyond.
+- **Icons** are Lucide at line weight 2, 20px in the page and 22px in a menu, always beside a word.
+- **Soft corners**: 6 for chips and tags, 8 for buttons, fields and menu items, 12 for cards, lists and tables.
+- **Hover and press are tinted, and nothing moves**: anything clickable takes ink at 6% on hover and 12% when pressed; the main button turns its darker wine and sinks a little when pressed; changes take 150 ms.
+- **Comfortable spacing** on one scale: 4, 8, 12, 16, 24, 32, 48, 64. Everything clickable is at least 44px tall.
+- **The menu runs down the left**, collapsible to icons by choice (names then appear on hover and keyboard focus), with a small move on each icon that fits it. The current page is raised on a deeper wine tint, bold, with a wine icon. **Never a coloured bar along the edge of a box** to mark it.
 
 ## Where it lives
 
-- **Colours and fonts:** `app/globals.css`, in Tailwind's `@theme` (light) and
-  under `:root[data-rahat-theme="dark"]` (dark). Screens use only these names
-  (`bg`, `surface`, `text`, `muted`, `primary`, `primary-hover`, `on-primary`,
-  `accent`, `border`), never a colour written out, so a screen is right in both
-  modes without its own dark rules. Text on a `primary` button is `on-primary`:
-  white in light mode, dark ink in dark mode, where the button is light pink.
-- **Fonts:** `app/fonts.ts` loads every face for every route, Kalam included
-  (`--font-kalam`), so the website and the product share one copy.
-  `--font-heading` is Kalam: every `h1`–`h6` and every element with the
-  `font-heading` class is handwritten. `--font-wordmark` is Newsreader, used
-  only for the "Rahat" wordmark in the headers. Headings carry no tightened
-  letter spacing (`--tracking-tight` is 0), because handwriting crowds.
-- **Navigation in handwriting:** the header's links (`components/app/AppHeader.tsx`)
-  and the School set-up menu (`app/[school]/admin/AdminRail.tsx`).
-- **Paper:** `public/marketing/paper.webp`, tiled at 820 by 820 pixels under
-  the page (`body` in `app/globals.css`); in dark mode it lies under a wash of
-  the dark paper colour, as on the website.
+- **Colours and fonts:** `app/globals.css`, in Tailwind's `@theme`. Screens use only these names, never a colour written out.
+- **Fonts:** `app/fonts.ts` loads Lexend (400, 500, 600) and Newsreader (500, 600) for every route, so the website and the product share one copy. `--font-heading` and `--font-body` are both Lexend, so the many screens that still say `font-heading` show Lexend; `--font-wordmark` is Newsreader.
+- **The website:** `components/marketing/marketing.css` uses the same palette values under its own names (`--paper`, `--ink`, `--wine`, `--action`, `--muted`, `--rule`) and the same two typefaces (`docs/marketing-website.md`).
 
-| Name | Light | Dark |
+| Name | Value | Job |
 | --- | --- | --- |
-| bg (paper) | `#FBF1F1` | `#2A1518` |
-| surface (a sheet on the paper) | `#F4E4E4` | `#33191E` |
-| text (ink) | `#2A1518` | `#FBF1F1` |
-| muted | `#6B5054` | `#D6BFC3` |
-| primary | `#C44569` | `#F2B3C4` |
-| primary-hover | `#B33A5A` | `#E7A0B4` |
-| on-primary | `#FFFFFF` | `#2A1518` |
-| accent | `#F8B500` | `#F2C46B` |
-| border | `#E3C7CB` | `#6A4248` |
+| `bg` | `#FBF1F1` | The page; the fill of fields and secondary buttons |
+| `surface` | `#F4E4E4` | A sheet on the page: menus, cards, table headings |
+| `border` | `#E3C7CB` | Lines that only divide (1.4 : 1) |
+| `edge` | `#8F787B` | The edge of a field, button or chip (3.7 : 1) |
+| `muted` | `#5C4347` | Grey text (8.1 : 1 on the page, 7.3 : 1 on a sheet) |
+| `text` | `#2A1518` | Ink (15.6 : 1) |
+| `primary` | `#B33A5A` | Wine: the main button, links, focus, the Absent mark (5.2 : 1 as text; white on it 5.7 : 1) |
+| `primary-hover` | `#9B304D` | Hover and press of the main button; error text until the solid error labels arrive |
+| `on-primary` | `#FFFFFF` | Text on wine |
+| `primary-tint` | `#F2DBDF` | Something chosen in a list, with ink text |
+| `current-page` | `#E6BFC6` | The current page in a menu, with `shadow-current-page` (edge `current-page-edge`, `#C76D83`) |
+| `error` | `#A61B1B` | Deep red, as a solid fill with white text (7.5 : 1) |
 
-## Light and dark
+## What is not built yet
 
-The owner decided that the product changes between light and dark only in the
-person's own settings, never with a button on every screen, and that the
-choice is remembered on the device it was made on (3 October 2026), as on the
-website. Until a person chooses, Rahat follows the device's own setting.
-
-- Before a page paints, `THEME_BOOTSTRAP` (`lib/marketing/theme.ts`, run from
-  `app/layout.tsx`) sets `data-rahat-theme` on the html element from the choice
-  remembered on the device (`localStorage`, key `rahat-website-theme`) or, with
-  none, from the device. The website and the product share the key, so a choice
-  made on either applies to both on that device.
-- `components/app/ThemeFollower.tsx` sets it again when a page starts (React can
-  rebuild the html element's attributes, #230) and follows later changes: the
-  device switching, or a choice made in another tab.
-- The choice itself is made in My details, which is not built yet; until then
-  the product follows the device.
+These parts of the design system arrive in later pull requests, page by page: the side menu in place of the header, the solid error bar and red field labels, the quiet "Saved" tick, the Lucide icons, the soft corners (screens still use 6px corners), the tinted hover on rows, chips and menu links, and one shared button and field (#272). Until then a screen keeps its present shapes in the new colours and type.

@@ -23,7 +23,7 @@ export default function DetailsSection({
     <section aria-labelledby="details-heading">
       <h2
         id="details-heading"
-        className="font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight"
+        className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight"
       >
         {PARENT_COPY.family.details}
       </h2>
@@ -31,8 +31,8 @@ export default function DetailsSection({
       <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-x-8 gap-y-5">
         {identityFields(child, schoolName).map((field) => (
           <div key={field.label}>
-            <dt className="text-muted text-[13px]">{field.label}</dt>
-            <dd className="mt-1 text-text text-[16px]">{field.value}</dd>
+            <dt className="text-muted text-[15px]">{field.label}</dt>
+            <dd className="mt-1 text-text text-[18px]">{field.value}</dd>
           </div>
         ))}
       </dl>

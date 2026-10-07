@@ -123,7 +123,7 @@ export default async function ClaimsPage({
     const total = result.total;
     board = (
       <>
-        <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-[16px] text-text tabular-nums">
+        <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-[18px] text-text tabular-nums">
           <span className="font-medium">{copy.counts.unchecked(result.counts.unchecked)}</span>
           <span>{copy.counts.accepted(result.counts.accepted)}</span>
           <span>{copy.counts.refused(result.counts.refused)}</span>
@@ -174,10 +174,10 @@ export default async function ClaimsPage({
       >
         {copy.back}
       </Link>
-      <h1 className="mt-4 font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">{copy.title}</h1>
-      <p className={`mt-3 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
       {!chosen ? (
-        <p className={`mt-8 text-text text-[16px] ${PROSE}`}>{copy.noSessions}</p>
+        <p className={`mt-8 text-text text-[18px] ${PROSE}`}>{copy.noSessions}</p>
       ) : (
         <>
           {offered.length > 1 ? (
@@ -191,7 +191,7 @@ export default async function ClaimsPage({
             </nav>
           ) : null}
           {!published ? (
-            <p className={`mt-8 text-text text-[16px] ${PROSE}`}>{copy.noScheme}</p>
+            <p className={`mt-8 text-text text-[18px] ${PROSE}`}>{copy.noScheme}</p>
           ) : (
             <>
               <nav className="mt-4 flex flex-wrap items-center gap-2" aria-label={copy.klass}>

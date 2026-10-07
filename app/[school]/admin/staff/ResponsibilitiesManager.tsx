@@ -43,8 +43,8 @@ export type ResponsibilityKindView = {
 };
 export type NamedOption = { id: string; name: string };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
-const H3 = "text-[16px] font-medium leading-[1.4] text-text";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+const H3 = "text-[18px] font-medium leading-[1.4] text-text";
 
 export default function ResponsibilitiesManager({
   school,
@@ -140,10 +140,10 @@ export default function ResponsibilitiesManager({
           )}
           {earlier.length > 0 ? (
             <details className="mt-3">
-              <summary className="cursor-pointer py-1 text-[14px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
+              <summary className="cursor-pointer py-1 text-[15px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
                 {words.list.earlier(earlier.length)}
               </summary>
-              <ul className="mt-1 text-[14px] text-muted">
+              <ul className="mt-1 text-[15px] text-muted">
                 {earlier.map((a) => (
                   <li key={a.id} className="py-0.5">
                     <Parts
@@ -293,7 +293,7 @@ function AssignResponsibilityForm({
           frameClassName="w-full sm:w-auto"
         />
       </div>
-      <p className="text-[13px] leading-[1.5] text-muted">{words.fields.whereHint}</p>
+      <p className="text-[15px] leading-[1.5] text-muted">{words.fields.whereHint}</p>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
         {select("section", words.fields.section, sectionId, setSectionId, sections.map((s) => ({ value: s.id, label: s.label })), words.none)}
         {select("classLevel", words.fields.classLevel, classLevelId, setClassLevelId, classes.map((c) => ({ value: c.id, label: c.name })), words.none)}
@@ -430,7 +430,7 @@ function KindRow({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
           <h4 className={`text-[15px] ${kind.archived ? "text-muted" : "text-text"}`}>{kind.label}</h4>
-          {kind.archived ? <p className="text-[13px] text-muted">{words.stoppedNote}</p> : null}
+          {kind.archived ? <p className="text-[15px] text-muted">{words.stoppedNote}</p> : null}
         </div>
         <div className="flex flex-col items-end gap-1">
           <TextButton

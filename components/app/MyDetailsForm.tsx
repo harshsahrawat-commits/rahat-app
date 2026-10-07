@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * "My details" (#225): the person's name and phone (staff), their sign-in
- * email (a code to the new address, then it changes), and light or dark for
- * this device. Used by /[school]/me and /parent/me; the server actions in
+ * "My details" (#225): the person's name and phone (staff) and their sign-in
+ * email (a code to the new address, then it changes). Rahat is light only
+ * (the owner, 7 October 2026), so there is no light-or-dark choice. Used by /[school]/me and /parent/me; the server actions in
  * app/actions/my-details.ts re-check who is asking and write through their
  * own session.
  */
@@ -11,11 +11,10 @@
 import { useEffect, useId, useState, useTransition } from "react";
 import { confirmEmailChange, currentSignInEmail, requestEmailChange, updateMyDetails } from "@/app/actions/my-details";
 import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
-import { ChoiceGroup, FormMessage, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
-import { THEME_STORAGE_KEY, resolveTheme, themePreference, type ThemePreference } from "@/lib/marketing/theme";
+import { FormMessage, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { MY_DETAILS_COPY as COPY } from "./my-details-copy";
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2]";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2]";
 
 export default function MyDetailsForm({
   staff,
@@ -33,7 +32,6 @@ export default function MyDetailsForm({
     <div className="mt-8 grid gap-10 xl:grid-cols-2 xl:gap-16">
       {staff ? <YouPart staff={staff} /> : <p className="max-w-[60ch] text-[15px] text-muted">{COPY.you.parentNote}</p>}
       <EmailPart email={email} />
-      <LookPart />
     </div>
   );
 }
@@ -215,54 +213,6 @@ function EmailPart({ email }: { email: string | null | undefined }) {
           </div>
         </form>
       )}
-    </section>
-  );
-}
-
-function LookPart() {
-  const [choice, setChoice] = useState<ThemePreference>("system");
-  const idBase = useId();
-
-  useEffect(() => {
-    try {
-      setChoice(themePreference(localStorage.getItem(THEME_STORAGE_KEY)));
-    } catch {
-      // No storage on this device: the choice cannot be remembered, and the device decides.
-    }
-  }, []);
-
-  function choose(value: string) {
-    const next = themePreference(value);
-    setChoice(next);
-    try {
-      if (next === "system") localStorage.removeItem(THEME_STORAGE_KEY);
-      else localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // This page still shows the choice; it is not remembered.
-    }
-    document.documentElement.dataset.rahatTheme = resolveTheme(next, matchMedia("(prefers-color-scheme: dark)").matches);
-  }
-
-  return (
-    <section aria-labelledby={`${idBase}-look`} className="min-w-0">
-      <h2 id={`${idBase}-look`} className={H2}>
-        {COPY.look.heading}
-      </h2>
-      <div className="mt-4 max-w-[36rem]">
-        <ChoiceGroup
-          name={`${idBase}-theme`}
-          legend={COPY.look.legend}
-          hint={COPY.look.hint}
-          options={[
-            { value: "system", label: COPY.look.device },
-            { value: "light", label: COPY.look.light },
-            { value: "dark", label: COPY.look.dark },
-          ]}
-          value={choice}
-          onChange={choose}
-          layout="compact"
-        />
-      </div>
     </section>
   );
 }

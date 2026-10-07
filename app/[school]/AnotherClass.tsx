@@ -46,7 +46,7 @@ export default function AnotherClass({ slug, choices, words }: { slug: string; c
           id="another-class"
           value={sectionId}
           onChange={(e) => setSectionId(e.target.value)}
-          className="min-h-[44px] min-w-[14rem] rounded-md border border-muted/75 bg-bg px-3 text-[16px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          className="min-h-[44px] min-w-[14rem] rounded-md border border-edge bg-bg px-3 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
         >
           <option value="">{words.choose}</option>
           {groups.map((g) => (

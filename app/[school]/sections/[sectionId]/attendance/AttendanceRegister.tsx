@@ -66,12 +66,12 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
 
   return (
     <div className="mt-10">
-      <h2 className="font-heading font-semibold text-text text-[22px] md:text-[24px]">{longDay(day)}</h2>
+      <h2 className="font-heading font-semibold text-text text-[26px]">{longDay(day)}</h2>
       {rows.length === 0 ? (
-        <p className="mt-3 text-text text-[16px]">{COPY.noChildren(sectionLabel)}</p>
+        <p className="mt-3 text-text text-[18px]">{COPY.noChildren(sectionLabel)}</p>
       ) : (
         <>
-          <p role="status" aria-live="polite" className="mt-2 text-text text-[16px] tabular-nums">
+          <p role="status" aria-live="polite" className="mt-2 text-text text-[18px] tabular-nums">
             {COPY.counts(counts)}
           </p>
           {/* A mark nobody signed in made (the Rahat team's, or one from
@@ -134,7 +134,7 @@ function Row({
       <div className="min-w-0">
         <Note row={row} slug={slug} sectionId={sectionId} day={day} onChange={onChange} />
         {error ? (
-          <p role="alert" className="mt-1 text-[14px] text-primary-hover">
+          <p role="alert" className="mt-1 text-[15px] text-primary-hover">
             {error}
           </p>
         ) : null}
@@ -154,7 +154,7 @@ function Row({
               aria-disabled={pending || undefined}
               onClick={() => mark(status)}
               className={`min-h-[44px] min-w-[52px] px-3 rounded-md border text-[15px] font-medium transition-colors cursor-pointer aria-disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
-                on ? onStyle(status) : "bg-bg text-text border-muted/60 hover:border-muted"
+                on ? onStyle(status) : "bg-bg text-text border-edge hover:border-muted"
               }`}
             >
               <span className="sm:hidden" aria-hidden="true">
@@ -237,7 +237,7 @@ function Note({
 
   const nameLine = (
     <div className="flex flex-wrap items-center gap-x-3 min-h-[36px]">
-      <p className="text-text text-[16px] font-medium">{row.name}</p>
+      <p className="text-text text-[18px] font-medium">{row.name}</p>
       {canNote && !open ? (
         <TextButton
           ref={toggle}
@@ -247,13 +247,13 @@ function Note({
             setDone(null);
             setOpen(true);
           }}
-          className="text-[14px] min-h-[36px]"
+          className="text-[15px] min-h-[36px]"
         >
           {row.note ? COPY.note.edit : COPY.note.add}
         </TextButton>
       ) : null}
       {done && !open ? (
-        <span role="status" className="text-muted text-[14px]">
+        <span role="status" className="text-muted text-[15px]">
           {done}
         </span>
       ) : null}
@@ -291,8 +291,8 @@ function Note({
           placeholder={COPY.note.placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${fieldId}-error` : undefined}
-          className={`min-h-[44px] w-full max-w-[28rem] rounded-md border bg-bg px-3 text-[16px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
-            error ? "border-primary-hover" : "border-muted/75"
+          className={`min-h-[44px] w-full max-w-[28rem] rounded-md border bg-bg px-3 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+            error ? "border-primary-hover" : "border-edge"
           }`}
         />
         <PrimaryButton type="submit" busy={pending}>
@@ -302,7 +302,7 @@ function Note({
           {COPY.note.cancel}
         </TextButton>
         {error ? (
-          <p id={`${fieldId}-error`} role="alert" className="w-full text-[14px] text-primary-hover">
+          <p id={`${fieldId}-error`} role="alert" className="w-full text-[15px] text-primary-hover">
             {error}
           </p>
         ) : null}

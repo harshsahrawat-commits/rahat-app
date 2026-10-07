@@ -36,8 +36,8 @@ export type CustomGroupView = {
 
 export type NamedOption = { id: string; name: string };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
-const H3 = "font-heading font-semibold text-[17px] leading-[1.3] text-text";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+const H3 = "font-heading font-semibold text-[18px] leading-[1.3] text-text";
 
 export default function GroupsManager({
   school,
@@ -110,7 +110,7 @@ export default function GroupsManager({
             {closed.map((g) => (
               <li key={g.id} className="min-w-0 rounded-md border border-border bg-bg px-4 py-3 sm:px-5">
                 <h3 className={H3}>{g.name}</h3>
-                <p className="text-[14px] text-muted">
+                <p className="text-[15px] text-muted">
                   <Parts
                     parts={[
                       g.subjectName,
@@ -171,7 +171,7 @@ function GroupCard({
   return (
     <div className="min-w-0">
       <h3 className={H3}>{group.name}</h3>
-      <p className="text-[14px] text-muted">
+      <p className="text-[15px] text-muted">
         <Parts parts={[group.subjectName, group.sectionLabels.length > 0 ? words.from(group.sectionLabels) : words.fromNone]} />
       </p>
       <div className="mt-2">
@@ -358,7 +358,7 @@ function MakeGroupForm({
 
   return (
     <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-4">
-      <h3 className="text-[16px] font-medium leading-[1.4] text-text">{words.makeHeading}</h3>
+      <h3 className="text-[18px] font-medium leading-[1.4] text-text">{words.makeHeading}</h3>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-4">
         <SelectField
           ref={subjectRef}
@@ -402,7 +402,7 @@ function MakeGroupForm({
         className="min-w-0 focus:outline-none"
       >
         <legend className="text-[15px] font-medium text-text">{words.fields.sections}</legend>
-        <p id={`${idBase}-sections-hint`} className="mt-1 text-[13px] leading-[1.5] text-muted">
+        <p id={`${idBase}-sections-hint`} className="mt-1 text-[15px] leading-[1.5] text-muted">
           {words.fields.sectionsHint}
         </p>
         <div className="mt-2 flex flex-col gap-3">
@@ -410,7 +410,7 @@ function MakeGroupForm({
             const off = chosenClass !== undefined && chosenClass !== c.id;
             return (
               <div key={c.id} className="flex flex-wrap items-center gap-2">
-                <span className={`w-full text-[13px] font-medium sm:w-28 ${off ? "text-muted" : "text-text"}`}>{c.name}</span>
+                <span className={`w-full text-[15px] font-medium sm:w-28 ${off ? "text-muted" : "text-text"}`}>{c.name}</span>
                 {c.sections.map((s) => {
                   const on = chosen.includes(s.id);
                   return (
@@ -421,7 +421,7 @@ function MakeGroupForm({
                           ? "cursor-pointer border-text bg-text text-bg"
                           : off
                             ? "cursor-not-allowed border-muted/40 bg-bg text-muted"
-                            : "cursor-pointer border-muted/75 bg-bg text-text hover:border-muted"
+                            : "cursor-pointer border-edge bg-bg text-text hover:border-muted"
                       }`}
                     >
                       <input
@@ -440,7 +440,7 @@ function MakeGroupForm({
           })}
         </div>
         {errorFor("sections") ? (
-          <p id={`${idBase}-sections-error`} className="mt-1.5 text-[14px] text-primary-hover">
+          <p id={`${idBase}-sections-error`} className="mt-1.5 text-[15px] text-primary-hover">
             {errorFor("sections")}
           </p>
         ) : null}

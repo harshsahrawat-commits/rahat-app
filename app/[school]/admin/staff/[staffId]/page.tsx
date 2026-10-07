@@ -150,7 +150,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
           ← {copy.person.back}
         </Link>
       </p>
-      <h1 className="mt-3 font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+      <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {view.name}
       </h1>
       <PersonManager

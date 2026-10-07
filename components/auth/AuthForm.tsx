@@ -203,7 +203,7 @@ export default function AuthForm({
         />
         {COPY.remember}
       </label>
-      <p id="remember-hint" className="mt-1 pl-6 text-muted text-[14px]">
+      <p id="remember-hint" className="mt-1 pl-6 text-muted text-[15px]">
         {COPY.rememberHint}
       </p>
     </div>
@@ -220,12 +220,13 @@ export default function AuthForm({
   if (state.step === "code") {
     return (
       <div>
-        <h2 className="mt-6 font-heading font-semibold text-text text-[24px] leading-[1.2] tracking-tight">
+        <h2 className="mt-6 font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
           {COPY.codeHeading}
         </h2>
-        <p id="code-help" className="mt-3 text-muted text-[17px] leading-[1.6]">
+        <p id="code-help" className="mt-3 text-muted text-[18px] leading-[1.6]">
           {COPY.codeSentTo}{" "}
-          <span className="text-text break-all">{displayIdentifier(state.channel, state.identifier)}</span>.{" "}
+          {/* One unit with its full stop: the address moves to the next line whole, and only one longer than a line is split. */}
+          <span className="inline-block max-w-full wrap-anywhere"><span className="text-text">{displayIdentifier(state.channel, state.identifier)}</span>.</span>{" "}
           {COPY[state.channel].howLong}
         </p>
 
@@ -267,7 +268,7 @@ export default function AuthForm({
               invalid={state.error !== null}
               aria-invalid={state.error !== null}
               aria-describedby={state.error ? "auth-error code-help" : "code-help"}
-              className="text-center font-mono text-[24px]! tracking-[0.35em]"
+              className="text-center tabular-nums text-[26px]! tracking-[0.35em]"
               required
             />
           </div>
@@ -324,7 +325,7 @@ export default function AuthForm({
 
   return (
     <div>
-      <p className="text-muted text-[17px] leading-[1.55]">
+      <p className="text-muted text-[18px] leading-[1.55]">
         {state.channel === "email" && phoneSignIn ? COPY.email.introStaff : field.intro}
       </p>
       <form
@@ -360,7 +361,7 @@ export default function AuthForm({
                   className={`flex items-center justify-center min-h-[44px] rounded-md border px-3 text-[15px] font-medium cursor-pointer select-none transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-offset-2 ${
                     state.channel === value
                       ? "border-primary bg-surface text-text"
-                      : "border-border text-muted hover:border-muted/50"
+                      : "border-border text-muted hover:border-edge"
                   }`}
                 >
                   <input

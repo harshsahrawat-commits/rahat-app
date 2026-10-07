@@ -44,7 +44,7 @@ export type DesignationView = {
   preset: boolean;
 };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 
 /** The titles under their kind, in the order they come (the page sorts by kind); untied ones last. */
 function groupByKind(titles: DesignationView[], untied: string): [string, DesignationView[]][] {
@@ -102,7 +102,7 @@ export default function DesignationsManager({
         <div className="mt-2 flex flex-col gap-5">
           {groupByKind(active, copy.designations.untied).map(([kindName, titles]) => (
             <div key={kindName}>
-              <h3 className="font-heading text-[18px] leading-[1.3] text-text">{kindName}</h3>
+              <h3 className="font-heading font-semibold text-[18px] leading-[1.3] text-text">{kindName}</h3>
               <ul className="mt-1 divide-y divide-border rounded-md border border-border bg-surface">
                 {titles.map((d) => (
                   <li key={d.id} className="px-4 py-2 sm:px-5">
@@ -125,7 +125,7 @@ export default function DesignationsManager({
 
       {archived.length > 0 ? (
         <div className="mt-8">
-          <h3 className="text-[16px] font-medium leading-[1.4] text-text">{copy.designations.archivedHeading}</h3>
+          <h3 className="text-[18px] font-medium leading-[1.4] text-text">{copy.designations.archivedHeading}</h3>
           <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-bg">
             {archived.map((d) => (
               <li key={d.id} className="px-4 py-2 sm:px-5">
@@ -265,7 +265,7 @@ function DesignationRow({
           <h4 ref={heading} tabIndex={-1} className="text-[15px] text-text focus:outline-none">
             {designation.name}
           </h4>
-          {designation.usual ? <p className="text-[13px] text-muted">{copy.designations.usually(designation.usual)}</p> : null}
+          {designation.usual ? <p className="text-[15px] text-muted">{copy.designations.usually(designation.usual)}</p> : null}
         </div>
         {!renaming ? (
           <div className="flex flex-wrap items-center gap-x-3">

@@ -100,7 +100,7 @@ export default function ConfirmationFlow({
     <div>
       {stage === "school" ? (
         <div>
-          <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
             {PARENT_COPY.school.invited} {school.schoolName}.
           </h1>
           <p className="mt-4 text-muted text-[18px] leading-[1.6]">
@@ -111,14 +111,14 @@ export default function ConfirmationFlow({
             <button
               type="button"
               onClick={() => setStage("children")}
-              className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[48px] px-6 text-[16px]"
+              className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[48px] px-6 text-[18px]"
             >
               {PARENT_COPY.school.yes}
             </button>
             <button
               type="button"
               onClick={openDialog}
-              className="inline-flex items-center justify-center bg-bg text-text border border-muted/75 font-medium rounded-md transition-colors duration-150 hover:border-muted/60 cursor-pointer min-h-[48px] px-6 text-[16px]"
+              className="inline-flex items-center justify-center bg-bg text-text border border-edge font-medium rounded-md transition-colors duration-150 hover:border-edge cursor-pointer min-h-[48px] px-6 text-[18px]"
             >
               {PARENT_COPY.school.no}
             </button>
@@ -129,11 +129,11 @@ export default function ConfirmationFlow({
           <h1
             ref={childrenHeadingRef}
             tabIndex={-1}
-            className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+            className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
           >
             {PARENT_COPY.children.heading}
           </h1>
-          <p className="mt-4 text-muted text-[17px] leading-[1.6]">
+          <p className="mt-4 text-muted text-[18px] leading-[1.6]">
             {PARENT_COPY.children.body}
           </p>
 
@@ -143,7 +143,7 @@ export default function ConfirmationFlow({
                 key={child.studentId}
                 className="bg-surface border border-border rounded-md px-5 py-5"
               >
-                <p className="font-heading font-semibold text-text text-[20px] leading-[1.25]">
+                <p className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
                   {child.fullName}
                 </p>
                 {child.classLabel ? (
@@ -156,7 +156,7 @@ export default function ConfirmationFlow({
                     if (busyChildId === null) void confirm(child.studentId);
                   }}
                   aria-disabled={busyChildId !== null || undefined}
-                  className="mt-5 w-full sm:w-auto inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[48px] px-6 text-[16px]"
+                  className="mt-5 w-full sm:w-auto inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[48px] px-6 text-[18px]"
                 >
                   {busyChildId === child.studentId
                     ? PARENT_COPY.children.saving

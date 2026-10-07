@@ -9,7 +9,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
 // "My details" for a member of staff (#225), from the menu under their name:
-// their name and phone, their sign-in email, and light or dark on this device.
+// their name and phone, and their sign-in email.
 // The [school] layout above has already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${COPY.title} — Rahat` };
 
@@ -31,8 +31,8 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
           ← {COPY.back}
         </Link>
       </p>
-      <h1 className="mt-3 font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15]">{COPY.title}</h1>
-      <p className={`mt-3 text-muted text-[17px] leading-[1.55] ${PROSE}`}>{COPY.intro}</p>
+      <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{COPY.title}</h1>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{COPY.intro}</p>
       <MyDetailsForm
         staff={{ name: me?.full_name ?? "", phone: me?.phone ? formatIndianMobile(me.phone) : null }}
         email={user?.email ?? null}

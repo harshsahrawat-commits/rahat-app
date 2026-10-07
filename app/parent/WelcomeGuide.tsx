@@ -42,29 +42,29 @@ export default function WelcomeGuide() {
   return (
     <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
       {guide === null ? (
-        <p role="status" aria-live="polite" className="text-muted text-[17px]">
+        <p role="status" aria-live="polite" className="text-muted text-[18px]">
           {PARENT_COPY.loading}
         </p>
       ) : !guide.ok ? (
         <div className="max-w-[720px]">
-          <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
             {PARENT_COPY.failed.heading}
           </h1>
           {/* The endpoint's own words, unrewritten. */}
-          <p className="mt-4 text-muted text-[17px] leading-[1.6]">{guide.error}</p>
+          <p className="mt-4 text-muted text-[18px] leading-[1.6]">{guide.error}</p>
         </div>
       ) : (
         <>
           {guide.value.length === 1 ? (
-            <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[40px] leading-[1.1] tracking-tight">
+            <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.1] tracking-tight">
               {PARENT_COPY.guide.welcomeTo} {guide.value[0]!.schoolName}.
             </h1>
           ) : (
-            <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[40px] leading-[1.1] tracking-tight">
+            <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.1] tracking-tight">
               {PARENT_COPY.guide.heading}
             </h1>
           )}
-          <p className="mt-3 text-muted text-[17px] leading-[1.6] max-w-[70ch]">{PARENT_COPY.guide.intro}</p>
+          <p className="mt-3 text-muted text-[18px] leading-[1.6] max-w-[70ch]">{PARENT_COPY.guide.intro}</p>
 
           <div className="mt-10 flex flex-col gap-16">
             {guide.value.map((school) => (
@@ -76,7 +76,7 @@ export default function WelcomeGuide() {
 
       <Link
         href={onlyChild ? childPath(onlyChild.id) : "/parent"}
-        className="mt-12 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[48px] px-6 text-[16px]"
+        className="mt-12 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[48px] px-6 text-[18px]"
       >
         {onlyChild ? `${PARENT_COPY.guide.goTo} ${onlyChild.fullName}${PARENT_COPY.guide.childsPage}` : PARENT_COPY.family.home}
       </Link>
@@ -90,19 +90,19 @@ function SchoolGuide({ school, named }: { school: GuideSchool; named: boolean })
   return (
     <section aria-label={school.schoolName}>
       {named ? (
-        <h2 className="font-heading font-semibold text-text text-[24px] sm:text-[28px] leading-[1.2] tracking-tight">{school.schoolName}</h2>
+        <h2 className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">{school.schoolName}</h2>
       ) : null}
       <div className={`${named ? "mt-6" : ""} grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_400px] 2xl:gap-24`}>
         <div className="flex flex-col gap-8 min-w-0 max-w-[80ch]">
           {parts.length > 0 ? (
             parts.map((part) => (
               <div key={part.label}>
-                <h3 className="font-heading font-semibold text-text text-[21px] leading-[1.3]">{part.label}</h3>
-                <p className="mt-2 whitespace-pre-line text-text text-[17px] leading-[1.65] [overflow-wrap:anywhere]">{part.text}</p>
+                <h3 className="font-heading font-semibold text-text text-[22px] leading-[1.3]">{part.label}</h3>
+                <p className="mt-2 whitespace-pre-line text-text text-[18px] leading-[1.65] [overflow-wrap:anywhere]">{part.text}</p>
               </div>
             ))
           ) : (
-            <p className="text-muted text-[17px] leading-[1.6]">{PARENT_COPY.guide.notWritten}</p>
+            <p className="text-muted text-[18px] leading-[1.6]">{PARENT_COPY.guide.notWritten}</p>
           )}
         </div>
 
@@ -111,7 +111,7 @@ function SchoolGuide({ school, named }: { school: GuideSchool; named: boolean })
             <ChildCard key={child.id} child={child} />
           ))}
           {pages.length > 0 ? (
-            <p className="text-muted text-[14px] leading-[1.5]">
+            <p className="text-muted text-[15px] leading-[1.5]">
               {pages.every((p) => p.url) ? PARENT_COPY.guide.linksNote : PARENT_COPY.guide.linksFailed}
             </p>
           ) : null}
@@ -126,27 +126,27 @@ function ChildCard({ child }: { child: GuideChild }) {
   const pages = child.bookList?.pages ?? [];
   return (
     <div className="bg-surface border border-border rounded-md px-5 py-5">
-      <h3 className="font-heading font-semibold text-text text-[20px] leading-[1.25]">{child.fullName}</h3>
+      <h3 className="font-heading font-semibold text-text text-[22px] leading-[1.25]">{child.fullName}</h3>
       {child.classLabel || child.className ? (
         <p className="mt-1 text-muted text-[15px]">{child.classLabel ?? child.className}</p>
       ) : null}
 
-      <dl className="mt-4 flex flex-col gap-4 text-[16px]">
+      <dl className="mt-4 flex flex-col gap-4 text-[18px]">
         {child.classTeacher ? (
           <div>
-            <dt className="text-muted text-[14px]">{PARENT_COPY.guide.classTeacher}</dt>
+            <dt className="text-muted text-[15px]">{PARENT_COPY.guide.classTeacher}</dt>
             <dd className="text-text">{child.classTeacher}</dd>
           </div>
         ) : null}
         <div>
-          <dt className="text-muted text-[14px]">
+          <dt className="text-muted text-[15px]">
             {PARENT_COPY.guide.bookList}
             {child.className ? `, ${child.className}` : ""}
           </dt>
           {pages.length > 0 ? (
             <dd className="flex flex-col gap-1">
               {uploaded ? (
-                <span className="text-muted text-[14px]">
+                <span className="text-muted text-[15px]">
                   {PARENT_COPY.guide.uploaded} {uploaded}
                 </span>
               ) : null}

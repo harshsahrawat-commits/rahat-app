@@ -60,13 +60,13 @@ export default function AttendanceSection({ studentId }: { studentId: string }) 
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h2
           id="attendance-heading"
-          className="font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight"
+          className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight"
         >
           {COPY.heading}
         </h2>
 
         {result?.ok && result.value.years.length > 1 ? (
-          <label className="flex items-center gap-3 text-muted text-[14px]">
+          <label className="flex items-center gap-3 text-muted text-[15px]">
             {COPY.year}
             <select
               value={result.value.year ?? ""}
@@ -87,12 +87,12 @@ export default function AttendanceSection({ studentId }: { studentId: string }) 
       </div>
 
       {result === null ? (
-        <p role="status" aria-live="polite" className="mt-5 text-muted text-[16px]">
+        <p role="status" aria-live="polite" className="mt-5 text-muted text-[18px]">
           {PARENT_COPY.loading}
         </p>
       ) : !result.ok ? (
         // The endpoint's own words, unrewritten.
-        <p className="mt-5 text-muted text-[16px] leading-[1.6]">{result.error}</p>
+        <p className="mt-5 text-muted text-[18px] leading-[1.6]">{result.error}</p>
       ) : (
         <Register attendance={result.value} showAll={showAll} onShowAll={() => setShowAll(true)} />
       )}
@@ -131,7 +131,7 @@ function Register({
   }, [view.kind]);
 
   if (view.kind === "none") {
-    return <p className={`mt-5 text-muted text-[16px] leading-[1.6] ${PROSE}`}>{COPY.none}</p>;
+    return <p className={`mt-5 text-muted text-[18px] leading-[1.6] ${PROSE}`}>{COPY.none}</p>;
   }
 
   const months = showAll ? view.months : view.months.slice(0, monthsShownFirst(columns));
@@ -139,7 +139,7 @@ function Register({
 
   return (
     <div>
-      <p className="mt-4 font-heading text-text text-[21px] sm:text-[24px] leading-[1.3] tabular-nums">
+      <p className="mt-4 font-heading text-text text-[26px] leading-[1.3] tabular-nums">
         {view.marked === 1
           ? view.present === 1
             ? COPY.onlyDayMarked
@@ -182,7 +182,7 @@ function Register({
         </button>
       ) : null}
 
-      <h3 className="mt-10 text-muted text-[14px]">{COPY.recent}</h3>
+      <h3 className="mt-10 text-muted text-[15px]">{COPY.recent}</h3>
       {view.recentAbsences.length === 0 ? (
         <p className="mt-3 text-muted text-[15px]">{COPY.noAbsences}</p>
       ) : (
@@ -192,7 +192,7 @@ function Register({
           {view.recentAbsences.map((absence) => (
             <li key={absence.date} className="flex items-baseline justify-between gap-6 py-3">
               <span className="text-text text-[15px] tabular-nums">{absence.day}</span>
-              <span className="text-muted text-[14px]">{absence.reason}</span>
+              <span className="text-muted text-[15px]">{absence.reason}</span>
             </li>
           ))}
         </ul>
@@ -209,7 +209,7 @@ function Key() {
     { label: COPY.onLeave, mark: MARK.leave },
   ];
   return (
-    <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-muted text-[13px]" aria-hidden="true">
+    <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-muted text-[15px]" aria-hidden="true">
       {entries.map((entry) => (
         <li key={entry.label} className="flex items-center gap-2">
           <span className={`inline-block w-4 h-4 rounded-[4px] ${entry.mark}`} />
@@ -239,9 +239,11 @@ function cellClass(cell: RegisterCell): string {
 function Month({ month }: { month: RegisterMonth }) {
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-4">
-        <h3 className="font-heading font-semibold text-text text-[17px]">{month.label}</h3>
-        <p className="text-muted text-[13px] tabular-nums">
+      {/* The count sits under the month, not beside it, so a long month
+          ("September 2026") never wraps and every month's days start level. */}
+      <div className="flex flex-col gap-0.5">
+        <h3 className="font-heading font-semibold text-text text-[18px]">{month.label}</h3>
+        <p className="text-muted text-[15px] tabular-nums">
           {month.present} {COPY.of} {month.marked} {COPY.daysInSchool}
         </p>
       </div>
@@ -254,7 +256,7 @@ function Month({ month }: { month: RegisterMonth }) {
               <th
                 key={index}
                 scope="col"
-                className="pb-1 text-muted text-[12px] font-normal text-center"
+                className="pb-1 text-muted text-[15px] font-normal text-center"
               >
                 {weekday}
               </th>
@@ -273,7 +275,7 @@ function Month({ month }: { month: RegisterMonth }) {
                   <td key={column} aria-label={cell.spoken} className="p-0">
                     <span
                       title={cell.spoken}
-                      className={`flex items-center justify-center aspect-square rounded-[6px] text-[13px] tabular-nums ${cellClass(cell)}`}
+                      className={`flex items-center justify-center aspect-square rounded-[6px] text-[15px] tabular-nums ${cellClass(cell)}`}
                     >
                       {cell.dayOfMonth}
                     </span>

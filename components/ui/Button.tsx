@@ -19,9 +19,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const VARIANT = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
-  // The darker edge (muted at 75%, 3:1 on the page colour) that fields use too
-  // (issue #120): the everyday border colour is too faint to see as an edge.
-  secondary: "bg-bg text-text border border-muted/75 hover:border-muted",
+  // The edge colour (color-edge, 3.7:1 on the page) that fields use too
+  // (issue #120): the dividing-line colour is too faint to see as an edge.
+  secondary: "bg-bg text-text border border-edge hover:border-muted",
 } as const;
 
 export default function Button({
@@ -36,7 +36,7 @@ export default function Button({
 }: ButtonProps) {
   const sizing =
     size === "large"
-      ? "px-6 py-4 text-[17px]"
+      ? "px-6 py-4 text-[18px]"
       : "px-5 py-3 text-[15px]";
 
   const width = fullWidth ? "w-full" : "";

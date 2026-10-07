@@ -50,7 +50,7 @@ export type SectionChip = { id: string; name: string | null };
 /** Nursery to Class XII: while a school has fewer, the shortcut is still offered. */
 const USUAL_CLASS_COUNT = usualClasses("Class", "roman").length;
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const CARD = "rounded-md border border-border bg-surface p-5 sm:p-6";
 const LINK =
   "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-text rounded focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
@@ -291,7 +291,7 @@ export default function ClassesManager({
           ) : null}
         </div>
         {ordering ? (
-          <p className={`mt-2 text-[14px] text-muted ${PROSE}`}>{copy.list.order.hint}</p>
+          <p className={`mt-2 text-[15px] text-muted ${PROSE}`}>{copy.list.order.hint}</p>
         ) : null}
         <div className="mt-2 min-h-[1.25rem]">
           <FormMessage error={saver.error} done={status} />
@@ -301,7 +301,7 @@ export default function ClassesManager({
           {session ? (
             <div aria-hidden="true" className="hidden xl:flex items-center gap-4 border-b border-border px-6 py-2.5">
               {ordering ? <span className="w-11 shrink-0" /> : null}
-              <div className={`min-w-0 flex-1 ${COLUMNS} text-[13px] font-medium text-muted`}>
+              <div className={`min-w-0 flex-1 ${COLUMNS} text-[15px] font-medium text-muted`}>
                 <span>{copy.list.columnClass}</span>
                 <span>{copy.list.columnSections(session.name)}</span>
               </div>
@@ -333,16 +333,16 @@ export default function ClassesManager({
                     ) : null}
                     <div className={`min-w-0 flex-1 ${COLUMNS}`}>
                       <div className="min-w-0">
-                        <h3 className="text-[17px] font-semibold leading-[1.3]">
+                        <h3 className="text-[18px] font-semibold leading-[1.3]">
                           {/* Padding without height: a 44px target in a row that stays compact. */}
                           <Link href={href} className={`${LINK} -my-[11px] inline-block py-[11px]`}>
                             {c.name}
                           </Link>
                         </h3>
-                        <p className="mt-0.5 text-[14px] text-muted">
+                        <p className="mt-0.5 text-[15px] text-muted">
                           {copy.list.shortName(c.shortName)}
                           {ordering && was !== undefined && was !== i + 1 ? (
-                            <span className="ml-2 rounded bg-bg px-1.5 py-0.5 text-[13px] text-text">
+                            <span className="ml-2 rounded bg-bg px-1.5 py-0.5 text-[15px] text-text">
                               {copy.list.order.was(was)}
                             </span>
                           ) : null}
@@ -354,13 +354,13 @@ export default function ClassesManager({
                         // order does not need them.
                         <div className={`mt-3 min-w-0 xl:mt-0 xl:pt-0.5 ${ordering ? "hidden sm:block" : ""}`}>
                           {chips.length === 0 ? (
-                            <p className="text-[14px] text-muted">{copy.list.noSections(session.name)}</p>
+                            <p className="text-[15px] text-muted">{copy.list.noSections(session.name)}</p>
                           ) : (
                             <ul aria-label={copy.list.chipsLabel(c.name, session.name)} className="flex flex-wrap gap-2">
                               {chips.map((s) => (
                                 <li
                                   key={s.id}
-                                  className="rounded border border-border bg-bg px-2.5 py-1 text-[14px] leading-[1.35] text-text"
+                                  className="rounded border border-border bg-bg px-2.5 py-1 text-[15px] leading-[1.35] text-text"
                                 >
                                   {s.name === null ? copy.list.unnamedChip : sectionLabel(c, s.name)}
                                 </li>
@@ -398,7 +398,7 @@ export default function ClassesManager({
         </div>
         {ordering ? (
           <div className="mt-4 flex flex-col gap-3">
-            <p className="text-[14px] text-muted">{copy.list.order.pending(moved)}</p>
+            <p className="text-[15px] text-muted">{copy.list.order.pending(moved)}</p>
             <div className="flex flex-wrap items-center gap-3">
               <PrimaryButton type="button" busy={saver.pending} onClick={saveOrdering}>
                 {saver.pending ? copy.list.order.saving : copy.list.order.save}
@@ -543,7 +543,7 @@ function MoveButton({
       onClick={() => {
         if (!atEnd) onPress();
       }}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-muted/75 bg-bg text-[18px] text-text transition-colors hover:border-muted cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-edge bg-bg text-[18px] text-text transition-colors hover:border-muted cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
     >
       <span aria-hidden="true">{glyph}</span>
     </button>
@@ -673,12 +673,12 @@ function UsualClassesCard({
           </p>
           <ul aria-labelledby={previewId} className="mt-2 flex flex-wrap gap-2">
             {chosen.map((c) => (
-              <li key={c.name} className="rounded border border-border bg-bg px-2.5 py-1 text-[14px] text-text">
+              <li key={c.name} className="rounded border border-border bg-bg px-2.5 py-1 text-[15px] text-text">
                 {c.name}
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[14px] text-muted">{copy.usual.example(w, sectionLabel(sample, "B"))}</p>
+          <p className="mt-3 text-[15px] text-muted">{copy.usual.example(w, sectionLabel(sample, "B"))}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {toAdd === 0 ? (
@@ -842,7 +842,7 @@ function BulkSections({
           className="flex w-full items-center justify-between gap-4 rounded text-left min-h-[44px] cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
         >
           <span>{copy.bulk.heading}</span>
-          <span aria-hidden="true" className="text-[20px] font-normal text-muted">
+          <span aria-hidden="true" className="text-[22px] font-normal text-muted">
             {open ? "−" : "+"}
           </span>
         </button>
@@ -902,7 +902,7 @@ function BulkSections({
                 {action.pending ? copy.bulk.adding : label}
               </PrimaryButton>
             </div>
-            <p className="text-[14px] text-muted">{copy.bulk.note}</p>
+            <p className="text-[15px] text-muted">{copy.bulk.note}</p>
           </div>
           <FormMessage error={namesInvalid ? null : action.error} done={action.done} />
         </form>

@@ -33,7 +33,7 @@ export async function generateMetadata({
   };
 }
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
 
 export default async function TeachingPage({
@@ -65,10 +65,10 @@ export default async function TeachingPage({
   if (!shown) {
     return (
       <div>
-        <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
           {copy.title}
         </h1>
-        <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+        <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
         <p className="mt-10 text-[15px] leading-[1.55] text-muted">
           {copy.noSession}{" "}
           <Link href={`${base}/session`} className={LINK}>
@@ -160,10 +160,10 @@ export default async function TeachingPage({
 
   return (
     <div>
-      <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {copy.title}
       </h1>
-      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
 
       {sessions.sessions.length > 1 ? (
         <SessionSwitcher

@@ -2,7 +2,7 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing), the waitlist or the Trust page
 kind: living
-verified: 2026-10-03 at 6a9150e
+verified: 2026-10-07 at d4dc50c
 ---
 # The public Rahat website
 
@@ -12,8 +12,8 @@ The founder approved the paper-and-chalk design for publication on 27 September 
 
 ## Display and interaction
 
-- The website uses the approved wine/cream colours, Kalam headings, Geist text and Newsreader wordmark. Desktop widths of 1440 and 2000 come first; 360 pixels must remain usable without overflow.
-- On first visit the canvas follows `prefers-color-scheme`. The header toggle remembers an explicit light/dark choice in `localStorage` under `rahat-website-theme`. Display options can restore device mode; device changes then apply automatically. The pre-paint script and client use the same resolution rules, tested together. The html theme attribute only affects scoped marketing styles.
+- The website shares the product's palette and its two typefaces (the owner, 7 October 2026; `docs/product-look.md`): Newsreader for the wordmark, headlines and large figures, Lexend for body text, menus, links and buttons. It keeps the paper texture, which the product does not use. Desktop widths of 1440 and 2000 come first; 360 pixels must remain usable without overflow.
+- The website is light only, like the product (the owner, 7 October 2026): there is no dark mode and no switch for one. A `rahat-website-theme` value left in a visitor's browser from before is ignored.
 - Motion and the larger pointer remain optional in Display options. Scenery pauses offscreen, in background tabs and with reduced motion. Every route change cleans up observers, drawing handlers and animation frames. The text remains readable without JavaScript.
 - Capability tabs reserve the tallest panel's natural height. Selection does not change the font weight or move the section below. Keyboard arrows, Home and End move between tabs; inactive panels are hidden and inert.
 - Join Waitlist opens a native dialog over the current page, centred on the screen: the site's dialogs set `margin:auto` themselves, because Tailwind's base styles reset every element's margin to 0 and pinned them to the top left (#227). Role options and contact validation use `lib/waitlist.ts` and `lib/contact.ts`. The existing `/api/waitlist` handler remains the persistence boundary. Success is shown only after its successful reply, including duplicate signups. Confirmation copy states development status and does not promise free migration or lossless switching.

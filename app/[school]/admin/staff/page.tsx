@@ -207,10 +207,10 @@ export default async function StaffPage({
 
   return (
     <div>
-      <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {copy.title}
       </h1>
-      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
 
       <div className="mt-10">
         <AddPersonForm school={found.slug} terms={terms} kinds={kinds} titles={titles} duties={duties} roles={roles} />
@@ -232,7 +232,7 @@ export default async function StaffPage({
           <section aria-labelledby="class-teachers">
             <h2
               id="class-teachers"
-              className="font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight"
+              className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight"
             >
               {copy.classTeachers.heading}
             </h2>

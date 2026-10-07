@@ -20,7 +20,7 @@ import { acceptCopy } from "./copy";
 
 export const metadata = { title: "Accept an application — Rahat" };
 
-const H1 = "mt-4 font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight";
+const H1 = "mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight";
 
 /**
  * Accepting an application (docs/admissions.md, step 8), opened from the
@@ -81,14 +81,14 @@ export default async function AcceptPage({ params }: { params: Promise<{ school:
         {back}
         <h1 className={H1}>{copy.title(name)}</h1>
         {app.status === "accepted" && app.student_id ? (
-          <p className={`mt-4 text-[16px] leading-[1.55] text-text ${PROSE}`}>
+          <p className={`mt-4 text-[18px] leading-[1.55] text-text ${PROSE}`}>
             {copy.notOpen.accepted(name)}{" "}
             <Link href={`/${school}/students/${app.student_id}`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
               {copy.notOpen.openRecord}
             </Link>
           </p>
         ) : (
-          <p className={`mt-4 text-[16px] leading-[1.55] text-text ${PROSE}`}>
+          <p className={`mt-4 text-[18px] leading-[1.55] text-text ${PROSE}`}>
             {copy.notOpen.reopen(applicationsCopy(terms).statuses[app.status as Status])}
           </p>
         )}
@@ -125,7 +125,7 @@ export default async function AcceptPage({ params }: { params: Promise<{ school:
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       {back}
       <h1 className={H1}>{copy.title(name)}</h1>
-      <p className={`mt-3 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
       <AcceptForm
         school={school}
         terms={terms}

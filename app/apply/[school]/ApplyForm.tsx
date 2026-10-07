@@ -391,22 +391,22 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
         <h2 id={id("done")} ref={headingRef} tabIndex={-1} className="font-heading font-semibold text-text text-[26px] leading-[1.2] focus:outline-none">
           {wait ? copy.done.titleWait : copy.done.title}
         </h2>
-        {wait && sent.reason ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.why[sent.reason]}</p> : null}
+        {wait && sent.reason ? <p className="text-[18px] leading-[1.55] text-text">{copy.done.why[sent.reason]}</p> : null}
         <div className="rounded-md border border-border bg-surface p-5 flex flex-col gap-2">
-          <p className="text-[14px] text-muted">{copy.done.reference}</p>
-          <p className="font-mono text-[28px] font-semibold tracking-wide text-text">{sent.reference}</p>
-          <p className="text-[14px] leading-[1.5] text-muted">{copy.done.keep}</p>
+          <p className="text-[15px] text-muted">{copy.done.reference}</p>
+          <p className="tabular-nums text-[26px] font-semibold tracking-wide text-text">{sent.reference}</p>
+          <p className="text-[15px] leading-[1.5] text-muted">{copy.done.keep}</p>
         </div>
-        <p className="text-[16px] leading-[1.55] text-text">{sent.emailedTo ? copy.done.emailed(sent.emailedTo) : copy.done.notEmailed}</p>
-        <p className="text-[16px] leading-[1.55] text-text">
+        <p className="text-[18px] leading-[1.55] text-text">{sent.emailedTo ? copy.done.emailed(sent.emailedTo) : copy.done.notEmailed}</p>
+        <p className="text-[18px] leading-[1.55] text-text">
           {sent.firstList ? copy.done.nextEntry(formatDate(sent.firstList)) : wait ? copy.done.nextWait : copy.done.next}
         </p>
-        {sent.ageOutside ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.ageNote}</p> : null}
-        {sent.received.length > 0 ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.documentsReceived(receivedInWords(sent.received, copy))}</p> : null}
-        {sent.documentsLater ? <p className="text-[16px] leading-[1.55] text-text">{copy.done.documentsLater}</p> : null}
+        {sent.ageOutside ? <p className="text-[18px] leading-[1.55] text-text">{copy.done.ageNote}</p> : null}
+        {sent.received.length > 0 ? <p className="text-[18px] leading-[1.55] text-text">{copy.done.documentsReceived(receivedInWords(sent.received, copy))}</p> : null}
+        {sent.documentsLater ? <p className="text-[18px] leading-[1.55] text-text">{copy.done.documentsLater}</p> : null}
         {sent.failed.length > 0 ? (
           <div className="flex flex-col items-start gap-3">
-            <p role="alert" className="text-[16px] leading-[1.55] text-primary-hover">
+            <p role="alert" className="text-[18px] leading-[1.55] text-primary-hover">
               {copy.done.documentsMissing(sent.failed.length)}
             </p>
             <PrimaryButton type="button" busy={sending} onClick={() => void retryUploads()}>
@@ -427,9 +427,9 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
 
   return (
     <div className="mt-6 flex flex-col gap-8">
-      {stepIndex === 0 ? <p className="text-[16px] leading-[1.55] text-muted">{copy.intro}</p> : null}
+      {stepIndex === 0 ? <p className="text-[18px] leading-[1.55] text-muted">{copy.intro}</p> : null}
       {restored ? (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
           {copy.restored}
           <TextButton type="button" onClick={() => startAgain(false)}>
             {copy.startAgain}
@@ -438,7 +438,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
       ) : null}
 
       <nav aria-label={copy.stepOf(stepIndex + 1, steps.length)}>
-        <p className="text-[14px] text-muted">{copy.stepOf(stepIndex + 1, steps.length)}</p>
+        <p className="text-[15px] text-muted">{copy.stepOf(stepIndex + 1, steps.length)}</p>
         <ol className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-hidden="true">
           {steps.map((s, i) => (
             <li key={s} className={`h-1.5 rounded-full ${i <= stepIndex ? "bg-primary" : "bg-border"}`} />
@@ -461,7 +461,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
           <input id={id("website")} name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
         </div>
 
-        <h2 ref={headingRef} tabIndex={-1} className="font-heading font-semibold text-text text-[24px] leading-[1.2] focus:outline-none">
+        <h2 ref={headingRef} tabIndex={-1} className="font-heading font-semibold text-text text-[26px] leading-[1.2] focus:outline-none">
           {step === "class"
             ? copy.klass.legend
             : step === "child"
@@ -492,9 +492,9 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
             ) : null}
             {session ? (
               <>
-                {session.note ? <p className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text">{session.note}</p> : null}
+                {session.note ? <p className="rounded-md border border-border bg-surface p-4 text-[18px] leading-[1.55] text-text">{session.note}</p> : null}
                 {!session.taking && !session.entry_only ? (
-                  <p className="text-[16px] leading-[1.55] text-text">{session.entry ? copy.klass.closedOthers : copy.klass.closedAll}</p>
+                  <p className="text-[18px] leading-[1.55] text-text">{session.entry ? copy.klass.closedOthers : copy.klass.closedAll}</p>
                 ) : null}
                 <div id={id("class")} tabIndex={-1} className="focus:outline-none">
                   <ChoiceGroup
@@ -520,7 +520,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                     onChange={(v) => set({ classId: v })}
                   />
                 </div>
-                {problem("class") ? <p className="text-[14px] text-primary-hover">{problem("class")}</p> : null}
+                {problem("class") ? <p className="text-[15px] text-primary-hover">{problem("class")}</p> : null}
                 {isEntry(klass) ? <SchemePanel klass={klass} today={today} copy={copy} /> : null}
               </>
             ) : null}
@@ -549,16 +549,16 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                 value={draft.gender}
                 onChange={(v) => set({ gender: v as Draft["gender"] })}
               />
-              {problem("gender") ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem("gender")}</p> : null}
+              {problem("gender") ? <p className="mt-1.5 text-[15px] text-primary-hover">{problem("gender")}</p> : null}
             </div>
           </>
         ) : null}
 
         {step === "family" ? (
           <>
-            <p className="-mt-3 text-[16px] leading-[1.55] text-muted">{copy.family.intro}</p>
+            <p className="-mt-3 text-[18px] leading-[1.55] text-muted">{copy.family.intro}</p>
             {problem("people") ? (
-              <p id={id("people")} tabIndex={-1} className="text-[14px] text-primary-hover focus:outline-none">
+              <p id={id("people")} tabIndex={-1} className="text-[15px] text-primary-hover focus:outline-none">
                 {problem("people")}
               </p>
             ) : null}
@@ -566,7 +566,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
               const p = draft.people[relation];
               return (
                 <fieldset key={relation} className="flex min-w-0 flex-col gap-4 rounded-md border border-border p-4">
-                  <legend className="px-1 text-[17px] font-medium text-text">{copy.family.people[relation]}</legend>
+                  <legend className="px-1 text-[18px] font-medium text-text">{copy.family.people[relation]}</legend>
                   <TextField id={id(`${relation}Name`)} label={copy.family.name} value={p.name} onChange={(e) => setPerson(relation, { name: e.target.value })} error={problem(`${relation}Name`)} autoComplete="off" />
                   {relation === "guardian" ? (
                     <TextField id={id("guardianRelation")} label={copy.family.guardianRelation} hint={copy.family.guardianRelationHint} value={p.guardianRelation} onChange={(e) => setPerson(relation, { guardianRelation: e.target.value })} error={problem("guardianRelation")} autoComplete="off" />
@@ -606,7 +606,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                 value={draft.firstTime}
                 onChange={(v) => set({ firstTime: v as Draft["firstTime"] })}
               />
-              {problem("firstTime") ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem("firstTime")}</p> : null}
+              {problem("firstTime") ? <p className="mt-1.5 text-[15px] text-primary-hover">{problem("firstTime")}</p> : null}
             </div>
             {draft.firstTime === "no" ? (
               <>
@@ -632,14 +632,14 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                     value={draft.tcStatus}
                     onChange={(v) => set({ tcStatus: v as Draft["tcStatus"] })}
                   />
-                  {problem("tcStatus") ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem("tcStatus")}</p> : null}
+                  {problem("tcStatus") ? <p className="mt-1.5 text-[15px] text-primary-hover">{problem("tcStatus")}</p> : null}
                 </div>
               </>
             ) : null}
             <TextAreaField id={id("latestRecord")} label={copy.schooling.latestRecord} hint={copy.schooling.latestRecordHint} rows={2} value={draft.latestRecord} onChange={(e) => set({ latestRecord: e.target.value })} error={problem("latestRecord")} />
             {asksClassX(klass) ? (
               <fieldset className="flex min-w-0 flex-col gap-4 rounded-md border border-border p-4">
-                <legend className="px-1 text-[17px] font-medium text-text">{copy.schooling.classX.heading}</legend>
+                <legend className="px-1 text-[18px] font-medium text-text">{copy.schooling.classX.heading}</legend>
                 <TextField id={id("classXBoard")} label={copy.schooling.classX.board} value={draft.classXBoard} onChange={(e) => set({ classXBoard: e.target.value })} error={problem("classXBoard")} />
                 <TextField id={id("classXRollNo")} label={copy.schooling.classX.rollNo} optional={copy.child.optional} value={draft.classXRollNo} onChange={(e) => set({ classXRollNo: e.target.value })} error={problem("classXRollNo")} />
                 <TextField id={id("classXMarks")} label={copy.schooling.classX.marks} optional={copy.child.optional} hint={copy.schooling.classX.marksHint} value={draft.classXMarks} onChange={(e) => set({ classXMarks: e.target.value })} error={problem("classXMarks")} />
@@ -659,7 +659,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
             ) : null}
             {klass?.transfer_only ? (
               <fieldset className="flex min-w-0 flex-col gap-4 rounded-md border border-border p-4">
-                <legend className="px-1 text-[17px] font-medium text-text">{copy.schooling.transfer.heading}</legend>
+                <legend className="px-1 text-[18px] font-medium text-text">{copy.schooling.transfer.heading}</legend>
                 <TextAreaField id={id("transferReason")} label={copy.schooling.transfer.reason} hint={copy.schooling.transfer.reasonHint} rows={2} value={draft.transferReason} onChange={(e) => set({ transferReason: e.target.value })} error={problem("transferReason")} />
               </fieldset>
             ) : null}
@@ -672,8 +672,8 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
 
         {step === "documents" ? (
           <>
-            <p className="-mt-3 text-[16px] leading-[1.55] text-muted">{copy.documents.intro}</p>
-            <p className="-mt-3 text-[14px] leading-[1.5] text-muted">{copy.documents.notKept}</p>
+            <p className="-mt-3 text-[18px] leading-[1.55] text-muted">{copy.documents.intro}</p>
+            <p className="-mt-3 text-[15px] leading-[1.5] text-muted">{copy.documents.notKept}</p>
             {kindsFor(draft.firstTime === "yes").map((kind) => (
               <DocumentPicker
                 key={kind}
@@ -719,7 +719,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
               <Identifier field="aadhaar" label={copy.finish.aadhaar} hint={copy.finish.aadhaarHint} value={draft.aadhaar} declined={draft.aadhaarDeclined} copy={copy} problem={problem("aadhaar")} onValue={(v) => set({ aadhaar: v })} onDeclined={(v) => set({ aadhaarDeclined: v })} />
             </section>
             {klass && session ? (
-              <div className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text">
+              <div className="rounded-md border border-border bg-surface p-4 text-[18px] leading-[1.55] text-text">
                 <p>{copy.finish.reviewFor([draft.firstName.trim(), draft.lastName.trim()].filter(Boolean).join(" "), klass.name, session.name)}</p>
                 {waiting ? <p className="mt-1 text-muted">{copy.finish.reviewWait}</p> : null}
                 {isEntry(klass) ? <p className="mt-1 text-muted">{reviewPoints(draft, klass, copy)}</p> : null}
@@ -732,7 +732,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
               <CheckChip checked={draft.declared} onChange={() => set({ declared: !draft.declared })} readOnly={sending}>
                 {copy.finish.declare}
               </CheckChip>
-              {problem("declared") ? <p className="text-[14px] text-primary-hover">{problem("declared")}</p> : null}
+              {problem("declared") ? <p className="text-[15px] text-primary-hover">{problem("declared")}</p> : null}
             </div>
           </>
         ) : null}
@@ -790,14 +790,14 @@ function DocumentPicker({
   const words = copy.documents.kinds[kind];
   return (
     <fieldset id={id(`doc-${kind}`)} className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-4">
-      <legend className="px-1 text-[17px] font-medium text-text">{words.label}</legend>
-      <p className="-mt-1 text-[13px] leading-[1.5] text-muted">{words.hint}</p>
+      <legend className="px-1 text-[18px] font-medium text-text">{words.label}</legend>
+      <p className="-mt-1 text-[15px] leading-[1.5] text-muted">{words.hint}</p>
       {files.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {files.map((f, i) => (
             <li key={`${f.name}-${i}`} className="flex min-w-0 items-center gap-3 text-[15px] text-text">
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
-              <span className="shrink-0 text-[13px] text-muted">{copy.documents.size(f.size)}</span>
+              <span className="shrink-0 text-[15px] text-muted">{copy.documents.size(f.size)}</span>
               <TextButton type="button" aria-label={copy.documents.remove(f.name)} onClick={() => onRemove(i)}>
                 {copy.documents.removeShort}
               </TextButton>
@@ -827,7 +827,7 @@ function DocumentPicker({
         </div>
       ) : null}
       {problem ? (
-        <p role="alert" className="text-[14px] text-primary-hover">
+        <p role="alert" className="text-[15px] text-primary-hover">
           {problem}
         </p>
       ) : null}
@@ -919,7 +919,7 @@ function PersonChoice({
       {named.length === 0 ? (
         <fieldset>
           <legend className="text-[15px] font-medium text-text">{legend}</legend>
-          <p className="mt-1 text-[14px] text-muted">{copy.family.noneNamed}</p>
+          <p className="mt-1 text-[15px] text-muted">{copy.family.noneNamed}</p>
         </fieldset>
       ) : (
         <ChoiceGroup
@@ -936,7 +936,7 @@ function PersonChoice({
           onChange={(v) => onChange(v as Relation)}
         />
       )}
-      {problem ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem}</p> : null}
+      {problem ? <p className="mt-1.5 text-[15px] text-primary-hover">{problem}</p> : null}
     </div>
   );
 }
@@ -1027,8 +1027,8 @@ function SchemePanel({ klass, today, copy }: { klass: EntryClass; today: string;
         : [words.stage.after(formatDate(scheme.forms_close)), next ? words.stage.next[next.step](formatDate(next.starts_on)) : ""].join(" ").trim();
   return (
     <section className="flex flex-col gap-5 rounded-md border border-border bg-surface p-5" aria-labelledby={id("scheme")}>
-      <p className="text-[17px] font-medium leading-[1.5] text-text">{where}</p>
-      <h3 id={id("scheme")} className="font-heading font-semibold text-text text-[20px] leading-[1.25]">
+      <p className="text-[18px] font-medium leading-[1.5] text-text">{where}</p>
+      <h3 id={id("scheme")} className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
         {words.scheme.heading(klass.name)}
       </h3>
       <div className="flex flex-col gap-2 text-[15px] leading-[1.55] text-text">
@@ -1041,7 +1041,7 @@ function SchemePanel({ klass, today, copy }: { klass: EntryClass; today: string;
         </ul>
       </div>
       <div className="flex flex-col gap-2">
-        <h4 className="text-[16px] font-medium text-text">{words.scheme.pointsHeading}</h4>
+        <h4 className="text-[18px] font-medium text-text">{words.scheme.pointsHeading}</h4>
         {scheme.criteria.length === 0 ? (
           <p className="text-[15px] leading-[1.55] text-text">{words.scheme.noPoints}</p>
         ) : (
@@ -1081,7 +1081,7 @@ function SchemePanel({ klass, today, copy }: { klass: EntryClass; today: string;
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <h4 className="text-[16px] font-medium text-text">{words.scheme.datesHeading}</h4>
+        <h4 className="text-[18px] font-medium text-text">{words.scheme.datesHeading}</h4>
         <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 text-[15px] leading-[1.45]">
           {scheme.steps.map((s) => (
             <div key={s.step} className="contents">
@@ -1134,7 +1134,7 @@ function PointsStep({
 
   return (
     <>
-      <p className="-mt-3 text-[16px] leading-[1.55] text-muted">{words.intro}</p>
+      <p className="-mt-3 text-[18px] leading-[1.55] text-muted">{words.intro}</p>
 
       {distance ? (
         <div className="flex flex-col gap-3">
@@ -1165,11 +1165,11 @@ function PointsStep({
               error={problem("entryLocalityTyped")}
             />
           ) : null}
-          {e.localityId ? <p className="text-[14px] text-muted">{words.addressProof}</p> : null}
+          {e.localityId ? <p className="text-[15px] text-muted">{words.addressProof}</p> : null}
         </div>
       ) : null}
 
-      {girl && draft.gender === "girl" ? <p className="text-[16px] text-text">{words.girl(criterionMax(girl))}</p> : null}
+      {girl && draft.gender === "girl" ? <p className="text-[18px] text-text">{words.girl(criterionMax(girl))}</p> : null}
 
       {asked.length > 0 ? (
         <section className="flex flex-col gap-4" aria-labelledby={id("claims")}>
@@ -1194,7 +1194,7 @@ function PointsStep({
                     value={claim.choice}
                     onChange={(v) => setClaim(kind, { choice: v })}
                   />
-                  {note ? <p className="text-[14px] text-muted">{note}</p> : null}
+                  {note ? <p className="text-[15px] text-muted">{note}</p> : null}
                 </div>
               );
             }
@@ -1204,7 +1204,7 @@ function PointsStep({
                   <CheckChip checked={claim.on} onChange={() => setClaim(kind, { on: !claim.on })}>
                     {label}
                   </CheckChip>
-                  <p className="mt-1.5 text-[14px] text-muted">
+                  <p className="mt-1.5 text-[15px] text-muted">
                     {criterion ? words.pointsBeside(criterion.options[0]?.points ?? 0) : words.groupOnly(words.groups[kind as EntryGroup] ?? kind)}
                   </p>
                 </div>
@@ -1217,7 +1217,7 @@ function PointsStep({
                         return (
                           <div key={d.key} id={id(field)} tabIndex={-1} className="focus:outline-none">
                             {named.length === 0 ? (
-                              <p className="text-[14px] text-muted">{words.noParents}</p>
+                              <p className="text-[15px] text-muted">{words.noParents}</p>
                             ) : (
                               <ChoiceGroup
                                 name={id(`${field}-choice`)}
@@ -1227,7 +1227,7 @@ function PointsStep({
                                 onChange={setDetail}
                               />
                             )}
-                            {problem(field) ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem(field)}</p> : null}
+                            {problem(field) ? <p className="mt-1.5 text-[15px] text-primary-hover">{problem(field)}</p> : null}
                           </div>
                         );
                       }
@@ -1248,7 +1248,7 @@ function PointsStep({
                       );
                     })
                   : null}
-                {note ? <p className="text-[14px] text-muted">{note}</p> : null}
+                {note ? <p className="text-[15px] text-muted">{note}</p> : null}
               </div>
             );
           })}
@@ -1268,13 +1268,13 @@ function PointsStep({
               onChange={(v) => setEntry({ group: v as EntryGroup })}
             />
           ) : (
-            <p className="text-[16px] text-text">{words.onlyGeneral}</p>
+            <p className="text-[18px] text-text">{words.onlyGeneral}</p>
           )}
-          {problem("entryGroup") ? <p className="mt-1.5 text-[14px] text-primary-hover">{problem("entryGroup")}</p> : null}
+          {problem("entryGroup") ? <p className="mt-1.5 text-[15px] text-primary-hover">{problem("entryGroup")}</p> : null}
         </div>
       ) : null}
 
-      <div className="rounded-md border border-border bg-surface p-4 text-[16px] leading-[1.55] text-text" aria-live="polite">
+      <div className="rounded-md border border-border bg-surface p-4 text-[18px] leading-[1.55] text-text" aria-live="polite">
         {scheme.criteria.length > 0 ? <p className="font-medium">{words.total(points.total, schemeMax(scheme))}</p> : null}
         {points.lines.some((l) => l.placedLater) ? <p className="mt-1 text-muted">{words.localityLater}</p> : null}
         {groupSeats(klass, group).fill === "lottery" ? <p className="mt-1 text-muted">{words.byLottery(words.groups[group])}</p> : null}

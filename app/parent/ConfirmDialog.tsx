@@ -61,13 +61,13 @@ export default function ConfirmDialog({
       >
         <h2
           id="parent-dialog-heading"
-          className="font-heading font-semibold text-text text-[21px] sm:text-[23px] leading-[1.2] tracking-tight"
+          className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight"
         >
           {heading}
         </h2>
         <p
           id="parent-dialog-body"
-          className="mt-3 text-muted text-[16px] leading-[1.6]"
+          className="mt-3 text-muted text-[18px] leading-[1.6]"
         >
           {body}
         </p>
@@ -86,7 +86,7 @@ export default function ConfirmDialog({
               if (!busy) onCancel();
             }}
             aria-disabled={busy || undefined}
-            className="inline-flex items-center justify-center bg-bg text-text border border-muted/75 font-medium rounded-md transition-colors duration-150 hover:border-muted aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[16px]"
+            className="inline-flex items-center justify-center bg-bg text-text border border-edge font-medium rounded-md transition-colors duration-150 hover:border-muted aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[18px]"
           >
             {cancelLabel}
           </button>
@@ -96,7 +96,7 @@ export default function ConfirmDialog({
               if (!busy) onConfirm();
             }}
             aria-disabled={busy || undefined}
-            className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[16px]"
+            className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover aria-disabled:opacity-70 aria-disabled:cursor-not-allowed cursor-pointer min-h-[44px] px-5 text-[18px]"
           >
             {confirmLabel}
           </button>

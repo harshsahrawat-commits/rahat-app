@@ -7,8 +7,9 @@ import { ADMIN_COPY } from "./copy";
 
 /**
  * The set-up area's menu. On a wide screen it is a column on the left that
- * stays in view; on a phone it becomes one row that scrolls sideways, like the
- * class tabs, so the page below keeps the full width.
+ * stays in view, the current page raised on a deeper wine tint (no coloured
+ * bar: the owner, 7 October 2026); on a phone it becomes one row that scrolls
+ * sideways, like the class tabs, so the page below keeps the full width.
  */
 export default function AdminRail({
   school,
@@ -54,10 +55,10 @@ export default function AdminRail({
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`block whitespace-nowrap px-3 py-3 font-heading text-[18px] leading-[1.2] transition-colors border-b-2 -mb-px lg:mb-0 lg:border-b-0 lg:border-l-2 lg:rounded-r-md lg:py-2.5 ${
+                className={`block whitespace-nowrap px-3 py-3 font-medium text-[18px] leading-[1.2] transition-colors border-b-2 -mb-px lg:mb-0 lg:border-b-0 lg:rounded-lg lg:py-2.5 ${
                   active
-                    ? "text-text border-primary lg:bg-surface"
-                    : "text-muted border-transparent hover:text-text"
+                    ? "text-text border-primary lg:bg-current-page lg:shadow-current-page lg:font-semibold"
+                    : "text-muted border-transparent hover:text-text lg:hover:bg-text/[0.06]"
                 }`}
               >
                 {item.label}

@@ -33,10 +33,10 @@ export default async function SignUpPage({
   return (
     <main className="min-h-[100dvh] flex items-center justify-center px-6 py-16">
       <div className="w-full max-w-[420px]">
-        <h1 className="font-heading font-semibold text-text text-[36px] leading-[1.15] tracking-tight">
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
           Rahat accounts are created for you.
         </h1>
-        <p className="mt-4 text-muted text-[17px] leading-[1.55]">
+        <p className="mt-4 text-muted text-[18px] leading-[1.55]">
           There is no public sign-up. Accounts are made by your school or by the
           Rahat team. When yours is ready, sign in with the email your school has
           for you and we'll send you a six-digit code.

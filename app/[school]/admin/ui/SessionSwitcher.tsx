@@ -53,7 +53,7 @@ export default function SessionSwitcher({
               ) : (
                 <Link
                   href={`${basePath}?session=${encodeURIComponent(s.id)}`}
-                  className={`${pill} border-muted/75 bg-bg text-text hover:border-muted`}
+                  className={`${pill} border-edge bg-bg text-text hover:border-muted`}
                 >
                   {words}
                 </Link>

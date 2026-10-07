@@ -55,9 +55,9 @@ type SchemeView = {
 } | null;
 type Copy = ReturnType<typeof entryLevelCopy>;
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const PANEL = "rounded-md border border-border bg-surface p-5 sm:p-6 flex flex-col gap-5 min-w-0";
-const INTRO = "text-[14px] leading-[1.5] text-muted max-w-[80ch]";
+const INTRO = "text-[15px] leading-[1.5] text-muted max-w-[80ch]";
 
 /** A whole number from what was typed, or NaN, which the checks refuse in words. */
 const whole = (typed: string) => (/^\d+$/.test(typed.trim()) ? Number(typed.trim()) : Number.NaN);
@@ -138,7 +138,7 @@ export default function EntrySchemeEditor({
               href={`/${school}/admissions/entry-level?session=${s.id}`}
               aria-current={s.id === session.id ? "page" : undefined}
               className={`inline-flex min-h-[44px] items-center rounded-md border px-4 text-[15px] ${
-                s.id === session.id ? "border-text bg-text text-bg" : "border-muted/75 bg-bg text-text hover:border-muted"
+                s.id === session.id ? "border-text bg-text text-bg" : "border-edge bg-bg text-text hover:border-muted"
               }`}
             >
               {copy.sessionName(s.name, s.current)}
@@ -147,7 +147,7 @@ export default function EntrySchemeEditor({
         </nav>
       ) : null}
 
-      <p role="status" className={`text-[16px] ${locked ? "text-text" : "text-muted"}`}>
+      <p role="status" className={`text-[18px] ${locked ? "text-text" : "text-muted"}`}>
         {locked && scheme?.publishedAt ? copy.status.published(formatDate(scheme.publishedAt.slice(0, 10))) : copy.status.draft}
       </p>
 
@@ -231,12 +231,12 @@ function SeatsPanel({
           if (locked) {
             return (
               <li key={c.id} className="flex flex-col gap-1 rounded-md border border-border bg-bg p-4">
-                <p className="text-[16px] text-text">
+                <p className="text-[18px] text-text">
                   <span className="font-medium">{c.name}</span>: {c.seats === null ? copy.seats.none : c.seats}
                 </p>
                 {c.seats !== null ? (
                   <>
-                    <p className="text-[14px] text-muted tabular-nums">{copy.seats.split(lotterySeats(c.seats), openSeats(c.seats))}</p>
+                    <p className="text-[15px] text-muted tabular-nums">{copy.seats.split(lotterySeats(c.seats), openSeats(c.seats))}</p>
                     {c.groups.map((g) => (
                       <p key={g.kind} className="text-[15px] text-text tabular-nums">
                         {copy.seats.groupLine(copy.seats.groups[g.kind], g.seats, fillWord(g.fill))}
@@ -260,7 +260,7 @@ function SeatsPanel({
                   readOnly={action.pending}
                   width={WIDTH.short}
                 />
-                <p className="text-[14px] text-muted tabular-nums">
+                <p className="text-[15px] text-muted tabular-nums">
                   {counted ? copy.seats.split(lotterySeats(n), openSeats(n)) : copy.seats.none}
                 </p>
               </div>
@@ -268,7 +268,7 @@ function SeatsPanel({
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-col gap-1">
                     <p className="text-[15px] font-medium text-text">{copy.seats.groupsHeading}</p>
-                    <p className="text-[13px] text-muted max-w-[70ch]">{copy.seats.groupsHint}</p>
+                    <p className="text-[15px] text-muted max-w-[70ch]">{copy.seats.groupsHint}</p>
                   </div>
                   {GROUP_KINDS.map((kind) => (
                     <div key={kind} className="flex flex-wrap items-end gap-3">
@@ -282,7 +282,7 @@ function SeatsPanel({
                         width={WIDTH.short}
                       />
                       {kind === "management" ? (
-                        <p className="max-w-[40ch] pb-2 text-[13px] text-muted">{copy.seats.managementHint}</p>
+                        <p className="max-w-[40ch] pb-2 text-[15px] text-muted">{copy.seats.managementHint}</p>
                       ) : (
                         <SelectField
                           id={`group-${c.id}-${kind}-fill`}
@@ -402,9 +402,9 @@ function SchedulePanel({
               <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="text-[15px] font-medium text-text">
                   {copy.schedule.steps[s.code]}
-                  {required && !locked ? <span className="ml-2 text-[13px] font-normal text-muted">({copy.schedule.required})</span> : null}
+                  {required && !locked ? <span className="ml-2 text-[15px] font-normal text-muted">({copy.schedule.required})</span> : null}
                 </p>
-                <p className="text-[13px] text-muted">{guide}</p>
+                <p className="text-[15px] text-muted">{guide}</p>
               </div>
               {locked ? (
                 <p className="text-[15px] text-text tabular-nums">
@@ -502,7 +502,7 @@ function CriteriaPanel({
             const k = kinds.find((x) => x.code === c.kind);
             return (
               <li key={c.kind} className="flex flex-col gap-1">
-                <p className="text-[16px] font-medium text-text">
+                <p className="text-[18px] font-medium text-text">
                   {k?.label ?? c.kind}
                   {c.answer === "yes" && c.community ? `: ${c.community}` : ""}
                 </p>
@@ -519,7 +519,7 @@ function CriteriaPanel({
                         <span className="tabular-nums">
                           {b.label}: {b.points} {copy.criteria.points.toLowerCase()}
                         </span>
-                        <span className="block text-[14px] text-muted">{b.localities.length ? b.localities.join(", ") : copy.readOnly.noLocalities}</span>
+                        <span className="block text-[15px] text-muted">{b.localities.length ? b.localities.join(", ") : copy.readOnly.noLocalities}</span>
                       </li>
                     ))}
                   </ul>
@@ -550,7 +550,7 @@ function CriteriaPanel({
                 <CheckChip checked={c.on} onChange={() => change(k.code, { on: !c.on })} readOnly={action.pending}>
                   {k.label}
                 </CheckChip>
-                <p className="text-[13px] text-muted max-w-[80ch]">{k.hint}</p>
+                <p className="text-[15px] text-muted max-w-[80ch]">{k.hint}</p>
               </div>
               {!c.on ? null : k.answer === "yes" ? (
                 <div className="flex flex-wrap gap-4">
@@ -630,7 +630,7 @@ function CriteriaPanel({
                             width="w-full"
                           />
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-[13px] text-muted">{copy.criteria.localitiesCount(parseLocalities(b.localities).length)}</p>
+                            <p className="text-[15px] text-muted">{copy.criteria.localitiesCount(parseLocalities(b.localities).length)}</p>
                             {c.bands.length > 1 ? (
                               <TextButton
                                 type="button"
@@ -663,8 +663,8 @@ function CriteriaPanel({
         })}
       </ul>
       <div className="flex flex-col gap-1">
-        <p className="text-[16px] font-medium text-text tabular-nums">{copy.criteria.total(total)}</p>
-        <p className="text-[13px] text-muted">{copy.criteria.totalHint}</p>
+        <p className="text-[18px] font-medium text-text tabular-nums">{copy.criteria.total(total)}</p>
+        <p className="text-[15px] text-muted">{copy.criteria.totalHint}</p>
       </div>
       <div className="flex flex-wrap items-center gap-4">
         <PrimaryButton
