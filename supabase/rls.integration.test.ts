@@ -9016,6 +9016,293 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Step 19 (20261007140000): the draw of lots, held with paper slips.
+      it("entry-level draws: whoever admits children schedules every draw a list needs and records the order drawn (once held, again only with a reason); the list follows the newest result while it has a slip for every child, twins on one; a child joining a tie needs a new draw; nobody writes draws directly", async () => {
+        await inTx(async (as) => {
+          const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 0, -2) returning id",
+            [S1],
+          );
+          await as(OFF);
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, fx.next, part, JSON.stringify(value)]);
+          // 12 seats, 3 to the Directorate: siblings 2 by lottery, alumni 2 by points, a management quota of 1, 4 general by points.
+          const scheme = one(
+            await save("classes", [
+              {
+                class_level_id: nursery,
+                seats: 12,
+                general_fill: "points",
+                groups: [
+                  { kind: "sibling", seats: 2, fill: "lottery" },
+                  { kind: "alumni", seats: 2, fill: "points" },
+                  { kind: "management", seats: 1, fill: "discretion" },
+                ],
+              },
+            ]),
+          ).id as string;
+          await save("criteria", [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 70, localities: ["Pitampura"] }, { label: "2 to 5 km", points: 50, localities: ["Rohini"] }] },
+            { kind: "sibling", points: 10 },
+            { kind: "alumni", points: 5 },
+            { kind: "girl_child", points: 5 },
+          ]);
+          await save("steps", [
+            { step: "forms_open", starts_on: day(-1) },
+            { step: "forms_close", starts_on: day(10) },
+            { step: "first_list", starts_on: day(20) },
+            { step: "closing", starts_on: day(60) },
+          ]);
+          const seenScheme = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seenScheme]);
+
+          await as(null);
+          const near = await insId("select id from entry_localities where scheme_id = $1 and name = 'Pitampura'", [scheme]);
+          const far = await insId("select id from entry_localities where scheme_id = $1 and name = 'Rohini'", [scheme]);
+          const family = (n: number) => [
+            { relation: "mother", guardian_relation: null, full_name: `Mother ${n}`, phone: `98300000${String(n).padStart(2, "0")}`, email: `mother${n}@example.test`, is_primary: true, for_sign_in: true },
+          ];
+          type Child = { first: string; gender: string; dob?: string; fam: number; group?: string; locality: string; extra?: unknown[] };
+          const sib = (name: string) => [{ kind: "sibling", details: { name, section: "3-A" } }];
+          const children: Child[] = [
+            // The sibling seats (2, by lottery): twins Sia and Sid, Sam, Sol.
+            { first: "Sia", gender: "girl", dob: "2023-01-05", fam: 1, group: "sibling", locality: near, extra: sib("Pri") },
+            { first: "Sid", gender: "boy", dob: "2023-01-05", fam: 1, group: "sibling", locality: near, extra: sib("Pri") },
+            { first: "Sam", gender: "boy", fam: 2, group: "sibling", locality: near, extra: sib("Ravi") },
+            { first: "Sol", gender: "boy", fam: 3, group: "sibling", locality: far, extra: sib("Om") },
+            // The alumni seats: Ali; Ana's claim is refused, so she is in the general seats.
+            { first: "Ali", gender: "boy", fam: 4, group: "alumni", locality: far, extra: [{ kind: "alumni", details: { parent: "mother", year: "2001" } }] },
+            { first: "Ana", gender: "girl", fam: 5, group: "alumni", locality: far, extra: [{ kind: "alumni", details: { parent: "mother", year: "2003" } }] },
+            // The general seats (4, plus 1 the alumni seats leave): twins Tara and Tarun at 75; a tie at 70 across
+            // the last 2 seats; Ana at 55; a tie at 50 on the waiting list.
+            { first: "Gita", gender: "girl", fam: 6, locality: near },
+            { first: "Tara", gender: "girl", dob: "2023-02-02", fam: 7, locality: near },
+            { first: "Tarun", gender: "boy", dob: "2023-02-02", fam: 7, locality: near },
+            { first: "Bina", gender: "boy", fam: 8, locality: near },
+            { first: "Chen", gender: "boy", fam: 9, locality: near },
+            { first: "Farah", gender: "boy", fam: 10, locality: near },
+            { first: "Dev", gender: "boy", fam: 11, locality: far },
+            // Eli shares Dev's mother and birthday, so the two could be confirmed as twins, until they are drawn.
+            { first: "Eli", gender: "boy", fam: 11, locality: far },
+          ];
+          await asServer();
+          for (const c of children) {
+            await submit(
+              childApplication({
+                session_id: fx.next,
+                class_level_id: nursery,
+                first_name: c.first,
+                last_name: null,
+                gender: c.gender,
+                date_of_birth: c.dob ?? "2023-01-10",
+                people: family(c.fam),
+                entry: { group: c.group ?? "general", claims: [{ kind: "distance", locality_id: c.locality }, ...(c.extra ?? [])] },
+              }),
+            );
+          }
+          await as(null);
+          const app = new Map(
+            (await client.query<{ id: string; first_name: string }>("select id, first_name from admission_applications where entry_scheme_id = $1", [scheme])).rows.map((r) => [
+              r.first_name,
+              r.id,
+            ]),
+          );
+          const id = (first: string) => app.get(first)!;
+          const settle = (status: "accepted" | "refused", where: string, params: unknown[]) =>
+            client.query(
+              `update admission_application_claims set status = '${status}', reason = ${status === "refused" ? "'no_proof'" : "null"}, by_rahat = true, decided_at = now() where ${where}`,
+              params,
+            );
+          await settle("accepted", "scheme_id = $1 and status = 'unchecked' and not (application_id = $2 and kind = 'alumni')", [scheme, id("Ana")]);
+          await settle("refused", "application_id = $1 and kind = 'alumni'", [id("Ana")]);
+          await as(OFF);
+          await client.query("select public.confirm_entry_twins($1::uuid[])", [[id("Tara"), id("Tarun")]]);
+          await client.query("select public.confirm_entry_twins($1::uuid[])", [[id("Sia"), id("Sid")]]);
+          await client.query("select public.build_entry_list($1, $2)", [scheme, nursery]);
+
+          type Entry = { first_name: string; seat_group: string; outcome: string; place: number | null };
+          const placesOf = async (group: string) =>
+            (
+              await client.query<Entry>(
+                `select a.first_name, e.seat_group, e.outcome, e.place
+                 from entry_list_entries e join entry_lists l on l.id = e.list_id join admission_applications a on a.id = e.application_id
+                 where l.scheme_id = $1 and l.class_level_id = $2 and e.seat_group = $3
+                 order by e.outcome, e.place nulls first, a.first_name`,
+                [scheme, nursery, group],
+              )
+            ).rows.map((e) => `${e.first_name}:${e.outcome}${e.place === null ? "" : ` ${e.place}`}`);
+          expect(await placesOf("sibling")).toEqual(["Sam:draw", "Sia:draw", "Sid:draw", "Sol:draw"]);
+          expect(await placesOf("general")).toEqual([
+            "Bina:draw",
+            "Chen:draw",
+            "Farah:draw",
+            "Dev:draw 3",
+            "Eli:draw 3",
+            "Gita:offered 1",
+            "Tara:offered 2",
+            "Tarun:offered 2",
+            "Ana:waiting 2",
+          ]);
+
+          // Scheduling: only whoever admits children, for a time to come, at a place; every draw the list needs.
+          const later = new Date(Date.now() + 3 * 86_400_000).toISOString();
+          const schedule = (at: string, place: string) => hintFrom("select public.schedule_entry_draws($1, $2, $3::timestamptz, $4)", [scheme, nursery, at, place]);
+          for (const uid of [ADM, TPRI, GPAR, P2]) {
+            await as(uid);
+            expect(await schedule(later, "School hall"), uid).toBe("entry_draws_not_allowed");
+          }
+          await as(OFF);
+          expect(await schedule(new Date(Date.now() - 60_000).toISOString(), "School hall")).toBe("entry_draw_when");
+          expect(await schedule(later, "  ")).toBe("entry_draw_place");
+          const scheduled = one(
+            await client.query<{ ids: string[] }>("select public.schedule_entry_draws($1, $2, $3::timestamptz, 'School hall') as ids", [scheme, nursery, later]),
+          ).ids;
+          expect(scheduled).toHaveLength(3);
+          const draws = async () =>
+            (
+              await client.query<{ id: string; seat_group: string; kind: string; points: number | null; place: string }>(
+                "select id, seat_group, kind, points, place from entry_draws where scheme_id = $1 order by seat_group, kind, points",
+                [scheme],
+              )
+            ).rows;
+          expect((await draws()).map((d) => `${d.seat_group} ${d.kind} ${d.points ?? ""}`.trim())).toEqual(["general tie 50", "general tie 70", "sibling lottery"]);
+          // Moving it keeps the same draws, and asks for a new notice.
+          await client.query("select public.note_entry_draw_notice($1, 3, 0)", [scheduled[0]]);
+          const moved = one(
+            await client.query<{ ids: string[] }>("select public.schedule_entry_draws($1, $2, $3::timestamptz, 'Assembly ground') as ids", [scheme, nursery, later]),
+          ).ids;
+          expect([...moved].sort()).toEqual([...scheduled].sort());
+          expect((await draws()).every((d) => d.place === "Assembly ground")).toBe(true);
+          expect((await rowOf<{ noticed: boolean }>("select noticed_at is not null as noticed from entry_draws where id = $1", [scheduled[0]])).noticed).toBe(false);
+          const drawOf = async (kind: string, points: number | null) => (await draws()).find((d) => d.kind === kind && d.points === points)!.id;
+          const tie70 = await drawOf("tie", 70);
+          const tie50 = await drawOf("tie", 50);
+          const lottery = await drawOf("lottery", null);
+
+          // Who a draw is for, now: the admin and whoever admits children see it; nobody else.
+          const members = async (draw: string) =>
+            (await client.query<{ first_name: string }>(
+              "select a.first_name from public.entry_draw_members($1) m join admission_applications a on a.id = m.application_id order by 1",
+              [draw],
+            )).rows.map((r) => r.first_name);
+          expect(await members(tie70)).toEqual(["Bina", "Chen", "Farah"]);
+          await as(ADM);
+          expect(await members(lottery)).toEqual(["Sam", "Sia", "Sid", "Sol"]);
+          for (const uid of [TPRI, GPAR, P2]) {
+            await as(uid);
+            expect(await hintFrom("select * from public.entry_draw_members($1)", [tie70]), uid).toBe("entry_draw_unknown");
+          }
+
+          // Recording: once held, with where the video is, each slip once; again only with a reason.
+          const record = (draw: string, order: string[], video = "Office cupboard, DVD 2027-01", present: string | null = "Mother 8, Mother 10, Ms Rao", reason: string | null = null) =>
+            hintFrom("select public.record_entry_draw($1, $2::uuid[], now(), $3, $4, $5)", [draw, order.map(id), video, present, reason]);
+          await as(OFF);
+          expect(await record(tie70, ["Farah", "Bina", "Chen"])).toBe("entry_draw_early");
+          await as(null);
+          await client.query("update entry_draws set held_at = now() - interval '1 hour' where scheme_id = $1", [scheme]);
+          for (const uid of [ADM, TPRI, GPAR, P2]) {
+            await as(uid);
+            expect(await record(tie70, ["Farah", "Bina", "Chen"]), uid).toBe("entry_draws_not_allowed");
+          }
+          await as(OFF);
+          expect(await record(tie70, ["Farah", "Bina"])).toBe("entry_draw_order");
+          expect(await record(tie70, ["Farah", "Bina", "Chen", "Gita"])).toBe("entry_draw_order");
+          expect(await record(tie70, ["Farah", "Bina", "Bina"])).toBe("entry_draw_order");
+          expect(await record(tie70, ["Farah", "Bina", "Chen"], " ")).toBe("entry_draw_video");
+          expect(await record(tie70, ["Farah", "Bina", "Chen"], "DVD 1", null, "a reason too soon")).toBe("entry_draw_reason");
+          expect(await record(tie70, ["Farah", "Bina", "Chen"])).toBe("no error");
+          // The draft list follows the order at once: Farah and Bina take the last 2 seats, Chen waits first.
+          expect((await placesOf("general")).filter((p) => /Bina|Chen|Farah|Ana/.test(p))).toEqual(["Farah:offered 3", "Bina:offered 4", "Chen:waiting 1", "Ana:waiting 2"]);
+          expect(await record(tie50, ["Eli", "Dev"])).toBe("no error");
+          // The twins are one slip, named by either: Sol, then the twins (one over at the last seat), then Sam.
+          expect(await record(lottery, ["Sol", "Sia", "Sid", "Sam"])).toBe("entry_draw_order");
+          expect(await record(lottery, ["Sol", "Sid", "Sam"])).toBe("no error");
+          expect(await placesOf("sibling")).toEqual(["Sol:offered 1", "Sia:offered 2", "Sid:offered 2", "Sam:waiting 1"]);
+          expect(await placesOf("general")).toEqual([
+            "Gita:offered 1",
+            "Tara:offered 2",
+            "Tarun:offered 2",
+            "Farah:offered 3",
+            "Bina:offered 4",
+            "Chen:waiting 1",
+            "Ana:waiting 2",
+            "Eli:waiting 3",
+            "Dev:waiting 4",
+          ]);
+
+          // A mistake is put right by recording again, with a reason; both stay, the newer counts.
+          expect(await record(tie70, ["Chen", "Farah", "Bina"])).toBe("entry_draw_reason");
+          expect(await record(tie70, ["Chen", "Farah", "Bina"], "Office cupboard, DVD 2027-01", null, "The order was typed in wrong; the video shows Chen first.")).toBe("no error");
+          expect((await placesOf("general")).filter((p) => /Bina|Chen|Farah/.test(p))).toEqual(["Chen:offered 3", "Farah:offered 4", "Bina:waiting 1"]);
+          expect((await rowOf<{ n: string }>("select count(*)::text as n from entry_draw_results where draw_id = $1", [tie70])).n).toBe("2");
+
+          // Twins drawn on one slip stay together.
+          const sibTwins = (await rowOf<{ twin_set: string }>("select twin_set from entry_twins where application_id = $1", [id("Sia")])).twin_set;
+          expect(await hintFrom("select public.separate_entry_twins($1)", [sibTwins])).toBe("entry_twins_drawn");
+          expect(await hintFrom("select public.confirm_entry_twins($1::uuid[])", [[id("Dev"), id("Eli")]])).toBe("entry_twins_drawn");
+
+          // A child who leaves a drawn lottery leaves the others' order: without Sol, the twins come first.
+          await as(null);
+          await client.query("update admission_applications set status = 'withdrawn' where id = $1", [id("Sol")]);
+          await as(OFF);
+          await client.query("select public.build_entry_list($1, $2)", [scheme, nursery]);
+          expect(await placesOf("sibling")).toEqual(["Sia:offered 1", "Sid:offered 1", "Sam:waiting 1"]);
+          // A child who joins a tie means a new draw: Ana's girl-child claim refused puts her at 50 with Dev and Eli.
+          await as(null);
+          await settle("refused", "application_id = $1 and kind = 'girl_child'", [id("Ana")]);
+          await as(OFF);
+          await client.query("select public.build_entry_list($1, $2)", [scheme, nursery]);
+          expect((await placesOf("general")).filter((p) => /Ana|Dev|Eli/.test(p))).toEqual(["Ana:draw 2", "Dev:draw 2", "Eli:draw 2"]);
+          const again = one(
+            await client.query<{ ids: string[] }>("select public.schedule_entry_draws($1, $2, $3::timestamptz, 'School hall') as ids", [scheme, nursery, later]),
+          ).ids;
+          expect(again).toHaveLength(1);
+          expect(again[0]).not.toBe(tie50);
+          expect(await members(again[0]!)).toEqual(["Ana", "Dev", "Eli"]);
+          // Ana's claim accepted again, the old draw's order stands, and the list can be published.
+          await as(null);
+          await settle("accepted", "application_id = $1 and kind = 'girl_child'", [id("Ana")]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'forms_close'", [scheme, day(-1)]);
+          await as(OFF);
+          await client.query("select public.build_entry_list($1, $2)", [scheme, nursery]);
+          const list = await rowOf<{ id: string; built_at: string }>("select id, built_at::text from entry_lists where scheme_id = $1 and class_level_id = $2", [scheme, nursery]);
+          expect(await hintFrom("select public.publish_entry_list($1, $2::timestamptz)", [list.id, list.built_at])).toBe("no error");
+          // A published list is fixed: no more draws for it.
+          expect(await record(tie70, ["Bina", "Chen", "Farah"], "DVD 1", null, "too late")).toBe("entry_list_published");
+          expect(await schedule(later, "School hall")).toBe("entry_list_published");
+
+          // The ledger: each scheduling, the notice and each result, ids and counts only.
+          await as(null);
+          expect(
+            (await client.query<{ action: string }>("select action from events where action like 'entry_draw%' and school_id = $1 order by id", [S1])).rows.map((r) => r.action),
+          ).toEqual([
+            "entry_draws.scheduled",
+            "entry_draw.noticed",
+            "entry_draws.scheduled",
+            "entry_draw.recorded",
+            "entry_draw.recorded",
+            "entry_draw.recorded",
+            "entry_draw.recorded",
+            "entry_draws.scheduled",
+          ]);
+
+          // Read by the admin and whoever admits children; written by nobody directly; the members' reckoning is Rahat's own.
+          for (const [uid, n] of [[OFF, 4], [ADM, 4], [TPRI, 0], [GPAR, 0], [P2, 0]] as const) {
+            await as(uid);
+            expect((await client.query("select 1 from entry_draws where scheme_id = $1", [scheme])).rowCount, uid).toBe(n);
+            expect((await client.query("select 1 from entry_draw_results r join entry_draws d on d.id = r.draw_id where d.scheme_id = $1", [scheme])).rowCount, uid).toBe(n);
+            expect((await client.query("select 1 from entry_draw_slips where school_id = $1", [S1])).rowCount, uid).toBe(n === 0 ? 0 : 12);
+          }
+          await as(OFF);
+          expect((await attempt("update entry_draws set place = 'Elsewhere' where scheme_id = $1", [scheme]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("delete from entry_draw_results where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("update entry_draw_slips set position = 1 where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("select * from public.entry_block_members($1, $2, 'general', 'tie', 70)", [scheme, nursery]))?.message).toMatch(/permission denied/i);
+        });
+      });
+
       // Step 11 (20261006160000): the welcome guide, for a parent.
       it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
         await inTx(async (as) => {

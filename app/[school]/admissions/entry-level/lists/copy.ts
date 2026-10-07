@@ -21,6 +21,7 @@ export function listsCopy(t: Terms) {
     session: "Session",
     klass: t.Class,
     checkClaims: "Checking claims",
+    draws: "Draws of lots →",
     adminNote: "The office builds and publishes the lists; as the admin you can see them.",
     firstListDay: (day: string) => `The scheme's first list is on ${day}.`,
 
@@ -55,7 +56,7 @@ export function listsCopy(t: Terms) {
       published: (when: string, by: string | null) => `Published ${when}${by ? ` by ${by}` : ""}. A published list is fixed for good.`,
       formsOpen: (day: string) => `You can publish it once forms have closed on ${day}.`,
       drawPending: (draws: number, n: number) =>
-        `This list needs ${draws === 1 ? "a draw of lots" : `${draws} draws of lots`} for ${children(n)} before it can be published. Recording a draw isn't in Rahat yet.`,
+        `This list needs ${draws === 1 ? "a draw of lots" : `${draws} draws of lots`} for ${children(n)} before it can be published. Schedule and record them in Draws of lots.`,
     },
     build: "Build the first list",
     rebuild: "Build it again",
