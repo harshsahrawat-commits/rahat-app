@@ -225,7 +225,8 @@ export default function AuthForm({
         </h2>
         <p id="code-help" className="mt-3 text-muted text-[18px] leading-[1.6]">
           {COPY.codeSentTo}{" "}
-          <span className="text-text break-all">{displayIdentifier(state.channel, state.identifier)}</span>.{" "}
+          {/* One unit with its full stop: the address moves to the next line whole, and only one longer than a line is split. */}
+          <span className="inline-block max-w-full wrap-anywhere"><span className="text-text">{displayIdentifier(state.channel, state.identifier)}</span>.</span>{" "}
           {COPY[state.channel].howLong}
         </p>
 

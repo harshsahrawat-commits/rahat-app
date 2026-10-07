@@ -45,7 +45,7 @@ type FormField = Extract<SetupField, "name" | "email" | "kind" | "designation" |
 const FORM_FIELDS: readonly SetupField[] = ["name", "email", "kind", "designation", "joinedOn"];
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
-const H3 = "font-heading text-[22px] leading-[1.3] text-text";
+const H3 = "font-heading font-semibold text-[22px] leading-[1.3] text-text";
 
 export default function AddPersonForm({
   school,

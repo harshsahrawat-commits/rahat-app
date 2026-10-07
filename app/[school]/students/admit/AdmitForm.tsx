@@ -360,7 +360,7 @@ export default function AdmitForm({
             const who = copy.family.people[relation];
             return (
               <div key={relation} className="flex min-w-0 flex-col gap-4">
-                <h3 className="font-heading text-[22px] leading-[1.3] text-text">{who}</h3>
+                <h3 className="font-heading font-semibold text-[22px] leading-[1.3] text-text">{who}</h3>
                 <TextField
                   id={ids(`${relation}-name`)}
                   ref={bind(`${relation}Name`)}

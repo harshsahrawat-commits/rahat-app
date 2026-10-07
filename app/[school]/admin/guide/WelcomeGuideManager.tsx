@@ -92,7 +92,7 @@ export default function WelcomeGuideManager({
           {GUIDE_PARTS.some((p) => isWritten(text[p])) ? (
             GUIDE_PARTS.map((part) => (
               <div key={part} className="flex flex-col gap-1">
-                <h3 className="font-heading text-[22px] leading-[1.3] text-text">{copy.parts[part].label}</h3>
+                <h3 className="font-heading font-semibold text-[22px] leading-[1.3] text-text">{copy.parts[part].label}</h3>
                 {isWritten(text[part]) ? (
                   <p className="whitespace-pre-line text-[15px] leading-[1.6] text-text [overflow-wrap:anywhere]">{text[part].trim()}</p>
                 ) : (

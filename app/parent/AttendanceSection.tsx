@@ -239,7 +239,9 @@ function cellClass(cell: RegisterCell): string {
 function Month({ month }: { month: RegisterMonth }) {
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-4">
+      {/* The count sits under the month, not beside it, so a long month
+          ("September 2026") never wraps and every month's days start level. */}
+      <div className="flex flex-col gap-0.5">
         <h3 className="font-heading font-semibold text-text text-[18px]">{month.label}</h3>
         <p className="text-muted text-[15px] tabular-nums">
           {month.present} {COPY.of} {month.marked} {COPY.daysInSchool}

@@ -102,7 +102,7 @@ export default function DesignationsManager({
         <div className="mt-2 flex flex-col gap-5">
           {groupByKind(active, copy.designations.untied).map(([kindName, titles]) => (
             <div key={kindName}>
-              <h3 className="font-heading text-[18px] leading-[1.3] text-text">{kindName}</h3>
+              <h3 className="font-heading font-semibold text-[18px] leading-[1.3] text-text">{kindName}</h3>
               <ul className="mt-1 divide-y divide-border rounded-md border border-border bg-surface">
                 {titles.map((d) => (
                   <li key={d.id} className="px-4 py-2 sm:px-5">

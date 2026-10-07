@@ -240,7 +240,7 @@ function AddTeachingForm({
 
   return (
     <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-3 rounded-md border border-border px-4 py-4">
-      <h3 className="font-heading text-[18px] text-text">{copy.person.addTeaching}</h3>
+      <h3 className="font-heading font-semibold text-[18px] text-text">{copy.person.addTeaching}</h3>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <SelectField
           id={`${idBase}-class`}
@@ -379,7 +379,7 @@ function ClassTeacherPart({
       <Earlier copy={copy} items={earlier.map((d) => ({ id: d.id, text: copy.add.classTeacherOf(d.where ?? ""), from: d.from, to: d.to }))} />
       {roles.session !== null && open.length === 0 ? (
         <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-3 rounded-md border border-border px-4 py-4">
-          <h3 className="font-heading text-[18px] text-text">{words.makeClassTeacher}</h3>
+          <h3 className="font-heading font-semibold text-[18px] text-text">{words.makeClassTeacher}</h3>
           <SelectField
             id={`${idBase}-section`}
             label={copy.add.classTeacher}
@@ -506,7 +506,7 @@ function DutiesPart({
       <Earlier copy={copy} items={earlier.map((d) => ({ id: d.id, text: text(d), from: d.from, to: d.to }))} />
       {options.length > 0 ? (
         <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-3 rounded-md border border-border px-4 py-4">
-          <h3 className="font-heading text-[18px] text-text">{words.addResponsibility}</h3>
+          <h3 className="font-heading font-semibold text-[18px] text-text">{words.addResponsibility}</h3>
           <SelectField
             id={`${idBase}-code`}
             label={copy.responsibilities.list.fields.kind}

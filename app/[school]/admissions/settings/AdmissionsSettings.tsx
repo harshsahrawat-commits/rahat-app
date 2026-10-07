@@ -221,7 +221,7 @@ function ClassLine({ row, terms, editing, onEdit }: { row: ClassRow; terms: Term
   ].filter(Boolean);
   return (
     <div className="grid gap-3 md:grid-cols-[minmax(10rem,14rem)_minmax(12rem,18rem)_1fr_auto] md:items-center">
-      <h3 className="font-heading text-[22px] leading-[1.3] text-text">{row.name}</h3>
+      <h3 className="font-heading font-semibold text-[22px] leading-[1.3] text-text">{row.name}</h3>
       <div className="flex flex-col gap-0.5">
         <span
           className={`inline-flex w-fit items-center rounded-md border px-2.5 py-1 text-[15px] ${
