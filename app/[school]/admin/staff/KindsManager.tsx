@@ -92,8 +92,8 @@ function isRahatsDefault(kind: Pick<KindView, "builtInKey" | "codes" | "reach">)
   return preset.reach === kind.reach && preset.codes.length === ticked.size && preset.codes.every((c) => ticked.has(c));
 }
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
-const H4 = "text-[13px] font-medium uppercase tracking-[0.06em] text-muted";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+const H4 = "text-[15px] font-medium uppercase tracking-[0.06em] text-muted";
 
 function Parts({ parts }: { parts: readonly string[] }) {
   return (
@@ -197,9 +197,9 @@ function CodeChecklist({
                 />
                 <span className="min-w-0">
                   <span className="block leading-[1.45]">{permissionSentence(p, copy.terms)}</span>
-                  {missing ? <span className="block text-[13px] leading-[1.45] text-muted">{missing}</span> : null}
+                  {missing ? <span className="block text-[15px] leading-[1.45] text-muted">{missing}</span> : null}
                   {reason ? (
-                    <span className="mt-0.5 block text-[13px] leading-[1.45] text-text">
+                    <span className="mt-0.5 block text-[15px] leading-[1.45] text-text">
                       <span className="sr-only">{copy.kinds.reasonFor(p.code)}: </span>
                       {reason}
                     </span>
@@ -210,9 +210,9 @@ function CodeChecklist({
           );
         })}
       </ul>
-      <p className="mt-2 text-[13px] leading-[1.5] text-muted">{copy.kinds.neverProposed}</p>
+      <p className="mt-2 text-[15px] leading-[1.5] text-muted">{copy.kinds.neverProposed}</p>
       {error ? (
-        <p id={`${idBase}-codes-error`} className="mt-1 text-[14px] text-primary-hover">
+        <p id={`${idBase}-codes-error`} className="mt-1 text-[15px] text-primary-hover">
           {error}
         </p>
       ) : null}
@@ -227,21 +227,21 @@ function TickedList({ copy, kind }: { copy: StaffCopy; kind: KindView }) {
     <>
       <h4 className={`mt-3 ${H4}`}>{copy.kinds.ticked}</h4>
       {ticked.length === 0 ? (
-        <p className="mt-1 text-[14px] leading-[1.5] text-muted">{kind.noSignIn ? copy.kinds.nothing : copy.kinds.noneTicked}</p>
+        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{kind.noSignIn ? copy.kinds.nothing : copy.kinds.noneTicked}</p>
       ) : (
         <>
           <ul className="mt-1 flex flex-col gap-1.5">
             {ticked.map((p) => {
               const missing = notBuilt(p.code);
               return (
-                <li key={p.code} className="text-[14px] leading-[1.45]">
+                <li key={p.code} className="text-[15px] leading-[1.45]">
                   <span className="text-text">{permissionSentence(p, copy.terms)}</span>
                   {missing ? <span className="text-muted"> {missing}</span> : null}
                 </li>
               );
             })}
           </ul>
-          <p className="mt-2 text-[14px] leading-[1.5] text-muted">{copy.kinds.reachLine(kind.reach)}</p>
+          <p className="mt-2 text-[15px] leading-[1.5] text-muted">{copy.kinds.reachLine(kind.reach)}</p>
         </>
       )}
     </>
@@ -284,7 +284,7 @@ function ReachChoice({
               />
               <span className="min-w-0">
                 <span className="block leading-[1.45]">{o.label}</span>
-                {o.hint ? <span className="block text-[13px] leading-[1.45] text-muted">{o.hint}</span> : null}
+                {o.hint ? <span className="block text-[15px] leading-[1.45] text-muted">{o.hint}</span> : null}
               </span>
             </label>
           </li>
@@ -396,8 +396,8 @@ function AddKindForm({ school, copy, onApproved }: { school: string; copy: Staff
   return (
     <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-4">
       <div>
-        <h3 className="text-[16px] font-medium leading-[1.4] text-text">{copy.kinds.addHeading}</h3>
-        <p className="mt-1 text-[14px] leading-[1.5] text-muted">{copy.kinds.addIntro}</p>
+        <h3 className="text-[18px] font-medium leading-[1.4] text-text">{copy.kinds.addHeading}</h3>
+        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{copy.kinds.addIntro}</p>
       </div>
       <TextField
         ref={nameRef}
@@ -521,11 +521,11 @@ function KindCard({
       <h3
         ref={heading}
         tabIndex={-1}
-        className="font-heading font-semibold text-[17px] leading-[1.3] text-text focus:outline-none"
+        className="font-heading font-semibold text-[18px] leading-[1.3] text-text focus:outline-none"
       >
         {kind.name}
       </h3>
-      <p className="mt-1 text-[13px] text-muted">
+      <p className="mt-1 text-[15px] text-muted">
         <Parts parts={marks} />
       </p>
 
@@ -547,7 +547,7 @@ function KindCard({
         <>
           <p className="mt-2 text-[15px] leading-[1.5] text-text">{kind.description}</p>
           {kind.isAdmin ? (
-            <p className="mt-3 text-[14px] leading-[1.5] text-muted">{copy.kinds.adminFixed}</p>
+            <p className="mt-3 text-[15px] leading-[1.5] text-muted">{copy.kinds.adminFixed}</p>
           ) : (
             <TickedList copy={copy} kind={kind} />
           )}
@@ -708,7 +708,7 @@ function KindEditForm({
         width="w-full"
       />
       {kind.noSignIn ? (
-        <p className="text-[14px] leading-[1.5] text-muted">{copy.kinds.nothing}</p>
+        <p className="text-[15px] leading-[1.5] text-muted">{copy.kinds.nothing}</p>
       ) : (
         <CodeChecklist
           copy={copy}

@@ -34,11 +34,11 @@ export default function AppError({
         <h1
           ref={heading}
           tabIndex={-1}
-          className="font-heading font-semibold text-text text-[24px] md:text-[28px] leading-[1.2] tracking-tight focus:outline-none"
+          className="font-heading font-semibold text-text text-[32px] leading-[1.2] tracking-tight focus:outline-none"
         >
           Couldn&rsquo;t load this.
         </h1>
-        <p className="mt-3 text-muted text-[16px] leading-[1.55]">
+        <p className="mt-3 text-muted text-[18px] leading-[1.55]">
           Something went wrong loading your data. Your work is safe. Try again
           in a moment.
         </p>
@@ -52,7 +52,7 @@ export default function AppError({
               reset();
             });
           }}
-          className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px] cursor-pointer aria-disabled:opacity-70"
+          className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[18px] cursor-pointer aria-disabled:opacity-70"
         >
           {pending ? "Trying again…" : "Try again"}
         </button>

@@ -128,10 +128,10 @@ export default function TeacherList({
       ) : null}
       {earlier.length > 0 ? (
         <details className="mt-1 pb-2">
-          <summary className="cursor-pointer py-1 text-[14px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
+          <summary className="cursor-pointer py-1 text-[15px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
             {words.earlier(earlier.length)}
           </summary>
-          <ul className="mt-1 text-[14px] text-muted">
+          <ul className="mt-1 text-[15px] text-muted">
             {earlier.map((t) => (
               <li key={t.assignmentId} className="py-0.5">
                 <Parts parts={[t.name, words.between(dayInWords(t.from) ?? t.from, dayInWords(t.to!) ?? t.to!)]} />

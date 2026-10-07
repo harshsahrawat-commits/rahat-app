@@ -50,7 +50,7 @@ export type SubjectView = {
 
 export type ArchivedSubjectView = { id: string; name: string };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const COMMON = ADMIN_COPY.common;
 
 export default function SubjectsManager({
@@ -245,14 +245,14 @@ function SubjectRow({
       <h3
         ref={heading}
         tabIndex={-1}
-        className="text-[16px] font-medium leading-[1.4] text-text focus:outline-none"
+        className="text-[18px] font-medium leading-[1.4] text-text focus:outline-none"
       >
         {subject.name}
       </h3>
-      {subject.shortName ? <p className="text-[14px] text-muted">{copy.list.shortName(subject.shortName)}</p> : null}
-      {countLine ? <p className="text-[14px] text-muted">{countLine}</p> : null}
+      {subject.shortName ? <p className="text-[15px] text-muted">{copy.list.shortName(subject.shortName)}</p> : null}
+      {countLine ? <p className="text-[15px] text-muted">{countLine}</p> : null}
       {blocked.length > 0 ? (
-        <p className="mt-0.5 text-[14px] leading-[1.5] text-muted">
+        <p className="mt-0.5 text-[15px] leading-[1.5] text-muted">
           {copy.list.stillTaught(blocked.map((b) => ({ count: b.count, session: b.session })))}
         </p>
       ) : null}
@@ -426,7 +426,7 @@ function ArchivedSubjects({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((o) => !o)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded text-[16px] font-medium text-text hover:underline underline-offset-4 cursor-pointer"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded text-[18px] font-medium text-text hover:underline underline-offset-4 cursor-pointer"
         >
           <span aria-hidden="true" className="inline-block w-3 text-muted">
             {open ? "▾" : "▸"}
@@ -435,7 +435,7 @@ function ArchivedSubjects({
         </button>
       </h3>
       <div id={panelId} hidden={!open}>
-        <p className="mt-1 text-[14px] leading-[1.5] text-muted">{copy.list.archivedNote}</p>
+        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{copy.list.archivedNote}</p>
         <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-bg">
           {subjects.map((s) => (
             <li key={s.id} className="px-4 py-2 sm:px-5">

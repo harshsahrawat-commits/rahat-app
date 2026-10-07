@@ -24,7 +24,7 @@ import { subjectsCopy, type SubjectsCopy } from "../copy";
 
 type Named = { id: string; name: string };
 
-const H2 = "font-heading font-semibold text-text text-[20px] leading-[1.25] focus:outline-none";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.25] focus:outline-none";
 const CARD = "rounded-md border border-border bg-surface p-5 sm:p-6";
 
 export default function CopySubjects({
@@ -136,10 +136,10 @@ function CopyToOthers({
       <h2 id={headingId} ref={heading} tabIndex={-1} className={H2}>
         {words.heading}
       </h2>
-      <p id={hintId} className="mt-2 text-[14px] leading-[1.5] text-muted">
+      <p id={hintId} className="mt-2 text-[15px] leading-[1.5] text-muted">
         {words.hint(klass.name)}
       </p>
-      {dirty ? <p className="mt-2 text-[14px] leading-[1.5] text-text">{words.unsaved}</p> : null}
+      {dirty ? <p className="mt-2 text-[15px] leading-[1.5] text-text">{words.unsaved}</p> : null}
 
       <fieldset className="mt-4 min-w-0" aria-describedby={hintId}>
         <legend className="text-[15px] font-medium text-text">{words.legend}</legend>
@@ -245,7 +245,7 @@ function StartFrom({
       <h2 id={headingId} ref={heading} tabIndex={-1} className={H2}>
         {words.heading}
       </h2>
-      <p className="mt-2 text-[14px] leading-[1.5] text-muted">{words.hint}</p>
+      <p className="mt-2 text-[15px] leading-[1.5] text-muted">{words.hint}</p>
       <SelectField
         id={`${headingId}-from`}
         label={words.label}

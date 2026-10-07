@@ -54,7 +54,7 @@ export type ClassRow = {
   entry: { formsOpen: string; formsClose: string; closing: string } | null;
 };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const PANEL = "rounded-md border border-border bg-surface p-5 sm:p-6 flex flex-col gap-5 min-w-0";
 
 /** Runs one action at a time, keeping its error, the field at fault and a quiet confirmation. */
@@ -111,7 +111,7 @@ export default function AdmissionsSettings({
               href={`/${school}/admissions/settings?session=${s.id}`}
               aria-current={s.id === session.id ? "page" : undefined}
               className={`inline-flex min-h-[44px] items-center rounded-md border px-4 text-[15px] ${
-                s.id === session.id ? "border-text bg-text text-bg" : "border-muted/75 bg-bg text-text hover:border-muted"
+                s.id === session.id ? "border-text bg-text text-bg" : "border-edge bg-bg text-text hover:border-muted"
               }`}
             >
               {copy.sessionName(s.name, s.current)}
@@ -127,7 +127,7 @@ export default function AdmissionsSettings({
           <h2 id="admissions-classes" className={H2}>
             {copy.classes.heading}
           </h2>
-          <p className="text-[14px] leading-[1.5] text-muted max-w-[70ch]">{copy.classes.intro}</p>
+          <p className="text-[15px] leading-[1.5] text-muted max-w-[70ch]">{copy.classes.intro}</p>
         </div>
         <ul className="divide-y divide-border rounded-md border border-border bg-bg">
           {rows.map((row) => (
@@ -221,23 +221,23 @@ function ClassLine({ row, terms, editing, onEdit }: { row: ClassRow; terms: Term
   ].filter(Boolean);
   return (
     <div className="grid gap-3 md:grid-cols-[minmax(10rem,14rem)_minmax(12rem,18rem)_1fr_auto] md:items-center">
-      <h3 className="font-heading text-[19px] leading-[1.3] text-text">{row.name}</h3>
+      <h3 className="font-heading text-[22px] leading-[1.3] text-text">{row.name}</h3>
       <div className="flex flex-col gap-0.5">
         <span
-          className={`inline-flex w-fit items-center rounded-md border px-2.5 py-1 text-[14px] ${
-            row.state === "open" ? "border-text bg-text text-bg" : "border-muted/75 text-text"
+          className={`inline-flex w-fit items-center rounded-md border px-2.5 py-1 text-[15px] ${
+            row.state === "open" ? "border-text bg-text text-bg" : "border-edge text-text"
           }`}
         >
           {copy.states[row.state]}
         </span>
-        <span className="text-[13px] text-muted">{copy.stateHelp[row.state]}</span>
+        <span className="text-[15px] text-muted">{copy.stateHelp[row.state]}</span>
         {row.entry ? (
-          <span className="text-[13px] text-text">
+          <span className="text-[15px] text-text">
             {copy.entryScheme(formatDate(row.entry.formsOpen), formatDate(row.entry.formsClose), formatDate(row.entry.closing))}
           </span>
         ) : null}
       </div>
-      <p className="text-[14px] leading-[1.5] text-muted tabular-nums">{facts.join(" · ")}</p>
+      <p className="text-[15px] leading-[1.5] text-muted tabular-nums">{facts.join(" · ")}</p>
       <TextButton type="button" aria-expanded={editing} aria-label={copy.changeLabel(row.name)} onClick={onEdit}>
         {copy.change}
       </TextButton>
@@ -316,7 +316,7 @@ function ClassEditor({
           {copy.transferOnly}
         </CheckChip>
       </div>
-      <ul className="-mt-2 flex flex-col gap-1 text-[13px] leading-[1.5] text-muted max-w-[80ch]">
+      <ul className="-mt-2 flex flex-col gap-1 text-[15px] leading-[1.5] text-muted max-w-[80ch]">
         <li>
           <span className="text-text">{copy.waitingList}:</span> {copy.waitingListHint}
         </li>
@@ -351,7 +351,7 @@ function ClassEditor({
       </div>
       <fieldset className="flex flex-col gap-3">
         <legend className="text-[15px] font-medium text-text">{copy.ageHeading}</legend>
-        <p className="text-[13px] leading-[1.5] text-muted">{copy.ageHint}</p>
+        <p className="text-[15px] leading-[1.5] text-muted">{copy.ageHint}</p>
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
           <div className="flex items-start gap-2">
             <TextField
@@ -483,7 +483,7 @@ function DelhiAges({
         <h2 id="admissions-delhi" className={H2}>
           {copy.heading}
         </h2>
-        <p className="text-[14px] leading-[1.5] text-muted max-w-[80ch]">{copy.body}</p>
+        <p className="text-[15px] leading-[1.5] text-muted max-w-[80ch]">{copy.body}</p>
       </div>
       <div className="grid gap-5 sm:grid-cols-3">
         <SelectField id="delhi-nursery" label={copy.nursery} value={nursery} onChange={(e) => setNursery(e.target.value)} width="w-full">

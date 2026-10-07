@@ -1,13 +1,13 @@
 /**
  * The words of "My details" (#225): every person changes their own name and
  * phone at once, and their sign-in email after typing a code sent to the new
- * address; the old address and the school's admins are told. Light or dark is
- * chosen here too, remembered on this device (the owner, 1 and 3 October 2026).
+ * address; the old address and the school's admins are told. Rahat is light
+ * only (the owner, 7 October 2026), so there is no light-or-dark choice here.
  * Kept out of the components so a test can read them.
  */
 export const MY_DETAILS_COPY = {
   title: "My details",
-  intro: "Your name, phone and sign-in email, and how Rahat looks on this device.",
+  intro: "Your name, phone and sign-in email.",
   back: "Back to your home",
   you: {
     heading: "You",
@@ -48,14 +48,6 @@ export const MY_DETAILS_COPY = {
     wait: "Wait a moment before asking for another code.",
     badCode: "That code is wrong or has run out. Ask for a new one.",
     failed: "Couldn't change your email just now. Try again.",
-  },
-  look: {
-    heading: "How Rahat looks",
-    hint: "Remembered on this device. Until you choose, Rahat follows this device's own setting.",
-    legend: "Light or dark",
-    device: "Follow this device",
-    light: "Light",
-    dark: "Dark",
   },
   notice: {
     oldSubject: "Your Rahat sign-in email was changed",

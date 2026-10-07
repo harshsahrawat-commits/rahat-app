@@ -154,12 +154,12 @@ export default async function AdminOverview({
 
   return (
     <div>
-      <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {copy.title}
       </h1>
-      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro(terms)}</p>
+      <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro(terms)}</p>
 
-      <h2 className="mt-12 font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight">
+      <h2 className="mt-12 font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {copy.listTitle}
       </h2>
       <ol className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3">
@@ -169,16 +169,16 @@ export default async function AdminOverview({
             <li key={area.slug}>
               <Link
                 href={`/${found.slug}/admin/${area.slug}`}
-                className="group flex h-full flex-col bg-surface border border-border rounded-md px-5 py-4 hover:border-muted/50 transition-colors"
+                className="group flex h-full flex-col bg-surface border border-border rounded-md px-5 py-4 hover:border-edge transition-colors"
               >
-                <span className="font-mono text-[12px] text-muted uppercase tracking-[0.08em]">
+                <span className="text-[15px] text-muted uppercase tracking-[0.08em]">
                   {copy.stepLabel(i + 1)}
                 </span>
-                <span className="mt-1 font-heading font-semibold text-text text-[18px] sm:text-[20px] leading-[1.25] group-hover:underline underline-offset-4 decoration-muted">
+                <span className="mt-1 font-heading font-semibold text-text text-[22px] leading-[1.25] group-hover:underline underline-offset-4 decoration-muted">
                   {area.title}
                 </span>
                 <span className="mt-2 text-muted text-[15px] leading-[1.5]">{area.summary}</span>
-                <span className="mt-4 text-[14px] text-text">
+                <span className="mt-4 text-[15px] text-text">
                   {state ? (
                     <>
                       {state.parts.map((part, j) => (

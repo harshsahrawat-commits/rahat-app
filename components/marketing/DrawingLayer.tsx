@@ -7,12 +7,11 @@ import { usePathname } from "next/navigation";
 type Point = { x: number; y: number };
 type Segment = { a: Point; b: Point; time: number; seed: number };
 
-export default function DrawingLayer({ root, drawing, motion, pointer, theme }: {
+export default function DrawingLayer({ root, drawing, motion, pointer }: {
   root: RefObject<HTMLDivElement | null>;
   drawing: boolean;
   motion: boolean;
   pointer: boolean;
-  theme: "light" | "dark";
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const arrow = useRef<HTMLDivElement>(null);
@@ -102,8 +101,8 @@ export default function DrawingLayer({ root, drawing, motion, pointer, theme }: 
     document.addEventListener("pointerdown", event => {
       if (event.pointerType === "mouse") cursor.classList.add("pressed");
       if (!drawing || event.button !== 0 || event.pointerType !== "mouse" || !(event.target instanceof Element) || !site.contains(event.target) || site.querySelector("dialog[open]") || event.target.closest("button,a,input,textarea,select,summary,label,dialog")) return;
-      // Read at the stroke, after the parent has applied any theme change.
-      colour = getComputedStyle(site).getPropertyValue(document.documentElement.dataset.rahatTheme === "dark" ? "--ink" : "--wine").trim();
+      // Chalk marks are drawn in the website's wine (Rahat is light only).
+      colour = getComputedStyle(site).getPropertyValue("--wine").trim();
       event.preventDefault(); pointerId = event.pointerId;
       document.documentElement.setPointerCapture(pointerId);
       site.classList.add("drawing-active"); point(event);
@@ -116,7 +115,7 @@ export default function DrawingLayer({ root, drawing, motion, pointer, theme }: 
     window.addEventListener("resize", resize, options);
     resize();
     return () => { abort.abort(); hide(); end(); clear(); };
-  }, [root, drawing, motion, pointer, theme, pathname]);
+  }, [root, drawing, motion, pointer, pathname]);
 
   return <><canvas ref={canvas} id="chalk-trail" aria-hidden="true"/><div ref={arrow} className="cursor-arrow" aria-hidden="true"><svg viewBox="0 0 32 40"><path d="M4 3L5 31L12 24L18 37L23 34L17 22L27 21Z"/></svg></div></>;
 }

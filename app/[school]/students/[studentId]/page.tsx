@@ -53,7 +53,7 @@ export const metadata = { title: "Student — Rahat" };
 type Row = { label: string; value: string | null; numbers?: true };
 
 /** A part's heading, as the staff pages write theirs. */
-const H2 = "font-heading font-semibold text-text text-[22px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 
 function Panel({ heading, rows }: { heading: string; rows: Row[] }) {
   return (
@@ -64,8 +64,8 @@ function Panel({ heading, rows }: { heading: string; rows: Row[] }) {
       <dl className="mt-4 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {rows.map(({ label, value, numbers }) => (
           <div key={label}>
-            <dt className="text-muted text-[13px]">{label}</dt>
-            <dd className={`mt-0.5 text-text text-[16px]${numbers ? " tabular-nums" : ""}`}>{value || "—"}</dd>
+            <dt className="text-muted text-[15px]">{label}</dt>
+            <dd className={`mt-0.5 text-text text-[18px]${numbers ? " tabular-nums" : ""}`}>{value || "—"}</dd>
           </div>
         ))}
       </dl>
@@ -164,33 +164,33 @@ export default async function StudentRecordPage({
       <div>
         <Link
           href={`/${school}/students`}
-          className="text-muted text-[14px] hover:text-text underline underline-offset-4 decoration-muted/40"
+          className="text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
         >
           ← Students
         </Link>
 
         <div className="mt-4 flex items-center gap-3 flex-wrap">
-          <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
+          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
             {student.full_name}
           </h1>
           {student.archived_at ? (
-            <span className="text-muted text-[13px]">archived</span>
+            <span className="text-muted text-[15px]">archived</span>
           ) : null}
         </div>
 
         <dl className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           <div>
-            <dt className="text-muted text-[13px]">Admission number</dt>
-            <dd className="mt-0.5 text-text text-[16px] tabular-nums">{student.admission_no ?? "—"}</dd>
+            <dt className="text-muted text-[15px]">Admission number</dt>
+            <dd className="mt-0.5 text-text text-[18px] tabular-nums">{student.admission_no ?? "—"}</dd>
           </div>
           <div>
-            <dt className="text-muted text-[13px]">{`${terms.Class} and ${terms.Section}`}</dt>
-            <dd className="mt-0.5 text-text text-[16px]">{section ?? `Not in a ${terms.Section} today`}</dd>
+            <dt className="text-muted text-[15px]">{`${terms.Class} and ${terms.Section}`}</dt>
+            <dd className="mt-0.5 text-text text-[18px]">{section ?? `Not in a ${terms.Section} today`}</dd>
           </div>
           {placeNow?.roll_no ? (
             <div>
-              <dt className="text-muted text-[13px]">Roll number</dt>
-              <dd className="mt-0.5 text-text text-[16px] tabular-nums">{placeNow.roll_no}</dd>
+              <dt className="text-muted text-[15px]">Roll number</dt>
+              <dd className="mt-0.5 text-text text-[18px] tabular-nums">{placeNow.roll_no}</dd>
             </div>
           ) : null}
         </dl>
@@ -206,13 +206,13 @@ export default async function StudentRecordPage({
               ]}
             />
             <div className="mt-6">
-              <p className="text-muted text-[13px]">Parents and guardians on record</p>
+              <p className="text-muted text-[15px]">Parents and guardians on record</p>
               {contacts.length === 0 ? (
                 <p className="mt-1 text-[15px] text-muted">None recorded yet.</p>
               ) : (
                 <ul className="mt-2 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                   {contacts.map((c) => (
-                    <li key={c.guardian_id} className="text-[16px] leading-[1.5] text-text">
+                    <li key={c.guardian_id} className="text-[18px] leading-[1.5] text-text">
                       <span className="block">
                         {c.full_name}
                         {c.relation ? <span className="text-muted">{`, ${c.relation}`}</span> : null}
@@ -258,7 +258,7 @@ export default async function StudentRecordPage({
         ) : null}
 
         {hidden ? (
-          <p className="mt-10 max-w-[70ch] text-[14px] leading-[1.55] text-muted">
+          <p className="mt-10 max-w-[70ch] text-[15px] leading-[1.55] text-muted">
             A child's other details are for the staff who teach or look after them.
           </p>
         ) : null}

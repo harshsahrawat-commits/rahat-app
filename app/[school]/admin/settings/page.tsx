@@ -62,10 +62,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
 
   return (
     <div>
-      <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {copy.title}
       </h1>
-      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
       <SettingsManager
         school={found.slug}
         details={{ name: details?.name ?? "", board: details?.board ?? "", udise: details?.udise_code ?? "" }}

@@ -15,12 +15,12 @@ import type { RefusalWords } from "@/lib/school/refusal";
  */
 export default function RefusalView({ words, signOutInstead = false }: { words: RefusalWords; signOutInstead?: boolean }) {
   const button =
-    "mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px] cursor-pointer";
+    "mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[18px] cursor-pointer";
   return (
     <section className="px-6 md:px-10 py-16 md:py-24">
       <div className="max-w-[600px] mx-auto text-center">
-        <h1 className="font-heading font-semibold text-text text-[26px] md:text-[30px] leading-[1.2]">{words.title}</h1>
-        {words.body ? <p className="mt-3 text-muted text-[16px] leading-[1.55]">{words.body}</p> : null}
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.2]">{words.title}</h1>
+        {words.body ? <p className="mt-3 text-muted text-[18px] leading-[1.55]">{words.body}</p> : null}
         {signOutInstead ? (
           <form action={signOut}>
             <button type="submit" className={button}>

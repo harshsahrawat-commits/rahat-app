@@ -40,7 +40,7 @@ import SessionSwitcher, { type SessionPill } from "../../ui/SessionSwitcher";
 
 export type SectionView = { id: string; name: string | null; capacity: number | null };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const CARD = "rounded-md border border-border bg-surface p-5 sm:p-6";
 const LINK =
   "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-text rounded focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
@@ -212,7 +212,7 @@ function AboutClass({
       {editing ? null : (
         <div className="mt-6 border-t border-border pt-4">
           {sectionCounts.length > 0 ? (
-            <p className={`text-[14px] leading-[1.5] text-muted ${PROSE}`}>
+            <p className={`text-[15px] leading-[1.5] text-muted ${PROSE}`}>
               {copy.detail.cannotRemove(
                 sectionCounts.map((c) => copy.detail.sectionCount(c.session, c.count)).join(", "),
               )}
@@ -305,7 +305,7 @@ function SectionsPanel({
       )}
 
       <div className="mt-8">
-        <h3 className="text-[17px] font-semibold text-text">
+        <h3 className="text-[18px] font-semibold text-text">
           <span aria-hidden="true">{copy.sections.add.heading}</span>
           <span className="sr-only">{copy.sections.add.headingTo(klass.name, session.name)}</span>
         </h3>
@@ -382,8 +382,8 @@ function SectionRow({
   return (
     <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6">
       <div className="min-w-0">
-        <h3 className="text-[16px] font-semibold leading-[1.3] text-text">{label}</h3>
-        <p className="mt-0.5 text-[14px] text-muted">
+        <h3 className="text-[18px] font-semibold leading-[1.3] text-text">{label}</h3>
+        <p className="mt-0.5 text-[15px] text-muted">
           {section.capacity === null ? copy.sections.noCapacity : copy.sections.capacity(section.capacity)}
           {unnamed ? ` · ${copy.sections.unnamedNote}` : ""}
         </p>

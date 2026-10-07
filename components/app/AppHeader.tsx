@@ -36,17 +36,16 @@ export default function AppHeader({
     ...(isParent && !isAdmin ? [{ href: "/parent", label: SIGN_OUT_COPY.toParent }] : []),
   ];
   // 44px tall, like every button in the pages, so a link is easy to hit with
-  // a thumb (issue #123). The height comes from the box, not the text. The
-  // links are in the handwriting the owner chose for navigation (version A).
+  // a thumb (issue #123). The height comes from the box, not the text.
   const linkClass =
-    "inline-flex items-center min-h-[44px] text-text font-heading text-[19px] md:text-[20px] hover:text-primary whitespace-nowrap";
+    "inline-flex items-center min-h-[44px] text-text font-medium text-[18px] hover:text-primary whitespace-nowrap";
   return (
     <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
       <div className={`${PAGE_GUTTER} h-16 flex items-center justify-between gap-4`}>
         <Link
           href={`/${school}`}
           aria-label="Rahat — dashboard"
-          className="inline-flex items-center min-h-[44px] font-wordmark font-semibold text-[22px] md:text-[24px] text-text leading-none tracking-tight"
+          className="inline-flex items-center min-h-[44px] font-wordmark font-semibold text-[24px] text-text leading-none tracking-tight"
         >
           Rahat
         </Link>

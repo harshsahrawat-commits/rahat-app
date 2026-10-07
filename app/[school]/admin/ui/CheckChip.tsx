@@ -30,7 +30,7 @@ export default function CheckChip({
           ? "cursor-pointer border-text bg-text text-bg"
           : disabled
             ? "cursor-not-allowed border-muted/40 bg-bg text-muted"
-            : "cursor-pointer border-muted/75 bg-bg text-text hover:border-muted"
+            : "cursor-pointer border-edge bg-bg text-text hover:border-muted"
       }`}
     >
       <input

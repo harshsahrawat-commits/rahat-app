@@ -74,25 +74,25 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:47"
+     "at": "components/app/AppHeader.tsx:46"
     },
     {
      "label": "School set-up ('Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/AppHeader.tsx:56"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/AppHeader.tsx:62"
+     "at": "components/app/AppHeader.tsx:61"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/AppHeader.tsx:66"
+     "at": "components/app/AppHeader.tsx:65"
     },
     {
      "label": "My details (the menu under their name)",
@@ -116,49 +116,49 @@
      "label": "Overview",
      "to": "/[school]/admin",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:55"
+     "at": "app/[school]/admin/AdminRail.tsx:56"
     },
     {
      "label": "Session and terms",
      "to": "/[school]/admin/session",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:55"
+     "at": "app/[school]/admin/AdminRail.tsx:56"
     },
     {
      "label": "Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:55"
+     "at": "app/[school]/admin/AdminRail.tsx:56"
     },
     {
      "label": "Subjects",
      "to": "/[school]/admin/subjects",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:55"
+     "at": "app/[school]/admin/AdminRail.tsx:56"
     },
     {
      "label": "Staff",
      "to": "/[school]/admin/staff",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:55"
+     "at": "app/[school]/admin/AdminRail.tsx:56"
     },
     {
      "label": "Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:55"
+     "at": "app/[school]/admin/AdminRail.tsx:56"
     },
     {
      "label": "Settings",
      "to": "/[school]/admin/settings",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:55"
+     "at": "app/[school]/admin/AdminRail.tsx:56"
     },
     {
      "label": "Welcome guide",
      "to": "/[school]/admin/guide",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:55"
+     "at": "app/[school]/admin/AdminRail.tsx:56"
     }
    ]
   },
@@ -170,49 +170,49 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:70"
+     "at": "components/marketing/MarketingSite.tsx:50"
     },
     {
      "label": "Why Rahat (menu)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Meet Rahat (menu)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Our Journey (menu)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Trust & data (menu)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Rahat (footer wordmark) and the four pages again",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ]
   },
@@ -350,7 +350,7 @@
      "label": "Join Waitlist",
      "does": "Opens the waitlist form from the header",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:76"
+     "at": "components/marketing/MarketingSite.tsx:53"
     },
     {
      "label": "Join Waitlist",
@@ -389,28 +389,22 @@
      "at": "components/marketing/HomeContent.tsx:223"
     },
     {
-     "label": "Switch to dark mode / Switch to light mode (icon button)",
-     "does": "Switches the website between light and dark, and this browser remembers the choice",
-     "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:71"
-    },
-    {
      "label": "Draw / Stop drawing",
      "does": "Turns chalk drawing over the page on or off. The marks fade away.",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:74"
+     "at": "components/marketing/MarketingSite.tsx:51"
     },
     {
      "label": "Menu / Close menu",
      "does": "Opens or closes the page menu",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:75"
+     "at": "components/marketing/MarketingSite.tsx:52"
     },
     {
      "label": "Display options: Theme (Use device theme / Light / Dark), Enable motion, Larger pointer",
      "does": "Sets the website theme, turns the moving scenery on or off, and turns the larger pointer on or off, for this browser",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "leadsTo": [
@@ -418,43 +412,43 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:70"
+     "at": "components/marketing/MarketingSite.tsx:50"
     },
     {
      "label": "Why Rahat (menu and footer)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Meet Rahat (menu and footer)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Our Journey (menu and footer)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Trust & data (menu and footer)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     },
     {
      "label": "Meet Rahat →",
@@ -580,13 +574,13 @@
      "label": "School set-up ('Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header, every staff member",
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     },
     {
      "label": "Sign out on this device",
@@ -671,25 +665,19 @@
      "label": "Save (name and phone)",
      "does": "Changes their name and phone on every staff row they have, at once",
      "calls": "app/actions/my-details.updateMyDetails",
-     "at": "components/app/MyDetailsForm.tsx:52"
+     "at": "components/app/MyDetailsForm.tsx:50"
     },
     {
      "label": "Send code (a new email)",
      "does": "Sends a six-digit code to the new address only; nothing changes yet",
      "calls": "app/actions/my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:114"
+     "at": "components/app/MyDetailsForm.tsx:112"
     },
     {
      "label": "Change my email",
      "does": "Checks the code; the sign-in and their staff rows take the new address; a notice goes to the old address and to the school's admins",
      "calls": "app/actions/my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:125"
-    },
-    {
-     "label": "Follow this device / Light / Dark",
-     "does": "Sets light or dark for this device at once, and remembers it there",
-     "calls": null,
-     "at": "components/app/MyDetailsForm.tsx:246"
+     "at": "components/app/MyDetailsForm.tsx:123"
     }
    ],
    "leadsTo": [
@@ -800,13 +788,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header, staff",
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -922,49 +910,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -976,13 +964,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1067,49 +1055,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -1121,13 +1109,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1293,49 +1281,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -1347,13 +1335,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1487,49 +1475,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, shown as the current item)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -1541,13 +1529,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1699,49 +1687,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -1753,13 +1741,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -1879,49 +1867,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -1933,13 +1921,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -2056,49 +2044,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -2110,13 +2098,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -2374,49 +2362,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -2428,13 +2416,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -2744,49 +2732,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -2798,13 +2786,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -2948,49 +2936,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu, shown as the current item)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -3002,13 +2990,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -3170,49 +3158,49 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:34"
+     "at": "app/[school]/admin/AdminRail.tsx:35"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:35"
+     "at": "app/[school]/admin/AdminRail.tsx:36"
     },
     {
      "label": "Rahat (header)",
@@ -3224,13 +3212,13 @@
      "label": "School set-up (header; 'Set-up' on a phone)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students (header)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     }
    ],
    "access": [
@@ -3376,7 +3364,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:45"
+     "at": "components/app/AppHeader.tsx:44"
     },
     {
      "label": "Back to your home page",
@@ -4576,7 +4564,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Go to your Rahat home",
@@ -4740,19 +4728,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:47"
+     "at": "components/app/AppHeader.tsx:46"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:56"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Header",
-     "at": "components/app/AppHeader.tsx:66"
+     "at": "components/app/AppHeader.tsx:65"
     },
     {
      "label": "Go to your home",
@@ -4909,7 +4897,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Header, admin only",
-     "at": "components/app/AppHeader.tsx:40"
+     "at": "components/app/AppHeader.tsx:55"
     },
     {
      "label": "Back to your home page",
@@ -5249,7 +5237,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:76"
+     "at": "components/marketing/MarketingSite.tsx:53"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -5258,28 +5246,22 @@
      "at": "components/marketing/WaitlistDialog.tsx:45"
     },
     {
-     "label": "Switch to dark mode / Switch to light mode (icon button)",
-     "does": "Switches light and dark",
-     "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:71"
-    },
-    {
      "label": "Draw / Stop drawing",
      "does": "Turns chalk drawing on or off",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:74"
+     "at": "components/marketing/MarketingSite.tsx:51"
     },
     {
      "label": "Menu / Close menu",
      "does": "Opens or closes the page menu",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:75"
+     "at": "components/marketing/MarketingSite.tsx:52"
     },
     {
      "label": "Display options: Theme, Enable motion, Larger pointer",
      "does": "Sets the theme, motion and pointer size for this browser",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "leadsTo": [
@@ -5293,43 +5275,43 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:70"
+     "at": "components/marketing/MarketingSite.tsx:50"
     },
     {
      "label": "Why Rahat (menu and footer)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Meet Rahat (menu and footer)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Our Journey (menu and footer)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Trust & data (menu and footer)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "access": [
@@ -5379,7 +5361,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:76"
+     "at": "components/marketing/MarketingSite.tsx:53"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -5388,28 +5370,22 @@
      "at": "components/marketing/WaitlistDialog.tsx:45"
     },
     {
-     "label": "Switch to dark mode / Switch to light mode (icon button)",
-     "does": "Switches light and dark",
-     "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:71"
-    },
-    {
      "label": "Draw / Stop drawing",
      "does": "Turns chalk drawing on or off",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:74"
+     "at": "components/marketing/MarketingSite.tsx:51"
     },
     {
      "label": "Menu / Close menu",
      "does": "Opens or closes the page menu",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:75"
+     "at": "components/marketing/MarketingSite.tsx:52"
     },
     {
      "label": "Display options: Theme, Enable motion, Larger pointer",
      "does": "Sets the theme, motion and pointer size for this browser",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "leadsTo": [
@@ -5423,43 +5399,43 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:70"
+     "at": "components/marketing/MarketingSite.tsx:50"
     },
     {
      "label": "Why Rahat (menu and footer)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Meet Rahat (menu and footer)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Our Journey (menu and footer)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Trust & data (menu and footer)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "access": [
@@ -5691,19 +5667,13 @@
      "label": "Send code (a new email)",
      "does": "Sends a six-digit code to the new address only",
      "calls": "app/actions/my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:114"
+     "at": "components/app/MyDetailsForm.tsx:112"
     },
     {
      "label": "Change my email",
      "does": "Checks the code; the sign-in takes the new address; a notice goes to the old address",
      "calls": "app/actions/my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:125"
-    },
-    {
-     "label": "Follow this device / Light / Dark",
-     "does": "Sets light or dark for this device at once, and remembers it there",
-     "calls": null,
-     "at": "components/app/MyDetailsForm.tsx:246"
+     "at": "components/app/MyDetailsForm.tsx:123"
     }
    ],
    "leadsTo": [
@@ -6038,7 +6008,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:76"
+     "at": "components/marketing/MarketingSite.tsx:53"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6047,28 +6017,22 @@
      "at": "components/marketing/WaitlistDialog.tsx:45"
     },
     {
-     "label": "Switch to dark mode / Switch to light mode (icon button)",
-     "does": "Switches light and dark",
-     "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:71"
-    },
-    {
      "label": "Draw / Stop drawing",
      "does": "Turns chalk drawing on or off",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:74"
+     "at": "components/marketing/MarketingSite.tsx:51"
     },
     {
      "label": "Menu / Close menu",
      "does": "Opens or closes the page menu",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:75"
+     "at": "components/marketing/MarketingSite.tsx:52"
     },
     {
      "label": "Display options: Theme, Enable motion, Larger pointer",
      "does": "Sets the theme, motion and pointer size for this browser",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "leadsTo": [
@@ -6089,37 +6053,37 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:70"
+     "at": "components/marketing/MarketingSite.tsx:50"
     },
     {
      "label": "Why Rahat (menu and footer)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Meet Rahat (menu and footer)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Our Journey (menu and footer)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Trust & data (menu and footer)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "access": [
@@ -6338,7 +6302,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:76"
+     "at": "components/marketing/MarketingSite.tsx:53"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6347,28 +6311,22 @@
      "at": "components/marketing/WaitlistDialog.tsx:45"
     },
     {
-     "label": "Switch to dark mode / Switch to light mode (icon button)",
-     "does": "Switches light and dark",
-     "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:71"
-    },
-    {
      "label": "Draw / Stop drawing",
      "does": "Turns chalk drawing on or off",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:74"
+     "at": "components/marketing/MarketingSite.tsx:51"
     },
     {
      "label": "Menu / Close menu",
      "does": "Opens or closes the page menu",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:75"
+     "at": "components/marketing/MarketingSite.tsx:52"
     },
     {
      "label": "Display options: Theme, Enable motion, Larger pointer",
      "does": "Sets the theme, motion and pointer size for this browser",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "leadsTo": [
@@ -6389,37 +6347,37 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:70"
+     "at": "components/marketing/MarketingSite.tsx:50"
     },
     {
      "label": "Why Rahat (menu and footer)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Meet Rahat (menu and footer)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Our Journey (menu and footer)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Trust & data (menu and footer)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "access": [
@@ -6462,7 +6420,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form (the page itself has no Join Waitlist button)",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:76"
+     "at": "components/marketing/MarketingSite.tsx:53"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6471,28 +6429,22 @@
      "at": "components/marketing/WaitlistDialog.tsx:45"
     },
     {
-     "label": "Switch to dark mode / Switch to light mode (icon button)",
-     "does": "Switches light and dark",
-     "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:71"
-    },
-    {
      "label": "Draw / Stop drawing",
      "does": "Turns chalk drawing on or off",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:74"
+     "at": "components/marketing/MarketingSite.tsx:51"
     },
     {
      "label": "Menu / Close menu",
      "does": "Opens or closes the page menu",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:75"
+     "at": "components/marketing/MarketingSite.tsx:52"
     },
     {
      "label": "Display options: Theme, Enable motion, Larger pointer",
      "does": "Sets the theme, motion and pointer size for this browser",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "leadsTo": [
@@ -6526,43 +6478,43 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:70"
+     "at": "components/marketing/MarketingSite.tsx:50"
     },
     {
      "label": "Why Rahat (menu and footer)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Meet Rahat (menu and footer)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Our Journey (menu and footer)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Trust & data (menu and footer)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:78"
+     "at": "components/marketing/MarketingSite.tsx:55"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:81"
+     "at": "components/marketing/MarketingSite.tsx:58"
     }
    ],
    "access": [

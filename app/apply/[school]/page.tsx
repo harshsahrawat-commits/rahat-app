@@ -53,19 +53,19 @@ export default async function ApplyPage({ params }: { params: Promise<{ school: 
   return (
     <main className="min-h-[100dvh] px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto w-full max-w-[640px]">
-        <p className="text-[14px] font-medium uppercase tracking-[0.08em] text-muted">{page.school.name}</p>
-        <h1 className="mt-2 font-heading font-semibold text-text text-[32px] sm:text-[38px] leading-[1.15] tracking-tight">
+        <p className="text-[15px] font-medium uppercase tracking-[0.08em] text-muted">{page.school.name}</p>
+        <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
           {copy.title}
         </h1>
         {page.sessions.length === 0 ? (
           <div className="mt-6 flex flex-col gap-2">
             <p className="text-[18px] font-medium text-text">{copy.noSessions.title}</p>
-            <p className="text-[16px] leading-[1.55] text-muted">{copy.noSessions.body}</p>
+            <p className="text-[18px] leading-[1.55] text-muted">{copy.noSessions.body}</p>
           </div>
         ) : (
           <ApplyForm page={page} terms={terms} today={today} />
         )}
-        <p className="mt-12 text-[13px] text-muted">{copy.poweredBy}</p>
+        <p className="mt-12 text-[15px] text-muted">{copy.poweredBy}</p>
       </div>
     </main>
   );
@@ -75,8 +75,8 @@ function Message({ title, body }: { title: string; body: string }) {
   return (
     <main className="min-h-[100dvh] px-4 py-16 sm:px-6">
       <div className="mx-auto w-full max-w-[640px] flex flex-col gap-3">
-        <h1 className="font-heading font-semibold text-text text-[28px] leading-[1.2] tracking-tight">{title}</h1>
-        <p className="text-[16px] leading-[1.55] text-muted">{body}</p>
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.2] tracking-tight">{title}</h1>
+        <p className="text-[18px] leading-[1.55] text-muted">{body}</p>
       </div>
     </main>
   );

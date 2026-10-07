@@ -50,10 +50,10 @@ export default async function AdmitPage({ params }: { params: Promise<{ school: 
       >
         {copy.back}
       </Link>
-      <h1 className="mt-4 font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
+      <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {copy.title}
       </h1>
-      <p className={`mt-3 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
       <AdmitForm school={school} terms={terms} context={context} today={todayInIndia()} />
     </section>
   );

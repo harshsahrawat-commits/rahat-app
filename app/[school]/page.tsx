@@ -149,13 +149,13 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
-      <h1 className="font-heading font-semibold text-text text-[32px] md:text-[40px] leading-[1.15] tracking-tight">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {words.title(actor.fullName)}
       </h1>
 
       {fresh.length > 0 ? (
         <section aria-labelledby="new-children" className="mt-10">
-          <h2 id="new-children" className="font-heading font-semibold text-text text-[24px] md:text-[26px]">
+          <h2 id="new-children" className="font-heading font-semibold text-text text-[26px]">
             {words.newHeading}
           </h2>
           <p className={`mt-2 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{words.newIntro}</p>
@@ -164,7 +164,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               <li key={c.studentId} className="rounded-md border border-border bg-surface px-5 py-4">
                 <Link
                   href={`/${school}/students/${c.studentId}`}
-                  className="font-medium text-text text-[17px] underline underline-offset-4 decoration-muted/50 hover:decoration-text"
+                  className="font-medium text-text text-[18px] underline underline-offset-4 decoration-muted/50 hover:decoration-text"
                 >
                   {c.name}
                 </Link>
@@ -184,15 +184,15 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
 
       {nothing ? (
-        <p className={`mt-6 text-muted text-[17px] md:text-[18px] leading-[1.55] ${PROSE}`}>{words.nothingYet}</p>
+        <p className={`mt-6 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{words.nothingYet}</p>
       ) : (
         <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-12">
           {todays.length > 0 ? (
             <div className="space-y-10">
               {todays.map((c) => (
                 <div key={c.id}>
-                  <h2 className="font-heading font-semibold text-text text-[24px] md:text-[26px]">{words.yourClass(c.label)}</h2>
-                  <p className="mt-2 text-text text-[17px] tabular-nums">{words.today(c.marked, c.children)}</p>
+                  <h2 className="font-heading font-semibold text-text text-[26px]">{words.yourClass(c.label)}</h2>
+                  <p className="mt-2 text-text text-[18px] tabular-nums">{words.today(c.marked, c.children)}</p>
                   {teacher ? (
                     <Link
                       href={`/${school}/sections/${c.sectionId}/attendance`}
@@ -209,20 +209,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
           {teacher ? (
             <div>
-              <h2 className="font-heading font-semibold text-text text-[22px]">{words.another.heading}</h2>
+              <h2 className="font-heading font-semibold text-text text-[26px]">{words.another.heading}</h2>
               <p className={`mt-2 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{words.another.hint}</p>
               {choices.length > 0 ? (
                 <AnotherClass slug={school} choices={choices} words={words.another} />
               ) : (
-                <p className="mt-4 text-text text-[16px]">{words.another.none}</p>
+                <p className="mt-4 text-text text-[18px]">{words.another.none}</p>
               )}
             </div>
           ) : null}
 
           {teaches.length > 0 ? (
             <div>
-              <h2 className="font-heading font-semibold text-text text-[22px]">{words.teachHeading}</h2>
-              <ul className="mt-4 space-y-2 text-text text-[17px]">
+              <h2 className="font-heading font-semibold text-text text-[26px]">{words.teachHeading}</h2>
+              <ul className="mt-4 space-y-2 text-text text-[18px]">
                 {teaches.map((g) => (
                   <li key={g.id}>{g.label}</li>
                 ))}

@@ -164,11 +164,11 @@ export default async function ApplicationPage({
         {copy.back}
       </Link>
       <header className="mt-4 flex flex-col gap-2">
-        <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">{name}</h1>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px] text-text">
-          <span className="rounded border border-text px-2 py-0.5 text-[14px] font-medium">{statusWords[app.status as Status]}</span>
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{name}</h1>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[18px] text-text">
+          <span className="rounded border border-text px-2 py-0.5 text-[15px] font-medium">{statusWords[app.status as Status]}</span>
           <span>{copy.appliedFor(klass?.name ?? "—", sessionName)}</span>
-          <span className="font-mono text-[15px]">{app.reference}</span>
+          <span className="tabular-nums font-medium tracking-[0.02em] text-[15px]">{app.reference}</span>
           <span className="text-muted">{copy.received(receivedAt(app.submitted_at))}</span>
         </p>
         {app.kind === "waiting_list" ? <p className="text-[15px] text-muted">{copy.waitingListEntry}</p> : null}
@@ -183,7 +183,7 @@ export default async function ApplicationPage({
               <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
                 {twins.map((t) => (
                   <li key={t.id}>
-                    <Link href={`/${school}/admissions/${t.id}`} className="font-mono underline underline-offset-4 decoration-muted/60">
+                    <Link href={`/${school}/admissions/${t.id}`} className="tabular-nums underline underline-offset-4 decoration-muted/60">
                       {t.reference}
                     </Link>
                   </li>
@@ -216,7 +216,7 @@ export default async function ApplicationPage({
             <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {people.map((p) => (
                 <div key={p.id} className="rounded-md border border-border p-4">
-                  <p className="text-[16px] font-medium text-text">
+                  <p className="text-[18px] font-medium text-text">
                     {p.full_name}{" "}
                     <span className="font-normal text-muted">
                       ({p.relation === "guardian" && p.guardian_relation ? p.guardian_relation : copy.relations[p.relation as keyof typeof copy.relations]})
@@ -228,9 +228,9 @@ export default async function ApplicationPage({
                       [copy.fields.email, p.email],
                     ]}
                   />
-                  <p className="mt-2 flex flex-wrap gap-2 text-[13px]">
-                    {p.is_primary ? <span className="rounded border border-muted/60 px-1.5 py-0.5 text-muted">{copy.mainContact}</span> : null}
-                    {p.for_sign_in ? <span className="rounded border border-muted/60 px-1.5 py-0.5 text-muted">{copy.signIn}</span> : null}
+                  <p className="mt-2 flex flex-wrap gap-2 text-[15px]">
+                    {p.is_primary ? <span className="rounded border border-edge px-1.5 py-0.5 text-muted">{copy.mainContact}</span> : null}
+                    {p.for_sign_in ? <span className="rounded border border-edge px-1.5 py-0.5 text-muted">{copy.signIn}</span> : null}
                   </p>
                 </div>
               ))}
@@ -267,7 +267,7 @@ export default async function ApplicationPage({
             />
             {app.class_x_board || app.class_x_roll_no || app.class_x_marks || app.stream ? (
               <div className="mt-5">
-                <h3 className="text-[16px] font-medium text-text">{copy.sections.classX}</h3>
+                <h3 className="text-[18px] font-medium text-text">{copy.sections.classX}</h3>
                 <Facts
                   rows={[
                     [copy.fields.classXBoard, app.class_x_board],
@@ -280,7 +280,7 @@ export default async function ApplicationPage({
             ) : null}
             {app.transfer_reason ? (
               <div className="mt-5">
-                <h3 className="text-[16px] font-medium text-text">{copy.sections.transfer}</h3>
+                <h3 className="text-[18px] font-medium text-text">{copy.sections.transfer}</h3>
                 <Facts rows={[[copy.fields.transferReason, app.transfer_reason]]} />
               </div>
             ) : null}
@@ -379,7 +379,7 @@ export default async function ApplicationPage({
               )}
               {decides ? <GiveSignIn school={school} applicationId={app.id} terms={terms} given={holders.length > 0} /> : null}
               {decides && app.student_id ? (
-                <p className="text-[14px] leading-[1.5] text-muted">
+                <p className="text-[15px] leading-[1.5] text-muted">
                   {copy.parentSignIn.onRecord}{" "}
                   <Link href={`/${school}/students/${app.student_id}`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
                     {copy.decide.openRecord}
@@ -401,7 +401,7 @@ export default async function ApplicationPage({
                     return (
                       <li key={d.id} className="flex min-w-0 items-center gap-3 text-[15px] text-text">
                         <span className="min-w-0 flex-1">{what}</span>
-                        <span className="shrink-0 text-[13px] text-muted">{copy.documents.size(d.size_bytes)}</span>
+                        <span className="shrink-0 text-[15px] text-muted">{copy.documents.size(d.size_bytes)}</span>
                         {href ? (
                           <a
                             href={href}
@@ -413,13 +413,13 @@ export default async function ApplicationPage({
                             {copy.documents.open}
                           </a>
                         ) : (
-                          <span className="shrink-0 text-[13px] text-muted">—</span>
+                          <span className="shrink-0 text-[15px] text-muted">—</span>
                         )}
                       </li>
                     );
                   })}
                 </ul>
-                <p className="mt-3 text-[13px] text-muted">{links.size === documents.length ? copy.documents.linkNote : copy.documents.couldntOpen}</p>
+                <p className="mt-3 text-[15px] text-muted">{links.size === documents.length ? copy.documents.linkNote : copy.documents.couldntOpen}</p>
               </>
             )}
           </Block>
@@ -428,7 +428,7 @@ export default async function ApplicationPage({
             <ol className="flex flex-col gap-3 text-[15px]">
               <li className="text-text">
                 {copy.history.received}
-                <span className="block text-[13px] text-muted">{receivedAt(app.submitted_at)}</span>
+                <span className="block text-[15px] text-muted">{receivedAt(app.submitted_at)}</span>
               </li>
               {steps.map((s) => (
                 <li key={s.id} className="text-text">
@@ -436,7 +436,7 @@ export default async function ApplicationPage({
                     ? `${statusWords[s.from_status as Status]} to ${statusWords[s.to_status as Status]}`
                     : copy.history.testResult(s.note)}
                   {s.action === "status" && s.note ? <span className="block text-muted">{copy.history.note(s.note)}</span> : null}
-                  <span className="block text-[13px] text-muted">
+                  <span className="block text-[15px] text-muted">
                     {receivedAt(s.created_at)}, {s.by_staff_id && staffNames.has(s.by_staff_id) ? copy.history.by(staffNames.get(s.by_staff_id)!) : copy.history.formerStaff}
                   </span>
                 </li>
@@ -525,7 +525,7 @@ function Claims({
                       : c.status === "refused"
                         ? words.checks.refused(c.reason ? words.reasons[c.reason] : "")
                         : words.checks.toCheck}
-                    {c.note ? <span className="block text-[13px] text-muted">{c.note}</span> : null}
+                    {c.note ? <span className="block text-[15px] text-muted">{c.note}</span> : null}
                   </td>
                 </tr>
               ))}
@@ -539,7 +539,7 @@ function Claims({
           {checked.toCheck === 0 ? words.checkedTotal(checked.points, max) : words.checkedSoFar(checked.points, checked.toCheck)}
         </p>
       ) : null}
-      <p className="text-[14px] text-muted">
+      <p className="text-[15px] text-muted">
         {words.check}{" "}
         <Link href={checkHref} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
           {words.checkLink}
@@ -552,7 +552,7 @@ function Claims({
 function Block({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
   return (
     <section className={`flex min-w-0 flex-col gap-3 ${className}`}>
-      <h2 className="font-heading font-semibold text-text text-[22px] leading-[1.2]">{title}</h2>
+      <h2 className="font-heading font-semibold text-text text-[26px] leading-[1.2]">{title}</h2>
       {children}
     </section>
   );

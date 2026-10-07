@@ -46,19 +46,19 @@ export default async function StudentsPage({
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <div>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
+          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
             Students
           </h1>
           {admits ? (
             <Link
               href={`/${school}/students/admit`}
-              className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[16px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+              className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
             >
               Admit a child
             </Link>
           ) : null}
         </div>
-        <p className="mt-2 text-muted text-[17px]">
+        <p className="mt-2 text-muted text-[18px]">
           {students.length === 0
             ? "No students on the register yet."
             : students.length === 1
@@ -77,18 +77,18 @@ export default async function StudentsPage({
                   className="flex flex-col justify-center min-h-[56px] min-w-0 px-4 py-3 rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]"
                   aria-label={`Open ${s.full_name}'s record`}
                 >
-                  <span className="text-text text-[16px] truncate hover:underline underline-offset-4 decoration-muted">
+                  <span className="text-text text-[18px] truncate hover:underline underline-offset-4 decoration-muted">
                     {s.full_name}
                   </span>
                   {s.admission_no ? (
-                    <span className="text-muted text-[13px] tabular-nums">Adm {s.admission_no}</span>
+                    <span className="text-muted text-[15px] tabular-nums">Adm {s.admission_no}</span>
                   ) : null}
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className={`mt-8 text-text text-[16px] ${PROSE}`}>
+          <p className={`mt-8 text-text text-[18px] ${PROSE}`}>
             No children are on the register yet.
           </p>
         )}

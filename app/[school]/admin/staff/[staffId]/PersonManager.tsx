@@ -38,7 +38,7 @@ import type { DutyItem, TeachingItem } from "../work-read";
 
 export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const SECTION = "min-w-0 border-t border-border pt-8";
 
 /** Open today or later: not yet ended. */
@@ -279,7 +279,7 @@ function AddTeachingForm({
           ))}
         </SelectField>
       </div>
-      {klass && klass.subjects.length === 0 ? <p className="text-[14px] text-muted">{words.noSubjects}</p> : null}
+      {klass && klass.subjects.length === 0 ? <p className="text-[15px] text-muted">{words.noSubjects}</p> : null}
       {subject ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label={`${words.sections}, ${subject.name}`}>
           {klass!.sections.map((s) => {
@@ -536,7 +536,7 @@ function DutiesPart({
           </SelectField>
           {chosen?.scope === "classes" ? (
             <div className="flex flex-col gap-2">
-              <p className="text-[13px] text-muted">{copy.add.leadsHint}</p>
+              <p className="text-[15px] text-muted">{copy.add.leadsHint}</p>
               <div className="flex flex-wrap gap-2" role="group" aria-label={copy.add.chooseClasses}>
                 {roles.allClasses.map((c) => (
                   <CheckChip
@@ -793,10 +793,10 @@ function Earlier({ copy, items }: { copy: StaffCopy; items: { id: string; text: 
   if (items.length === 0) return null;
   return (
     <details className="mt-2">
-      <summary className="cursor-pointer py-1 text-[14px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
+      <summary className="cursor-pointer py-1 text-[15px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-text">
         {copy.person.teachingEarlier(items.length)}
       </summary>
-      <ul className="mt-1 text-[14px] text-muted">
+      <ul className="mt-1 text-[15px] text-muted">
         {items.map((i) => (
           <li key={i.id} className="py-0.5">
             {i.text} · {copy.person.fromTo(day(i.from), i.to ? day(i.to) : "")}

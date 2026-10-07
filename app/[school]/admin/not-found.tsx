@@ -11,16 +11,16 @@ import { ADMIN_COPY } from "./copy";
 export default function AdminNotFound() {
   return (
     <div>
-      <h1 className="font-heading font-semibold text-text text-[26px] sm:text-[30px] leading-[1.2] tracking-tight">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.2] tracking-tight">
         {ADMIN_COPY.notFound.title}
       </h1>
-      <p className={`mt-3 text-muted text-[16px] leading-[1.55] ${PROSE}`}>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>
         {ADMIN_COPY.notFound.body}
       </p>
       <Link
         href="/app"
         prefetch={false}
-        className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[16px]"
+        className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-6 py-3 text-[18px]"
       >
         {ADMIN_COPY.notFound.action}
       </Link>

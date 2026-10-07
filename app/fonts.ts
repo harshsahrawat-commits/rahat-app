@@ -1,57 +1,25 @@
-import { Newsreader, Geist, Source_Code_Pro, Mukta, Kalam } from "next/font/google";
+import { Lexend, Newsreader } from "next/font/google";
 
-// Headings + wordmark: Newsreader 500/600 normal. The brand bible calls the
-// 500-600 window "narrow and intentional", so both are kept. Loaded as its own
-// call so we don't pull the full weight x style cross-product — only the faces
-// the bible specifies (was: 400/500/600 x normal/italic = 6 files).
+// Rahat has two typefaces (the owner, 7 October 2026; docs/product-look.md):
+// Lexend for everything people read and use, in the product and on the
+// website; Newsreader for the Rahat wordmark and the website's headlines.
+// Both are loaded here, for every route, so the website and the product share
+// one copy of each. Kalam, Geist, Source Code Pro and Mukta were retired the
+// same day.
+
+// Lexend 400, 500 and 600: the three weights the type scale uses.
+export const lexend = Lexend({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-lexend",
+});
+
+// Newsreader 500 and 600, normal only: the wordmark and website headlines.
 export const newsreader = Newsreader({
   subsets: ["latin"],
   weight: ["500", "600"],
   style: ["normal"],
   display: "swap",
   variable: "--font-newsreader",
-});
-
-// Pull quotes only: Newsreader italic, weight 400 (brand bible). A separate call
-// keeps this to the single italic face rather than an italic for every weight.
-export const newsreaderItalic = Newsreader({
-  subsets: ["latin"],
-  weight: ["400"],
-  style: ["italic"],
-  display: "swap",
-  variable: "--font-newsreader-italic",
-});
-
-export const geist = Geist({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-  variable: "--font-geist",
-});
-
-export const sourceCodePro = Source_Code_Pro({
-  subsets: ["latin"],
-  weight: ["400"],
-  display: "swap",
-  variable: "--font-source-code-pro",
-});
-
-// Devanagari accents (राहत), weight 500. Loaded with both latin + devanagari
-// subsets so the wordmark sits cleanly next to the Newsreader latin "Rahat".
-export const mukta = Mukta({
-  subsets: ["latin", "devanagari"],
-  weight: ["500"],
-  display: "swap",
-  variable: "--font-mukta",
-});
-
-// Handwriting for headings and navigation, on the website and in the product
-// (the owner chose version A, "A touch of paper", on 1 October 2026: today's
-// product with the website's paper and Kalam for headings and navigation only).
-// Loaded here, for every route, so the website and the product share one face.
-export const kalam = Kalam({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  variable: "--font-kalam",
 });

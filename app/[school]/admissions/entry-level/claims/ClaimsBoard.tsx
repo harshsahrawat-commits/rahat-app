@@ -68,7 +68,7 @@ export default function ClaimsBoard({
           >
             {copy.run.button}
           </PrimaryButton>
-          <p className="max-w-[60ch] text-[14px] leading-[1.5] text-muted">{copy.run.hint}</p>
+          <p className="max-w-[60ch] text-[15px] leading-[1.5] text-muted">{copy.run.hint}</p>
           <FormMessage error={run.error} done={run.done} />
         </div>
       ) : (
@@ -89,7 +89,7 @@ export default function ClaimsBoard({
       </nav>
 
       {claims.length === 0 ? (
-        <p className="text-[16px] text-text">{copy.empty[filter]}</p>
+        <p className="text-[18px] text-text">{copy.empty[filter]}</p>
       ) : (
         <ol className="flex flex-col gap-6">
           {claims.map((c) => (
@@ -99,7 +99,7 @@ export default function ClaimsBoard({
           ))}
         </ol>
       )}
-      {linksFailed ? <p className="text-[14px] text-muted">{copy.card.couldntOpen}</p> : claims.some((c) => c.documents.length > 0) ? <p className="text-[14px] text-muted">{copy.card.linkNote}</p> : null}
+      {linksFailed ? <p className="text-[15px] text-muted">{copy.card.couldntOpen}</p> : claims.some((c) => c.documents.length > 0) ? <p className="text-[15px] text-muted">{copy.card.linkNote}</p> : null}
     </div>
   );
 }
@@ -154,16 +154,16 @@ function ClaimCard({
     <article className="grid gap-6 rounded-md border border-border bg-surface p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-4">
         <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 className="font-heading font-semibold text-text text-[20px] leading-[1.25]">{app.childName}</h2>
-          <span className="font-mono text-[14px] text-muted">{app.reference}</span>
-          <Link href={`/${school}/admissions/${app.id}`} className="text-[14px] underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+          <h2 className="font-heading font-semibold text-text text-[26px] leading-[1.25]">{app.childName}</h2>
+          <span className="tabular-nums font-medium tracking-[0.02em] text-[15px] text-muted">{app.reference}</span>
+          <Link href={`/${school}/admissions/${app.id}`} className="text-[15px] underline underline-offset-4 decoration-muted/60 hover:decoration-text">
             {words.openApplication}
           </Link>
         </header>
 
         <div className="flex flex-col gap-1">
-          <p className="text-[13px] uppercase tracking-[0.06em] text-muted">{words.claimed}</p>
-          <p className="text-[17px] font-medium text-text">
+          <p className="text-[15px] uppercase tracking-[0.06em] text-muted">{words.claimed}</p>
+          <p className="text-[18px] font-medium text-text">
             {c.label}
             {pointsLine ? <span className="font-normal text-muted"> · {pointsLine}</span> : null}
           </p>
@@ -177,7 +177,7 @@ function ClaimCard({
           ) : null}
         </div>
 
-        <dl className="grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-5 gap-y-1.5 text-[14px]">
+        <dl className="grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-5 gap-y-1.5 text-[15px]">
           <dt className="text-muted">{words.address}</dt>
           <dd className="text-text [overflow-wrap:anywhere]">{[app.address, app.locality, app.pincode].filter(Boolean).join(", ")}</dd>
           <dt className="text-muted">{words.parents}</dt>
@@ -198,7 +198,7 @@ function ClaimCard({
                 : words.refused(c.reason ? copy.reasons[c.reason] : "")}
             </p>
             {c.note ? <p className="text-text">{words.noteShown(c.note)}</p> : null}
-            <p className="text-[13px] text-muted">
+            <p className="text-[15px] text-muted">
               {c.byRahat
                 ? words.byRahat(receivedAt(c.decidedAt ?? ""))
                 : c.decidedBy
@@ -271,7 +271,7 @@ function ClaimCard({
       </div>
 
       <div className="flex min-w-0 flex-col gap-3">
-        <p className="text-[13px] uppercase tracking-[0.06em] text-muted">{words.proof}</p>
+        <p className="text-[15px] uppercase tracking-[0.06em] text-muted">{words.proof}</p>
         {c.documents.length === 0 ? (
           <p className="text-[15px] text-muted">{c.kind === "sibling" || c.kind === "staff_child" ? words.schoolRecords : words.noProof}</p>
         ) : (
@@ -288,7 +288,7 @@ function ClaimCard({
                     <img src={href} alt={`${c.label}, ${what}`} className="max-h-[28rem] w-full rounded border border-border bg-bg object-contain" />
                   )
                 ) : null}
-                <figcaption className="flex items-center gap-3 text-[14px] text-muted">
+                <figcaption className="flex items-center gap-3 text-[15px] text-muted">
                   <span>{what}</span>
                   {href ? (
                     <a href={href} target="_blank" rel="noreferrer" aria-label={words.openLabel(`${c.label}, ${what}`)} className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">

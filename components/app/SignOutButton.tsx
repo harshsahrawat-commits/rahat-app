@@ -94,14 +94,14 @@ export default function SignOutButton({
         aria-label={name ? COPY.menuAria(name) : undefined}
         className={
           name
-            ? "inline-flex items-center gap-1.5 min-h-[44px] max-w-[16rem] whitespace-nowrap text-text hover:text-primary font-heading text-[19px] md:text-[20px] cursor-pointer"
-            : "inline-flex items-center min-h-[44px] whitespace-nowrap text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[14px] cursor-pointer"
+            ? "inline-flex items-center gap-1.5 min-h-[44px] max-w-[16rem] whitespace-nowrap text-text hover:text-primary font-medium text-[18px] cursor-pointer"
+            : "inline-flex items-center min-h-[44px] whitespace-nowrap text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[15px] cursor-pointer"
         }
       >
         {name ? (
           <>
             <span className="truncate">{name}</span>
-            <span aria-hidden="true" className="text-[13px] text-muted">
+            <span aria-hidden="true" className="text-[15px] text-muted">
               ▾
             </span>
           </>
@@ -113,7 +113,7 @@ export default function SignOutButton({
       <div
         id={panelId}
         hidden={!open}
-        className="absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-muted/75 bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
+        className="absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-edge bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
       >
         {links.length > 0 ? (
           <ul className="mb-4 flex flex-col gap-1 border-b border-border pb-3">
@@ -143,20 +143,20 @@ export default function SignOutButton({
             aria-disabled={pending || undefined}
             aria-describedby={hintId}
             onClick={signOutOthers}
-            className={`${BUTTON} bg-bg text-text border border-muted/75 hover:border-muted`}
+            className={`${BUTTON} bg-bg text-text border border-edge hover:border-muted`}
           >
             {pending ? COPY.othersBusy : COPY.others}
           </button>
-          <p id={hintId} className="mt-2 text-muted text-[14px] leading-[1.5]">
+          <p id={hintId} className="mt-2 text-muted text-[15px] leading-[1.5]">
             {COPY.othersHint}
           </p>
           {/* Always in the page, so a screen reader hears the answer arrive. */}
           <div role="status">
             {result === "done" ? (
-              <p className="mt-3 text-text text-[14px] leading-[1.5] font-medium">{COPY.othersDone}</p>
+              <p className="mt-3 text-text text-[15px] leading-[1.5] font-medium">{COPY.othersDone}</p>
             ) : null}
             {result === "failed" ? (
-              <p className="mt-3 text-primary-hover text-[14px] leading-[1.5] font-medium">{COPY.othersFailed}</p>
+              <p className="mt-3 text-primary-hover text-[15px] leading-[1.5] font-medium">{COPY.othersFailed}</p>
             ) : null}
           </div>
         </div>

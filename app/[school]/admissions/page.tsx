@@ -89,19 +89,19 @@ export default async function ApplicationsPage({
   };
   const chip = (active: boolean) =>
     `inline-flex min-h-[40px] items-center gap-2 rounded-md border px-3 py-1.5 text-[15px] transition-colors ${
-      active ? "border-text bg-text text-bg" : "border-muted/75 bg-bg text-text hover:border-muted"
+      active ? "border-text bg-text text-bg" : "border-edge bg-bg text-text hover:border-muted"
     }`;
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
+          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
             {copy.title}
           </h1>
-          <p className="mt-2 text-muted text-[16px] leading-[1.55]">{copy.intro}</p>
+          <p className="mt-2 text-muted text-[18px] leading-[1.55]">{copy.intro}</p>
         </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[16px]">
+        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[18px]">
           <Link href={`/${school}/admissions/settings`} className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
             {copy.settings}
           </Link>
@@ -112,7 +112,7 @@ export default async function ApplicationsPage({
       </div>
 
       {applications.length === 0 ? (
-        <p className="mt-10 text-text text-[16px]">{copy.empty}</p>
+        <p className="mt-10 text-text text-[18px]">{copy.empty}</p>
       ) : (
         <>
           <div className="mt-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -136,7 +136,7 @@ export default async function ApplicationsPage({
           <p className="mt-6 text-muted text-[15px]">{copy.count(shown.length, applications.length)}</p>
 
           {shown.length === 0 ? (
-            <p className="mt-4 text-text text-[16px]">
+            <p className="mt-4 text-text text-[18px]">
               {copy.noneMatch}{" "}
               <Link href={`/${school}/admissions`} className="underline underline-offset-4 decoration-muted/60">
                 {copy.showAll}
@@ -145,7 +145,7 @@ export default async function ApplicationsPage({
           ) : (
             <div className="mt-3 overflow-x-auto rounded-md border border-border">
               <table className="w-full min-w-[960px] border-collapse text-left text-[15px]">
-                <thead className="bg-surface text-[13px] uppercase tracking-[0.06em] text-muted">
+                <thead className="bg-surface text-[15px] uppercase tracking-[0.06em] text-muted">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">{copy.columns.child}</th>
                     <th scope="col" className="px-4 py-3 font-medium">{copy.columns.klass}</th>
@@ -168,18 +168,18 @@ export default async function ApplicationsPage({
                         </Link>
                         <span className="mt-1 flex flex-wrap gap-1.5">
                           {duplicates.has(r.id) ? (
-                            <span title={copy.duplicateHint} className="rounded border border-primary/60 px-1.5 py-0.5 text-[12px] text-primary-hover">
+                            <span title={copy.duplicateHint} className="rounded border border-primary/60 px-1.5 py-0.5 text-[15px] text-primary-hover">
                               {copy.duplicate}
                             </span>
                           ) : null}
                           {r.age_outside_rule ? (
-                            <span className="rounded border border-muted/60 px-1.5 py-0.5 text-[12px] text-muted">{copy.ageOutside}</span>
+                            <span className="rounded border border-edge px-1.5 py-0.5 text-[15px] text-muted">{copy.ageOutside}</span>
                           ) : null}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-text">
                         {className.get(r.class_level_id) ?? "—"}
-                        <span className="block text-[13px] text-muted">{sessionName.get(r.session_id) ?? ""}</span>
+                        <span className="block text-[15px] text-muted">{sessionName.get(r.session_id) ?? ""}</span>
                       </td>
                       <td className="px-4 py-3 text-text tabular-nums whitespace-nowrap">{receivedAt(r.submitted_at)}</td>
                       <td className="px-4 py-3">
@@ -189,14 +189,14 @@ export default async function ApplicationsPage({
                         {r.contact ? (
                           <>
                             {r.contact.name}
-                            {r.contact.phone ? <span className="block text-[13px] text-muted tabular-nums">{r.contact.phone}</span> : null}
+                            {r.contact.phone ? <span className="block text-[15px] text-muted tabular-nums">{r.contact.phone}</span> : null}
                           </>
                         ) : (
                           copy.noContact
                         )}
                       </td>
                       <td className="px-4 py-3 text-text">{copy.documents(r.documents)}</td>
-                      <td className="px-4 py-3 font-mono text-[14px] text-text whitespace-nowrap">{r.reference}</td>
+                      <td className="px-4 py-3 tabular-nums font-medium tracking-[0.02em] text-[15px] text-text whitespace-nowrap">{r.reference}</td>
                     </tr>
                   ))}
                 </tbody>

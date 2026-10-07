@@ -44,8 +44,8 @@ type TeachingRow = { key: number; classId: string; subjectId: string; sectionIds
 type FormField = Extract<SetupField, "name" | "email" | "kind" | "designation" | "joinedOn">;
 const FORM_FIELDS: readonly SetupField[] = ["name", "email", "kind", "designation", "joinedOn"];
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight focus:outline-none";
-const H3 = "font-heading text-[19px] leading-[1.3] text-text";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+const H3 = "font-heading text-[22px] leading-[1.3] text-text";
 
 export default function AddPersonForm({
   school,
@@ -389,7 +389,7 @@ export default function AddPersonForm({
           {kindDuties.length > 0 ? (
             <fieldset className="min-w-0">
               <legend className="text-[15px] font-medium text-text">{words.duties}</legend>
-              <p className="mt-1 text-[13px] leading-[1.5] text-muted">{words.dutiesHint}</p>
+              <p className="mt-1 text-[15px] leading-[1.5] text-muted">{words.dutiesHint}</p>
               <div className="mt-2 flex flex-col gap-2">
                 {kindDuties.map((d) => {
                   const on = chosenDuties[d.code] !== undefined;
@@ -458,7 +458,7 @@ export default function AddPersonForm({
           </PrimaryButton>
         </div>
         <FormMessage error={field ? null : action.error} done={summary?.text ?? null} />
-        {summary?.missed ? <p className="text-[14px] text-primary-hover">{summary.missed}</p> : null}
+        {summary?.missed ? <p className="text-[15px] text-primary-hover">{summary.missed}</p> : null}
         {summary ? (
           <p className="text-[15px]">
             <Link href={`/${school}/admin/staff/${summary.id}`} className="underline underline-offset-4 decoration-muted hover:decoration-text">
@@ -540,7 +540,7 @@ function TeacherPart({
     <div className="flex flex-col gap-5">
       <fieldset className="min-w-0">
         <legend className="text-[15px] font-medium text-text">{words.teaches}</legend>
-        <p className="mt-1 max-w-[70ch] text-[13px] leading-[1.5] text-muted">{words.teachesHint(titleUsual ? titleName : null)}</p>
+        <p className="mt-1 max-w-[70ch] text-[15px] leading-[1.5] text-muted">{words.teachesHint(titleUsual ? titleName : null)}</p>
         <div className="mt-3 flex flex-col gap-4">
           {rows.map((r, i) => {
             const klass = classes.find((c) => c.id === r.classId) ?? null;
@@ -585,7 +585,7 @@ function TeacherPart({
                     </TextButton>
                   ) : null}
                 </div>
-                {klass && klass.subjects.length === 0 ? <p className="text-[14px] text-muted">{words.noSubjects}</p> : null}
+                {klass && klass.subjects.length === 0 ? <p className="text-[15px] text-muted">{words.noSubjects}</p> : null}
                 {subject ? (
                   <div className="flex flex-wrap gap-2" role="group" aria-label={`${words.sections}, ${subject.name}`}>
                     {klass!.sections.map((s) => {

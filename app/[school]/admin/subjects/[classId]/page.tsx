@@ -102,7 +102,7 @@ export default async function ClassSubjectsPage({
           {copy.classPage.back}
         </Link>
       </p>
-      <h1 className="mt-2 font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+      <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {copy.classPage.title(klass.name)}
       </h1>
     </>
@@ -112,7 +112,7 @@ export default async function ClassSubjectsPage({
     return (
       <div>
         {header}
-        <p className={`mt-4 text-[16px] leading-[1.55] text-muted ${PROSE}`}>
+        <p className={`mt-4 text-[18px] leading-[1.55] text-muted ${PROSE}`}>
           {copy.taught.noSession}{" "}
           <Link href={`/${found.slug}/admin/session`} className={link}>
             {copy.taught.noSessionLink}
@@ -157,13 +157,13 @@ export default async function ClassSubjectsPage({
           currentMark={copy.currentMark}
         />
       ) : (
-        <p className="mt-2 text-[17px] text-muted">
+        <p className="mt-2 text-[18px] text-muted">
           {shown.id === currentId ? `${shown.name} ${copy.currentMark}` : shown.name}
         </p>
       )}
 
       {formSubjects.length === 0 ? (
-        <p className={`mt-8 text-[16px] leading-[1.55] text-muted ${PROSE}`}>
+        <p className={`mt-8 text-[18px] leading-[1.55] text-muted ${PROSE}`}>
           {copy.taught.noSubjects}{" "}
           <Link href={backHref} className={link}>
             {copy.classPage.noSubjectsLink}

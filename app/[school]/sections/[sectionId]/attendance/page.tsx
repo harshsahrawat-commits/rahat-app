@@ -193,17 +193,17 @@ export default async function AttendancePage({
         {COPY.back}
       </Link>
 
-      <h1 className="mt-2 font-heading font-semibold text-text text-[30px] md:text-[38px] leading-[1.15] tracking-tight">
+      <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {COPY.title(label)}
       </h1>
-      <p className="mt-2 text-muted text-[16px]">
+      <p className="mt-2 text-muted text-[18px]">
         {teacherNames.length > 0 ? COPY.classTeacher(teacherNames.join(", ")) : COPY.noClassTeacher}
         <span aria-hidden="true"> · </span>
         {session.name}
       </p>
 
       {day === null || oldest === undefined ? (
-        <p className={`mt-8 text-text text-[17px] ${PROSE}`}>{COPY.noDays}</p>
+        <p className={`mt-8 text-text text-[18px] ${PROSE}`}>{COPY.noDays}</p>
       ) : (
         <>
           <nav aria-label={COPY.dayHeading} className="mt-8">
@@ -218,7 +218,7 @@ export default async function AttendancePage({
                       className={`inline-flex items-center min-h-[44px] px-4 rounded-md border text-[15px] font-medium focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
                         current
                           ? "bg-text text-bg border-text"
-                          : "bg-bg text-text border-muted/60 hover:border-muted"
+                          : "bg-bg text-text border-edge hover:border-muted"
                       }`}
                     >
                       {dayLabel(d, today)}
@@ -228,7 +228,7 @@ export default async function AttendancePage({
               })}
             </ul>
           </nav>
-          <p className={`mt-3 text-muted text-[14px] ${PROSE}`}>{COPY.window(dayLabel(oldest, today))}</p>
+          <p className={`mt-3 text-muted text-[15px] ${PROSE}`}>{COPY.window(dayLabel(oldest, today))}</p>
 
           <AttendanceRegister
             key={day}

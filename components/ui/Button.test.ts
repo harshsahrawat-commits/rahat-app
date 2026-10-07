@@ -47,7 +47,7 @@ describe("Button", () => {
 
   it("is filled by default, and outlined with an edge you can see when secondary", () => {
     expect(button).toMatch(/primary: "bg-primary text-on-primary/);
-    expect(button).toMatch(/secondary: "bg-bg text-text border border-muted\/75/);
+    expect(button).toMatch(/secondary: "bg-bg text-text border border-edge/);
     expect(button).toMatch(/variant = "primary"/);
   });
 });
@@ -55,8 +55,8 @@ describe("Button", () => {
 describe("Input", () => {
   const input = read("Input.tsx");
 
-  it("has the darker edge and the page colour as its fill (issue #120)", () => {
-    expect(input).toMatch(/invalid \? "border-primary" : "border-muted\/75"/);
+  it("has the edge colour and the page colour as its fill (issue #120)", () => {
+    expect(input).toMatch(/invalid \? "border-primary" : "border-edge"/);
     expect(input).toMatch(/className=\{`w-full bg-bg /);
     expect(input).not.toMatch(/\bborder-border\b|\bbg-surface\b/);
   });

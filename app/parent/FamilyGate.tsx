@@ -61,7 +61,7 @@ export default function FamilyGate({ children }: { children: React.ReactNode }) 
   if (decision === null || decision.kind === "home" || decision.kind === "staff") {
     return (
       <Column>
-        <p role="status" aria-live="polite" className="text-muted text-[17px]">
+        <p role="status" aria-live="polite" className="text-muted text-[18px]">
           {PARENT_COPY.loading}
         </p>
       </Column>
@@ -71,15 +71,15 @@ export default function FamilyGate({ children }: { children: React.ReactNode }) 
   if (decision.kind === "failed") {
     return (
       <Column>
-        <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
           {PARENT_COPY.failed.heading}
         </h1>
         {/* The endpoint's own words, unrewritten. */}
-        <p className="mt-4 text-muted text-[17px] leading-[1.6]">{decision.message}</p>
+        <p className="mt-4 text-muted text-[18px] leading-[1.6]">{decision.message}</p>
         <button
           type="button"
           onClick={() => void refresh()}
-          className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[44px] px-5 text-[16px]"
+          className="mt-8 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover cursor-pointer min-h-[44px] px-5 text-[18px]"
         >
           {PARENT_COPY.failed.retry}
         </button>

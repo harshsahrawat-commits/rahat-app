@@ -41,15 +41,15 @@ export default async function SetUpAreaPage({
 
   return (
     <div>
-      <h1 className="font-heading font-semibold text-text text-[30px] sm:text-[36px] leading-[1.15] tracking-tight">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {setUpArea.title}
       </h1>
-      <p className={`mt-4 text-muted text-[17px] sm:text-[18px] leading-[1.55] ${PROSE}`}>
+      <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>
         {setUpArea.summary}
       </p>
 
       <div className={`mt-10 bg-surface border border-border rounded-md p-6 sm:p-8 ${PROSE}`}>
-        <h2 className="font-heading font-semibold text-text text-[18px] sm:text-[20px]">
+        <h2 className="font-heading font-semibold text-text text-[26px]">
           {copy.notReadyTitle}
         </h2>
         <p className="mt-3 text-muted text-[15px] leading-[1.55]">{copy.notReadyBody}</p>
@@ -58,7 +58,7 @@ export default async function SetUpAreaPage({
       <p className="mt-8">
         <Link
           href={`/${found.slug}/admin`}
-          className="text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted text-[14px]"
+          className="text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted text-[15px]"
         >
           {copy.back}
         </Link>

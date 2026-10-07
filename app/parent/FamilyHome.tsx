@@ -35,7 +35,7 @@ export default function FamilyHome({
 
   if (onlyChildId !== null) {
     return (
-      <p role="status" aria-live="polite" className="text-muted text-[17px]">
+      <p role="status" aria-live="polite" className="text-muted text-[18px]">
         {PARENT_COPY.loading}
       </p>
     );
@@ -43,7 +43,7 @@ export default function FamilyHome({
 
   return (
     <div>
-      <h1 className="font-heading font-semibold text-text text-[28px] sm:text-[34px] leading-[1.15] tracking-tight">
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {PARENT_COPY.family.heading}
       </h1>
 
@@ -61,9 +61,9 @@ export default function FamilyHome({
                 <li key={child.id}>
                   <Link
                     href={childPath(child.id)}
-                    className="block bg-surface border border-border rounded-md px-5 py-4 hover:border-muted/50 transition-colors min-h-[64px]"
+                    className="block bg-surface border border-border rounded-md px-5 py-4 hover:border-edge transition-colors min-h-[64px]"
                   >
-                    <span className="block font-heading font-semibold text-text text-[19px] leading-[1.25]">
+                    <span className="block font-heading font-semibold text-text text-[22px] leading-[1.25]">
                       {child.fullName}
                     </span>
                     {child.classLabel ? (

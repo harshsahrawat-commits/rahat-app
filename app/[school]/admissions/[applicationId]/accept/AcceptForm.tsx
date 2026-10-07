@@ -38,7 +38,7 @@ import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import type { Terms } from "@/lib/terms";
 import { acceptCopy } from "./copy";
 
-const H2 = "font-heading font-semibold text-text text-[22px] sm:text-[24px] leading-[1.2] tracking-tight";
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const PANEL = "rounded-md border border-border bg-surface p-5 sm:p-6 flex flex-col gap-5 min-w-0";
 
 export type AcceptPerson = {
@@ -261,11 +261,11 @@ export default function AcceptForm({
                 <option value="">{copy.admission.notPlaced}</option>
               </SelectField>
             ) : (
-              <p className="self-end text-[14px] leading-[1.5] text-muted">{copy.admission.noSections(application.sessionName)}</p>
+              <p className="self-end text-[15px] leading-[1.5] text-muted">{copy.admission.noSections(application.sessionName)}</p>
             )}
           </div>
           {section && isFull(section) && section.capacity !== null ? (
-            <p role="status" className="rounded-md border border-border bg-bg px-4 py-3 text-[14px] leading-[1.5] text-text">
+            <p role="status" className="rounded-md border border-border bg-bg px-4 py-3 text-[15px] leading-[1.5] text-text">
               {copy.admission.full(section.label, section.children, section.capacity)}
             </p>
           ) : null}
@@ -296,14 +296,14 @@ export default function AcceptForm({
           <h2 id={ids("family")} className={H2}>
             {copy.family.heading}
           </h2>
-          <p className="text-[14px] leading-[1.5] text-muted max-w-[70ch]">{copy.family.intro}</p>
+          <p className="text-[15px] leading-[1.5] text-muted max-w-[70ch]">{copy.family.intro}</p>
         </div>
         <ul className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {people.map((p) => {
             const match = known.find((k) => k.personId === p.id);
             return (
               <li key={p.id} className="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-bg p-4">
-                <p className="text-[16px] font-medium text-text">
+                <p className="text-[18px] font-medium text-text">
                   {p.name} <span className="font-normal text-muted">({p.relation === "guardian" && p.guardianRelation ? p.guardianRelation : copy.family.relations[p.relation]})</span>
                 </p>
                 <dl className="grid grid-cols-[minmax(5rem,auto)_minmax(0,1fr)] gap-x-5 gap-y-1 text-[15px]">
@@ -313,13 +313,13 @@ export default function AcceptForm({
                   <dd className="min-w-0 text-text [overflow-wrap:anywhere]">{p.email || "—"}</dd>
                 </dl>
                 {p.isPrimary || p.forSignIn ? (
-                  <p className="flex flex-wrap gap-2 text-[13px]">
-                    {p.isPrimary ? <span className="rounded border border-muted/60 px-1.5 py-0.5 text-muted">{copy.family.mainContact}</span> : null}
-                    {p.forSignIn ? <span className="rounded border border-muted/60 px-1.5 py-0.5 text-muted">{copy.family.signIn}</span> : null}
+                  <p className="flex flex-wrap gap-2 text-[15px]">
+                    {p.isPrimary ? <span className="rounded border border-edge px-1.5 py-0.5 text-muted">{copy.family.mainContact}</span> : null}
+                    {p.forSignIn ? <span className="rounded border border-edge px-1.5 py-0.5 text-muted">{copy.family.signIn}</span> : null}
                   </p>
                 ) : null}
                 {match ? (
-                  <div className="flex flex-col gap-2 rounded-md border border-primary/60 bg-surface p-3 text-[14px] leading-[1.5] text-text">
+                  <div className="flex flex-col gap-2 rounded-md border border-primary/60 bg-surface p-3 text-[15px] leading-[1.5] text-text">
                     <p>{copy.family.known(match.name, match.by)}</p>
                     {match.children.length > 0 ? (
                       <ul className="text-muted">
@@ -358,8 +358,8 @@ export default function AcceptForm({
             {sameChildren.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-bg px-4 py-3">
                 <span className="min-w-0">
-                  <span className="block text-[16px] text-text">{c.name}</span>
-                  <span className="block text-[13px] text-muted tabular-nums">
+                  <span className="block text-[18px] text-text">{c.name}</span>
+                  <span className="block text-[15px] text-muted tabular-nums">
                     {[c.admissionNo ? `Adm ${c.admissionNo}` : null, copy.same.place(c.place, c.leftOn ? dayInWords(c.leftOn) : null)]
                       .filter(Boolean)
                       .join(" · ")}
@@ -389,9 +389,9 @@ export default function AcceptForm({
             <FormMessage error={field ? null : error} />
           </div>
           {signInJoins ? (
-            <p className="text-[14px] text-muted">{copy.signInJoins(signInJoins.name)}</p>
+            <p className="text-[15px] text-muted">{copy.signInJoins(signInJoins.name)}</p>
           ) : signInPerson?.email ? (
-            <p className="text-[14px] text-muted">{copy.signInNote(signInPerson.name, signInPerson.email)}</p>
+            <p className="text-[15px] text-muted">{copy.signInNote(signInPerson.name, signInPerson.email)}</p>
           ) : null}
         </div>
       )}

@@ -91,7 +91,7 @@ export default function EndOnForm({
       onKeyDown={(e) => {
         if (e.key === "Escape") cancel();
       }}
-      className="flex flex-col gap-3 rounded-md border border-muted/75 bg-bg p-3 sm:p-4"
+      className="flex flex-col gap-3 rounded-md border border-edge bg-bg p-3 sm:p-4"
     >
       <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
         <TextField

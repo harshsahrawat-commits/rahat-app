@@ -65,15 +65,15 @@ export default async function AdmissionsPosterPage({ params }: { params: Promise
       </Link>
       <div className="mt-4 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:items-start">
         <div className="flex flex-col gap-4">
-          <h1 className="font-heading font-semibold text-text text-[28px] md:text-[36px] leading-[1.15] tracking-tight">
+          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
             {copy.title}
           </h1>
-          <p className={`text-muted text-[16px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
-          <p className={`text-text text-[16px] leading-[1.55] ${PROSE}`}>{copy.address(typed)}</p>
+          <p className={`text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+          <p className={`text-text text-[18px] leading-[1.55] ${PROSE}`}>{copy.address(typed)}</p>
           <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{copy.follows}</p>
           <div className="mt-2 flex flex-col items-start gap-2">
             <PrintButton>{copy.print}</PrintButton>
-            <p className="text-[13px] text-muted">{copy.printHint}</p>
+            <p className="text-[15px] text-muted">{copy.printHint}</p>
           </div>
         </div>
 

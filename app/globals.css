@@ -1,70 +1,57 @@
 @import "tailwindcss";
 
 /*
- * The product's look, version A, "A touch of paper" (the owner, 1 October 2026):
- * today's screens with the website's paper and its handwriting, Kalam, for
- * headings and navigation only. Body text stays Geist; the wordmark stays
- * Newsreader. The colours below are the light ones; the dark ones follow, set
- * when the html element says data-rahat-theme="dark" (lib/marketing/theme.ts
- * decides that from the device, or from a choice remembered on the device).
+ * Rahat's design system (the owner's decisions of 7 October 2026; the full
+ * rulebook is docs/product-look.md). Light only: there is no dark mode.
+ * Screens use only these names (bg-bg, text-muted, border-edge...), never a
+ * colour written out. Names that kept their job kept their name, so the
+ * screens' classes did not change; new jobs got new names.
  */
 @theme {
-  --color-bg: #FBF1F1;
-  --color-surface: #F4E4E4;
-  --color-text: #2A1518;
-  --color-muted: #6B5054;
-  --color-primary: #C44569;
-  --color-primary-hover: #B33A5A;
+  /* Neutrals: the paper, its sheets and its ink. */
+  --color-bg: #FBF1F1;        /* the page, plain (no paper texture in the product) */
+  --color-surface: #F4E4E4;   /* a sheet on the page: cards, table headings */
+  --color-border: #E3C7CB;    /* lines that only divide (1.4 : 1) */
+  --color-edge: #8F787B;      /* the edge of a field, button or chip (3.7 : 1) */
+  --color-muted: #5C4347;     /* grey text, 8.1 : 1 on the page and 7.3 : 1 on a sheet */
+  --color-text: #2A1518;      /* ink, 15.6 : 1 */
+
+  /* Wine: what people act on. */
+  --color-primary: #B33A5A;       /* 5.2 : 1 as text; white on it 5.7 : 1 */
+  --color-primary-hover: #9B304D; /* hover and press; white on it 7.2 : 1 */
   --color-on-primary: #FFFFFF;
-  --color-accent: #F8B500;
-  --color-border: #E3C7CB;
+  --color-primary-tint: #F2DBDF;  /* something chosen in a list, with ink text */
+  --color-current-page: #E6BFC6;      /* the current page in a menu, raised */
+  --color-current-page-edge: #C76D83;
 
-  --font-heading: var(--font-kalam);
-  --font-heading-italic: var(--font-newsreader-italic);
+  /* Deep red: something needs fixing. Solid fills with white text only. */
+  --color-error: #A61B1B;         /* white on it 7.5 : 1 */
+  --color-on-error: #FFFFFF;
+
+  /* Lexend for everything people read and use; Newsreader for the wordmark. */
+  --font-body: var(--font-lexend);
+  --font-heading: var(--font-lexend);
   --font-wordmark: var(--font-newsreader);
-  --font-body: var(--font-geist);
-  --font-mono: var(--font-source-code-pro);
-  --font-deva: var(--font-mukta);
 
-  /* Handwriting crowds when its letters are pulled together, so the tight
-     spacing that headings carry is none at all. */
+  /* The raised current page in a menu: a fine edge, a light top edge, a soft shadow. */
+  --shadow-current-page: inset 0 0 0 1px var(--color-current-page-edge), inset 0 1px 0 rgb(255 255 255 / 0.55), 0 1px 2px rgb(42 21 24 / 0.18), 0 2px 6px rgb(42 21 24 / 0.08);
+
   --tracking-tight: 0em;
-}
-
-/* The website's paper tile, under the page; in the dark it sits under a wash
-   of the dark paper colour, as on the website. */
-:root {
-  --paper-image: url("/marketing/paper.webp");
-}
-
-:root[data-rahat-theme="dark"] {
-  color-scheme: dark;
-  --color-bg: #2A1518;
-  --color-surface: #33191E;
-  --color-text: #FBF1F1;
-  --color-muted: #D6BFC3;
-  --color-primary: #F2B3C4;
-  --color-primary-hover: #E7A0B4;
-  --color-on-primary: #2A1518;
-  --color-accent: #F2C46B;
-  --color-border: #6A4248;
-  --paper-image: linear-gradient(#2A1518f0, #2A1518f0), url("/marketing/paper.webp");
 }
 
 @layer base {
   html {
+    color-scheme: light;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
     background-color: var(--color-bg);
-    background-image: var(--paper-image);
-    background-size: 820px 820px;
     color: var(--color-text);
     font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-    font-size: 17px;
-    line-height: 1.6;
+    font-size: 18px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -86,7 +73,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-heading), cursive;
+    font-family: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
     color: var(--color-text);
   }
 
@@ -112,7 +99,7 @@
     background-color: var(--color-primary);
     color: var(--color-on-primary);
     font-weight: 600;
-    border-radius: 4px;
+    border-radius: 8px;
   }
 
   .skip-link:focus,
@@ -120,5 +107,4 @@
     left: 1rem;
     top: 1rem;
   }
-
 }
