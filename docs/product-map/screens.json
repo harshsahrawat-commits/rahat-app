@@ -4754,9 +4754,29 @@
       "office"
      ],
      "result": "opens",
-     "note": "The admin and whoever holds 'admit children' (the Office kind by default), for a draw of their own school; an unknown draw, or one of another school, is 'This page doesn't exist.'",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default), for a draw of their own school",
      "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:36",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "not-found",
+     "note": "No draw in the address, or one that is not a draw's id at all: 'This page doesn't exist.' under the app header",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:45",
+     "text": "if (!drawId) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "not-found",
+     "note": "A draw of another school, or no draw at all: the same 'This page doesn't exist.'",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:55",
+     "text": "if (!draw) notFound();"
     },
     {
      "people": [

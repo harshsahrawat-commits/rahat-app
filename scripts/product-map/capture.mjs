@@ -223,8 +223,10 @@ async function findLink(page, address, pattern, prefer) {
  * Classes and Sections and on Subjects (each carries the session it shows),
  * a member of staff's own page from the Staff list (the sample teacher),
  * the teacher's own Section from their home page, the parent's child from
- * the parent pages, another child of the school from Students, and an
- * application from the office's Applications.
+ * the parent pages, another child of the school from Students, an
+ * application from the office's Applications, and a draw of lots from the
+ * office's Draws of lots when the data has one (the seed has none, so the
+ * slips page is then opened without a draw).
  */
 async function sampleIds(contexts, args) {
   const ids = {};
@@ -260,6 +262,9 @@ async function sampleIds(contexts, args) {
   // The application from a parent the school already has, so the Accept page shows its link.
   const application = await findLink(officePage, `${args.base}/${SCHOOL}/admissions`, new RegExp(`^/${SCHOOL}/admissions/[0-9a-f-]{36}$`), /Anika/);
   ids.applicationId = application.pick.split("/").pop();
+  await officePage.goto(`${args.base}/${SCHOOL}/admissions/entry-level/draws`);
+  await settle(officePage);
+  ids.slipsAddress = await officePage.$$eval("a[href*='/draws/slips?draw=']", (as) => as[0]?.getAttribute("href") ?? null);
   await officePage.close();
   return ids;
 }
@@ -272,6 +277,7 @@ function visitsFor(routes, ids) {
     "/[school]/admin/classes/[classId]": ids.classAddress,
     "/[school]/admin/subjects/[classId]": ids.subjectsAddress,
     "/[school]/admin/staff/[staffId]": `/${SCHOOL}/admin/staff/${ids.staffId}`,
+    "/[school]/admissions/entry-level/draws/slips": ids.slipsAddress ?? `/${SCHOOL}/admissions/entry-level/draws/slips`,
   };
   const fill = (route) =>
     sample[route] ??
@@ -297,6 +303,8 @@ function visitsFor(routes, ids) {
     ["/[school]/admissions/[applicationId]", "no-such-application", `/${SCHOOL}/admissions/${NOWHERE}`],
     ["/[school]/admissions/[applicationId]/accept", "not-an-id", `/${SCHOOL}/admissions/not-an-id/accept`],
     ["/[school]/admissions/[applicationId]/accept", "no-such-application", `/${SCHOOL}/admissions/${NOWHERE}/accept`],
+    ["/[school]/admissions/entry-level/draws/slips", "not-an-id", `/${SCHOOL}/admissions/entry-level/draws/slips?draw=not-an-id`],
+    ["/[school]/admissions/entry-level/draws/slips", "no-such-draw", `/${SCHOOL}/admissions/entry-level/draws/slips?draw=${NOWHERE}`],
     ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
     ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
   ];
