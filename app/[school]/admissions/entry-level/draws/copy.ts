@@ -10,6 +10,7 @@ import type { ListGroup } from "@/lib/admissions/entry-lists";
 import type { Terms } from "@/lib/terms";
 
 const families = (n: number) => (n === 1 ? "1 family" : `${n} families`);
+const theFamilies = (n: number) => (n === 1 ? "the family" : `the ${n} families`);
 
 export function drawsCopy(t: Terms) {
   const groups: Record<ListGroup, string> = {
@@ -58,13 +59,19 @@ export function drawsCopy(t: Terms) {
       done: (sent: number, failed: number) =>
         failed === 0
           ? `Scheduled. Emailed ${families(sent)}.`
-          : `Scheduled. Emailed ${families(sent)}; couldn't email ${families(failed)}, so tell them another way.`,
+          : sent === 0
+            ? `Scheduled, but couldn't email ${theFamilies(failed)}, so tell them another way.`
+            : `Scheduled. Emailed ${families(sent)}; couldn't email ${families(failed)}, so tell them another way.`,
     },
 
     draw: {
       when: (when: string, place: string) => `${when}, at ${place}`,
       notice: (sent: number, failed: number, at: string) =>
-        failed === 0 ? `Notice emailed to ${families(sent)} on ${at}.` : `Notice emailed to ${families(sent)} on ${at}; couldn't email ${families(failed)}.`,
+        failed === 0
+          ? `Notice emailed to ${families(sent)} on ${at}.`
+          : sent === 0
+            ? `The notice couldn't be emailed to ${theFamilies(failed)} on ${at}.`
+            : `Notice emailed to ${families(sent)} on ${at}; couldn't email ${families(failed)}.`,
       noNotice: "No notice emailed yet.",
       scheduledBy: (name: string) => `Scheduled by ${name}.`,
       slips: "Print the slips",

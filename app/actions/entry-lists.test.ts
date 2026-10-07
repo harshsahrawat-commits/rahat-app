@@ -89,6 +89,14 @@ describe("the database's refusals, in words", () => {
     expect(result).toEqual({ ok: false, error: words });
   });
 
+  it("twins already drawn (step 19) can't be confirmed or separated", async () => {
+    const words = "These children have been in a draw of lots already, so whether they are twins can't be changed now.";
+    as("office", { "rpc.confirm_entry_twins": { error: { code: "23514", hint: "entry_twins_drawn" } } });
+    expect(await confirmTwins("sunrise", [id(5), id(6)])).toEqual({ ok: false, error: words });
+    as("office", { "rpc.separate_entry_twins": { error: { code: "23514", hint: "entry_twins_drawn" } } });
+    expect(await separateTwins("sunrise", id(7))).toEqual({ ok: false, error: words });
+  });
+
   it("an unexpected failure says to try again", async () => {
     as("office", { "rpc.build_entry_list": { error: { code: "08006" } } });
     expect(await buildList("sunrise", SCHEME, NURSERY)).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });

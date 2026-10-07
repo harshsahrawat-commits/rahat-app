@@ -49,7 +49,7 @@ export function buildDrawNotice(input: DrawNoticeInput): { subject: string; text
     input.kind === "lottery"
       ? `More children applied for ${input.seats} in ${input.className} for ${input.sessionName} than there are seats, and the school fills them by lottery.`
       : `${twins ? "They are" : `${names[0]} is`} among the children tied on ${input.points} points for ${input.seats} in ${input.className} for ${input.sessionName}, and the order of children on equal points is decided by a draw.`;
-  const slip = twins ? ` As twins, ${who} are on one slip.` : "";
+  const slip = twins ? " As twins, they are on one slip." : "";
   const references = input.children.map((c) => c.reference).join(" and ");
   const text = `Hello ${first},
 
@@ -59,7 +59,7 @@ ${why}
 
 The draw is held in front of the parents and filmed, and you are welcome to attend. The school will show the slips before they go into the box.
 
-Your reference number ${input.children.length > 1 ? "numbers are" : "is"} ${references}.
+Your reference ${input.children.length > 1 ? "numbers are" : "number is"} ${references}.
 
 Rahat, for ${input.school}`;
   return { subject, text };

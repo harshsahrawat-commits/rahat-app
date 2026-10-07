@@ -33,9 +33,16 @@ export function blocksNeeded(entries: readonly ListEntry[], fills: (g: ListGroup
     const block: DrawBlock = { seatGroup: e.seatGroup, kind, points: kind === "tie" ? (unitPoints.get(unitOf(e)) ?? e.points) : null };
     blocks.set(blockKey(block), block);
   }
-  const order: ListGroup[] = ["sibling", "alumni", "staff_child", "general"];
-  return [...blocks.values()].sort(
-    (a, b) => order.indexOf(a.seatGroup) - order.indexOf(b.seatGroup) || (a.kind === b.kind ? (b.points ?? 0) - (a.points ?? 0) : a.kind === "lottery" ? -1 : 1),
+  return [...blocks.values()].sort(compareBlocks);
+}
+
+const GROUP_ORDER: ListGroup[] = ["sibling", "alumni", "staff_child", "general"];
+
+/** The order the lists page shows its groups in: the set-aside groups, then the general seats; a lottery first, then ties from the most points down. */
+export function compareBlocks(a: DrawBlock, b: DrawBlock): number {
+  return (
+    GROUP_ORDER.indexOf(a.seatGroup) - GROUP_ORDER.indexOf(b.seatGroup) ||
+    (a.kind === b.kind ? (b.points ?? 0) - (a.points ?? 0) : a.kind === "lottery" ? -1 : 1)
   );
 }
 

@@ -131,6 +131,7 @@ export function listsCopy(t: Terms) {
       stale: "The applications or their claims changed since the list was built. Build it again, then publish.",
       twinsApart: "Twins are placed in different seats, because one's claim to a group was refused. Check their claims, or separate them.",
       twinsInvalid: "These applications can't be twins: they need the same birthday, the same seats applied for, different first names and a parent's mobile or email in common.",
+      twinsDrawn: "These children have been in a draw of lots already, so whether they are twins can't be changed now.",
       gone: `This ${t.Class} has no published scheme any more. Reload the page.`,
     },
   };

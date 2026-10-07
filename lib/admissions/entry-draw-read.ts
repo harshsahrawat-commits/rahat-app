@@ -9,7 +9,7 @@
 
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import { blockKey, blocksNeeded, type DrawBlock, type DrawKind, type Slip } from "./entry-draws";
+import { blockKey, blocksNeeded, compareBlocks, type DrawBlock, type DrawKind, type Slip } from "./entry-draws";
 import type { ListEntry, ListGroup } from "./entry-lists";
 import type { ClassSeats } from "./entry-scheme-rules";
 
@@ -60,7 +60,7 @@ export async function readDrawsPage(
       .select("id, seat_group, kind, points, held_at, place, scheduled_by, scheduled_at, notice_sent, notice_failed, noticed_at")
       .eq("scheme_id", schemeId)
       .eq("class_level_id", klass.classLevelId)
-      .order("scheduled_at"),
+      .order("scheduled_at", { ascending: false }),
     supabase.from("admission_applications").select("id, reference, first_name, last_name").eq("entry_scheme_id", schemeId).eq("class_level_id", klass.classLevelId),
     supabase.from("entry_twins").select("application_id, twin_set").eq("scheme_id", schemeId).eq("class_level_id", klass.classLevelId),
   ]);
@@ -130,6 +130,8 @@ export async function readDrawsPage(
   });
 
   const fills = (g: ListGroup) => (g === "general" ? klass.generalFill : (klass.groups.find((x) => x.kind === g)?.fill === "lottery" ? "lottery" : "points"));
+  // As the lists page shows the groups; a block drawn again shows its newest draw first (the read's order, which the sort keeps).
+  draws.sort((a, b) => compareBlocks(a.block, b.block));
   const waiting = new Set(draws.filter((d) => d.results.length === 0).map((d) => blockKey(d.block)));
   return { draws, toSchedule: blocksNeeded(entries, fills).filter((b) => !waiting.has(blockKey(b))) };
 }

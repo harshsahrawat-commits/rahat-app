@@ -47,6 +47,16 @@ export default function DrawCard({
 }) {
   const copy = drawsCopy(terms);
   const [recording, setRecording] = useState(false);
+  // The save lives on the card, not in the recorder that closes as it saves:
+  // its hook keeps waking a redraw Next.js 15.5 leaves stuck (#252), and the
+  // card says it was saved.
+  const action = useSetupAction();
+  const [saved, setSaved] = useState(false);
+  const start = () => {
+    setSaved(false);
+    action.setError(null);
+    setRecording(true);
+  };
   const latest = draw.results[0] ?? null;
 
   return (
@@ -83,11 +93,11 @@ export default function DrawCard({
         {decides && !recording ? (
           dayReached ? (
             latest ? (
-              <TextButton type="button" onClick={() => setRecording(true)}>
+              <TextButton type="button" onClick={start}>
                 {copy.draw.recordAgain}
               </TextButton>
             ) : (
-              <SecondaryButton type="button" onClick={() => setRecording(true)}>
+              <SecondaryButton type="button" onClick={start}>
                 {copy.draw.record}
               </SecondaryButton>
             )
@@ -98,8 +108,20 @@ export default function DrawCard({
       </div>
 
       {recording ? (
-        <Recorder school={school} draw={draw} again={latest !== null} copy={copy} onClose={() => setRecording(false)} />
+        <Recorder
+          school={school}
+          action={action}
+          draw={draw}
+          again={latest !== null}
+          copy={copy}
+          onClose={() => setRecording(false)}
+          onSaved={() => {
+            setRecording(false);
+            setSaved(true);
+          }}
+        />
       ) : null}
+      <FormMessage done={saved ? copy.recorder.done : null} />
 
       {draw.results.length > 1 ? (
         <details className="text-[15px]">
@@ -142,9 +164,24 @@ function Result({ result, copy }: { result: DrawView["results"][number]; copy: D
   );
 }
 
-function Recorder({ school, draw, again, copy, onClose }: { school: string; draw: DrawView; again: boolean; copy: DrawsCopy; onClose: () => void }) {
+function Recorder({
+  school,
+  action,
+  draw,
+  again,
+  copy,
+  onClose,
+  onSaved,
+}: {
+  school: string;
+  action: ReturnType<typeof useSetupAction>;
+  draw: DrawView;
+  again: boolean;
+  copy: DrawsCopy;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const words = copy.recorder;
-  const action = useSetupAction();
   const start = istParts(draw.heldAt);
   const [order, setOrder] = useState<string[]>([]);
   const [date, setDate] = useState(start.date);
@@ -225,11 +262,7 @@ function Recorder({ school, draw, again, copy, onClose }: { school: string; draw
               busy={action.pending}
               onClick={() =>
                 action.run(() => recordDraw(school, draw.id, order, date, time, video, present, reason), {
-                  doneMessage: words.done,
-                  onDone: () => {
-                    setAsking(false);
-                    onClose();
-                  },
+                  onDone: onSaved,
                 })
               }
             >
@@ -241,7 +274,7 @@ function Recorder({ school, draw, again, copy, onClose }: { school: string; draw
           </div>
         </div>
       )}
-      <FormMessage error={action.error} done={action.done} />
+      <FormMessage error={action.error} />
     </div>
   );
 }
