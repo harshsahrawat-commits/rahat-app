@@ -176,6 +176,16 @@ export default async function ClaimsPage({
       </Link>
       <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
       <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      {published && chosen ? (
+        <p className="mt-3 text-[18px]">
+          <Link
+            href={`/${school}/admissions/entry-level/lists?session=${chosen.id}${klass ? `&class=${klass.id}` : ""}`}
+            className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
+          >
+            {copy.lists}
+          </Link>
+        </p>
+      ) : null}
       {!chosen ? (
         <p className={`mt-8 text-text text-[18px] ${PROSE}`}>{copy.noSessions}</p>
       ) : (

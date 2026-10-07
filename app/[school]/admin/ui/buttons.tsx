@@ -17,7 +17,7 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 const BASE =
-  "inline-flex items-center justify-center font-medium rounded-md transition-colors duration-150 cursor-pointer min-h-[44px] px-4 py-2 text-[15px] text-center leading-snug aria-disabled:opacity-70 aria-disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center font-medium rounded-md transition-colors duration-150 cursor-pointer min-h-[44px] px-4 py-2 text-[15px] text-center leading-snug aria-disabled:opacity-70 aria-disabled:cursor-not-allowed disabled:opacity-60 disabled:cursor-not-allowed";
 
 type ButtonProps = ComponentProps<"button"> & {
   /** Saving: the button ignores presses and says so, but keeps its focus. */

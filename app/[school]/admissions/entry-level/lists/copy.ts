@@ -1,0 +1,138 @@
+/**
+ * The words of the lists page (docs/admissions.md, step 16): each entry
+ * Class's first list and waiting list, built from the points that stand after
+ * checking claims. Class and Section come from the school's own words
+ * (lib/terms.ts). Plain sentences; a refusal says what to do next.
+ */
+
+import type { ListGroup, Standing } from "@/lib/admissions/entry-lists";
+import type { Terms } from "@/lib/terms";
+
+const seats = (n: number) => (n === 1 ? "1 seat" : `${n} seats`);
+const children = (n: number) => (n === 1 ? "1 child" : `${n} children`);
+
+export function listsCopy(t: Terms) {
+  return {
+    title: "Lists",
+    back: "← Entry-level admissions",
+    intro: `Each entry ${t.Class}'s first list and its waiting list, from the points that stand after checking claims and the seats each family applied for. Seats a group leaves empty pass to the general seats; a child whose claim to a group was refused is placed in the general seats. Twins go together. Seats filled by lottery, and children tied on equal points, are decided by a draw of lots held before the parents and filmed. Build a list whenever you like; publish it once forms have closed and every draw it needs has been held. A published list is fixed for good.`,
+    noScheme: "This session has no published entry-level scheme, so there are no lists.",
+    noSessions: "No sessions yet. The admin adds them in School set-up.",
+    session: "Session",
+    klass: t.Class,
+    checkClaims: "Checking claims",
+    adminNote: "The office builds and publishes the lists; as the admin you can see them.",
+    firstListDay: (day: string) => `The scheme's first list is on ${day}.`,
+
+    plan: {
+      heading: "Seats",
+      declared: (klass: string, n: number) => `${klass} declares ${seats(n)}.`,
+      directorate: (n: number) => `${seats(n)} ${n === 1 ? "goes" : "go"} to the Directorate's own lottery.`,
+      management: (n: number) => `${seats(n)} for the management quota, which the school fills itself, not from this list.`,
+    },
+    groups: {
+      general: "General seats",
+      sibling: "Seats for brothers and sisters",
+      alumni: "Seats for children of former students",
+      staff_child: "Seats for children of the school's staff",
+    } satisfies Record<ListGroup, string>,
+    groupLine: (n: number, fill: "points" | "lottery", passed: number) =>
+      `${seats(n)}, by ${fill === "points" ? "points" : "lottery"}${passed > 0 ? `, ${passed === 1 ? "1 of them" : `${passed} of them`} left empty by other groups` : ""}.`,
+    groupChildren: (n: number, fill: "points" | "lottery", room: number) =>
+      fill === "lottery" && n > room
+        ? `${children(n)} for ${seats(room)}: the draw decides who is offered a seat and the waiting list's order.`
+        : n <= room
+          ? `${children(n)}: every one is offered a seat.`
+          : `${children(n)}: the most points first.`,
+    noChildren: "No children applied for these seats.",
+
+    state: {
+      unchecked: (n: number) =>
+        `${n === 1 ? "1 claim is" : `${n} claims are`} still to check in this ${t.Class}. The list is built once every claim is settled.`,
+      none: `No applications for this ${t.Class} yet.`,
+      notBuilt: "Not built yet.",
+      built: (when: string, by: string | null) => `Built ${when}${by ? ` by ${by}` : ""}. Build it again after anything changes: a claim decided, an application declined or withdrawn, twins confirmed.`,
+      published: (when: string, by: string | null) => `Published ${when}${by ? ` by ${by}` : ""}. A published list is fixed for good.`,
+      formsOpen: (day: string) => `You can publish it once forms have closed on ${day}.`,
+      drawPending: (draws: number, n: number) =>
+        `This list needs ${draws === 1 ? "a draw of lots" : `${draws} draws of lots`} for ${children(n)} before it can be published. Recording a draw isn't in Rahat yet.`,
+    },
+    build: "Build the first list",
+    rebuild: "Build it again",
+    built: "Built.",
+    publish: "Publish the first list…",
+    publishAsk: "Publish it? A published list is fixed: it can't be built again.",
+    publishYes: "Publish",
+    cancel: "Cancel",
+    published: "Published.",
+
+    twins: {
+      heading: "Twins",
+      intro: "Twins (or triplets) go through the list together: one slip in a lottery, and on a points list at the higher-placed twin's place. If one is offered the last seat, the other is offered too, one seat over.",
+      suggested: "These applications look like twins: the same birthday and seats applied for, and a parent's mobile or email in common.",
+      confirm: "They're twins",
+      confirmed: "Confirmed as twins.",
+      separate: "Not twins",
+      separated: "No longer twins.",
+      none: "No twins found among this list's applications.",
+      set: (names: string[]) => names.join(" and "),
+      born: (day: string) => `born ${day}`,
+    },
+
+    /** Short headings for each criterion's points, in the scheme's order. */
+    columns: {
+      distance: "Distance",
+      sibling: "Brother or sister",
+      alumni: "Parent studied here",
+      staff_child: "Parent works here",
+      girl_child: "Girl child",
+      birth_order: "First or second child",
+      single_parent: "Single parent",
+      own_community: "Community",
+    } as Record<string, string>,
+    table: {
+      place: "Place",
+      child: "Child",
+      total: "Total",
+      noClaim: "—",
+      refused: (n: number) => `${n}, refused`,
+      unchecked: "to check",
+      twin: (names: string[]) => `Twin of ${names.join(" and ")}: together`,
+      moved: (group: string) => `Applied for the ${group.toLowerCase()}; that claim was refused`,
+      standing: (s: Standing) => {
+        switch (s.kind) {
+          case "offered":
+            return "Offered a seat";
+          case "waiting":
+            return `Waiting list ${s.place}`;
+          case "lottery":
+            return "In the draw";
+          case "tie_for_seats":
+            return `Tied at ${s.points} for the last ${s.seats === 1 ? "seat" : seats(s.seats)}: the draw decides, and the rest wait first`;
+          case "tie_waiting":
+            return s.from === s.to
+              ? `Tied at ${s.points}: waiting list ${s.from}, by the draw`
+              : `Tied at ${s.points}: waiting list ${s.from} to ${s.to}, by the draw`;
+        }
+      },
+    },
+
+    errors: {
+      notAllowed: "Only the staff who admit children build and publish the lists.",
+      signIn: "Your sign-in has ended. Sign in again.",
+      tryAgain: "Couldn't reach Rahat just now. Try again in a moment.",
+      couldntSave: "Couldn't save. Try again in a moment.",
+      unchecked: `Some claims in this ${t.Class} are still to check. Settle them in Checking claims, then build the list.`,
+      published: "This list is published and fixed. Reload the page.",
+      changed: "The list was built again a moment ago. Reload the page to see it.",
+      formsOpen: "Forms are still open. Publish the list once they have closed.",
+      drawPending: "This list needs a draw of lots before it can be published.",
+      stale: "The applications or their claims changed since the list was built. Build it again, then publish.",
+      twinsApart: "Twins are placed in different seats, because one's claim to a group was refused. Check their claims, or separate them.",
+      twinsInvalid: "These applications can't be twins: they need the same birthday, the same seats applied for, different first names and a parent's mobile or email in common.",
+      gone: `This ${t.Class} has no published scheme any more. Reload the page.`,
+    },
+  };
+}
+
+export type ListsCopy = ReturnType<typeof listsCopy>;

@@ -15,6 +15,7 @@ export function claimsCopy(t: Terms) {
     back: "← Entry-level admissions",
     intro: `A claim's points count only once it is accepted, so every claim on the entry-level applications needs a decision before the lists. Rahat settles what its own records can: a girl child, a brother or sister at the school, a parent on its staff, and a claim whose proof never arrived. You read the uploaded proofs and place a locality a family typed in a distance band. Originals are seen when a child is offered a seat.`,
     noScheme: "This session has no published entry-level scheme, so there are no claims to check.",
+    lists: "Once every claim is settled, build the lists →",
     noSessions: "No sessions yet. The admin adds them in School set-up.",
     session: "Session",
     klass: t.Class,

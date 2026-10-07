@@ -14,6 +14,7 @@ export function entryLevelCopy(t: Terms) {
     title: "Entry-level admissions",
     back: "← Admissions settings",
     checkClaims: "Check the claims on its applications →",
+    lists: "Build and publish its lists →",
     intro: `For Nursery, KG and ${t.Class} I, Delhi's Directorate of Education has each private school publish its criteria and their points before forms open, give every applicant points, and publish lists with everyone's points (circular of 22 November 2025). A quarter of the seats go to the Directorate's own lottery for poorer families and children with disabilities; the rest are your open seats. Set up the session's scheme here, then publish it. Once published, it cannot change.`,
     sessionPicker: "Session",
     sessionName: (name: string, current: boolean) => (current ? `${name} (this session)` : name),
