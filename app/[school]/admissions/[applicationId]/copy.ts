@@ -217,7 +217,6 @@ export function applicationCopy(t: Terms) {
     },
     /** An entry-level application on its first list (step 21a). */
     offer: {
-      heading: "On the lists",
       notYet: (day: string) => `The entry ${t.Classes} are admitted from their lists. The first list goes up on ${day}.`,
       notOnList: "Not on the first list yet: build and publish it on the Lists page.",
       waiting: (place: number, seats: string) => `First list: waiting list ${place} for ${seats}. The next list may offer a seat.`,
