@@ -48,6 +48,17 @@ describe("the lists page's words (docs/admissions.md, step 16)", () => {
     expect(copy.groupLine(20, "points", 2)).toBe("20 seats, by points, 2 of them left empty by other groups.");
     expect(copy.groupChildren(31, "lottery", 22)).toBe("31 children for 22 seats: the draw decides who is offered a seat and the waiting list's order.");
     expect(copy.groupChildren(3, "lottery", 22)).toBe("3 children: every one is offered a seat.");
+    expect(copy.groupChildren(31, "lottery", 22, true)).toBe("31 children for 22 seats: the draw decided who is offered a seat and the waiting list's order.");
+    expect(copy.goingUp.sent(5, 0, "23 Jan, 10:00 am")).toBe("Each family was emailed its child's place on 23 Jan, 10:00 am: 5 families.");
+    expect(copy.goingUp.sent(0, 3, "23 Jan, 10:00 am")).toBe(
+      "The email with each child's place couldn't reach the families on 23 Jan, 10:00 am (3 families), so tell them another way.",
+    );
+    expect(copy.goingUp.sent(4, 1, "23 Jan, 10:00 am")).toBe(
+      "Each family was emailed its child's place on 23 Jan, 10:00 am: 4 families; 1 family couldn't be reached, so tell them another way.",
+    );
+    expect(copy.goingUp.waiting("23 Jan 2027")).toBe(
+      "It goes up on the school's public admissions page on 23 Jan 2027. That day, each family is emailed its child's place: come back here to send it.",
+    );
     expect(copy.state.drawPending(2, 7)).toBe("This list needs 2 draws of lots for 7 children before it can be published. Schedule and record them in Draws of lots.");
   });
 });

@@ -4415,6 +4415,7 @@
     "'← Entry-level admissions', the heading 'Lists' and what the page is for: seats a group leaves empty pass to the general seats, a child whose claim to a group was refused is placed in the general seats, twins go together, seats filled by lottery and ties on equal points go to a filmed draw of lots, and a published list is fixed",
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no lists.' when it has none",
     "Where the list stands: 'No applications for this Class yet.', 'N claims are still to check in this Class. The list is built once every claim is settled.' with 'Checking claims', 'Not built yet.', 'Built 7 Oct, 5:30 pm by <name>. Build it again after anything changes…' or 'Published … A published list is fixed for good.'; and 'The scheme's first list is on 23 Jan 2027.', and 'Draws of lots →' once a list is built or published",
+    "Once published: 'It goes up on the school's public admissions page on 23 Jan 2027. That day, each family is emailed its child's place: come back here to send it.', then from that day 'Up on the school's public admissions page since 23 Jan 2027.' with 'Email the families their places…' (whoever admits children) or how it went: 'Each family was emailed its child's place on 23 Jan, 10:00 am: 12 families.', '… couldn't be reached, so tell them another way.'",
     "For whoever holds 'admit children': 'Build the first list' (then 'Build it again') and 'Publish the first list…', with why it can't be published yet ('You can publish it once forms have closed on 27 Dec 2026.', 'This list needs 2 draws of lots for 7 children before it can be published. Schedule and record them in Draws of lots.'); for the admin: 'The office builds and publishes the lists; as the admin you can see them.'",
     "Twins: the applications Rahat thinks are twins ('Tara Rao and Tarun Rao, born 2 Feb 2023', with why) and those confirmed, with 'They're twins' or 'Not twins'",
     "Seats: '<Class> declares N seats. N go to the Directorate's own lottery.' and the management quota's seats, which the school fills itself",
@@ -4431,7 +4432,7 @@
     },
     {
      "label": "Publish the first list… (then 'Publish')",
-     "does": "Asked once more, then publishes and fixes the draft the page showed: only after forms close, with no draw left to hold, and while it still matches the applications and their claims",
+     "does": "Asked once more, then publishes and fixes the draft the page showed: only after forms close, with no draw left to hold, and while it still matches the applications and their claims; when the first list's day has come it is up for everyone at once and each family is emailed its child's place and points",
      "calls": "app/actions/entry-lists.publishList",
      "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:75"
     },
@@ -4446,6 +4447,12 @@
      "does": "Undoes confirmed twins, while the list is not published",
      "calls": "app/actions/entry-lists.separateTwins",
      "at": "app/[school]/admissions/entry-level/lists/TwinsPanel.tsx:94"
+    },
+    {
+     "label": "Email the families their places… (then 'Email the families')",
+     "does": "From the first list's day, when it was published before it: asked once more, then emails each family its child's place and points, once (twins together), and records how many families it reached",
+     "calls": "app/actions/entry-lists.emailListFamilies",
+     "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:64"
     }
    ],
    "leadsTo": [
@@ -4453,19 +4460,19 @@
      "label": "← Entry-level admissions",
      "to": "/[school]/admissions/entry-level",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:205"
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:224"
     },
     {
      "label": "Checking claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Claims of the Class are still to check",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:129"
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:130"
     },
     {
      "label": "Draws of lots →",
      "to": "/[school]/admissions/entry-level/draws",
      "when": "Once the Class's list has been built",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:141"
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:142"
     },
     {
      "label": "Go to your home",
@@ -4521,7 +4528,7 @@
      ],
      "result": "opens",
      "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who builds and publishes",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:50",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:51",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -4533,12 +4540,12 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:55",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:56",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
    "differences": "Whoever holds 'admit children' builds, publishes and confirms twins; the admin sees the same lists and twins with 'The office builds and publishes the lists; as the admin you can see them.' in place of the buttons.",
-   "asBuilt": "Everything is read through the person's own client (row-level security). Building is build_entry_list, which fills entry_list_entries from entry_list_compute; publishing is publish_entry_list, only from the draft the page showed, after forms close, with no draw left and still matching the data; since step 19 (migration 20261007140000) a draw recorded in Draws of lots settles its block, and the list follows the order the slips came out in; twins are confirm_entry_twins and separate_entry_twins (migration 20261007120000). The ledger records each build with its counts, each publishing and each twins decision. The owner decided (7 October 2026): draw first, every tie to the draw, twins together with one seat over."
+   "asBuilt": "Everything is read through the person's own client (row-level security). Building is build_entry_list, which fills entry_list_entries from entry_list_compute; publishing is publish_entry_list, only from the draft the page showed, after forms close, with no draw left and still matching the data; since step 19 (migration 20261007140000) a draw recorded in Draws of lots settles its block, and the list follows the order the slips came out in; twins are confirm_entry_twins and separate_entry_twins (migration 20261007120000). The ledger records each build with its counts, each publishing and each twins decision. The owner decided (7 October 2026): draw first, every tie to the draw, twins together with one seat over. Since step 17 (migration 20261008120000) a published list is up on the school's public page from its first-list day, and publishing on or after that day, or the page's button, emails each family through start_entry_list_notice and note_entry_list_notice."
   },
   {
    "route": "/[school]/admissions/entry-level/draws",
@@ -5499,7 +5506,7 @@
     "The school's name, the heading 'Apply for admission' and, on the first step, a line that it takes about ten minutes and what is typed is kept on this phone until it is sent",
     "'Step N of 7' with a bar, and the seven steps: the Class, the child, the parents, home, schooling so far, documents, then identity numbers, a check and the declaration; eight for an entry-level form, with 'Your points' before the documents",
     "Step 1: the sessions when more than one is offered; the school's note for parents; when no session takes applications, 'The school isn't taking applications right now. You can still join the waiting list…'; the Classes offered, each marked 'Admission form' or 'Waiting list'; for a waiting-list Class, why ('at capacity right now', seats not opened yet, or not taking applications); 'Transfer only' Classes explained (CBSE rules); the Class's age rule ('For children 3 years to under 4 years on 31 Mar 2026.'); a session with a published entry-level scheme is offered for its entry Classes even when it takes no other applications, and when no session takes applications the line becomes 'The school isn't taking applications for its other Classes right now…'",
-    "An entry Class in a published scheme says 'Admission form, until 26 Oct 2026', 'Forms open on 4 Dec 2026' or 'Forms closed on 27 Dec 2026'; chosen, a panel opens below: where forms stand ('Forms are open until …', 'Forms open on …, and the last day for forms is …', or 'Forms closed on …. The first list is on ….'), 'How the school fills Nursery' (its seats, the quarter for the Directorate's lottery, the general seats and the set-aside groups with how each is filled, never the management quota), the points of each criterion and the most a child can get, the localities in each distance band, and the dates. Outside the window there is no Next: dates only",
+    "An entry Class in a published scheme says 'Admission form, until 26 Oct 2026', 'Forms open on 4 Dec 2026' or 'Forms closed on 27 Dec 2026'; chosen, a panel opens below: where forms stand ('Forms are open until …', 'Forms open on …, and the last day for forms is …', or 'Forms closed on …. The first list is on ….'), 'How the school fills Nursery' (its seats, the quarter for the Directorate's lottery, the general seats and the set-aside groups with how each is filled, never the management quota), the points of each criterion and the most a child can get, the localities in each distance band, and the dates. Outside the window there is no Next: dates only; once forms have closed, 'See the lists and notices →'",
     "Step 2: first name (as on the birth certificate), last name (optional), date of birth with the child's age on the Class's reference date and, when outside the rule, that the school will decide; gender: Girl, Boy, Transgender",
     "Step 4: address, locality (optional) and pincode; an entry-level form asks the locality on 'Your points' instead",
     "Step 4: address, locality (optional) and pincode",
@@ -5585,7 +5592,14 @@
      "at": "app/apply/[school]/ApplyForm.tsx:412"
     }
    ],
-   "leadsTo": [],
+   "leadsTo": [
+    {
+     "label": "See the lists and notices →",
+     "to": "/apply/[school]/lists",
+     "when": "An entry Class (Nursery, KG or Class I) is chosen after its forms have closed",
+     "at": "app/apply/[school]/ApplyForm.tsx:1033"
+    }
+   ],
    "access": [
     {
      "people": [
@@ -5607,6 +5621,66 @@
    ],
    "differences": "None. Everyone sees the same form; it never asks who is signed in.",
    "asBuilt": "The page reads only admission_public_page, through the service role, which may run that function and touch no table; it never shows a seat count. Sending goes to POST /api/apply/<school>: a size limit, a hidden trap field, five forms per network address in ten minutes and 200 per school an hour, then submit_admission_application, which only Rahat's server may run (migration 20261005160000). The same child, Class and session sent again within an hour returns the first reference. The confirmation email goes only when the email service key is set. What is typed is kept in this browser's storage until it is sent; chosen files are not. Documents go straight from the browser to the private bucket admission-documents (10 MB, JPEG, PNG or PDF) through one-time links the server makes only for an application sent in the last two hours, which never overwrite; POST /api/apply/<school>/documents then records what arrived (record_application_documents, migration 20261005180000). Nobody signed in, and no visitor, can read or list the bucket. The office sees applications in its list (/[school]/admissions, step 6); an application's own page, with its documents, is step 7. Entry level (step 14, migration 20261006220000): the page also reads each published scheme from publishing to its closing day (entry_level_offers); submit_admission_application takes an entry Class's form only while forms are open, with its group and claims, each checked against the scheme (the girl-child claim comes from the gender), and keeps them in admission_application_claims; the proofs go to the same bucket. After a scheme's closing day its Classes follow the admissions settings again."
+  },
+  {
+   "route": "/apply/[school]/lists",
+   "name": "Admission lists",
+   "area": "Public website",
+   "purpose": "A school's public entry-level lists for Nursery, KG and Class I, as Delhi asks schools to put them up: the children who applied, every applicant's points criterion by criterion, then the first list with its waiting list, each from the day the school set in its scheme, and the draws of lots not held yet. No sign-in; reached from the QR page once forms close, and printable for the notice board (step 17).",
+   "shows": [
+    "The school's name, the heading 'Admission lists', what they are (each put up on the day the school set, as the Directorate of Education asks; lotteries and ties go to a draw of lots before the parents) and '← Apply for admission'",
+    "'Admissions for 2027-28' (session buttons when two schemes are open), and 'No admission lists are up right now.' when there is none",
+    "'Draws of lots' while any is scheduled and not held: 'Nursery, General seats: tied at 70 points. Saturday, 23 January 2027, 10:00 am, at the school hall.', with no children's names, and that each family in a draw has been emailed",
+    "The Class buttons (the scheme's entry Classes), then for the Class: 'Nothing is up yet for Nursery.' with the days ahead ('The list of children who applied goes up on 9 Jan 2027.', 'Every applicant's points go up on 16 Jan 2027.', 'The first list goes up on 23 Jan 2027.'); 'The first list is due today. The school is putting it up: please look again later.' on its day before the office publishes",
+    "'Nursery: Children who applied': each child's name, reference and the seats applied for",
+    "'Nursery: Every applicant's points': each criterion's points as they stand after the school's checks ('being checked' for a claim not yet checked, '—' for none) and the total",
+    "'Nursery: First list': when it went up, the days for questions about the points, the seats ('Nursery has 12 seats. A quarter, 3, are filled by the Directorate of Education's own lottery.'), then each group of seats with its seats and children, and a table: 'Offered a seat' or 'Waiting list 2', the child with the reference ('Twin of Tarun Rao: together', 'Applied for the seats for children of former students'), each criterion's points and the total",
+    "'Find a child' (a name or a reference number) with 'Showing 1 of 15 children.' or 'No child matches that.'; 'Print this list' for the notice board",
+    "On a phone each table keeps the place, the child and the total, and each criterion's points move under the name; from a laptop every column shows, the same widths in every group"
+   ],
+   "actions": [
+    {
+     "label": "Find a child",
+     "does": "Hides on screen the children whose name or reference doesn't match; printing still gives the whole list",
+     "calls": null,
+     "at": "app/apply/[school]/lists/ClassLists.tsx:54"
+    },
+    {
+     "label": "Print this list",
+     "does": "Opens the browser's print window; the page's print style leaves the Class's lists, every row and column, without the page's controls",
+     "calls": null,
+     "at": "app/apply/[school]/lists/page.tsx:210"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Apply for admission",
+     "to": "/apply/[school]",
+     "when": null,
+     "at": "app/apply/[school]/lists/page.tsx:83"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Under /apply, which is on the public list: anyone can open a school's lists, signed in or not, and being signed in changes nothing",
+     "at": "lib/supabase/middleware.ts:44",
+     "text": "isUnderPath(path, \"/apply\") ||"
+    }
+   ],
+   "differences": "None. Everyone sees the same lists; the page never asks who is signed in.",
+   "asBuilt": "The page reads only entry_public_lists through the service role, which may run that one function and touch no table (migration 20261008120000). The function gives a school's published schemes until their closing day and, for each entry Class, only what is up today in India: the children who applied (not declined or withdrawn) from 'List of applicants put up', their points from 'Every applicant's points put up', the first list from its day once the office has published it, and the draws with no result until their day ends. The owner decided (8 October 2026): all three on the scheme's days, the first list on its own day even if published earlier, and each family emailed its child's place."
   },
   {
    "route": "/meet-rahat",

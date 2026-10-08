@@ -6081,7 +6081,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level/claims?session=${chosen.id}&class=${klass.classLevelId}",
      "pattern": "/*/admissions/entry-level/claims",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:129",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:130",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level/claims"
@@ -6091,7 +6091,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level/draws?session=${chosen.id}&class=${klass.classLevelId}",
      "pattern": "/*/admissions/entry-level/draws",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:141",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:142",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level/draws"
@@ -6101,7 +6101,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level${chosen ?",
      "pattern": "/*/admissions/entry-level${chosen ",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:205",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:224",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]"
@@ -6226,17 +6226,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:48",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:49",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:47",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:48",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:50",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:51",
      "from": "screen"
     },
     {
@@ -6299,6 +6299,11 @@
     {
      "action": "entry-lists.publishList",
      "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "entry-lists.emailListFamilies",
+     "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:17",
      "from": "screen"
     },
     {
@@ -8868,12 +8873,56 @@
    "api": []
   },
   {
+   "route": "/apply/[school]/lists",
+   "file": "app/apply/[school]/lists/page.tsx",
+   "layouts": [
+    "app/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/apply/${page.school.slug}",
+     "pattern": "/apply/*",
+     "at": "app/apply/[school]/lists/page.tsx:82",
+     "from": "screen",
+     "targets": [
+      "/apply/[school]"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "gate": "notFound",
+     "at": "app/apply/[school]/lists/page.tsx:47",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/apply/[school]/lists/page.tsx:59",
+     "from": "screen"
+    }
+   ],
+   "actions": [],
+   "api": []
+  },
+  {
    "route": "/apply/[school]",
    "file": "app/apply/[school]/page.tsx",
    "layouts": [
     "app/layout.tsx"
    ],
-   "links": [],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/apply/${slug}/lists?class=${klass.id}",
+     "pattern": "/apply/*/lists",
+     "at": "app/apply/[school]/ApplyForm.tsx:1033",
+     "from": "screen",
+     "targets": [
+      "/apply/[school]/lists"
+     ]
+    }
+   ],
    "gates": [
     {
      "gate": "notFound",

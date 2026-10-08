@@ -25,6 +25,8 @@ export type EntryListRow = {
   builtBy: string | null;
   publishedAt: string | null;
   publishedBy: string | null;
+  /** The email telling each family its child's place (step 17): when it began and finished, and how many it reached. */
+  notice: { startedAt: string | null; at: string | null; sent: number; failed: number };
 };
 
 export type ListPage = {
@@ -45,7 +47,7 @@ export async function readListPage(supabase: ServerSupabase, schemeId: string, c
   const [listResult, appsResult, twinsResult, uncheckedResult] = await Promise.all([
     supabase
       .from("entry_lists")
-      .select("id, status, built_at, built_by, published_at, published_by")
+      .select("id, status, built_at, built_by, published_at, published_by, notice_started_at, noticed_at, notice_sent, notice_failed")
       .eq("scheme_id", schemeId)
       .eq("class_level_id", classLevelId)
       .eq("round", "first")
@@ -121,6 +123,7 @@ export async function readListPage(supabase: ServerSupabase, schemeId: string, c
           builtBy: staffName(list.built_by),
           publishedAt: list.published_at,
           publishedBy: staffName(list.published_by),
+          notice: { startedAt: list.notice_started_at, at: list.noticed_at, sent: list.notice_sent ?? 0, failed: list.notice_failed ?? 0 },
         }
       : null,
     entries,

@@ -72,6 +72,7 @@ const SHORT = {
   "/[school]/admissions/entry-level/draws/slips": "Slips for the draw",
   "/[school]/admissions/poster": "QR poster",
   "/apply/[school]": "Apply for admission",
+  "/apply/[school]/lists": "Admission lists",
   "/[school]/students/[studentId]": "A child's record",
   "/[school]/[...rest]": "Any other school address",
   "/[school]/admin": "Set-up overview",

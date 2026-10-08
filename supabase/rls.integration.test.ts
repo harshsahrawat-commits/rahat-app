@@ -9303,6 +9303,185 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("entry-level public lists: only Rahat's server reads them, each from its own day (the children who applied, their points, the first list once published), never before, and only the school's own; the families' email goes once, from the list's day, by whoever admits children", async () => {
+        await inTx(async (as) => {
+          const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 0, -2) returning id",
+            [S1],
+          );
+          await as(OFF);
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, fx.next, part, JSON.stringify(value)]);
+          // 8 seats, 2 to the Directorate, 6 general by points.
+          const scheme = one(await save("classes", [{ class_level_id: nursery, seats: 8, general_fill: "points", groups: [] }])).id as string;
+          await save("criteria", [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 70, localities: ["Pitampura"] }, { label: "2 to 5 km", points: 50, localities: ["Rohini"] }] },
+            { kind: "girl_child", points: 5 },
+          ]);
+          await save("steps", [
+            { step: "forms_open", starts_on: day(-1) },
+            { step: "forms_close", starts_on: day(10) },
+            { step: "applicants_uploaded", starts_on: day(12) },
+            { step: "points_uploaded", starts_on: day(14) },
+            { step: "first_list", starts_on: day(20) },
+            { step: "first_queries", starts_on: day(21), ends_on: day(25) },
+            { step: "closing", starts_on: day(60) },
+          ]);
+          const seenScheme = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seenScheme]);
+
+          await as(null);
+          const near = await insId("select id from entry_localities where scheme_id = $1 and name = 'Pitampura'", [scheme]);
+          const far = await insId("select id from entry_localities where scheme_id = $1 and name = 'Rohini'", [scheme]);
+          await asServer();
+          for (const [first, gender, locality, n] of [
+            ["Gita", "girl", near, 1],
+            ["Bina", "boy", near, 2],
+            ["Dev", "boy", far, 3],
+            ["Omar", "boy", far, 4],
+          ] as const) {
+            await submit(
+              childApplication({
+                session_id: fx.next,
+                class_level_id: nursery,
+                first_name: first,
+                last_name: "Rao",
+                gender,
+                date_of_birth: "2023-01-10",
+                people: [{ relation: "mother", guardian_relation: null, full_name: `Mother ${n}`, phone: `98400000${n}0`, email: `m${n}@example.test`, is_primary: true, for_sign_in: true }],
+                entry: { group: "general", claims: [{ kind: "distance", locality_id: locality }] },
+              }),
+            );
+          }
+          await as(null);
+          const app = new Map(
+            (await client.query<{ id: string; first_name: string; reference: string }>("select id, first_name, reference from admission_applications where entry_scheme_id = $1", [scheme])).rows.map(
+              (r) => [r.first_name, r],
+            ),
+          );
+          // Omar's family withdraws: he is on no public list.
+          await client.query("update admission_applications set status = 'withdrawn' where id = $1", [app.get("Omar")!.id]);
+          // Every claim settled but Dev's distance, still being checked.
+          await client.query(
+            "update admission_application_claims set status = 'accepted', by_rahat = true, decided_at = now() where scheme_id = $1 and not (application_id = $2 and kind = 'distance')",
+            [scheme, app.get("Dev")!.id],
+          );
+
+          type Child = { reference: string; first_name: string; applied_group: string; points?: number; breakdown?: { kind: string; points: number; checking?: boolean }[]; outcome?: string; place?: number };
+          type Klass = { id: string; name: string; stage: string; list_due: boolean; published_at: string | null; children: Child[] };
+          type Lists = { school: { name: string; slug: string }; today: string; schemes: { session: string; criteria: string[]; classes: Klass[]; draws: { class: string; kind: string; points: number | null; place: string }[] }[] };
+          const lists = async (slug = "s1") => {
+            await asServer();
+            const r = one(await client.query<{ p: Lists | null }>("select public.entry_public_lists($1) as p", [slug])).p;
+            await as(null);
+            return r;
+          };
+          const nurseryOf = async () => (await lists())!.schemes.flatMap((s) => s.classes).find((c) => c.id === nursery)!;
+          const setStep = (step: string, on: string) => client.query("update entry_scheme_steps set starts_on = $3 where scheme_id = $1 and step = $2", [scheme, step, on]);
+
+          // Only Rahat's server runs it: not a visitor, not even the school's office.
+          for (const who of ["anon", OFF] as const) {
+            await client.query("savepoint role");
+            if (who === "anon") await client.query("set local role anon");
+            else await as(who);
+            expect((await attempt("select public.entry_public_lists('s1')"))?.message, who).toMatch(/permission denied/i);
+            await client.query("rollback to savepoint role");
+          }
+          await as(null);
+
+          // Before any day: the scheme and its Class, and no child at all.
+          let k = await nurseryOf();
+          expect(k).toMatchObject({ name: "Nursery", stage: "none", list_due: false, published_at: null, children: [] });
+          expect(JSON.stringify(await lists())).not.toMatch(/Gita|Bina|Dev|Omar/);
+          expect((await lists())!.schemes[0]!.criteria).toEqual(["distance", "girl_child"]);
+
+          // The day the applicants go up: names, references and the seats applied for, and no points yet.
+          await setStep("forms_close", day(-3));
+          await setStep("applicants_uploaded", day(0));
+          k = await nurseryOf();
+          expect(k.stage).toBe("applicants");
+          expect(k.children.map((c) => c.first_name)).toEqual(["Bina", "Dev", "Gita"]);
+          expect(k.children[0]).toEqual({ reference: app.get("Bina")!.reference, first_name: "Bina", last_name: "Rao", applied_group: "general" });
+
+          // The day the points go up: each claim's points as they stand, a claim being checked says so.
+          await setStep("points_uploaded", day(0));
+          k = await nurseryOf();
+          expect(k.stage).toBe("points");
+          const of = (first: string) => k.children.find((c) => c.first_name === first)!;
+          expect(of("Gita")).toMatchObject({ points: 75, breakdown: [{ kind: "distance", points: 70, checking: false }, { kind: "girl_child", points: 5, checking: false }] });
+          expect(of("Dev")).toMatchObject({ points: 0, breakdown: [{ kind: "distance", points: 0, checking: true }] });
+
+          // Published before its day: the first list is not up, and the families' email waits.
+          await client.query("update admission_application_claims set status = 'accepted', by_rahat = true, decided_at = now() where application_id = $1", [app.get("Dev")!.id]);
+          await as(OFF);
+          const list = one(await client.query<{ id: string }>("select public.build_entry_list($1, $2) as id", [scheme, nursery])).id;
+          const built = (await rowOf<{ built_at: string }>("select built_at::text from entry_lists where id = $1", [list])).built_at;
+          await client.query("select public.publish_entry_list($1, $2::timestamptz)", [list, built]);
+          expect(await hintFrom("select public.start_entry_list_notice($1)", [list])).toBe("entry_list_not_public");
+          await as(null);
+          k = await nurseryOf();
+          expect(k).toMatchObject({ stage: "points", list_due: false, published_at: null });
+          expect(k.children.every((c) => c.outcome === undefined)).toBe(true);
+
+          // Its day: the first list, with each place and each criterion's points (no claim's status).
+          await setStep("first_list", day(0));
+          k = await nurseryOf();
+          expect(k.stage).toBe("list");
+          expect(k.published_at).not.toBeNull();
+          expect(k.children.map((c) => `${c.first_name}:${c.outcome} ${c.place}:${c.points}`).sort()).toEqual(["Bina:offered 2:70", "Dev:offered 3:50", "Gita:offered 1:75"]);
+          expect(of("Gita")).toBeDefined();
+          expect(k.children.find((c) => c.first_name === "Gita")!.breakdown).toEqual([{ kind: "distance", points: 70 }, { kind: "girl_child", points: 5 }]);
+          expect(JSON.stringify(k)).not.toMatch(/"status"|Omar/);
+
+          // A first list due but not published says so, over the points.
+          await as(null);
+          await client.query("update entry_lists set status = 'draft', published_at = null where id = $1", [list]);
+          expect(await nurseryOf()).toMatchObject({ stage: "points", list_due: true });
+          await client.query("update entry_lists set status = 'published', published_at = now() where id = $1", [list]);
+
+          // The families' email: once, by whoever admits children; not the admin, a teacher or another school.
+          for (const uid of [ADM, TPRI, P2]) {
+            await as(uid);
+            expect(await hintFrom("select public.start_entry_list_notice($1)", [list]), uid).toBe("entry_lists_not_allowed");
+            expect(await hintFrom("select public.note_entry_list_notice($1, 1, 0)", [list]), uid).toBe("entry_lists_not_allowed");
+          }
+          await as(OFF);
+          expect(await hintFrom("select public.note_entry_list_notice($1, 1, 0)", [list])).toBe("entry_list_notice_unstarted");
+          expect(one(await client.query<{ s: boolean }>("select public.start_entry_list_notice($1) as s", [list])).s).toBe(true);
+          expect(one(await client.query<{ s: boolean }>("select public.start_entry_list_notice($1) as s", [list])).s).toBe(false);
+          await client.query("select public.note_entry_list_notice($1, 3, 0)", [list]);
+          expect(await rowOf("select notice_sent, notice_failed, noticed_at is not null as noticed from entry_lists where id = $1", [list])).toEqual({ notice_sent: 3, notice_failed: 0, noticed: true });
+          expect(one(await client.query<{ s: boolean }>("select public.start_entry_list_notice($1) as s", [list])).s).toBe(false);
+          await as(null);
+          expect((await client.query("select action, payload from events where entity_type = 'entry_list' and entity_id = $1 and action = 'entry_list.noticed'", [list])).rows).toEqual([
+            { action: "entry_list.noticed", payload: { sent: 3, failed: 0 } },
+          ]);
+          // Nobody writes the notice columns directly.
+          await as(OFF);
+          expect((await attempt("update entry_lists set notice_sent = 99 where id = $1", [list]))?.message).toMatch(/permission denied/i);
+
+          // A draw shows until it is held, and not after its day; never with names.
+          await as(null);
+          const draw = await insId(
+            "insert into entry_draws (school_id, scheme_id, class_level_id, seat_group, kind, points, held_at, place) values ($1, $2, $3, 'general', 'tie', 70, now() + interval '3 days', 'the school hall') returning id",
+            [S1, scheme, nursery],
+          );
+          expect((await lists())!.schemes[0]!.draws).toEqual([{ class: "Nursery", seat_group: "general", kind: "tie", points: 70, held_at: expect.any(String), place: "the school hall" }]);
+          await client.query("insert into entry_draw_results (draw_id, school_id, held_at, video) values ($1, $2, now(), 'DVD 1')", [draw, S1]);
+          expect((await lists())!.schemes[0]!.draws).toEqual([]);
+          await client.query("insert into entry_draws (school_id, scheme_id, class_level_id, seat_group, kind, held_at, place) values ($1, $2, $3, 'general', 'lottery', now() - interval '2 days', 'the hall')", [S1, scheme, nursery]);
+          expect((await lists())!.schemes[0]!.draws).toEqual([]);
+
+          // Another school's page has none of this; an unknown address has no page; past closing, the scheme is gone.
+          expect(JSON.stringify(await lists("s2"))).not.toMatch(/Gita|Nursery/);
+          expect(await lists("no-such-school")).toBeNull();
+          await setStep("closing", day(-1));
+          expect((await lists())!.schemes).toEqual([]);
+        });
+      });
+
       // Step 11 (20261006160000): the welcome guide, for a parent.
       it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
         await inTx(async (as) => {
@@ -11474,6 +11653,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The entry-level scheme (step 13): the admin or whoever admits children, checked inside.
         "save_entry_scheme(uuid,uuid,text,jsonb)",
         "publish_entry_scheme(uuid,timestamp with time zone)",
+        // The families' email of a first list (step 17): whoever admits children, checked inside.
+        "start_entry_list_notice(uuid)",
+        "note_entry_list_notice(uuid,integer,integer)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [
@@ -11482,6 +11664,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Its documents (step 4).
         "admission_upload_target(text,text)",
         "record_application_documents(text,text)",
+        // The public lists (step 17).
+        "entry_public_lists(text)",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [

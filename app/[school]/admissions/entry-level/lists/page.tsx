@@ -18,6 +18,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
 import { listsCopy, type ListsCopy } from "./copy";
 import ListActions from "./ListActions";
+import ListNotice from "./ListNotice";
 import TwinsPanel from "./TwinsPanel";
 
 export const metadata = { title: "Lists — Rahat" };
@@ -159,6 +160,24 @@ export default async function ListsPage({
           ) : (
             <p className="text-[15px] text-muted">{copy.adminNote}</p>
           )}
+          {isPublished && page.list && firstList ? (
+            <ListNotice
+              key={klass.classLevelId}
+              school={school}
+              listId={page.list.id}
+              day={formatDate(firstList)}
+              isUp={today >= firstList}
+              notice={
+                page.list.notice.at
+                  ? { state: "sent", sent: page.list.notice.sent, failed: page.list.notice.failed, at: receivedAt(page.list.notice.at) }
+                  : page.list.notice.startedAt && Date.now() - new Date(page.list.notice.startedAt).getTime() < 15 * 60_000
+                    ? { state: "going" }
+                    : { state: "none" }
+              }
+              decides={decides}
+              terms={terms}
+            />
+          ) : null}
         </div>
 
         <TwinsPanel key={klass.classLevelId} school={school} suggested={isPublished ? [] : suggested} confirmed={page.twins} decides={decides && !isPublished} terms={terms} />
@@ -183,7 +202,7 @@ export default async function ListsPage({
                 </h2>
                 <p className="text-[18px] text-text">{copy.groupLine(g.seats, g.fill, g.passed)}</p>
                 {page.list ? (
-                  <p className="text-[15px] text-muted">{inGroup.length > 0 ? copy.groupChildren(inGroup.length, g.fill, g.seats) : copy.noChildren}</p>
+                  <p className="text-[15px] text-muted">{inGroup.length > 0 ? copy.groupChildren(inGroup.length, g.fill, g.seats, inGroup.every((e) => e.outcome !== "draw")) : copy.noChildren}</p>
                 ) : null}
               </div>
               {inGroup.length > 0 ? (

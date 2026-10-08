@@ -1,0 +1,128 @@
+/**
+ * The words of a school's public admission lists (docs/admissions.md, step
+ * 17): the children who applied, every applicant's points and the first
+ * list, each up from its own day, and the draws of lots not held yet. For
+ * parents, mostly on phones; Class and Section come from the school's own
+ * words (lib/terms.ts). Plain sentences, as on the form.
+ */
+
+import type { ListGroup, Standing } from "@/lib/admissions/entry-lists";
+import type { Terms } from "@/lib/terms";
+
+const seats = (n: number) => (n === 1 ? "1 seat" : `${n} seats`);
+const children = (n: number) => (n === 1 ? "1 child" : `${n} children`);
+
+export function publicListsCopy(t: Terms) {
+  const groups: Record<ListGroup, string> = {
+    general: "General seats",
+    sibling: "Seats for brothers and sisters",
+    alumni: "Seats for children of former students",
+    staff_child: "Seats for children of the school's staff",
+  };
+  return {
+    title: "Admission lists",
+    intro: `The lists for the school's entry ${t.Classes}: the children who applied, every applicant's points, and the first list with its waiting list, each put up on the day the school set, as the Directorate of Education asks. Seats filled by lottery, and children tied on equal points, are decided by a draw of lots held in front of the parents.`,
+    back: "← Apply for admission",
+    nothing: "No admission lists are up right now.",
+    session: (name: string) => `Admissions for ${name}`,
+    sessionNav: "Session",
+    klass: t.Class,
+
+    draws: {
+      heading: "Draws of lots",
+      intro: "Each is held in front of the parents and filmed. The family of every child in a draw has been emailed, and parents are welcome to attend.",
+      block: (kind: "lottery" | "tie", group: ListGroup, points: number | null) =>
+        kind === "lottery" ? `${groups[group]}: the lottery` : `${groups[group]}: tied at ${points} points`,
+      line: (klass: string, block: string, when: string, place: string) => `${klass}, ${block}. ${when}, at ${place}.`,
+    },
+
+    stage: {
+      none: (klass: string) => `Nothing is up yet for ${klass}.`,
+      next: {
+        applicants: (day: string) => `The list of children who applied goes up on ${day}.`,
+        points: (day: string) => `Every applicant's points go up on ${day}.`,
+        list: (day: string) => `The first list goes up on ${day}.`,
+      },
+      applicants: {
+        heading: "Children who applied",
+        put: (day: string, n: number) => `Put up on ${day}: ${children(n)}.`,
+      },
+      points: {
+        heading: "Every applicant's points",
+        put: (day: string, n: number) => `Put up on ${day}: ${children(n)}.`,
+        note: "The points as they stand after the school's checks. A claim the school is still checking says so. A claim that isn't proved counts no points.",
+      },
+      list: {
+        heading: "First list",
+        put: (day: string) => `Put up on ${day}. The children offered a seat come first in each group, then the waiting list in order.`,
+      },
+      due: "The first list is due today. The school is putting it up: please look again later.",
+      queries: (from: string, until: string | null) =>
+        until && until !== from
+          ? `Questions about the points: ask the school's office between ${from} and ${until}.`
+          : `Questions about the points: ask the school's office on ${from}.`,
+    },
+
+    plan: {
+      declared: (klass: string, n: number, directorate: number) =>
+        `${klass} has ${seats(n)}. A quarter, ${directorate}, are filled by the Directorate of Education's own lottery.`,
+      management: (n: number) => `${seats(n)} for the management quota, which the school fills itself.`,
+      group: (n: number, fill: "points" | "lottery", passed: number) =>
+        `${seats(n)}, by ${fill === "points" ? "points" : "lottery"}${passed > 0 ? `, ${passed} of them left empty by other groups` : ""}.`,
+      count: (n: number) => children(n),
+    },
+    groups,
+    appliedFor: (g: ListGroup) => groups[g],
+
+    search: {
+      label: "Find a child",
+      hint: "A name or a reference number.",
+      none: "No child matches that.",
+      shown: (n: number, of: number) => `Showing ${n} of ${children(of)}.`,
+    },
+    table: {
+      place: "Place",
+      child: "Child",
+      reference: "Reference",
+      applied: "Seats applied for",
+      total: "Total",
+      noClaim: "—",
+      checking: "being checked",
+      standing: (s: Standing) => {
+        switch (s.kind) {
+          case "offered":
+            return "Offered a seat";
+          case "waiting":
+            return `Waiting list ${s.place}`;
+          default:
+            // A published list has no draw left (step 16).
+            return "Decided by a draw";
+        }
+      },
+      twin: (names: string[]) => `Twin of ${names.join(" and ")}: together`,
+      moved: (group: ListGroup) =>
+        `Applied for ${({ general: "the general seats", sibling: "the seats for brothers and sisters", alumni: "the seats for children of former students", staff_child: "the seats for children of the school's staff" })[group]}`,
+    },
+
+    /** Short headings for each criterion's points, as on the Lists page. */
+    columns: {
+      distance: "Distance",
+      sibling: "Brother or sister",
+      alumni: "Parent studied here",
+      staff_child: "Parent works here",
+      girl_child: "Girl child",
+      birth_order: "First or second child",
+      single_parent: "Single parent",
+      own_community: "Community",
+    } as Record<string, string>,
+
+    print: "Print this list",
+    printNote: `For the notice board: prints the ${t.Class} shown, its lists only.`,
+    unavailable: {
+      title: "The lists can't be shown just now",
+      body: "Please try again in a few minutes.",
+    },
+  };
+}
+
+export type PublicListsCopy = ReturnType<typeof publicListsCopy>;

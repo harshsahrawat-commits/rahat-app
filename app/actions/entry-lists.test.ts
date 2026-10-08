@@ -9,14 +9,16 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * tenant-isolation suite.
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockSendListNotice } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
+  mockSendListNotice: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/email/list-notice", () => ({ sendListNotice: mockSendListNotice }));
 
-import { buildList, confirmTwins, publishList, separateTwins } from "./entry-lists";
+import { buildList, confirmTwins, emailListFamilies, publishList, separateTwins } from "./entry-lists";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -38,6 +40,7 @@ const sent = (supabase: ReturnType<typeof createMockSupabase>, fn: string) => su
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  mockSendListNotice.mockResolvedValue({ ok: true });
 });
 
 describe("who builds and publishes the lists", () => {
@@ -55,10 +58,13 @@ describe("who builds and publishes the lists", () => {
 });
 
 describe("what is sent", () => {
-  it("publishes the draft the page showed", async () => {
-    const supabase = as("office");
-    expect(await publishList("sunrise", LIST, "2026-10-07 10:00:00.123456+00")).toEqual({ ok: true });
+  it("publishes the draft the page showed; before the first list's day the families' email waits for it", async () => {
+    const supabase = as("office", { "rpc.start_entry_list_notice": { error: { code: "23514", hint: "entry_list_not_public" } } });
+    expect(await publishList("sunrise", LIST, "2026-10-07 10:00:00.123456+00")).toEqual({ ok: true, notice: "waiting" });
     expect(sent(supabase, "publish_entry_list")).toEqual({ p_list_id: LIST, p_seen: "2026-10-07 10:00:00.123456+00" });
+    expect(sent(supabase, "start_entry_list_notice")).toEqual({ p_list_id: LIST });
+    expect(mockSendListNotice).not.toHaveBeenCalled();
+    expect(supabase.callsFor("rpc.note_entry_list_notice")).toHaveLength(0);
   });
 
   it("confirms two to four applications as twins, and separates a set; refusing what can't be twins first", async () => {
@@ -100,5 +106,109 @@ describe("the database's refusals, in words", () => {
   it("an unexpected failure says to try again", async () => {
     as("office", { "rpc.build_entry_list": { error: { code: "08006" } } });
     expect(await buildList("sunrise", SCHEME, NURSERY)).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
+  });
+});
+
+describe("the email to the families once the list is up (step 17)", () => {
+  const [TARA, TARUN, CHEN, DEV] = [id(11), id(12), id(13), id(14)];
+  /** A published Nursery list: twins Tara and Tarun offered, Chen waiting first, Dev with no sign-in email. */
+  const up: MockResponses = {
+    "rpc.start_entry_list_notice": { data: true },
+    "entry_lists.select": { data: { scheme_id: SCHEME, class_level_id: NURSERY } },
+    "entry_schemes.select": { data: { academic_sessions: { name: "2027-28" } } },
+    "entry_scheme_steps.select": { data: [{ step: "first_queries", starts_on: "2027-01-24", ends_on: "2027-02-03" }] },
+    "class_levels.select": { data: { name: "Nursery" } },
+    "schools.select": { data: { name: "Sunrise School" } },
+    "entry_criteria.select": { data: [{ kind: "distance" }, { kind: "girl_child" }] },
+    "entry_criterion_kinds.select": { data: [{ code: "distance", label: "Distance from home", hint: null, answer: "bands", choices: null, minority_only: false }] },
+    "entry_list_entries.select": {
+      data: [
+        { application_id: TARA, seat_group: "general", points: 75, breakdown: [{ kind: "distance", points: 70 }, { kind: "girl_child", points: 5 }], outcome: "offered", place: 1 },
+        { application_id: TARUN, seat_group: "general", points: 70, breakdown: [{ kind: "distance", points: 70 }], outcome: "offered", place: 2 },
+        { application_id: CHEN, seat_group: "general", points: 70, breakdown: [{ kind: "distance", points: 70 }, { kind: "sibling", points: 0 }], outcome: "waiting", place: 1 },
+        { application_id: DEV, seat_group: "general", points: 50, breakdown: [{ kind: "distance", points: 50 }], outcome: "waiting", place: 2 },
+      ],
+    },
+    "admission_applications.select": {
+      data: [
+        { id: TARA, reference: "ADM-1", first_name: "Tara", last_name: "Rao" },
+        { id: TARUN, reference: "ADM-2", first_name: "Tarun", last_name: "Rao" },
+        { id: CHEN, reference: "ADM-3", first_name: "Chen", last_name: null },
+        { id: DEV, reference: "ADM-4", first_name: "Dev", last_name: "Rao" },
+      ],
+    },
+    "admission_application_people.select": {
+      data: [
+        { application_id: TARA, full_name: "Neha Rao", email: "Neha@Example.test" },
+        { application_id: TARUN, full_name: "Neha Rao", email: "neha@example.test" },
+        { application_id: CHEN, full_name: "Li Chen", email: "li@example.test" },
+      ],
+    },
+  };
+
+  it("on the list's day, publishing emails each family once, twins together, with places and points; and records the counts", async () => {
+    const supabase = as("office", up);
+    expect(await publishList("sunrise", LIST, "2026-10-07")).toEqual({ ok: true, notice: { sent: 2, failed: 1 } });
+    expect(mockSendListNotice).toHaveBeenCalledTimes(2);
+    expect(mockSendListNotice).toHaveBeenCalledWith({
+      to: "neha@example.test",
+      parentName: "Neha Rao",
+      children: [
+        {
+          name: "Tara Rao",
+          reference: "ADM-1",
+          place: { kind: "offered" },
+          seats: "the general seats",
+          points: 75,
+          breakdown: [
+            { label: "Distance", points: 70 },
+            { label: "Girl child", points: 5 },
+          ],
+        },
+        { name: "Tarun Rao", reference: "ADM-2", place: { kind: "offered" }, seats: "the general seats", points: 70, breakdown: [{ label: "Distance", points: 70 }] },
+      ],
+      school: "Sunrise School",
+      className: "Nursery",
+      sessionName: "2027-28",
+      queries: { from: "2027-01-24", until: "2027-02-03" },
+    });
+    // Chen's claim to a criterion the scheme doesn't have is left out of the points.
+    expect(mockSendListNotice).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "li@example.test", children: [expect.objectContaining({ place: { kind: "waiting", place: 1 }, breakdown: [{ label: "Distance", points: 70 }] })] }),
+    );
+    // Dev's family has no sign-in email: counted as not emailed, for the office to tell another way.
+    expect(sent(supabase, "note_entry_list_notice")).toEqual({ p_list_id: LIST, p_sent: 2, p_failed: 1 });
+  });
+
+  it("from the Lists page: sends once; a second press finds it gone already", async () => {
+    as("office", up);
+    expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: true, notice: { sent: 2, failed: 1 } });
+    const supabase = as("office", { ...up, "rpc.start_entry_list_notice": { data: false } });
+    mockSendListNotice.mockClear();
+    expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: true, notice: "done" });
+    expect(mockSendListNotice).not.toHaveBeenCalled();
+    expect(supabase.callsFor("rpc.note_entry_list_notice")).toHaveLength(0);
+  });
+
+  it("refuses before the day, an unpublished list, and anyone who doesn't admit children", async () => {
+    as("office", { "rpc.start_entry_list_notice": { error: { code: "23514", hint: "entry_list_not_public" } } });
+    expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: false, error: "The list is not up until its day. Email the families then." });
+    as("office", { "rpc.start_entry_list_notice": { error: { code: "23514", hint: "entry_list_not_published" } } });
+    expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: false, error: "Publish the list before emailing the families." });
+    for (const kind of ["admin", "teacher"] as const) {
+      const supabase = as(kind, up);
+      expect((await emailListFamilies("sunrise", LIST)).ok, kind).toBe(false);
+      expect(supabase.calls).toHaveLength(0);
+    }
+    expect(mockSendListNotice).not.toHaveBeenCalled();
+  });
+
+  it("an email that fails is counted, and a read that fails still records the attempt; the list stays published", async () => {
+    mockSendListNotice.mockResolvedValueOnce({ ok: false, skipped: false, error: "resend_500" });
+    let supabase = as("office", up);
+    expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: true, notice: { sent: 1, failed: 2 } });
+    supabase = as("office", { ...up, "schools.select": { error: { code: "08006" } } });
+    expect(await emailListFamilies("sunrise", LIST)).toEqual({ ok: true, notice: { sent: 0, failed: 1 } });
+    expect(sent(supabase, "note_entry_list_notice")).toEqual({ p_list_id: LIST, p_sent: 0, p_failed: 1 });
   });
 });
