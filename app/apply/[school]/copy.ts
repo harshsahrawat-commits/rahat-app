@@ -149,7 +149,8 @@ export function applyCopy(t: Terms) {
         community_proof: { label: "Proof of community", hint: "Such as a certificate from your community's body." },
       } satisfies Record<DocumentKind, { label: string; hint: string }>,
       proofsHeading: "Proof for your points",
-      proofsIntro: "Upload a photo or PDF of each paper now, and bring the originals when the school checks them. A claim without proof by then earns no points; your application still counts.",
+      proofsIntro:
+        "Upload a photo or PDF of each paper now: the school checks each claim against it. A claim without proof earns no points; your application still counts. If your child is offered a seat, bring the originals when you come to complete the admission.",
       choose: "Choose a file",
       chooseAnother: "Add a page",
       remove: (name: string) => `Remove ${name}`,

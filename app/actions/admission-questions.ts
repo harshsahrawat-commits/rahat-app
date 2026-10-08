@@ -8,7 +8,8 @@
  * 20261008140000) and says why it refuses; a refusal arrives here in plain
  * words. Then the answer is emailed to the family's sign-in address, best
  * effort: the answer is saved and shows on the family's own page whatever
- * happens, and the office is told when the email couldn't go. The school
+ * happens, and whether the email went is recorded with it
+ * (note_admission_answer_email), so the Questions page says so. The school
  * comes from the address (#34).
  */
 
@@ -82,5 +83,9 @@ export async function answerQuestion(slug: string, questionId: string, answer: s
   } catch (err) {
     console.error("[admission-questions] the answer's email failed (the answer is saved):", err);
   }
+  // The register says whether the email went: the form that sent it is gone once the page redraws.
+  const noted = await supabase.rpc("note_admission_answer_email", { p_question_id: questionId, p_emailed: emailed });
+  if (noted.error) console.error("[admission-questions] couldn't record whether the email went:", noted.error);
+  revalidatePath("/[school]", "layout");
   return { ok: true, emailed };
 }

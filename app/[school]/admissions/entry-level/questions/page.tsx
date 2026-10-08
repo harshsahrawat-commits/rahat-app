@@ -46,7 +46,7 @@ export default async function QuestionsPage({ params }: { params: Promise<{ scho
     readSchoolSettings(supabase, schoolId),
     supabase
       .from("admission_questions")
-      .select("id, application_id, round, question, asked_at, answer, answered_at, answered_by")
+      .select("id, application_id, round, question, asked_at, answer, answered_at, answered_by, answer_emailed")
       .eq("school_id", schoolId)
       .order("asked_at", { ascending: true }),
   ]);
@@ -89,7 +89,10 @@ export default async function QuestionsPage({ params }: { params: Promise<{ scho
         {q.answered_at && q.answer ? (
           <div className="flex flex-col gap-1 border-l-2 border-edge pl-4">
             <p className={`whitespace-pre-wrap text-[18px] leading-[1.5] text-text ${PROSE}`}>{q.answer}</p>
-            <p className="text-[15px] text-muted">{copy.card.answeredBy(receivedAt(q.answered_at), staffName(q.answered_by))}</p>
+            <p className="text-[15px] text-muted">
+              {copy.card.answeredBy(receivedAt(q.answered_at), staffName(q.answered_by))}{" "}
+              {q.answer_emailed === true ? copy.card.emailed : q.answer_emailed === false ? copy.card.notEmailed : null}
+            </p>
           </div>
         ) : decides ? (
           <AnswerForm school={school} questionId={q.id} terms={terms} />

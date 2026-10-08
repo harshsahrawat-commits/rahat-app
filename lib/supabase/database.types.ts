@@ -715,6 +715,7 @@ export type Database = {
       admission_questions: {
         Row: {
           answer: string | null
+          answer_emailed: boolean | null
           answered_at: string | null
           answered_by: string | null
           application_id: string
@@ -726,6 +727,7 @@ export type Database = {
         }
         Insert: {
           answer?: string | null
+          answer_emailed?: boolean | null
           answered_at?: string | null
           answered_by?: string | null
           application_id: string
@@ -737,6 +739,7 @@ export type Database = {
         }
         Update: {
           answer?: string | null
+          answer_emailed?: boolean | null
           answered_at?: string | null
           answered_by?: string | null
           application_id?: string
@@ -4211,6 +4214,10 @@ export type Database = {
       // Section, a Class with no level, and attendance carries no subject
       // since step 5a), but Postgres records no nullability for a RETURNS
       // TABLE column, so a regeneration types them non-null.
+      note_admission_answer_email: {
+        Args: { p_emailed: boolean; p_question_id: string }
+        Returns: undefined
+      }
       note_entry_draw_notice: {
         Args: { p_draw_id: string; p_failed: number; p_sent: number }
         Returns: undefined

@@ -9644,6 +9644,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select public.answer_admission_question($1, '   ')", [first.id])).toBe("admission_answer_invalid");
           await client.query("select public.answer_admission_question($1, $2)", [first.id, "  The bill is not in a parent's name.  "]);
           expect(await hintFrom("select public.answer_admission_question($1, 'Again')", [first.id])).toBe("admission_question_answered");
+          // Whether the answer's email went: recorded by the office, for an answered question only.
+          const second = (await rowOf<{ id: string }>("select id from admission_questions where question = 'Second question'")).id;
+          expect(await hintFrom("select public.note_admission_answer_email($1, true)", [second])).toBe("admission_question_unanswered");
+          await client.query("select public.note_admission_answer_email($1, false)", [first.id]);
+          expect((await rowOf<{ answer_emailed: boolean }>("select answer_emailed from admission_questions where id = $1", [first.id])).answer_emailed).toBe(false);
+          await as(ADM);
+          expect(await hintFrom("select public.note_admission_answer_email($1, true)", [first.id])).toBe("admission_questions_not_allowed");
           await as(null);
           v = (await view(gita, "AAAA2222"))!;
           expect(v.entry!.questions[0]).toMatchObject({ question: "Why is our distance refused?", answer: "The bill is not in a parent's name." });
@@ -11848,6 +11855,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "note_entry_list_notice(uuid,integer,integer)",
         // Answering a family's question (step 18): whoever admits children, checked inside.
         "answer_admission_question(uuid,text)",
+        "note_admission_answer_email(uuid,boolean)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [

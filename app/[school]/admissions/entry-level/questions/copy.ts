@@ -37,6 +37,8 @@ export function questionsCopy(t: Terms) {
       done: (emailed: boolean) =>
         emailed ? "Answered and emailed to the family." : "Answered. The email couldn't go, so tell the family another way; the answer is on their application's page.",
       answeredBy: (when: string, name: string | null) => `Answered ${when}${name ? ` by ${name}` : ""}.`,
+      emailed: "Emailed to the family.",
+      notEmailed: "The email couldn't go: tell the family another way. The answer is on their application's page.",
     },
 
     errors: {

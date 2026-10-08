@@ -4165,19 +4165,25 @@
      "label": "← Admissions settings",
      "to": "/[school]/admissions/settings",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/page.tsx:80"
+     "at": "app/[school]/admissions/entry-level/page.tsx:82"
     },
     {
      "label": "Check the claims on its applications →",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "The session's scheme is published",
-     "at": "app/[school]/admissions/entry-level/page.tsx:90"
+     "at": "app/[school]/admissions/entry-level/page.tsx:92"
     },
     {
      "label": "Build and publish its lists →",
      "to": "/[school]/admissions/entry-level/lists",
      "when": "The session's scheme is published",
-     "at": "app/[school]/admissions/entry-level/page.tsx:96"
+     "at": "app/[school]/admissions/entry-level/page.tsx:98"
+    },
+    {
+     "label": "Questions from parents (2 to answer) →",
+     "to": "/[school]/admissions/entry-level/questions",
+     "when": "The session's scheme is published",
+     "at": "app/[school]/admissions/entry-level/page.tsx:104"
     },
     {
      "label": "A session button",
@@ -4800,6 +4806,118 @@
    ],
    "differences": "The same for whoever admits children and the admin.",
    "asBuilt": "The draw is read through the person's own client, so a draw of another school is not found; its children come from entry_draw_members, which groups confirmed twins into one slip (migration 20261007140000). The print style is the QR poster's, and the Print button is the poster's own."
+  },
+  {
+   "route": "/[school]/admissions/entry-level/questions",
+   "name": "Questions from parents",
+   "area": "Staff",
+   "purpose": "Families' questions about their Nursery, KG and Class I points, asked from their application's own page in the scheme's windows, answered here once and emailed: the school's register of queries, as Delhi asks (circular of 22 November 2025, paragraph 18) (step 18).",
+   "shows": [
+    "'← Entry-level admissions', the heading 'Questions from parents', what the page is for, and that a mistake is put right in Checking claims and counts from the second list, the first list staying as it went up, with 'Checking claims →'",
+    "'To answer (2)' and 'Answered (5)', side by side on a wide screen; 'No questions yet.' or 'Nothing to answer.'",
+    "Each question: the child and the Class, 'Open the application', the reference, 'After the first list', when it was asked, and the question; answered, the answer, 'Answered 24 Jan, 11:00 am by <name>.' and 'Emailed to the family.' or 'The email couldn't go: tell the family another way.…'",
+    "For whoever holds 'admit children': 'Your answer' and 'Send the answer…', then 'Send this answer to the family? It can't be changed once sent.' with 'Send' and 'Cancel'; for the admin: 'The office answers parents' questions; as the admin you can see them.'",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Send the answer… (then 'Send')",
+     "does": "Asked once more, then answers the question once, emails the answer to the family's sign-in address and records whether the email went",
+     "calls": "app/actions/admission-questions.answerQuestion",
+     "at": "app/[school]/admissions/entry-level/questions/AnswerForm.tsx:47"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Entry-level admissions",
+     "to": "/[school]/admissions/entry-level",
+     "when": null,
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:106"
+    },
+    {
+     "label": "Checking claims →",
+     "to": "/[school]/admissions/entry-level/claims",
+     "when": null,
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:113"
+    },
+    {
+     "label": "Open the application",
+     "to": "/[school]/admissions/[applicationId]",
+     "when": "On each question",
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:81"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who answers",
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:36",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/admissions/entry-level/questions/page.tsx:41",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Whoever holds 'admit children' answers; the admin sees the same questions and answers with 'The office answers parents' questions; as the admin you can see them.' in place of the box.",
+   "asBuilt": "Everything is read through the person's own client (row-level security on admission_questions: the admin and pupils.admit). Answering is answer_admission_question, once; then the server emails the family and note_admission_answer_email records whether it went (migration 20261008140000). Questions come only through ask_admission_question (Rahat's server only), in the scheme's first or second query window, at most three waiting per application. The ledger records each question and answer. The owner decided (8 October 2026): the office answers; a mistake is fixed in the next list."
   },
   {
    "route": "/[school]/admissions/poster",
@@ -5516,7 +5634,8 @@
     "Step 7: APAAR ID, PEN and Aadhaar, all optional, each with 'I'd rather not give this'; the child, Class and session to check ('This is a waiting-list entry.' when it is), and how many documents will upload; the declaration; 'Send the application' or 'Join the waiting list' ('Uploading documents (1 of 3)…' while the files go); for an entry-level form, 'Points claimed: 90 of 95, in the seats for brothers and sisters.'",
     "After sending: 'Application sent.' or 'You're on the waiting list.' with why, the reference number (ADM-XXXX-XXXX) to keep, whether a confirmation email went to the family's sign-in email, what happens next, a note when the age is outside the rule, 'Documents received: …' (or that some didn't upload, with 'Try the uploads again', or that they couldn't be taken and should be brought to the school), and 'Apply for another child'; for an entry-level application, that the school checks each claim against the originals and the day of the first list",
     "Problems beside each field, such as 'Enter a 10-digit Indian mobile number.', 'Enter the 6-digit pincode.', 'Add an email for this person, or choose someone else.'; and after sending, 'Something in the form needs another look…', 'This Class has just stopped taking applications…', 'Too many forms from this phone just now…' or 'Couldn't send just now…'",
-    "No header and no links. For an unknown school, the app's 'page not found'; if the form can't be read, 'The form isn't available just now.'; with no session at all, 'The school isn't taking applications here yet.'"
+    "No header and no links. For an unknown school, the app's 'page not found'; if the form can't be read, 'The form isn't available just now.'; with no session at all, 'The school isn't taking applications here yet.'",
+    "Under the heading, 'Applied already? Check your application →'. On the confirmation, the reference and, once, the private code ('Your private code K7QM-2XDP: with the reference number, it opens your application's own page. Keep it to yourself.') with 'Check your application →'; for an entry Class, that the school checks each claim against the proof uploaded and the originals come when a child offered a seat is admitted"
    ],
    "actions": [
     {
@@ -5597,7 +5716,19 @@
      "label": "See the lists and notices →",
      "to": "/apply/[school]/lists",
      "when": "An entry Class (Nursery, KG or Class I) is chosen after its forms have closed",
-     "at": "app/apply/[school]/ApplyForm.tsx:1033"
+     "at": "app/apply/[school]/ApplyForm.tsx:1051"
+    },
+    {
+     "label": "Applied already? Check your application →",
+     "to": "/apply/[school]/status",
+     "when": null,
+     "at": "app/apply/[school]/page.tsx:60"
+    },
+    {
+     "label": "Check your application →",
+     "to": "/apply/[school]/status",
+     "when": "On the confirmation, with the reference filled in",
+     "at": "app/apply/[school]/ApplyForm.tsx:412"
     }
    ],
    "access": [
@@ -5658,6 +5789,12 @@
      "to": "/apply/[school]",
      "when": null,
      "at": "app/apply/[school]/lists/page.tsx:83"
+    },
+    {
+     "label": "Check your own application →",
+     "to": "/apply/[school]/status",
+     "when": null,
+     "at": "app/apply/[school]/lists/page.tsx:85"
     }
    ],
    "access": [
@@ -5681,6 +5818,76 @@
    ],
    "differences": "None. Everyone sees the same lists; the page never asks who is signed in.",
    "asBuilt": "The page reads only entry_public_lists through the service role, which may run that one function and touch no table (migration 20261008120000). The function gives a school's published schemes until their closing day and, for each entry Class, only what is up today in India: the children who applied (not declined or withdrawn) from 'List of applicants put up', their points from 'Every applicant's points put up', the first list from its day once the office has published it, and the draws with no result until their day ends. The owner decided (8 October 2026): all three on the scheme's days, the first list on its own day even if published earlier, and each family emailed its child's place."
+  },
+  {
+   "route": "/apply/[school]/status",
+   "name": "Check your application",
+   "area": "Public website",
+   "purpose": "An application's own page, for the family that sent it: the reference and the private code open it, with no sign-in. It says how the application stands, for any Class; for Nursery, KG and Class I also each claim's points and the school's check, the place on the first list once it is up, and the questions about the points, with a box to ask in the school's windows (step 18).",
+   "shows": [
+    "The school's name, the heading 'Check your application', what opens it and '← Apply for admission'",
+    "'Reference number' (filled in when the page is opened from the confirmation) and 'Private code', then 'Show my application'; 'That reference number and code don't match an application at this school. Check both, or ask for a new code below.' when they don't",
+    "'Lost the code?': 'Email me a new code', then always 'If that reference number is right, a new code is on its way to the family's email. It replaces the old one.'",
+    "Opened: the child's name, the Class and session, the reference and how it stands ('Received on 5 Dec 2026. The school's office will look at it.', 'On the waiting list.…', 'Offered a seat.…', 'The school is not able to offer a place.' with the school's note, 'Admitted.…')",
+    "For an entry Class: 'Your child's points': the seats applied for, each claim with the school's check ('Accepted', 'Not accepted: the address doesn't match the form', 'Being checked') and its points, 'Points as they stand: 75.'; the first list's day, or the place on it once up ('On the first list: waiting list 3 for the general seats.') with 'See the lists →'",
+    "'Questions about the points': the days for them ('You can ask between 24 Jan 2027 and 3 Feb 2027.', 'You can ask now, until 3 Feb 2027.'), each question with the school's answer or 'Waiting for the school's answer.', and in a window 'Your question' with 'Send the question' (three waiting at most)",
+    "'Look at another application'. A narrow column on a phone and a laptop alike, like the form"
+   ],
+   "actions": [
+    {
+     "label": "Show my application",
+     "does": "Opens the application with the reference and the private code; the code goes in the request, never in the address, and stays only in the page's memory",
+     "calls": "app/api/apply/[school]/status/route.POST",
+     "at": "app/apply/[school]/status/StatusCheck.tsx:97"
+    },
+    {
+     "label": "Email me a new code",
+     "does": "Makes a new code and emails it to the family's sign-in address, replacing the old one (at most every ten minutes); says the same whatever the reference",
+     "calls": "app/api/apply/[school]/status/code/route.POST",
+     "at": "app/apply/[school]/status/StatusCheck.tsx:109"
+    },
+    {
+     "label": "Send the question",
+     "does": "Sends a question about the points, in the school's window, at most three waiting",
+     "calls": "app/api/apply/[school]/status/question/route.POST",
+     "at": "app/apply/[school]/status/StatusCheck.tsx:303"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Apply for admission",
+     "to": "/apply/[school]",
+     "when": null,
+     "at": "app/apply/[school]/status/page.tsx:71"
+    },
+    {
+     "label": "See the lists →",
+     "to": "/apply/[school]/lists",
+     "when": "An entry Class whose first list is up",
+     "at": "app/apply/[school]/status/StatusCheck.tsx:256"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Under /apply, which is on the public list: anyone can open the page, signed in or not; only the reference with its private code opens an application",
+     "at": "lib/supabase/middleware.ts:44",
+     "text": "isUnderPath(path, \"/apply\") ||"
+    }
+   ],
+   "differences": "None. The page never asks who is signed in; the reference and the code decide what opens.",
+   "asBuilt": "The page reads the school's name and words through admission_public_page; the application only through POST /api/apply/<school>/status, which runs admission_status (Rahat's server only) with the reference and the sha-256 hash of the reference and the code (migration 20261008140000). admission_access keeps only those hashes and has no grants. The code is made when a new form arrives (set_admission_code, once), shown on the confirmation and in the 'Application received' email; asked for again, a new one replaces it, at most every ten minutes. The owner decided (8 October 2026): every application has this page; points and questions for the entry Classes; the office answers."
   },
   {
    "route": "/meet-rahat",

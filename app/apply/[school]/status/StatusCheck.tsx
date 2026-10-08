@@ -184,8 +184,9 @@ function Entry({
       const { status, body } = await ask(question);
       if (body?.ok) {
         setQuestion("");
-        setDone(copy.questions.sent);
+        // The page shows the question once it has read it back; then the word that it went.
         await refresh();
+        setDone(copy.questions.sent);
       } else {
         setError(
           body?.error === "too_many"

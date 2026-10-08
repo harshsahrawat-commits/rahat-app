@@ -37,6 +37,8 @@
 --     server: a family's question, in a query window, at most three waiting.
 --   answer_admission_question(question, answer)  whoever holds pupils.admit:
 --     answers once.
+--   note_admission_answer_email(question, emailed)  the same people: whether
+--     the answer's email reached the family, so the register says so.
 --
 -- Nothing here changes what the deployed app reads or writes: two new tables
 -- and new functions.
@@ -44,7 +46,8 @@
 -- HINTS raised here: admission_status_unknown, admission_questions_entry_only,
 -- admission_questions_closed, admission_question_invalid,
 -- admission_questions_too_many, admission_questions_not_allowed,
--- admission_answer_invalid, admission_question_answered.
+-- admission_answer_invalid, admission_question_answered,
+-- admission_question_unanswered.
 
 -- ─── the private code ───────────────────────────────────────────────────────
 
@@ -129,6 +132,8 @@ create table public.admission_questions (
   answer text check (answer is null or (char_length(answer) between 1 and 2000 and answer = btrim(answer))),
   answered_at timestamptz,
   answered_by uuid references public.staff(id) on delete set null,
+  -- Whether the answer's email reached the family: null until Rahat tried.
+  answer_emailed boolean,
   check ((answer is null) = (answered_at is null)),
   foreign key (application_id, school_id) references public.admission_applications(id, school_id) on delete cascade,
   unique (id, school_id)
@@ -340,3 +345,28 @@ revoke execute on function public.answer_admission_question(uuid, text) from pub
 grant execute on function public.answer_admission_question(uuid, text) to authenticated;
 comment on function public.answer_admission_question(uuid, text) is
   'For whoever holds pupils.admit: answers a family''s question, once. docs/admissions.md, step 18.';
+
+create or replace function public.note_admission_answer_email(p_question_id uuid, p_emailed boolean)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_q public.admission_questions;
+begin
+  select * into v_q from public.admission_questions where id = p_question_id for update;
+  if not found or not public.has_ability(v_q.school_id, 'pupils.admit') then
+    raise exception 'only staff who admit children answer questions' using errcode = 'insufficient_privilege', hint = 'admission_questions_not_allowed';
+  end if;
+  if v_q.answered_at is null then
+    raise exception 'this question has no answer yet' using errcode = 'check_violation', hint = 'admission_question_unanswered';
+  end if;
+  update public.admission_questions set answer_emailed = coalesce(p_emailed, false) where id = p_question_id;
+end;
+$$;
+revoke execute on function public.note_admission_answer_email(uuid, boolean) from public, anon;
+grant execute on function public.note_admission_answer_email(uuid, boolean) to authenticated;
+comment on function public.note_admission_answer_email(uuid, boolean) is
+  'For whoever holds pupils.admit: whether the email with an answer reached the family. docs/admissions.md, step 18.';

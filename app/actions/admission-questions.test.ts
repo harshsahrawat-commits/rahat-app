@@ -60,6 +60,8 @@ describe("answering a family's question", () => {
       question: "Why 50?",
       answer: "Rohini is 2 to 5 km away.",
     });
+    // The register says whether the email went.
+    expect(supabase.callsFor("rpc.note_admission_answer_email")[0]?.args[0]).toEqual({ p_question_id: Q, p_emailed: true });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
@@ -80,8 +82,9 @@ describe("answering a family's question", () => {
 
   it("says so when the email couldn't go; the answer stays saved", async () => {
     mockSend.mockResolvedValue({ ok: false, skipped: true });
-    as("office", answered);
+    const supabase = as("office", answered);
     expect(await answerQuestion("sunrise", Q, "An answer")).toEqual({ ok: true, emailed: false });
+    expect(supabase.callsFor("rpc.note_admission_answer_email")[0]?.args[0]).toEqual({ p_question_id: Q, p_emailed: false });
     as("office", { ...answered, "admission_application_people.select": { data: null } });
     expect(await answerQuestion("sunrise", Q, "An answer")).toEqual({ ok: true, emailed: false });
   });
