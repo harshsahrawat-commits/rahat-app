@@ -42,6 +42,7 @@ const HINTS: Record<string, string> = {
   entry_list_stale: words.stale,
   entry_list_twins_apart: words.twinsApart,
   entry_twins_invalid: words.twinsInvalid,
+  entry_twins_drawn: words.twinsDrawn,
 };
 
 function refusal(error: { code?: string; hint?: string | null; message?: string }, where: string): { ok: false; error: string } {

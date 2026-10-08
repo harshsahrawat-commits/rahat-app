@@ -1477,6 +1477,169 @@ export type Database = {
           },
         ]
       }
+      entry_draw_results: {
+        Row: {
+          draw_id: string
+          held_at: string
+          id: string
+          present: string | null
+          reason: string | null
+          recorded_at: string
+          recorded_by: string | null
+          school_id: string
+          video: string
+        }
+        Insert: {
+          draw_id: string
+          held_at: string
+          id?: string
+          present?: string | null
+          reason?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id: string
+          video: string
+        }
+        Update: {
+          draw_id?: string
+          held_at?: string
+          id?: string
+          present?: string | null
+          reason?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id?: string
+          video?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_draw_results_draw_id_school_id_fkey"
+            columns: ["draw_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_draws"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "entry_draw_results_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entry_draw_slips: {
+        Row: {
+          application_id: string
+          position: number
+          result_id: string
+          school_id: string
+        }
+        Insert: {
+          application_id: string
+          position: number
+          result_id: string
+          school_id: string
+        }
+        Update: {
+          application_id?: string
+          position?: number
+          result_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_draw_slips_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "entry_draw_slips_result_id_school_id_fkey"
+            columns: ["result_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_draw_results"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      entry_draws: {
+        Row: {
+          class_level_id: string
+          held_at: string
+          id: string
+          kind: string
+          method: string
+          notice_failed: number | null
+          notice_sent: number | null
+          noticed_at: string | null
+          place: string
+          points: number | null
+          scheduled_at: string
+          scheduled_by: string | null
+          scheme_id: string
+          school_id: string
+          seat_group: string
+        }
+        Insert: {
+          class_level_id: string
+          held_at: string
+          id?: string
+          kind: string
+          method?: string
+          notice_failed?: number | null
+          notice_sent?: number | null
+          noticed_at?: string | null
+          place: string
+          points?: number | null
+          scheduled_at?: string
+          scheduled_by?: string | null
+          scheme_id: string
+          school_id: string
+          seat_group: string
+        }
+        Update: {
+          class_level_id?: string
+          held_at?: string
+          id?: string
+          kind?: string
+          method?: string
+          notice_failed?: number | null
+          notice_sent?: number | null
+          noticed_at?: string | null
+          place?: string
+          points?: number | null
+          scheduled_at?: string
+          scheduled_by?: string | null
+          scheme_id?: string
+          school_id?: string
+          seat_group?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_draws_scheduled_by_fkey"
+            columns: ["scheduled_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entry_draws_scheme_id_class_level_id_fkey"
+            columns: ["scheme_id", "class_level_id"]
+            isOneToOne: false
+            referencedRelation: "entry_scheme_classes"
+            referencedColumns: ["scheme_id", "class_level_id"]
+          },
+          {
+            foreignKeyName: "entry_draws_scheme_id_school_id_fkey"
+            columns: ["scheme_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "entry_schemes"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       entry_list_entries: {
         Row: {
           application_id: string
@@ -3827,6 +3990,26 @@ export type Database = {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
       }
+      entry_block_members: {
+        Args: {
+          p_class_level_id: string
+          p_kind: string
+          p_points: number
+          p_scheme_id: string
+          p_seat_group: string
+        }
+        Returns: {
+          application_id: string
+          unit: string
+        }[]
+      }
+      entry_draw_members: {
+        Args: { p_draw_id: string }
+        Returns: {
+          application_id: string
+          unit: string
+        }[]
+      }
       entry_level_offers: {
         Args: { p_school_id: string }
         Returns: {
@@ -3922,6 +4105,10 @@ export type Database = {
       // Section, a Class with no level, and attendance carries no subject
       // since step 5a), but Postgres records no nullability for a RETURNS
       // TABLE column, so a regeneration types them non-null.
+      note_entry_draw_notice: {
+        Args: { p_draw_id: string; p_failed: number; p_sent: number }
+        Returns: undefined
+      }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
@@ -4035,6 +4222,21 @@ export type Database = {
       record_book_list: {
         Args: { p_class_level_id: string; p_list_id: string; p_school_id: string }
         Returns: number
+      }
+      record_entry_draw: {
+        Args: {
+          p_draw_id: string
+          p_held_at: string
+          p_order: string[]
+          p_present?: string
+          p_reason?: string
+          p_video: string
+        }
+        Returns: string
+      }
+      schedule_entry_draws: {
+        Args: { p_at: string; p_class_level_id: string; p_place: string; p_scheme_id: string }
+        Returns: string[]
       }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {

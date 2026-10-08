@@ -48,6 +48,6 @@ describe("the lists page's words (docs/admissions.md, step 16)", () => {
     expect(copy.groupLine(20, "points", 2)).toBe("20 seats, by points, 2 of them left empty by other groups.");
     expect(copy.groupChildren(31, "lottery", 22)).toBe("31 children for 22 seats: the draw decides who is offered a seat and the waiting list's order.");
     expect(copy.groupChildren(3, "lottery", 22)).toBe("3 children: every one is offered a seat.");
-    expect(copy.state.drawPending(2, 7)).toBe("This list needs 2 draws of lots for 7 children before it can be published. Recording a draw isn't in Rahat yet.");
+    expect(copy.state.drawPending(2, 7)).toBe("This list needs 2 draws of lots for 7 children before it can be published. Schedule and record them in Draws of lots.");
   });
 });

@@ -135,6 +135,16 @@ export default async function ListsPage({
             ) : null}
           </p>
           {firstList ? <p className="text-[15px] text-muted">{copy.firstListDay(formatDate(firstList))}</p> : null}
+          {page.list && chosen ? (
+            <p className="text-[18px]">
+              <Link
+                href={`/${school}/admissions/entry-level/draws?session=${chosen.id}&class=${klass.classLevelId}`}
+                className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
+              >
+                {copy.draws}
+              </Link>
+            </p>
+          ) : null}
           {decides ? (
             <ListActions
               key={klass.classLevelId}
