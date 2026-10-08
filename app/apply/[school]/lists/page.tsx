@@ -5,6 +5,7 @@ import { drawWhen } from "@/lib/admissions/entry-draws";
 import { orderEntries, seatPlan, standingOf, twinsOf, type ListGroup } from "@/lib/admissions/entry-lists";
 import { listEntries, pointsByCriterion, type PublicClass, type PublicLists, type PublicScheme } from "@/lib/admissions/entry-public";
 import { formatDate } from "@/lib/dates";
+import { PAGE_GUTTER } from "@/lib/page-frame";
 import { SLUG_PATTERN } from "@/lib/school/reserved-slugs";
 import { settingsFromRows } from "@/lib/settings/registry";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -71,9 +72,10 @@ export default async function PublicListsPage({
     `inline-flex min-h-[44px] items-center rounded-md border px-3 text-[15px] ${active ? "border-text bg-text text-bg" : "border-edge text-text hover:border-text"}`;
 
   return (
-    <main className="min-h-[100dvh] px-4 py-10 sm:px-6 sm:py-14">
+    <main className={`min-h-[100dvh] py-10 sm:py-14 ${PAGE_GUTTER}`}>
       <style>{PRINT_STYLE}</style>
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col">
+      {/* Edge to edge, like Rahat's pages on a wide screen: the width goes to the tables' columns. */}
+      <div className="flex w-full flex-col">
         <p className="text-[15px] font-medium uppercase tracking-[0.08em] text-muted">{page.school.name}</p>
         <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
         <p className="no-print mt-3 max-w-[64ch] text-[18px] leading-[1.55] text-muted">{copy.intro}</p>
@@ -117,7 +119,7 @@ export default async function PublicListsPage({
 /** The draws of lots not held yet: Delhi's notice on the website (paragraph 16), no names. */
 function Draws({ scheme, copy }: { scheme: PublicScheme; copy: PublicListsCopy }) {
   return (
-    <section className="no-print mt-6 flex flex-col gap-3 rounded-md border border-border bg-surface p-5" aria-labelledby="draws-heading">
+    <section className="no-print mt-6 flex max-w-[64rem] flex-col gap-3 rounded-md border border-border bg-surface p-5" aria-labelledby="draws-heading">
       <h3 id="draws-heading" className="font-heading font-semibold text-text text-[22px] leading-[1.3]">
         {copy.draws.heading}
       </h3>
@@ -244,7 +246,7 @@ function firstList(scheme: PublicScheme, klass: PublicClass, copy: PublicListsCo
             reference: e.reference,
             notes: [
               ...(twins.length > 0 ? [copy.table.twin(twins)] : []),
-              ...(e.appliedGroup !== e.seatGroup ? [copy.table.moved(copy.groups[e.appliedGroup])] : []),
+              ...(e.appliedGroup !== e.seatGroup ? [copy.table.moved(e.appliedGroup)] : []),
             ],
             applied: null,
             cells: pointsByCriterion(scheme.criteria, c.breakdown).map((p) => (p.points === null ? copy.table.noClaim : String(p.points))),

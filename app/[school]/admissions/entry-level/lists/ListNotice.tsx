@@ -62,7 +62,8 @@ export default function ListNotice({
                 busy={action.pending}
                 onClick={() =>
                   action.run(() => emailListFamilies(school, listId), {
-                    doneMessage: (r) => (typeof r.notice === "object" ? words.done(r.notice.sent, r.notice.failed) : words.already),
+                    // Sent, the page redraws with how many it reached; only "someone sent it already" needs saying.
+                    doneMessage: (r) => (r.notice === "done" ? words.already : ""),
                     onDone: () => setAsking(false),
                   })
                 }

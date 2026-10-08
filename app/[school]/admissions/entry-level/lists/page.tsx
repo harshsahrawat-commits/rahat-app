@@ -202,7 +202,7 @@ export default async function ListsPage({
                 </h2>
                 <p className="text-[18px] text-text">{copy.groupLine(g.seats, g.fill, g.passed)}</p>
                 {page.list ? (
-                  <p className="text-[15px] text-muted">{inGroup.length > 0 ? copy.groupChildren(inGroup.length, g.fill, g.seats) : copy.noChildren}</p>
+                  <p className="text-[15px] text-muted">{inGroup.length > 0 ? copy.groupChildren(inGroup.length, g.fill, g.seats, inGroup.every((e) => e.outcome !== "draw")) : copy.noChildren}</p>
                 ) : null}
               </div>
               {inGroup.length > 0 ? (

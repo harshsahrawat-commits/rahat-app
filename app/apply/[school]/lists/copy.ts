@@ -100,7 +100,8 @@ export function publicListsCopy(t: Terms) {
         }
       },
       twin: (names: string[]) => `Twin of ${names.join(" and ")}: together`,
-      moved: (group: string) => `Applied for ${group.toLowerCase()}`,
+      moved: (group: ListGroup) =>
+        `Applied for ${({ general: "the general seats", sibling: "the seats for brothers and sisters", alumni: "the seats for children of former students", staff_child: "the seats for children of the school's staff" })[group]}`,
     },
 
     /** Short headings for each criterion's points, as on the Lists page. */

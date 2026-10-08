@@ -76,7 +76,15 @@ export default function ClassLists({ sections, columns, terms }: { sections: Pub
           ))}
           {s.rows.length > 0 ? (
             <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full border-collapse text-left text-[15px]">
+              {/* From a laptop width, the same columns in every group, so the tables line up down the page. */}
+              <table className="w-full border-collapse text-left text-[15px] md:table-fixed">
+                <colgroup>
+                  {withPlace ? <col className="md:w-[11rem]" /> : null}
+                  <col className="md:w-[20rem]" />
+                  {withApplied ? <col className="md:w-[18rem]" /> : null}
+                  {withPoints ? columns.map((c) => <col key={c} />) : null}
+                  {withPoints ? <col className="md:w-[6rem]" /> : null}
+                </colgroup>
                 <thead className="bg-surface text-muted">
                   <tr>
                     {withPlace ? (

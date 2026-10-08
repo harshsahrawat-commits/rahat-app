@@ -48,9 +48,10 @@ export function listsCopy(t: Terms) {
       })[g],
     groupLine: (n: number, fill: "points" | "lottery", passed: number) =>
       `${seats(n)}, by ${fill === "points" ? "points" : "lottery"}${passed > 0 ? `, ${passed === 1 ? "1 of them" : `${passed} of them`} left empty by other groups` : ""}.`,
-    groupChildren: (n: number, fill: "points" | "lottery", room: number) =>
+    /** `drawn`: the group's draw is recorded and the list follows it (step 19). */
+    groupChildren: (n: number, fill: "points" | "lottery", room: number, drawn = false) =>
       fill === "lottery" && n > room
-        ? `${children(n)} for ${seats(room)}: the draw decides who is offered a seat and the waiting list's order.`
+        ? `${children(n)} for ${seats(room)}: the draw ${drawn ? "decided" : "decides"} who is offered a seat and the waiting list's order.`
         : n <= room
           ? `${children(n)}: every one is offered a seat.`
           : `${children(n)}: the most points first.`,
@@ -93,12 +94,6 @@ export function listsCopy(t: Terms) {
       ask: "Email each family its child's place and points? It goes once.",
       yes: "Email the families",
       cancel: "Cancel",
-      done: (sent: number, failed: number) =>
-        failed === 0
-          ? `Emailed ${families(sent)}.`
-          : sent === 0
-            ? `Couldn't email the families (${families(failed)}), so tell them another way.`
-            : `Emailed ${families(sent)}; ${families(failed)} couldn't be reached, so tell them another way.`,
       already: "The families have been emailed already.",
     },
 
