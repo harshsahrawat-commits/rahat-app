@@ -3,7 +3,7 @@ import { defaultKind } from "@/lib/permissions/catalogue";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
- * Ending an offered seat (docs/admissions.md, step 21a), with the staff
+ * Ending an offered seat (docs/admissions.md, steps 21a and 21b), with the staff
  * check, the database and the email mocked: who may, what is checked first,
  * what is sent, who is emailed, and the database's refusals in words. The
  * rules themselves are the database's, proven in the tenant-isolation suite.
@@ -18,7 +18,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/email/offer-ended", () => ({ sendOfferEnded: mockSend }));
 
-import { endOffer } from "./entry-offers";
+import { endOffer, lapseOffers } from "./entry-offers";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const [TARA, TARUN] = [id(11), id(12)];
@@ -39,7 +39,8 @@ const family: MockResponses = {
   },
   "admission_application_people.select": { data: [{ application_id: TARA, full_name: "Neha Rao", email: "neha@example.test" }] },
   "schools.select": { data: { name: "Sunrise School" } },
-  "entry_lists.select": { data: { id: id(4) } },
+  // The list the offer was on, as its ending names it.
+  "entry_offer_ends.select": { data: { list_id: id(4), entry_lists: { round: "first" } } },
   "entry_scheme_steps.select": {
     data: [
       { step: "first_list", starts_on: "2027-01-23" },
@@ -84,6 +85,24 @@ describe("ending an offered seat", () => {
     expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ reason: "lapsed", deadline: "2027-02-08" }));
   });
 
+  it("lapsed on the second list: the family had until the day before the later list", async () => {
+    as("office", {
+      ...family,
+      "rpc.end_entry_offer": { data: [TARA] },
+      "entry_offer_ends.select": { data: { list_id: id(5), entry_lists: { round: "second" } } },
+      "entry_scheme_steps.select": {
+        data: [
+          { step: "first_list", starts_on: "2027-01-23" },
+          { step: "second_list", starts_on: "2027-02-09" },
+          { step: "later_list", starts_on: "2027-03-05" },
+          { step: "closing", starts_on: "2027-03-19" },
+        ],
+      },
+    });
+    await endOffer("sunrise", TARA, "lapsed", null, "");
+    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ reason: "lapsed", deadline: "2027-03-04" }));
+  });
+
   it("turned down: no email, the family told the school", async () => {
     const supabase = as("office", family);
     expect(await endOffer("sunrise", TARA, "turned_down", null, "")).toEqual({ ok: true, emailedTo: null, emailFailed: false });
@@ -117,5 +136,37 @@ describe("ending an offered seat", () => {
     mockSend.mockResolvedValue({ ok: false, skipped: true });
     as("office", family);
     expect(await endOffer("sunrise", TARA, "lapsed", null, "")).toEqual({ ok: true, emailedTo: null, emailFailed: true });
+  });
+});
+
+describe("marking the offers past their last day lapsed, before a later list (step 21b)", () => {
+  it("ends each, twins once, emails each family, and leaves the ones settled meanwhile", async () => {
+    const supabase = as("office", family);
+    const calls: string[] = [];
+    supabase.rpc = vi.fn(async (_name: string, args: { p_application_id: string }) => {
+      calls.push(args.p_application_id);
+      if (args.p_application_id === id(13)) return { data: null, error: { code: "23514", hint: "entry_offer_closed" } };
+      return { data: args.p_application_id === TARA ? [TARA, TARUN] : [args.p_application_id], error: null };
+    }) as unknown as typeof supabase.rpc;
+    expect(await lapseOffers("sunrise", [TARA, TARUN, id(13), id(14)])).toEqual({ ok: true, lapsed: 3, emailed: 2, notEmailed: 0 });
+    // Tarun ended with Tara, so he is not asked again.
+    expect(calls).toEqual([TARA, id(13), id(14)]);
+    expect(mockSend).toHaveBeenCalledTimes(2);
+  });
+
+  it("only for whoever admits children, and only real applications", async () => {
+    for (const kind of ["admin", "teacher"] as const) {
+      as(kind, family);
+      expect((await lapseOffers("sunrise", [TARA])).ok, kind).toBe(false);
+    }
+    mockStaffForAction.mockClear();
+    expect((await lapseOffers("sunrise", [])).ok).toBe(false);
+    expect((await lapseOffers("sunrise", ["not-an-id"])).ok).toBe(false);
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("stops at a refusal it can't pass over, and says it", async () => {
+    as("office", { "rpc.end_entry_offer": { error: { code: "42501" } } });
+    expect(await lapseOffers("sunrise", [TARA])).toEqual({ ok: false, error: expect.any(String) });
   });
 });

@@ -3608,7 +3608,8 @@
     "Once accepted: 'This child has been admitted.' with 'Open the child's record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open the child's record'",
     "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give the sign-in'",
     "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
-    "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Accept and admit…' shows only while the offer is open, and 'Offer a seat…' and 'Move to the waiting list' not at all: the lists decide"
+    "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Accept and admit…' shows only while the offer is open, and 'Offer a seat…' and 'Move to the waiting list' not at all: the lists decide",
+    "For an entry-level application, the child's latest list that is up (step 21b): 'Second list: offered a seat in the general seats. The family has until 4 Mar 2027 to complete the admission, with the originals of its claims.', 'Second list: waiting list 1 for the general seats. The next list may offer a seat.', 'Later list: …', 'Admitted from the second list.'; on the last list, '… It was the scheme's last list.'"
    ],
    "actions": [
     {
@@ -3803,7 +3804,7 @@
     }
    ],
    "differences": "Whoever holds 'admit children' (the office by default) sees the application and decides; the admin sees the same page with 'The office decides on applications; as the admin you can see them.' in place of the buttons (the owner, 5 October 2026); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Accept and admit…' (the office only).",
-   "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); they are checked on the claims page (step 15). An entry-level application's offer is read from entry_lists, entry_list_entries and entry_offer_ends (step 21a, migration 20261008160000); ending one is end_entry_offer."
+   "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); they are checked on the claims page (step 15). An entry-level application's offer is read from entry_lists, entry_list_entries and entry_offer_ends (step 21a, migration 20261008160000); ending one is end_entry_offer. The offer is the latest list that is up (step 21b, migration 20261008180000)."
   },
   {
    "route": "/[school]/admissions/[applicationId]/accept",
@@ -4448,7 +4449,7 @@
    "route": "/[school]/admissions/entry-level/lists",
    "name": "Lists",
    "area": "Staff",
-   "purpose": "Each entry Class's first list and waiting list, built from the points that stand after checking claims and the seats each family applied for: who is offered a seat in each set-aside group and in the general seats, who waits, and which seats a draw of lots decides; published once forms have closed and every draw is held, then fixed (step 16).",
+   "purpose": "Each entry Class's first list and waiting list, built from the points that stand after checking claims and the seats each family applied for: who is offered a seat in each set-aside group and in the general seats, who waits, and which seats a draw of lots decides; published once forms have closed and every draw is held, then fixed (step 16). Then, on the days the scheme sets, the second list and one later list offer the seats children did not keep to the children still waiting, by the points as they then stand, once every earlier offer is settled; nobody offered a seat loses it (step 21b).",
    "shows": [
     "'← Entry-level admissions', the heading 'Lists' and what the page is for: seats a group leaves empty pass to the general seats, a child whose claim to a group was refused is placed in the general seats, twins go together, seats filled by lottery and ties on equal points go to a filmed draw of lots, and a published list is fixed",
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no lists.' when it has none",
@@ -4460,20 +4461,23 @@
     "A part for each group of seats, the general seats last ('Seats for brothers and sisters', 'Seats for children of former students', 'Seats for children of the school's staff', 'General seats'): its seats and how they are filled ('20 seats, by points, 2 of them left empty by other groups.'), how many children applied, and a table: the place ('Offered a seat', 'Waiting list 2', 'In the draw', 'Tied at 70 for the last 2 seats: the draw decides', 'Tied at 50: waiting list 3 to 4, by the draw'), the child with the reference ('Twin of Tarun: together', 'Applied for the seats for children of former students; that claim was refused'), each criterion's points ('0, refused', '—' for no claim) and the total",
     "Refusals in words, such as 'The applications or their claims changed since the list was built. Build it again, then publish.'",
     "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
-    "On a published list (step 21a), under a child: 'Admitted', 'Turned the seat down', 'Didn't complete in time: the seat passes down' or 'Offer withdrawn: an original didn't match'"
+    "On a published list (step 21a), under a child: 'Admitted', 'Turned the seat down', 'Didn't complete in time: the seat passes down' or 'Offer withdrawn: an original didn't match'",
+    "'List': 'First list', 'Second list' and 'Later list' for each list the scheme has a day for (step 21b), the latest built chosen first; 'The scheme's second list is on 9 Feb 2027.'; 'Built once the first list is published.' for a list that waits for the one before; on a published list, 'Next: the second list, on 9 Feb 2027 →' or 'This is the scheme's last list.'",
+    "Before a second or later list, 'Offers on the earlier lists': each child still holding an offer ('Ira Rao ADM-…', 'Offered on the first list; the family has until 8 Feb 2027.', or '…; the family's last day was 8 Feb 2027.'), 'Mark the 2 lapsed…', then 'Every offer on the earlier lists is settled.'; publishing waits: '2 offers on the earlier lists are still open. Publish this list once each is settled: admitted, turned down, or marked lapsed after the family's last day.'",
+    "On a later list's draft, each group's seats less those children keep: '2 seats, by points. 3 more are kept by children admitted or still holding an offer.'; a published later list shows its children only ('4 children on this list.'); after the closing day, 'Admissions closed on 19 Mar 2027: no more lists.'"
    ],
    "actions": [
     {
-     "label": "Build the first list / Build it again",
-     "does": "Builds the Class's draft list from the checked points and groups (refused while a claim is unchecked); building again replaces the draft",
+     "label": "Build the first list / Build the second list / Build the later list / Build it again",
+     "does": "Builds the Class's draft next list (the first, then the second and the later one, each once the one before it is published) from the checked points and groups; refused while a claim is unchecked or after the closing day; building again replaces the draft",
      "calls": "app/actions/entry-lists.buildList",
-     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:55"
+     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:60"
     },
     {
-     "label": "Publish the first list… (then 'Publish')",
-     "does": "Asked once more, then publishes and fixes the draft the page showed: only after forms close, with no draw left to hold, and while it still matches the applications and their claims; when the first list's day has come it is up for everyone at once and each family is emailed its child's place and points",
+     "label": "Publish the first list… / Publish the second list… / Publish the later list… (then 'Publish')",
+     "does": "Asked once more, then publishes and fixes the draft the page showed: only after forms close, with no draw left to hold, and while it still matches the applications and their claims; when the first list's day has come it is up for everyone at once and each family is emailed its child's place and points; a second or later list only once every offer on the earlier lists is settled",
      "calls": "app/actions/entry-lists.publishList",
-     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:75"
+     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:80"
     },
     {
      "label": "They're twins",
@@ -4491,7 +4495,13 @@
      "label": "Email the families their places… (then 'Email the families')",
      "does": "From the first list's day, when it was published before it: asked once more, then emails each family its child's place and points, once (twins together), and records how many families it reached",
      "calls": "app/actions/entry-lists.emailListFamilies",
-     "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:64"
+     "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:65"
+    },
+    {
+     "label": "Mark it lapsed… / Mark the N lapsed… (then 'Mark them lapsed')",
+     "does": "Before a later list, once the families' last day has passed: asked once more, then marks those offers lapsed (twins together), withdrawing the applications, and Rahat emails each family; the page says how many couldn't be emailed",
+     "calls": "app/actions/entry-offers.lapseOffers",
+     "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:60"
     }
    ],
    "leadsTo": [
@@ -4499,19 +4509,19 @@
      "label": "← Entry-level admissions",
      "to": "/[school]/admissions/entry-level",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:224"
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:302"
     },
     {
      "label": "Checking claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Claims of the Class are still to check",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:130"
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:174"
     },
     {
      "label": "Draws of lots →",
      "to": "/[school]/admissions/entry-level/draws",
      "when": "Once the Class's list has been built",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:142"
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:195"
     },
     {
      "label": "Go to your home",
@@ -4530,6 +4540,12 @@
      "to": "/sign-in",
      "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
      "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "A child's name under 'Offers on the earlier lists'",
+     "to": "/[school]/admissions/[applicationId]",
+     "when": "Before a later list, while an offer on an earlier list is open: the office admits the child or records the family's no there",
+     "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:51"
     }
    ],
    "access": [
@@ -4567,7 +4583,7 @@
      ],
      "result": "opens",
      "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who builds and publishes",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:51",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:55",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -4579,12 +4595,12 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:56",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:60",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
    "differences": "Whoever holds 'admit children' builds, publishes and confirms twins; the admin sees the same lists and twins with 'The office builds and publishes the lists; as the admin you can see them.' in place of the buttons.",
-   "asBuilt": "Everything is read through the person's own client (row-level security). Building is build_entry_list, which fills entry_list_entries from entry_list_compute; publishing is publish_entry_list, only from the draft the page showed, after forms close, with no draw left and still matching the data; since step 19 (migration 20261007140000) a draw recorded in Draws of lots settles its block, and the list follows the order the slips came out in; twins are confirm_entry_twins and separate_entry_twins (migration 20261007120000). The ledger records each build with its counts, each publishing and each twins decision. The owner decided (7 October 2026): draw first, every tie to the draw, twins together with one seat over. Since step 17 (migration 20261008120000) a published list is up on the school's public page from its first-list day, and publishing on or after that day, or the page's button, emails each family through start_entry_list_notice and note_entry_list_notice."
+   "asBuilt": "Everything is read through the person's own client (row-level security). Building is build_entry_list, which fills entry_list_entries from entry_list_compute; publishing is publish_entry_list, only from the draft the page showed, after forms close, with no draw left and still matching the data; since step 19 (migration 20261007140000) a draw recorded in Draws of lots settles its block, and the list follows the order the slips came out in; twins are confirm_entry_twins and separate_entry_twins (migration 20261007120000). The ledger records each build with its counts, each publishing and each twins decision. The owner decided (7 October 2026): draw first, every tie to the draw, twins together with one seat over. Since step 17 (migration 20261008120000) a published list is up on the school's public page from its first-list day, and publishing on or after that day, or the page's button, emails each family through start_entry_list_notice and note_entry_list_notice. Later lists (step 21b, migration 20261008180000): entry_lists.round is 'first', 'second' or 'later'; build_entry_list and publish_entry_list work on the next round (entry_list_next_round); entry_list_compute keeps the seats of children admitted or still holding an offer and places everyone else again; the open offers are read from entry_list_entries and entry_offer_ends, and lapsed through end_entry_offer."
   },
   {
    "route": "/[school]/admissions/entry-level/draws",
@@ -4633,13 +4649,13 @@
      "label": "← Lists",
      "to": "/[school]/admissions/entry-level/lists",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:182"
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:188"
     },
     {
      "label": "Checking claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Claims of the Class are still to check",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:124"
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:130"
     },
     {
      "label": "Print the slips",
@@ -4701,7 +4717,7 @@
      ],
      "result": "opens",
      "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who schedules and records",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:50",
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:51",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -4713,12 +4729,12 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:55",
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:56",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
    "differences": "Whoever holds 'admit children' schedules, moves and records the draws while the list is not published; the admin sees the same draws and slips with 'The office schedules and records the draws; as the admin you can see them.' in place of the buttons.",
-   "asBuilt": "Everything is read through the person's own client (row-level security). Scheduling is schedule_entry_draws (refused once the list is published, while a claim is unchecked, or for a time that has passed), then entry_draw_members and one email per family through Resend, counted by note_entry_draw_notice; recording is record_entry_draw, from the draw's day in India, every slip exactly once, a video place always and a reason when it is recorded again, then the draft list is built again (migration 20261007140000). Results are kept, never changed; the newest counts while it covers every child in the block, so a child added later sends the draw back to be held again. The ledger records each scheduling, notice and result. The owner decided (7 October 2026): Rahat emails the families, the office records where the video is kept, and a recorded draw is fixed, put right only by recording it again with a reason."
+   "asBuilt": "Everything is read through the person's own client (row-level security). Scheduling is schedule_entry_draws (refused once the list is published, while a claim is unchecked, or for a time that has passed), then entry_draw_members and one email per family through Resend, counted by note_entry_draw_notice; recording is record_entry_draw, from the draw's day in India, every slip exactly once, a video place always and a reason when it is recorded again, then the draft list is built again (migration 20261007140000). Results are kept, never changed; the newest counts while it covers every child in the block, so a child added later sends the draw back to be held again. The ledger records each scheduling, notice and result. The owner decided (7 October 2026): Rahat emails the families, the office records where the video is kept, and a recorded draw is fixed, put right only by recording it again with a reason. Since step 21b the page follows the latest list built, so a draw the next list needs is scheduled and recorded while a list is left to build (migration 20261008180000)."
   },
   {
    "route": "/[school]/admissions/entry-level/draws/slips",
@@ -5790,7 +5806,7 @@
    "route": "/apply/[school]/lists",
    "name": "Admission lists",
    "area": "Public website",
-   "purpose": "A school's public entry-level lists for Nursery, KG and Class I, as Delhi asks schools to put them up: the children who applied, every applicant's points criterion by criterion, then the first list with its waiting list, each from the day the school set in its scheme, and the draws of lots not held yet. No sign-in; reached from the QR page once forms close, and printable for the notice board (step 17).",
+   "purpose": "A school's public entry-level lists for Nursery, KG and Class I, as Delhi asks schools to put them up: the children who applied, every applicant's points criterion by criterion, then the first list with its waiting list, each from the day the school set in its scheme, and the draws of lots not held yet. No sign-in; reached from the QR page once forms close, and printable for the notice board (step 17). From their days, the second list and the later one, above the first (step 21b).",
    "shows": [
     "The school's name, the heading 'Admission lists', what they are (each put up on the day the school set, as the Directorate of Education asks; lotteries and ties go to a draw of lots before the parents) and '← Apply for admission'",
     "'Admissions for 2027-28' (session buttons when two schemes are open), and 'No admission lists are up right now.' when there is none",
@@ -5800,7 +5816,8 @@
     "'Nursery: Every applicant's points': each criterion's points as they stand after the school's checks ('being checked' for a claim not yet checked, '—' for none) and the total",
     "'Nursery: First list': when it went up, the days for questions about the points, the seats ('Nursery has 12 seats. A quarter, 3, are filled by the Directorate of Education's own lottery.'), then each group of seats with its seats and children, and a table: 'Offered a seat' or 'Waiting list 2', the child with the reference ('Twin of Tarun Rao: together', 'Applied for the seats for children of former students'), each criterion's points and the total",
     "'Find a child' (a name or a reference number) with 'Showing 1 of 15 children.' or 'No child matches that.'; 'Print this list' for the notice board",
-    "On a phone each table keeps the place, the child and the total, and each criterion's points move under the name; from a laptop every column shows, the same widths in every group"
+    "On a phone each table keeps the place, the child and the total, and each criterion's points move under the name; from a laptop every column shows, the same widths in every group",
+    "From its day, each later list above the first (step 21b): 'Nursery: Second list', 'Put up on 9 Feb 2027. It offers the seats children did not take up to the children still waiting: those offered a seat come first in each group, then the waiting list in order. Children admitted, or offered a seat on an earlier list, are on that list.', its print button and search, and each group with its children ('4 children.'); under the first list, 'The second list goes up on 9 Feb 2027.' until then"
    ],
    "actions": [
     {
@@ -5811,9 +5828,15 @@
     },
     {
      "label": "Print this list",
-     "does": "Opens the browser's print window; the page's print style leaves the Class's lists, every row and column, without the page's controls",
+     "does": "Opens the browser's print window; the page's print style leaves the Class's lists, every row and column, without the page's controls; shown while the first list is the only one up",
      "calls": null,
-     "at": "app/apply/[school]/lists/page.tsx:210"
+     "at": "app/apply/[school]/lists/page.tsx:243"
+    },
+    {
+     "label": "Print the lists",
+     "does": "With a second or later list up, one button above the newest: opens the browser's print window for the Class's lists together (step 21b)",
+     "calls": null,
+     "at": "app/apply/[school]/lists/page.tsx:214"
     }
    ],
    "leadsTo": [
@@ -5850,7 +5873,7 @@
     }
    ],
    "differences": "None. Everyone sees the same lists; the page never asks who is signed in.",
-   "asBuilt": "The page reads only entry_public_lists through the service role, which may run that one function and touch no table (migration 20261008120000). The function gives a school's published schemes until their closing day and, for each entry Class, only what is up today in India: the children who applied (not declined or withdrawn) from 'List of applicants put up', their points from 'Every applicant's points put up', the first list from its day once the office has published it, and the draws with no result until their day ends. The owner decided (8 October 2026): all three on the scheme's days, the first list on its own day even if published earlier, and each family emailed its child's place."
+   "asBuilt": "The page reads only entry_public_lists through the service role, which may run that one function and touch no table (migration 20261008120000). The function gives a school's published schemes until their closing day and, for each entry Class, only what is up today in India: the children who applied (not declined or withdrawn) from 'List of applicants put up', their points from 'Every applicant's points put up', the first list from its day once the office has published it, and the draws with no result until their day ends. The owner decided (8 October 2026): all three on the scheme's days, the first list on its own day even if published earlier, and each family emailed its child's place. The later lists come from entry_public_lists' 'later' (step 21b, migration 20261008180000)."
   },
   {
    "route": "/apply/[school]/status",
@@ -5865,7 +5888,8 @@
     "For an entry Class: 'Your child's points': the seats applied for, each claim with the school's check ('Accepted', 'Not accepted: the address doesn't match the form', 'Being checked') and its points, 'Points as they stand: 75.'; the first list's day, or the place on it once up ('On the first list: waiting list 3 for the general seats.') with 'See the lists →'",
     "'Questions about the points': the days for them ('You can ask between 24 Jan 2027 and 3 Feb 2027.', 'You can ask now, until 3 Feb 2027.'), each question with the school's answer or 'Waiting for the school's answer.', and in a window 'Your question' with 'Send the question' (three waiting at most)",
     "'Look at another application'. A narrow column on a phone and a laptop alike, like the form",
-    "Once the first list is up (step 21a): 'On the first list: offered a seat in the general seats. To complete the admission, come to the school's office by 8 Feb 2027 with the original papers for your claims…', or how the offer ended ('The offer of a seat was withdrawn: the original paper for \"Distance from home\" didn't match the copy uploaded…', 'The time to complete the admission ended on…', 'You turned the offered seat down.')"
+    "Once the first list is up (step 21a): 'On the first list: offered a seat in the general seats. To complete the admission, come to the school's office by 8 Feb 2027 with the original papers for your claims…', or how the offer ended ('The offer of a seat was withdrawn: the original paper for \"Distance from home\" didn't match the copy uploaded…', 'The time to complete the admission ended on…', 'You turned the offered seat down.')",
+    "The child's latest list that is up (step 21b): 'On the second list: offered a seat in the general seats.', 'On the second list: waiting list 1 for the general seats.', 'On the later list: …'"
    ],
    "actions": [
     {
@@ -5921,7 +5945,7 @@
     }
    ],
    "differences": "None. The page never asks who is signed in; the reference and the code decide what opens.",
-   "asBuilt": "The page reads the school's name and words through admission_public_page; the application only through POST /api/apply/<school>/status, which runs admission_status (Rahat's server only) with the reference and the sha-256 hash of the reference and the code (migration 20261008140000). admission_access keeps only those hashes and has no grants. The code is made when a new form arrives (set_admission_code, once), shown on the confirmation and in the 'Application received' email; asked for again, a new one replaces it, at most every ten minutes. The owner decided (8 October 2026): every application has this page; points and questions for the entry Classes; the office answers."
+   "asBuilt": "The page reads the school's name and words through admission_public_page; the application only through POST /api/apply/<school>/status, which runs admission_status (Rahat's server only) with the reference and the sha-256 hash of the reference and the code (migration 20261008140000). admission_access keeps only those hashes and has no grants. The code is made when a new form arrives (set_admission_code, once), shown on the confirmation and in the 'Application received' email; asked for again, a new one replaces it, at most every ten minutes. The owner decided (8 October 2026): every application has this page; points and questions for the entry Classes; the office answers. The place is the latest list that is up (admission_status, step 21b)."
   },
   {
    "route": "/meet-rahat",

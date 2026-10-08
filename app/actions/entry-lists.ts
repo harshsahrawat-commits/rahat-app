@@ -1,19 +1,21 @@
 "use server";
 
 /**
- * The entry-level lists (docs/admissions.md, steps 16 and 17): build an entry
- * Class's first list, publish it, confirm or separate twins, and email each
- * family its child's place once the list is up. Whoever holds "admit
+ * The entry-level lists (docs/admissions.md, steps 16, 17 and 21b): build an
+ * entry Class's next list (the first, then the second and the later one on
+ * their days), publish it, confirm or separate twins, and email each family
+ * on it its child's place once the list is up. Whoever holds "admit
  * children" (pupils.admit) does each; the admin only sees, as for
  * applications and claims (the owner, 5 October 2026). The database holds the
  * rules (build_entry_list, publish_entry_list, confirm_entry_twins and
  * separate_entry_twins, migration 20261007120000; start_entry_list_notice and
- * note_entry_list_notice, migration 20261008120000) and says why it refuses;
+ * note_entry_list_notice, migration 20261008120000; the later lists,
+ * migration 20261008180000) and says why it refuses;
  * a refusal arrives here in plain words. The school comes from the address
  * (#34).
  *
  * The email goes when the list goes up (the owner, 8 October 2026): at
- * publishing, when the first list's day has come; otherwise from the Lists
+ * publishing, when the list's day has come; otherwise from the Lists
  * page on that day, since Rahat has no scheduled jobs. It is best effort: the
  * list is published whatever happens, and the page says how many families
  * the email reached.
@@ -21,7 +23,7 @@
 
 import { revalidatePath } from "next/cache";
 import { listsCopy } from "@/app/[school]/admissions/entry-level/lists/copy";
-import type { ListGroup } from "@/lib/admissions/entry-lists";
+import { ROUND_STEP, ROUNDS, type ListGroup, type Round } from "@/lib/admissions/entry-lists";
 import { offerDeadline } from "@/lib/admissions/entry-offers";
 import { readCriterionKinds } from "@/lib/admissions/entry-scheme";
 import { sendListNotice, type ListNoticeInput } from "@/lib/email/list-notice";
@@ -61,6 +63,9 @@ const HINTS: Record<string, string> = {
   entry_twins_drawn: words.twinsDrawn,
   entry_list_not_published: words.notPublished,
   entry_list_not_public: words.notPublic,
+  entry_list_none_left: words.noneLeft,
+  entry_lists_closed: words.closed,
+  entry_list_offers_open: words.offersOpen,
 };
 
 function refusal(error: { code?: string; hint?: string | null; message?: string }, where: string): { ok: false; error: string } {
@@ -70,7 +75,7 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
   return { ok: false, error: words.couldntSave };
 }
 
-/** Builds (or builds again) a Class's draft first list from the checked points and groups. */
+/** Builds (or builds again) a Class's draft next list from the checked points and groups. */
 export async function buildList(slug: string, schemeId: string, classLevelId: string): Promise<ListResult> {
   if (!isUuid(schemeId) || !isUuid(classLevelId)) return { ok: false, error: words.gone };
   const g = await gate(slug);
@@ -83,7 +88,7 @@ export async function buildList(slug: string, schemeId: string, classLevelId: st
 
 /**
  * Publishes the draft the page showed (`seen` is its built time), and fixes
- * it; when the first list's day has come, it is up at once and each family
+ * it; when the list's day has come, it is up at once and each family on it
  * is emailed its child's place.
  */
 export async function publishList(slug: string, listId: string, seen: string): Promise<NoticeResult> {
@@ -133,7 +138,7 @@ async function sendFamilies(actor: StaffActor, listId: string): Promise<{ sent: 
   let sent = 0;
   let failed = 0;
   try {
-    const list = await supabase.from("entry_lists").select("scheme_id, class_level_id").eq("id", listId).single();
+    const list = await supabase.from("entry_lists").select("scheme_id, class_level_id, round").eq("id", listId).single();
     if (list.error) throw list.error;
     const [scheme, steps, klass, school, criteria, kinds, entries] = await Promise.all([
       supabase.from("entry_schemes").select("academic_sessions!inner(name)").eq("id", list.data.scheme_id).single(),
@@ -155,11 +160,18 @@ async function sendFamilies(actor: StaffActor, listId: string): Promise<{ sent: 
     if (apps.error || people.error) throw new Error("couldn't read the children or their families");
     const known = new Set((criteria.data ?? []).map((c) => c.kind));
     const label = (kind: string) => copy.columns[kind] ?? kinds.find((k) => k.code === kind)?.label ?? kind;
-    const queryDays = steps.data.find((s) => s.step === "first_queries");
+    const round = list.data.round as Round;
+    // The questions about this list: the first and the second have their windows; the later one none.
+    const queryDays = steps.data.find((s) => s.step === (round === "first" ? "first_queries" : round === "second" ? "second_queries" : ""));
     const queries = queryDays ? { from: queryDays.starts_on, until: queryDays.ends_on } : null;
-    const firstListOn = steps.data.find((s) => s.step === "first_list")?.starts_on ?? "";
+    const listOn = steps.data.find((s) => s.step === ROUND_STEP[round])?.starts_on ?? "";
     // The day before the next list (step 21a): a family offered a seat completes the admission by then.
-    const admitBy = firstListOn ? offerDeadline(steps.data, firstListOn) : null;
+    const admitBy = listOn ? offerDeadline(steps.data, listOn) : null;
+    // The next list's day, or none when this is the last (step 21b).
+    const nextListOn =
+      ROUNDS.slice(ROUNDS.indexOf(round) + 1)
+        .map((r) => steps.data.find((s) => s.step === ROUND_STEP[r])?.starts_on)
+        .find((d): d is string => Boolean(d)) ?? null;
 
     const byEmail = new Map<string, { parent: string; children: ListNoticeInput["children"] }>();
     for (const e of entries.data) {
@@ -186,6 +198,8 @@ async function sendFamilies(actor: StaffActor, listId: string): Promise<{ sent: 
     for (const [to, family] of byEmail) {
       const result = await sendListNotice({
         to,
+        round,
+        nextListOn,
         parentName: family.parent,
         children: family.children,
         school: school.data.name,

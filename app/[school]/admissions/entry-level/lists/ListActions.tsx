@@ -1,12 +1,13 @@
 "use client";
 
 /**
- * Building and publishing an entry Class's first list (docs/admissions.md,
- * step 16), for whoever admits children. Building is safe to repeat: it
- * rebuilds the draft. Publishing is asked once more, since a published list
- * is fixed, and is saved only from the draft this page showed. The actions
- * revalidate the school's pages, so the page redraws with the list
- * (useSetupAction, which also wakes a redraw Next.js 15.5 leaves stuck, #252).
+ * Building and publishing an entry Class's next list (docs/admissions.md,
+ * steps 16 and 21b), for whoever admits children. Building is safe to
+ * repeat: it rebuilds the draft. Publishing is asked once more, since a
+ * published list is fixed, and is saved only from the draft this page
+ * showed. The actions revalidate the school's pages, so the page redraws
+ * with the list (useSetupAction, which also wakes a redraw Next.js 15.5
+ * leaves stuck, #252).
  */
 
 import { useState } from "react";
@@ -14,6 +15,7 @@ import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin
 import { FormMessage } from "@/app/[school]/admin/ui/fields";
 import { useSetupAction } from "@/app/[school]/admin/ui/useSetupAction";
 import { buildList, publishList } from "@/app/actions/entry-lists";
+import type { Round } from "@/lib/admissions/entry-lists";
 import type { Terms } from "@/lib/terms";
 import { listsCopy } from "./copy";
 
@@ -21,6 +23,7 @@ export default function ListActions({
   school,
   schemeId,
   classLevelId,
+  round,
   list,
   canBuild,
   publishBlocked,
@@ -29,6 +32,8 @@ export default function ListActions({
   school: string;
   schemeId: string;
   classLevelId: string;
+  /** The list this builds: the next one (build_entry_list). */
+  round: Round;
   list: { id: string; status: "draft" | "published"; builtAt: string } | null;
   canBuild: boolean;
   /** Why the draft can't be published yet, or null when it can. */
@@ -55,11 +60,11 @@ export default function ListActions({
             build.run(() => buildList(school, schemeId, classLevelId), { doneMessage: copy.built });
           }}
         >
-          {list ? copy.rebuild : copy.build}
+          {list ? copy.rebuild : copy.build(round)}
         </PrimaryButton>
         {list && !asking ? (
           <SecondaryButton type="button" disabled={publishBlocked !== null} onClick={() => setAsking(true)}>
-            {copy.publish}
+            {copy.publish(round)}
           </SecondaryButton>
         ) : null}
       </div>

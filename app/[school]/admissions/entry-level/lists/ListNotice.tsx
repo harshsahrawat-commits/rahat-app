@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * A published first list going up for everyone (docs/admissions.md, step 17):
+ * A published list going up for everyone (docs/admissions.md, steps 17 and
+ * 21b):
  * the day it is up on the school's public admissions page, and the email that
  * tells each family its child's place. Publishing sends the email when the
  * day has come; otherwise whoever admits children sends it from here that

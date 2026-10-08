@@ -4179,6 +4179,11 @@ export type Database = {
         }[]
       }
       entry_offer_state: { Args: { p_application_id: string }; Returns: Json }
+      entry_list_next_round: {
+        Args: { p_class_level_id: string; p_scheme_id: string }
+        Returns: string
+      }
+      entry_list_round_day: { Args: { p_round: string; p_scheme_id: string }; Returns: string }
       entry_public_lists: { Args: { p_slug: string }; Returns: Json }
       entry_list_compute: {
         Args: { p_class_level_id: string; p_scheme_id: string }

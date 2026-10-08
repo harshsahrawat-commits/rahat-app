@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
-import { istDayOf, nextQueryWindow, standingPoints, stepOf, waitingQuestions, type StatusView } from "@/lib/admissions/status-view";
+import { istDayOf, laterList, nextQueryWindow, standingPoints, stepOf, waitingQuestions, type StatusView } from "@/lib/admissions/status-view";
 import { formatDate } from "@/lib/dates";
 import type { Terms } from "@/lib/terms";
 import { statusCopy, type StatusCopy } from "./copy";
@@ -248,16 +248,16 @@ function Entry({
         <p className="text-[18px] text-text">
           {offer?.ended
             ? offer.ended === "original_mismatch"
-              ? copy.list.ended.original_mismatch(label(offer.claim_kind ?? ""))
+              ? copy.list.ended.original_mismatch(label(offer.claim_kind ?? ""), laterList(view, offer.round))
               : offer.ended === "lapsed"
                 ? copy.list.ended.lapsed(offer.deadline ? formatDate(offer.deadline) : "")
                 : copy.list.ended.turned_down()
             : entry.list
               ? entry.list.outcome === "offered"
                 ? offer?.open && offer.deadline
-                  ? copy.list.offeredBy(entry.list.seat_group, formatDate(offer.deadline))
-                  : copy.list.offered(entry.list.seat_group)
-                : copy.list.waiting(entry.list.seat_group, entry.list.place ?? 0)
+                  ? copy.list.offeredBy(entry.list.round, entry.list.seat_group, formatDate(offer.deadline))
+                  : copy.list.offered(entry.list.round, entry.list.seat_group)
+                : copy.list.waiting(entry.list.round, entry.list.seat_group, entry.list.place ?? 0)
               : firstList && firstList.starts_on > view.today
                 ? copy.list.ahead(formatDate(firstList.starts_on))
                 : null}{" "}

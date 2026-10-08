@@ -114,7 +114,7 @@ describe("the email to the families once the list is up (step 17)", () => {
   /** A published Nursery list: twins Tara and Tarun offered, Chen waiting first, Dev with no sign-in email. */
   const up: MockResponses = {
     "rpc.start_entry_list_notice": { data: true },
-    "entry_lists.select": { data: { scheme_id: SCHEME, class_level_id: NURSERY } },
+    "entry_lists.select": { data: { scheme_id: SCHEME, class_level_id: NURSERY, round: "first" } },
     "entry_schemes.select": { data: { academic_sessions: { name: "2027-28" } } },
     "entry_scheme_steps.select": {
       data: [
@@ -158,6 +158,9 @@ describe("the email to the families once the list is up (step 17)", () => {
     expect(mockSendListNotice).toHaveBeenCalledTimes(2);
     expect(mockSendListNotice).toHaveBeenCalledWith({
       to: "neha@example.test",
+      round: "first",
+      // Waiting families hear when the next list goes up (step 21b).
+      nextListOn: "2027-02-09",
       parentName: "Neha Rao",
       children: [
         {
@@ -186,6 +189,27 @@ describe("the email to the families once the list is up (step 17)", () => {
     );
     // Dev's family has no sign-in email: counted as not emailed, for the office to tell another way.
     expect(sent(supabase, "note_entry_list_notice")).toEqual({ p_list_id: LIST, p_sent: 2, p_failed: 1 });
+  });
+
+  it("a second list names itself, takes questions in its own window, and gives until the day before the later list (step 21b)", async () => {
+    const steps = [
+      { step: "first_list", starts_on: "2027-01-23", ends_on: null },
+      { step: "first_queries", starts_on: "2027-01-24", ends_on: "2027-02-03" },
+      { step: "second_list", starts_on: "2027-02-09", ends_on: null },
+      { step: "second_queries", starts_on: "2027-02-10", ends_on: "2027-02-16" },
+      { step: "later_list", starts_on: "2027-03-05", ends_on: null },
+      { step: "closing", starts_on: "2027-03-19", ends_on: null },
+    ];
+    as("office", { ...up, "entry_lists.select": { data: { scheme_id: SCHEME, class_level_id: NURSERY, round: "second" } }, "entry_scheme_steps.select": { data: steps } });
+    await publishList("sunrise", LIST, "2026-10-07");
+    expect(mockSendListNotice).toHaveBeenCalledWith(
+      expect.objectContaining({ round: "second", queries: { from: "2027-02-10", until: "2027-02-16" }, admitBy: "2027-03-04", nextListOn: "2027-03-05" }),
+    );
+    mockSendListNotice.mockClear();
+    // The later list is the last: no window for questions, until closing, and no next list.
+    as("office", { ...up, "entry_lists.select": { data: { scheme_id: SCHEME, class_level_id: NURSERY, round: "later" } }, "entry_scheme_steps.select": { data: steps } });
+    await publishList("sunrise", LIST, "2026-10-07");
+    expect(mockSendListNotice).toHaveBeenCalledWith(expect.objectContaining({ round: "later", queries: null, admitBy: "2027-03-19", nextListOn: null }));
   });
 
   it("from the Lists page: sends once; a second press finds it gone already", async () => {

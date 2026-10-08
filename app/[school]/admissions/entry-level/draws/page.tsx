@@ -5,6 +5,7 @@ import { readDrawsPage } from "@/lib/admissions/entry-draw-read";
 import { drawDay, drawDayReached, istParts } from "@/lib/admissions/entry-draws";
 import { readListPage } from "@/lib/admissions/entry-list-read";
 import { readEntryScheme } from "@/lib/admissions/entry-scheme";
+import { istToday } from "@/lib/dates";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
@@ -91,7 +92,12 @@ export default async function DrawsPage({
 
   let body: React.ReactNode = null;
   if (published && klass) {
-    const list = await readListPage(supabase, published.id, klass.classLevelId);
+    const t = istToday();
+    // The latest list built: the next list's draft once there is one (step 21b).
+    const list = await readListPage(supabase, published.id, klass.classLevelId, {
+      steps: published.steps,
+      today: `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`,
+    });
     const draws = await readDrawsPage(supabase, published.id, klass, list.entries);
     const isPublished = list.list?.status === "published";
     const pending = draws.draws.filter((d) => d.results.length === 0);

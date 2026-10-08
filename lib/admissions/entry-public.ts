@@ -1,13 +1,14 @@
 /**
- * The public lists (docs/admissions.md, step 17): what entry_public_lists
- * gives Rahat's server for a school's public page, read as plain types, and
- * the little the page works out itself: the first list as the entries the
- * Lists page already orders and places (lib/admissions/entry-lists.ts), and
- * finding a child by name or reference. The database decides what is up on
- * which day (migration 20261008120000); nothing here releases more.
+ * The public lists (docs/admissions.md, steps 17 and 21b): what
+ * entry_public_lists gives Rahat's server for a school's public page, read as
+ * plain types, and the little the page works out itself: a list as the
+ * entries the Lists page already orders and places
+ * (lib/admissions/entry-lists.ts), and finding a child by name or reference.
+ * The database decides what is up on which day (migrations 20261008120000
+ * and 20261008180000); nothing here releases more.
  */
 
-import type { ClaimPoints, ListEntry, ListGroup, Outcome } from "./entry-lists";
+import type { ClaimPoints, ListEntry, ListGroup, Outcome, Round } from "./entry-lists";
 
 export type PublicStage = "none" | "applicants" | "points" | "list";
 
@@ -38,6 +39,8 @@ export type PublicClass = {
   list_due: boolean;
   published_at: string | null;
   children: PublicChild[];
+  /** The second and later lists that are up, in order (step 21b): the children still waiting when each was built. */
+  later: { round: Exclude<Round, "first">; on: string; published_at: string; children: PublicChild[] }[];
 };
 
 export type PublicDraw = { class: string; seat_group: ListGroup; kind: "lottery" | "tie"; points: number | null; held_at: string; place: string };
@@ -48,6 +51,8 @@ export type PublicScheme = {
   applicants_on: string | null;
   points_on: string | null;
   first_list_on: string | null;
+  second_list_on: string | null;
+  later_list_on: string | null;
   queries_from: string | null;
   queries_until: string | null;
   closing: string;
@@ -66,7 +71,7 @@ export type PublicLists = {
 
 export const childName = (c: Pick<PublicChild, "first_name" | "last_name">) => [c.first_name, c.last_name].filter(Boolean).join(" ");
 
-/** The first list's children as the entries the Lists page orders and places; the reference stands in for the application. */
+/** A list's children as the entries the Lists page orders and places; the reference stands in for the application. */
 export function listEntries(children: readonly PublicChild[]): ListEntry[] {
   return children.map((c) => ({
     applicationId: c.reference,

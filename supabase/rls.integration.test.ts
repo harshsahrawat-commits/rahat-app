@@ -8884,7 +8884,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ]);
           expect(
             (await rowOf<{ payload: unknown }>("select payload from events where action = 'entry_list.built' order by id desc limit 1", [])).payload,
-          ).toEqual({ offered: 3, waiting: 1, draw: 10, class_level_id: nursery });
+          ).toEqual({ offered: 3, waiting: 1, draw: 10, class_level_id: nursery, round: "first" });
 
           // Twins: the office confirms them; Rahat refuses what can't be twins.
           const confirm = (ids: string[]) => hintFrom("select public.confirm_entry_twins($1::uuid[])", [ids]);
@@ -8971,9 +8971,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
           expect((await listOf(kg)).find((e) => e.first_name === "Mohan")).toEqual(row("Mohan", "general", 0, "waiting", 1));
 
-          // A published list is fixed: not built again, its twins not changed.
+          // A published list is fixed: not built again, its twins not changed. This scheme sets no later
+          // list, so none is left to build (step 21b).
           await as(OFF);
-          expect(await build(kg)).toBe("entry_list_published");
+          expect(await build(kg)).toBe("entry_list_none_left");
           expect(await publish(kg)).toBe("entry_list_published");
           const kgTwins = (await rowOf<{ twin_set: string }>("select twin_set from entry_twins where application_id = $1", [id("Lila")])).twin_set;
           expect(await hintFrom("select public.separate_entry_twins($1)", [kgTwins])).toBe("entry_list_published");
@@ -9668,7 +9669,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           expect((await view(gita, "AAAA2222"))!.entry!.list).toBeNull();
           await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'first_list'", [scheme, day(0)]);
-          expect((await view(gita, "AAAA2222"))!.entry!.list).toEqual({ seat_group: "general", outcome: "offered", place: 1, points: 75 });
+          expect((await view(gita, "AAAA2222"))!.entry!.list).toEqual({ round: "first", seat_group: "general", outcome: "offered", place: 1, points: 75 });
 
           // A declined application shows the school's note, as its email did.
           await as(OFF);
@@ -9848,6 +9849,226 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(
             (await client.query("select action from events where school_id = $1 and action in ('entry_offer.ended', 'entry_originals.seen') order by id", [S1])).rows.map((r) => r.action),
           ).toEqual(["entry_originals.seen", "entry_originals.seen", "entry_offer.ended", "entry_offer.ended", "entry_offer.ended"]);
+        });
+      });
+
+      it("second and later lists: on their days, each fills only the seats children did not keep, from the children still waiting by the points as they stand (a corrected child first in line), once every earlier offer is settled; none after the last or after closing", async () => {
+        await inTx(async (as) => {
+          const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 0, -2) returning id",
+            [S1],
+          );
+          await as(OFF);
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, fx.next, part, JSON.stringify(value)]);
+          // 7 seats, 2 to the Directorate, 5 general by points.
+          const scheme = one(await save("classes", [{ class_level_id: nursery, seats: 7, general_fill: "points", groups: [] }])).id as string;
+          await save("criteria", [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 70, localities: ["Pitampura"] }, { label: "2 to 5 km", points: 50, localities: ["Rohini"] }] },
+            { kind: "girl_child", points: 5 },
+          ]);
+          await save("steps", [
+            { step: "forms_open", starts_on: day(-1) },
+            { step: "forms_close", starts_on: day(10) },
+            { step: "first_list", starts_on: day(20) },
+            { step: "second_list", starts_on: day(30) },
+            { step: "later_list", starts_on: day(40) },
+            { step: "closing", starts_on: day(60) },
+          ]);
+          const seenScheme = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seenScheme]);
+          await as(null);
+          const near = await insId("select id from entry_localities where scheme_id = $1 and name = 'Pitampura'", [scheme]);
+          const far = await insId("select id from entry_localities where scheme_id = $1 and name = 'Rohini'", [scheme]);
+          await asServer();
+          // Offered on the first list: Asha and Bela (75), Chetan and Dinesh (70), Ekta (55).
+          // Waiting: Firoz (50), Gauri (5: her distance not proved yet), Harsh (0).
+          for (const [first, gender, locality, n] of [
+            ["Asha", "girl", near, 1],
+            ["Bela", "girl", near, 2],
+            ["Chetan", "boy", near, 3],
+            ["Dinesh", "boy", near, 4],
+            ["Ekta", "girl", far, 5],
+            ["Firoz", "boy", far, 6],
+            ["Gauri", "girl", near, 7],
+            ["Harsh", "boy", far, 8],
+          ] as const) {
+            await submit(
+              childApplication({
+                session_id: fx.next,
+                class_level_id: nursery,
+                first_name: first,
+                last_name: "Lal",
+                gender,
+                date_of_birth: "2023-01-10",
+                people: [{ relation: "mother", guardian_relation: null, full_name: `Mother ${n}`, phone: `98600000${n}0`, email: `lal${n}@example.test`, is_primary: true, for_sign_in: true }],
+                entry: { group: "general", claims: [{ kind: "distance", locality_id: locality }] },
+              }),
+            );
+          }
+          await as(null);
+          const id = new Map(
+            (await client.query<{ id: string; first_name: string }>("select id, first_name from admission_applications where entry_scheme_id = $1", [scheme])).rows.map((r) => [r.first_name, r.id]),
+          );
+          const app = (first: string) => id.get(first)!;
+          await client.query("update admission_application_claims set status = 'accepted', by_rahat = true, decided_at = now() where scheme_id = $1", [scheme]);
+          await client.query(
+            "update admission_application_claims set status = 'refused', reason = 'no_proof' where kind = 'distance' and application_id = any($1::uuid[])",
+            [[app("Gauri"), app("Harsh")]],
+          );
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'forms_close'", [scheme, day(-12)]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'first_list'", [scheme, day(-10)]);
+
+          await as(OFF);
+          const build = async () => one(await client.query<{ id: string }>("select public.build_entry_list($1, $2) as id", [scheme, nursery])).id;
+          const builtAt = async (list: string) => (await rowOf<{ built_at: string }>("select built_at::text from entry_lists where id = $1", [list])).built_at;
+          const publish = async (list: string, seen?: string) => hintFrom("select public.publish_entry_list($1, $2::timestamptz)", [list, seen ?? (await builtAt(list))]);
+          const places = async (list: string) =>
+            (
+              await client.query(
+                "select a.first_name, e.outcome, e.place, e.points from entry_list_entries e join admission_applications a on a.id = e.application_id where e.list_id = $1 order by e.outcome = 'waiting', e.place, a.first_name",
+                [list],
+              )
+            ).rows;
+          let number = 950;
+          const accept = (first: string) =>
+            hintFrom("select public.accept_admission_application($1, 'submitted', $2, '2023-01-10', $3, $4, $5, null, null, '[]') as r", [
+              app(first),
+              `${first} Lal`,
+              `ADM-${(number += 1)}`,
+              nursery,
+              day(0),
+            ]);
+          const seen = (first: string, kinds: string[]) => client.query("select public.record_entry_originals($1, $2::text[])", [app(first), kinds]);
+          const end = (first: string, reason: string, claim: string | null = null) => hintFrom("select public.end_entry_offer($1, $2, $3)", [app(first), reason, claim]);
+
+          const first = await build();
+          expect(await publish(first)).toBe("no error");
+          expect(await places(first)).toEqual([
+            { first_name: "Asha", outcome: "offered", place: 1, points: 75 },
+            { first_name: "Bela", outcome: "offered", place: 2, points: 75 },
+            { first_name: "Chetan", outcome: "offered", place: 3, points: 70 },
+            { first_name: "Dinesh", outcome: "offered", place: 4, points: 70 },
+            { first_name: "Ekta", outcome: "offered", place: 5, points: 55 },
+            { first_name: "Firoz", outcome: "waiting", place: 1, points: 50 },
+            { first_name: "Gauri", outcome: "waiting", place: 2, points: 5 },
+            { first_name: "Harsh", outcome: "waiting", place: 3, points: 0 },
+          ]);
+
+          // On the first list: Asha admitted, Bela turned it down, Ekta's original didn't match; Chetan and Dinesh still open.
+          await seen("Asha", ["distance", "girl_child"]);
+          expect(await accept("Asha")).toBe("no error");
+          expect(await end("Bela", "turned_down")).toBe("no error");
+          expect(await end("Ekta", "original_mismatch", "distance")).toBe("no error");
+          // A question finds Gauri's distance proved after all: it counts from the next list (the owner, 8 October 2026).
+          await as(null);
+          await client.query("update admission_application_claims set status = 'accepted', reason = null where application_id = $1 and kind = 'distance'", [app("Gauri")]);
+
+          // No list after the scheme's closing day.
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'closing'", [scheme, day(-1)]);
+          await as(OFF);
+          expect(await hintFrom("select public.build_entry_list($1, $2)", [scheme, nursery])).toBe("entry_lists_closed");
+          await as(null);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'closing'", [scheme, day(60)]);
+
+          // The next list is the second. Asha, Chetan and Dinesh keep their seats: 2 left. Gauri, put right, is first in line;
+          // nobody offered loses a seat. Ekta waits by her corrected points.
+          await as(OFF);
+          const second = await build();
+          expect(second).not.toBe(first);
+          expect(await rowOf("select round, status from entry_lists where id = $1", [second])).toEqual({ round: "second", status: "draft" });
+          expect(await places(second)).toEqual([
+            { first_name: "Gauri", outcome: "offered", place: 1, points: 75 },
+            { first_name: "Firoz", outcome: "offered", place: 2, points: 50 },
+            { first_name: "Ekta", outcome: "waiting", place: 1, points: 5 },
+            { first_name: "Harsh", outcome: "waiting", place: 2, points: 0 },
+          ]);
+          // The first list stays as it went up.
+          expect((await places(first)).length).toBe(8);
+          // A draw may still be scheduled for the next list (this one needs none).
+          expect(await hintFrom("select public.schedule_entry_draws($1, $2, now() + interval '3 days', 'The hall')", [scheme, nursery])).toBe("entry_draw_none");
+
+          // Not published while an offer on the first list is open; Chetan's family has until the day before the second list.
+          expect(await publish(second)).toBe("entry_list_offers_open");
+          expect(await end("Chetan", "lapsed")).toBe("entry_offer_not_lapsed");
+          await as(null);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'second_list'", [scheme, day(0)]);
+          await as(OFF);
+          // Dinesh's family came before the office marked the seat lapsed: still open, so admitted.
+          await seen("Dinesh", ["distance"]);
+          expect(await accept("Dinesh")).toBe("no error");
+          expect(await end("Chetan", "lapsed")).toBe("no error");
+          // Chetan's seat came free since the draft: built again, it offers Ekta the third seat.
+          expect(await publish(second)).toBe("entry_list_stale");
+          expect(await build()).toBe(second);
+          expect(await places(second)).toEqual([
+            { first_name: "Gauri", outcome: "offered", place: 1, points: 75 },
+            { first_name: "Firoz", outcome: "offered", place: 2, points: 50 },
+            { first_name: "Ekta", outcome: "offered", place: 3, points: 5 },
+            { first_name: "Harsh", outcome: "waiting", place: 1, points: 0 },
+          ]);
+          expect(await publish(second)).toBe("no error");
+
+          // Up on its day: Gauri's offer is open until the day before the later list.
+          expect(await accept("Harsh")).toBe("entry_admit_not_offered");
+          await as(null);
+          expect(one(await client.query("select public.entry_offer_state($1) as s", [app("Gauri")])).s).toMatchObject({
+            round: "second",
+            up: true,
+            outcome: "offered",
+            deadline: day(39),
+            open: true,
+          });
+          // Everyone sees the second list from its day; the family's own page shows the latest list.
+          const { createHash } = await import("node:crypto");
+          const ref = (await rowOf<{ reference: string }>("select reference from admission_applications where id = $1", [app("Harsh")])).reference;
+          const hash = createHash("sha256").update(`${ref}:BBBB3333`).digest("hex");
+          await asServer();
+          const lists = one(await client.query<{ v: { schemes: { second_list_on: string; classes: { later: { round: string; children: unknown[] }[] }[] }[] } }>("select public.entry_public_lists('s1') as v")).v;
+          const ours = lists.schemes.find((s) => s.second_list_on === day(0))!;
+          expect(ours.classes[0]!.later.map((l) => [l.round, l.children.length])).toEqual([["second", 4]]);
+          await client.query("select public.set_admission_code('s1', $1, $2, false)", [ref, hash]);
+          const view = one(await client.query<{ v: { entry: { list: Record<string, unknown>; offer: Record<string, unknown> } } }>("select public.admission_status('s1', $1, $2) as v", [ref, hash])).v;
+          expect(view.entry.list).toMatchObject({ round: "second", outcome: "waiting", place: 1 });
+          expect(view.entry.offer).toMatchObject({ round: "second", outcome: "waiting", open: false });
+
+          // The later list: the second list's offers settled first.
+          await as(null);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'second_list'", [scheme, day(-5)]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'later_list'", [scheme, day(0)]);
+          await as(OFF);
+          await seen("Gauri", ["distance", "girl_child"]);
+          expect(await accept("Gauri")).toBe("no error");
+          expect(await end("Firoz", "turned_down")).toBe("no error");
+          expect(await end("Ekta", "lapsed")).toBe("no error");
+          const later = await build();
+          expect(await rowOf("select round from entry_lists where id = $1", [later])).toEqual({ round: "later" });
+          // Asha, Dinesh and Gauri keep 3 of the 5 seats: Harsh, the only child still waiting, is offered one.
+          expect(await places(later)).toEqual([{ first_name: "Harsh", outcome: "offered", place: 1, points: 0 }]);
+          expect(await publish(later)).toBe("no error");
+          await as(null);
+          // The last list: the family has until the closing day.
+          expect(one(await client.query("select public.entry_offer_state($1) as s", [app("Harsh")])).s).toMatchObject({ round: "later", deadline: day(60), open: true });
+
+          // Every dated list is published: nothing more to build or draw.
+          await as(OFF);
+          expect(await hintFrom("select public.build_entry_list($1, $2)", [scheme, nursery])).toBe("entry_list_none_left");
+          expect(await hintFrom("select public.schedule_entry_draws($1, $2, now() + interval '3 days', 'The hall')", [scheme, nursery])).toBe("entry_list_published");
+
+          // Only whoever admits children builds the lists; the rounds' helpers are Rahat's own.
+          for (const uid of [ADM, TPRI, P2]) {
+            await as(uid);
+            expect(await hintFrom("select public.build_entry_list($1, $2)", [scheme, nursery]), uid).toBe("entry_lists_not_allowed");
+          }
+          await as(OFF);
+          expect((await attempt("select public.entry_list_next_round($1, $2)", [scheme, nursery]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("select public.entry_list_round_day($1, 'second')", [scheme]))?.message).toMatch(/permission denied/i);
+          await as(null);
+          expect(
+            (await client.query("select payload->>'round' as round from events where school_id = $1 and action = 'entry_list.published' order by id", [S1])).rows.map((r) => r.round),
+          ).toEqual(["first", "second", "later"]);
         });
       });
 
@@ -12068,6 +12289,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "admission_query_round(uuid)",
         // An application's offer, behind accepting and ending it (step 21a).
         "entry_offer_state(uuid)",
+        // The rounds, behind building and publishing the lists (step 21b).
+        "entry_list_round_day(uuid,text)",
+        "entry_list_next_round(uuid,uuid)",
       ];
       const can = async (role: string, fn: string) =>
         one(

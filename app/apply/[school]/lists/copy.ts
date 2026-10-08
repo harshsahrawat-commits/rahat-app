@@ -43,6 +43,7 @@ export function publicListsCopy(t: Terms) {
         applicants: (day: string) => `The list of children who applied goes up on ${day}.`,
         points: (day: string) => `Every applicant's points go up on ${day}.`,
         list: (day: string) => `The first list goes up on ${day}.`,
+        later: (r: "second" | "later", day: string) => `The ${r === "second" ? "second list" : "later list"} goes up on ${day}.`,
       },
       applicants: {
         heading: "Children who applied",
@@ -58,6 +59,12 @@ export function publicListsCopy(t: Terms) {
         put: (day: string) => `Put up on ${day}. The children offered a seat come first in each group, then the waiting list in order.`,
       },
       due: "The first list is due today. The school is putting it up: please look again later.",
+      /** The second and later lists (step 21b). */
+      later: {
+        heading: (r: "second" | "later") => (r === "second" ? "Second list" : "Later list"),
+        put: (day: string) =>
+          `Put up on ${day}. It offers the seats children did not take up to the children still waiting: those offered a seat come first in each group, then the waiting list in order. Children admitted, or offered a seat on an earlier list, are on that list.`,
+      },
       queries: (from: string, until: string | null) =>
         until && until !== from
           ? `Questions about the points: ask the school's office between ${from} and ${until}.`
@@ -118,6 +125,8 @@ export function publicListsCopy(t: Terms) {
     } as Record<string, string>,
 
     print: "Print this list",
+    /** With a second or later list up: one button prints them all (step 21b). */
+    printAll: "Print the lists",
     printNote: `For the notice board: prints the ${t.Class} shown, its lists only.`,
     unavailable: {
       title: "The lists can't be shown just now",

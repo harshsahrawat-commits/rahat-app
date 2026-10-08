@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawsNeeded, likelyTwins, orderEntries, seatPlan, standingOf, twinsOf, type ListEntry, type TwinCandidate } from "./entry-lists";
+import { drawsNeeded, likelyTwins, nextRound, orderEntries, roundsOf, seatPlan, standingOf, twinsOf, type ListEntry, type TwinCandidate } from "./entry-lists";
 
 /**
  * The lists page's own reckoning (docs/admissions.md, step 16): the seats a
@@ -40,16 +40,70 @@ describe("seatPlan", () => {
       open: 30,
       management: 5,
       groups: [
-        { kind: "sibling", fill: "lottery", declared: 4, seats: 4, passed: 0, children: 9 },
-        { kind: "alumni", fill: "points", declared: 3, seats: 3, passed: 0, children: 1 },
+        { kind: "sibling", fill: "lottery", declared: 4, held: 0, seats: 4, passed: 0, children: 9 },
+        { kind: "alumni", fill: "points", declared: 3, held: 0, seats: 3, passed: 0, children: 1 },
         // 30 open - 12 kept = 18, and the 2 the alumni seats leave empty.
-        { kind: "general", fill: "points", declared: 18, seats: 20, passed: 2, children: 30 },
+        { kind: "general", fill: "points", declared: 18, held: 0, seats: 20, passed: 2, children: 30 },
       ],
     });
   });
 
   it("rounds the Directorate's quarter up, as the scheme does", () => {
     expect(seatPlan({ seats: 13, generalFill: "lottery", groups: [] }, () => 0)).toMatchObject({ directorate: 4, open: 9, groups: [{ kind: "general", seats: 9 }] });
+  });
+
+  it("on a later list, fills only the seats children did not keep, as entry_list_compute does (step 21b)", () => {
+    const plan = seatPlan(
+      {
+        seats: 40,
+        generalFill: "points",
+        groups: [
+          { kind: "sibling", seats: 4, fill: "lottery" },
+          { kind: "alumni", seats: 3, fill: "points" },
+        ],
+      },
+      // Still waiting: 2 for the sibling seats, none for the alumni seats, 12 for the general seats.
+      (g) => ({ sibling: 2, alumni: 0, staff_child: 0, general: 12 })[g],
+      // Kept: 3 sibling seats, 1 alumni seat, 19 general seats (one of them over, for twins).
+      (g) => ({ sibling: 3, alumni: 1, staff_child: 0, general: 19 })[g],
+    );
+    expect(plan.groups).toEqual([
+      { kind: "sibling", fill: "lottery", declared: 4, held: 3, seats: 1, passed: 0, children: 2 },
+      // Nobody waits for the 2 alumni seats left, so they pass to the general seats.
+      { kind: "alumni", fill: "points", declared: 3, held: 1, seats: 2, passed: 0, children: 0 },
+      // 30 open - 7 kept for groups = 23, + 2 passed, - 19 kept = 6.
+      { kind: "general", fill: "points", declared: 23, held: 19, seats: 6, passed: 2, children: 12 },
+    ]);
+  });
+
+  it("never fills fewer than no seats, when twins took one over", () => {
+    const plan = seatPlan({ seats: 8, generalFill: "points", groups: [] }, () => 3, () => 7);
+    expect(plan.groups).toEqual([{ kind: "general", fill: "points", declared: 6, held: 7, seats: 0, passed: 0, children: 3 }]);
+  });
+});
+
+describe("rounds (step 21b)", () => {
+  const steps = [
+    { step: "first_list", startsOn: "2027-01-23" },
+    { step: "second_list", startsOn: "2027-02-09" },
+    { step: "later_list", startsOn: "2027-03-05" },
+    { step: "closing", startsOn: "2027-03-19" },
+  ];
+
+  it("are the lists the scheme has a day for, in order", () => {
+    expect(roundsOf(steps)).toEqual([
+      { round: "first", on: "2027-01-23" },
+      { round: "second", on: "2027-02-09" },
+      { round: "later", on: "2027-03-05" },
+    ]);
+    expect(roundsOf(steps.filter((s) => s.step !== "second_list")).map((r) => r.round)).toEqual(["first", "later"]);
+  });
+
+  it("are built one after the other: the next is the first not published, none once all are", () => {
+    expect(nextRound(["first", "second", "later"], new Set())).toBe("first");
+    expect(nextRound(["first", "second", "later"], new Set(["first"] as const))).toBe("second");
+    expect(nextRound(["first", "later"], new Set(["first"] as const))).toBe("later");
+    expect(nextRound(["first", "second"], new Set(["first", "second"] as const))).toBeNull();
   });
 });
 
