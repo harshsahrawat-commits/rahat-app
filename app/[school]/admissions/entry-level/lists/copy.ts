@@ -10,6 +10,7 @@ import type { Terms } from "@/lib/terms";
 
 const seats = (n: number) => (n === 1 ? "1 seat" : `${n} seats`);
 const children = (n: number) => (n === 1 ? "1 child" : `${n} children`);
+const families = (n: number) => (n === 1 ? "1 family" : `${n} families`);
 
 export function listsCopy(t: Terms) {
   return {
@@ -37,6 +38,14 @@ export function listsCopy(t: Terms) {
       alumni: "Seats for children of former students",
       staff_child: "Seats for children of the school's staff",
     } satisfies Record<ListGroup, string>,
+    /** The seats as a sentence says them: "the general seats", "the seats for brothers and sisters". */
+    groupPhrase: (g: ListGroup) =>
+      ({
+        general: "the general seats",
+        sibling: "the seats for brothers and sisters",
+        alumni: "the seats for children of former students",
+        staff_child: "the seats for children of the school's staff",
+      })[g],
     groupLine: (n: number, fill: "points" | "lottery", passed: number) =>
       `${seats(n)}, by ${fill === "points" ? "points" : "lottery"}${passed > 0 ? `, ${passed === 1 ? "1 of them" : `${passed} of them`} left empty by other groups` : ""}.`,
     groupChildren: (n: number, fill: "points" | "lottery", room: number) =>
@@ -66,6 +75,32 @@ export function listsCopy(t: Terms) {
     publishYes: "Publish",
     cancel: "Cancel",
     published: "Published.",
+
+    /** Once published (step 17): when it is up for everyone, and the email to the families. */
+    goingUp: {
+      waiting: (day: string) =>
+        `It goes up on the school's public admissions page on ${day}. That day, each family is emailed its child's place: come back here to send it.`,
+      up: (day: string) => `Up on the school's public admissions page since ${day}.`,
+      sent: (sent: number, failed: number, at: string) =>
+        failed === 0
+          ? `Each family was emailed its child's place on ${at}: ${families(sent)}.`
+          : sent === 0
+            ? `The email with each child's place couldn't reach the families on ${at} (${families(failed)}), so tell them another way.`
+            : `Each family was emailed its child's place on ${at}: ${families(sent)}; ${families(failed)} couldn't be reached, so tell them another way.`,
+      going: "The email with each child's place is going to the families. Reload the page in a minute.",
+      notYet: "The families have not been emailed their places yet.",
+      button: "Email the families their places…",
+      ask: "Email each family its child's place and points? It goes once.",
+      yes: "Email the families",
+      cancel: "Cancel",
+      done: (sent: number, failed: number) =>
+        failed === 0
+          ? `Emailed ${families(sent)}.`
+          : sent === 0
+            ? `Couldn't email the families (${families(failed)}), so tell them another way.`
+            : `Emailed ${families(sent)}; ${families(failed)} couldn't be reached, so tell them another way.`,
+      already: "The families have been emailed already.",
+    },
 
     twins: {
       heading: "Twins",
@@ -133,6 +168,8 @@ export function listsCopy(t: Terms) {
       twinsInvalid: "These applications can't be twins: they need the same birthday, the same seats applied for, different first names and a parent's mobile or email in common.",
       twinsDrawn: "These children have been in a draw of lots already, so whether they are twins can't be changed now.",
       gone: `This ${t.Class} has no published scheme any more. Reload the page.`,
+      notPublished: "Publish the list before emailing the families.",
+      notPublic: "The list is not up until its day. Email the families then.",
     },
   };
 }

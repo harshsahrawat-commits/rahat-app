@@ -1,0 +1,87 @@
+/**
+ * The first list's email (docs/admissions.md, step 17): when a Nursery, KG or
+ * Class I first list goes up, each family hears its child's place on it and
+ * the points behind it, criterion by criterion (the owner, 8 October 2026).
+ * Twins are in one email. It says where the full list is, when the school
+ * takes questions about the points, and the reference, and carries no link,
+ * like every email Rahat sends. Pure builder plus a best-effort sender.
+ */
+
+import { formatDate } from "@/lib/dates";
+import { sendEmail, type SendEmailResult } from "./resend";
+
+export type ListPlace = { kind: "offered" } | { kind: "waiting"; place: number };
+
+export type ListNoticeInput = {
+  to: string;
+  /** The parent the email is addressed to. */
+  parentName: string;
+  /** The family's children on the list: one, or twins, who go together. */
+  children: {
+    name: string;
+    reference: string;
+    place: ListPlace;
+    /** The seats they are placed in, such as "the general seats". */
+    seats: string;
+    points: number;
+    /** Each criterion with points, as the list shows it: "Distance 70". */
+    breakdown: { label: string; points: number }[];
+  }[];
+  school: string;
+  className: string;
+  sessionName: string;
+  /** The days the school takes questions about the first list, when it set them. */
+  queries: { from: string; until: string | null } | null;
+};
+
+function firstNameOf(name: string): string {
+  const trimmed = name.trim();
+  return trimmed ? trimmed.split(/\s+/)[0]! : "there";
+}
+
+const together = (names: string[]) => (names.length <= 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+function placeLine(c: ListNoticeInput["children"][number]): string {
+  const where = c.place.kind === "offered" ? `is offered a seat in ${c.seats}` : `is on the waiting list for ${c.seats}, at place ${c.place.place}`;
+  const parts = c.breakdown.filter((b) => b.points > 0).map((b) => `${b.label} ${b.points}`);
+  return `${c.name} ${where}, with ${c.points} ${c.points === 1 ? "point" : "points"}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}.`;
+}
+
+export function buildListNotice(input: ListNoticeInput): { subject: string; text: string } {
+  const first = firstNameOf(input.parentName);
+  const names = input.children.map((c) => c.name);
+  const who = together(names);
+  const twins = names.length > 1;
+  const offered = input.children.some((c) => c.place.kind === "offered");
+  const subject = `First list: ${who}, ${input.className}, ${input.school}`;
+  const lines = input.children.map(placeLine).join("\n");
+  const twinsLine = twins ? "\n\nAs twins, they go through the list together." : "";
+  const next = offered
+    ? "The school will tell you how to complete the admission."
+    : "If a seat comes free, the school offers it to the waiting list in order, in its later lists.";
+  const queries = input.queries
+    ? `\n\nIf you have a question about the points, ask the school's office ${
+        input.queries.until && input.queries.until !== input.queries.from
+          ? `between ${formatDate(input.queries.from)} and ${formatDate(input.queries.until)}`
+          : `on ${formatDate(input.queries.from)}`
+      }.`
+    : "";
+  const references = input.children.map((c) => c.reference).join(" and ");
+  const text = `Hello ${first},
+
+${input.school} has put up its first list for ${input.className} in ${input.sessionName}.
+
+${lines}${twinsLine}
+
+${next} The full list, with every applicant's points, is on the school's notice board and on its admissions page: scan the school's QR code.${queries}
+
+Your reference ${twins ? "numbers are" : "number is"} ${references}.
+
+Rahat, for ${input.school}`;
+  return { subject, text };
+}
+
+export async function sendListNotice(input: ListNoticeInput): Promise<SendEmailResult> {
+  const { subject, text } = buildListNotice(input);
+  return sendEmail({ to: input.to, subject, text });
+}

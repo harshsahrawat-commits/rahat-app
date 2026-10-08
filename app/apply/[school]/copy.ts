@@ -193,6 +193,7 @@ export function applyCopy(t: Terms) {
         open: (until: string) => `Forms are open until ${until}.`,
         before: (from: string, until: string) => `Forms open on ${from}, and the last day for forms is ${until}. Here is how the school gives its seats, so you can read it before then.`,
         after: (closed: string) => `Forms closed on ${closed}.`,
+        lists: "See the lists and notices →",
         next: {
           first_list: (on: string) => `The first list is on ${on}.`,
           second_list: (on: string) => `The second list is on ${on}.`,

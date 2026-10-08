@@ -1700,6 +1700,10 @@ export type Database = {
           built_by: string | null
           class_level_id: string
           id: string
+          notice_failed: number | null
+          notice_sent: number | null
+          notice_started_at: string | null
+          noticed_at: string | null
           published_at: string | null
           published_by: string | null
           round: string
@@ -1712,6 +1716,10 @@ export type Database = {
           built_by?: string | null
           class_level_id: string
           id?: string
+          notice_failed?: number | null
+          notice_sent?: number | null
+          notice_started_at?: string | null
+          noticed_at?: string | null
           published_at?: string | null
           published_by?: string | null
           round?: string
@@ -1724,6 +1732,10 @@ export type Database = {
           built_by?: string | null
           class_level_id?: string
           id?: string
+          notice_failed?: number | null
+          notice_sent?: number | null
+          notice_started_at?: string | null
+          noticed_at?: string | null
           published_at?: string | null
           published_by?: string | null
           round?: string
@@ -4024,6 +4036,7 @@ export type Database = {
           starts_on: string
         }[]
       }
+      entry_public_lists: { Args: { p_slug: string }; Returns: Json }
       entry_list_compute: {
         Args: { p_class_level_id: string; p_scheme_id: string }
         Returns: {
@@ -4107,6 +4120,10 @@ export type Database = {
       // TABLE column, so a regeneration types them non-null.
       note_entry_draw_notice: {
         Args: { p_draw_id: string; p_failed: number; p_sent: number }
+        Returns: undefined
+      }
+      note_entry_list_notice: {
+        Args: { p_failed: number; p_list_id: string; p_sent: number }
         Returns: undefined
       }
       parent_child_attendance: {
@@ -4256,6 +4273,7 @@ export type Database = {
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
       separate_entry_twins: { Args: { p_twin_set: string }; Returns: undefined }
+      start_entry_list_notice: { Args: { p_list_id: string }; Returns: boolean }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
       submit_admission_application: {
         Args: { p_application: Json; p_slug: string }

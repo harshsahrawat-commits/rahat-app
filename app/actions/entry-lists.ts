@@ -1,25 +1,40 @@
 "use server";
 
 /**
- * The entry-level lists (docs/admissions.md, step 16): build an entry Class's
- * first list, publish it, and confirm or separate twins. Whoever holds "admit
+ * The entry-level lists (docs/admissions.md, steps 16 and 17): build an entry
+ * Class's first list, publish it, confirm or separate twins, and email each
+ * family its child's place once the list is up. Whoever holds "admit
  * children" (pupils.admit) does each; the admin only sees, as for
  * applications and claims (the owner, 5 October 2026). The database holds the
  * rules (build_entry_list, publish_entry_list, confirm_entry_twins and
- * separate_entry_twins, migration 20261007120000) and says why it refuses; a
- * refusal arrives here in plain words. The school comes from the address (#34).
+ * separate_entry_twins, migration 20261007120000; start_entry_list_notice and
+ * note_entry_list_notice, migration 20261008120000) and says why it refuses;
+ * a refusal arrives here in plain words. The school comes from the address
+ * (#34).
+ *
+ * The email goes when the list goes up (the owner, 8 October 2026): at
+ * publishing, when the first list's day has come; otherwise from the Lists
+ * page on that day, since Rahat has no scheduled jobs. It is best effort: the
+ * list is published whatever happens, and the page says how many families
+ * the email reached.
  */
 
 import { revalidatePath } from "next/cache";
 import { listsCopy } from "@/app/[school]/admissions/entry-level/lists/copy";
+import type { ListGroup } from "@/lib/admissions/entry-lists";
+import { readCriterionKinds } from "@/lib/admissions/entry-scheme";
+import { sendListNotice, type ListNoticeInput } from "@/lib/email/list-notice";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 import { DEFAULT_TERMS } from "@/lib/terms";
 
-const words = listsCopy(DEFAULT_TERMS).errors;
+const copy = listsCopy(DEFAULT_TERMS);
+const words = copy.errors;
 
 export type ListResult = { ok: true } | { ok: false; error: string };
+/** Publishing, and the email to the families: sent when the list is up today, or waiting for its day. */
+export type NoticeResult = { ok: true; notice: { sent: number; failed: number } | "waiting" | "done" } | { ok: false; error: string };
 
 type Gate = { ok: true; actor: StaffActor } | { ok: false; error: string };
 
@@ -43,6 +58,8 @@ const HINTS: Record<string, string> = {
   entry_list_twins_apart: words.twinsApart,
   entry_twins_invalid: words.twinsInvalid,
   entry_twins_drawn: words.twinsDrawn,
+  entry_list_not_published: words.notPublished,
+  entry_list_not_public: words.notPublic,
 };
 
 function refusal(error: { code?: string; hint?: string | null; message?: string }, where: string): { ok: false; error: string } {
@@ -63,15 +80,124 @@ export async function buildList(slug: string, schemeId: string, classLevelId: st
   return { ok: true };
 }
 
-/** Publishes the draft the page showed (`seen` is its built time), and fixes it. */
-export async function publishList(slug: string, listId: string, seen: string): Promise<ListResult> {
+/**
+ * Publishes the draft the page showed (`seen` is its built time), and fixes
+ * it; when the first list's day has come, it is up at once and each family
+ * is emailed its child's place.
+ */
+export async function publishList(slug: string, listId: string, seen: string): Promise<NoticeResult> {
   if (!isUuid(listId) || !seen) return { ok: false, error: words.changed };
   const g = await gate(slug);
   if (!g.ok) return g;
   const { error } = await g.actor.supabase.rpc("publish_entry_list", { p_list_id: listId, p_seen: seen });
   if (error) return refusal(error, "publish");
   revalidatePath("/[school]", "layout");
-  return { ok: true };
+  const notice = await emailFamilies(g.actor, listId);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, notice };
+}
+
+/** Emails each family its child's place, once the published list is up (from its day). */
+export async function emailListFamilies(slug: string, listId: string): Promise<NoticeResult> {
+  if (!isUuid(listId)) return { ok: false, error: words.gone };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { data: started, error } = await g.actor.supabase.rpc("start_entry_list_notice", { p_list_id: listId });
+  if (error) return refusal(error, "start the email");
+  if (!started) return { ok: true, notice: "done" };
+  const notice = await sendFamilies(g.actor, listId);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, notice };
+}
+
+/** After publishing: the email, if the list is up today; otherwise it waits for the day. */
+async function emailFamilies(actor: StaffActor, listId: string): Promise<{ sent: number; failed: number } | "waiting" | "done"> {
+  const { data: started, error } = await actor.supabase.rpc("start_entry_list_notice", { p_list_id: listId });
+  if (error) {
+    if (error.hint !== "entry_list_not_public") console.error("[entry-lists] couldn't start the families' email (the list is published):", error);
+    return "waiting";
+  }
+  return started ? sendFamilies(actor, listId) : "done";
+}
+
+const childNameOf = (a: { first_name: string; last_name: string | null }) => [a.first_name, a.last_name].filter(Boolean).join(" ");
+
+/**
+ * One email per family address (twins together), each with its children's
+ * places and points; then the counts are recorded. A family with no sign-in
+ * email counts as not emailed, for the office to tell another way.
+ */
+async function sendFamilies(actor: StaffActor, listId: string): Promise<{ sent: number; failed: number }> {
+  const { supabase } = actor;
+  let sent = 0;
+  let failed = 0;
+  try {
+    const list = await supabase.from("entry_lists").select("scheme_id, class_level_id").eq("id", listId).single();
+    if (list.error) throw list.error;
+    const [scheme, steps, klass, school, criteria, kinds, entries] = await Promise.all([
+      supabase.from("entry_schemes").select("academic_sessions!inner(name)").eq("id", list.data.scheme_id).single(),
+      supabase.from("entry_scheme_steps").select("step, starts_on, ends_on").eq("scheme_id", list.data.scheme_id).eq("step", "first_queries"),
+      supabase.from("class_levels").select("name").eq("id", list.data.class_level_id).single(),
+      supabase.from("schools").select("name").eq("id", actor.schoolId).single(),
+      supabase.from("entry_criteria").select("kind").eq("scheme_id", list.data.scheme_id),
+      readCriterionKinds(supabase),
+      supabase.from("entry_list_entries").select("application_id, seat_group, points, breakdown, outcome, place").eq("list_id", listId),
+    ]);
+    if (scheme.error || steps.error || klass.error || school.error || criteria.error || entries.error) throw new Error("couldn't read the list's school, Class, scheme or children");
+    const appIds = entries.data.map((e) => e.application_id);
+    const [apps, people] = await Promise.all([
+      appIds.length ? supabase.from("admission_applications").select("id, reference, first_name, last_name").in("id", appIds) : Promise.resolve({ data: [], error: null }),
+      appIds.length
+        ? supabase.from("admission_application_people").select("application_id, full_name, email").in("application_id", appIds).eq("for_sign_in", true)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (apps.error || people.error) throw new Error("couldn't read the children or their families");
+    const known = new Set((criteria.data ?? []).map((c) => c.kind));
+    const label = (kind: string) => copy.columns[kind] ?? kinds.find((k) => k.code === kind)?.label ?? kind;
+    const queries = steps.data[0] ? { from: steps.data[0].starts_on, until: steps.data[0].ends_on } : null;
+
+    const byEmail = new Map<string, { parent: string; children: ListNoticeInput["children"] }>();
+    for (const e of entries.data) {
+      const app = (apps.data ?? []).find((a) => a.id === e.application_id);
+      const person = (people.data ?? []).find((p) => p.application_id === e.application_id);
+      // A published list has no draw left, so every child is offered or waiting.
+      if (!app || !person?.email || (e.outcome !== "offered" && e.outcome !== "waiting")) {
+        failed += 1;
+        continue;
+      }
+      const email = person.email.toLowerCase();
+      const family = byEmail.get(email) ?? { parent: person.full_name, children: [] };
+      const claims = Array.isArray(e.breakdown) ? (e.breakdown as { kind: string; points: number }[]) : [];
+      family.children.push({
+        name: childNameOf(app),
+        reference: app.reference,
+        place: e.outcome === "offered" ? { kind: "offered" } : { kind: "waiting", place: e.place ?? 0 },
+        seats: copy.groupPhrase(e.seat_group as ListGroup),
+        points: e.points,
+        breakdown: claims.filter((c) => known.has(c.kind)).map((c) => ({ label: label(c.kind), points: c.points })),
+      });
+      byEmail.set(email, family);
+    }
+    for (const [to, family] of byEmail) {
+      const result = await sendListNotice({
+        to,
+        parentName: family.parent,
+        children: family.children,
+        school: school.data.name,
+        className: klass.data.name,
+        sessionName: (scheme.data.academic_sessions as unknown as { name: string }).name,
+        queries,
+      });
+      if (result.ok) sent += 1;
+      else failed += 1;
+    }
+  } catch (err) {
+    console.error("[entry-lists] the families' email failed (the list is published):", err);
+    failed += 1;
+  }
+  const { error } = await supabase.rpc("note_entry_list_notice", { p_list_id: listId, p_sent: sent, p_failed: failed });
+  if (error) console.error("[entry-lists] couldn't record the families' email:", error);
+  return { sent, failed };
 }
 
 /** Confirms two to four applications as twins (or triplets). */

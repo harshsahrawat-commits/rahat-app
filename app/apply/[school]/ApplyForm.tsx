@@ -521,7 +521,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
                   />
                 </div>
                 {problem("class") ? <p className="text-[15px] text-primary-hover">{problem("class")}</p> : null}
-                {isEntry(klass) ? <SchemePanel klass={klass} today={today} copy={copy} /> : null}
+                {isEntry(klass) ? <SchemePanel klass={klass} today={today} copy={copy} slug={page.school.slug} /> : null}
               </>
             ) : null}
           </>
@@ -1014,7 +1014,7 @@ function nextDate(scheme: PublicEntryScheme, today: string) {
  * the seats, the points and the dates, so a parent can read it before forms
  * open, as Delhi requires schools to publish it.
  */
-function SchemePanel({ klass, today, copy }: { klass: EntryClass; today: string; copy: Copy }) {
+function SchemePanel({ klass, today, copy, slug }: { klass: EntryClass; today: string; copy: Copy; slug: string }) {
   const { scheme, entry: seats } = klass;
   const words = copy.entry;
   const next = nextDate(scheme, today);
@@ -1028,6 +1028,12 @@ function SchemePanel({ klass, today, copy }: { klass: EntryClass; today: string;
   return (
     <section className="flex flex-col gap-5 rounded-md border border-border bg-surface p-5" aria-labelledby={id("scheme")}>
       <p className="text-[18px] font-medium leading-[1.5] text-text">{where}</p>
+      {/* Once forms close, the lists and the draws' notices are on their own page (step 17). */}
+      {scheme.stage === "after" ? (
+        <a href={`/apply/${slug}/lists?class=${klass.id}`} className="self-start text-[18px] text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+          {words.stage.lists}
+        </a>
+      ) : null}
       <h3 id={id("scheme")} className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
         {words.scheme.heading(klass.name)}
       </h3>
