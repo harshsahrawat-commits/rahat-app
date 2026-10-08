@@ -38,10 +38,20 @@ describe("the email after the admission form", () => {
     );
   });
 
-  it("for an entry-level application, says the claims are checked and gives the day of the first list", () => {
+  it("for an entry-level application, says the claims are checked against the proofs, the originals come at admission, and the day of the first list (#276)", () => {
     const { text } = buildApplicationReceived({ ...base, className: "Nursery", firstList: "2027-01-23" });
-    expect(text).toContain("The school checks each claim for points against the original papers");
+    expect(text).toContain("The school checks each claim for points against the proof you uploaded;");
+    expect(text).toContain("if your child is offered a seat, bring the original papers when you come to complete the admission.");
     expect(text).toContain("Its first list, with every applicant's points, is on 23 Jan 2027.");
+    expect(text).not.toContain("so bring them when it asks");
     expect(text).not.toContain("will look at the application");
+  });
+
+  it("gives the private code for the application's own page, with no link (step 18)", () => {
+    const { text } = buildApplicationReceived({ ...base, accessCode: "K7QM-2XDP" });
+    expect(text).toContain("Your private code is K7QM-2XDP. With the reference number it opens your application's own page");
+    expect(text).toContain('scan the school\'s QR code and choose "Check your application". Keep the code to yourself.');
+    expect(text).not.toMatch(/https?:\/\//);
+    expect(buildApplicationReceived(base).text).not.toContain("private code");
   });
 });

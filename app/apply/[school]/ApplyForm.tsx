@@ -94,6 +94,8 @@ type Sent = {
   ageOutside: boolean;
   /** The day of the first list, for an entry-level application. */
   firstList: string | null;
+  /** The private code for the application's own page (step 18): shown once, here and in the email. */
+  accessCode: string | null;
   /** The files that arrived and were recorded; those whose upload failed; links that couldn't be made. */
   received: Received[];
   failed: UploadLink[];
@@ -305,6 +307,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
             uploads: UploadLink[];
             uploadsFailed: boolean;
             firstList: string | null;
+            accessCode?: string | null;
           }
         | { ok: false; error: string }
         | null;
@@ -324,6 +327,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
           emailedTo: body.emailedTo,
           ageOutside: Boolean(age?.outside),
           firstList: body.firstList ?? null,
+          accessCode: body.accessCode ?? null,
           received: uploaded.received ?? [],
           failed: uploaded.failed,
           documentsLater: body.uploadsFailed,
@@ -396,6 +400,20 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
           <p className="text-[15px] text-muted">{copy.done.reference}</p>
           <p className="tabular-nums text-[26px] font-semibold tracking-wide text-text">{sent.reference}</p>
           <p className="text-[15px] leading-[1.5] text-muted">{copy.done.keep}</p>
+          {sent.accessCode ? (
+            <>
+              <p className="mt-3 text-[15px] text-muted">{copy.done.code}</p>
+              <p className="tabular-nums text-[26px] font-semibold tracking-wide text-text">{sent.accessCode}</p>
+              <p className="text-[15px] leading-[1.5] text-muted">{copy.done.codeKeep}</p>
+            </>
+          ) : null}
+          {/* The application's own page (step 18): the reference goes along; the code is typed there, never put in an address. */}
+          <a
+            href={`/apply/${page.school.slug}/status?reference=${encodeURIComponent(sent.reference)}`}
+            className="mt-2 self-start text-[18px] text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
+          >
+            {copy.done.check}
+          </a>
         </div>
         <p className="text-[18px] leading-[1.55] text-text">{sent.emailedTo ? copy.done.emailed(sent.emailedTo) : copy.done.notEmailed}</p>
         <p className="text-[18px] leading-[1.55] text-text">

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { accessCodeHash } from "@/lib/admissions/access-code";
 import { emptyDraft, toApplication, type Draft, type PublicClass } from "@/lib/admissions/application";
 import { sendApplicationReceived } from "@/lib/email/application-received";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -58,11 +59,17 @@ const TARGET = { school_id: "school-1", application_id: "app-1" };
 
 function wire(
   result: { data?: unknown; error?: unknown } = { data: SAVED, error: null },
-  { target = { data: TARGET, error: null } as { data: unknown; error: unknown }, linkError = null as unknown } = {},
+  {
+    target = { data: TARGET, error: null } as { data: unknown; error: unknown },
+    linkError = null as unknown,
+    code = { data: { set: true }, error: null } as { data: unknown; error: unknown },
+  } = {},
 ) {
-  const rpc = vi.fn(async (fn: string) =>
-    fn === "admission_upload_target" ? target : { data: null, error: null, ...result },
-  );
+  // The arguments are read from rpc.mock.calls by the tests that check them.
+  const rpc = vi.fn(async (fn: string, args?: unknown) => {
+    void args;
+    return fn === "admission_upload_target" ? target : fn === "set_admission_code" ? code : { data: null, error: null, ...result };
+  });
   const createSignedUploadUrl = vi.fn(async (path: string) =>
     linkError ? { data: null, error: linkError } : { data: { path, token: `token-for-${path}`, signedUrl: "x" }, error: null },
   );
@@ -119,7 +126,8 @@ describe("POST /api/apply/<school>", () => {
     const sent = application();
     const res = await post({ application: sent, website: "" });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
+    const body = await res.json();
+    expect(body).toEqual({
       ok: true,
       reference: "ADM-7F3A-91C2",
       kind: "application",
@@ -128,8 +136,17 @@ describe("POST /api/apply/<school>", () => {
       uploads: [],
       uploadsFailed: false,
       firstList: null,
+      accessCode: expect.stringMatching(/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/),
     });
     expect(rpc).toHaveBeenCalledWith("submit_admission_application", { p_slug: "sunrise", p_application: sent });
+    // The database keeps only the hash of the reference and the code, never the code.
+    expect(rpc).toHaveBeenCalledWith("set_admission_code", {
+      p_slug: "sunrise",
+      p_reference: "ADM-7F3A-91C2",
+      p_code_hash: accessCodeHash("ADM-7F3A-91C2", body.accessCode),
+      p_replace: false,
+    });
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain(body.accessCode);
     expect(mockedEmail).toHaveBeenCalledWith({
       to: "neha@example.test",
       parentName: "Neha Sharma",
@@ -141,13 +158,15 @@ describe("POST /api/apply/<school>", () => {
       kind: "application",
       reason: null,
       firstList: null,
+      accessCode: body.accessCode,
     });
   });
 
-  it("sends no second email for the same form sent again, and says when no email went", async () => {
-    wire({ data: { ...SAVED, duplicate: true } });
-    expect(await (await post({ application: application() })).json()).toMatchObject({ ok: true, emailedTo: null });
+  it("sends no second email or code for the same form sent again, and says when no email went", async () => {
+    const rpc = wire({ data: { ...SAVED, duplicate: true } });
+    expect(await (await post({ application: application() })).json()).toMatchObject({ ok: true, emailedTo: null, accessCode: null });
     expect(mockedEmail).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalledWith("set_admission_code", expect.anything());
     wire();
     mockedEmail.mockResolvedValue({ ok: false, skipped: true });
     expect(await (await post({ application: application() })).json()).toMatchObject({ ok: true, emailedTo: null });
@@ -245,5 +264,13 @@ describe("POST /api/apply/<school>", () => {
     const same = { "x-real-ip": "10.9.9.9" };
     for (let i = 0; i < 5; i++) expect((await post({ application: application() }, { headers: same })).status).toBe(200);
     expect((await post({ application: application() }, { headers: same })).status).toBe(429);
+  });
+});
+
+describe("the private code (step 18)", () => {
+  it("keeps the application when the code can't be given, and sends no code in the email", async () => {
+    wire(undefined, { code: { data: null, error: { code: "08006", message: "down" } } });
+    expect(await (await post({ application: application() })).json()).toMatchObject({ ok: true, accessCode: null, emailedTo: "neha@example.test" });
+    expect(mockedEmail).toHaveBeenCalledWith(expect.objectContaining({ accessCode: null }));
   });
 });

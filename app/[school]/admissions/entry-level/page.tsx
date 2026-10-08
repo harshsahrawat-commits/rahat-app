@@ -10,7 +10,7 @@ import { refusalWords } from "@/lib/school/refusal";
 import { signedInAs } from "@/lib/school/signed-in-as";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
-import { readData } from "@/lib/supabase/read-guard";
+import { readCount, readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
 import { entryLevelCopy } from "./copy";
 import EntrySchemeEditor, { type EntryClass, type SessionChoice } from "./EntrySchemeEditor";
@@ -51,12 +51,14 @@ export default async function EntryLevelPage({
   }
 
   const { supabase, schoolId } = actor;
-  const [settings, schoolRow, sessionRows, classRows, kinds] = await Promise.all([
+  const [settings, schoolRow, sessionRows, classRows, kinds, openQuestions] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle(),
     supabase.from("academic_sessions").select("id, name, starts_on").eq("school_id", schoolId).is("archived_at", null).order("starts_on"),
     supabase.from("class_levels").select("id, name, standard_level").eq("school_id", schoolId).order("sort_order").order("name"),
     readCriterionKinds(supabase),
+    // Families' questions still to answer (step 18), across the school's schemes.
+    supabase.from("admission_questions").select("id", { count: "exact", head: true }).eq("school_id", schoolId).is("answered_at", null),
   ]);
   const terms = termsFor(settings);
   const copy = entryLevelCopy(terms);
@@ -97,6 +99,12 @@ export default async function EntryLevelPage({
             className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
           >
             {copy.lists}
+          </Link>
+          <Link
+            href={`/${school}/admissions/entry-level/questions`}
+            className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text"
+          >
+            {copy.questions(readCount(openQuestions))}
           </Link>
         </p>
       ) : null}

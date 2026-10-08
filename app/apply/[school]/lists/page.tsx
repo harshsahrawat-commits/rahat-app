@@ -82,6 +82,9 @@ export default async function PublicListsPage({
         <Link href={`/apply/${page.school.slug}`} className="no-print mt-3 self-start text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
           {copy.back}
         </Link>
+        <a href={`/apply/${page.school.slug}/status`} className="no-print mt-1 self-start text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
+          {copy.checkApplication}
+        </a>
 
         {!scheme ? (
           <p className="mt-8 text-[18px] text-text">{copy.nothing}</p>

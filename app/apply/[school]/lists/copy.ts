@@ -23,6 +23,7 @@ export function publicListsCopy(t: Terms) {
     title: "Admission lists",
     intro: `The lists for the school's entry ${t.Classes}: the children who applied, every applicant's points, and the first list with its waiting list, each put up on the day the school set, as the Directorate of Education asks. Seats filled by lottery, and children tied on equal points, are decided by a draw of lots held in front of the parents.`,
     back: "← Apply for admission",
+    checkApplication: "Check your own application →",
     nothing: "No admission lists are up right now.",
     session: (name: string) => `Admissions for ${name}`,
     sessionNav: "Session",

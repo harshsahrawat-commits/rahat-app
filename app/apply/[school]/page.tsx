@@ -57,6 +57,9 @@ export default async function ApplyPage({ params }: { params: Promise<{ school: 
         <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
           {copy.title}
         </h1>
+        <a href={`/apply/${page.school.slug}/status`} className="mt-3 inline-block text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
+          {copy.checkApplication}
+        </a>
         {page.sessions.length === 0 ? (
           <div className="mt-6 flex flex-col gap-2">
             <p className="text-[18px] font-medium text-text">{copy.noSessions.title}</p>

@@ -9482,6 +9482,196 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("an application's own page: only Rahat's server opens it, with the reference and the private code's hash; the codes are no one's to read; questions only for the entry Classes, in a window, three waiting at most; the office answers once", async () => {
+        await inTx(async (as) => {
+          const { createHash } = await import("node:crypto");
+          const hash = (reference: string, code: string) => createHash("sha256").update(`${reference}:${code}`).digest("hex");
+          const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 0, -2) returning id",
+            [S1],
+          );
+          await as(OFF);
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, fx.next, part, JSON.stringify(value)]);
+          const scheme = one(await save("classes", [{ class_level_id: nursery, seats: 8, general_fill: "points", groups: [] }])).id as string;
+          await save("criteria", [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 70, localities: ["Pitampura"] }] },
+            { kind: "girl_child", points: 5 },
+          ]);
+          await save("steps", [
+            { step: "forms_open", starts_on: day(-1) },
+            { step: "forms_close", starts_on: day(10) },
+            { step: "first_list", starts_on: day(20) },
+            { step: "first_queries", starts_on: day(21), ends_on: day(25) },
+            { step: "closing", starts_on: day(60) },
+          ]);
+          const seen = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seen]);
+          await as(null);
+          const near = await insId("select id from entry_localities where scheme_id = $1 and name = 'Pitampura'", [scheme]);
+
+          // An entry-level application (Gita) and an ordinary one (Aarav, Class III: the waiting list, as nothing is set).
+          await asServer();
+          const gita = (
+            await submit(
+              childApplication({
+                session_id: fx.next,
+                class_level_id: nursery,
+                first_name: "Gita",
+                last_name: "Rao",
+                gender: "girl",
+                date_of_birth: "2023-01-10",
+                entry: { group: "general", claims: [{ kind: "distance", locality_id: near }] },
+              }),
+            )
+          ).reference;
+          const aarav = (await submit(childApplication())).reference;
+          const setCode = async (reference: string, code: string, replace = false, slug = "s1") => {
+            await asServer();
+            const r = one(await client.query<{ r: Record<string, unknown> | null }>("select public.set_admission_code($1, $2, $3, $4) as r", [slug, reference, hash(reference, code), replace])).r;
+            await as(null);
+            return r;
+          };
+          type View = { application: { reference: string; status: string; note: string | null }; entry: null | { claims: { kind: string; status: string; points: number; reason: string | null }[]; list: unknown; query_round: string | null; questions: { question: string; answer: string | null }[] } };
+          const view = async (reference: string, code: string, slug = "s1") => {
+            await asServer();
+            const r = one(await client.query<{ v: View | null }>("select public.admission_status($1, $2, $3) as v", [slug, reference, hash(reference, code)])).v;
+            await as(null);
+            return r;
+          };
+
+          // Only Rahat's server runs the family's functions; the office answers, and nobody reads the codes.
+          for (const who of ["anon", OFF] as const) {
+            for (const fn of [
+              "select public.set_admission_code('s1', 'ADM-0000-0000', repeat('a', 64), false)",
+              "select public.admission_status('s1', 'ADM-0000-0000', repeat('a', 64))",
+              "select public.ask_admission_question('s1', 'ADM-0000-0000', repeat('a', 64), 'q')",
+            ]) {
+              await client.query("savepoint role");
+              if (who === "anon") await client.query("set local role anon");
+              else await as(who);
+              expect((await attempt(fn))?.message, `${who} ${fn}`).toMatch(/permission denied/i);
+              await client.query("rollback to savepoint role");
+            }
+          }
+          for (const uid of [OFF, ADM, P1]) {
+            await as(uid);
+            expect((await attempt("select * from admission_access"))?.message, uid).toMatch(/permission denied/i);
+          }
+          await client.query("savepoint role");
+          await client.query("set local role service_role");
+          expect((await attempt("select * from admission_access"))?.message).toMatch(/permission denied/i);
+          await client.query("rollback to savepoint role");
+          await as(null);
+
+          // The code: once when the form is sent; anew on request, but not twice in ten minutes.
+          expect(await setCode(gita, "AAAA2222")).toMatchObject({ set: true, child: "Gita Rao", class_name: "Nursery", family: { name: "Neha Sharma", email: "neha@example.test" } });
+          expect(await setCode(gita, "BBBB3333")).toEqual({ set: false });
+          expect(await setCode(gita, "CCCC4444", true)).toEqual({ set: false, wait: true });
+          expect(await setCode("ADM-0000-0000", "AAAA2222", true)).toBeNull();
+          expect(await setCode(gita, "AAAA2222", true, "s2")).toBeNull();
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from admission_access where code_hash = $1", [hash(gita, "AAAA2222")])).n).toBe(1);
+          await setCode(aarav, "DDDD5555");
+
+          // Opens with the reference and the right code only, and only at its own school.
+          expect(await view(gita, "BBBB3333")).toBeNull();
+          expect(await view(gita, "AAAA2222", "s2")).toBeNull();
+          let v = (await view(gita, "AAAA2222"))!;
+          expect(v.application).toMatchObject({ reference: gita, status: "submitted", note: null });
+          expect(v.entry!.claims).toEqual([{ kind: "distance", status: "unchecked", reason: null, points: 0 }, { kind: "girl_child", status: "unchecked", reason: null, points: 0 }]);
+          expect(v.entry!.list).toBeNull();
+          expect(v.entry!.query_round).toBeNull();
+          // An ordinary application: its status, and no points or questions.
+          const plain = (await view(aarav, "DDDD5555"))!;
+          expect(plain.application.status).toBe("waiting_list");
+          expect(plain.entry).toBeNull();
+
+          // A refused claim shows its reason, never the office's own note; an accepted one its points.
+          await client.query(
+            "update admission_application_claims set status = 'refused', reason = 'address_mismatch', note = 'Bill is in the uncle''s name', decided_at = now() where kind = 'distance' and application_id = (select id from admission_applications where reference = $1)",
+            [gita],
+          );
+          await client.query(
+            "update admission_application_claims set status = 'accepted', decided_at = now() where kind = 'girl_child' and application_id = (select id from admission_applications where reference = $1)",
+            [gita],
+          );
+          v = (await view(gita, "AAAA2222"))!;
+          expect(v.entry!.claims).toEqual([{ kind: "distance", status: "refused", reason: "address_mismatch", points: 0 }, { kind: "girl_child", status: "accepted", reason: null, points: 5 }]);
+          expect(JSON.stringify(v)).not.toContain("uncle");
+
+          // Questions: not before the window, not for an ordinary application, at most three waiting.
+          const ask = (reference: string, code: string, q: string) =>
+            client.query("savepoint ask").then(async () => {
+              await asServer();
+              const h = await hintFrom("select public.ask_admission_question('s1', $1, $2, $3)", [reference, hash(reference, code), q]);
+              await client.query("rollback to savepoint ask");
+              await asServer();
+              const ok = h === "no error" ? one(await client.query<{ id: string }>("select public.ask_admission_question('s1', $1, $2, $3) as id", [reference, hash(reference, code), q])).id : null;
+              await as(null);
+              return { hint: h, id: ok };
+            });
+          expect((await ask(gita, "AAAA2222", "Why?")).hint).toBe("admission_questions_closed");
+          await client.query("update entry_scheme_steps set starts_on = $2, ends_on = $3 where scheme_id = $1 and step = 'first_queries'", [scheme, day(0), day(3)]);
+          expect((await ask(gita, "BBBB3333", "Why?")).hint).toBe("admission_status_unknown");
+          expect((await ask(aarav, "DDDD5555", "Why?")).hint).toBe("admission_questions_entry_only");
+          expect((await ask(gita, "AAAA2222", "   ")).hint).toBe("admission_question_invalid");
+          const first = await ask(gita, "AAAA2222", "  Why is our distance refused?  ");
+          expect(first.hint).toBe("no error");
+          await ask(gita, "AAAA2222", "Second question");
+          await ask(gita, "AAAA2222", "Third question");
+          expect((await ask(gita, "AAAA2222", "Fourth question")).hint).toBe("admission_questions_too_many");
+          v = (await view(gita, "AAAA2222"))!;
+          expect(v.entry!.query_round).toBe("first");
+          expect(v.entry!.questions.map((q) => q.question)).toEqual(["Why is our distance refused?", "Second question", "Third question"]);
+
+          // The register: read by the admin and whoever admits children, not a teacher or another school; written only through the functions.
+          for (const [uid, n] of [[OFF, 3], [ADM, 3], [TPRI, 0], [P2, 0], [GPAR, 0]] as const) {
+            await as(uid);
+            expect((await client.query("select 1 from admission_questions where school_id = $1", [S1])).rowCount, uid).toBe(n);
+          }
+          await as(OFF);
+          expect((await attempt("update admission_questions set answer = 'x' where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("insert into admission_questions (school_id, application_id, round, question) select school_id, application_id, round, 'x' from admission_questions limit 1"))?.message).toMatch(/permission denied/i);
+
+          // The office answers, once; not the admin, a teacher or another school.
+          for (const uid of [ADM, TPRI, P2]) {
+            await as(uid);
+            expect(await hintFrom("select public.answer_admission_question($1, 'An answer')", [first.id]), uid).toBe("admission_questions_not_allowed");
+          }
+          await as(OFF);
+          expect(await hintFrom("select public.answer_admission_question($1, '   ')", [first.id])).toBe("admission_answer_invalid");
+          await client.query("select public.answer_admission_question($1, $2)", [first.id, "  The bill is not in a parent's name.  "]);
+          expect(await hintFrom("select public.answer_admission_question($1, 'Again')", [first.id])).toBe("admission_question_answered");
+          await as(null);
+          v = (await view(gita, "AAAA2222"))!;
+          expect(v.entry!.questions[0]).toMatchObject({ question: "Why is our distance refused?", answer: "The bill is not in a parent's name." });
+          expect(
+            (await client.query("select action from events where entity_type = 'admission_question' and school_id = $1 order by id", [S1])).rows.map((r) => r.action),
+          ).toEqual(["admission_question.asked", "admission_question.asked", "admission_question.asked", "admission_question.answered"]);
+
+          // The first list shows once it is up, as on the public lists.
+          await client.query("update admission_application_claims set status = 'accepted', reason = null, note = null, decided_at = now() where application_id = (select id from admission_applications where reference = $1)", [gita]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'forms_close'", [scheme, day(-3)]);
+          await as(OFF);
+          const list = one(await client.query<{ id: string }>("select public.build_entry_list($1, $2) as id", [scheme, nursery])).id;
+          const built = (await rowOf<{ built_at: string }>("select built_at::text from entry_lists where id = $1", [list])).built_at;
+          await client.query("select public.publish_entry_list($1, $2::timestamptz)", [list, built]);
+          await as(null);
+          expect((await view(gita, "AAAA2222"))!.entry!.list).toBeNull();
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'first_list'", [scheme, day(0)]);
+          expect((await view(gita, "AAAA2222"))!.entry!.list).toEqual({ seat_group: "general", outcome: "offered", place: 1, points: 75 });
+
+          // A declined application shows the school's note, as its email did.
+          await as(OFF);
+          const aaravId = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [aarav])).id;
+          await client.query("select public.decide_admission_application($1, 'waiting_list', 'declined', 'No seats this session')", [aaravId]);
+          await as(null);
+          expect((await view(aarav, "DDDD5555"))!.application).toMatchObject({ status: "declined", note: "No seats this session" });
+        });
+      });
+
       // Step 11 (20261006160000): the welcome guide, for a parent.
       it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
         await inTx(async (as) => {
@@ -11656,6 +11846,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The families' email of a first list (step 17): whoever admits children, checked inside.
         "start_entry_list_notice(uuid)",
         "note_entry_list_notice(uuid,integer,integer)",
+        // Answering a family's question (step 18): whoever admits children, checked inside.
+        "answer_admission_question(uuid,text)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [
@@ -11666,6 +11858,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "record_application_documents(text,text)",
         // The public lists (step 17).
         "entry_public_lists(text)",
+        // An application's own page (step 18).
+        "set_admission_code(text,text,text,boolean)",
+        "admission_status(text,text,text)",
+        "ask_admission_question(text,text,text,text)",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
@@ -11685,6 +11881,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "admission_class_states(uuid,uuid)",
         // The sessions the public form offers, behind its two functions.
         "admission_offered_sessions(uuid)",
+        // The query window open today, behind an application's own page (step 18).
+        "admission_query_round(uuid)",
       ];
       const can = async (role: string, fn: string) =>
         one(
