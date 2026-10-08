@@ -384,6 +384,35 @@ export type Database = {
           },
         ]
       }
+      admission_access: {
+        Row: {
+          application_id: string
+          code_hash: string
+          school_id: string
+          set_at: string
+        }
+        Insert: {
+          application_id: string
+          code_hash: string
+          school_id: string
+          set_at?: string
+        }
+        Update: {
+          application_id?: string
+          code_hash?: string
+          school_id?: string
+          set_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_access_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       admission_application_steps: {
         Row: {
           action: string
@@ -680,6 +709,60 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_questions: {
+        Row: {
+          answer: string | null
+          answer_emailed: boolean | null
+          answered_at: string | null
+          answered_by: string | null
+          application_id: string
+          asked_at: string
+          id: string
+          question: string
+          round: string
+          school_id: string
+        }
+        Insert: {
+          answer?: string | null
+          answer_emailed?: boolean | null
+          answered_at?: string | null
+          answered_by?: string | null
+          application_id: string
+          asked_at?: string
+          id?: string
+          question: string
+          round: string
+          school_id: string
+        }
+        Update: {
+          answer?: string | null
+          answer_emailed?: boolean | null
+          answered_at?: string | null
+          answered_by?: string | null
+          application_id?: string
+          asked_at?: string
+          id?: string
+          question?: string
+          round?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_questions_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admission_questions_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -3861,6 +3944,7 @@ export type Database = {
       // Kept by hand, as admission_class_states above: seats are unknown when a
       // Section has none recorded, and a Class may have no level, new seats
       // offered or streams; Postgres records no nullability for a RETURNS TABLE column.
+      admission_query_round: { Args: { p_scheme_id: string }; Returns: string }
       admission_seats: {
         Args: { p_school_id: string; p_session_id: string }
         Returns: {
@@ -3880,6 +3964,10 @@ export type Database = {
           transfer_only: boolean
           waiting_list_only: boolean
         }[]
+      }
+      admission_status: {
+        Args: { p_code_hash: string; p_reference: string; p_slug: string }
+        Returns: Json
       }
       admission_streams_ok: { Args: { streams: string[] }; Returns: boolean }
       admission_upload_target: { Args: { p_reference: string; p_slug: string }; Returns: Json }
@@ -3929,6 +4017,14 @@ export type Database = {
       // revoked from anon and authenticated, because they answer about
       // somebody else's account. A typed entry here is not a grant.
       // auth_account_id is kept by hand as nullable: no sign-in, no id.
+      answer_admission_question: {
+        Args: { p_answer: string; p_question_id: string }
+        Returns: undefined
+      }
+      ask_admission_question: {
+        Args: { p_code_hash: string; p_question: string; p_reference: string; p_slug: string }
+        Returns: string
+      }
       auth_account_exists: { Args: { addr: string }; Returns: boolean }
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
@@ -4118,6 +4214,10 @@ export type Database = {
       // Section, a Class with no level, and attendance carries no subject
       // since step 5a), but Postgres records no nullability for a RETURNS
       // TABLE column, so a regeneration types them non-null.
+      note_admission_answer_email: {
+        Args: { p_emailed: boolean; p_question_id: string }
+        Returns: undefined
+      }
       note_entry_draw_notice: {
         Args: { p_draw_id: string; p_failed: number; p_sent: number }
         Returns: undefined
@@ -4273,6 +4373,10 @@ export type Database = {
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
       separate_entry_twins: { Args: { p_twin_set: string }; Returns: undefined }
+      set_admission_code: {
+        Args: { p_code_hash: string; p_reference: string; p_replace: boolean; p_slug: string }
+        Returns: Json
+      }
       start_entry_list_notice: { Args: { p_list_id: string }; Returns: boolean }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
       submit_admission_application: {

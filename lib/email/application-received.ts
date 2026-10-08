@@ -3,7 +3,9 @@
  * (docs/admissions.md, step 3): the reference number, the Class and session,
  * whether it is an application or a place on the waiting list, and what
  * happens next (for an entry-level application, that the school checks the
- * claims and the day of the first list). It goes to the email the parents chose for the family's Rahat
+ * claims against the proofs uploaded and the day of the first list), and the
+ * private code that, with the reference, opens the application's own page
+ * (step 18). It goes to the email the parents chose for the family's Rahat
  * sign-in, and carries no link, like every email Rahat sends. Pure builder
  * plus a best-effort sender: the application is saved whether or not the
  * email goes.
@@ -27,6 +29,8 @@ export type ApplicationReceivedInput = {
   reason: WaitReason | null;
   /** The day of the first list, for an entry-level application (step 14). */
   firstList?: string | null;
+  /** The private code for the application's own page (step 18); none when the same form came again. */
+  accessCode?: string | null;
 };
 
 function firstNameOf(name: string): string {
@@ -53,13 +57,19 @@ export function buildApplicationReceived(input: ApplicationReceivedInput): { sub
   const next = waiting
     ? "If a seat opens, the school's office will contact you on the phone number or email you gave."
     : input.firstList
-      ? `The school checks each claim for points against the original papers, so bring them when it asks. Its first list, with every applicant's points, is on ${formatDate(input.firstList)}.`
+      ? `The school checks each claim for points against the proof you uploaded; if your child is offered a seat, bring the original papers when you come to complete the admission. Its first list, with every applicant's points, is on ${formatDate(input.firstList)}.`
       : "The school's office will look at the application and contact you on the phone number or email you gave.";
   const text = `Hello ${first},
 
 ${opening}
 
-Your reference number is ${input.reference}. Keep it: the school may ask for it.
+Your reference number is ${input.reference}. Keep it: the school may ask for it.${
+    input.accessCode
+      ? `
+
+Your private code is ${input.accessCode}. With the reference number it opens your application's own page, where you can see how it stands: scan the school's QR code and choose "Check your application". Keep the code to yourself.`
+      : ""
+  }
 
 ${next} If your child is admitted, the school will give your family a Rahat sign-in for this email address, ${input.to}.
 

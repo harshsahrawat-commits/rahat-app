@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { accessCodeHash, newAccessCode } from "@/lib/admissions/access-code";
 import { checkApplication, type WaitReason } from "@/lib/admissions/application";
 import { checkDocuments, documentPath, DOCUMENTS_BUCKET, type DocumentKind } from "@/lib/admissions/documents";
 import { proofsOfClaims } from "@/lib/admissions/entry-claims";
@@ -35,6 +36,11 @@ import type { Json } from "@/lib/supabase/database.types";
  * application carries its group and claims, which the database checks against
  * the scheme, and the files may include the proof for each claim made. Outside
  * the scheme's window the database refuses the form (entry_closed).
+ *
+ * The private code (step 18): a new form gets one, shown once in the answer
+ * and in the confirmation email; the database keeps only its hash
+ * (set_admission_code). The same form sent again keeps the first code, and
+ * the answer says it went in the first email.
  */
 
 export const runtime = "nodejs";
@@ -64,6 +70,8 @@ type Answer =
       uploadsFailed: boolean;
       /** The day of the first list, for an entry-level application. */
       firstList: string | null;
+      /** The private code for the application's own page; null when the same form came again, or it couldn't be made. */
+      accessCode: string | null;
     }
   | {
       ok: false;
@@ -103,7 +111,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   // The hidden field a person never sees: whatever filled it in is told it
   // worked, and nothing is saved or sent.
   if (typeof body.website === "string" && body.website.trim() !== "") {
-    return answer({ ok: true, reference: decoyReference(), kind: "application", reason: null, emailedTo: null, uploads: [], uploadsFailed: false, firstList: null });
+    return answer({ ok: true, reference: decoyReference(), kind: "application", reason: null, emailedTo: null, uploads: [], uploadsFailed: false, firstList: null, accessCode: null });
   }
 
   const t = istToday();
@@ -157,6 +165,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     return answer({ ok: false, error: "save_failed" }, 502);
   }
 
+  // The private code, once: the same form sent again keeps the first.
+  let accessCode: string | null = null;
+  if (!saved.duplicate) {
+    try {
+      const code = newAccessCode();
+      const { data, error } = await admin.rpc("set_admission_code", {
+        p_slug: school,
+        p_reference: saved.reference,
+        p_code_hash: accessCodeHash(saved.reference, code),
+        p_replace: false,
+      });
+      if (error) throw error;
+      if ((data as { set?: boolean } | null)?.set) accessCode = code;
+    } catch (err) {
+      console.error("[apply] Couldn't give the private code (the application is saved):", err);
+    }
+  }
+
   // The family's sign-in email; checkApplication made sure there is one.
   const signIn = application.people.find((p) => p.for_sign_in)!;
   let emailedTo: string | null = null;
@@ -173,6 +199,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
         kind: saved.kind,
         reason: saved.reason,
         firstList: saved.first_list ?? null,
+        accessCode,
       });
       if (sent.ok) emailedTo = signIn.email;
     } catch (err) {
@@ -213,5 +240,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     uploads,
     uploadsFailed,
     firstList: saved.first_list ?? null,
+    accessCode,
   });
 }

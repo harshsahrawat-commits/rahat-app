@@ -18,6 +18,8 @@ export function applyCopy(t: Terms) {
     title: "Apply for admission",
     intro: `Choose the ${t.Class} your child is applying for. It takes about ten minutes, and what you type is kept on this phone until you send it.`,
     poweredBy: "Rahat runs this form for the school.",
+    /** For a family that has applied already: its application's own page (step 18). */
+    checkApplication: "Applied already? Check your application →",
     unavailable: {
       title: "The form isn't available just now.",
       body: "Try again in a few minutes, or contact the school's office.",
@@ -147,7 +149,8 @@ export function applyCopy(t: Terms) {
         community_proof: { label: "Proof of community", hint: "Such as a certificate from your community's body." },
       } satisfies Record<DocumentKind, { label: string; hint: string }>,
       proofsHeading: "Proof for your points",
-      proofsIntro: "Upload a photo or PDF of each paper now, and bring the originals when the school checks them. A claim without proof by then earns no points; your application still counts.",
+      proofsIntro:
+        "Upload a photo or PDF of each paper now: the school checks each claim against it. A claim without proof earns no points; your application still counts. If your child is offered a seat, bring the originals when you come to complete the admission.",
       choose: "Choose a file",
       chooseAnother: "Add a page",
       remove: (name: string) => `Remove ${name}`,
@@ -320,11 +323,14 @@ export function applyCopy(t: Terms) {
       } satisfies Record<WaitReason, string>,
       reference: "Your reference number",
       keep: "Keep it: the school may ask for it. Take a screenshot if you like.",
+      code: "Your private code",
+      codeKeep: "With the reference number, it opens your application's own page. Keep it to yourself.",
+      check: "Check your application →",
       emailed: (email: string) => `We've sent this to ${email}.`,
       notEmailed: "Write the reference number down: we couldn't send an email just now.",
       next: "The school's office will look at your application and contact you.",
       nextEntry: (firstList: string) =>
-        `The school checks each claim against the original papers, so keep them ready. Its first list, with every applicant's points, is on ${firstList}.`,
+        `The school checks each claim against the proof you uploaded; if your child is offered a seat, bring the original papers when you come to complete the admission. Its first list, with every applicant's points, is on ${firstList}.`,
       nextWait: "If a seat opens, the school's office will contact you.",
       ageNote: "The school will look at your child's age against its rule and decide.",
       another: "Apply for another child",
