@@ -5638,7 +5638,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level/claims?session=${chosen.id}&class=${klass.classLevelId}",
      "pattern": "/*/admissions/entry-level/claims",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:124",
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:130",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level/claims"
@@ -5647,7 +5647,7 @@
     {
      "kind": "link",
      "computed": "listsHref",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:182",
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:188",
      "from": "screen"
     },
     {
@@ -5769,17 +5769,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:48",
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:49",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:47",
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:48",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:50",
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:51",
      "from": "screen"
     },
     {
@@ -6102,9 +6102,22 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${school}/admissions/${o.applicationId}",
+     "pattern": "/*/admissions/*",
+     "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:51",
+     "from": "screen",
+     "targets": [
+      "/[school]/admissions/[applicationId]",
+      "/[school]/admissions/entry-level",
+      "/[school]/admissions/poster",
+      "/[school]/admissions/settings"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/admissions/entry-level/claims?session=${chosen.id}&class=${klass.classLevelId}",
      "pattern": "/*/admissions/entry-level/claims",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:130",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:174",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level/claims"
@@ -6114,7 +6127,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level/draws?session=${chosen.id}&class=${klass.classLevelId}",
      "pattern": "/*/admissions/entry-level/draws",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:142",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:195",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level/draws"
@@ -6124,7 +6137,7 @@
      "kind": "link",
      "written": "/${school}/admissions/entry-level${chosen ?",
      "pattern": "/*/admissions/entry-level${chosen ",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:224",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:302",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]"
@@ -6249,17 +6262,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:49",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:53",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:48",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:52",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/entry-level/lists/page.tsx:51",
+     "at": "app/[school]/admissions/entry-level/lists/page.tsx:55",
      "from": "screen"
     },
     {
@@ -6316,17 +6329,22 @@
    "actions": [
     {
      "action": "entry-lists.buildList",
-     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:16",
+     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:17",
      "from": "screen"
     },
     {
      "action": "entry-lists.publishList",
-     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:16",
+     "at": "app/[school]/admissions/entry-level/lists/ListActions.tsx:17",
      "from": "screen"
     },
     {
      "action": "entry-lists.emailListFamilies",
-     "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:17",
+     "at": "app/[school]/admissions/entry-level/lists/ListNotice.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "entry-offers.lapseOffers",
+     "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:20",
      "from": "screen"
     },
     {

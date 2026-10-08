@@ -1,14 +1,18 @@
 /**
- * The entry-level lists, the pure part (docs/admissions.md, step 16): an entry
- * Class's seats as a list fills them, the order a group's children are shown
- * in, what each child's place on the list says, which draws a list still
- * needs, and the likely twins Rahat suggests for the office to confirm.
+ * The entry-level lists, the pure part (docs/admissions.md, steps 16 and
+ * 21b): the rounds a scheme has (the first list, then the second and a later
+ * one on their days), an entry Class's seats as a list fills them, the order
+ * a group's children are shown in, what each child's place on the list says,
+ * which draws a list still needs, and the likely twins Rahat suggests for the
+ * office to confirm.
  *
  * The database builds the lists and has the last word (entry_list_compute and
- * build_entry_list, migration 20261007120000). The owner decided (7 October
- * 2026): a list is published only once every draw it needs is held; every tie
- * whose order matters goes to the draw; twins go together, one seat over when
- * they take the last one.
+ * build_entry_list, migrations 20261007120000 and 20261008180000). The owner
+ * decided (7 October 2026): a list is published only once every draw it needs
+ * is held; every tie whose order matters goes to the draw; twins go together,
+ * one seat over when they take the last one. And (8 October 2026): only the
+ * dated lists, and nobody offered a seat loses it, so a later list fills only
+ * the seats that children did not keep.
  */
 
 import { lotterySeats, openSeats, type ClassSeats, type Fill } from "./entry-scheme-rules";
@@ -17,6 +21,29 @@ export type ListGroup = "general" | "sibling" | "alumni" | "staff_child";
 export type Outcome = "offered" | "waiting" | "draw";
 
 export const LIST_GROUPS: readonly ListGroup[] = ["sibling", "alumni", "staff_child", "general"];
+
+/** Which list: the first, the second, or the later one, each on its own day in the scheme. */
+export type Round = "first" | "second" | "later";
+export const ROUNDS: readonly Round[] = ["first", "second", "later"];
+/** The scheme's step that gives each round its day. */
+export const ROUND_STEP: Record<Round, "first_list" | "second_list" | "later_list"> = {
+  first: "first_list",
+  second: "second_list",
+  later: "later_list",
+};
+
+/** The rounds a scheme has a day for, in order, each with its day. */
+export function roundsOf(steps: readonly { step: string; startsOn: string }[]): { round: Round; on: string }[] {
+  return ROUNDS.flatMap((round) => {
+    const on = steps.find((s) => s.step === ROUND_STEP[round])?.startsOn;
+    return on ? [{ round, on }] : [];
+  });
+}
+
+/** The list to build next: the first round with a day that is not published yet; none once all are (entry_list_next_round). */
+export function nextRound(rounds: readonly Round[], published: ReadonlySet<Round>): Round | null {
+  return rounds.find((r) => !published.has(r)) ?? null;
+}
 
 /** A claim as the list was built: its criterion, its decision and the points it added. */
 export type ClaimPoints = { kind: string; status: string; points: number };
@@ -43,8 +70,10 @@ export type GroupSeats = {
   fill: Fill;
   /** The seats the scheme keeps for it (for the general seats: what the groups leave of the open seats). */
   declared: number;
-  /** The seats the list fills: for the general seats, with what other groups left empty. */
+  /** The seats the list fills: for the general seats, with what other groups left empty; less the seats children hold. */
   seats: number;
+  /** On a later list: the seats children admitted from, or still holding an offer on, an earlier list keep. */
+  held: number;
   /** For the general seats: the seats other groups passed to it. */
   passed: number;
   children: number;
@@ -61,17 +90,27 @@ export type SeatPlan = {
   groups: GroupSeats[];
 };
 
-/** A Class's seats as the list fills them, from the scheme and how many children each group holds. */
-export function seatPlan(klass: Pick<ClassSeats, "seats" | "generalFill" | "groups">, children: (g: ListGroup) => number): SeatPlan {
+/**
+ * A Class's seats as the list fills them, from the scheme, how many children
+ * each group holds on the list, and, for a later list, the seats children
+ * already keep in each group (admitted, or holding an offer). A group's seats
+ * nobody keeps or waits for pass to the general seats.
+ */
+export function seatPlan(
+  klass: Pick<ClassSeats, "seats" | "generalFill" | "groups">,
+  children: (g: ListGroup) => number,
+  held: (g: ListGroup) => number = () => 0,
+): SeatPlan {
   const directorate = lotterySeats(klass.seats);
   const open = openSeats(klass.seats);
   const management = klass.groups.filter((g) => g.kind === "management").reduce((n, g) => n + g.seats, 0);
   const setAside = klass.groups
     .filter((g): g is typeof g & { kind: ListGroup; fill: Fill } => g.kind !== "management")
-    .map((g) => ({ kind: g.kind, fill: g.fill, declared: g.seats, seats: g.seats, passed: 0, children: children(g.kind) }));
+    .map((g) => ({ kind: g.kind, fill: g.fill, declared: g.seats, held: held(g.kind), seats: Math.max(g.seats - held(g.kind), 0), passed: 0, children: children(g.kind) }));
   const keptByGroups = klass.groups.reduce((n, g) => n + g.seats, 0);
-  const passed = setAside.reduce((n, g) => n + Math.max(g.declared - g.children, 0), 0);
+  const passed = setAside.reduce((n, g) => n + Math.max(g.declared - g.held - g.children, 0), 0);
   const generalDeclared = Math.max(open - keptByGroups, 0);
+  const generalHeld = held("general");
   return {
     declared: klass.seats,
     directorate,
@@ -79,7 +118,15 @@ export function seatPlan(klass: Pick<ClassSeats, "seats" | "generalFill" | "grou
     management,
     groups: [
       ...setAside,
-      { kind: "general", fill: klass.generalFill, declared: generalDeclared, seats: generalDeclared + passed, passed, children: children("general") },
+      {
+        kind: "general",
+        fill: klass.generalFill,
+        declared: generalDeclared,
+        held: generalHeld,
+        seats: Math.max(generalDeclared + passed - generalHeld, 0),
+        passed,
+        children: children("general"),
+      },
     ],
   };
 }

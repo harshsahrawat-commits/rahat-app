@@ -6,9 +6,12 @@
  * phones; Class and Section come from the school's own words (lib/terms.ts).
  */
 
-import type { ListGroup } from "@/lib/admissions/entry-lists";
+import type { ListGroup, Round } from "@/lib/admissions/entry-lists";
 import type { ApplicationStatus } from "@/lib/admissions/status-view";
 import type { Terms } from "@/lib/terms";
+
+/** Each list as a sentence names it. */
+const LIST: Record<Round, string> = { first: "first list", second: "second list", later: "later list" };
 
 export function statusCopy(t: Terms) {
   const seats: Record<ListGroup, string> = {
@@ -92,16 +95,17 @@ export function statusCopy(t: Terms) {
       other: "ask the school's office",
     } as Record<string, string>,
 
+    /** The child's latest list (steps 17, 21a and 21b); `next`: another list follows it. */
     list: {
-      offered: (group: ListGroup) => `On the first list: offered a seat in ${seats[group]}.`,
-      waiting: (group: ListGroup, place: number) => `On the first list: waiting list ${place} for ${seats[group]}.`,
+      offered: (r: Round, group: ListGroup) => `On the ${LIST[r]}: offered a seat in ${seats[group]}.`,
+      waiting: (r: Round, group: ListGroup, place: number) => `On the ${LIST[r]}: waiting list ${place} for ${seats[group]}.`,
       ahead: (day: string) => `The first list goes up on ${day}.`,
-      offeredBy: (group: ListGroup, day: string) =>
-        `On the first list: offered a seat in ${seats[group]}. To complete the admission, come to the school's office by ${day} with the original papers for your claims; a seat not taken by then passes to the waiting list.`,
+      offeredBy: (r: Round, group: ListGroup, day: string) =>
+        `On the ${LIST[r]}: offered a seat in ${seats[group]}. To complete the admission, come to the school's office by ${day} with the original papers for your claims; a seat not taken by then passes to the waiting list.`,
       ended: {
-        original_mismatch: (claim: string) =>
-          `The offer of a seat was withdrawn: the original paper for "${claim}" didn't match the copy uploaded. That claim counts no points, and your child stays on the waiting list for the next list.`,
-        lapsed: (day: string) => `The time to complete the admission ended on ${day}, so the seat passed to the waiting list.`,
+        original_mismatch: (claim: string, next = true) =>
+          `The offer of a seat was withdrawn: the original paper for "${claim}" didn't match the copy uploaded. That claim counts no points, and your child stays on the waiting list${next ? " for the next list" : ""}.`,
+        lapsed: (day: string) => `The time to complete the admission ended on ${day}, so the offer has lapsed.`,
         turned_down: () => "You turned the offered seat down.",
       },
       see: "See the lists →",

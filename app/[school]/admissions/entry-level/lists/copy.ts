@@ -1,22 +1,25 @@
 /**
- * The words of the lists page (docs/admissions.md, step 16): each entry
- * Class's first list and waiting list, built from the points that stand after
- * checking claims. Class and Section come from the school's own words
- * (lib/terms.ts). Plain sentences; a refusal says what to do next.
+ * The words of the lists page (docs/admissions.md, steps 16 and 21b): each
+ * entry Class's first list and waiting list, built from the points that stand
+ * after checking claims, then the second and later lists on their days.
+ * Class and Section come from the school's own words (lib/terms.ts). Plain
+ * sentences; a refusal says what to do next.
  */
 
-import type { ListGroup, Standing } from "@/lib/admissions/entry-lists";
+import type { ListGroup, Round, Standing } from "@/lib/admissions/entry-lists";
 import type { Terms } from "@/lib/terms";
 
 const seats = (n: number) => (n === 1 ? "1 seat" : `${n} seats`);
 const children = (n: number) => (n === 1 ? "1 child" : `${n} children`);
 const families = (n: number) => (n === 1 ? "1 family" : `${n} families`);
+/** A list as a sentence names it. */
+const listName = (r: Round) => ({ first: "first list", second: "second list", later: "later list" })[r];
 
 export function listsCopy(t: Terms) {
   return {
     title: "Lists",
     back: "← Entry-level admissions",
-    intro: `Each entry ${t.Class}'s first list and its waiting list, from the points that stand after checking claims and the seats each family applied for. Seats a group leaves empty pass to the general seats; a child whose claim to a group was refused is placed in the general seats. Twins go together. Seats filled by lottery, and children tied on equal points, are decided by a draw of lots held before the parents and filmed. Build a list whenever you like; publish it once forms have closed and every draw it needs has been held. A published list is fixed for good.`,
+    intro: `Each entry ${t.Class}'s first list and its waiting list, from the points that stand after checking claims and the seats each family applied for. Seats a group leaves empty pass to the general seats; a child whose claim to a group was refused is placed in the general seats. Twins go together. Seats filled by lottery, and children tied on equal points, are decided by a draw of lots held before the parents and filmed. Build a list whenever you like; publish it once forms have closed and every draw it needs has been held. A published list is fixed for good. On the days the scheme sets, the second list and the later one offer the seats children did not keep to the children still waiting, by the points as they stand then; nobody offered a seat loses it.`,
     noScheme: "This session has no published entry-level scheme, so there are no lists.",
     noSessions: "No sessions yet. The admin adds them in School set-up.",
     session: "Session",
@@ -24,7 +27,13 @@ export function listsCopy(t: Terms) {
     checkClaims: "Checking claims",
     draws: "Draws of lots →",
     adminNote: "The office builds and publishes the lists; as the admin you can see them.",
-    firstListDay: (day: string) => `The scheme's first list is on ${day}.`,
+    /** The rounds (step 21b). */
+    list: "List",
+    rounds: { first: "First list", second: "Second list", later: "Later list" } satisfies Record<Round, string>,
+    listDay: (r: Round, day: string) => `The scheme's ${listName(r)} is on ${day}.`,
+    afterPrevious: (r: Round) => `Built once the ${listName(r)} is published.`,
+    nextList: (r: Round, day: string) => `Next: the ${listName(r)}, on ${day} →`,
+    lastList: "This is the scheme's last list.",
 
     plan: {
       heading: "Seats",
@@ -46,8 +55,12 @@ export function listsCopy(t: Terms) {
         alumni: "the seats for children of former students",
         staff_child: "the seats for children of the school's staff",
       })[g],
-    groupLine: (n: number, fill: "points" | "lottery", passed: number) =>
-      `${seats(n)}, by ${fill === "points" ? "points" : "lottery"}${passed > 0 ? `, ${passed === 1 ? "1 of them" : `${passed} of them`} left empty by other groups` : ""}.`,
+    groupLine: (n: number, fill: "points" | "lottery", passed: number, held = 0) =>
+      `${seats(n)}, by ${fill === "points" ? "points" : "lottery"}${passed > 0 ? `, ${passed === 1 ? "1 of them" : `${passed} of them`} left empty by other groups` : ""}.${
+        held > 0 ? ` ${held === 1 ? "1 more is" : `${held} more are`} kept by children admitted or still holding an offer.` : ""
+      }`,
+    /** A later list's group, as published: its children only. */
+    groupLater: (n: number) => (n === 0 ? "No children waited for these seats." : `${children(n)} on this list.`),
     /** `drawn`: the group's draw is recorded and the list follows it (step 19). */
     groupChildren: (n: number, fill: "points" | "lottery", room: number, drawn = false) =>
       fill === "lottery" && n > room
@@ -56,6 +69,7 @@ export function listsCopy(t: Terms) {
           ? `${children(n)}: every one is offered a seat.`
           : `${children(n)}: the most points first.`,
     noChildren: "No children applied for these seats.",
+    noChildrenLater: "No children wait for these seats.",
 
     state: {
       unchecked: (n: number) =>
@@ -67,11 +81,14 @@ export function listsCopy(t: Terms) {
       formsOpen: (day: string) => `You can publish it once forms have closed on ${day}.`,
       drawPending: (draws: number, n: number) =>
         `This list needs ${draws === 1 ? "a draw of lots" : `${draws} draws of lots`} for ${children(n)} before it can be published. Schedule and record them in Draws of lots.`,
+      offersOpen: (n: number) =>
+        `${n === 1 ? "1 offer" : `${n} offers`} on the earlier lists ${n === 1 ? "is" : "are"} still open. Publish this list once each is settled: admitted, turned down, or marked lapsed after the family's last day.`,
+      closed: (day: string) => `Admissions closed on ${day}: no more lists.`,
     },
-    build: "Build the first list",
+    build: (r: Round) => `Build the ${listName(r)}`,
     rebuild: "Build it again",
     built: "Built.",
-    publish: "Publish the first list…",
+    publish: (r: Round) => `Publish the ${listName(r)}…`,
     publishAsk: "Publish it? A published list is fixed: it can't be built again.",
     publishYes: "Publish",
     cancel: "Cancel",
@@ -95,6 +112,24 @@ export function listsCopy(t: Terms) {
       yes: "Email the families",
       cancel: "Cancel",
       already: "The families have been emailed already.",
+    },
+
+    /** Offers on the published lists still open, before a later list (step 21b). */
+    open: {
+      heading: "Offers on the earlier lists",
+      none: "Every offer on the earlier lists is settled.",
+      intro: "A later list offers the seats children did not keep, so every offer on the earlier lists is settled first: the child admitted, the family's no recorded, or the seat marked lapsed once the family's last day has passed.",
+      line: (r: Round, until: string | null) => `Offered on the ${listName(r)}${until ? `; the family has until ${until}` : ""}.`,
+      past: (r: Round, until: string) => `Offered on the ${listName(r)}; the family's last day was ${until}.`,
+      button: (n: number) => (n === 1 ? "Mark it lapsed…" : `Mark the ${n} lapsed…`),
+      ask: (n: number) =>
+        `Mark ${n === 1 ? "this offer" : `these ${n} offers`} lapsed? ${n === 1 ? "The application is" : "The applications are"} withdrawn, the seats pass down the waiting list, and Rahat emails each family.`,
+      yes: "Mark them lapsed",
+      cancel: "Cancel",
+      done: (lapsed: number, emailed: number, notEmailed: number) =>
+        `${lapsed === 1 ? "1 offer" : `${lapsed} offers`} marked lapsed.${emailed > 0 ? ` ${families(emailed)} emailed.` : ""}${
+          notEmailed > 0 ? ` ${families(notEmailed)} couldn't be emailed, so tell them another way.` : ""
+        }`,
     },
 
     twins: {
@@ -172,6 +207,9 @@ export function listsCopy(t: Terms) {
       gone: `This ${t.Class} has no published scheme any more. Reload the page.`,
       notPublished: "Publish the list before emailing the families.",
       notPublic: "The list is not up until its day. Email the families then.",
+      noneLeft: "Every list of this scheme is published.",
+      closed: "Admissions closed on the scheme's closing day: no more lists.",
+      offersOpen: "Some offers on the earlier lists are still open. Settle each one first: admitted, turned down, or marked lapsed after the family's last day.",
     },
   };
 }

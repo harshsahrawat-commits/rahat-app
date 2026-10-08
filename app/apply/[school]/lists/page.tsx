@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { drawWhen } from "@/lib/admissions/entry-draws";
-import { orderEntries, seatPlan, standingOf, twinsOf, type ListGroup } from "@/lib/admissions/entry-lists";
-import { listEntries, pointsByCriterion, type PublicClass, type PublicLists, type PublicScheme } from "@/lib/admissions/entry-public";
+import { LIST_GROUPS, orderEntries, seatPlan, standingOf, twinsOf, type ListGroup } from "@/lib/admissions/entry-lists";
+import { listEntries, pointsByCriterion, type PublicChild, type PublicClass, type PublicLists, type PublicScheme } from "@/lib/admissions/entry-public";
 import { formatDate } from "@/lib/dates";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { SLUG_PATTERN } from "@/lib/school/reserved-slugs";
@@ -153,7 +153,18 @@ function ClassPart({ scheme, klass, copy, terms }: { scheme: PublicScheme; klass
   let sections: PublicSection[] = [];
   if (klass.stage === "list") {
     heading = copy.stage.list.heading;
-    lines = [copy.stage.list.put(formatDate(scheme.first_list_on)), ...(queries ? [queries] : [])];
+    // The next list still to go up, when the scheme has one (step 21b).
+    const upcoming = (
+      [
+        ["second", scheme.second_list_on],
+        ["later", scheme.later_list_on],
+      ] as const
+    ).find(([r, on]) => on && !klass.later.some((l) => l.round === r));
+    lines = [
+      copy.stage.list.put(formatDate(scheme.first_list_on)),
+      ...(queries && klass.later.length === 0 ? [queries] : []),
+      ...(upcoming ? [copy.stage.next.later(upcoming[0], formatDate(upcoming[1]))] : []),
+    ];
     sections = firstList(scheme, klass, copy);
   } else if (klass.stage === "points" || klass.stage === "applicants") {
     const points = klass.stage === "points";
@@ -189,34 +200,55 @@ function ClassPart({ scheme, klass, copy, terms }: { scheme: PublicScheme; klass
   }
 
   return (
-    <section className="mt-6 flex flex-col gap-4" aria-labelledby="class-heading">
-      <h3 id="class-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2]">
-        {heading ? `${klass.name}: ${heading}` : klass.name}
-      </h3>
-      {heading === null ? (
-        <div className="flex flex-col gap-1">
-          <p className="text-[18px] text-text">{klass.list_due ? copy.stage.due : copy.stage.none(klass.name)}</p>
-          {ahead.map((a) => (
-            <p key={a} className="text-[15px] text-muted">
-              {a}
-            </p>
-          ))}
-        </div>
-      ) : (
-        <>
-          {lines.map((l) => (
-            <p key={l} className="max-w-[64ch] text-[15px] leading-[1.5] text-muted">
-              {l}
-            </p>
-          ))}
-          <div className="no-print flex flex-col items-start gap-1">
-            <PrintButton>{copy.print}</PrintButton>
-            <p className="text-[15px] text-muted">{copy.printNote}</p>
+    <>
+      {/* The newest list first: the second and later lists that are up (step 21b). */}
+      {/* Printing gives the Class's lists together, so one button, on the newest. */}
+      {[...klass.later].reverse().map((l, i) => (
+        <section key={l.round} className="mt-6 flex flex-col gap-4" aria-labelledby={`list-${l.round}-heading`}>
+          <h3 id={`list-${l.round}-heading`} className="font-heading font-semibold text-text text-[26px] leading-[1.2]">
+            {`${klass.name}: ${copy.stage.later.heading(l.round)}`}
+          </h3>
+          <p className="max-w-[64ch] text-[15px] leading-[1.5] text-muted">{copy.stage.later.put(formatDate(l.on))}</p>
+          {i === 0 ? (
+            <div className="no-print flex flex-col items-start gap-1">
+              <PrintButton>{copy.printAll}</PrintButton>
+              <p className="text-[15px] text-muted">{copy.printNote}</p>
+            </div>
+          ) : null}
+          <ClassLists sections={laterList(scheme, klass, l.children, copy)} columns={columns} terms={terms} />
+        </section>
+      ))}
+      <section className="mt-6 flex flex-col gap-4" aria-labelledby="class-heading">
+        <h3 id="class-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2]">
+          {heading ? `${klass.name}: ${heading}` : klass.name}
+        </h3>
+        {heading === null ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-[18px] text-text">{klass.list_due ? copy.stage.due : copy.stage.none(klass.name)}</p>
+            {ahead.map((a) => (
+              <p key={a} className="text-[15px] text-muted">
+                {a}
+              </p>
+            ))}
           </div>
-          <ClassLists sections={sections} columns={columns} terms={terms} />
-        </>
-      )}
-    </section>
+        ) : (
+          <>
+            {lines.map((l) => (
+              <p key={l} className="max-w-[64ch] text-[15px] leading-[1.5] text-muted">
+                {l}
+              </p>
+            ))}
+            {klass.later.length === 0 ? (
+              <div className="no-print flex flex-col items-start gap-1">
+                <PrintButton>{copy.print}</PrintButton>
+                <p className="text-[15px] text-muted">{copy.printNote}</p>
+              </div>
+            ) : null}
+            <ClassLists sections={sections} columns={columns} terms={terms} />
+          </>
+        )}
+      </section>
+    </>
   );
 }
 
@@ -261,6 +293,45 @@ function firstList(scheme: PublicScheme, klass: PublicClass, copy: PublicListsCo
   }
   // The set-aside groups in the scheme's order, then the general seats (seatPlan).
   return sections;
+}
+
+/**
+ * A second or later list, group by group (step 21b): only its children, the
+ * newly offered first, then the waiting list in order. Its seats are what
+ * the earlier lists left, so no seat line, only how many children.
+ */
+function laterList(scheme: PublicScheme, klass: PublicClass, children: PublicChild[], copy: PublicListsCopy): PublicSection[] {
+  const entries = listEntries(children);
+  return LIST_GROUPS.flatMap((g): PublicSection[] => {
+    const inGroup = orderEntries(entries.filter((e) => e.seatGroup === g));
+    if (inGroup.length === 0) return [];
+    const seats = { fill: (klass.groups.find((x) => x.kind === g)?.fill ?? klass.general_fill) as "points" | "lottery", seats: inGroup.filter((e) => e.outcome === "offered").length };
+    return [
+      {
+        key: g,
+        heading: copy.groups[g],
+        lines: [`${copy.plan.count(inGroup.length)}.`],
+        rows: inGroup.map((e): PublicRow => {
+          const c = children.find((x) => x.reference === e.reference)!;
+          const twins = twinsOf(e, entries);
+          return {
+            key: e.reference,
+            place: copy.table.standing(standingOf(e, seats, inGroup)),
+            firstName: c.first_name,
+            lastName: c.last_name,
+            reference: e.reference,
+            notes: [
+              ...(twins.length > 0 ? [copy.table.twin(twins)] : []),
+              ...(e.appliedGroup !== e.seatGroup ? [copy.table.moved(e.appliedGroup)] : []),
+            ],
+            applied: null,
+            cells: pointsByCriterion(scheme.criteria, c.breakdown).map((p) => (p.points === null ? copy.table.noClaim : String(p.points))),
+            total: String(e.points),
+          };
+        }),
+      },
+    ];
+  });
 }
 
 function Message({ title, body }: { title: string; body: string }) {

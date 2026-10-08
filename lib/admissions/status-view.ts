@@ -6,7 +6,7 @@
  * nothing here adds to it.
  */
 
-import type { ListGroup } from "./entry-lists";
+import type { ListGroup, Round } from "./entry-lists";
 
 export type ApplicationStatus = "submitted" | "under_review" | "waiting_list" | "offered" | "declined" | "withdrawn" | "accepted";
 
@@ -39,10 +39,11 @@ export type StatusView = {
     criteria: string[];
     claims: StatusClaim[];
     steps: { step: string; starts_on: string; ends_on: string | null }[];
-    /** The first list, once it is up. */
-    list: { seat_group: ListGroup; outcome: "offered" | "waiting" | "draw"; place: number | null; points: number } | null;
-    /** The offer on the first list (step 21a): its deadline and how it ended; null when not on a list. */
+    /** The child's latest list that is up (the first, second or later one), once one is. */
+    list: { round: Round; seat_group: ListGroup; outcome: "offered" | "waiting" | "draw"; place: number | null; points: number } | null;
+    /** The offer on that list (steps 21a and 21b): its deadline and how it ended; null when not on a list. */
     offer: {
+      round: Round;
       up: boolean;
       outcome: "offered" | "waiting" | "draw";
       place: number | null;
@@ -65,6 +66,12 @@ export const standingPoints = (claims: readonly StatusClaim[]) => claims.reduce(
 /** A step's day, or its window, from the scheme. */
 export function stepOf(view: StatusView, step: string): { starts_on: string; ends_on: string | null } | null {
   return view.entry?.steps.find((s) => s.step === step) ?? null;
+}
+
+/** Whether the scheme has a list after this one (step 21b): the second after the first, the later one after either. */
+export function laterList(view: StatusView, round: Round): boolean {
+  const after = round === "first" ? ["second_list", "later_list"] : round === "second" ? ["later_list"] : [];
+  return after.some((step) => stepOf(view, step) !== null);
 }
 
 /** The next window for questions still ahead (or open today), if the scheme set one. */

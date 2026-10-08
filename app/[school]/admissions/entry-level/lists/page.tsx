@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
 import { readListPage } from "@/lib/admissions/entry-list-read";
-import { drawsNeeded, likelyTwins, orderEntries, seatPlan, standingOf, twinsOf, type ListEntry, type ListGroup } from "@/lib/admissions/entry-lists";
+import { drawsNeeded, likelyTwins, orderEntries, ROUNDS, seatPlan, standingOf, twinsOf, type ListEntry, type ListGroup, type Round } from "@/lib/admissions/entry-lists";
 import { readCriterionKinds, readEntryScheme } from "@/lib/admissions/entry-scheme";
 import { receivedAt } from "@/lib/admissions/applications";
 import { formatDate, istToday } from "@/lib/dates";
@@ -19,29 +19,33 @@ import { termsFor } from "@/lib/terms";
 import { listsCopy, type ListsCopy } from "./copy";
 import ListActions from "./ListActions";
 import ListNotice from "./ListNotice";
+import OpenOffers from "./OpenOffers";
 import TwinsPanel from "./TwinsPanel";
 
 export const metadata = { title: "Lists — Rahat" };
 
 /**
- * The entry-level lists (docs/admissions.md, step 16): for each entry Class of
- * a published scheme, its first list and waiting list, group by group, with
- * every child's points criterion by criterion (Delhi's circular of 22
- * November 2025, paragraph 12). Whoever admits children builds the list (once
- * every claim is checked), confirms twins Rahat suggests, and publishes it
- * once forms have closed and every draw it needs is held; the admin sees.
- * Everyone else on staff is told who the page is for (#228).
+ * The entry-level lists (docs/admissions.md, steps 16 and 21b): for each entry
+ * Class of a published scheme, its first list and waiting list, group by
+ * group, with every child's points criterion by criterion (Delhi's circular
+ * of 22 November 2025, paragraph 12). Whoever admits children builds the list
+ * (once every claim is checked), confirms twins Rahat suggests, and publishes
+ * it once forms have closed and every draw it needs is held; the admin sees.
+ * Then, on the days the scheme sets, the second list and the later one offer
+ * the seats children did not keep to the children still waiting, once every
+ * earlier offer is settled (the owner, 8 October 2026). Everyone else on
+ * staff is told who the page is for (#228).
  *
- * The session (?session=, the next one by default, as on the scheme's page)
- * and the Class (?class=) live in the address. Everything is read through the
- * person's own client.
+ * The session (?session=, the next one by default, as on the scheme's page),
+ * the Class (?class=) and the list (?round=, the latest built by default)
+ * live in the address. Everything is read through the person's own client.
  */
 export default async function ListsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ session?: string | string[]; class?: string | string[] }>;
+  searchParams: Promise<{ session?: string | string[]; class?: string | string[]; round?: string | string[] }>;
 }) {
   const { school } = await params;
   const asked = await searchParams;
@@ -82,28 +86,56 @@ export default async function ListsPage({
   const askedClass = one(asked.class);
   const klass = classes.find((c) => askedClass && isUuid(askedClass) && c.classLevelId === askedClass) ?? classes[0] ?? null;
 
-  const href = (over: { session?: string; class?: string }) => {
+  const askedRound = one(asked.round);
+  const href = (over: { session?: string; class?: string; round?: Round }) => {
     const q = new URLSearchParams();
     if (chosen) q.set("session", over.session ?? chosen.id);
     if (klass && !over.session) q.set("class", over.class ?? klass.classLevelId);
+    if (over.round) q.set("round", over.round);
     return `/${school}/admissions/entry-level/lists?${q}`;
   };
 
+  const pill = (active: boolean) =>
+    `inline-flex min-h-[44px] items-center rounded-md border px-3 text-[15px] ${active ? "border-text bg-text text-bg" : "border-edge text-text hover:border-text"}`;
+
   let body: React.ReactNode = null;
   if (published && klass) {
-    const [page, kinds] = await Promise.all([readListPage(supabase, published.id, klass.classLevelId), readCriterionKinds(supabase)]);
-    const columns = published.criteria.map((c) => ({ kind: c.kind, label: copy.columns[c.kind] ?? kinds.find((k) => k.code === c.kind)?.label ?? c.kind }));
-    const childrenIn = (g: ListGroup) => page.entries.filter((e) => e.seatGroup === g).length;
-    const plan = seatPlan(klass, childrenIn);
-    const step = (code: string) => published.steps.find((s) => s.step === code)?.startsOn ?? null;
-    const formsClose = step("forms_close");
-    const firstList = step("first_list");
     const t = istToday();
     const today = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
+    const [page, kinds] = await Promise.all([
+      readListPage(supabase, published.id, klass.classLevelId, {
+        round: ROUNDS.find((r) => r === askedRound),
+        steps: published.steps,
+        today,
+      }),
+      readCriterionKinds(supabase),
+    ]);
+    const columns = published.criteria.map((c) => ({ kind: c.kind, label: copy.columns[c.kind] ?? kinds.find((k) => k.code === c.kind)?.label ?? c.kind }));
+    const childrenIn = (g: ListGroup) => page.entries.filter((e) => e.seatGroup === g).length;
+    // The list to build next (step 21b): a later one fills only the seats children did not keep.
+    const isNext = page.round === page.next;
+    const later = page.round !== "first";
+    const plan = seatPlan(klass, childrenIn, isNext && later ? (g) => page.held[g] : undefined);
+    const step = (code: string) => published.steps.find((s) => s.step === code)?.startsOn ?? null;
+    const formsClose = step("forms_close");
+    const closing = step("closing");
+    const listOn = page.rounds.find((r) => r.round === page.round)?.on ?? null;
+    const nextOn = page.next ? (page.rounds.find((r) => r.round === page.next)?.on ?? null) : null;
     const draws = drawsNeeded(page.entries);
-    const publishBlocked =
-      !formsClose || today <= formsClose ? copy.state.formsOpen(formatDate(formsClose)) : draws.draws > 0 ? copy.state.drawPending(draws.draws, draws.children) : null;
+    const openOffers = later && isNext ? page.openOffers : [];
+    const publishBlocked = closing && today > closing
+      ? copy.state.closed(formatDate(closing))
+      : !formsClose || today <= formsClose
+        ? copy.state.formsOpen(formatDate(formsClose))
+        : draws.draws > 0
+          ? copy.state.drawPending(draws.draws, draws.children)
+          : openOffers.length > 0
+            ? copy.state.offersOpen(openOffers.length)
+            : null;
     const isPublished = page.list?.status === "published";
+    // A later list is built once the one before it is published.
+    const before = ROUNDS[ROUNDS.indexOf(page.round) - 1];
+    const waitsForBefore = !isPublished && !isNext && page.next !== null && before !== undefined;
     const suggested = likelyTwins(page.candidates).map((set) => ({
       ids: set.map((a) => a.id),
       names: set.map((a) => a.childName),
@@ -113,17 +145,29 @@ export default async function ListsPage({
     body = (
       <div className="mt-8 flex flex-col gap-10">
         <div className="flex flex-col gap-3">
+          {page.rounds.length > 1 ? (
+            <nav className="flex flex-wrap items-center gap-2" aria-label={copy.list}>
+              <span className="mr-2 text-[15px] text-muted">{copy.list}</span>
+              {page.rounds.map((r) => (
+                <Link key={r.round} href={href({ round: r.round })} aria-current={r.round === page.round ? "page" : undefined} className={pill(r.round === page.round)}>
+                  {copy.rounds[r.round]}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
           <p className="text-[18px] text-text">
             {page.applications === 0
               ? copy.state.none
-              : page.unchecked > 0
-                ? copy.state.unchecked(page.unchecked)
-                : !page.list
-                  ? copy.state.notBuilt
-                  : isPublished
-                    ? copy.state.published(receivedAt(page.list.publishedAt ?? page.list.builtAt), page.list.publishedBy)
-                    : copy.state.built(receivedAt(page.list.builtAt), page.list.builtBy)}
-            {page.unchecked > 0 && chosen ? (
+              : waitsForBefore
+                ? copy.afterPrevious(before!)
+                : !isPublished && page.unchecked > 0
+                  ? copy.state.unchecked(page.unchecked)
+                  : !page.list
+                    ? copy.state.notBuilt
+                    : isPublished
+                      ? copy.state.published(receivedAt(page.list.publishedAt ?? page.list.builtAt), page.list.publishedBy)
+                      : copy.state.built(receivedAt(page.list.builtAt), page.list.builtBy)}
+            {!isPublished && !waitsForBefore && page.unchecked > 0 && chosen ? (
               <>
                 {" "}
                 <Link
@@ -135,7 +179,16 @@ export default async function ListsPage({
               </>
             ) : null}
           </p>
-          {firstList ? <p className="text-[15px] text-muted">{copy.firstListDay(formatDate(firstList))}</p> : null}
+          {listOn ? <p className="text-[15px] text-muted">{copy.listDay(page.round, formatDate(listOn))}</p> : null}
+          {isPublished && page.next && nextOn ? (
+            <p className="text-[18px]">
+              <Link href={href({ round: page.next })} className="text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+                {copy.nextList(page.next, formatDate(nextOn))}
+              </Link>
+            </p>
+          ) : isPublished && !page.next && page.round === page.rounds.at(-1)?.round ? (
+            <p className="text-[15px] text-muted">{copy.lastList}</p>
+          ) : null}
           {page.list && chosen ? (
             <p className="text-[18px]">
               <Link
@@ -146,27 +199,28 @@ export default async function ListsPage({
               </Link>
             </p>
           ) : null}
-          {decides ? (
+          {!decides ? (
+            <p className="text-[15px] text-muted">{copy.adminNote}</p>
+          ) : isNext ? (
             <ListActions
-              key={klass.classLevelId}
+              key={`${klass.classLevelId}:${page.round}`}
               school={school}
               schemeId={published.id}
               classLevelId={klass.classLevelId}
+              round={page.round}
               list={page.list ? { id: page.list.id, status: page.list.status, builtAt: page.list.builtAt } : null}
-              canBuild={page.applications > 0 && page.unchecked === 0}
+              canBuild={page.applications > 0 && page.unchecked === 0 && !(closing && today > closing)}
               publishBlocked={publishBlocked}
               terms={terms}
             />
-          ) : (
-            <p className="text-[15px] text-muted">{copy.adminNote}</p>
-          )}
-          {isPublished && page.list && firstList ? (
+          ) : null}
+          {isPublished && page.list && listOn ? (
             <ListNotice
-              key={klass.classLevelId}
+              key={`${klass.classLevelId}:${page.round}`}
               school={school}
               listId={page.list.id}
-              day={formatDate(firstList)}
-              isUp={today >= firstList}
+              day={formatDate(listOn)}
+              isUp={today >= listOn}
               notice={
                 page.list.notice.at
                   ? { state: "sent", sent: page.list.notice.sent, failed: page.list.notice.failed, at: receivedAt(page.list.notice.at) }
@@ -180,7 +234,21 @@ export default async function ListsPage({
           ) : null}
         </div>
 
-        <TwinsPanel key={klass.classLevelId} school={school} suggested={isPublished ? [] : suggested} confirmed={page.twins} decides={decides && !isPublished} terms={terms} />
+        {/* Before a later list, while it is the next: kept with none left, so its last message stays. */}
+        {later && isNext ? (
+          <OpenOffers
+            key={`${klass.classLevelId}:${page.round}`}
+            school={school}
+            offers={openOffers.map((o) => ({ ...o, until: o.deadline ? formatDate(o.deadline) : null }))}
+            decides={decides}
+            terms={terms}
+          />
+        ) : null}
+
+        {/* Twins are confirmed before the first list; afterwards they stay as they are. */}
+        {page.round === "first" ? (
+          <TwinsPanel key={klass.classLevelId} school={school} suggested={isPublished ? [] : suggested} confirmed={page.twins} decides={decides && !isPublished} terms={terms} />
+        ) : null}
 
         <section className="flex flex-col gap-2" aria-labelledby="seats-heading">
           <h2 id="seats-heading" className="font-heading font-semibold text-text text-[22px] leading-[1.3]">
@@ -200,10 +268,23 @@ export default async function ListsPage({
                 <h2 id={`group-${g.kind}`} className="font-heading font-semibold text-text text-[22px] leading-[1.3]">
                   {copy.groups[g.kind]}
                 </h2>
-                <p className="text-[18px] text-text">{copy.groupLine(g.seats, g.fill, g.passed)}</p>
-                {page.list ? (
-                  <p className="text-[15px] text-muted">{inGroup.length > 0 ? copy.groupChildren(inGroup.length, g.fill, g.seats, inGroup.every((e) => e.outcome !== "draw")) : copy.noChildren}</p>
-                ) : null}
+                {later && !isNext ? (
+                  // A published later list: the seats it filled then are not kept, so only its children.
+                  <p className="text-[18px] text-text">{copy.groupLater(inGroup.length)}</p>
+                ) : (
+                  <>
+                    <p className="text-[18px] text-text">{copy.groupLine(g.seats, g.fill, g.passed, g.held)}</p>
+                    {page.list ? (
+                      <p className="text-[15px] text-muted">
+                        {inGroup.length > 0
+                          ? copy.groupChildren(inGroup.length, g.fill, g.seats, inGroup.every((e) => e.outcome !== "draw"))
+                          : later
+                            ? copy.noChildrenLater
+                            : copy.noChildren}
+                      </p>
+                    ) : null}
+                  </>
+                )}
               </div>
               {inGroup.length > 0 ? (
                 <ListTable entries={orderEntries(inGroup)} all={page.entries} group={g} columns={columns} copy={copy} />
@@ -214,9 +295,6 @@ export default async function ListsPage({
       </div>
     );
   }
-
-  const pill = (active: boolean) =>
-    `inline-flex min-h-[44px] items-center rounded-md border px-3 text-[15px] ${active ? "border-text bg-text text-bg" : "border-edge text-text hover:border-text"}`;
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>

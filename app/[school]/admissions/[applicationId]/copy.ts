@@ -8,7 +8,11 @@ import type { Relation } from "@/lib/admissions/application";
 import type { DocumentKind } from "@/lib/admissions/documents";
 import type { Reason } from "@/lib/admissions/entry-claim-checks";
 import type { DetailKey, EntryGroup } from "@/lib/admissions/entry-claims";
+import type { Round } from "@/lib/admissions/entry-lists";
 import type { Terms } from "@/lib/terms";
+
+/** Each list as a line opens with it. */
+const LIST: Record<Round, string> = { first: "First list", second: "Second list", later: "Later list" };
 
 export function applicationCopy(t: Terms) {
   return {
@@ -216,20 +220,23 @@ export function applicationCopy(t: Terms) {
       },
     },
     /** An entry-level application on its first list (step 21a). */
+    /** Where the child stands on the lists (steps 21a and 21b); `next`: another list follows this one. */
     offer: {
       notYet: (day: string) => `The entry ${t.Classes} are admitted from their lists. The first list goes up on ${day}.`,
       notOnList: "Not on the first list yet: build and publish it on the Lists page.",
-      waiting: (place: number, seats: string) => `First list: waiting list ${place} for ${seats}. The next list may offer a seat.`,
-      draw: "First list: in a draw of lots, not held yet.",
-      offered: (seats: string, deadline: string) =>
-        `First list: offered a seat in ${seats}. The family has until ${deadline} to complete the admission, with the originals of its claims.`,
-      offeredNoDeadline: (seats: string) => `First list: offered a seat in ${seats}, with the originals of its claims to see.`,
-      admitted: "Admitted from the first list.",
+      waiting: (r: Round, place: number, seats: string, next: boolean) =>
+        `${LIST[r]}: waiting list ${place} for ${seats}.${next ? " The next list may offer a seat." : " It was the scheme's last list."}`,
+      draw: (r: Round) => `${LIST[r]}: in a draw of lots, not held yet.`,
+      offered: (r: Round, seats: string, deadline: string) =>
+        `${LIST[r]}: offered a seat in ${seats}. The family has until ${deadline} to complete the admission, with the originals of its claims.`,
+      offeredNoDeadline: (r: Round, seats: string) => `${LIST[r]}: offered a seat in ${seats}, with the originals of its claims to see.`,
+      admitted: (r: Round) => `Admitted from the ${LIST[r].toLowerCase()}.`,
       ended: {
-        turned_down: (when: string) => `The family turned the seat down on ${when}. It passes to the waiting list in the next list.`,
-        lapsed: (when: string) => `The time to complete the admission passed; marked on ${when}. The seat passes to the waiting list in the next list.`,
-        original_mismatch: (when: string, claim: string) =>
-          `The offer was withdrawn on ${when}: the original for "${claim}" didn't match its upload. That claim counts no points; the child stays for the next list.`,
+        turned_down: (when: string, next: boolean) => `The family turned the seat down on ${when}.${next ? " It passes to the waiting list in the next list." : ""}`,
+        lapsed: (when: string, next: boolean) =>
+          `The time to complete the admission passed; marked on ${when}.${next ? " The seat passes to the waiting list in the next list." : ""}`,
+        original_mismatch: (when: string, claim: string, next: boolean) =>
+          `The offer was withdrawn on ${when}: the original for "${claim}" didn't match its upload. That claim counts no points; the child stays ${next ? "for the next list" : "on the waiting list"}.`,
       },
       turnDown: "The family turned it down…",
       turnDownAsk: "Record that the family turned the seat down? The application is withdrawn and the seat passes down the waiting list. No email goes: the family told you.",

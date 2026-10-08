@@ -39,11 +39,15 @@ describe("the words of an application's own page and the office's Questions page
     });
   }
 
-  it("says how an application stands, and a place on the first list", () => {
+  it("says how an application stands, and a place on each list", () => {
     const copy = statusCopy(termsFor({ termForClass: "Class", termForSection: "Section" }));
     expect(copy.view.status.submitted("5 Dec 2026")).toBe("Received on 5 Dec 2026. The school's office will look at it.");
     expect(copy.view.status.accepted()).toBe("Admitted. The school has given your family a Rahat sign-in.");
-    expect(copy.list.waiting("sibling", 3)).toBe("On the first list: waiting list 3 for the seats for brothers and sisters.");
+    expect(copy.list.waiting("first", "sibling", 3)).toBe("On the first list: waiting list 3 for the seats for brothers and sisters.");
+    expect(copy.list.offered("second", "general")).toBe("On the second list: offered a seat in the general seats.");
+    expect(copy.list.ended.original_mismatch("Distance", false)).toBe(
+      'The offer of a seat was withdrawn: the original paper for "Distance" didn\'t match the copy uploaded. That claim counts no points, and your child stays on the waiting list.',
+    );
     expect(copy.points.refused(copy.reasons.address_mismatch!)).toBe("Not accepted: the address doesn't match the form");
     expect(copy.questions.window("24 Jan 2027", "3 Feb 2027")).toBe("You can ask between 24 Jan 2027 and 3 Feb 2027.");
   });

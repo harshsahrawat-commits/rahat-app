@@ -74,3 +74,22 @@ describe("the first list's email", () => {
     expect(text).toContain("Hello there,");
   });
 });
+
+describe("a second or later list's email (step 21b)", () => {
+  const waiting = { ...base.children[0]!, place: { kind: "waiting" as const, place: 2 } };
+
+  it("names the list, and tells a waiting family the next list's day", () => {
+    const { subject, text } = buildListNotice({ ...base, round: "second", children: [waiting], nextListOn: "2027-03-05" });
+    expect(subject).toMatch(/^Second list: /);
+    expect(text).toContain("has put up its second list for Nursery in 2027-28.");
+    expect(text).toContain("in its next list on 5 Mar 2027.");
+  });
+
+  it("says the last list is the last", () => {
+    const { subject, text } = buildListNotice({ ...base, round: "later", children: [waiting], queries: null, nextListOn: null });
+    expect(subject).toMatch(/^Later list: /);
+    expect(text).toContain("This is the school's last list for 2027-28.");
+    expect(text).not.toContain("question");
+  });
+});
+

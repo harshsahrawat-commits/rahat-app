@@ -12,12 +12,16 @@
  * emails the family, best effort, when the offer lapsed or was withdrawn; a
  * family that turned the seat down told the school itself. The school comes
  * from the address (#34).
+ *
+ * Before a later list is published, every offer on the earlier lists is
+ * settled (step 21b): the Lists page marks those past their last day lapsed
+ * in one go (lapseOffers), each family emailed as one lapse would be.
  */
 
 import { revalidatePath } from "next/cache";
 import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy";
 import { listsCopy } from "@/app/[school]/admissions/entry-level/lists/copy";
-import type { ListGroup } from "@/lib/admissions/entry-lists";
+import { ROUND_STEP, type ListGroup, type Round } from "@/lib/admissions/entry-lists";
 import { offerDeadline, type OfferEnd } from "@/lib/admissions/entry-offers";
 import { readCriterionKinds } from "@/lib/admissions/entry-scheme";
 import { sendOfferEnded } from "@/lib/email/offer-ended";
@@ -30,6 +34,8 @@ const words = applicationCopy(DEFAULT_TERMS).errors;
 const lists = listsCopy(DEFAULT_TERMS);
 
 export type EndOfferResult = { ok: true; emailedTo: string | null; emailFailed: boolean } | { ok: false; error: string };
+/** Marking several offers lapsed: how many ended, how many families the email reached, and how many it didn't. */
+export type LapseResult = { ok: true; lapsed: number; emailed: number; notEmailed: number } | { ok: false; error: string };
 
 const HINTS: Record<string, string> = {
   entry_offers_not_allowed: words.notAllowed,
@@ -69,6 +75,46 @@ export async function endOffer(slug: string, applicationId: string, reason: Offe
   return { ok: true, ...told };
 }
 
+/**
+ * Marks lapsed every one of these offers whose family's last day has passed,
+ * one at a time (twins together, as end_entry_offer does), emailing each
+ * family. An offer that is no longer open, or not yet past its day, is left
+ * as it is; the first other refusal stops the rest and is said.
+ */
+export async function lapseOffers(slug: string, applicationIds: string[]): Promise<LapseResult> {
+  if (applicationIds.length === 0 || applicationIds.length > 200 || !applicationIds.every(isUuid)) return { ok: false, error: words.invalid };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gate.refusal === "try_again" ? words.tryAgain : gate.refusal === "sign_in" ? words.signIn : words.notAllowed };
+  const { actor } = gate;
+  if (!can(actor, "pupils.admit")) return { ok: false, error: words.notAllowed };
+
+  const done = new Set<string>();
+  let lapsed = 0;
+  let emailed = 0;
+  let notEmailed = 0;
+  for (const id of applicationIds) {
+    if (done.has(id)) continue;
+    const { data: ended, error } = await actor.supabase.rpc("end_entry_offer", { p_application_id: id, p_reason: "lapsed" });
+    if (error) {
+      // Settled meanwhile, or its day not passed: leave it.
+      if (error.hint === "entry_offer_closed" || error.hint === "entry_offer_not_lapsed") continue;
+      revalidatePath("/[school]", "layout");
+      if (error.hint && HINTS[error.hint]) return { ok: false, error: HINTS[error.hint]! };
+      if (error.code === "42501") return { ok: false, error: words.notAllowed };
+      console.error("[entry-offers] lapse failed:", error);
+      return { ok: false, error: words.couldntSave };
+    }
+    const ids = ended ?? [id];
+    for (const x of ids) done.add(x);
+    lapsed += ids.length;
+    const told = await tellFamily(actor, ids, "lapsed", null);
+    if (told.emailedTo) emailed += 1;
+    else notEmailed += 1;
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true, lapsed, emailed, notEmailed };
+}
+
 /** One email to the family of the child (and twins) whose offer ended. */
 async function tellFamily(actor: StaffActor, ids: string[], reason: "lapsed" | "original_mismatch", claimKind: string | null): Promise<{ emailedTo: string | null; emailFailed: boolean }> {
   const { supabase } = actor;
@@ -82,15 +128,17 @@ async function tellFamily(actor: StaffActor, ids: string[], reason: "lapsed" | "
     const first = apps.data[0]!;
     const person = (people.data ?? []).find((p) => p.email);
     if (!person?.email || !first.entry_scheme_id) return { emailedTo: null, emailFailed: true };
-    const [list, steps, kinds] = await Promise.all([
-      supabase.from("entry_lists").select("id").eq("scheme_id", first.entry_scheme_id).eq("class_level_id", first.class_level_id).eq("round", "first").single(),
+    // The list the offer was on: the one its ending names, the latest.
+    const [end, steps, kinds] = await Promise.all([
+      supabase.from("entry_offer_ends").select("list_id, entry_lists!inner(round)").eq("application_id", first.id).order("ended_at", { ascending: false }).limit(1).single(),
       supabase.from("entry_scheme_steps").select("step, starts_on").eq("scheme_id", first.entry_scheme_id),
       readCriterionKinds(supabase),
     ]);
-    if (list.error || steps.error) throw new Error("couldn't read the list");
-    const entry = await supabase.from("entry_list_entries").select("seat_group").eq("list_id", list.data.id).eq("application_id", first.id).single();
+    if (end.error || steps.error) throw new Error("couldn't read the list");
+    const entry = await supabase.from("entry_list_entries").select("seat_group").eq("list_id", end.data.list_id).eq("application_id", first.id).single();
     if (entry.error) throw entry.error;
-    const firstListOn = steps.data.find((s) => s.step === "first_list")?.starts_on ?? "";
+    const round = (end.data.entry_lists as unknown as { round: Round }).round;
+    const listOn = steps.data.find((s) => s.step === ROUND_STEP[round])?.starts_on ?? "";
     const base = {
       to: person.email,
       parentName: person.full_name,
@@ -102,7 +150,7 @@ async function tellFamily(actor: StaffActor, ids: string[], reason: "lapsed" | "
     const sent =
       reason === "original_mismatch"
         ? await sendOfferEnded({ ...base, reason, claim: kinds.find((k) => k.code === claimKind)?.label ?? claimKind ?? "" })
-        : await sendOfferEnded({ ...base, reason, deadline: offerDeadline(steps.data, firstListOn) ?? firstListOn });
+        : await sendOfferEnded({ ...base, reason, deadline: offerDeadline(steps.data, listOn) ?? listOn });
     return sent.ok ? { emailedTo: person.email, emailFailed: false } : { emailedTo: null, emailFailed: true };
   } catch (err) {
     console.error("[entry-offers] the family's email failed (the offer has ended):", err);

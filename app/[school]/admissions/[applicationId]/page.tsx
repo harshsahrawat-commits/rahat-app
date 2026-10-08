@@ -595,22 +595,23 @@ function Facts({ rows }: { rows: [string, string | null | undefined][] }) {
   );
 }
 
-/** Where an entry-level application stands on its first list, in the office's words (step 21a). */
+/** Where an entry-level application stands on its latest list, in the office's words (steps 21a and 21b). */
 function offerWords(offer: OfferView, status: string, copy: ApplicationCopy, lists: ListsCopy, claims: readonly ApplicationClaim[]): string {
   const words = copy.offer;
+  const next = offer.nextOn !== null;
   if (offer.ended) {
     const when = receivedAt(offer.ended.at);
     if (offer.ended.reason === "original_mismatch") {
-      return words.ended.original_mismatch(when, claims.find((c) => c.kind === offer.ended!.claimKind)?.label ?? offer.ended.claimKind ?? "");
+      return words.ended.original_mismatch(when, claims.find((c) => c.kind === offer.ended!.claimKind)?.label ?? offer.ended.claimKind ?? "", next);
     }
-    return words.ended[offer.ended.reason](when);
+    return words.ended[offer.ended.reason](when, next);
   }
-  if (!offer.up || offer.outcome === null) return offer.firstListOn ? words.notYet(formatDate(offer.firstListOn)) : words.notOnList;
+  if (!offer.up || offer.outcome === null) return offer.listOn ? words.notYet(formatDate(offer.listOn)) : words.notOnList;
   const seats = offer.seatGroup ? lists.groupPhrase(offer.seatGroup) : "";
   if (offer.outcome === "offered") {
-    if (status === "accepted") return words.admitted;
-    return offer.deadline ? words.offered(seats, formatDate(offer.deadline)) : words.offeredNoDeadline(seats);
+    if (status === "accepted") return words.admitted(offer.round);
+    return offer.deadline ? words.offered(offer.round, seats, formatDate(offer.deadline)) : words.offeredNoDeadline(offer.round, seats);
   }
-  if (offer.outcome === "waiting") return words.waiting(offer.place ?? 0, seats);
-  return words.draw;
+  if (offer.outcome === "waiting") return words.waiting(offer.round, offer.place ?? 0, seats, next);
+  return words.draw(offer.round);
 }
