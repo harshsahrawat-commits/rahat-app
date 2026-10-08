@@ -9469,7 +9469,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             "insert into entry_draws (school_id, scheme_id, class_level_id, seat_group, kind, points, held_at, place) values ($1, $2, $3, 'general', 'tie', 70, now() + interval '3 days', 'the school hall') returning id",
             [S1, scheme, nursery],
           );
-          expect((await lists())!.schemes[0]!.draws).toEqual([{ class: "Nursery", seat_group: "general", kind: "tie", points: 70, held_at: expect.any(String), place: "the school hall" }]);
+          expect((await lists())!.schemes[0]!.draws).toEqual([
+            { class: "Nursery", seat_group: "general", kind: "tie", points: 70, held_at: expect.any(String), place: "the school hall", method: "physical" },
+          ]);
           await client.query("insert into entry_draw_results (draw_id, school_id, held_at, video) values ($1, $2, now(), 'DVD 1')", [draw, S1]);
           expect((await lists())!.schemes[0]!.draws).toEqual([]);
           await client.query("insert into entry_draws (school_id, scheme_id, class_level_id, seat_group, kind, held_at, place) values ($1, $2, $3, 'general', 'lottery', now() - interval '2 days', 'the hall')", [S1, scheme, nursery]);
@@ -10069,6 +10071,171 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(
             (await client.query("select payload->>'round' as round from events where school_id = $1 and action = 'entry_list.published' order by id", [S1])).rows.map((r) => r.round),
           ).toEqual(["first", "second", "later"]);
+        });
+      });
+
+      it("a draw held on screen: scheduled on screen, drawn from its day with the parents' number of six to twelve digits, in the order of SHA-256 of \"<number>:<reference>\" (twins by the smaller reference, one place), saved at once with its number; drawn again only with a reason; never recorded from slips; only whoever admits children", async () => {
+        await inTx(async (as) => {
+          const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 0, -2) returning id",
+            [S1],
+          );
+          await as(OFF);
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, fx.next, part, JSON.stringify(value)]);
+          // 7 seats, 2 to the Directorate, 5 general by points.
+          const scheme = one(await save("classes", [{ class_level_id: nursery, seats: 7, general_fill: "points", groups: [] }])).id as string;
+          await save("criteria", [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 70, localities: ["Pitampura"] }, { label: "2 to 5 km", points: 50, localities: ["Rohini"] }] },
+            { kind: "girl_child", points: 5 },
+          ]);
+          await save("steps", [
+            { step: "forms_open", starts_on: day(-1) },
+            { step: "forms_close", starts_on: day(10) },
+            { step: "first_list", starts_on: day(20) },
+            { step: "closing", starts_on: day(60) },
+          ]);
+          const seenScheme = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seenScheme]);
+          await as(null);
+          const near = await insId("select id from entry_localities where scheme_id = $1 and name = 'Pitampura'", [scheme]);
+          await asServer();
+          // Asha, Bela and Charu (75) take 3 seats; Jai, Kiran and the twins Tara and Tarun tie at 70 for the last 2.
+          for (const [first, gender, n, dob] of [
+            ["Asha", "girl", 1, "2023-01-10"],
+            ["Bela", "girl", 2, "2023-01-10"],
+            ["Charu", "girl", 3, "2023-01-10"],
+            ["Jai", "boy", 4, "2023-01-10"],
+            ["Kiran", "boy", 5, "2023-01-10"],
+            ["Tara", "boy", 6, "2023-02-02"],
+            ["Tarun", "boy", 6, "2023-02-02"],
+          ] as const) {
+            await submit(
+              childApplication({
+                session_id: fx.next,
+                class_level_id: nursery,
+                first_name: first,
+                last_name: "Das",
+                gender,
+                date_of_birth: dob,
+                people: [{ relation: "mother", guardian_relation: null, full_name: `Mother ${n}`, phone: `98700000${n}0`, email: `das${n}@example.test`, is_primary: true, for_sign_in: true }],
+                entry: { group: "general", claims: [{ kind: "distance", locality_id: near }] },
+              }),
+            );
+          }
+          await as(null);
+          const rows = (await client.query<{ id: string; first_name: string; reference: string }>("select id, first_name, reference from admission_applications where entry_scheme_id = $1", [scheme])).rows;
+          const app = (first: string) => rows.find((r) => r.first_name === first)!.id;
+          const ref = (first: string) => rows.find((r) => r.first_name === first)!.reference;
+          await client.query("update admission_application_claims set status = 'accepted', by_rahat = true, decided_at = now() where scheme_id = $1", [scheme]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'forms_close'", [scheme, day(-3)]);
+          await as(OFF);
+          await client.query("select public.confirm_entry_twins($1::uuid[])", [[app("Tara"), app("Tarun")]]);
+          await client.query("select public.build_entry_list($1, $2)", [scheme, nursery]);
+
+          // Scheduled on screen, through the new five-argument scheduling; the four-argument one stays for slips.
+          const later = new Date(Date.now() + 3 * 86_400_000).toISOString();
+          expect(await hintFrom("select public.schedule_entry_draws($1, $2, $3::timestamptz, 'The hall', 'by magic')", [scheme, nursery, later])).toBe("entry_draw_method");
+          for (const uid of [ADM, TPRI, P2]) {
+            await as(uid);
+            expect(await hintFrom("select public.schedule_entry_draws($1, $2, $3::timestamptz, 'The hall', 'on_screen')", [scheme, nursery, later]), uid).toBe("entry_draws_not_allowed");
+          }
+          await as(OFF);
+          const draw = one(await client.query<{ ids: string[] }>("select public.schedule_entry_draws($1, $2, $3::timestamptz, 'The hall', 'on_screen') as ids", [scheme, nursery, later])).ids[0]!;
+          expect(await rowOf("select method, kind, points from entry_draws where id = $1", [draw])).toEqual({ method: "on_screen", kind: "tie", points: 70 });
+          // Never typed in from slips.
+          expect(await hintFrom("select public.record_entry_draw($1, $2::uuid[], now(), 'DVD 1')", [draw, [app("Jai"), app("Kiran"), app("Tara")]])).toBe("entry_draw_method");
+
+          const screen = (number: string, video = "DVD 1", present: string | null = null, reason: string | null = null) =>
+            hintFrom("select public.draw_entry_on_screen($1, $2, $3, $4, $5)", [draw, number, video, present, reason]);
+          // From its day only.
+          expect(await screen("470291")).toBe("entry_draw_early");
+          await as(null);
+          await client.query("update entry_draws set held_at = now() where id = $1", [draw]);
+          for (const uid of [ADM, TPRI, P2]) {
+            await as(uid);
+            expect(await screen("470291"), uid).toBe("entry_draws_not_allowed");
+          }
+          await as(OFF);
+          expect(await screen("12345")).toBe("entry_draw_number");
+          expect(await screen("1234567890123")).toBe("entry_draw_number");
+          expect(await screen("47029a")).toBe("entry_draw_number");
+          expect(await screen("470291", "  ")).toBe("entry_draw_video");
+          expect(await screen("470291", "DVD 1", null, "a reason with nothing to redo")).toBe("entry_draw_reason");
+
+          // The order anyone can repeat: each slip by its reference (twins by the smaller), SHA-256 of "<number>:<reference>", smallest first.
+          const { createHash } = await import("node:crypto");
+          const twinsKey = [ref("Tara"), ref("Tarun")].sort()[0]!;
+          const expected = (number: string) =>
+            [
+              { slip: "Jai", key: ref("Jai") },
+              { slip: "Kiran", key: ref("Kiran") },
+              { slip: "twins", key: twinsKey },
+            ]
+              .map((s) => ({ ...s, digest: createHash("sha256").update(`${number}:${s.key}`).digest("hex") }))
+              .sort((a, b) => (a.digest < b.digest ? -1 : a.digest > b.digest ? 1 : a.key < b.key ? -1 : 1))
+              .map((s) => s.slip);
+          const orderOf = async (result: string) => {
+            const slips = (
+              await client.query<{ first_name: string; position: number }>(
+                "select a.first_name, s.position from entry_draw_slips s join admission_applications a on a.id = s.application_id where s.result_id = $1 order by s.position, a.first_name",
+                [result],
+              )
+            ).rows;
+            return [...new Set(slips.map((s) => s.position))].map((p) => {
+              const at = slips.filter((s) => s.position === p).map((s) => s.first_name);
+              return at.length > 1 ? "twins" : at[0]!;
+            });
+          };
+          const first = one(await client.query<{ id: string }>("select public.draw_entry_on_screen($1, '470291', ' DVD 1 ', 'Mrs Das, Mr Roy') as id", [draw])).id;
+          expect(await orderOf(first)).toEqual(expected("470291"));
+          expect(await rowOf("select seed, video, present, reason from entry_draw_results where id = $1", [first])).toEqual({
+            seed: "470291",
+            video: "DVD 1",
+            present: "Mrs Das, Mr Roy",
+            reason: null,
+          });
+          // The twins share one place.
+          expect(
+            one(await client.query<{ n: number }>("select count(distinct position)::int as n from entry_draw_slips where result_id = $1 and application_id = any($2::uuid[])", [first, [app("Tara"), app("Tarun")]])).n,
+          ).toBe(1);
+          // The draft list follows the order drawn: the first two slips take the last two seats (twins one over).
+          const offered = (await client.query<{ first_name: string }>(
+            "select a.first_name from entry_list_entries e join entry_lists l on l.id = e.list_id join admission_applications a on a.id = e.application_id where l.scheme_id = $1 and l.status = 'draft' and e.outcome = 'offered' and a.first_name in ('Jai', 'Kiran', 'Tara', 'Tarun')",
+            [scheme],
+          )).rows.map((r) => (r.first_name === "Tara" || r.first_name === "Tarun" ? "twins" : r.first_name));
+          expect([...new Set(offered)].sort()).toEqual(expected("470291").slice(0, 2).sort());
+
+          // Drawn again only with a reason; both stay, the newer counts.
+          expect(await screen("903417")).toBe("entry_draw_reason");
+          const second = one(await client.query<{ id: string }>("select public.draw_entry_on_screen($1, '903417', 'DVD 1', null, 'The number was misread') as id", [draw])).id;
+          expect(await orderOf(second)).toEqual(expected("903417"));
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from entry_draw_results where draw_id = $1", [draw])).n).toBe(2);
+
+          // Everyone can check it on the school's public page: both results, newest first, with their numbers and slips.
+          await asServer();
+          const lists = one(
+            await client.query<{ v: { schemes: { held: { kind: string; results: { seed: string; reason: string | null; order: { position: number; children: { reference: string }[] }[] }[] }[] }[] } }>(
+              "select public.entry_public_lists('s1') as v",
+            ),
+          ).v;
+          const held = lists.schemes.flatMap((s) => s.held);
+          expect(held).toHaveLength(1);
+          expect(held[0]!.results.map((r) => [r.seed, r.reason])).toEqual([
+            ["903417", "The number was misread"],
+            ["470291", null],
+          ]);
+          expect(held[0]!.results[0]!.order.map((o) => o.children.length)).toEqual(expected("903417").map((s) => (s === "twins" ? 2 : 1)));
+
+          // Written by nobody directly.
+          await as(OFF);
+          expect((await attempt("update entry_draw_results set seed = '111111' where id = $1", [second]))?.message).toMatch(/permission denied/i);
+          await as(null);
+          expect(
+            (await client.query("select payload->>'on_screen' as s from events where school_id = $1 and action = 'entry_draw.recorded' order by id", [S1])).rows.map((r) => r.s),
+          ).toEqual(["true", "true"]);
         });
       });
 
@@ -12252,6 +12419,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Admitting from the first list (step 21a): whoever admits children, checked inside.
         "record_entry_originals(uuid,text[])",
         "end_entry_offer(uuid,text,text,text)",
+        // The draw held on screen (step 20): whoever admits children, checked inside.
+        "schedule_entry_draws(uuid,uuid,timestamp with time zone,text,text)",
+        "draw_entry_on_screen(uuid,text,text,text,text)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [

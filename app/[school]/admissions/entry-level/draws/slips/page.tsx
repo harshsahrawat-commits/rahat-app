@@ -23,8 +23,10 @@ export const metadata = { title: "Slips for the draw — Rahat" };
  * and show the parents before they go into the box (Delhi's circular of 22
  * November 2025, paragraph 16): one slip per child, or per set of twins, with
  * the name and the reference. Printing leaves only the slips, black on white.
- * For whoever admits children and the admin; everyone else on staff is told
- * who the page is for (#228). The draw (?draw=) is read through the person's
+ * Once the draw has a result, its slips are the children in the newest one;
+ * the children the draw is for now come from the next list to build, which
+ * after publishing no longer holds them (#282). For whoever admits children
+ * and the admin; everyone else on staff is told who the page is for (#228). The draw (?draw=) is read through the person's
  * own client, so a draw of another school is not found.
  */
 export default async function SlipsPage({ params, searchParams }: { params: Promise<{ school: string }>; searchParams: Promise<{ draw?: string | string[] }> }) {
@@ -53,13 +55,17 @@ export default async function SlipsPage({ params, searchParams }: { params: Prom
       .maybeSingle(),
   );
   if (!draw) notFound();
-  const [settings, klass, members] = await Promise.all([
+  const [settings, klass, members, newest] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     supabase.from("class_levels").select("name").eq("id", draw.class_level_id).single(),
     supabase.rpc("entry_draw_members", { p_draw_id: draw.id }),
+    supabase.from("entry_draw_results").select("id").eq("draw_id", draw.id).order("recorded_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const copy = drawsCopy(termsFor(settings));
-  const memberRows = readData(members) ?? [];
+  const result = readData(newest);
+  // A held draw's slips: the children in its newest result, a set of twins sharing a place (#282).
+  const drawnRows = result ? (readData(await supabase.from("entry_draw_slips").select("application_id, position").eq("result_id", result.id)) ?? []) : [];
+  const memberRows = result ? drawnRows.map((s) => ({ application_id: s.application_id, unit: String(s.position) })) : (readData(members) ?? []);
   const appIds = memberRows.map((m) => m.application_id);
   const apps =
     readData(appIds.length ? await supabase.from("admission_applications").select("id, reference, first_name, last_name").in("id", appIds) : { data: [], error: null }) ?? [];

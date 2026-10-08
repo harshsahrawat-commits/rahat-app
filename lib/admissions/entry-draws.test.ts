@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blocksNeeded, drawDay, drawDayReached, drawSlip, drawWhen, enoughNotice, istMoment, istParts, orderComplete, undoSlip } from "./entry-draws";
+import { blocksNeeded, drawDay, drawDayReached, drawSlip, drawWhen, enoughNotice, istMoment, istParts, orderComplete, screenNumber, screenOrder, slipReference, undoSlip } from "./entry-draws";
 import type { ListEntry, ListGroup } from "./entry-lists";
 
 /**
@@ -111,3 +111,31 @@ describe("the order, as the slips come out", () => {
     expect(orderComplete(["t", "a", "x"], slips)).toBe(false);
   });
 });
+
+describe("the order a draw held on screen gives (step 20)", () => {
+  const refs = ["ADM-7F3A-91C2", "ADM-0001-0001", "ADM-B2EA-D5DB", "ADM-9921-EFAF", "ADM-1A5D-AB94"];
+
+  it("is SHA-256 of \"<number>:<reference>\", smallest first, the same as the database gives", async () => {
+    // Postgres: order by encode(sha256(convert_to('470291:' || r, 'UTF8')), 'hex') collate "C" gives this order too.
+    expect(await screenOrder("470291", refs)).toEqual(["ADM-1A5D-AB94", "ADM-B2EA-D5DB", "ADM-0001-0001", "ADM-7F3A-91C2", "ADM-9921-EFAF"]);
+  });
+
+  it("is the same every time for the same number, whatever order the slips start in, and another for another number", async () => {
+    const once = await screenOrder("470291", refs);
+    expect(await screenOrder("470291", [...refs].reverse())).toEqual(once);
+    expect(await screenOrder("470292", refs)).not.toEqual(once);
+  });
+
+  it("takes six to twelve digits, spaces and dashes left out", () => {
+    expect(screenNumber("4 7 0-2 9 1")).toBe("470291");
+    expect(screenNumber("12345")).toBeNull();
+    expect(screenNumber("1234567890123")).toBeNull();
+    expect(screenNumber("47029a")).toBeNull();
+  });
+
+  it("knows twins by the smaller reference, character by character", () => {
+    expect(slipReference(["ADM-B2EA-D5DB", "ADM-1A5D-AB94"])).toBe("ADM-1A5D-AB94");
+    expect(slipReference(["ADM-0001-0001"])).toBe("ADM-0001-0001");
+  });
+});
+

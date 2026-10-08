@@ -4616,32 +4616,33 @@
     "On each card 'Print the slips', and for whoever admits children 'Record the draw' from the draw's day ('You can record it from Thursday, 21 January 2027, once it has been held.' before), or 'Record it again…' once recorded",
     "Recording: 'As each slip is read out, press that child.'; 'Slips not drawn yet' as buttons and 'Drawn, in order' numbered, with 'Take back the last'; 'Held on' and 'at' (the draw's own time to start with), 'Where the video is kept', 'Who was present' (optional) and, when recording again, 'Why it is recorded again'; 'Check and save the order…' once every slip is drawn, then 'Save this order? A saved draw is fixed …' with 'Save the order' and 'Cancel'; then the card shows the order and 'Saved. The list follows this order now.'",
     "Refusals in words, such as 'A draw is recorded on or after its day, once it has been held.' or 'Draw every slip, each once, before saving. Reload the page if the children in the draw have changed.'",
-    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "When scheduling, 'How it is held': 'With paper slips' or 'On screen' ('On a projector or a screen in the hall: the parents make a number, such as by picking numbered tokens, and Rahat orders the children from it.'); asked as 'Schedule the draws for …, at the school hall, on screen, and email every family in them?'. Each card says 'With paper slips.' or 'On screen: the parents make a number in the hall.'; a draw on screen has no slips to print, says 'You can hold it on screen from Thursday, 21 January 2027.' before its day, and its result 'Drawn on screen with the number 470291.' (step 20)"
    ],
    "actions": [
     {
      "label": "Schedule and email the families… (then 'Schedule and email')",
-     "does": "Asked once more, then schedules every draw the list needs at one date, time and place in India (or moves those not held yet), and emails every family in each draw at its sign-in email, one email per family with twins together; the page says how many were emailed and how many to tell another way",
+     "does": "Asked once more, then schedules every draw the list needs at one date, time and place in India (or moves those not held yet), and emails every family in each draw at its sign-in email, one email per family with twins together; the page says how many were emailed and how many to tell another way; with paper slips or on screen, as 'How it is held' says, which the families' email says too (step 20)",
      "calls": "app/actions/entry-draws.scheduleDraws",
-     "at": "app/[school]/admissions/entry-level/draws/ScheduleForm.tsx:65"
+     "at": "app/[school]/admissions/entry-level/draws/ScheduleForm.tsx:76"
     },
     {
      "label": "A child's slip (in 'Slips not drawn yet')",
      "does": "Adds that slip to the order drawn, numbered; nothing is saved yet",
      "calls": null,
-     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:208"
+     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:227"
     },
     {
      "label": "Take back the last",
      "does": "Takes the last slip pressed out of the order",
      "calls": null,
-     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:231"
+     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:250"
     },
     {
      "label": "Record the draw / Record it again…, then 'Check and save the order…' and 'Save the order'",
      "does": "Asked once more, then records the order every slip came out in, when it was held, where the video is kept, who was present and, when recording again, why; the newest result counts and the list's draft is built again to follow it",
      "calls": "app/actions/entry-draws.recordDraw",
-     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:264"
+     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:283"
     }
    ],
    "leadsTo": [
@@ -4649,7 +4650,7 @@
      "label": "← Lists",
      "to": "/[school]/admissions/entry-level/lists",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:188"
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:189"
     },
     {
      "label": "Checking claims",
@@ -4660,8 +4661,8 @@
     {
      "label": "Print the slips",
      "to": "/[school]/admissions/entry-level/draws/slips",
-     "when": "On every draw's card",
-     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:90"
+     "when": "On every draw's card For a draw with paper slips",
+     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:107"
     },
     {
      "label": "Go to your home",
@@ -4680,6 +4681,12 @@
      "to": "/sign-in",
      "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
      "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "Hold the draw on screen → / Draw it again on screen…",
+     "to": "/[school]/admissions/entry-level/draws/screen",
+     "when": "A draw held on screen, from its day, for whoever admits children (step 20)",
+     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:99"
     }
    ],
    "access": [
@@ -4734,26 +4741,34 @@
     }
    ],
    "differences": "Whoever holds 'admit children' schedules, moves and records the draws while the list is not published; the admin sees the same draws and slips with 'The office schedules and records the draws; as the admin you can see them.' in place of the buttons.",
-   "asBuilt": "Everything is read through the person's own client (row-level security). Scheduling is schedule_entry_draws (refused once the list is published, while a claim is unchecked, or for a time that has passed), then entry_draw_members and one email per family through Resend, counted by note_entry_draw_notice; recording is record_entry_draw, from the draw's day in India, every slip exactly once, a video place always and a reason when it is recorded again, then the draft list is built again (migration 20261007140000). Results are kept, never changed; the newest counts while it covers every child in the block, so a child added later sends the draw back to be held again. The ledger records each scheduling, notice and result. The owner decided (7 October 2026): Rahat emails the families, the office records where the video is kept, and a recorded draw is fixed, put right only by recording it again with a reason. Since step 21b the page follows the latest list built, so a draw the next list needs is scheduled and recorded while a list is left to build (migration 20261008180000)."
+   "asBuilt": "Everything is read through the person's own client (row-level security). Scheduling is schedule_entry_draws (refused once the list is published, while a claim is unchecked, or for a time that has passed), then entry_draw_members and one email per family through Resend, counted by note_entry_draw_notice; recording is record_entry_draw, from the draw's day in India, every slip exactly once, a video place always and a reason when it is recorded again, then the draft list is built again (migration 20261007140000). Results are kept, never changed; the newest counts while it covers every child in the block, so a child added later sends the draw back to be held again. The ledger records each scheduling, notice and result. The owner decided (7 October 2026): Rahat emails the families, the office records where the video is kept, and a recorded draw is fixed, put right only by recording it again with a reason. Since step 21b the page follows the latest list built, so a draw the next list needs is scheduled and recorded while a list is left to build (migration 20261008180000). A draw's method is entry_draws.method; schedule_entry_draws takes it as a fifth argument, and record_entry_draw refuses a draw held on screen (step 20, migration 20261008200000)."
   },
   {
-   "route": "/[school]/admissions/entry-level/draws/slips",
-   "name": "Slips for the draw",
+   "route": "/[school]/admissions/entry-level/draws/screen",
+   "name": "Draw on screen",
    "area": "Staff",
-   "purpose": "The slips of one draw of lots, to print, cut and show the parents before they go into the box: one per child, or one per set of twins, with the name and reference (step 19).",
+   "purpose": "One draw of lots held on screen, for a projector or a screen in the hall where the parents watch: the children in it, then the number the parents make and 'Draw…', then the order drawn in large type with its number, which anyone can repeat on the school's public page (step 20).",
    "shows": [
-    "'← Draws of lots', the heading 'Slips for the draw', the Class, session and draw ('Nursery 2027-28 · General seats: the lottery') and when and where it is held",
-    "'Cut along the dashed lines. Show the slips to the parents before they go into the box.' and 'Print the slips'",
-    "The slips in a grid, black on white whatever the screen's colours: the draw, the child's name in large type and the reference; twins on one slip, both names and references, with 'Twins: one slip'",
-    "Printing leaves only the slips, three across an A4 page",
+    "'← Draws of lots', the draw in large type ('Nursery 2027-28: General seats: tied at 70 points') and when and where it is held",
+    "'3 children in this draw', 'In order of reference number. Twins are drawn together.', and each slip's reference and name in large type (twins together)",
+    "For whoever admits children, from the draw's day: 'Before the draw', 'Where the video is kept', 'Who was present' (optional), to draw again 'Why it is drawn again', and 'The number the parents made' ('Six to twelve digits. For example, parents pick one token from each of six boxes numbered 0 to 9…'); 'Draw…' waits for the video and the number",
+    "Once drawn: 'The order drawn', 'Drawn with the number 470291, Thursday, 21 January 2027, 10:32 am.', the slips numbered 1, 2, 3 in large type with their references, how anyone can check it, where the video is and who was present; earlier results under 'Recorded before', each with why it was drawn again",
+    "'This draw is held on Thursday, 21 January 2027.' before its day; 'The list is published, so this draw is fixed.'; 'This draw is held with paper slips. Record it on the draws page.' for a draw with slips; for the admin, 'The office schedules and records the draws; as the admin you can see them.'",
+    "Refusals in words, such as 'Type the number the parents made: six to twelve digits.'",
     "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
     {
-     "label": "Print the slips",
-     "does": "Opens the browser's print window; the page's print style leaves only the slips, three across on A4",
+     "label": "Draw… (then 'Draw')",
+     "does": "Asked once more ('Draw with the number 470291? The order is saved at once…'), then Rahat orders the slips by SHA-256 of '<number>:<reference>', smallest first, saves the result with its number, video and who was present, builds the Class's draft list again, and the page opens again showing the order",
+     "calls": "app/actions/entry-draws.drawOnScreen",
+     "at": "app/[school]/admissions/entry-level/draws/screen/ScreenDraw.tsx:83"
+    },
+    {
+     "label": "Draw it again…",
+     "does": "Opens the form again, with 'Why it is drawn again' needed; both results stay, and the newer counts",
      "calls": null,
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:93"
+     "at": "app/[school]/admissions/entry-level/draws/screen/ScreenDraw.tsx:37"
     }
    ],
    "leadsTo": [
@@ -4761,7 +4776,13 @@
      "label": "← Draws of lots",
      "to": "/[school]/admissions/entry-level/draws",
      "when": null,
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:83"
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:123"
+    },
+    {
+     "label": "After 'Draw': this page again, with the order",
+     "to": "/[school]/admissions/entry-level/draws/screen",
+     "when": "Once drawn, by a full page load (#252)",
+     "at": "app/[school]/admissions/entry-level/draws/screen/ScreenDraw.tsx:84"
     },
     {
      "label": "Go to your home",
@@ -4817,7 +4838,7 @@
      ],
      "result": "opens",
      "note": "The admin and whoever holds 'admit children' (the Office kind by default), for a draw of their own school",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:36",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:44",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -4827,7 +4848,7 @@
      ],
      "result": "not-found",
      "note": "No draw in the address, or one that is not a draw's id at all: 'This page doesn't exist.' under the app header",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:45",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:53",
      "text": "if (!drawId) notFound();"
     },
     {
@@ -4837,7 +4858,7 @@
      ],
      "result": "not-found",
      "note": "A draw of another school, or no draw at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:55",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:63",
      "text": "if (!draw) notFound();"
     },
     {
@@ -4849,12 +4870,132 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:41",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:49",
+     "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Whoever admits children draws; the admin sees the children and the order, without the form.",
+   "asBuilt": "The draw is read through the person's own client, so a draw of another school is not found; its children come from entry_draw_members (twins as one slip), or once drawn from the newest result (#282). Drawing is draw_entry_on_screen, which keeps the number in entry_draw_results.seed (migration 20261008200000). The page opens again by a full page load after drawing, as accepting does (#252)."
+  },
+  {
+   "route": "/[school]/admissions/entry-level/draws/slips",
+   "name": "Slips for the draw",
+   "area": "Staff",
+   "purpose": "The slips of one draw of lots, to print, cut and show the parents before they go into the box: one per child, or one per set of twins, with the name and reference (step 19).",
+   "shows": [
+    "'← Draws of lots', the heading 'Slips for the draw', the Class, session and draw ('Nursery 2027-28 · General seats: the lottery') and when and where it is held",
+    "'Cut along the dashed lines. Show the slips to the parents before they go into the box.' and 'Print the slips'",
+    "The slips in a grid, black on white whatever the screen's colours: the draw, the child's name in large type and the reference; twins on one slip, both names and references, with 'Twins: one slip'",
+    "Printing leaves only the slips, three across an A4 page",
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Print the slips",
+     "does": "Opens the browser's print window; the page's print style leaves only the slips, three across on A4",
+     "calls": null,
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:99"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Draws of lots",
+     "to": "/[school]/admissions/entry-level/draws",
+     "when": null,
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:89"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who don't run admissions, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:183",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:78",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "opens",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default), for a draw of their own school",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:38",
+     "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "not-found",
+     "note": "No draw in the address, or one that is not a draw's id at all: 'This page doesn't exist.' under the app header",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:47",
+     "text": "if (!drawId) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "office"
+     ],
+     "result": "not-found",
+     "note": "A draw of another school, or no draw at all: the same 'This page doesn't exist.'",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:57",
+     "text": "if (!draw) notFound();"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228)",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:43",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
    "differences": "The same for whoever admits children and the admin.",
-   "asBuilt": "The draw is read through the person's own client, so a draw of another school is not found; its children come from entry_draw_members, which groups confirmed twins into one slip (migration 20261007140000). The print style is the QR poster's, and the Print button is the poster's own."
+   "asBuilt": "The draw is read through the person's own client, so a draw of another school is not found; its children come from entry_draw_members, which groups confirmed twins into one slip (migration 20261007140000). The print style is the QR poster's, and the Print button is the poster's own. Once the draw has a result, its slips are the children in the newest result, since after publishing the next list no longer holds them (#282)."
   },
   {
    "route": "/[school]/admissions/entry-level/questions",
@@ -5817,7 +5958,8 @@
     "'Nursery: First list': when it went up, the days for questions about the points, the seats ('Nursery has 12 seats. A quarter, 3, are filled by the Directorate of Education's own lottery.'), then each group of seats with its seats and children, and a table: 'Offered a seat' or 'Waiting list 2', the child with the reference ('Twin of Tarun Rao: together', 'Applied for the seats for children of former students'), each criterion's points and the total",
     "'Find a child' (a name or a reference number) with 'Showing 1 of 15 children.' or 'No child matches that.'; 'Print this list' for the notice board",
     "On a phone each table keeps the place, the child and the total, and each criterion's points move under the name; from a laptop every column shows, the same widths in every group",
-    "From its day, each later list above the first (step 21b): 'Nursery: Second list', 'Put up on 9 Feb 2027. It offers the seats children did not take up to the children still waiting: those offered a seat come first in each group, then the waiting list in order. Children admitted, or offered a seat on an earlier list, are on that list.', its print button and search, and each group with its children ('4 children.'); under the first list, 'The second list goes up on 9 Feb 2027.' until then"
+    "From its day, each later list above the first (step 21b): 'Nursery: Second list', 'Put up on 9 Feb 2027. It offers the seats children did not take up to the children still waiting: those offered a seat come first in each group, then the waiting list in order. Children admitted, or offered a seat on an earlier list, are on that list.', its print button and search, and each group with its children ('4 children.'); under the first list, 'The second list goes up on 9 Feb 2027.' until then",
+    "'Draws held on screen' (step 20): how Rahat orders the children from the parents' number, then each draw ('Nursery, General seats: tied at 70 points'), every result newest first ('Drawn Thursday, 21 January 2027, 10:32 am with the number 470291. This is the order that counts.', 'Drawn again because: …', 'Drawn before; the draw after it counts.'), its slips in order with their references, and 'Check this draw'. A draw not held yet says '…, with paper slips.' or '…, on screen: the parents there make a number, and Rahat orders the children from it.'"
    ],
    "actions": [
     {
@@ -5830,13 +5972,19 @@
      "label": "Print this list",
      "does": "Opens the browser's print window; the page's print style leaves the Class's lists, every row and column, without the page's controls; shown while the first list is the only one up",
      "calls": null,
-     "at": "app/apply/[school]/lists/page.tsx:243"
+     "at": "app/apply/[school]/lists/page.tsx:289"
     },
     {
      "label": "Print the lists",
      "does": "With a second or later list up, one button above the newest: opens the browser's print window for the Class's lists together (step 21b)",
      "calls": null,
-     "at": "app/apply/[school]/lists/page.tsx:214"
+     "at": "app/apply/[school]/lists/page.tsx:260"
+    },
+    {
+     "label": "Check this draw",
+     "does": "Repeats a draw held on screen in the visitor's own browser, from its number, and says 'Checked in your browser: the number 470291 gives this order.' or that it differs (step 20); nothing is sent",
+     "calls": null,
+     "at": "app/apply/[school]/lists/DrawCheck.tsx:31"
     }
    ],
    "leadsTo": [
@@ -5844,13 +5992,13 @@
      "label": "← Apply for admission",
      "to": "/apply/[school]",
      "when": null,
-     "at": "app/apply/[school]/lists/page.tsx:83"
+     "at": "app/apply/[school]/lists/page.tsx:84"
     },
     {
      "label": "Check your own application →",
      "to": "/apply/[school]/status",
      "when": null,
-     "at": "app/apply/[school]/lists/page.tsx:85"
+     "at": "app/apply/[school]/lists/page.tsx:86"
     }
    ],
    "access": [
@@ -5873,7 +6021,7 @@
     }
    ],
    "differences": "None. Everyone sees the same lists; the page never asks who is signed in.",
-   "asBuilt": "The page reads only entry_public_lists through the service role, which may run that one function and touch no table (migration 20261008120000). The function gives a school's published schemes until their closing day and, for each entry Class, only what is up today in India: the children who applied (not declined or withdrawn) from 'List of applicants put up', their points from 'Every applicant's points put up', the first list from its day once the office has published it, and the draws with no result until their day ends. The owner decided (8 October 2026): all three on the scheme's days, the first list on its own day even if published earlier, and each family emailed its child's place. The later lists come from entry_public_lists' 'later' (step 21b, migration 20261008180000)."
+   "asBuilt": "The page reads only entry_public_lists through the service role, which may run that one function and touch no table (migration 20261008120000). The function gives a school's published schemes until their closing day and, for each entry Class, only what is up today in India: the children who applied (not declined or withdrawn) from 'List of applicants put up', their points from 'Every applicant's points put up', the first list from its day once the office has published it, and the draws with no result until their day ends. The owner decided (8 October 2026): all three on the scheme's days, the first list on its own day even if published earlier, and each family emailed its child's place. The later lists come from entry_public_lists' 'later' (step 21b, migration 20261008180000). The draws held on screen come from entry_public_lists' 'held', and the check is screenOrder in lib/admissions/entry-draws.ts (step 20, migration 20261008200000)."
   },
   {
    "route": "/apply/[school]/status",

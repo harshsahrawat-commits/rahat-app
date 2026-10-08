@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * One draw of lots (docs/admissions.md, step 19): when and where, the notice
- * it sent, its slips (one per child or set of twins, with a link to print
- * them), the order recorded, newest first, and, for whoever admits children
- * from the draw's day, the recorder. As each slip is read out the office
+ * One draw of lots (docs/admissions.md, steps 19 and 20): when, where and how
+ * it is held, the notice it sent, its slips (one per child or set of twins,
+ * with a link to print them for a draw with slips), the order recorded,
+ * newest first, and, for whoever admits children from the draw's day, the
+ * recorder; a draw held on screen links to its screen instead. As each slip is read out the office
  * presses that child; Rahat numbers them, with "Take back the last". Saving
  * is asked once more, because a recorded draw is fixed; recording it again
  * needs a reason, and both results stay. The action revalidates the school's
@@ -30,6 +31,7 @@ export default function DrawCard({
   school,
   draw,
   slipsHref,
+  screenHref,
   decides,
   dayReached,
   dayLabel,
@@ -38,6 +40,8 @@ export default function DrawCard({
   school: string;
   draw: DrawView;
   slipsHref: string;
+  /** The draw's screen, for a draw held on screen (step 20). */
+  screenHref: string;
   /** Whoever admits children, while the list is not published. */
   decides: boolean;
   /** The draw's day has come, in India. */
@@ -58,12 +62,14 @@ export default function DrawCard({
     setRecording(true);
   };
   const latest = draw.results[0] ?? null;
+  const onScreen = draw.method === "on_screen";
 
   return (
     <article className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6">
       <div className="flex flex-col gap-1">
         <h3 className="font-heading font-semibold text-text text-[22px] leading-[1.3]">{copy.block(draw.block)}</h3>
         <p className="text-[18px] text-text">{copy.draw.when(drawWhen(draw.heldAt), draw.place)}</p>
+        <p className="text-[15px] text-text">{copy.draw.held[draw.method]}</p>
         <p className="text-[15px] text-muted">
           {draw.notice ? copy.draw.notice(draw.notice.sent, draw.notice.failed, receivedAt(draw.notice.at)) : copy.draw.noNotice}
           {draw.scheduledBy ? ` ${copy.draw.scheduledBy(draw.scheduledBy)}` : ""}
@@ -87,10 +93,22 @@ export default function DrawCard({
       )}
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Link href={slipsHref} className="text-[15px] text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
-          {copy.draw.slips}
-        </Link>
-        {decides && !recording ? (
+        {onScreen ? (
+          decides ? (
+            dayReached ? (
+              <Link href={screenHref} className="text-[18px] font-medium text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+                {latest ? copy.draw.screenAgain : copy.draw.screen}
+              </Link>
+            ) : latest ? null : (
+              <p className="text-[15px] text-muted">{copy.draw.screenNotYet(dayLabel)}</p>
+            )
+          ) : null
+        ) : (
+          <Link href={slipsHref} className="text-[15px] text-text underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+            {copy.draw.slips}
+          </Link>
+        )}
+        {!onScreen && decides && !recording ? (
           dayReached ? (
             latest ? (
               <TextButton type="button" onClick={start}>
@@ -158,6 +176,7 @@ function Result({ result, copy }: { result: DrawView["results"][number]; copy: D
       <p className="text-[15px] text-muted">
         {copy.result.held(drawWhen(result.heldAt))} {copy.result.recorded(result.recordedBy, receivedAt(result.recordedAt))}
       </p>
+      {result.seed ? <p className="text-[15px] text-text">{copy.result.number(result.seed)}</p> : null}
       <p className="text-[15px] text-muted">{copy.result.video(result.video)}</p>
       {result.present ? <p className="text-[15px] text-muted">{copy.result.present(result.present)}</p> : null}
     </div>

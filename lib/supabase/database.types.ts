@@ -1576,6 +1576,7 @@ export type Database = {
           recorded_at: string
           recorded_by: string | null
           school_id: string
+          seed: string | null
           video: string
         }
         Insert: {
@@ -1587,6 +1588,7 @@ export type Database = {
           recorded_at?: string
           recorded_by?: string | null
           school_id: string
+          seed?: string | null
           video: string
         }
         Update: {
@@ -1598,6 +1600,7 @@ export type Database = {
           recorded_at?: string
           recorded_by?: string | null
           school_id?: string
+          seed?: string | null
           video?: string
         }
         Relationships: [
@@ -4392,6 +4395,10 @@ export type Database = {
         Args: { p_class_level_id: string; p_list_id: string; p_school_id: string }
         Returns: number
       }
+      draw_entry_on_screen: {
+        Args: { p_draw_id: string; p_number: string; p_present?: string; p_reason?: string; p_video: string }
+        Returns: string
+      }
       record_entry_draw: {
         Args: {
           p_draw_id: string
@@ -4407,10 +4414,15 @@ export type Database = {
         Args: { p_application_id: string; p_kinds: string[] }
         Returns: number
       }
-      schedule_entry_draws: {
-        Args: { p_at: string; p_class_level_id: string; p_place: string; p_scheme_id: string }
-        Returns: string[]
-      }
+      schedule_entry_draws:
+        | {
+            Args: { p_at: string; p_class_level_id: string; p_place: string; p_scheme_id: string }
+            Returns: string[]
+          }
+        | {
+            Args: { p_at: string; p_class_level_id: string; p_method: string; p_place: string; p_scheme_id: string }
+            Returns: string[]
+          }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
         Args: { p_part: string; p_school_id: string; p_session_id: string; p_value: Json }

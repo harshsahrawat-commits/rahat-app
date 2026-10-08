@@ -1,6 +1,7 @@
 /**
- * Reading an entry Class's draws of lots (docs/admissions.md, step 19): each
- * draw scheduled for its list, with when and where, the notice it sent, the
+ * Reading an entry Class's draws of lots (docs/admissions.md, steps 19 and
+ * 20): each draw scheduled for its list, with when, where and how (slips or
+ * on screen), the notice it sent, the
  * children it is for now (one slip per child or set of twins) and every
  * result recorded for it, newest first; and the draws the list needs that are
  * not scheduled yet. Read through the person's own client: the school's admin
@@ -9,7 +10,7 @@
 
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import { blockKey, blocksNeeded, compareBlocks, type DrawBlock, type DrawKind, type Slip } from "./entry-draws";
+import { blockKey, blocksNeeded, compareBlocks, type DrawBlock, type DrawKind, type DrawMethod, type Slip } from "./entry-draws";
 import type { ListEntry, ListGroup } from "./entry-lists";
 import type { ClassSeats } from "./entry-scheme-rules";
 
@@ -23,6 +24,8 @@ export type DrawResultView = {
   reason: string | null;
   recordedBy: string | null;
   recordedAt: string;
+  /** The number a draw held on screen was drawn with; null for slips. */
+  seed: string | null;
   /** The slips in the order drawn. */
   order: Slip[];
 };
@@ -32,6 +35,7 @@ export type DrawView = {
   block: DrawBlock;
   heldAt: string;
   place: string;
+  method: DrawMethod;
   scheduledBy: string | null;
   notice: { sent: number; failed: number; at: string } | null;
   /** The slips the draw is for now: one per child, or per set of twins. */
@@ -57,7 +61,7 @@ export async function readDrawsPage(
   const [drawsResult, appsResult, twinsResult] = await Promise.all([
     supabase
       .from("entry_draws")
-      .select("id, seat_group, kind, points, held_at, place, scheduled_by, scheduled_at, notice_sent, notice_failed, noticed_at")
+      .select("id, seat_group, kind, points, held_at, place, method, scheduled_by, scheduled_at, notice_sent, notice_failed, noticed_at")
       .eq("scheme_id", schemeId)
       .eq("class_level_id", klass.classLevelId)
       .order("scheduled_at", { ascending: false }),
@@ -71,7 +75,11 @@ export async function readDrawsPage(
 
   const [resultsResult, ...memberResults] = await Promise.all([
     ids.length
-      ? supabase.from("entry_draw_results").select("id, draw_id, held_at, video, present, reason, recorded_by, recorded_at").in("draw_id", ids).order("recorded_at", { ascending: false })
+      ? supabase
+          .from("entry_draw_results")
+          .select("id, draw_id, held_at, video, present, reason, recorded_by, recorded_at, seed")
+          .in("draw_id", ids)
+          .order("recorded_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     ...ids.map((id) => supabase.rpc("entry_draw_members", { p_draw_id: id })),
   ]);
@@ -114,6 +122,7 @@ export async function readDrawsPage(
           reason: r.reason,
           recordedBy: staffName(r.recorded_by),
           recordedAt: r.recorded_at,
+          seed: r.seed,
           order: [...byPosition.entries()].sort((a, b) => a[0] - b[0]).map(([, appIds]) => slipOf(setOf.get(appIds[0]!) ?? appIds[0]!, appIds)),
         };
       });
@@ -122,6 +131,7 @@ export async function readDrawsPage(
       block: { seatGroup: d.seat_group as ListGroup, kind: d.kind as DrawKind, points: d.points },
       heldAt: d.held_at,
       place: d.place,
+      method: d.method as DrawMethod,
       scheduledBy: staffName(d.scheduled_by),
       notice: d.noticed_at ? { sent: d.notice_sent ?? 0, failed: d.notice_failed ?? 0, at: d.noticed_at } : null,
       slips,

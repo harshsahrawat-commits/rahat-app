@@ -1,16 +1,19 @@
 /**
- * The draw of lots, the pure part (docs/admissions.md, step 19): which draws
- * an entry Class's list needs, how a draw's time is written and read in
- * India's time, whether the families have the two days' notice Delhi asks
- * for (circular of 22 November 2025, paragraph 16), and the order the office
- * builds as the slips come out. The database holds the rules and has the
- * last word (schedule_entry_draws and record_entry_draw, migration
- * 20261007140000).
+ * The draw of lots, the pure part (docs/admissions.md, steps 19 and 20):
+ * which draws an entry Class's list needs, how a draw's time is written and
+ * read in India's time, whether the families have the two days' notice Delhi
+ * asks for (circular of 22 November 2025, paragraph 16), the order the office
+ * builds as the slips come out, and the order a draw held on screen gives
+ * from the parents' number, which anyone can repeat. The database holds the
+ * rules and has the last word (schedule_entry_draws, record_entry_draw and
+ * draw_entry_on_screen, migrations 20261007140000 and 20261008200000).
  */
 
 import { unitOf, type ListEntry, type ListGroup } from "./entry-lists";
 
 export type DrawKind = "lottery" | "tie";
+/** How a draw is held: with paper slips, or on screen from a number the parents make. */
+export type DrawMethod = "physical" | "on_screen";
 
 /** A block of a list that goes to a draw: a lottery group, or a tie at its points in a group. */
 export type DrawBlock = { seatGroup: ListGroup; kind: DrawKind; points: number | null };
@@ -120,3 +123,32 @@ export function undoSlip(order: readonly string[]): string[] {
 export function orderComplete(order: readonly string[], slips: readonly Slip[]): boolean {
   return order.length === slips.length && slips.every((s) => order.includes(s.key));
 }
+
+// ─── the order, on screen (step 20) ─────────────────────────────────────────
+
+/** The number the parents make: six to twelve digits (draw_entry_on_screen). */
+export const screenNumber = (typed: string): string | null => {
+  const n = typed.replace(/[\s-]/g, "");
+  return /^[0-9]{6,12}$/.test(n) ? n : null;
+};
+
+/** A slip's reference for the order: its own, or for twins the smaller one, character by character. */
+export const slipReference = (references: readonly string[]): string => [...references].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[0] ?? "";
+
+const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+/**
+ * The order a draw held on screen gives: each slip (by its reference) in
+ * order of the SHA-256 of "<number>:<reference>" in hexadecimal, smallest
+ * first, as the database draws it. Runs in a browser or on the server, so
+ * anyone can repeat it from the number.
+ */
+export async function screenOrder(number: string, references: readonly string[]): Promise<string[]> {
+  const encoder = new TextEncoder();
+  const keyed = await Promise.all(
+    references.map(async (reference) => ({ reference, digest: hex(await crypto.subtle.digest("SHA-256", encoder.encode(`${number}:${reference}`))) })),
+  );
+  const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  return keyed.sort((a, b) => byCode(a.digest, b.digest) || byCode(a.reference, b.reference)).map((k) => k.reference);
+}
+

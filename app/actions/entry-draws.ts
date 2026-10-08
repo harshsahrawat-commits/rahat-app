@@ -1,20 +1,21 @@
 "use server";
 
 /**
- * The draw of lots (docs/admissions.md, step 19): schedule every draw an entry
- * Class's list needs and email the families in each, and record the order a
- * draw's slips came out in. Whoever holds "admit children" (pupils.admit) does
- * each; the admin only sees. The database holds the rules
- * (schedule_entry_draws, note_entry_draw_notice and record_entry_draw,
- * migration 20261007140000) and says why it refuses; a refusal arrives here in
- * plain words. The notice email is best effort: the draw is scheduled whether
+ * The draw of lots (docs/admissions.md, steps 19 and 20): schedule every draw
+ * an entry Class's list needs, with paper slips or on screen, and email the
+ * families in each; record the order a draw's slips came out in; or draw one
+ * on screen from the number the parents made. Whoever holds "admit children"
+ * (pupils.admit) does each; the admin only sees. The database holds the rules
+ * (schedule_entry_draws, note_entry_draw_notice, record_entry_draw and
+ * draw_entry_on_screen, migrations 20261007140000 and 20261008200000) and says
+ * why it refuses; a refusal arrives here in plain words. The notice email is best effort: the draw is scheduled whether
  * or not an email goes, and the page says how many reached families. The
  * school comes from the address (#34).
  */
 
 import { revalidatePath } from "next/cache";
 import { drawsCopy } from "@/app/[school]/admissions/entry-level/draws/copy";
-import { istMoment, type DrawKind } from "@/lib/admissions/entry-draws";
+import { istMoment, screenNumber, type DrawKind, type DrawMethod } from "@/lib/admissions/entry-draws";
 import type { ListGroup } from "@/lib/admissions/entry-lists";
 import { sendDrawNotice } from "@/lib/email/draw-notice";
 import { can } from "@/lib/permissions/check";
@@ -51,6 +52,8 @@ const HINTS: Record<string, string> = {
   entry_draw_order: words.order,
   entry_draw_video: words.video,
   entry_draw_reason: words.reason,
+  entry_draw_method: words.method,
+  entry_draw_number: words.number,
 };
 
 function refusal(error: { code?: string; hint?: string | null; message?: string }, where: string): { ok: false; error: string } {
@@ -65,11 +68,21 @@ const childName = (a: { first_name: string; last_name: string | null }) => [a.fi
 
 /**
  * Schedules every draw the Class's list needs now (or moves those not held
- * yet) to one date, time and place in India, then emails each family in each
- * draw at its sign-in email and records how many emails went.
+ * yet) to one date, time and place in India, with paper slips or on screen,
+ * then emails each family in each draw at its sign-in email and records how
+ * many emails went.
  */
-export async function scheduleDraws(slug: string, schemeId: string, classLevelId: string, date: string, time: string, place: string): Promise<ScheduleResult> {
+export async function scheduleDraws(
+  slug: string,
+  schemeId: string,
+  classLevelId: string,
+  date: string,
+  time: string,
+  place: string,
+  method: DrawMethod = "physical",
+): Promise<ScheduleResult> {
   if (!isUuid(schemeId) || !isUuid(classLevelId)) return { ok: false, error: words.gone };
+  if (method !== "physical" && method !== "on_screen") return { ok: false, error: words.method };
   const at = istMoment(date, time);
   if (!at || new Date(at).getTime() <= Date.now()) return { ok: false, error: words.when };
   const where = tidy(place);
@@ -83,6 +96,7 @@ export async function scheduleDraws(slug: string, schemeId: string, classLevelId
     p_class_level_id: classLevelId,
     p_at: at,
     p_place: where,
+    p_method: method,
   });
   if (error) return refusal(error, "schedule");
   revalidatePath("/[school]", "layout");
@@ -94,7 +108,7 @@ export async function scheduleDraws(slug: string, schemeId: string, classLevelId
       supabase.from("entry_schemes").select("session_id, academic_sessions!inner(name)").eq("id", schemeId).single(),
       supabase.from("class_levels").select("name").eq("id", classLevelId).single(),
       supabase.from("schools").select("name").eq("id", g.actor.schoolId).single(),
-      supabase.from("entry_draws").select("id, seat_group, kind, points, held_at, place").in("id", ids ?? []),
+      supabase.from("entry_draws").select("id, seat_group, kind, points, held_at, place, method").in("id", ids ?? []),
     ]);
     if (schemeRow.error || classRow.error || schoolRow.error || drawRows.error) throw new Error("couldn't read the draw's school, Class or session");
     const session = (schemeRow.data.academic_sessions as unknown as { name: string }).name;
@@ -136,6 +150,7 @@ export async function scheduleDraws(slug: string, schemeId: string, classLevelId
           points: draw.points,
           at: draw.held_at,
           place: draw.place,
+          method: draw.method as DrawMethod,
         });
         if (result.ok) drawSent += 1;
         else drawFailed += 1;
@@ -186,3 +201,32 @@ export async function recordDraw(
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }
+
+export type ScreenDrawResult = { ok: true; resultId: string } | { ok: false; error: string };
+
+/**
+ * Draws a draw held on screen now, from the number the parents made in the
+ * hall (step 20): Rahat orders its slips from the number, and the result is
+ * saved at once with where the video is kept, who was present and, for a
+ * draw drawn before, why. The list follows the order.
+ */
+export async function drawOnScreen(slug: string, drawId: string, number: string, video: string, present: string, reason: string): Promise<ScreenDrawResult> {
+  if (!isUuid(drawId)) return { ok: false, error: words.gone };
+  const n = screenNumber(number);
+  if (!n) return { ok: false, error: words.number };
+  const where = tidy(video);
+  if (where.length < 1 || where.length > 300) return { ok: false, error: words.video };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { data, error } = await g.actor.supabase.rpc("draw_entry_on_screen", {
+    p_draw_id: drawId,
+    p_number: n,
+    p_video: where,
+    p_present: tidy(present) || undefined,
+    p_reason: tidy(reason) || undefined,
+  });
+  if (error) return refusal(error, "draw on screen");
+  revalidatePath("/[school]", "layout");
+  return { ok: true, resultId: data as string };
+}
+

@@ -69,6 +69,7 @@ const SHORT = {
   "/[school]/admissions/entry-level/claims": "Checking claims",
   "/[school]/admissions/entry-level/lists": "Lists",
   "/[school]/admissions/entry-level/draws": "Draws of lots",
+  "/[school]/admissions/entry-level/draws/screen": "Draw on screen",
   "/[school]/admissions/entry-level/draws/slips": "Slips for the draw",
   "/[school]/admissions/entry-level/questions": "Questions from parents",
   "/[school]/admissions/poster": "QR poster",

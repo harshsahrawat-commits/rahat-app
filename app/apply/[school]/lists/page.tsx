@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { drawWhen } from "@/lib/admissions/entry-draws";
+import { drawWhen, slipReference } from "@/lib/admissions/entry-draws";
 import { LIST_GROUPS, orderEntries, seatPlan, standingOf, twinsOf, type ListGroup } from "@/lib/admissions/entry-lists";
 import { listEntries, pointsByCriterion, type PublicChild, type PublicClass, type PublicLists, type PublicScheme } from "@/lib/admissions/entry-public";
 import { formatDate } from "@/lib/dates";
@@ -12,6 +12,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
 import PrintButton from "@/app/[school]/admissions/poster/PrintButton";
 import ClassLists, { type PublicRow, type PublicSection } from "./ClassLists";
+import DrawCheck from "./DrawCheck";
 import { publicListsCopy, type PublicListsCopy } from "./copy";
 
 export const dynamic = "force-dynamic";
@@ -102,6 +103,7 @@ export default async function PublicListsPage({
             <h2 className="mt-8 font-heading font-semibold text-text text-[26px] leading-[1.2]">{copy.session(scheme.session)}</h2>
 
             {scheme.draws.length > 0 ? <Draws scheme={scheme} copy={copy} /> : null}
+            {(scheme.held ?? []).length > 0 ? <HeldDraws scheme={scheme} copy={copy} terms={terms} /> : null}
 
             <nav className="no-print mt-6 flex flex-wrap items-center gap-2" aria-label={copy.klass}>
               <span className="mr-2 text-[15px] text-muted">{copy.klass}</span>
@@ -130,10 +132,54 @@ function Draws({ scheme, copy }: { scheme: PublicScheme; copy: PublicListsCopy }
       <ul className="flex flex-col gap-2 text-[18px] leading-[1.5] text-text">
         {scheme.draws.map((d) => (
           <li key={`${d.class}:${d.seat_group}:${d.kind}:${d.points ?? ""}`}>
-            {copy.draws.line(d.class, copy.draws.block(d.kind, d.seat_group, d.points), drawWhen(d.held_at), d.place)}
+            {copy.draws.line(d.class, copy.draws.block(d.kind, d.seat_group, d.points), drawWhen(d.held_at), d.place, d.method === "on_screen")}
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/**
+ * The draws held on screen (step 20): each with its number and the order it
+ * gave, every result newest first, and a check that repeats the order in the
+ * visitor's browser.
+ */
+function HeldDraws({ scheme, copy, terms }: { scheme: PublicScheme; copy: PublicListsCopy; terms: ReturnType<typeof termsFor> }) {
+  const words = copy.held;
+  return (
+    <section className="mt-6 flex max-w-[64rem] flex-col gap-4 rounded-md border border-border bg-surface p-5" aria-labelledby="held-heading">
+      <h3 id="held-heading" className="font-heading font-semibold text-text text-[22px] leading-[1.3]">
+        {words.heading}
+      </h3>
+      <p className="max-w-[64ch] text-[15px] leading-[1.5] text-muted">{words.intro}</p>
+      {(scheme.held ?? []).map((d) => (
+        <article key={`${d.class}:${d.seat_group}:${d.kind}:${d.points ?? ""}`} className="flex flex-col gap-3 border-t border-border pt-4">
+          <h4 className="text-[18px] font-semibold text-text">{words.title(d.class, copy.draws.block(d.kind, d.seat_group, d.points))}</h4>
+          {d.results.map((r, i) => {
+            const slips = r.order.map((o) => ({ position: o.position, reference: slipReference(o.children.map((c) => c.reference)), names: o.children.map((c) => [c.first_name, c.last_name].filter(Boolean).join(" ")).sort((x, y) => x.localeCompare(y, "en-IN")) }));
+            return (
+              <div key={`${r.held_at}:${r.seed}`} className="flex flex-col gap-2">
+                <p className="text-[18px] text-text">
+                  {words.drawn(drawWhen(r.held_at), r.seed)} {i === 0 ? words.counts : words.replaced}
+                </p>
+                {r.reason ? <p className="text-[15px] text-muted">{words.again(r.reason)}</p> : null}
+                <ol className="flex flex-col gap-1">
+                  {slips.map((s) => (
+                    <li key={s.reference} className="flex gap-3 text-[18px] text-text">
+                      <span className="w-8 shrink-0 text-right tabular-nums text-muted">{s.position}.</span>
+                      <span>
+                        {s.names.join(" and ")} <span className="text-[15px] tabular-nums text-muted">{s.reference}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <DrawCheck number={r.seed} references={slips.map((s) => s.reference)} terms={terms} />
+              </div>
+            );
+          })}
+        </article>
+      ))}
     </section>
   );
 }
