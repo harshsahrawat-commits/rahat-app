@@ -3607,50 +3607,63 @@
     "After a decision: 'Done.', 'Done. Email sent to ritika.kapoor@example.test.', or 'Done, but the email couldn't be sent: tell the family yourself.', and the page shows the new status and history",
     "Once accepted: 'This child has been admitted.' with 'Open the child's record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open the child's record'",
     "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give the sign-in'",
-    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "For an entry-level application, above the decisions (step 21a): where the child stands ('The entry Classes are admitted from their lists. The first list goes up on 23 Jan 2027.', 'First list: waiting list 3 for the general seats.', 'First list: offered a seat in the general seats. The family has until 8 Feb 2027 to complete the admission, with the originals of its claims.', 'Admitted from the first list.', or how the offer ended). 'Accept and admit…' shows only while the offer is open, and 'Offer a seat…' and 'Move to the waiting list' not at all: the lists decide"
    ],
    "actions": [
     {
      "label": "Mark under review / Move to the waiting list / Reopen / Back to the waiting list",
      "does": "Moves the application one step, from the status the page was read at (someone else's change first is refused with 'Someone changed this application a moment ago. Reload the page to see it.'), and records it in the history. No email",
      "calls": "admission-decisions.decideApplication",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:142"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:146"
     },
     {
      "label": "Offer a seat… (then 'Offer the seat and email the family')",
      "does": "For a waiting-list entry: asked once more, then marks a seat offered and emails the family's sign-in address that a seat has opened, asking them to contact the office with their reference",
      "calls": "admission-decisions.decideApplication",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:120"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:124"
     },
     {
      "label": "Decline… (then 'A note for the family', optional, and 'Decline and email the family')",
      "does": "Asked once more, then declines it and emails the family that the school can't offer a place, with the note if one is written (up to 500 characters)",
      "calls": "admission-decisions.decideApplication",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:104"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:108"
     },
     {
      "label": "Mark withdrawn… (then 'Mark withdrawn')",
      "does": "When the family has said they no longer want a place: asked once more, then marks it withdrawn. No email",
      "calls": "admission-decisions.decideApplication",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:120"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:124"
     },
     {
      "label": "Cancel",
      "does": "Closes the question without changing anything",
      "calls": null,
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:123"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:127"
     },
     {
      "label": "Admission test result, then Save",
      "does": "Classes IX and XI only: sets the result (such as '62/100', up to 200 characters), or clears it when left empty; recorded in the history",
      "calls": "admission-decisions.saveTestResult",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:169"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:173"
     },
     {
      "label": "Give the sign-in",
      "does": "Shown to whoever admits children while the parent's sign-in hasn't been given: gives it again, with the welcome email, and says what happened ('Done. The sign-in is ready, and a welcome email went to …', or why not)",
      "calls": "parent-sign-in.giveSignInAgain",
      "at": "app/[school]/admissions/[applicationId]/GiveSignIn.tsx:28"
+    },
+    {
+     "label": "The family turned it down… (then 'Record it')",
+     "does": "For an entry-level child offered a seat on a list that is up: asked once more, then records it; the application is withdrawn (twins together) and the seat passes down the waiting list in the next list; no email",
+     "calls": "app/actions/entry-offers.endOffer",
+     "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:73"
+    },
+    {
+     "label": "Mark it lapsed… (then 'Mark it lapsed')",
+     "does": "After the family's last day (the day before the next list): asked once more, then withdraws the application and Rahat emails the family that the seat passed on",
+     "calls": "app/actions/entry-offers.endOffer",
+     "at": "app/[school]/admissions/[applicationId]/EntryOffer.tsx:73"
     }
    ],
    "leadsTo": [
@@ -3658,45 +3671,45 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:163"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:171"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:186",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:194",
      "toNote": "that application's own page"
     },
     {
      "label": "Accept and admit…",
      "to": "/[school]/admissions/[applicationId]/accept",
      "when": "Whoever holds 'admit children', while the application is new, under review, on the waiting list or offered a seat",
-     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:131"
+     "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:135"
     },
     {
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:318"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:326"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:384"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:407"
     },
     {
      "label": "Check the claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:544",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:567",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:407",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:430",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -3753,7 +3766,7 @@
      ],
      "result": "opens",
      "note": "The admin (who sees it and changes nothing) and whoever holds 'admit children' (the Office kind by default, who decides), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:64",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:68",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -3763,7 +3776,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' under the app header",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:71",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:75",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -3773,7 +3786,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:79",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:83",
      "text": "if (!app) notFound();"
     },
     {
@@ -3785,12 +3798,12 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', under the app header (#228), whatever the address names",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:69",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:73",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
    "differences": "Whoever holds 'admit children' (the office by default) sees the application and decides; the admin sees the same page with 'The office decides on applications; as the admin you can see them.' in place of the buttons (the owner, 5 October 2026); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Accept and admit…' (the office only).",
-   "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); they are checked on the claims page (step 15)."
+   "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); they are checked on the claims page (step 15). An entry-level application's offer is read from entry_lists, entry_list_entries and entry_offer_ends (step 21a, migration 20261008160000); ending one is end_entry_offer."
   },
   {
    "route": "/[school]/admissions/[applicationId]/accept",
@@ -3807,26 +3820,39 @@
     "With a child of the same name and date of birth already in the school: 'This child may already be on the register', each such child with 'Open their record', 'This is a different child: accept' and 'Go back'",
     "Refusals in words, such as 'That admission number already belongs to Diya Test.', 'Someone changed this application a moment ago. Go back to it and reload.' or 'That Section is in another session than the application.'",
     "An application already accepted: '[name] has been admitted from this application.' with 'Open the child's record'. One declined or withdrawn: 'This application is declined. To accept it, reopen it on its page first.'",
-    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "For a child offered a seat on an entry-level list (step 21a): 'The originals', each claim that earned points and is proved by a paper ('Distance from home · 70 points', 'Proof uploaded with the form'; 'Girl child · 5 points', 'The birth certificate'), each with its tick and 'Doesn't match…'; 'Every original is ticked.' Without an open offer on a list that is up, the page says 'A child for the entry Classes is admitted only when offered a seat on a list that is up.' instead of the form"
    ],
    "actions": [
     {
      "label": "Accept and admit",
      "does": "Checks the form, looks for the same child among the school's children, then admits the child, places them, records the family (or links the parents ticked), and marks the application accepted with the child, in one step; then gives the parent the family chose their sign-in and welcome email, and opens the application's page, which says what happened",
      "calls": "accept-application.acceptApplication",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:136"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:143"
     },
     {
      "label": "Use the record the school already has… (tick box)",
      "does": "Links the new child to the parent the school already records instead of adding them again; untick to add them as a new person",
      "calls": null,
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:333"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:340"
     },
     {
      "label": "This is a different child: accept",
      "does": "Accepts after the office confirms the child with the same name and date of birth is someone else",
      "calls": "accept-application.acceptApplication",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:375"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:382"
+    },
+    {
+     "label": "Seen the original; it matches the upload (a tick box per claim)",
+     "does": "For a child offered a seat on an entry-level list: ticks the original of each claim that earned points and is proved by a paper (the birth certificate for a girl child); 'Accept and admit' waits until every one is ticked, and the ticks are recorded when admitting",
+     "calls": null,
+     "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:71"
+    },
+    {
+     "label": "Doesn't match… (then 'What didn't match', optional, and 'Withdraw the offer')",
+     "does": "Asked once more, then withdraws the offer, for twins together: that claim counts no points and the child stays on the waiting list for the next list; Rahat emails the family",
+     "calls": "app/actions/entry-offers.endOffer",
+     "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:48"
     }
    ],
    "leadsTo": [
@@ -3834,25 +3860,25 @@
      "label": "← [child's name]'s application",
      "to": "/[school]/admissions/[applicationId]",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:71"
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:75"
     },
     {
      "label": "Accepted: the application's page",
      "to": "/[school]/admissions/[applicationId]",
      "when": "After accepting: a full page load (#252), with ?signIn= in the address saying what happened to the parent's sign-in",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:141"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:148"
     },
     {
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is already accepted",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:86"
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:90"
     },
     {
      "label": "Open their record",
      "to": "/[school]/students/[studentId]",
      "when": "A child with the same name and date of birth is shown; opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:368"
+     "at": "app/[school]/admissions/[applicationId]/accept/AcceptForm.tsx:375"
     },
     {
      "label": "Go to your home",
@@ -3871,6 +3897,12 @@
      "to": "/sign-in",
      "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
      "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "Offer withdrawn: the application's page",
+     "to": "/[school]/admissions/[applicationId]",
+     "when": "After 'Withdraw the offer', by a full page load",
+     "at": "app/[school]/admissions/[applicationId]/accept/Originals.tsx:53"
     }
    ],
    "access": [
@@ -3907,7 +3939,7 @@
      ],
      "result": "opens",
      "note": "The Office kind holds 'admit children' (the owner, 3 October 2026)",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:45",
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:49",
      "text": "if (!can(actor, \"pupils.admit\")) {"
     },
     {
@@ -3916,7 +3948,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all: 'This page doesn't exist.' under the app header",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:52",
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:56",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -3925,7 +3957,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:65",
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:69",
      "text": "if (!app) notFound();"
     },
     {
@@ -3938,12 +3970,12 @@
      ],
      "result": "refused",
      "note": "They do not hold 'admit children': 'This page is for the staff who admit children.' and who they are signed in as, with 'Go to your home', under the app header (#228), whatever the address names. The admin sees applications but writes no child record",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:50",
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:54",
      "text": "return <RefusalView words={refusalWords({ why: \"admitters_only\" }, who)} />;"
     }
    ],
    "differences": "Only whoever holds 'admit children' (the office by default) accepts; the admin, who sees the application, and everyone else on staff are told who the page is for. The form is offered while the application is new, under review, on the waiting list or offered a seat; an accepted one links to its child, and a declined or withdrawn one is reopened on its page first.",
-   "asBuilt": "One database step, accept_admission_application (migration 20261005220000): it locks the application, refuses unless the person holds 'admit children' and the application is still at the status the page showed, admits the child through admit_and_place_student (the engine of 'Admit a child'), records each person on the application as a guardian or links the ones ticked to the school's existing guardian (unconfirmed, as every link starts), marks the application accepted with the child, and keeps the step in its history. A Section must be in the application's session. Possible parents are found by the same email (ignoring case) or mobile among the school's guardians. After accepting, lib/admissions/parent-sign-in.ts gives the parent the family chose (for_sign_in) their sign-in: a guardian who already signs in keeps it; otherwise the email's sign-in is found or made, as for staff, put on the guardian through the office's own session (only whoever admits children, never a school admin's sign-in, migration 20261005240000), and a plain welcome email with no link goes to them (#3). Every link starts unconfirmed until the parent says yes. If it fails, the child stays admitted and 'Try again' gives it again."
+   "asBuilt": "One database step, accept_admission_application (migration 20261005220000): it locks the application, refuses unless the person holds 'admit children' and the application is still at the status the page showed, admits the child through admit_and_place_student (the engine of 'Admit a child'), records each person on the application as a guardian or links the ones ticked to the school's existing guardian (unconfirmed, as every link starts), marks the application accepted with the child, and keeps the step in its history. A Section must be in the application's session. Possible parents are found by the same email (ignoring case) or mobile among the school's guardians. After accepting, lib/admissions/parent-sign-in.ts gives the parent the family chose (for_sign_in) their sign-in: a guardian who already signs in keeps it; otherwise the email's sign-in is found or made, as for staff, put on the guardian through the office's own session (only whoever admits children, never a school admin's sign-in, migration 20261005240000), and a plain welcome email with no link goes to them (#3). Every link starts unconfirmed until the parent says yes. If it fails, the child stays admitted and 'Try again' gives it again. For an entry Class (step 21a, migration 20261008160000): accept_admission_application admits only an open offer on a first list that is up, once record_entry_originals has recorded the original of every claim that earned points and is proved by a paper; 'Doesn't match…' is end_entry_offer."
   },
   {
    "route": "/[school]/admissions/settings",
@@ -4427,7 +4459,8 @@
     "Seats: '<Class> declares N seats. N go to the Directorate's own lottery.' and the management quota's seats, which the school fills itself",
     "A part for each group of seats, the general seats last ('Seats for brothers and sisters', 'Seats for children of former students', 'Seats for children of the school's staff', 'General seats'): its seats and how they are filled ('20 seats, by points, 2 of them left empty by other groups.'), how many children applied, and a table: the place ('Offered a seat', 'Waiting list 2', 'In the draw', 'Tied at 70 for the last 2 seats: the draw decides', 'Tied at 50: waiting list 3 to 4, by the draw'), the child with the reference ('Twin of Tarun: together', 'Applied for the seats for children of former students; that claim was refused'), each criterion's points ('0, refused', '—' for no claim) and the total",
     "Refusals in words, such as 'The applications or their claims changed since the list was built. Build it again, then publish.'",
-    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The app header. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "On a published list (step 21a), under a child: 'Admitted', 'Turned the seat down', 'Didn't complete in time: the seat passes down' or 'Offer withdrawn: an original didn't match'"
    ],
    "actions": [
     {
@@ -5831,7 +5864,8 @@
     "Opened: the child's name, the Class and session, the reference and how it stands ('Received on 5 Dec 2026. The school's office will look at it.', 'On the waiting list.…', 'Offered a seat.…', 'The school is not able to offer a place.' with the school's note, 'Admitted.…')",
     "For an entry Class: 'Your child's points': the seats applied for, each claim with the school's check ('Accepted', 'Not accepted: the address doesn't match the form', 'Being checked') and its points, 'Points as they stand: 75.'; the first list's day, or the place on it once up ('On the first list: waiting list 3 for the general seats.') with 'See the lists →'",
     "'Questions about the points': the days for them ('You can ask between 24 Jan 2027 and 3 Feb 2027.', 'You can ask now, until 3 Feb 2027.'), each question with the school's answer or 'Waiting for the school's answer.', and in a window 'Your question' with 'Send the question' (three waiting at most)",
-    "'Look at another application'. A narrow column on a phone and a laptop alike, like the form"
+    "'Look at another application'. A narrow column on a phone and a laptop alike, like the form",
+    "Once the first list is up (step 21a): 'On the first list: offered a seat in the general seats. To complete the admission, come to the school's office by 8 Feb 2027 with the original papers for your claims…', or how the offer ended ('The offer of a seat was withdrawn: the original paper for \"Distance from home\" didn't match the copy uploaded…', 'The time to complete the admission ended on…', 'You turned the offered seat down.')"
    ],
    "actions": [
     {
@@ -5850,7 +5884,7 @@
      "label": "Send the question",
      "does": "Sends a question about the points, in the school's window, at most three waiting",
      "calls": "app/api/apply/[school]/status/question/route.POST",
-     "at": "app/apply/[school]/status/StatusCheck.tsx:303"
+     "at": "app/apply/[school]/status/StatusCheck.tsx:312"
     }
    ],
    "leadsTo": [
@@ -5864,7 +5898,7 @@
      "label": "See the lists →",
      "to": "/apply/[school]/lists",
      "when": "An entry Class whose first list is up",
-     "at": "app/apply/[school]/status/StatusCheck.tsx:256"
+     "at": "app/apply/[school]/status/StatusCheck.tsx:265"
     }
    ],
    "access": [

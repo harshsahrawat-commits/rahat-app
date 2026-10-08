@@ -39,6 +39,12 @@ describe("the first list's email", () => {
     expect(text).not.toMatch(/!|’/);
   });
 
+  it("tells a family offered a seat the day it has until, and to bring the originals (step 21a)", () => {
+    const { text } = buildListNotice({ ...base, admitBy: "2027-02-08" });
+    expect(text).toContain("To complete the admission, come to the school's office by 8 Feb 2027 with the original papers for the claims; a seat not taken by then passes to the waiting list.");
+    expect(text).not.toContain("The school will tell you how");
+  });
+
   it("gives a waiting-list place, and says what happens to it", () => {
     const { text } = buildListNotice({ ...base, children: [{ ...base.children[0]!, place: { kind: "waiting", place: 4 }, seats: "the seats for brothers and sisters", points: 0, breakdown: [] }] });
     expect(text).toContain("Aarav Sharma is on the waiting list for the seats for brothers and sisters, at place 4, with 0 points.");

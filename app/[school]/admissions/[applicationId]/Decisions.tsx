@@ -36,6 +36,7 @@ export default function Decisions({
   terms,
   testable,
   testResult,
+  entry = null,
 }: {
   school: string;
   applicationId: string;
@@ -43,6 +44,8 @@ export default function Decisions({
   terms: Terms;
   testable: boolean;
   testResult: string | null;
+  /** An entry-level application (step 21a): admitted only while its offer on a list is open, and offered only by the lists. */
+  entry?: { open: boolean } | null;
 }) {
   const copy = applicationCopy(terms);
   const [asking, setAsking] = useState<Status | null>(null);
@@ -90,8 +93,9 @@ export default function Decisions({
     return copy.decide.actions[to as keyof typeof copy.decide.actions];
   };
 
-  const steps = NEXT_STEPS[status];
-  const accepts = ACCEPTS_FROM.includes(status);
+  // An entry Class's lists decide its offers and its waiting list (step 21a).
+  const steps = NEXT_STEPS[status].filter((to) => !(entry && (to === "offered" || to === "waiting_list")));
+  const accepts = ACCEPTS_FROM.includes(status) && (!entry || entry.open);
 
   return (
     <div className="flex flex-col gap-5">
@@ -125,7 +129,7 @@ export default function Decisions({
             </SecondaryButton>
           </div>
         </div>
-      ) : steps.length > 0 ? (
+      ) : steps.length > 0 || accepts ? (
         <div className="flex flex-wrap gap-2">
           {accepts ? (
             <Link href={`/${school}/admissions/${applicationId}/accept`} className={PRIMARY_LINK}>

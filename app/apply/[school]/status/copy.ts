@@ -85,6 +85,7 @@ export function statusCopy(t: Terms) {
       unreadable: "the proof couldn't be read",
       name_mismatch: "the name doesn't match",
       address_mismatch: "the address doesn't match the form",
+      original_mismatch: "the original paper didn't match the copy uploaded",
       not_accepted_document: "it isn't a document the school accepts",
       not_found: "the school's records don't show it",
       outside_bands: "the locality is outside every distance band",
@@ -95,6 +96,14 @@ export function statusCopy(t: Terms) {
       offered: (group: ListGroup) => `On the first list: offered a seat in ${seats[group]}.`,
       waiting: (group: ListGroup, place: number) => `On the first list: waiting list ${place} for ${seats[group]}.`,
       ahead: (day: string) => `The first list goes up on ${day}.`,
+      offeredBy: (group: ListGroup, day: string) =>
+        `On the first list: offered a seat in ${seats[group]}. To complete the admission, come to the school's office by ${day} with the original papers for your claims; a seat not taken by then passes to the waiting list.`,
+      ended: {
+        original_mismatch: (claim: string) =>
+          `The offer of a seat was withdrawn: the original paper for "${claim}" didn't match the copy uploaded. That claim counts no points, and your child stays on the waiting list for the next list.`,
+        lapsed: (day: string) => `The time to complete the admission ended on ${day}, so the seat passed to the waiting list.`,
+        turned_down: () => "You turned the offered seat down.",
+      },
       see: "See the lists →",
     },
 

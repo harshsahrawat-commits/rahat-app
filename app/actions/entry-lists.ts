@@ -22,6 +22,7 @@
 import { revalidatePath } from "next/cache";
 import { listsCopy } from "@/app/[school]/admissions/entry-level/lists/copy";
 import type { ListGroup } from "@/lib/admissions/entry-lists";
+import { offerDeadline } from "@/lib/admissions/entry-offers";
 import { readCriterionKinds } from "@/lib/admissions/entry-scheme";
 import { sendListNotice, type ListNoticeInput } from "@/lib/email/list-notice";
 import { can } from "@/lib/permissions/check";
@@ -136,7 +137,7 @@ async function sendFamilies(actor: StaffActor, listId: string): Promise<{ sent: 
     if (list.error) throw list.error;
     const [scheme, steps, klass, school, criteria, kinds, entries] = await Promise.all([
       supabase.from("entry_schemes").select("academic_sessions!inner(name)").eq("id", list.data.scheme_id).single(),
-      supabase.from("entry_scheme_steps").select("step, starts_on, ends_on").eq("scheme_id", list.data.scheme_id).eq("step", "first_queries"),
+      supabase.from("entry_scheme_steps").select("step, starts_on, ends_on").eq("scheme_id", list.data.scheme_id),
       supabase.from("class_levels").select("name").eq("id", list.data.class_level_id).single(),
       supabase.from("schools").select("name").eq("id", actor.schoolId).single(),
       supabase.from("entry_criteria").select("kind").eq("scheme_id", list.data.scheme_id),
@@ -154,7 +155,11 @@ async function sendFamilies(actor: StaffActor, listId: string): Promise<{ sent: 
     if (apps.error || people.error) throw new Error("couldn't read the children or their families");
     const known = new Set((criteria.data ?? []).map((c) => c.kind));
     const label = (kind: string) => copy.columns[kind] ?? kinds.find((k) => k.code === kind)?.label ?? kind;
-    const queries = steps.data[0] ? { from: steps.data[0].starts_on, until: steps.data[0].ends_on } : null;
+    const queryDays = steps.data.find((s) => s.step === "first_queries");
+    const queries = queryDays ? { from: queryDays.starts_on, until: queryDays.ends_on } : null;
+    const firstListOn = steps.data.find((s) => s.step === "first_list")?.starts_on ?? "";
+    // The day before the next list (step 21a): a family offered a seat completes the admission by then.
+    const admitBy = firstListOn ? offerDeadline(steps.data, firstListOn) : null;
 
     const byEmail = new Map<string, { parent: string; children: ListNoticeInput["children"] }>();
     for (const e of entries.data) {
@@ -187,6 +192,7 @@ async function sendFamilies(actor: StaffActor, listId: string): Promise<{ sent: 
         className: klass.data.name,
         sessionName: (scheme.data.academic_sessions as unknown as { name: string }).name,
         queries,
+        admitBy,
       });
       if (result.ok) sent += 1;
       else failed += 1;

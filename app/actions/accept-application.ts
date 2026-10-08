@@ -54,6 +54,8 @@ export type AcceptInput = {
   links: { personId: string; guardianId: string }[];
   /** The children the office has confirmed this one is not. */
   differentFrom: string[];
+  /** For an entry Class (step 21a): the claims whose originals the office has seen and found matching. */
+  originals?: string[];
 };
 
 export type AcceptField = "fullName" | "dateOfBirth" | "admissionNo" | "classLevel" | "section" | "rollNo" | "admittedOn";
@@ -83,6 +85,7 @@ function check(input: AcceptInput):
   if (tooLong(rollNo, FIELD_LIMITS.rollNo)) return { ok: false, error: words.rollNoTooLong, field: "rollNo" };
   if (!isValidISODate(input.admittedOn)) return { ok: false, error: words.admittedOn, field: "admittedOn" };
   if (input.links.length > 3 || input.links.some((l) => !isUuid(l.personId) || !isUuid(l.guardianId))) return { ok: false, error: words.links };
+  if (input.originals && (input.originals.length > 12 || input.originals.some((k) => !/^[a-z_]{1,40}$/.test(k)))) return { ok: false, error: words.originals };
   return { ok: true, name, admissionNo, rollNo };
 }
 
@@ -111,6 +114,12 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.admittedOn, field: "admittedOn" };
     case "place_outside_session":
       return { ok: false, error: words.outsideSession, field: "admittedOn" };
+    case "entry_admit_not_offered":
+      return { ok: false, error: words.notOffered };
+    case "entry_admit_originals":
+      return { ok: false, error: words.originals };
+    case "entry_offer_closed":
+      return { ok: false, error: words.offerClosed };
   }
   if (error.code === "42501") return { ok: false, error: words.notAllowed };
   console.error("[accept-application] accept_admission_application failed:", error);
@@ -148,6 +157,13 @@ export async function acceptApplication(slug: string, applicationId: string, inp
       error: acceptCopy(DEFAULT_TERMS).same.title,
       sameChildren: unconfirmed.map((m) => ({ id: m.student_id, name: m.full_name, admissionNo: m.admission_no, place: m.place, leftOn: m.left_on })),
     };
+  }
+
+  // The originals seen at the office (step 21a), kept before admitting: the database admits an
+  // entry Class's child only once every claim that earned points has its original seen.
+  if (input.originals && input.originals.length > 0) {
+    const seen = await actor.supabase.rpc("record_entry_originals", { p_application_id: applicationId, p_kinds: input.originals });
+    if (seen.error) return refusal(seen.error);
   }
 
   const { data, error } = await actor.supabase.rpc("accept_admission_application", {

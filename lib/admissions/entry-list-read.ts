@@ -10,6 +10,7 @@
 
 import type { createClient } from "@/lib/supabase/server";
 import { readCount, readData } from "@/lib/supabase/read-guard";
+import type { OfferEnd } from "./entry-offers";
 import type { ClaimPoints, ListEntry, ListGroup, Outcome, TwinCandidate } from "./entry-lists";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -73,7 +74,7 @@ export async function readListPage(supabase: ServerSupabase, schemeId: string, c
   const liveIds = live.map((a) => a.id);
   const staffIds = [list?.built_by, list?.published_by].filter((x): x is string => Boolean(x));
 
-  const [entriesResult, peopleResult, staffResult] = await Promise.all([
+  const [entriesResult, peopleResult, staffResult, endsResult] = await Promise.all([
     list
       ? supabase
           .from("entry_list_entries")
@@ -84,8 +85,13 @@ export async function readListPage(supabase: ServerSupabase, schemeId: string, c
       ? supabase.from("admission_application_people").select("application_id, phone, email").in("application_id", liveIds)
       : Promise.resolve({ data: [], error: null }),
     staffIds.length ? supabase.from("staff").select("id, full_name").in("id", staffIds) : Promise.resolve({ data: [], error: null }),
+    // How offers on a published list ended (step 21a).
+    list?.status === "published"
+      ? supabase.from("entry_offer_ends").select("application_id, reason").eq("list_id", list.id)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   const entryRows = readData(entriesResult) ?? [];
+  const ends = new Map((readData(endsResult) ?? []).map((e) => [e.application_id, e.reason as OfferEnd]));
   const peopleRows = readData(peopleResult) ?? [];
   const staffRows = readData(staffResult) ?? [];
   const appOf = new Map(apps.map((a) => [a.id, a]));
@@ -105,6 +111,7 @@ export async function readListPage(supabase: ServerSupabase, schemeId: string, c
       twinSet: e.twin_set,
       outcome: e.outcome as Outcome,
       place: e.place,
+      after: a?.status === "accepted" ? "admitted" : (ends.get(e.application_id) ?? null),
     };
   });
 

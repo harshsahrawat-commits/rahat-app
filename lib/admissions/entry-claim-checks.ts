@@ -26,6 +26,8 @@ export const REASONS = [
   "not_found",
   "outside_bands",
   "other",
+  // At admission: the original paper didn't match its upload (step 21a). Never offered when checking claims.
+  "original_mismatch",
 ] as const;
 export type Reason = (typeof REASONS)[number];
 

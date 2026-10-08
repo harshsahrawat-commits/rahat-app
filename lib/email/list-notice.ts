@@ -32,6 +32,8 @@ export type ListNoticeInput = {
   sessionName: string;
   /** The days the school takes questions about the first list, when it set them. */
   queries: { from: string; until: string | null } | null;
+  /** The last day a family offered a seat has to complete the admission (step 21a): the day before the next list. */
+  admitBy?: string | null;
 };
 
 function firstNameOf(name: string): string {
@@ -57,7 +59,9 @@ export function buildListNotice(input: ListNoticeInput): { subject: string; text
   const lines = input.children.map(placeLine).join("\n");
   const twinsLine = twins ? "\n\nAs twins, they go through the list together." : "";
   const next = offered
-    ? "The school will tell you how to complete the admission."
+    ? input.admitBy
+      ? `To complete the admission, come to the school's office by ${formatDate(input.admitBy)} with the original papers for the claims; a seat not taken by then passes to the waiting list.`
+      : "The school will tell you how to complete the admission."
     : "If a seat comes free, the school offers it to the waiting list in order, in its later lists.";
   const queries = input.queries
     ? `\n\nIf you have a question about the points, ask the school's office ${
