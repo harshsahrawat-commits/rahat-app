@@ -129,6 +129,7 @@ export function applicationCopy(t: Terms) {
         unreadable: "the proof can't be read",
         name_mismatch: "the name doesn't match",
         address_mismatch: "the address doesn't match",
+        original_mismatch: "the original didn't match the upload",
         not_accepted_document: "not an accepted document",
         not_found: "not found in the school's records",
         outside_bands: "outside every distance band",
@@ -214,6 +215,37 @@ export function applicationCopy(t: Terms) {
         stillSignsIn: (names: string) => `The sign-in was given, but ${names} still signs in too. Take that sign-in away below.`,
       },
     },
+    /** An entry-level application on its first list (step 21a). */
+    offer: {
+      heading: "On the lists",
+      notYet: (day: string) => `The entry ${t.Classes} are admitted from their lists. The first list goes up on ${day}.`,
+      notOnList: "Not on the first list yet: build and publish it on the Lists page.",
+      waiting: (place: number, seats: string) => `First list: waiting list ${place} for ${seats}. The next list may offer a seat.`,
+      draw: "First list: in a draw of lots, not held yet.",
+      offered: (seats: string, deadline: string) =>
+        `First list: offered a seat in ${seats}. The family has until ${deadline} to complete the admission, with the originals of its claims.`,
+      offeredNoDeadline: (seats: string) => `First list: offered a seat in ${seats}, with the originals of its claims to see.`,
+      admitted: "Admitted from the first list.",
+      ended: {
+        turned_down: (when: string) => `The family turned the seat down on ${when}. It passes to the waiting list in the next list.`,
+        lapsed: (when: string) => `The time to complete the admission passed; marked on ${when}. The seat passes to the waiting list in the next list.`,
+        original_mismatch: (when: string, claim: string) =>
+          `The offer was withdrawn on ${when}: the original for "${claim}" didn't match its upload. That claim counts no points; the child stays for the next list.`,
+      },
+      turnDown: "The family turned it down…",
+      turnDownAsk: "Record that the family turned the seat down? The application is withdrawn and the seat passes down the waiting list. No email goes: the family told you.",
+      turnDownYes: "Record it",
+      lapse: "Mark it lapsed…",
+      lapseAsk: (deadline: string) =>
+        `The time to complete the admission ended on ${deadline}. Mark the seat lapsed? The application is withdrawn, the seat passes down, and Rahat emails the family.`,
+      lapseYes: "Mark it lapsed",
+      noteLabel: "A note",
+      noteHint: "Optional, for the school's own record.",
+      cancel: "Cancel",
+      done: { turned_down: "Recorded.", lapsed: "Marked lapsed.", original_mismatch: "The offer is withdrawn." } as Record<"turned_down" | "lapsed" | "original_mismatch", string>,
+      emailed: (to: string) => `Emailed ${to}.`,
+      notEmailed: "The email couldn't go, so tell the family another way.",
+    },
     test: {
       label: "Admission test result",
       hint: "Such as 62/100. Leave it empty to clear it.",
@@ -232,6 +264,11 @@ export function applicationCopy(t: Terms) {
       tryAgain: "Couldn't reach Rahat just now. Try again in a moment.",
       signIn: "Your sign-in has ended. Sign in again.",
       couldntSave: "Couldn't save. Try again in a moment.",
+      offerClosed: "This offer isn't open any more. Reload the page.",
+      notLapsed: "The family still has time: mark it lapsed after its last day.",
+      offerClaim: "That claim didn't earn points, so its original isn't checked.",
+      notOffered: `A child for the entry ${t.Classes} is admitted only when offered a seat on a list that is up.`,
+      originals: "Tick the original of every claim that earned points first.",
     },
   };
 }

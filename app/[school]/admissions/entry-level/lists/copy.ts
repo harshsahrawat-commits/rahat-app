@@ -130,6 +130,13 @@ export function listsCopy(t: Terms) {
       unchecked: "to check",
       twin: (names: string[]) => `Twin of ${names.join(" and ")}: together`,
       moved: (group: string) => `Applied for the ${group.toLowerCase()}; that claim was refused`,
+      /** After the list went up (step 21a). */
+      after: {
+        admitted: "Admitted",
+        turned_down: "Turned the seat down",
+        lapsed: "Didn't complete in time: the seat passes down",
+        original_mismatch: "Offer withdrawn: an original didn't match",
+      } as Record<"admitted" | "turned_down" | "lapsed" | "original_mismatch", string>,
       standing: (s: Standing) => {
         switch (s.kind) {
           case "offered":

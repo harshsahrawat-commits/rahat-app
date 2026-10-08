@@ -41,6 +41,18 @@ export type StatusView = {
     steps: { step: string; starts_on: string; ends_on: string | null }[];
     /** The first list, once it is up. */
     list: { seat_group: ListGroup; outcome: "offered" | "waiting" | "draw"; place: number | null; points: number } | null;
+    /** The offer on the first list (step 21a): its deadline and how it ended; null when not on a list. */
+    offer: {
+      up: boolean;
+      outcome: "offered" | "waiting" | "draw";
+      place: number | null;
+      seat_group: ListGroup;
+      deadline: string | null;
+      ended: "turned_down" | "lapsed" | "original_mismatch" | null;
+      ended_at: string | null;
+      claim_kind: string | null;
+      open: boolean;
+    } | null;
     /** The query window open today, if any. */
     query_round: "first" | "second" | null;
     questions: StatusQuestion[];

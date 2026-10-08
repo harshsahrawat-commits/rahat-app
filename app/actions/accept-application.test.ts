@@ -211,3 +211,36 @@ describe("acceptApplication", () => {
     expect(mockGiveSignIn).not.toHaveBeenCalled();
   });
 });
+
+describe("an entry Class's child, from the lists (step 21a)", () => {
+  it("records the originals the office ticked, then admits", async () => {
+    const supabase = setup(accepted);
+    expect(await acceptApplication("sunrise", APP, input({ originals: ["distance", "girl_child"] }))).toMatchObject({ ok: true, id: CHILD });
+    expect(sentArgs(supabase, "record_entry_originals")).toEqual({ p_application_id: APP, p_kinds: ["distance", "girl_child"] });
+    const order = supabase.calls.filter((c) => c.table.startsWith("rpc.")).map((c) => c.table);
+    expect(order.indexOf("rpc.record_entry_originals")).toBeLessThan(order.indexOf("rpc.accept_admission_application"));
+  });
+
+  it("records nothing for an ordinary application, and refuses a claim that can't be one", async () => {
+    const supabase = setup(accepted);
+    await acceptApplication("sunrise", APP, input());
+    expect(supabase.callsFor("rpc.record_entry_originals")).toHaveLength(0);
+    expect(await acceptApplication("sunrise", APP, input({ originals: ["DROP TABLE"] }))).toEqual({ ok: false, error: "Tick the original of every claim that earned points first." });
+  });
+
+  it("puts the lists' refusals into words, and admits nothing when the offer has closed", async () => {
+    const words = async (fn: string, hint: string) => {
+      const supabase = setup({ ...accepted, [`rpc.${fn}`]: { error: { code: "23514", hint } } });
+      const result = await acceptApplication("sunrise", APP, input({ originals: ["distance"] }));
+      return { result, accepted: supabase.callsFor("rpc.accept_admission_application").length };
+    };
+    expect(await words("accept_admission_application", "entry_admit_not_offered")).toMatchObject({
+      result: { ok: false, error: "A child for the entry Classes is admitted only when offered a seat on a list that is up. Go back to the application." },
+    });
+    expect(await words("accept_admission_application", "entry_admit_originals")).toMatchObject({ result: { ok: false, error: "Tick the original of every claim that earned points first." } });
+    expect(await words("record_entry_originals", "entry_offer_closed")).toEqual({
+      result: { ok: false, error: "This offer isn't open any more. Go back to the application and reload." },
+      accepted: 0,
+    });
+  });
+});

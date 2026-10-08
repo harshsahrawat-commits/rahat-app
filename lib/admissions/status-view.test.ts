@@ -6,7 +6,7 @@ const view = (steps: StatusView["entry"] extends infer E ? (E extends { steps: i
   settings: [],
   today,
   application: { reference: "ADM-1", first_name: "Tara", last_name: null, class_name: "Nursery", session_name: "2027-28", status: "submitted", submitted_at: "2026-12-05T04:30:00Z", note: null },
-  entry: { group: "general", criteria: [], claims: [], steps, list: null, query_round: null, questions: [] },
+  entry: { group: "general", criteria: [], claims: [], steps, list: null, offer: null, query_round: null, questions: [] },
 });
 
 describe("a family's own view (docs/admissions.md, step 18)", () => {

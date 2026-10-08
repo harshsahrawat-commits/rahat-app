@@ -180,6 +180,8 @@ export type Database = {
           locality_typed: string | null
           note: string | null
           option_id: string | null
+          original_seen_at: string | null
+          original_seen_by: string | null
           placed_option_id: string | null
           reason: string | null
           scheme_id: string
@@ -201,6 +203,8 @@ export type Database = {
           locality_typed?: string | null
           note?: string | null
           option_id?: string | null
+          original_seen_at?: string | null
+          original_seen_by?: string | null
           placed_option_id?: string | null
           reason?: string | null
           scheme_id: string
@@ -222,6 +226,8 @@ export type Database = {
           locality_typed?: string | null
           note?: string | null
           option_id?: string | null
+          original_seen_at?: string | null
+          original_seen_by?: string | null
           placed_option_id?: string | null
           reason?: string | null
           scheme_id?: string
@@ -1888,6 +1894,42 @@ export type Database = {
             referencedColumns: ["id", "scheme_id"]
           },
         ]
+      }
+      entry_offer_ends: {
+        Row: {
+          application_id: string
+          claim_kind: string | null
+          ended_at: string
+          ended_by: string | null
+          id: string
+          list_id: string
+          note: string | null
+          reason: string
+          school_id: string
+        }
+        Insert: {
+          application_id: string
+          claim_kind?: string | null
+          ended_at?: string
+          ended_by?: string | null
+          id?: string
+          list_id: string
+          note?: string | null
+          reason: string
+          school_id: string
+        }
+        Update: {
+          application_id?: string
+          claim_kind?: string | null
+          ended_at?: string
+          ended_by?: string | null
+          id?: string
+          list_id?: string
+          note?: string | null
+          reason?: string
+          school_id?: string
+        }
+        Relationships: []
       }
       entry_scheme_classes: {
         Row: {
@@ -4098,6 +4140,10 @@ export type Database = {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
       }
+      end_entry_offer: {
+        Args: { p_application_id: string; p_claim_kind?: string; p_note?: string; p_reason: string }
+        Returns: string[]
+      }
       entry_block_members: {
         Args: {
           p_class_level_id: string
@@ -4132,6 +4178,7 @@ export type Database = {
           starts_on: string
         }[]
       }
+      entry_offer_state: { Args: { p_application_id: string }; Returns: Json }
       entry_public_lists: { Args: { p_slug: string }; Returns: Json }
       entry_list_compute: {
         Args: { p_class_level_id: string; p_scheme_id: string }
@@ -4350,6 +4397,10 @@ export type Database = {
           p_video: string
         }
         Returns: string
+      }
+      record_entry_originals: {
+        Args: { p_application_id: string; p_kinds: string[] }
+        Returns: number
       }
       schedule_entry_draws: {
         Args: { p_at: string; p_class_level_id: string; p_place: string; p_scheme_id: string }

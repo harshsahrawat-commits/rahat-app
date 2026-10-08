@@ -163,6 +163,7 @@ function Entry({
   ask: (question: string) => Promise<{ status: number; body: { ok: boolean; error?: string } | null }>;
 }) {
   const entry = view.entry!;
+  const offer = entry.offer;
   const firstList = stepOf(view, "first_list");
   const label = (kind: string) => copy.claims[kind] ?? kind;
   const queryWindow = nextQueryWindow(view);
@@ -245,13 +246,21 @@ function Entry({
         ) : null}
         <p className="text-[18px] font-medium text-text">{copy.points.total(standingPoints(entry.claims))}</p>
         <p className="text-[18px] text-text">
-          {entry.list
-            ? entry.list.outcome === "offered"
-              ? copy.list.offered(entry.list.seat_group)
-              : copy.list.waiting(entry.list.seat_group, entry.list.place ?? 0)
-            : firstList && firstList.starts_on > view.today
-              ? copy.list.ahead(formatDate(firstList.starts_on))
-              : null}{" "}
+          {offer?.ended
+            ? offer.ended === "original_mismatch"
+              ? copy.list.ended.original_mismatch(label(offer.claim_kind ?? ""))
+              : offer.ended === "lapsed"
+                ? copy.list.ended.lapsed(offer.deadline ? formatDate(offer.deadline) : "")
+                : copy.list.ended.turned_down()
+            : entry.list
+              ? entry.list.outcome === "offered"
+                ? offer?.open && offer.deadline
+                  ? copy.list.offeredBy(entry.list.seat_group, formatDate(offer.deadline))
+                  : copy.list.offered(entry.list.seat_group)
+                : copy.list.waiting(entry.list.seat_group, entry.list.place ?? 0)
+              : firstList && firstList.starts_on > view.today
+                ? copy.list.ahead(formatDate(firstList.starts_on))
+                : null}{" "}
           {entry.list || (firstList && firstList.starts_on <= view.today) ? (
             <a href={`/apply/${view.school.slug}/lists`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
               {copy.list.see}

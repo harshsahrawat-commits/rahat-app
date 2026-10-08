@@ -33,6 +33,8 @@ export type ListEntry = {
   twinSet: string | null;
   outcome: Outcome;
   place: number | null;
+  /** On a published list (step 21a): admitted, or how the offer ended. */
+  after?: "admitted" | "turned_down" | "lapsed" | "original_mismatch" | null;
 };
 
 /** One group of seats in a Class, as a list fills it. */

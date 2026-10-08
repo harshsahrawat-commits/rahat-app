@@ -11,6 +11,9 @@ import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
 import { readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
+import { deadlinePassed, readOffer, type OfferView } from "@/lib/admissions/entry-offers";
+import { todayInIndia } from "@/lib/attendance/register";
+import { listsCopy, type ListsCopy } from "../entry-level/lists/copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
@@ -23,8 +26,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
 import { applicationsCopy } from "../copy";
-import { applicationCopy } from "./copy";
+import { applicationCopy, type ApplicationCopy } from "./copy";
 import Decisions from "./Decisions";
+import EntryOffer from "./EntryOffer";
 import GiveSignIn from "./GiveSignIn";
 
 export const metadata = { title: "Application — Rahat" };
@@ -112,6 +116,10 @@ export default async function ApplicationPage({
   ]);
   // An entry-level application's group and claims (step 14).
   const entry = app.entry_scheme_id ? await readApplicationClaims(supabase, app.id, app.entry_scheme_id) : null;
+  // Its place on the first list and the offer (step 21a).
+  const today = todayInIndia();
+  const offer = await readOffer(supabase, app, today);
+  const offerLine = offer ? offerWords(offer, app.status, copy, listsCopy(terms), entry?.claims ?? []) : null;
   const people = readData(peopleRows) ?? [];
   const documents = inFormOrder(readData(documentRows) ?? []);
   const steps = readData(stepRows) ?? [];
@@ -320,8 +328,23 @@ export default async function ApplicationPage({
                 </Link>
               </p>
             ) : null}
+            {offer && offerLine ? (
+              <div className="mb-5">
+                <EntryOffer
+                  school={school}
+                  applicationId={app.id}
+                  line={offerLine}
+                  open={offer.open}
+                  lapsable={offer.open && deadlinePassed(offer.deadline, today)}
+                  deadline={offer.deadline ? formatDate(offer.deadline) : null}
+                  decides={decides}
+                  terms={terms}
+                />
+              </div>
+            ) : null}
             {decides ? (
               <Decisions
+                entry={offer ? { open: offer.open } : null}
                 school={school}
                 applicationId={app.id}
                 status={app.status as Status}
@@ -570,4 +593,24 @@ function Facts({ rows }: { rows: [string, string | null | undefined][] }) {
       ))}
     </dl>
   );
+}
+
+/** Where an entry-level application stands on its first list, in the office's words (step 21a). */
+function offerWords(offer: OfferView, status: string, copy: ApplicationCopy, lists: ListsCopy, claims: readonly ApplicationClaim[]): string {
+  const words = copy.offer;
+  if (offer.ended) {
+    const when = receivedAt(offer.ended.at);
+    if (offer.ended.reason === "original_mismatch") {
+      return words.ended.original_mismatch(when, claims.find((c) => c.kind === offer.ended!.claimKind)?.label ?? offer.ended.claimKind ?? "");
+    }
+    return words.ended[offer.ended.reason](when);
+  }
+  if (!offer.up || offer.outcome === null) return offer.firstListOn ? words.notYet(formatDate(offer.firstListOn)) : words.notOnList;
+  const seats = offer.seatGroup ? lists.groupPhrase(offer.seatGroup) : "";
+  if (offer.outcome === "offered") {
+    if (status === "accepted") return words.admitted;
+    return offer.deadline ? words.offered(seats, formatDate(offer.deadline)) : words.offeredNoDeadline(seats);
+  }
+  if (offer.outcome === "waiting") return words.waiting(offer.place ?? 0, seats);
+  return words.draw;
 }

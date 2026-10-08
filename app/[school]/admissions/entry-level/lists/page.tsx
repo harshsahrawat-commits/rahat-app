@@ -330,6 +330,7 @@ function ListTable({
                   <span className="block text-muted tabular-nums">{e.reference}</span>
                   {twins.length > 0 ? <span className="block text-muted">{copy.table.twin(twins)}</span> : null}
                   {e.appliedGroup !== e.seatGroup ? <span className="block text-muted">{copy.table.moved(copy.groups[e.appliedGroup])}</span> : null}
+                  {e.after ? <span className="block font-medium text-text">{copy.table.after[e.after]}</span> : null}
                 </td>
                 {columns.map((c) => (
                   <td key={c.kind} className="px-4 py-2 text-right tabular-nums text-text">

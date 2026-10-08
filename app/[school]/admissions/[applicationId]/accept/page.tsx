@@ -4,6 +4,9 @@ import RefusalView from "@/components/app/RefusalView";
 import { ACCEPTS_FROM, childName, type Status } from "@/lib/admissions/applications";
 import { readKnownParents } from "@/lib/admissions/known-parents";
 import { readAdmitContext } from "@/lib/admissions/read";
+import { PROOF } from "@/lib/admissions/entry-claims";
+import { readOffer } from "@/lib/admissions/entry-offers";
+import { readApplicationClaims } from "@/lib/admissions/entry-scheme";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
@@ -15,6 +18,7 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
 import { applicationsCopy } from "../../copy";
+import type { OriginalClaim } from "./Originals";
 import AcceptForm, { type AcceptPerson } from "./AcceptForm";
 import { acceptCopy } from "./copy";
 
@@ -56,7 +60,7 @@ export default async function AcceptPage({ params }: { params: Promise<{ school:
     readSchoolSettings(supabase, schoolId),
     supabase
       .from("admission_applications")
-      .select("id, status, first_name, last_name, date_of_birth, session_id, class_level_id, student_id")
+      .select("id, status, first_name, last_name, date_of_birth, session_id, class_level_id, student_id, entry_scheme_id")
       .eq("id", applicationId)
       .eq("school_id", schoolId)
       .maybeSingle(),
@@ -95,6 +99,30 @@ export default async function AcceptPage({ params }: { params: Promise<{ school:
       </section>
     );
   }
+
+  // An entry Class admits from its lists only (step 21a): an open offer on a list that is up, with the originals.
+  const offer = await readOffer(supabase, app, todayInIndia());
+  if (offer && !offer.open) {
+    return (
+      <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+        {back}
+        <h1 className={H1}>{copy.title(name)}</h1>
+        <p className={`mt-4 text-[18px] leading-[1.55] text-text ${PROSE}`}>{copy.errors.notOffered}</p>
+      </section>
+    );
+  }
+  const entry = offer && app.entry_scheme_id ? await readApplicationClaims(supabase, app.id, app.entry_scheme_id) : null;
+  const originals: OriginalClaim[] | null = entry
+    ? entry.claims
+        .filter((c) => c.status === "accepted" && (c.placedPoints ?? c.points ?? 0) > 0 && PROOF[c.kind] !== "school_records")
+        .map((c) => ({
+          kind: c.kind,
+          label: c.label,
+          points: c.placedPoints ?? c.points ?? 0,
+          proof: PROOF[c.kind] === "birth_certificate" ? "birth_certificate" : "upload",
+          seen: c.originalSeenAt !== null,
+        }))
+    : null;
 
   const [peopleRows, sessionRow, classRow, context] = await Promise.all([
     supabase
@@ -143,6 +171,7 @@ export default async function AcceptPage({ params }: { params: Promise<{ school:
         known={known}
         context={context}
         today={todayInIndia()}
+        originals={originals}
       />
     </section>
   );

@@ -116,7 +116,13 @@ describe("the email to the families once the list is up (step 17)", () => {
     "rpc.start_entry_list_notice": { data: true },
     "entry_lists.select": { data: { scheme_id: SCHEME, class_level_id: NURSERY } },
     "entry_schemes.select": { data: { academic_sessions: { name: "2027-28" } } },
-    "entry_scheme_steps.select": { data: [{ step: "first_queries", starts_on: "2027-01-24", ends_on: "2027-02-03" }] },
+    "entry_scheme_steps.select": {
+      data: [
+        { step: "first_list", starts_on: "2027-01-23", ends_on: null },
+        { step: "first_queries", starts_on: "2027-01-24", ends_on: "2027-02-03" },
+        { step: "second_list", starts_on: "2027-02-09", ends_on: null },
+      ],
+    },
     "class_levels.select": { data: { name: "Nursery" } },
     "schools.select": { data: { name: "Sunrise School" } },
     "entry_criteria.select": { data: [{ kind: "distance" }, { kind: "girl_child" }] },
@@ -171,6 +177,8 @@ describe("the email to the families once the list is up (step 17)", () => {
       className: "Nursery",
       sessionName: "2027-28",
       queries: { from: "2027-01-24", until: "2027-02-03" },
+      // The day before the second list (step 21a).
+      admitBy: "2027-02-08",
     });
     // Chen's claim to a criterion the scheme doesn't have is left out of the points.
     expect(mockSendListNotice).toHaveBeenCalledWith(

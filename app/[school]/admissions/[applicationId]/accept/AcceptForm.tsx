@@ -37,6 +37,7 @@ import { isFull, suggestSection } from "@/lib/admissions/sections";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import type { Terms } from "@/lib/terms";
 import { acceptCopy } from "./copy";
+import Originals, { type OriginalClaim } from "./Originals";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const PANEL = "rounded-md border border-border bg-surface p-5 sm:p-6 flex flex-col gap-5 min-w-0";
@@ -62,6 +63,7 @@ export default function AcceptForm({
   known,
   context,
   today,
+  originals = null,
 }: {
   school: string;
   terms: Terms;
@@ -72,9 +74,13 @@ export default function AcceptForm({
   known: KnownParent[];
   context: AdmitContext;
   today: string;
+  /** For a child offered a seat on an entry-level list (step 21a): the claims whose originals are seen first. */
+  originals?: OriginalClaim[] | null;
 }) {
   const copy = acceptCopy(terms);
   const [pending, startTransition] = useTransition();
+  const [ticked, setTicked] = useState<string[]>(() => (originals ?? []).filter((c) => c.seen).map((c) => c.kind));
+  const originalsDone = !originals || originals.every((c) => ticked.includes(c.kind));
 
   // The application's session's Sections of a Class, and the one with the most free seats.
   const sectionsOf = (classId: string) => context.sections.filter((s) => s.classLevelId === classId && s.sessionId === application.sessionId);
@@ -129,6 +135,7 @@ export default function AcceptForm({
       admittedOn,
       links: known.filter((k) => linked[k.personId]).map((k) => ({ personId: k.personId, guardianId: k.guardianId })),
       differentFrom,
+      ...(originals ? { originals: ticked } : {}),
     };
     startTransition(async () => {
       setError(null);
@@ -382,8 +389,18 @@ export default function AcceptForm({
         </section>
       ) : (
         <div className="flex flex-col gap-3">
+          {originals ? (
+            <Originals
+              school={school}
+              applicationId={applicationId}
+              claims={originals}
+              ticked={ticked}
+              onTick={(kind, on) => setTicked((t) => (on ? [...new Set([...t, kind])] : t.filter((k) => k !== kind)))}
+              terms={terms}
+            />
+          ) : null}
           <div className="flex flex-wrap items-center gap-4">
-            <PrimaryButton type="submit" busy={pending}>
+            <PrimaryButton type="submit" busy={pending} disabled={!originalsDone}>
               {pending ? copy.saving : copy.save}
             </PrimaryButton>
             <FormMessage error={field ? null : error} />

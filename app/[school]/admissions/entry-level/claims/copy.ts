@@ -103,6 +103,7 @@ export function claimsCopy(t: Terms) {
       unreadable: "The proof can't be read",
       name_mismatch: "The name doesn't match the form",
       address_mismatch: "The address doesn't match the form",
+      original_mismatch: "The original didn't match the upload",
       not_accepted_document: "Not a document the school accepts",
       not_found: "Not found in the school's records",
       outside_bands: "Outside every distance band",

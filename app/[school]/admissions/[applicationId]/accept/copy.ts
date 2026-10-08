@@ -67,6 +67,28 @@ export function acceptCopy(t: Terms) {
       links: "The family's records have changed. Reload the page.",
       gone: "This application is no longer here. Go back to Applications.",
       notAllowed: "Only staff who admit children can accept an application.",
+      notOffered: `A child for the entry ${t.Classes} is admitted only when offered a seat on a list that is up. Go back to the application.`,
+      originals: "Tick the original of every claim that earned points first.",
+      offerClosed: "This offer isn't open any more. Go back to the application and reload.",
+    },
+    /** The originals, for a child offered a seat on an entry-level list (step 21a). */
+    originals: {
+      heading: "The originals",
+      intro: "The family brings the original of each paper uploaded for a claim that earned points. Tick each one once you have seen it and it matches the upload; a paper that doesn't match withdraws the offer, the claim counting no points, and the child stays on the waiting list for the next list.",
+      seen: "Seen the original; it matches the upload",
+      points: (n: number) => (n === 1 ? "1 point" : `${n} points`),
+      proofUploaded: "Proof uploaded with the form",
+      proofBirth: "The birth certificate",
+      seenBirth: "Seen the original birth certificate; it matches the form",
+      mismatch: "Doesn't match…",
+      mismatchAsk: (claim: string) =>
+        `Withdraw the offer because the original for "${claim}" doesn't match its upload? That claim counts no points, the child stays on the waiting list for the next list, and Rahat emails the family.`,
+      mismatchYes: "Withdraw the offer",
+      noteLabel: "What didn't match",
+      noteHint: "Optional, for the school's own record. The family isn't sent it.",
+      cancel: "Cancel",
+      allSeen: "Every original is ticked.",
+      none: "No claim earned points, so there are no originals to see.",
     },
   };
 }

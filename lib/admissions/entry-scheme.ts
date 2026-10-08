@@ -119,6 +119,8 @@ export type ApplicationClaim = {
   placedPoints: number | null;
   byRahat: boolean;
   found: string | null;
+  /** When the office saw the original and it matched (step 21a), at admission. */
+  originalSeenAt: string | null;
 };
 
 /**
@@ -134,7 +136,7 @@ export async function readApplicationClaims(
   const [claimRows, criteria, options, localities, kinds] = await Promise.all([
     supabase
       .from("admission_application_claims")
-      .select("kind, option_id, locality_id, locality_typed, details, status, reason, note, placed_option_id, by_rahat, found")
+      .select("kind, option_id, locality_id, locality_typed, details, status, reason, note, placed_option_id, by_rahat, found, original_seen_at")
       .eq("application_id", applicationId),
     supabase.from("entry_criteria").select("id, kind, sort_order").eq("scheme_id", schemeId),
     supabase.from("entry_criterion_options").select("id, criterion_id, label, points").eq("scheme_id", schemeId),
@@ -165,6 +167,7 @@ export async function readApplicationClaims(
         placedPoints: placed?.points ?? null,
         byRahat: c.by_rahat,
         found: c.found,
+        originalSeenAt: c.original_seen_at,
       };
     })
     .sort((a, b) => order(a.kind) - order(b.kind));

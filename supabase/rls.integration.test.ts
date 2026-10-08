@@ -9679,6 +9679,178 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("admitting from the first list: an entry Class's child is admitted only with an open offer on a list that is up and the originals of the paper claims seen; an offer ends turned down, lapsed after its deadline, or with an original that didn't match (the claim refused, the child staying), twins together; only whoever admits children", async () => {
+        await inTx(async (as) => {
+          const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+          await as(null);
+          const nursery = await insId(
+            "insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Nursery', 'N', 0, -2) returning id",
+            [S1],
+          );
+          await as(OFF);
+          const save = (part: string, value: unknown) =>
+            client.query("select public.save_entry_scheme($1, $2, $3, $4::jsonb) as id", [S1, fx.next, part, JSON.stringify(value)]);
+          // 7 seats, 2 to the Directorate, 5 general by points.
+          const scheme = one(await save("classes", [{ class_level_id: nursery, seats: 7, general_fill: "points", groups: [] }])).id as string;
+          await save("criteria", [
+            { kind: "distance", bands: [{ label: "Up to 2 km", points: 70, localities: ["Pitampura"] }, { label: "2 to 5 km", points: 50, localities: ["Rohini"] }] },
+            { kind: "girl_child", points: 5 },
+          ]);
+          await save("steps", [
+            { step: "forms_open", starts_on: day(-1) },
+            { step: "forms_close", starts_on: day(10) },
+            { step: "first_list", starts_on: day(20) },
+            { step: "second_list", starts_on: day(30) },
+            { step: "closing", starts_on: day(60) },
+          ]);
+          const seenScheme = (await rowOf<{ updated_at: string }>("select updated_at::text from entry_schemes where id = $1", [scheme])).updated_at;
+          await client.query("select public.publish_entry_scheme($1, $2::timestamptz)", [scheme, seenScheme]);
+          await as(null);
+          const near = await insId("select id from entry_localities where scheme_id = $1 and name = 'Pitampura'", [scheme]);
+          const far = await insId("select id from entry_localities where scheme_id = $1 and name = 'Rohini'", [scheme]);
+          await asServer();
+          // Offered: Gita (75), twins Tara (75) and Tarun (70), Chen and Farah (70); waiting: Dev (50).
+          for (const [first, gender, locality, n, dob] of [
+            ["Gita", "girl", near, 1, "2023-01-10"],
+            ["Tara", "girl", near, 2, "2023-02-02"],
+            ["Tarun", "boy", near, 2, "2023-02-02"],
+            ["Chen", "boy", near, 3, "2023-01-10"],
+            ["Farah", "boy", near, 4, "2023-01-10"],
+            ["Dev", "boy", far, 5, "2023-01-10"],
+          ] as const) {
+            await submit(
+              childApplication({
+                session_id: fx.next,
+                class_level_id: nursery,
+                first_name: first,
+                last_name: "Rao",
+                gender,
+                date_of_birth: dob,
+                people: [{ relation: "mother", guardian_relation: null, full_name: `Mother ${n}`, phone: `98500000${n}0`, email: `rao${n}@example.test`, is_primary: true, for_sign_in: true }],
+                entry: { group: "general", claims: [{ kind: "distance", locality_id: locality }] },
+              }),
+            );
+          }
+          await as(null);
+          const id = new Map(
+            (await client.query<{ id: string; first_name: string }>("select id, first_name from admission_applications where entry_scheme_id = $1", [scheme])).rows.map((r) => [r.first_name, r.id]),
+          );
+          const app = (first: string) => id.get(first)!;
+          await client.query("update admission_application_claims set status = 'accepted', by_rahat = true, decided_at = now() where scheme_id = $1", [scheme]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'forms_close'", [scheme, day(-3)]);
+          await as(OFF);
+          await client.query("select public.confirm_entry_twins($1::uuid[])", [[app("Tara"), app("Tarun")]]);
+          const list = one(await client.query<{ id: string }>("select public.build_entry_list($1, $2) as id", [scheme, nursery])).id;
+          const built = (await rowOf<{ built_at: string }>("select built_at::text from entry_lists where id = $1", [list])).built_at;
+          await client.query("select public.publish_entry_list($1, $2::timestamptz)", [list, built]);
+
+          let number = 900;
+          const accept = (first: string) =>
+            hintFrom("select public.accept_admission_application($1, 'submitted', $2, '2023-01-10', $3, $4, $5, null, null, '[]') as r", [
+              app(first),
+              `${first} Rao`,
+              `ADM-${(number += 1)}`,
+              nursery,
+              day(0),
+            ]);
+          const seen = (first: string, kinds: string[]) => client.query("select public.record_entry_originals($1, $2::text[]) as n", [app(first), kinds]);
+
+          // Published before its day: not up, so no admitting and no originals yet.
+          expect(await accept("Gita")).toBe("entry_admit_not_offered");
+          expect(await hintFrom("select public.record_entry_originals($1, array['distance'])", [app("Gita")])).toBe("entry_offer_closed");
+
+          // Its day: offered children only, once the originals of their paper claims are seen.
+          await as(null);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'first_list'", [scheme, day(0)]);
+          await as(OFF);
+          expect(await accept("Dev")).toBe("entry_admit_not_offered");
+          expect(await accept("Gita")).toBe("entry_admit_originals");
+          expect(one(await seen("Gita", ["distance"])).n).toBe(1);
+          expect(await accept("Gita")).toBe("entry_admit_originals"); // the birth certificate for the girl-child claim too
+          expect(one(await seen("Gita", ["girl_child"])).n).toBe(1);
+          expect(await accept("Gita")).toBe("no error");
+          await as(null);
+          expect((await rowOf<{ status: string }>("select status from admission_applications where id = $1", [app("Gita")])).status).toBe("accepted");
+          // An admitted child's offer is closed.
+          await as(OFF);
+          expect(await hintFrom("select public.end_entry_offer($1, 'turned_down')", [app("Gita")])).toBe("entry_offer_closed");
+
+          // Only whoever admits children ends an offer or sees originals; never directly.
+          for (const uid of [ADM, TPRI, P2]) {
+            await as(uid);
+            expect(await hintFrom("select public.end_entry_offer($1, 'turned_down')", [app("Chen")]), uid).toBe("entry_offers_not_allowed");
+            expect(await hintFrom("select public.record_entry_originals($1, array['distance'])", [app("Chen")]), uid).toBe("entry_offers_not_allowed");
+          }
+          await as(OFF);
+          expect((await attempt("select * from public.entry_offer_state($1)", [app("Chen")]))?.message).toMatch(/permission denied/i);
+          expect(await hintFrom("select public.end_entry_offer($1, 'nonsense')", [app("Chen")])).toBe("entry_offer_invalid");
+          expect(await hintFrom("select public.end_entry_offer($1, 'original_mismatch')", [app("Chen")])).toBe("entry_offer_invalid");
+
+          // Turned down: the application is withdrawn, with its history.
+          await client.query("select public.end_entry_offer($1, 'turned_down', null, 'Going to another school')", [app("Chen")]);
+          await as(null);
+          expect(await rowOf("select status from admission_applications where id = $1", [app("Chen")])).toEqual({ status: "withdrawn" });
+          expect(await rowOf("select to_status, note from admission_application_steps where application_id = $1 order by created_at desc limit 1", [app("Chen")])).toEqual({
+            to_status: "withdrawn",
+            note: "Going to another school",
+          });
+
+          // Lapsed: only after the family's last day (the day before the second list).
+          await as(OFF);
+          expect(await hintFrom("select public.end_entry_offer($1, 'lapsed')", [app("Farah")])).toBe("entry_offer_not_lapsed");
+          await as(null);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'first_list'", [scheme, day(-3)]);
+          await client.query("update entry_scheme_steps set starts_on = $2 where scheme_id = $1 and step = 'second_list'", [scheme, day(0)]);
+          await as(OFF);
+          await client.query("select public.end_entry_offer($1, 'lapsed')", [app("Farah")]);
+
+          // An original that doesn't match: only a paper claim that earned points; the twins lose the offer together,
+          // the claim is refused, and both stay (not withdrawn) for the next list.
+          expect(await hintFrom("select public.end_entry_offer($1, 'original_mismatch', 'sibling')", [app("Tara")])).toBe("entry_offer_claim");
+          const members = one(await client.query<{ m: string[] }>("select public.end_entry_offer($1, 'original_mismatch', 'distance', 'Bill in another name') as m", [app("Tara")])).m;
+          expect([...members].sort()).toEqual([app("Tara"), app("Tarun")].sort());
+          expect(await accept("Tarun")).toBe("entry_admit_not_offered");
+          await as(null);
+          expect(
+            (await client.query("select a.first_name, a.status, e.reason, e.claim_kind from entry_offer_ends e join admission_applications a on a.id = e.application_id where e.list_id = $1 order by a.first_name", [list])).rows,
+          ).toEqual([
+            { first_name: "Chen", status: "withdrawn", reason: "turned_down", claim_kind: null },
+            { first_name: "Farah", status: "withdrawn", reason: "lapsed", claim_kind: null },
+            { first_name: "Tara", status: "submitted", reason: "original_mismatch", claim_kind: "distance" },
+            { first_name: "Tarun", status: "submitted", reason: "original_mismatch", claim_kind: "distance" },
+          ]);
+          expect(await rowOf("select status, reason, note from admission_application_claims where application_id = $1 and kind = 'distance'", [app("Tara")])).toEqual({
+            status: "refused",
+            reason: "original_mismatch",
+            note: "Bill in another name",
+          });
+
+          // The family's own page says how the offer ended.
+          const { createHash } = await import("node:crypto");
+          const ref = (await rowOf<{ reference: string }>("select reference from admission_applications where id = $1", [app("Tara")])).reference;
+          const hash = createHash("sha256").update(`${ref}:AAAA2222`).digest("hex");
+          await asServer();
+          await client.query("select public.set_admission_code('s1', $1, $2, false)", [ref, hash]);
+          const view = one(await client.query<{ v: { entry: { offer: Record<string, unknown> } } }>("select public.admission_status('s1', $1, $2) as v", [ref, hash])).v;
+          await as(null);
+          expect(view.entry.offer).toMatchObject({ outcome: "offered", ended: "original_mismatch", claim_kind: "distance", open: false, deadline: day(-1) });
+          expect(view.entry.offer).not.toHaveProperty("list_id");
+
+          // Read by the admin and whoever admits children; written by nobody directly.
+          for (const [uid, n] of [[OFF, 4], [ADM, 4], [TPRI, 0], [P2, 0], [GPAR, 0]] as const) {
+            await as(uid);
+            expect((await client.query("select 1 from entry_offer_ends where list_id = $1", [list])).rowCount, uid).toBe(n);
+          }
+          await as(OFF);
+          expect((await attempt("delete from entry_offer_ends where list_id = $1", [list]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("update admission_application_claims set original_seen_at = now() where scheme_id = $1", [scheme]))?.message).toMatch(/permission denied/i);
+          await as(null);
+          expect(
+            (await client.query("select action from events where school_id = $1 and action in ('entry_offer.ended', 'entry_originals.seen') order by id", [S1])).rows.map((r) => r.action),
+          ).toEqual(["entry_originals.seen", "entry_originals.seen", "entry_offer.ended", "entry_offer.ended", "entry_offer.ended"]);
+        });
+      });
+
       // Step 11 (20261006160000): the welcome guide, for a parent.
       it("parent_welcome_guides: a parent reads the guide of their own confirmed children only, with the Class teacher today and the newest book list of the child's Class", async () => {
         await inTx(async (as) => {
@@ -11856,6 +12028,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Answering a family's question (step 18): whoever admits children, checked inside.
         "answer_admission_question(uuid,text)",
         "note_admission_answer_email(uuid,boolean)",
+        // Admitting from the first list (step 21a): whoever admits children, checked inside.
+        "record_entry_originals(uuid,text[])",
+        "end_entry_offer(uuid,text,text,text)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [
@@ -11891,6 +12066,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "admission_offered_sessions(uuid)",
         // The query window open today, behind an application's own page (step 18).
         "admission_query_round(uuid)",
+        // An application's offer, behind accepting and ending it (step 21a).
+        "entry_offer_state(uuid)",
       ];
       const can = async (role: string, fn: string) =>
         one(
