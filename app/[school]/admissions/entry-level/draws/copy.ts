@@ -1,8 +1,9 @@
 /**
- * The words of the draws page and its slips (docs/admissions.md, step 19):
- * scheduling a draw of lots, telling the families, and recording the order
- * the slips came out in. Class and Section come from the school's own words
- * (lib/terms.ts). Plain sentences; a refusal says what to do next.
+ * The words of the draws page, its slips and its screen (docs/admissions.md,
+ * steps 19 and 20): scheduling a draw of lots, telling the families,
+ * recording the order the slips came out in, and holding a draw on screen
+ * from the number the parents make. Class and Section come from the school's
+ * own words (lib/terms.ts). Plain sentences; a refusal says what to do next.
  */
 
 import type { DrawBlock } from "@/lib/admissions/entry-draws";
@@ -22,7 +23,7 @@ export function drawsCopy(t: Terms) {
   return {
     title: "Draws of lots",
     back: "← Lists",
-    intro: `When more children apply for seats filled by lottery than there are seats, or children are tied on equal points, the order is decided by a draw of lots, held in front of the parents and filmed, with at least two days' notice (Delhi's circular of 22 November 2025, paragraph 16). Schedule the draws here and Rahat emails every family in them; put the notice on the school's notice board too. Print the slips, hold the draw, then record the order the slips came out in, and the list follows it. A recorded draw is fixed: a mistake is put right by recording it again, with a reason.`,
+    intro: `When more children apply for seats filled by lottery than there are seats, or children are tied on equal points, the order is decided by a draw of lots, held in front of the parents and filmed, with at least two days' notice (Delhi's circular of 22 November 2025, paragraph 16). Schedule the draws here, with paper slips or on screen, and Rahat emails every family in them; put the notice on the school's notice board too. With slips: print them, hold the draw, then record the order they came out in. On screen: the parents make a number in the hall and Rahat orders the children from it, which anyone can check afterwards on the school's admissions page. The list follows the order. A draw is fixed: a mistake is put right by holding it again, with a reason.`,
     noScheme: "This session has no published entry-level scheme, so there are no draws.",
     noSessions: "No sessions yet. The admin adds them in School set-up.",
     session: "Session",
@@ -51,8 +52,17 @@ export function drawsCopy(t: Terms) {
       time: "Time",
       place: "Where",
       placeHint: "Such as the school hall. Parents are welcome to attend.",
+      method: "How it is held",
+      methods: {
+        physical: { label: "With paper slips", description: "Printed slips, shown to the parents and drawn from a box; you record the order they come out in." },
+        on_screen: {
+          label: "On screen",
+          description: "On a projector or a screen in the hall: the parents make a number, such as by picking numbered tokens, and Rahat orders the children from it.",
+        },
+      },
       button: "Schedule and email the families…",
-      ask: (when: string, place: string) => `Schedule the draws for ${when}, at ${place}, and email every family in them?`,
+      ask: (when: string, place: string, onScreen = false) =>
+        `Schedule the draws for ${when}, at ${place}, ${onScreen ? "on screen" : "with paper slips"}, and email every family in them?`,
       shortNotice: "That is less than two days away: Delhi asks for at least two days' notice.",
       yes: "Schedule and email",
       cancel: "Cancel",
@@ -80,6 +90,11 @@ export function drawsCopy(t: Terms) {
       notYet: (day: string) => `You can record it from ${day}, once it has been held.`,
       record: "Record the draw",
       recordAgain: "Record it again…",
+      /** How it is held (step 20). */
+      held: { physical: "With paper slips.", on_screen: "On screen: the parents make a number in the hall." },
+      screen: "Hold the draw on screen →",
+      screenAgain: "Draw it again on screen…",
+      screenNotYet: (day: string) => `You can hold it on screen from ${day}.`,
     },
 
     recorder: {
@@ -111,6 +126,36 @@ export function drawsCopy(t: Terms) {
       present: (who: string) => `Present: ${who}`,
       earlier: "Recorded before",
       replaced: (reason: string) => `Recorded again because: ${reason}`,
+      number: (n: string) => `Drawn on screen with the number ${n}.`,
+    },
+
+    /** The draw held on screen, for a projector in the hall (step 20). */
+    screen: {
+      title: "Draw on screen",
+      back: "← Draws of lots",
+      notFound: "This draw is not here. Go back to the draws.",
+      slipsMethod: "This draw is held with paper slips. Record it on the draws page.",
+      published: "The list is published, so this draw is fixed.",
+      notYet: (day: string) => `This draw is held on ${day}.`,
+      inDraw: (n: number) => (n === 1 ? "1 child in this draw" : `${n} children in this draw`),
+      inDrawHint: "In order of reference number. Twins are drawn together.",
+      before: "Before the draw",
+      video: "Where the video is kept",
+      videoHint: "Such as \"Office cupboard, DVD 2027-01\" or a link. Delhi has the school keep the footage.",
+      present: "Who was present",
+      presentHint: "Optional. The parents and staff there, by name.",
+      reason: "Why it is drawn again",
+      reasonHint: "Kept with both results, which both stay on the school's admissions page. The newer one counts.",
+      number: "The number the parents made",
+      numberHint: "Six to twelve digits. For example, parents pick one token from each of six boxes numbered 0 to 9, and read the digits out in order.",
+      draw: "Draw…",
+      ask: (n: string) => `Draw with the number ${n}? The order is saved at once: it can be drawn again only with a reason, and both stay on the school's admissions page.`,
+      yes: "Draw",
+      cancel: "Cancel",
+      heading: "The order drawn",
+      with: (n: string, when: string) => `Drawn with the number ${n}, ${when}.`,
+      check: "Anyone can check this order on the school's admissions page, from the number: Rahat orders the children by the SHA-256 of the number, a colon and each reference number, smallest first.",
+      again: "Draw it again…",
     },
 
     slipsPage: {
@@ -136,6 +181,8 @@ export function drawsCopy(t: Terms) {
       video: "Say where the video is kept.",
       reason: "Say why the draw is recorded again.",
       gone: "This draw is no longer here. Reload the page.",
+      method: "This draw is held the other way: with paper slips on the draws page, or on its screen. Reload the page.",
+      number: "Type the number the parents made: six to twelve digits.",
     },
   };
 }

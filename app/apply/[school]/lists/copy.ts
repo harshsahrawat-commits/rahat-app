@@ -34,7 +34,25 @@ export function publicListsCopy(t: Terms) {
       intro: "Each is held in front of the parents and filmed. The family of every child in a draw has been emailed, and parents are welcome to attend.",
       block: (kind: "lottery" | "tie", group: ListGroup, points: number | null) =>
         kind === "lottery" ? `${groups[group]}: the lottery` : `${groups[group]}: tied at ${points} points`,
-      line: (klass: string, block: string, when: string, place: string) => `${klass}, ${block}. ${when}, at ${place}.`,
+      line: (klass: string, block: string, when: string, place: string, onScreen = false) =>
+        `${klass}, ${block}. ${when}, at ${place}${onScreen ? ", on screen: the parents there make a number, and Rahat orders the children from it" : ", with paper slips"}.`,
+    },
+
+    /** Draws held on screen, for anyone to check (step 20). */
+    held: {
+      heading: "Draws held on screen",
+      intro:
+        "The parents in the hall made a number, and Rahat ordered the children from it: for each child (twins together, by the smaller reference number) it takes the SHA-256 of the number, a colon and the reference number, such as \"470291:ADM-7F3A-91C2\", and puts the children in order of those, smallest first. Anyone can repeat it and get the same order.",
+      title: (klass: string, block: string) => `${klass}, ${block}`,
+      drawn: (when: string, n: string) => `Drawn ${when} with the number ${n}.`,
+      again: (reason: string) => `Drawn again because: ${reason}`,
+      counts: "This is the order that counts.",
+      replaced: "Drawn before; the draw after it counts.",
+      check: "Check this draw",
+      checking: "Checking…",
+      matches: (n: string) => `Checked in your browser: the number ${n} gives this order.`,
+      differs: (n: string) => `Checked in your browser: the number ${n} gives a different order. Tell the school.`,
+      cannot: "This browser can't check it. Try another browser.",
     },
 
     stage: {

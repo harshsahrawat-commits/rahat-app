@@ -5630,8 +5630,14 @@
    "links": [
     {
      "kind": "link",
+     "computed": "screenHref",
+     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:99",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "computed": "slipsHref",
-     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:90",
+     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:107",
      "from": "screen"
     },
     {
@@ -5647,7 +5653,7 @@
     {
      "kind": "link",
      "computed": "listsHref",
-     "at": "app/[school]/admissions/entry-level/draws/page.tsx:188",
+     "at": "app/[school]/admissions/entry-level/draws/page.tsx:189",
      "from": "screen"
     },
     {
@@ -5836,12 +5842,12 @@
    "actions": [
     {
      "action": "entry-draws.recordDraw",
-     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:20",
+     "at": "app/[school]/admissions/entry-level/draws/DrawCard.tsx:21",
      "from": "screen"
     },
     {
      "action": "entry-draws.scheduleDraws",
-     "at": "app/[school]/admissions/entry-level/draws/ScheduleForm.tsx:16",
+     "at": "app/[school]/admissions/entry-level/draws/ScheduleForm.tsx:17",
      "from": "screen"
     },
     {
@@ -5863,18 +5869,24 @@
    "api": []
   },
   {
-   "route": "/[school]/admissions/entry-level/draws/slips",
-   "file": "app/[school]/admissions/entry-level/draws/slips/page.tsx",
+   "route": "/[school]/admissions/entry-level/draws/screen",
+   "file": "app/[school]/admissions/entry-level/draws/screen/page.tsx",
    "layouts": [
     "app/layout.tsx",
     "app/[school]/layout.tsx"
    ],
    "links": [
     {
+     "kind": "assign",
+     "computed": "window.location.href",
+     "at": "app/[school]/admissions/entry-level/draws/screen/ScreenDraw.tsx:84",
+     "from": "screen"
+    },
+    {
      "kind": "link",
-     "written": "/${school}/admissions/entry-level/draws?session=${(draw.entry_schemes as unknown as { session_id: string }).session_id}&class=${draw.class_level_id}",
+     "written": "/${school}/admissions/entry-level/draws?session=${session.session_id}&class=${draw.class_level_id}",
      "pattern": "/*/admissions/entry-level/draws",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:83",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:124",
      "from": "screen",
      "targets": [
       "/[school]/admissions/entry-level/draws"
@@ -5999,27 +6011,262 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:34",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:42",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:45",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:53",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:55",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:63",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:33",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:41",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/admissions/entry-level/draws/screen/page.tsx:44",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:67",
+     "from": "screen"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "lib/supabase/access.ts:85",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/layout.tsx:130",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:24",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:76",
+     "from": "layout"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/layout.tsx:129",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "entry-draws.drawOnScreen",
+     "at": "app/[school]/admissions/entry-level/draws/screen/ScreenDraw.tsx:17",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/RefusalView.tsx:2",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:24",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
+   "route": "/[school]/admissions/entry-level/draws/slips",
+   "file": "app/[school]/admissions/entry-level/draws/slips/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/[school]/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/${school}/admissions/entry-level/draws?session=${(draw.entry_schemes as unknown as { session_id: string }).session_id}&class=${draw.class_level_id}",
+     "pattern": "/*/admissions/entry-level/draws",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:89",
+     "from": "screen",
+     "targets": [
+      "/[school]/admissions/entry-level/draws"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "screen",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "screen",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/RefusalView.tsx:31",
+     "from": "screen",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/[school]/layout.tsx:53",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "pattern": "/*",
+     "at": "components/app/AppHeader.tsx:46",
+     "from": "layout",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin",
+     "pattern": "/*/admin",
+     "at": "components/app/AppHeader.tsx:55",
+     "from": "layout",
+     "targets": [
+      "/[school]/admin"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admissions",
+     "pattern": "/*/admissions",
+     "at": "components/app/AppHeader.tsx:61",
+     "from": "layout",
+     "targets": [
+      "/[school]/admissions"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/students",
+     "pattern": "/*/students",
+     "at": "components/app/AppHeader.tsx:65",
+     "from": "layout",
+     "targets": [
+      "/[school]/students"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/SignOutButton.tsx:123",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "notFound",
      "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:36",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:47",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:57",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:35",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admissions/entry-level/draws/slips/page.tsx:38",
      "from": "screen"
     },
     {
@@ -9182,7 +9429,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}",
      "pattern": "/apply/*",
-     "at": "app/apply/[school]/lists/page.tsx:82",
+     "at": "app/apply/[school]/lists/page.tsx:83",
      "from": "screen",
      "targets": [
       "/apply/[school]"
@@ -9192,7 +9439,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}/status",
      "pattern": "/apply/*/status",
-     "at": "app/apply/[school]/lists/page.tsx:85",
+     "at": "app/apply/[school]/lists/page.tsx:86",
      "from": "screen",
      "targets": [
       "/apply/[school]/status"
@@ -9202,12 +9449,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/apply/[school]/lists/page.tsx:47",
+     "at": "app/apply/[school]/lists/page.tsx:48",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/apply/[school]/lists/page.tsx:59",
+     "at": "app/apply/[school]/lists/page.tsx:60",
      "from": "screen"
     }
    ],

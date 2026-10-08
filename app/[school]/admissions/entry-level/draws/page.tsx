@@ -104,8 +104,8 @@ export default async function DrawsPage({
     const canSchedule = decides && !isPublished && list.unchecked === 0 && (draws.toSchedule.length > 0 || pending.length > 0);
     const lastPending = pending.at(-1);
     const initial = lastPending
-      ? { ...istParts(lastPending.heldAt), place: lastPending.place }
-      : { date: "", time: "10:00", place: "" };
+      ? { ...istParts(lastPending.heldAt), place: lastPending.place, method: lastPending.method }
+      : { date: "", time: "10:00", place: "", method: "physical" as const };
     const status = isPublished
       ? copy.state.published
       : list.unchecked > 0
@@ -168,6 +168,7 @@ export default async function DrawsPage({
                 school={school}
                 draw={d}
                 slipsHref={`/${school}/admissions/entry-level/draws/slips?draw=${d.id}`}
+                screenHref={`/${school}/admissions/entry-level/draws/screen?draw=${d.id}`}
                 decides={decides && !isPublished}
                 dayReached={drawDayReached(d.heldAt)}
                 dayLabel={drawDay(d.heldAt)}

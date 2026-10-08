@@ -18,7 +18,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/email/draw-notice", () => ({ sendDrawNotice: mockSendDrawNotice }));
 
-import { recordDraw, scheduleDraws } from "./entry-draws";
+import { drawOnScreen, recordDraw, scheduleDraws } from "./entry-draws";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -112,6 +112,7 @@ describe("scheduling", () => {
       p_class_level_id: NURSERY,
       p_at: "2099-01-21T04:30:00.000Z",
       p_place: "the school hall",
+      p_method: "physical",
     });
     expect(mockSendDrawNotice).toHaveBeenCalledTimes(2);
     expect(mockSendDrawNotice).toHaveBeenCalledWith({
@@ -197,3 +198,38 @@ describe("the database's refusals, in words", () => {
     expect(await recordDraw("sunrise", DRAW, [TARA], "2026-01-21", "10:30", "DVD", "", "")).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
   });
 });
+
+describe("on screen (step 20)", () => {
+  it("schedules on screen, and the families' email says so", async () => {
+    const supabase = as("office", {
+      ...scheduled,
+      "entry_draws.select": { data: [{ id: DRAW, seat_group: "general", kind: "tie", points: 70, held_at: "2099-01-21T04:30:00.000Z", place: "the school hall", method: "on_screen" }] },
+    });
+    expect((await scheduleDraws("sunrise", SCHEME, NURSERY, SOON, "10:00", "the school hall", "on_screen")).ok).toBe(true);
+    expect(sent(supabase, "schedule_entry_draws")).toMatchObject({ p_method: "on_screen" });
+    expect(mockSendDrawNotice).toHaveBeenCalledWith(expect.objectContaining({ method: "on_screen" }));
+  });
+
+  it("draws with the parents' number, tidied, and saves where the video is", async () => {
+    const supabase = as("office", { "rpc.draw_entry_on_screen": { data: id(77) } });
+    expect(await drawOnScreen("sunrise", DRAW, " 470 291 ", " Office cupboard,  DVD 1 ", "Mrs Rao", "")).toEqual({ ok: true, resultId: id(77) });
+    expect(sent(supabase, "draw_entry_on_screen")).toEqual({ p_draw_id: DRAW, p_number: "470291", p_video: "Office cupboard, DVD 1", p_present: "Mrs Rao" });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("checks the number and the video before asking, and puts refusals in words", async () => {
+    as("office", {});
+    mockStaffForAction.mockClear();
+    expect(await drawOnScreen("sunrise", DRAW, "12345", "DVD", "", "")).toEqual({ ok: false, error: "Type the number the parents made: six to twelve digits." });
+    expect(await drawOnScreen("sunrise", DRAW, "470291", " ", "", "")).toEqual({ ok: false, error: "Say where the video is kept." });
+    expect((await drawOnScreen("sunrise", "not-an-id", "470291", "DVD", "", "")).ok).toBe(false);
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    as("office", { "rpc.draw_entry_on_screen": { error: { code: "23514", hint: "entry_draw_method" } } });
+    expect((await drawOnScreen("sunrise", DRAW, "470291", "DVD", "", "")).ok).toBe(false);
+    for (const kind of ["admin", "teacher"] as const) {
+      as(kind, {});
+      expect((await drawOnScreen("sunrise", DRAW, "470291", "DVD", "", "")).ok, kind).toBe(false);
+    }
+  });
+});
+

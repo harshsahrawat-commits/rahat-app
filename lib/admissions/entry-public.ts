@@ -43,7 +43,31 @@ export type PublicClass = {
   later: { round: Exclude<Round, "first">; on: string; published_at: string; children: PublicChild[] }[];
 };
 
-export type PublicDraw = { class: string; seat_group: ListGroup; kind: "lottery" | "tie"; points: number | null; held_at: string; place: string };
+export type PublicDraw = {
+  class: string;
+  seat_group: ListGroup;
+  kind: "lottery" | "tie";
+  points: number | null;
+  held_at: string;
+  place: string;
+  /** With paper slips, or on screen (step 20). */
+  method?: "physical" | "on_screen";
+};
+
+/** A draw held on screen, each result newest first with its number and order, for anyone to repeat (step 20). */
+export type PublicHeldDraw = {
+  class: string;
+  seat_group: ListGroup;
+  kind: "lottery" | "tie";
+  points: number | null;
+  results: {
+    held_at: string;
+    seed: string;
+    /** Why it was drawn again; null for the first. */
+    reason: string | null;
+    order: { position: number; children: { reference: string; first_name: string; last_name: string | null }[] }[];
+  }[];
+};
 
 export type PublicScheme = {
   session: string;
@@ -59,6 +83,7 @@ export type PublicScheme = {
   criteria: string[];
   classes: PublicClass[];
   draws: PublicDraw[];
+  held?: PublicHeldDraw[];
 };
 
 export type PublicLists = {

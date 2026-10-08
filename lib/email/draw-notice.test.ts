@@ -54,3 +54,14 @@ describe("the notice of a draw of lots", () => {
     expect(buildDrawNotice({ ...base, parentName: "  " }).text).toContain("Hello there,");
   });
 });
+
+describe("a draw held on screen (step 20)", () => {
+  it("says the parents make a number and anyone can check the order, with no slips in a box", () => {
+    const { text } = buildDrawNotice({ ...base, method: "on_screen" });
+    expect(text).toContain("The draw is held on a screen in front of the parents and filmed");
+    expect(text).toContain("The parents there make a number, for example by picking numbered tokens, and Rahat puts the children in order from it.");
+    expect(text).toContain("anyone can check the order from that number on the school's admissions page");
+    expect(text).not.toContain("slips");
+  });
+});
+
