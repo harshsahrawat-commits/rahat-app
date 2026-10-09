@@ -10201,12 +10201,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(
             one(await client.query<{ n: number }>("select count(distinct position)::int as n from entry_draw_slips where result_id = $1 and application_id = any($2::uuid[])", [first, [app("Tara"), app("Tarun")]])).n,
           ).toBe(1);
-          // The draft list follows the order drawn: the first two slips take the last two seats (twins one over).
+          // The draft list follows the order drawn: the slips take the two seats left in that order. A single child takes
+          // one seat; the twins take two, or the last one plus one over when only one is left (docs/admissions.md, step 16,
+          // "Filling a group"). The drawn order depends on the references, which differ each run, so the expectation walks it.
+          const offeredExpected = (number: string) => {
+            let seats = 2;
+            const out: string[] = [];
+            for (const slip of expected(number)) {
+              if (seats <= 0) break;
+              out.push(slip);
+              seats -= slip === "twins" ? 2 : 1;
+            }
+            return out.sort();
+          };
           const offered = (await client.query<{ first_name: string }>(
             "select a.first_name from entry_list_entries e join entry_lists l on l.id = e.list_id join admission_applications a on a.id = e.application_id where l.scheme_id = $1 and l.status = 'draft' and e.outcome = 'offered' and a.first_name in ('Jai', 'Kiran', 'Tara', 'Tarun')",
             [scheme],
           )).rows.map((r) => (r.first_name === "Tara" || r.first_name === "Tarun" ? "twins" : r.first_name));
-          expect([...new Set(offered)].sort()).toEqual(expected("470291").slice(0, 2).sort());
+          expect([...new Set(offered)].sort()).toEqual(offeredExpected("470291"));
 
           // Drawn again only with a reason; both stay, the newer counts.
           expect(await screen("903417")).toBe("entry_draw_reason");
