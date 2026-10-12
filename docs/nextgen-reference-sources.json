@@ -81,7 +81,13 @@
       "bytes": 1390146,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4.",
+      "refetch_status": {
+        "checked_on": "2026-10-12",
+        "status": "official_url_gone",
+        "recovered_from": "https://web.archive.org/web/2026id_/https://cag.gov.in/uploads/media/Holiday-list-for-central-government-employees-20210113115710.pdf",
+        "sha256_matches_pin": true
+      }
     },
     {
       "id": "holiday-dates-2022",
@@ -91,7 +97,13 @@
       "bytes": 2054023,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4.",
+      "refetch_status": {
+        "checked_on": "2026-10-12",
+        "status": "official_url_gone",
+        "recovered_from": "https://web.archive.org/web/2026id_/https://cag.gov.in/uploads/media/holiday-list-2022-062b020a9e88c09-78851863.pdf",
+        "sha256_matches_pin": true
+      }
     },
     {
       "id": "holiday-dates-2023",
@@ -101,7 +113,13 @@
       "bytes": 1203748,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4.",
+      "refetch_status": {
+        "checked_on": "2026-10-12",
+        "status": "official_url_gone",
+        "recovered_from": "https://web.archive.org/web/2026id_/https://cag.gov.in/uploads/media/holiday-2023-063f31b22ca01e9-14046122.pdf",
+        "sha256_matches_pin": true
+      }
     },
     {
       "id": "holiday-dates-2024",
@@ -111,7 +129,13 @@
       "bytes": 154606,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Dates on Annexure I p.4.",
+      "refetch_status": {
+        "checked_on": "2026-10-12",
+        "status": "official_url_gone",
+        "recovered_from": "https://web.archive.org/web/2026id_/https://cag.gov.in/uploads/media/holiday-2024-0661cf86e92c4c1-32641636.pdf",
+        "sha256_matches_pin": true
+      }
     },
     {
       "id": "holiday-dates-2025",
@@ -492,6 +516,454 @@
       "checked_on": "2026-09-29",
       "kind": "official",
       "note": "Official Class X subject marks table; read with current curriculum and practical SOP."
+    },
+    {
+      "id": "Art_Education_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Art_Education_SecP1_2026-27.pdf",
+      "reference_filename": "Art_Education_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing IX-X Art Education, internally assessed and graded A-E (cbse-secondary-2025 s4.5).",
+      "sha256": "d792591da99fb291efe2c8dce3a4480fa6ea236f09deda144f8c0b05e7d5c620",
+      "bytes": 477142,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "CTAI_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/CTAI_SecP1_2026-27.pdf",
+      "reference_filename": "CTAI_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "New IX Computational Thinking and AI catalogue, linked from the 2026-27 index but 404 on 12 Oct 2026 (also 404 on 29 Sep). NextGen keeps the approved selection: a school module with activity and project evidence and a completion status; no Board paper, code or pass threshold is invented.",
+      "checked_on": "2026-10-12",
+      "fetch_status": "unavailable",
+      "attempted": [
+        "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/CTAI_SecP1_2026-27.pdf"
+      ]
+    },
+    {
+      "id": "English_LL_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/English_LL_SecP1_2026-27.pdf",
+      "reference_filename": "English_LL_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing X English Language and Literature 184, 2026-27 (the IX 2025-26 scheme continues into X).",
+      "sha256": "f07f6460813354f37a0291c2982bdd4694044dc6b0b877a0cdc2d3a753287758",
+      "bytes": 815903,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "GeneralStudies_SecP2_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/GeneralStudies_SecP2_2026-27.pdf",
+      "reference_filename": "GeneralStudies_SecP2_2026-27.pdf",
+      "kind": "official",
+      "note": "XI-XII General Studies, PDF p.7, read 12 Oct 2026: internally assessed through multiple assessment techniques with rubrics; teachers assign grades; no Board paper.",
+      "sha256": "b4ec2b3ace4e59322ca004d1bcf5799968f5fd467a4fc14d576db2db0880191b",
+      "bytes": 2369192,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "HPE_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/HPE_SecP1_2026-27.pdf",
+      "reference_filename": "HPE_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing IX-X Health and Physical Education, PDF pp.5 and 7, read 12 Oct 2026: strands Games/Sports 90 periods 50 marks, Health and Fitness 50 periods 25, SEWA 50 periods 25, Health and Activity Card 10; 200 periods, 100 marks; reported as A-E grades, with SEWA graded separately against Work Experience; no up-scaling.",
+      "sha256": "bc39647b3035d4f43b0a8d73823faf8f0b0eac4e70a72371dad01c772467ec3c",
+      "bytes": 1845413,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "HPE_SecP2_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/HPE_SecP2_2026-27.pdf",
+      "reference_filename": "HPE_SecP2_2026-27.pdf",
+      "kind": "official",
+      "note": "XI-XII Health and Physical Education, PDF pp.5 and 7, read 12 Oct 2026: same four strands as IX-X; graded on the 9-point scale A1-E; SEWA grade entered against Work Experience. A PE 048 elective does not replace it.",
+      "sha256": "494771571ee41e3e7629ffecbaeac47df478a5beeb464900e95f535063239d5e",
+      "bytes": 1004023,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "Hindi_B_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Hindi_B_SecP1_2026-27.pdf",
+      "reference_filename": "Hindi_B_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing X Hindi Course-B 085, 2026-27.",
+      "sha256": "da394ab009186a36c9521be9b4df9e727b8678fe080981c7e464e25a0899b104",
+      "bytes": 1453198,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "InterdisAreas_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/InterdisAreas_SecP1_2026-27.pdf",
+      "reference_filename": "InterdisAreas_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "New IX interdisciplinary areas, linked from the 2026-27 index but 404 on 12 Oct 2026. Individuals in Society keeps the approved basis: ongoing project, reflection and participation evidence, labelled school assessment (source limit 3).",
+      "checked_on": "2026-10-12",
+      "fetch_status": "unavailable",
+      "attempted": [
+        "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/InterdisAreas_SecP1_2026-27.pdf"
+      ]
+    },
+    {
+      "id": "Maths_SecP1IX_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1IX_2026-27.pdf",
+      "reference_filename": "Maths_SecP1IX_2026-27.pdf",
+      "kind": "official",
+      "note": "New IX Mathematics, 2026-27 (common curriculum; NextGen offers no advanced-level option).",
+      "sha256": "932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32",
+      "bytes": 572533,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "Maths_SecP1X_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf",
+      "reference_filename": "Maths_SecP1X_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing X Mathematics, Standard 041 and Basic 241 (one syllabus and internal assessment; two Board-paper levels).",
+      "sha256": "d773e7c12b99e0bd498067e2b8268c76d0496bf9cad1c9e41c8652ab68b412a5",
+      "bytes": 270782,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "Sanskrit_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Sanskrit_SecP1_2026-27.pdf",
+      "reference_filename": "Sanskrit_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing X Sanskrit 122, 2026-27.",
+      "sha256": "48a87208c5b068feff80ced1ed4e9caf83e469b23793057ac0d96c66b832978c",
+      "bytes": 1876261,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "ScienceSt_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf",
+      "reference_filename": "ScienceSt_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "New IX Science at the standard level, 2026-27 (NextGen offers no advanced-level option).",
+      "sha256": "ab19589aede5ad8b0b2f87964914c1a55a987f39032903871baa973c02ed6e24",
+      "bytes": 378470,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "Science_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Science_SecP1_2026-27.pdf",
+      "reference_filename": "Science_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing X Science 086, 2026-27.",
+      "sha256": "1bec4a9e44452b22c9d422d8cb528b4de30598f56c243461845165771df7bc37",
+      "bytes": 279280,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "SocialScience_SecP1IX_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1IX_2026-27.pdf",
+      "reference_filename": "SocialScience_SecP1IX_2026-27.pdf",
+      "kind": "official",
+      "note": "New IX Social Science, 2026-27.",
+      "sha256": "c81d9237b8e74d462e57776e162d534ff04feff27ed72eb236621361a9061735",
+      "bytes": 332616,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "SocialScience_SecP1X_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1X_2026-27.pdf",
+      "reference_filename": "SocialScience_SecP1X_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing X Social Science 087, 2026-27.",
+      "sha256": "99d21fd5e2fdddb990797eec5450c31098438c6a7ecc4406fce401e5e88083eb",
+      "bytes": 524927,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "WorkExperience_SecP2_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/WorkExperience_SecP2_2026-27.pdf",
+      "reference_filename": "WorkExperience_SecP2_2026-27.pdf",
+      "kind": "official",
+      "note": "XI-XII Work Experience (SEWA), PDF pp.2 and 16, read 12 Oct 2026: 50 periods; subsumed in HPE strand 3 but graded separately; project internal assessment 25 = self 5, peer 5, mentor 15.",
+      "sha256": "aeac0c5204281279caa4c24ebc52b6c657ad58623ec23dcea6af18eb7e644636",
+      "bytes": 2700995,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "Work_Experience_SecP1_2026-27",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Work_Experience_SecP1_2026-27.pdf",
+      "reference_filename": "Work_Experience_SecP1_2026-27.pdf",
+      "kind": "official",
+      "note": "Continuing IX-X Work Experience through SEWA projects (50 periods), assessed internally; grade reported against Work Experience.",
+      "sha256": "1410fdf6ee51d7743892305d4c0f4924f6dbccec467f2d5a5495724ad9b766aa",
+      "bytes": 1570507,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-acad-03-2019",
+      "url": "https://www.cbse.gov.in/cbsenew/Examination_Circular/2019/03_Circular_2019.pdf",
+      "reference_filename": "cbse-acad-03-2019.pdf",
+      "kind": "official",
+      "note": "CBSE Acad-03/2019, 10 January 2019, p.1, read 12 Oct 2026: two levels of Class X Board Mathematics, Standard and Basic, from the session ending March 2020; not applicable to internal assessment; no two levels in IX. NextGen records the level as the pupil's X Board-paper choice and keeps one school Mathematics group.",
+      "sha256": "6fb372fac3122a9cd04dcdd3de4867196270fd8b7738c481fc8bbbea1590dd35",
+      "bytes": 710314,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-acad-14-2026",
+      "url": "https://cbseacademic.nic.in/web_material/Circulars/2026/14_Circular_2026.pdf",
+      "reference_filename": "cbse-acad-14-2026.pdf",
+      "kind": "official",
+      "note": "CBSE Acad-14/2026, 1 April 2026, p.1, read 12 Oct 2026: releases the 2026-27 IX-XII curriculum, NCF-2023 scheme in IX from that year; directs adherence to the initial pages and subject curricula and advises special PTMs on the changes (NextGen's new-IX orientation meeting).",
+      "sha256": "66c967cc83a92f06f7f875b98e22ba40ea0369e4e00e7eea14ca993cd0d4d8ad",
+      "bytes": 1288654,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-acad-15-2026",
+      "url": "https://cbseacademic.nic.in/web_material/Circulars/2026/15_Circular_2026.pdf",
+      "reference_filename": "cbse-acad-15-2026.pdf",
+      "kind": "official",
+      "note": "CBSE Acad-15/2026, 1 April 2026, p.1, read 12 Oct 2026: launches the CT/AI framework for III-VIII from 2026-27 (ctai-iii-viii-2026).",
+      "sha256": "f318c0c91ea117d0ba05afcdbbed169651b9f2f9f898efea1cf06d82aa94f2ee",
+      "bytes": 1615590,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-affiliation-byelaws",
+      "url": "https://www.cbse.gov.in/cbsenew/aff-bye-laws.html",
+      "reference_filename": "cbse-affiliation-byelaws.html",
+      "kind": "official",
+      "note": "CBSE affiliation bye-laws page, live page as fetched 12 Oct 2026: clause 2.4.10 PE teachers at 1:500 at each stage (primary, secondary, senior secondary); 2.4.11 a full-time Special Educator in every secondary and senior-secondary school, qualified per RCI; 2.4.12 counsellor and wellness teacher (superseded by counsellor-ratios-2026); 9.1-9.2 society and head of school.",
+      "format": "html",
+      "sha256": "643e293dcd5d363ba8eb2d9e5e42129a2ecadeb1a7d3dd121d97e792db388773",
+      "bytes": 77233,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-basic-maths-xi-2025",
+      "url": "https://www.cbse.gov.in/cbsenew/documents/Circular27052025_041.pdf",
+      "reference_filename": "cbse-basic-maths-xi-2025.pdf",
+      "kind": "official",
+      "note": "CBSE/Coord/Maths-041-241/2025, 27 May 2025, scanned, pp.1-2 read visually 12 Oct 2026: from 2025-26 onward, pupils who offered Mathematics Basic (241) in X may offer Mathematics (041) in XI, provided the Head of the school is satisfied they have the aptitude and ability; no change once the subject is in the LOC; ceases when the NCF-SE scheme of studies is implemented. NextGen applies this rule in every simulated session, with a dated Principal's aptitude record for each Basic pupil placed in an 041 combination.",
+      "sha256": "7871911362c1cb49f892d61eddf8279049f628ba7e4fb9080fe6960ded71e022",
+      "bytes": 1349981,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-cpd-2025",
+      "url": "https://www.cbse.gov.in/cbsenew/documents/PRESS_RELEASE_STEM_17042025.pdf",
+      "reference_filename": "cbse-cpd-2025.pdf",
+      "kind": "official",
+      "note": "CBSE press release, 17 April 2025 (TRG-2/2025 and TRG-3/2025 of 1 April 2025), p.1, read 12 Oct 2026: at least 50 CPD hours a year per teacher, 25 through CBSE or government regional institutes and 25 in-house or school-complex; by NPST standard Core Values and Ethics 12, Knowledge and Practice 24, Professional Growth and Development 14.",
+      "sha256": "59e0bc6a50b08e9e5807dc2be08408ec3df71ecf64898d04455321acebe8d23f",
+      "bytes": 1025084,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-curriculum-index-2027",
+      "url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "reference_filename": "cbse-curriculum-index-2027.html",
+      "kind": "official",
+      "note": "CBSE 2026-27 curriculum index, live page as fetched 12 Oct 2026: separates new IX from continuing X. It links 'Computational Thinking & AI' (CTAI_SecP1_2026-27.pdf) and 'Interdisciplinary Area' (InterdisAreas_SecP1_2026-27.pdf), but both files returned 404 that day.",
+      "format": "html",
+      "sha256": "626e8e5b9ad32a912fc397c972833bdd923d20c955fbed07a57ed6e759f03e38",
+      "bytes": 45261,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-cwsn-2024",
+      "url": "https://saras.cbse.gov.in/SARAS/Circulars/Circular11_2024638588111217016767.pdf",
+      "reference_filename": "cbse-cwsn-2024.pdf",
+      "kind": "official",
+      "note": "CBSE Affiliation Circular 11/2024, 9 August 2024, pp.1-2, read 12 Oct 2026: inclusion under the RPwD Act 2016 s16 (admission without discrimination, accessible facilities, reasonable accommodation, individual support, early detection, monitoring). Support is based on need; a generic counsellor is not a Special Educator.",
+      "sha256": "e95631f58b22692c5304b47a401b94dba89bf8766a7d661ea88f445a06b24a03",
+      "bytes": 571517,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-enrichment-27-2026",
+      "url": "https://cbseacademic.nic.in/web_material/Circulars/2026/27_Circular_2026.pdf",
+      "reference_filename": "cbse-enrichment-27-2026.pdf",
+      "kind": "official",
+      "note": "CBSE Acad-27/2026, 6 May 2026, p.1, read 12 Oct 2026: calendar of student enrichment activities (reading, science, writing, yoga and others). Mandates no houses or point system; NextGen's houses, councils, clubs and events are school choices.",
+      "sha256": "ac07a77dbfd36a7550f60dfef92da4bd53ecf96adcb0b17f7cc814ced378a944",
+      "bytes": 1321978,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-secondary-2025",
+      "url": "https://cbseacademic.nic.in/web_material/CurriculumMain26/Sec/Curriculum_Sec_2025-26.pdf",
+      "reference_filename": "cbse-secondary-2025.pdf",
+      "kind": "official",
+      "note": "Secondary curriculum 2025-26, 41 pages, read 12 Oct 2026: the last legacy IX-X edition, followed by the simulated 2021-22 to 2024-25 IX cohorts. PDF pp.15-16 s3.1 scheme of studies (5 compulsory subjects, optional skill subject 6th, Art Education and HPE with Work Experience as compulsory internal areas; Basic Mathematics pupils may not take 041 at senior level, later relaxed, see cbse-basic-maths-xi-2025; only one of 165/402/417). PDF p.23 s4: 80 + 20 with 33% in total in each component, relaxed by the 11 Oct 2018 notification (the #157 ambiguity). PDF p.24: IX absolute grades 91-100 A1 ... 33-40 D. PDF pp.25-26 s4.2: internal 20 = periodic tests (best two of three) 5, multiple assessment 5, portfolio 5, subject enrichment 5. PDF pp.27-29 s4.3-4.5: Art Education and HPE graded A-E (Exemplary, Proficient, Developing, Emerging, Beginner), Work Experience subsumed in HPE through SEWA, no up-scaling.",
+      "sha256": "232d23fd23074305512972511feefd28cebe366944701778e24a576c392e3830",
+      "bytes": 2256805,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-skill-13-2026",
+      "url": "https://cbseacademic.nic.in/web_material/Circulars/2026/13_Circular_2026.pdf",
+      "reference_filename": "cbse-skill-13-2026.pdf",
+      "kind": "official",
+      "note": "CBSE Skill-13/2026, 20 March 2026, p.1, read 12 Oct 2026: composite skill lab of 600 sq ft (or two of 400 sq ft); existing schools by 22 August 2027. NextGen's two skill workshops are a fictional ready lab; no inspection or compliance record is generated.",
+      "sha256": "34da85a8ca657f7003f7b9ae00f295007d0a322a2276109c40276d806e8cd4de",
+      "bytes": 1204574,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "cbse-skill-81-2025",
+      "url": "https://cbseacademic.nic.in/web_material/Circulars/2025/81_Circular_2025.pdf",
+      "reference_filename": "cbse-skill-81-2025.pdf",
+      "kind": "official",
+      "note": "CBSE Skill-81/2025, 28 October 2025, read 12 Oct 2026: p.1 mandates Kaushal Bodh in VI-VIII from 2025-26; the p.3 annexure says rollout 2026-27. Annexure: 110 hours (about 160 periods) a year as two consecutive periods twice a week; three projects a year, one each on work with life forms, materials and machines, and human services; suggested assessment written 10%, viva 30%, activity book 30%, portfolio 10%, teacher observation 20%; a Kaushal Mela at year end. NextGen adopts the suggested weights as a school choice.",
+      "sha256": "587c13baac97136d3ae57ebec8313c790594b96c353194c071e94ef79542b64a",
+      "bytes": 1176653,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "delhi-fee-act-2025",
+      "url": "https://egazette.gov.in/WriteReadData/2025/265204.pdf",
+      "reference_filename": "delhi-fee-act-2025.pdf",
+      "kind": "official",
+      "note": "Delhi school fee Act 2025 (gazette 265204): fee-fixation procedure, context only. NextGen generates no fee-approval proceeding and makes no claim about the litigation (delhi-fee-court-2026).",
+      "sha256": "9d50edc1b7acda535ea7a941d50b2ae209b547e04778517ed1546aacdb0c5ed5",
+      "bytes": 855255,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "delhi-fee-rules-2025",
+      "url": "https://edudel.nic.in/act_and_rules/finalrules_2025.pdf",
+      "reference_filename": "delhi-fee-rules-2025.pdf",
+      "kind": "official",
+      "note": "Delhi school fee Rules 2025: context only, as for delhi-fee-act-2025.",
+      "sha256": "2c46966d5f469d9fd805d29a4353332f0a99d382206e8caca924f052ccb19b36",
+      "bytes": 820050,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "hpc-foundational",
+      "url": "https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Foundational-Stage%29.pdf",
+      "reference_filename": "hpc-foundational.pdf",
+      "kind": "official",
+      "note": "PARAKH Holistic Progress Card, Foundational stage, August 2025 edition (ISBN 978-93-5292-894-1), 28 PDF pages, read 12 Oct 2026: Part A(1) profile (PDF p.7); Part B formative assessment per domain (physical; socio-emotional and ethical; cognitive; language and literacy; aesthetic and cultural; positive learning habits) with teacher feedback levels and the child's picture self-assessment (PDF pp.9-20); Part C year summary of key performance descriptors (PDF p.21); credits (PDF pp.22-24). NextGen's Balvatika-II report template follows this structure.",
+      "sha256": "907a2ee614b70abad34814d212bf207ebbb23dbeb88d5df9205c6d715b3db583",
+      "bytes": 2030655,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "hpc-middle",
+      "url": "https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Middle-Stage%29.pdf",
+      "reference_filename": "hpc-middle.pdf",
+      "kind": "official",
+      "note": "PARAKH Holistic Progress Card, Middle stage, August 2025 (ISBN 978-93-5292-586-5), 56 PDF pages, read 12 Oct 2026: Part A profile, all-about-me, ambition card, parent-teacher partnership (PDF pp.7-10); Part B per subject (R1, R2, R3, Mathematics, Science, Social Science, Art, PE and Well-being, Skill Education) with self-reflection, peer feedback and the teacher's progress wheel (PDF pp.11-46); Part C summary (PDF pp.47-50); credits. NextGen's VI-VIII template.",
+      "sha256": "565c9ed9491c7e2e6f21ef80572a5f635e344200013fc70e0b12474d74ba22b3",
+      "bytes": 2208773,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "hpc-preparatory",
+      "url": "https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Preparatory-Stage%29.pdf",
+      "reference_filename": "hpc-preparatory.pdf",
+      "kind": "official",
+      "note": "PARAKH Holistic Progress Card, Preparatory stage, August 2025 (ISBN 978-93-5292-783-8), 40 PDF pages, read 12 Oct 2026: Part A profile, how-I-feel self-assessment, peer feedback and parent input (PDF pp.7-13); Part B per subject (R1, R2, Mathematics, The World Around Us, Art Education, PE and Well-being) with curricular goals, teacher feedback (Beginner/Proficient/Advanced) and self-assessment (PDF pp.14-31); Part C summary with performance level descriptors (PDF pp.32-34); credits. NextGen's III-V template.",
+      "sha256": "a3f2218f045e7ff7e740881612d5d95cb6517e7f2da41052c6d2c01269d7e261",
+      "bytes": 2226115,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "hpc-secondary",
+      "url": "https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Secondary-Stage%29.pdf",
+      "reference_filename": "hpc-secondary.pdf",
+      "kind": "official",
+      "note": "PARAKH Holistic Progress Card, Secondary stage, August 2025 (ISBN 978-93-5292-545-2), 56 PDF pages, read 12 Oct 2026: Part A profile, self-assessment, goals, time management, plans after school, accomplishments, life skills (PDF pp.7-16); Part B group project in three stages (PDF pp.17-24); Part C problem-based inquiry (PDF pp.25-36); Part D classroom interactions (PDF pp.37-43); Parts E-F online courses and hours; credits (PDF pp.47-50); competency profile Grade 9-12 with Beginner/Proficient/Advanced (PDF pp.51-52). NextGen's IX-XII template, with separate IX-X and XI-XII numerical annexures.",
+      "sha256": "340b1ee9c4338b372e4dfb8c8c2b5d0d6ea1332bf44a74537aec72211f58b8ab",
+      "bytes": 2286741,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "inclusive-norms-ss",
+      "url": "https://dsel.education.gov.in/sites/default/files/guidelines/ss_implementation.pdf",
+      "reference_filename": "inclusive-norms-ss.pdf",
+      "kind": "official",
+      "note": "Samagra Shiksha implementation framework, Annexure V. Both URLs returned errors on 12 Oct 2026; the Special Educator ratios come from pib-special-educators-2026.",
+      "checked_on": "2026-10-12",
+      "fetch_status": "unavailable",
+      "attempted": [
+        "https://dsel.education.gov.in/sites/default/files/guidelines/ss_implementation.pdf",
+        "https://samagra.education.gov.in/docs/ss_implementation.pdf"
+      ]
+    },
+    {
+      "id": "it402-x-2026",
+      "url": "https://cbseacademic.nic.in/web_material/Curriculum27/sec/402-IT-X.pdf",
+      "reference_filename": "it402-x-2026.pdf",
+      "kind": "official",
+      "note": "Class X Information Technology 402, 2026-27, PDF pp.2-3, read 12 Oct 2026: 100 = theory 50 (employability skills 10, subject skills 40) + practical 50 (practical examination 20: Writer 5, Calc 5, Base 10; viva voce 10; project work 10; portfolio/practical file 10 with at least five problems each in Writer, Calc and Base); 200 hours. Differs from IX (it402-ix-2026: practical examination 15, written test 10, viva 10, practical file 10, project viva 5).",
+      "sha256": "e1c72457055a93cb1953f5cca299fd9b8e4e21ececf0acfa541bbd35b77e7dc8",
+      "bytes": 1142600,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "language-notification-40-2026",
+      "url": "https://cbseacademic.nic.in/web_material/Notifications/2026/40_Notification_2026.pdf",
+      "reference_filename": "language-notification-40-2026.pdf",
+      "kind": "official",
+      "note": "CBSE language clarification, 9 April 2026, pp.1-2, read 12 Oct 2026: X 2026-27 continues the IX languages; R3 'not applicable till 2029-30' at IX. Superseded in part by Acad-33/2026 and Acad-49/2026; kept as source history, not used as the current R3 rule.",
+      "sha256": "d858ce3f7dc335e435a08cb9daa3c56e664c20083b9889ce17daba5078c55e75",
+      "bytes": 820393,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "pib-fees-2026",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2298339&lang=2&reg=48",
+      "reference_filename": "pib-fees-2026.html",
+      "kind": "official",
+      "note": "Ministry of Education answer, 12 August 2026, live page as fetched 12 Oct 2026: fees of private schools fall under the respective State/UT rules. CBSE sets no tariff; NextGen's flat fee schedule is fictional.",
+      "format": "html",
+      "sha256": "5f751df73df697309f6debe11955c6ccc5bda7a95e4b80dc2613f5338e4523cd",
+      "bytes": 89300,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "pib-school-safety-2024",
+      "url": "https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2048042&lang=2&reg=48",
+      "reference_filename": "pib-school-safety-2024.html",
+      "kind": "official",
+      "note": "Ministry of Education statement, 23 August 2024, live page as fetched 12 Oct 2026: States/UTs to implement the Guidelines on School Safety and Security, with accountability on school management including while children are transported. Sets no route count, bus size or fare.",
+      "format": "html",
+      "sha256": "f212b77413b7e2f418a3dd5eae008a4902d11aab2bcd9ff50bd1a0037820d7e7",
+      "bytes": 18690,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "pib-special-educators-2026",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2298337&lang=1&reg=1",
+      "reference_filename": "pib-special-educators-2026.html",
+      "kind": "official",
+      "note": "Ministry of Education answer to Unstarred Question 2770, 12 August 2026, live page as fetched 12 Oct 2026: Special Educator PTR notified by S.O. 4586(E) of 21.09.2022 (published 29.09.2022): one Special Educator for every 10 CwSN at primary and one for every 15 at upper primary. NextGen's caseloads are checked against these.",
+      "format": "html",
+      "sha256": "050f7a9b74e4738a216ceb6467010eec4c8f2bdbc187d3922faf68cb2715c286",
+      "bytes": 235454,
+      "checked_on": "2026-10-12"
+    },
+    {
+      "id": "rte-act-2009",
+      "url": "https://www.indiacode.nic.in/bitstream/123456789/15938/1/the_right_of_children_to_free_and_compulsory_education_act%2C_2009.pdf",
+      "reference_filename": "rte-act-2009.pdf",
+      "kind": "official",
+      "note": "RTE Act 2009 with its Schedule. Unavailable on 12 Oct 2026: India Code timed out or returned 504 on two of its URLs, and the Ministry of Education copy failed. The rulebook's working-day and instructional-hour floors (200/800 for I-V, 220/1,000 for VI-VIII) are kept, flagged as not re-verified from the primary on this date. The Schedule's teacher working and preparation time is not encoded as a statutory figure: NextGen records its own contracted working week as a school choice.",
+      "checked_on": "2026-10-12",
+      "fetch_status": "unavailable",
+      "attempted": [
+        "https://www.indiacode.nic.in/bitstream/123456789/15938/1/the_right_of_children_to_free_and_compulsory_education_act%2C_2009.pdf",
+        "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/rte.pdf"
+      ]
+    },
+    {
+      "id": "rte-gazette-2022",
+      "url": "https://dsel.education.gov.in/sites/default/files/rte/Gazette_rte.pdf",
+      "reference_filename": "rte-gazette-2022.pdf",
+      "kind": "official",
+      "note": "2022 RTE gazette with the Special Educator ratios: S.O. 4586(E), 21 September 2022 (identified by pib-special-educators-2026). The dsel copy returned 404 on 12 Oct 2026. The ratios 1:10 primary and 1:15 upper primary are taken from the pinned parliamentary answer that quotes this notification.",
+      "checked_on": "2026-10-12",
+      "fetch_status": "unavailable",
+      "attempted": [
+        "https://dsel.education.gov.in/sites/default/files/rte/Gazette_rte.pdf"
+      ]
     }
-  ]
+  ],
+  "extended_on": "2026-10-12"
 }

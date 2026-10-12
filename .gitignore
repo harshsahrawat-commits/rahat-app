@@ -42,6 +42,9 @@ docs-scratch/
 !/artifacts/nextgen/*/manifest.json
 !/artifacts/nextgen/*/manifest.json.sha256
 !/artifacts/nextgen/*/validation/
+# The generator's Python environment is rebuilt from requirements.txt.
+/scripts/nextgen/.venv/
+__pycache__/
 
 # Local fixtures and miscellaneous files
 ID_card_forms/

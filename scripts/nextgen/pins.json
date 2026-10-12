@@ -1,0 +1,39 @@
+{
+  "_purpose": "Fonts the NextGen generator embeds in every rendered document, pinned by immutable commit URL and SHA-256 (docs/nextgen-generation-contract.md, 'Reproducible structure'). fetch_pins.py downloads them into cache_dir once and verifies them on every run; a mismatch stops generation and is never silently refreshed.",
+  "cache_dir": "artifacts/nextgen/cache/fonts",
+  "fonts": [
+    {
+      "file": "NotoSans-Regular.ttf",
+      "family": "Noto Sans",
+      "style": "Regular",
+      "version": "2.015",
+      "license": "SIL Open Font License 1.1",
+      "use": "Latin text in every rendered document",
+      "url": "https://raw.githubusercontent.com/notofonts/notofonts.github.io/4690144b8523e3adfbd34f1a148576f32b95d848/fonts/NotoSans/hinted/ttf/NotoSans-Regular.ttf",
+      "sha256": "478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823",
+      "bytes": 621572
+    },
+    {
+      "file": "NotoSans-Bold.ttf",
+      "family": "Noto Sans",
+      "style": "Bold",
+      "version": "2.015",
+      "license": "SIL Open Font License 1.1",
+      "use": "Latin headings and labels",
+      "url": "https://raw.githubusercontent.com/notofonts/notofonts.github.io/4690144b8523e3adfbd34f1a148576f32b95d848/fonts/NotoSans/hinted/ttf/NotoSans-Bold.ttf",
+      "sha256": "1df075a380fc7cb898acf64c1f7b3b4dd780de3caa860178bf929de35817a913",
+      "bytes": 631484
+    },
+    {
+      "file": "PatrickHand-Regular.ttf",
+      "family": "Patrick Hand",
+      "style": "Regular",
+      "version": "1.003",
+      "license": "SIL Open Font License 1.1",
+      "use": "Handwritten-looking entries inside synthetic scans only; it has no rupee sign, so handwriting writes Rs.",
+      "url": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/patrickhand/PatrickHand-Regular.ttf",
+      "sha256": "0f173b3e6cb6d1af25babf7f0057c5ac4ee11f9992b0469bb817e967ef4ad0fc",
+      "bytes": 214772
+    }
+  ]
+}
