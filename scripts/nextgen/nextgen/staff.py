@@ -21,8 +21,8 @@ from .rng import stream
 # (post key, count, category, qualification keys, degree text)
 TEACHER_POOLS = [
     ("early_years", [(24, ["early_years"], "B.A., Diploma in Early Childhood Care and Education (NTT)")]),
-    ("primary", [(30, ["primary"], "B.A. or B.Sc., D.El.Ed or B.Ed"),
-                 (2, ["primary", "early_years"], "B.A., D.El.Ed, Diploma in Early Childhood Care and Education"),
+    ("primary", [(22, ["primary"], "B.A. or B.Sc., D.El.Ed or B.Ed"),
+                 (10, ["primary", "early_years"], "B.A., D.El.Ed, Diploma in Early Childhood Care and Education"),
                  (8, ["primary", "primary_hindi"], "B.A. (Hindi), D.El.Ed or B.Ed")]),
     ("middle_secondary", [(8, ["tgt_english"], "B.A. (English), B.Ed"), (6, ["tgt_hindi"], "B.A. (Hindi), B.Ed"),
                           (3, ["tgt_sanskrit"], "B.A. (Sanskrit), B.Ed"), (9, ["tgt_maths"], "B.Sc. (Mathematics), B.Ed"),

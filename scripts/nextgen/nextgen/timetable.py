@@ -725,6 +725,18 @@ class SessionTimetable:
     def loads(self):
         return {key: {"weekday": t.weekday, "saturday": t.saturday, "cap": t.cap} for key, t in self.teachers.items()}
 
+    def class_teacher_person(self, class_name, section):
+        return self.teachers[self.class_teacher[(class_name, section)]].person["id"]
+
+    def lessons_by_teacher(self):
+        """{post key: {day index: [(start, periods, unit, part)]}} from the placed timetable."""
+        result = {}
+        for unit in self.units:
+            day, start = unit.slot
+            for part in unit.parts:
+                result.setdefault(part.teacher, {}).setdefault(day, []).append((start, unit.duration, unit, part))
+        return result
+
 
 def build_timetable(year, staff, groups, rooms, previous=None):
     session = SessionTimetable(year, staff, groups)
