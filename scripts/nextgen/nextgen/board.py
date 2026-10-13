@@ -61,6 +61,7 @@ class Board:
             self.rng = stream(f"board:{year}")
             self._cohort("X")
             self._cohort("XII")
+            self._examiner_assignments()
             self._amendments()
             self._completions()
         return self
@@ -221,6 +222,25 @@ class Board:
             examiners["external"] = {"name": f"External examiner, {rng.choice(EXTERNAL_EXAMINER_SCHOOLS)}",
                                      "appointed_by": "CBSE (simulated appointment)", "fictional": True}
         return sum(components.values()), components, examiners
+
+    def _examiner_assignments(self):
+        """XII practical/project subjects: the school's internal examiner and a CBSE-appointed external examiner per group."""
+        teacher_of = self.assessment.group_teacher[self.year]
+        days = self.calendar.board_practical_days
+        groups = sorted((g for g in self.world.groups.groups.values() if g["session_year"] == self.year and g["class"] == "XII"
+                         and g["kind"] in ("section", "band") and g["course"] in SENIOR_SUBJECTS
+                         and SENIOR_SUBJECTS[g["course"]]["external_examiner"]), key=lambda g: g["key"])
+        for index, group in enumerate(groups):
+            rng = stream(f"board:examiner:{self.year}:{group['course']}")
+            date = days[index % len(days)].isoformat()
+            base = {"session": session_label(self.year), "class": "XII", "course": group["course"], "group_id": group["id"],
+                    "practical_date": date, "candidates": len(group["members"])}
+            self.examiners.append({**base, "id": uid("board_examiner", f"{group['id']}:internal"), "role": "internal",
+                                   "person_id": teacher_of.get(group["id"]), "external_name": None,
+                                   "appointed_by": "the school (Principal)"})
+            self.examiners.append({**base, "id": uid("board_examiner", f"{group['id']}:external"), "role": "external", "person_id": None,
+                                   "external_name": f"External examiner, {rng.choice(EXTERNAL_EXAMINER_SCHOOLS)}",
+                                   "appointed_by": "CBSE (simulated appointment; fictional person)"})
 
     @staticmethod
     def _passed(theory, internal, theory_max, internal_max):

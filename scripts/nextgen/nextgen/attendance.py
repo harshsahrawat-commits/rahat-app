@@ -92,6 +92,7 @@ class Attendance:
         condoned = {c["pupil_key"] for c in self.condonations if c["session_year"] == year}
         assessment_days = {d for days in calendar.pt_days.values() for d in days}
         annual_start = calendar.annual_days[0]
+        mid_report, annual_report = calendar.report_dates["mid_year"], calendar.report_dates["annual"]
         for class_name in CLASSES:
             days = calendar.eligible_days(class_name)
             no_random = set(calendar.mid_year_days) | set(calendar.annual_days) | set(calendar.preboard_days[1]) | set(calendar.preboard_days[2])
@@ -106,8 +107,8 @@ class Attendance:
                     if key in condoned:
                         base = 0.02
                     sick_left = 0
-                    counts = {"present": 0, "absent_unexcused": 0, "absent_approved": 0, "exempt": 0}
-                    before_annual = {"present": 0, "absent_unexcused": 0, "absent_approved": 0, "exempt": 0}
+                    empty = lambda: {"present": 0, "absent_unexcused": 0, "absent_approved": 0, "exempt": 0}
+                    counts, before_annual, to_mid_report, to_annual_report, by_month = empty(), empty(), empty(), empty(), {}
                     for date in days:
                         planned = self.planned.get((key, date))
                         reason = None
@@ -131,6 +132,12 @@ class Attendance:
                         counts[status] += 1
                         if date < annual_start:
                             before_annual[status] += 1
+                        if date <= mid_report:
+                            to_mid_report[status] += 1
+                        if date <= annual_report:
+                            to_annual_report[status] += 1
+                        month = by_month.setdefault((date.year, date.month), empty())
+                        month[status] += 1
                         if status != "present":
                             self.not_present.add((key, date))
                             if date in assessment_days or date in no_random:
@@ -139,4 +146,7 @@ class Attendance:
                               "enrolment_id": enrolment["id"], "session": label, "class": class_name, "section": section,
                               "date": date.isoformat(), "status": status, "reason": reason,
                               "recorded_by_person_id": recorder, "recorded_at": f"{date.isoformat()}T08:05:00+05:30"})
-                    self.summaries[(key, year)] = {"session": counts, "to_annual": before_annual}
+                    # Counts the reports quote: the whole session, up to the annual papers, up to each
+                    # report's issue date, and per month for the monthly feedback.
+                    self.summaries[(key, year)] = {"session": counts, "to_annual": before_annual, "to_mid_report": to_mid_report,
+                                                   "to_annual_report": to_annual_report, "by_month": by_month}

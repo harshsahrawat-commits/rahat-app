@@ -114,8 +114,15 @@ def assessment_windows(year):
 
 # -- people -----------------------------------------------------------------------------
 def admissions(world):
-    """One admission per pupil: opening pupils keep their pre-2021 entry (dated), later ones enter Balvatika-I."""
-    pop = world.population
+    return world.population.admission_rows
+
+
+def assign_admissions(pop):
+    """One admission per pupil: opening pupils keep their pre-2021 entry (dated), later ones enter Balvatika-I.
+
+    Run while the population is built (world.py), because every later family
+    quotes a pupil's admission number.
+    """
     entries = []
     for key in sorted(pop.pupils):
         pupil = pop.pupils[key]

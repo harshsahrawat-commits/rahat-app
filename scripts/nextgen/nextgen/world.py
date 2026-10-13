@@ -13,6 +13,7 @@ from .choices import build_choices
 from .groups import build_groups
 from .people import build_population
 from .plan import SESSION_YEARS
+from .records import assign_admissions
 from .school import build_rooms, build_static
 from .staff import build_staff
 from .staffing import Staffing
@@ -38,7 +39,9 @@ class World:
 
     @cached_property
     def population(self):
-        return build_population(self.staff)
+        population = build_population(self.staff)
+        population.admission_rows = assign_admissions(population)
+        return population
 
     @cached_property
     def choices(self):

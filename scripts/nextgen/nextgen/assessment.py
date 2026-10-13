@@ -83,6 +83,7 @@ class Assessment:
         self._inputs = {}         # (pupil, year, course) -> the records an annual result was computed from
         self.outcome_index = {}   # (pupil, event key) -> outcome record (latest version)
         self.result_index = {}    # (pupil, year, course) -> result record
+        self.planned_by_year = {}  # year -> {pupil: course} planned re-examination and compartment cases
 
     # -- shared plumbing ---------------------------------------------------------------
     def _teachers(self, year):
@@ -146,6 +147,7 @@ class Assessment:
             self._teachers(year)
             calendar = session_calendar(year)
             self._planned = self._plan_cases(year)
+            self.planned_by_year[year] = self._planned
             for class_name in CLASSES[CLASSES.index("III"):]:
                 stage = STAGE_OF[class_name]
                 if stage in ("preparatory", "middle"):
@@ -887,6 +889,7 @@ class Assessment:
             pts, mid, annual, comps = self._inputs[(key, year, course)]
             new = self._elementary_result(year, result["class"], course, result["scheme_key"], key, pts, mid, annual, comps, retest=record)
             assert new["status"] == "pass", (key, course, new)
+            self.result_index[(key, year, course)] = new
             self.reexams.append({"id": uid("reexamination", f"{key}:{year}:{course}"), "pupil_key": key, "session_year": year,
                                  "class": result["class"], "course": course, "kind": "re_examination",
                                  "first_result_id": result["id"], "event_id": event["id"], "date": calendar.retest_days[2].isoformat(),

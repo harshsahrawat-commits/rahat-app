@@ -17,7 +17,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from .ability import proportion
+from .ability import area_of, proportion
 from .calendar import session_calendar
 from .curriculum import SENIOR_SUBJECTS
 from .ids import uid
@@ -95,6 +95,7 @@ class Competency:
         self.term_grades = []
         self.evidence = []
         self.term_index = {}   # (pupil, year, area, term) -> grade record
+        self.not_observed = set()  # (pupil, year, area, "YYYY-MM") months with no observation
 
     def catalogue(self):
         rows = []
@@ -135,26 +136,34 @@ class Competency:
                         for month_index, (month, month_days) in enumerate(sorted(by_month.items())):
                             rng = stream(f"observe:{key}:{year}:{area[0]}:{month[0]}-{month[1]:02d}")
                             present = [d for d in month_days if (key, d) not in self.attendance.not_present]
-                            date = rng.choice(present or month_days)
+                            indicator = (month_index % len(area[2])) + 1
+                            record = {"id": uid("competency_observation", f"{key}:{year}:{area[0]}:{month[0]}-{month[1]:02d}"),
+                                      "pupil_id": pupil["id"], "session": label, "class": class_name, "section": section,
+                                      "catalogue": catalogue, "area": area[0],
+                                      "indicator_id": uid("competency_indicator", f"{catalogue}:{area[0]}:{indicator}"),
+                                      "month": f"{month[0]}-{month[1]:02d}", "assessor_person_id": assessor}
+                            if not present:
+                                self.not_observed.add((key, year, area[0], f"{month[0]}-{month[1]:02d}"))
+                                # Away for every school day of the month (an approved medical spell): the
+                                # month keeps its record, saying why nothing could be observed.
+                                emit(record | {"date": None, "level": None, "evidence_reference": None, "status": "not_observed",
+                                               "reason": "absent on every school day of the month",
+                                               "recorded_at": f"{month_days[-1].isoformat()}T14:30:00+05:30"})
+                                continue
+                            date = rng.choice(present)
                             share = proportion(key, area_key_for_ability(area[0]), year, f"observe:{area[0]}:{month}",
                                                difficulty=0.6 - 0.07 * month_index)
-                            shares.append(share)
-                            indicator = (month_index % len(area[2])) + 1
-                            emit({"id": uid("competency_observation", f"{key}:{year}:{area[0]}:{month[0]}-{month[1]:02d}"),
-                                  "pupil_id": pupil["id"], "session": label, "class": class_name, "section": section,
-                                  "catalogue": catalogue, "area": area[0],
-                                  "indicator_id": uid("competency_indicator", f"{catalogue}:{area[0]}:{indicator}"),
-                                  "month": f"{month[0]}-{month[1]:02d}", "date": date.isoformat(), "level": level(share),
-                                  "assessor_person_id": assessor,
-                                  "evidence_reference": f"portfolio/{label}/{class_name}-{section}/{pupil['admission_no']}/{area[0]}/{month[0]}-{month[1]:02d}",
-                                  "status": "observed" if present else "observed_on_return",
-                                  "recorded_at": f"{date.isoformat()}T14:30:00+05:30"})
-                        self._term_grades(year, class_name, key, catalogue, area, shares, sorted(by_month))
+                            shares.append((month, share))
+                            emit(record | {"date": date.isoformat(), "level": level(share),
+                                           "evidence_reference": f"portfolio/{label}/{class_name}-{section}/{pupil['admission_no']}/{area[0]}/{month[0]}-{month[1]:02d}",
+                                           "status": "observed", "reason": None,
+                                           "recorded_at": f"{date.isoformat()}T14:30:00+05:30"})
+                        self._term_grades(year, class_name, key, catalogue, area, shares)
 
-    def _term_grades(self, year, class_name, key, catalogue, area, shares, months):
+    def _term_grades(self, year, class_name, key, catalogue, area, shares):
         label = session_label(year)
-        terms = {1: [s for s, m in zip(shares, months) if 4 <= m[1] <= 9 and m[0] == year],
-                 2: [s for s, m in zip(shares, months) if not (4 <= m[1] <= 9 and m[0] == year)]}
+        terms = {1: [s for m, s in shares if 4 <= m[1] <= 9 and m[0] == year],
+                 2: [s for m, s in shares if not (4 <= m[1] <= 9 and m[0] == year)]}
         for term, values in terms.items():
             if not values:
                 continue
@@ -164,9 +173,11 @@ class Competency:
             elif catalogue in ("preparatory", "middle"):
                 grade, scale = ("A" if mean >= 0.8 else "B" if mean >= 0.6 else "C"), "Delhi three-point A-C"
             elif catalogue == "secondary_legacy":
-                grade, scale = ("A" if mean >= 0.85 else "B" if mean >= 0.7 else "C" if mean >= 0.55 else "D" if mean >= 0.4 else "E"), "CBSE five-point A-E"
+                grade, scale = ("A" if mean >= 0.8 else "B" if mean >= 0.65 else "C" if mean >= 0.5 else "D" if mean >= 0.35 else "E"), "CBSE five-point A-E"
             elif catalogue == "senior":
-                index = min(8, max(0, int((1 - mean) * 12)))
+                # E on the nine-point scale asks the pupil to improve before the Board result; every
+                # canonical XI-XII pupil clears the internal subjects, so grades stop at D2.
+                index = min(7, max(0, int((1 - mean) * 10)))
                 grade, scale = NINE_POINT[index], "CBSE nine-point A1-E"
             else:
                 grade, scale = level(mean), "school descriptors (no official numeric scheme retrieved)"
@@ -211,9 +222,13 @@ class Competency:
                 for strand, title in KB_PROJECTS:
                     entries.append(("KB-MID", "project", f"{title} ({strand})", {"written_test": "10%", "viva": "30%", "activity_book": "30%",
                                                                                   "portfolio": "10%", "teacher_observation": "20%"}))
+            # Work is spread over the pupil's own school weekdays (X and XII stop at Board study leave),
+            # on days the pupil was in class.
+            days = [d for d in calendar.eligible_days(class_name) if d.weekday() < 5 and (key, d) not in self.attendance.not_present]
+            step = max(1, (len(days) - 10) // (len(entries) + 1))
             for index, (course, kind, title, rubric) in enumerate(entries):
-                day = calendar.main_weekdays[min(len(calendar.main_weekdays) - 1, 10 + index * max(1, len(calendar.main_weekdays) // (len(entries) + 2)))]
-                share = proportion(key, "science", year, f"evidence:{course}:{index}", difficulty=-0.7)
+                day = days[min(len(days) - 1, 10 + index * step)]
+                share = proportion(key, area_of(course), year, f"evidence:{course}:{index}", difficulty=-0.7)
                 self.evidence.append({"id": uid("practical_evidence", f"{key}:{year}:{course}:{index}"), "pupil_id": pupil["id"],
                                       "session": label, "class": class_name, "course": course, "kind": kind, "title": title,
                                       "date": day.isoformat(), "rubric": rubric, "completion": "completed",
