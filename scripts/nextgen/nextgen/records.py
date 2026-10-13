@@ -7,10 +7,11 @@ and a separate recorded_at timestamp in Asia/Kolkata.
 """
 
 import datetime as dt
+from fractions import Fraction as F
 
 from .calendar import EVENT_TEMPLATES, closure_reasons, session_calendar, stage_range
 from .choices import COMBINATIONS
-from .curriculum import COURSE_TABLE, SCHEMES, SENIOR_SUBJECTS, TIME_REQUIREMENTS, XI_WEIGHTS
+from .curriculum import COURSE_TABLE, INTEGRATED_CTAI, SCHEMES, SENIOR_SUBJECTS, TIME_REQUIREMENTS, XI_WEIGHTS
 from .ids import uid
 from .names import SURNAMES
 from .plan import CLASSES, SESSION_YEARS, STAGE_OF, session_label
@@ -137,10 +138,11 @@ def assign_admissions(pop):
             year = 2021 - (k - entry_index)
         else:
             entry_index, year = 0, pupil["entry_year"]
+        # Admissions close before the session opens on 1 April, so an opening pupil's admission is never inside the record period.
         if entry_index == 0:
             date = dt.date(year, 1, 15) + dt.timedelta(days=rng.below(75))
         else:
-            date = dt.date(year, 3, 20) + dt.timedelta(days=rng.below(25))
+            date = dt.date(year, 3, 20) + dt.timedelta(days=rng.below(11))
         entries.append((date, key, entry_index, year))
     rows, counters = [], {}
     for date, key, entry_index, year in sorted(entries):
@@ -399,4 +401,11 @@ def assessment_schemes():
 
 
 def time_requirements():
-    return [{"id": uid("time_requirement", r["key"]), **r} for r in TIME_REQUIREMENTS]
+    """The time requirements; one counted partly inside other subjects states which periods a week are tagged to it."""
+    rows = []
+    for r in TIME_REQUIREMENTS:
+        row = {"id": uid("time_requirement", r["key"]), **r}
+        if "integrated:CTAI" in r.get("courses", []):
+            row["integrated_periods_a_week"] = {host: str(F(share).limit_denominator(10)) for host, share in sorted(INTEGRATED_CTAI.items())}
+        rows.append(row)
+    return rows

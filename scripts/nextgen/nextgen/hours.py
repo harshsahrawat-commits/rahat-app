@@ -14,8 +14,9 @@ ones as must-meet, the two syllabus-design ones reported only (README).
 from fractions import Fraction as F
 
 from .assessment import fstr
-from .calendar import session_calendar
+from .calendar import club_period_event, session_calendar
 from .curriculum import INTEGRATED_CTAI, TIME_REQUIREMENTS
+from .groups import CLUB_BANDS
 from .ids import uid
 from .plan import CLASSES, SESSION_YEARS, plan, session_label
 from .staffing import NonTeaching
@@ -41,8 +42,11 @@ def build_hours(world):
                 for course in courses:
                     entry = per_course.setdefault((class_name, section, course), [0, 0, 0])
                     entry[0] += unit.duration
+                band = next((c for c in CLUB_BANDS.values() if class_name in c), ()) if unit.form == "club" else ()
                 for date in dates:
-                    if lost.lost(date, class_name, start, unit.duration):
+                    # the club period follows its band's club sessions (calendar.club_period_event), other lessons NonTeaching
+                    gone = (club_period_event(calendar, date, band) is not None) if unit.form == "club" else lost.lost(date, class_name, start, unit.duration)
+                    if gone:
                         for course in courses:
                             per_course[(class_name, section, course)][2] += unit.duration
                         continue

@@ -58,7 +58,14 @@ CHOICES = [
              "oldest; one double payment a session is refunded; 2 returned cheques, 3 duplicate bank notifications and 3 corrected allocations "
              "a session; about 3% of 2025-26 pupils owe fees at the cutoff."),
     ("Report corrections", "Mid-year corrections are names, attendance and narratives; annual ones are marks (twice) and a narrative; a name "
-                           "correction prints a known spelling variant. The corrected version names the one it replaces; the original stays."),
+                           "correction prints a known spelling variant. The corrected version names the one it replaces and keeps the "
+                           "original's as-of date (the same snapshot with one field put right); the original stays."),
+    ("Missed papers", "A periodic test missed with approval at the test and its re-test is left out and the others carry the component "
+                      "(redistribution); an unexcused absence counts 0. A mid-year paper missed with approval moves its weight to the "
+                      "annual paper: 70 in III-VIII (Delhi s10.2), 80 in IX (rule 17(c)), the whole theory weight in XI."),
+    ("Clubs", "Club groups hold at most 35, like every teaching group. A club mixes its band's Classes (III-V, VI-VIII, IX-XII), so "
+              "it does not meet on a Saturday when any of those Classes is at a school event; club records, cover and delivered "
+              "hours all follow that rule."),
     ("Unfetchable sources", "Five sources could not be fetched on 12 October 2026 (RTE Act on India Code, the 2022 RTE gazette, "
                             "ss_implementation.pdf, CTAI_SecP1 and InterdisAreas_SecP1); their figures are kept as the approved documents state "
                             "them and flagged in the registry. Four CAG holiday PDFs were recovered byte-identical from web.archive.org."),
@@ -128,12 +135,12 @@ def write_readme(out):
         "",
         "```sh",
         ".venv/bin/python fetch_pins.py          # pinned fonts into artifacts/nextgen/cache/",
-        ".venv/bin/python generate.py            # canonical records, documents, fixtures, package",
-        ".venv/bin/python validate_package.py    # independent checks into validation/",
+        ".venv/bin/python generate.py            # records, documents, fixtures, validation, manifest and archive",
         ".venv/bin/python reproduce.py           # a second generation, compared byte for byte",
         "```",
         "",
-        "`generate.py --stage canonical|documents|fixtures|package` rebuilds one part from what is already there.",
+        "`generate.py --stage canonical|documents|fixtures|validate|package` rebuilds one part from what is already there; "
+        "`validate_package.py` runs the independent checks alone.",
         "",
         "## Choices the generator made",
         "",

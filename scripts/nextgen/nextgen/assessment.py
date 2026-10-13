@@ -68,6 +68,12 @@ def grade_ix(total):
     return "E"
 
 
+def pt_proportions(records):
+    """Each periodic test's share: its proportion if taken, 0 for an unexcused absence; a test missed with approval
+    (at the test and at its re-test) is left out, so the others carry the component (the redistribution provision)."""
+    return [F(r["raw"]) / r["raw_max"] if r["state"] == "present" else F(0) for r in records if r["state"] in ("present", "absent_unexcused")]
+
+
 class Assessment:
     def __init__(self, world, attendance, inclusion):
         self.world = world
@@ -75,6 +81,7 @@ class Assessment:
         self.inclusion = inclusion
         self.events = []
         self.event_index = {}
+        self._grace = {}            # (pupil, year) -> {(course, kind): grace}: at most 5 a subject and 10 a pupil in a session
         self.outcomes = {year: [] for year in SESSION_YEARS}
         self.results = []
         self.promotions = []
@@ -314,6 +321,21 @@ class Assessment:
                              "first_result_id": None, "event_id": event["id"], "date": calendar.retest_days[2].isoformat(),
                              "second_result_id": result["id"], "outcome": "cleared", "grace_allowed": False})
 
+    def _grace_allowance(self, key, year, course):
+        used = sum(g for (c, _), g in self._grace.get((key, year), {}).items() if c != course)
+        return max(0, min(5, 10 - used))
+
+    def _record_grace(self, key, year, result):
+        self._grace.setdefault((key, year), {})[(result["course"], result["kind"])] = result["grace"]
+
+    def _medical_april(self, year, class_name, course, key, event, result):
+        """An IX or XI annual paper missed with a medical certificate and sat in April: the same record as in III-VIII,
+        so the report's pending result gets its supplement and the open fact its resolution."""
+        self.reexams.append({"id": uid("reexamination", f"{key}:{year}:{course}"), "pupil_key": key, "session_year": year,
+                             "class": class_name, "course": course, "kind": "annual_paper_missed_medical",
+                             "first_result_id": None, "event_id": event["id"], "date": event["date"],
+                             "second_result_id": result["id"], "outcome": "cleared", "grace_allowed": False})
+
     def _missing_then_found(self, year, event, key, record):
         """A mark sheet page missing at entry, found and entered before the report (two versions kept)."""
         self.outcomes[year].remove(record)
@@ -333,8 +355,8 @@ class Assessment:
         paper = scheme["paper_max"]
         attendance_percent = self._attendance_percent(key, year)
         band_marks = next(m for floor, m in [(96, 5), (91, 4), (86, 3), (81, 2), (76, 1), (0, 0)] if half_up(attendance_percent) >= floor)
-        pt_shares = [self.raw(r) / r["raw_max"] if r["state"] == "present" else F(0) for r in pts]
-        pt_component = sum(pt_shares) / len(pt_shares) * 5
+        pt_shares = pt_proportions(pts)
+        pt_component = sum(pt_shares) / len(pt_shares) * 5 if pt_shares else F(0)
         internal_unrounded = {"attendance": F(band_marks), "periodic_tests": pt_component}
         for name, record in comps.items():
             internal_unrounded[name] = self.raw(record) or F(0)
@@ -363,10 +385,11 @@ class Assessment:
         elif class_name == "VIII":
             minimum_ok = annual_c >= 13 if not retest else annual_c >= 18
             status = "pass" if total >= 33 and minimum_ok else "fail"
-        if status == "fail" and not retest and class_name in ("V", "VIII") and minimum_ok and 33 - total <= 5:
+        if status == "fail" and not retest and class_name in ("V", "VIII") and minimum_ok and 33 - total <= self._grace_allowance(key, year, course):
             grace, status = 33 - total, "pass_with_grace"
-        contributions = {"mid_year": {"unrounded": fstr(mid_c_unrounded), "rounded": mid_c, "max": 20 if not retest else 0},
-                         "annual": {"unrounded": fstr(annual_c_unrounded), "rounded": annual_c, "max": 70 if retest else 50},
+        carries_70 = bool(retest) or mid["state"] in ("absent_approved", "exempt")
+        contributions = {"mid_year": {"unrounded": fstr(mid_c_unrounded), "rounded": mid_c, "max": 0 if carries_70 else 20},
+                         "annual": {"unrounded": fstr(annual_c_unrounded), "rounded": annual_c, "max": 70 if carries_70 else 50},
                          "internal": {"rounded": internal, "max": 30,
                                       "components": {k: {"unrounded": fstr(v), "rounded": half_up(v)} for k, v in internal_unrounded.items()}}}
         result = {"id": uid("subject_result", f"{key}:{year}:{course}" + (":retest" if retest else "")), "pupil_key": key,
@@ -379,6 +402,7 @@ class Assessment:
                   "result_date": (session_calendar(year).retest_days[0] + dt.timedelta(days=4) if retest
                                   else session_calendar(year).report_dates["annual"]).isoformat()}
         self.results.append(result)
+        self._record_grace(key, year, result)
         return result
 
     def _ensure_elementary_pass(self, year, class_name, course, scheme_key, key, pts, mid, annual, comps, result):
@@ -472,12 +496,13 @@ class Assessment:
                 result = self._sec_result(year, class_name, course, key, pt_records, mid_record, annual_record, comp_records,
                                           compartment=record, ensure=True)
                 result["notes"].append("annual paper missed with a medical certificate; sat in April with the compartment candidates")
+                self._medical_april(year, class_name, course, key, event, result)
                 continue
             self._sec_result(year, class_name, course, key, pt_records, mid_record, annual_record, comp_records)
 
     def _ia20(self, pt_records, comp_records):
-        shares = sorted([self.raw(r) / r["raw_max"] if r["state"] == "present" else F(0) for r in pt_records], reverse=True)[:2]
-        pt = sum(shares) / 2 * 5
+        shares = sorted(pt_proportions(pt_records), reverse=True)[:2]
+        pt = sum(shares) / len(shares) * 5 if shares else F(0)
         unrounded = {"periodic_tests_best_two": pt}
         for name, record in comp_records.items():
             unrounded[name] = self.raw(record) or F(0)
@@ -500,6 +525,7 @@ class Assessment:
             else:
                 target["raw"] = str(min(80, int(target["raw"]) + 1))
         self.results.append(result)
+        self._record_grace(key, year, result)
         self.result_index[(key, year, course)] = result
         return result
 
@@ -508,7 +534,8 @@ class Assessment:
         notes = []
         annual_record = compartment or annual
         annual_raw = self.raw(annual_record)
-        if mid["state"] in ("absent_approved", "exempt"):
+        mid_missed = mid["state"] in ("absent_approved", "exempt")
+        if mid_missed:
             mid_u, annual_u = F(0), (annual_raw or F(0)) / 80 * 80
             notes.append("mid-year paper missed with approval: promotion on the annual paper (Delhi rule 17(c))")
         else:
@@ -526,13 +553,13 @@ class Assessment:
         if not passed and annual_minimum and not compartment:
             needed = (max(0, math.ceil(F(80 * 33, 100)) - external) if new else 33 - total)
             internal_ok = (not new) or F(internal) >= F(20 * 33, 100)
-            if 0 < needed <= 5 and internal_ok:
+            if 0 < needed <= self._grace_allowance(key, year, course) and internal_ok:
                 grace, status = needed, "pass_with_grace"
         result = {"id": uid("subject_result", f"{key}:{year}:{course}" + (":compartment" if compartment else "")),
                   "pupil_key": key, "session": session_label(year), "class": class_name, "course": course,
                   "scheme_key": "sec-major", "calculation_version": SCHEMES["sec-major"]["calculation_version"] + (":new-ix" if new else ""),
-                  "contributions": {"mid_year": {"unrounded": fstr(mid_u), "rounded": mid_c, "max": 30},
-                                    "annual": {"unrounded": fstr(annual_u), "rounded": annual_c, "max": 50},
+                  "contributions": {"mid_year": {"unrounded": fstr(mid_u), "rounded": mid_c, "max": 0 if mid_missed else 30},
+                                    "annual": {"unrounded": fstr(annual_u), "rounded": annual_c, "max": 80 if mid_missed else 50},
                                     "internal": {"rounded": internal, "max": 20, "components": internal_detail}},
                   "external_weighted": external, "total": total + grace, "total_before_grace": total, "grace": grace,
                   "total_max": 100, "status": status, "grade": grade_ix(total + grace) if class_name == "IX" else None,
@@ -754,9 +781,9 @@ class Assessment:
             if internal_event:
                 pt_records = [self._outcome(year, e, key) for e in pts]
                 if course == "MAT041":
-                    best = sorted([self.raw(r) / 25 if r["state"] == "present" else F(0) for r in pt_records], reverse=True)[:2]
+                    best = sorted(pt_proportions(pt_records), reverse=True)[:2]
                     activities = half_up(F(proportion(key, area, year, f"{internal_event['key']}:activities", difficulty=-0.8)).limit_denominator(10 ** 6) * 10)
-                    parts = {"periodic_tests_best_two": half_up(sum(best) / 2 * 10), "mathematics_activities": activities}
+                    parts = {"periodic_tests_best_two": half_up(sum(best) / len(best) * 10) if best else 0, "mathematics_activities": activities}
                 else:
                     parts = {c: half_up(F(proportion(key, area, year, f"{internal_event['key']}:{c}", difficulty=-0.8)).limit_denominator(10 ** 6) * m)
                              for c, m in components}
@@ -770,6 +797,7 @@ class Assessment:
                 result = self._senior_result(year, course, key, spec, mid_record, annual_record, practical_records,
                                              internal_record, compartment=record, ensure=True)
                 result["notes"].append("annual paper missed with a medical certificate; sat in April with the compartment candidates")
+                self._medical_april(year, "XI", course, key, event, result)
                 continue
             self._senior_result(year, course, key, spec, mid_record, annual_record, practical_records, internal_record)
 
@@ -790,6 +818,7 @@ class Assessment:
                 target = compartment or annual
                 target["raw"] = str(min(theory_max, int(target["raw"]) + 1))
         self.results.append(result)
+        self._record_grace(key, year, result)
         self.result_index[(key, year, course)] = result
         self._senior_parts = getattr(self, "_senior_parts", {})
         self._senior_parts[(key, year, course)] = (spec, mid, annual, practicals, internal)
@@ -800,7 +829,8 @@ class Assessment:
         weights = XI_WEIGHTS[theory_max]
         annual_record = compartment or annual
         annual_raw = self.raw(annual_record)
-        if mid["state"] in ("absent_approved", "exempt"):
+        mid_missed = mid["state"] in ("absent_approved", "exempt")
+        if mid_missed:
             mid_u, annual_u = F(0), (annual_raw or F(0)) / theory_max * (weights["mid_year_theory"] + weights["annual_theory"])
         else:
             mid_u = (self.raw(mid) or F(0)) / theory_max * weights["mid_year_theory"]
@@ -820,13 +850,15 @@ class Assessment:
         status, grace = ("pass" if passed else "fail"), 0
         if not passed and annual_minimum and not compartment:
             needed = max(33 - total, math.ceil(F(theory_max * 33, 100)) - theory)
-            if 0 < needed <= 5 and F(internal_total) >= F(internal_max * 33, 100):
+            if 0 < needed <= self._grace_allowance(key, year, course) and F(internal_total) >= F(internal_max * 33, 100):
                 grace, status = needed, "pass_with_grace"
         result = {"id": uid("subject_result", f"{key}:{year}:{course}" + (":compartment" if compartment else "")),
                   "pupil_key": key, "session": session_label(year), "class": "XI", "course": course,
                   "scheme_key": f"senior-{course}-XI", "calculation_version": f"delhi-xi-2022-{course.lower()}-v1",
-                  "contributions": {"theory_mid_year": {"unrounded": fstr(mid_u), "rounded": half_up(mid_u), "max": weights["mid_year_theory"]},
-                                    "theory_annual": {"unrounded": fstr(annual_u), "rounded": half_up(annual_u), "max": weights["annual_theory"]},
+                  "contributions": {"theory_mid_year": {"unrounded": fstr(mid_u), "rounded": half_up(mid_u),
+                                                        "max": 0 if mid_missed else weights["mid_year_theory"]},
+                                    "theory_annual": {"unrounded": fstr(annual_u), "rounded": half_up(annual_u),
+                                                     "max": weights["mid_year_theory"] + weights["annual_theory"] if mid_missed else weights["annual_theory"]},
                                     "internal_or_practical": {"unrounded": fstr(practical_u), "rounded": internal_total, "max": internal_max}},
                   "external_weighted": theory, "total": total + grace, "total_before_grace": total, "grace": grace,
                   "total_max": 100, "status": status, "grade": grade_ix(total + grace),

@@ -20,7 +20,8 @@ from fractions import Fraction as F
 
 from .ability import strength
 from .assessment import fstr
-from .calendar import session_calendar, stage_range
+from .calendar import club_period_event, session_calendar, stage_range
+from .groups import CLUB_BANDS
 from .ids import uid
 from .lookup import name_on, principal_on
 from .plan import CLASSES, SESSION_YEARS, session_label
@@ -260,20 +261,21 @@ class Activities:
         groups = self.world.groups
         subs = {(s["date"], s["group_id"]): s["substitute_person_id"] for s in self.world.staffing.substitutions[year]
                 if s["course"] == "CLUB"}
-        whole_day = {e["date"]: e for e in calendar.events if e["whole_day"] and not e["cancelled"]}
         sessions = []
         for part in sorted(unit.parts, key=lambda p: p.group_id):
             group = groups.groups[part.group_id]
             adviser = tt.teachers[part.teacher].person["id"]
             club = group["role"]
+            band = CLUB_BANDS[group["class"]]
             for number, date in enumerate(calendar.working_saturdays, start=1):
                 iso = date.isoformat()
                 rng = stream(f"club:{part.group_id}:{iso}")
-                held = date not in whole_day
+                event = club_period_event(calendar, date, band)
+                held = event is None
                 session_id = uid("club_session", f"{part.group_id}:{iso}")
                 sessions.append({"id": session_id, "session": session_label(year), "group_id": part.group_id, "club": club,
                                  "date": iso, "period": 8, "status": "held" if held else "not_held",
-                                 "reason": None if held else f"whole-school event: {whole_day[date]['title']}",
+                                 "reason": None if held else f"school event: {event['title']}",
                                  "activity": rng.choice(CLUB_ACTIVITIES[club]) if held else None,
                                  "led_by_person_id": subs.get((iso, part.group_id), adviser) if held else None,
                                  "adviser_person_id": adviser, "room_id": uid("room", part.room),

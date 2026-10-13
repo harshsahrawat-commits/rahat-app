@@ -104,7 +104,8 @@ class Transport:
                                               "note": "fictional record; not a real certificate"})
 
     def _crew_validity(self, person, role, year):
-        kinds = (("driving_licence_transport", 1), ("medical_fitness", 1)) if role == "driver" else (("police_verification", 1), ("first_aid_training", 1))
+        # Police verification for every adult on a school bus, driver and attendant alike.
+        kinds = (("driving_licence_transport", 1), ("medical_fitness", 1), ("police_verification", 1)) if role == "driver" else (("police_verification", 1), ("first_aid_training", 1))
         for kind, _ in kinds:
             self.validity.append({"id": uid("validity", f"{person['id']}:{kind}:{year}"), "subject": role, "subject_id": person["id"],
                                   "kind": kind, "valid_from": f"{year}-03-15", "valid_to": f"{year + 1}-03-31",

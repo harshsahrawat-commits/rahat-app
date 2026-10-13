@@ -137,9 +137,9 @@ class Board:
                 date = theory_days[index % len(theory_days)]
                 theory = half_up(F(proportion(key, area_of(course), self.year, f"board:{class_name}:{course}", difficulty=0.1)).limit_denominator(10 ** 6) * theory_max)
                 if course == fail_subject:
-                    # Fails under both readings, but only in the theory paper: internal assessment stays at 33-60%.
+                    # Fails under both readings in the theory paper alone (15% of the theory maximum keeps the total
+                    # below 33 whatever the internal mark); the internal mark is the one the school submitted.
                     theory = math.floor(theory_max * F(15, 100))
-                    internal = max(math.ceil(internal_max * F(33, 100)), min(internal, math.floor(internal_max * F(60, 100))))
                 theory = self._ensure(theory, internal, theory_max, internal_max, course != fail_subject)
                 attempt_id = uid("board_attempt", f"{key}:{self.year}:{course}:main")
                 self.attempts.append({"id": attempt_id, "candidate_id": candidate_id, "entry_id": entry_id, "attempt": "main",

@@ -18,7 +18,7 @@ from .rng import stream
 
 THEORY_CAP = 35
 PRACTICAL_CAP = 18
-CLUB_CAP = 40
+CLUB_CAP = 35  # a club group is no larger than a Section, like every other teaching group
 CLUBS = [
     ("reading", "Readers' Circle"), ("expression", "Expression Club (English and Hindi)"),
     ("heritage", "Sanskrit and Heritage Club"), ("science", "Science Club"), ("mathematics", "Mathematics Club"),

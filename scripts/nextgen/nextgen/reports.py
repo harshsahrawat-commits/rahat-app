@@ -459,7 +459,8 @@ class Reports:
                           "released_by_person_id": principal_on(self.world, date)["id"],
                           "artifact_path": original["artifact_path"].replace("-v1.pdf", "-v2.pdf"),
                           "recorded_at": f"{date.isoformat()}T12:00:00+05:30"})
-        corrected["as_of"] = date.isoformat() if kind == "mark" else original["as_of"]
+        # A corrected report is the original snapshot with one field put right: it keeps the original's as-of date.
+        corrected["as_of"] = original["as_of"]
         self.reports.append(corrected)
         self.by_key[(key, year, period)] = corrected
         self.corrections.append({"id": correction_id, "number": f"NGPS/RC-CORR/{session_label(year)}/{number:02d}",

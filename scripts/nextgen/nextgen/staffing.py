@@ -12,7 +12,8 @@ falls on closed Saturdays or vacation days and in-house sessions after school.
 
 import datetime as dt
 
-from .calendar import closure_reasons, session_calendar, stage_range
+from .calendar import closure_reasons, club_period_event, session_calendar, stage_range
+from .groups import CLUB_BANDS
 from .ids import uid
 from .plan import CLASSES, SESSION_YEARS, STAGE_OF, session_label
 from .rng import stream
@@ -102,6 +103,7 @@ class Staffing:
         self.on_leave = {}        # (person_id, date) -> leave id
         self.substitutions = {}   # year -> list
         self.cpd = {}             # year -> list
+        self._eligible_cache = {} # (session start, Class) -> set of eligible dates
 
     def active_posts(self, year):
         start = dt.date(year, 4, 1)
@@ -135,6 +137,9 @@ class Staffing:
                 dept = department_key(post)
                 if any((person["id"], d) in self.on_leave for d in span):
                     continue
+                # Nobody takes leave on a day they are already booked to cover someone else's lesson.
+                if any(self._cover_state["busy"].get((post["post_key"], d)) for d in span):
+                    continue
                 if any(daily.get((dept, d), 0) >= DEPARTMENT_DAILY_CAP for d in span):
                     continue
                 leave_id = uid("staff_leave", f"{person['person_key']}:{year}:{span[0].isoformat()}")
@@ -155,6 +160,12 @@ class Staffing:
         return self.leaves[year]
 
     # -- cover -------------------------------------------------------------------
+    def _eligible(self, calendar, class_name):
+        key = (calendar.start, class_name)
+        if key not in self._eligible_cache:
+            self._eligible_cache[key] = set(calendar.eligible_days(class_name))
+        return self._eligible_cache[key]
+
     def _cover_span(self, year, post_key, person_id, span, leave_id):
         """Find a qualified, free substitute under cap for every lesson in the span; commit all or nothing."""
         tt = self.timetables[year]
@@ -170,7 +181,13 @@ class Staffing:
             for start, periods, unit, part in sorted(state["lessons"].get(post_key, {}).get(day_index, []), key=lambda x: (x[0], x[2].key)):
                 if unit.grid == "bal" and date not in calendar.bal_set:
                     continue
+                # Lessons that do not run need no cover: exams and events, X/XII Board study leave, and a club period
+                # taken by a school event.
                 if unit.form != "club" and state["nonteaching"].lost(date, unit.class_name, start, periods):
+                    continue
+                if unit.form != "club" and date not in self._eligible(calendar, unit.class_name):
+                    continue
+                if unit.form == "club" and club_period_event(calendar, date, CLUB_BANDS[tt.groups.groups[part.group_id]["class"]]):
                     continue
                 mask = period_mask(unit.grid, start, periods)
                 week = date.isocalendar()[:2]
@@ -333,16 +350,42 @@ class Staffing:
 
     @staticmethod
     def _balance_standards(plan, totals):
-        plan = list(plan)
-        order = sorted(range(len(plan)), key=lambda i: (-plan[i][1], i))
-        for standard, minimum in NPST_MINIMUM.items():
-            for i in order:
-                if totals[standard] >= minimum:
-                    break
-                current = plan[i][4]
-                if current == standard or totals[current] - plan[i][1] < NPST_MINIMUM[current]:
+        """Label the sessions so every NPST minimum is met, changing as few of the drawn labels as possible.
+
+        Sessions of the same length are interchangeable, so the search is over how many sessions of each length
+        each standard receives; the closest feasible split to the drawn one wins (ties in a fixed order)."""
+        from itertools import product
+        standards = list(NPST_MINIMUM)
+        sizes = sorted({item[1] for item in plan})
+        have = {size: sum(1 for item in plan if item[1] == size) for size in sizes}
+        drawn = {(s, size): sum(1 for item in plan if item[1] == size and item[4] == s) for s in standards for size in sizes}
+        best = None
+        ranges = [range(have[size] + 1) for size in sizes]
+        for first in product(*ranges):
+            for second in product(*ranges):
+                if any(a + b > have[size] for a, b, size in zip(first, second, sizes)):
                     continue
-                totals[current] -= plan[i][1]
-                totals[standard] += plan[i][1]
-                plan[i] = plan[i][:4] + (standard,) + plan[i][5:]
-        return plan
+                third = tuple(have[size] - a - b for a, b, size in zip(first, second, sizes))
+                split = dict(zip(standards, (first, second, third)))
+                if any(sum(n * size for n, size in zip(split[s], sizes)) < NPST_MINIMUM[s] for s in standards):
+                    continue
+                distance = sum(abs(split[s][i] - drawn[(s, size)]) for s in standards for i, size in enumerate(sizes))
+                key = (distance, first, second)
+                if best is None or key < best[0]:
+                    best = (key, split)
+        if best is None:
+            return list(plan)
+        target = {(s, size): best[1][s][i] for s in standards for i, size in enumerate(sizes)}
+        result, pending = list(plan), []
+        for i, item in enumerate(plan):
+            key = (item[4], item[1])
+            if target.get(key, 0) > 0:
+                target[key] -= 1
+            else:
+                pending.append(i)
+        for i in pending:
+            item = plan[i]
+            standard = next(s for s in standards if target[(s, item[1])] > 0)
+            target[(standard, item[1])] -= 1
+            result[i] = item[:4] + (standard,) + item[5:]
+        return result

@@ -311,3 +311,16 @@ def stage_range(spec):
         return list(CLASSES)
     first, last = spec.split("-")
     return list(CLASSES[CLASSES.index(first):CLASSES.index(last) + 1])
+
+
+def club_period_event(calendar, date, classes):
+    """The held event that takes a club band's Saturday club period (period 8) on `date`, or None.
+
+    A whole-day event takes the whole day of its Classes and any other event periods 7-8. A club mixes its band's
+    Classes, so it does not meet if any of them is at an event; its other members then have no club that Saturday
+    (club records, cover and delivered hours all follow this one rule)."""
+    for event in calendar.events:
+        if event["date"] == date and not event["cancelled"]:
+            if set(classes) & set(stage_range(event["stages"])):
+                return event
+    return None

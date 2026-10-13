@@ -1,7 +1,7 @@
 """Generate the NextGen offline package.
 
 Usage (from scripts/nextgen, with the pinned virtual environment):
-    .venv/bin/python generate.py [--out ../../artifacts/nextgen/v1] [--stage all|canonical|documents|fixtures|package]
+    .venv/bin/python generate.py [--out ../../artifacts/nextgen/v1] [--stage all|canonical|documents|fixtures|validate|package]
 
 Stage "canonical" builds every canonical record family from
 docs/nextgen-plan.json and the seed, and writes canonical/<family>.jsonl
@@ -10,9 +10,10 @@ and the private expected/ reference data. Stage "documents" renders the
 complete source-document families from those records into sources/complete/
 and adds the source_artifacts and canonical_links families. Stage "fixtures"
 writes the 240 representative and 60 negative fixtures with their inventories
-and private answer keys. Stage "package" freezes the approved brief, writes
-the README, the manifest (reading validation/ if validate_package.py has run)
-and the archive. "all" (the default) runs the four in order, each in its own
+and private answer keys. Stage "validate" runs the independent validators
+(validate_package.py) into validation/. Stage "package" freezes the approved
+brief, writes the README, the manifest (with the validation's expected counts)
+and the archive. "all" (the default) runs the five in order, each in its own
 process so each starts with free memory. Output is deterministic: no clock,
 no global randomness, sorted keys; PYTHONHASHSEED is fixed so no set order can
 leak. The pinned files in reference-sources/ are left alone.
@@ -81,7 +82,14 @@ def package_stage(out):
           f"{count:,} files archived in {archive.name}, SHA-256 {digest[:16]}...")
 
 
-STAGES = {"canonical": canonical_stage, "documents": documents_stage, "fixtures": fixtures_stage, "package": package_stage}
+def validate_stage(out):
+    """The independent validators (validate_package.py); a failure is recorded in validation/ and the manifest, not fatal here."""
+    code = subprocess.run([sys.executable, str(HERE / "validate_package.py"), "--out", str(out)], cwd=HERE).returncode
+    print("validation: all checks passed" if code == 0 else "validation: failures recorded in validation/report.md")
+
+
+STAGES = {"canonical": canonical_stage, "documents": documents_stage, "fixtures": fixtures_stage, "validate": validate_stage,
+          "package": package_stage}
 
 
 def main():
