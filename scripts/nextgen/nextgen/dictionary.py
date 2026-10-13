@@ -62,14 +62,17 @@ RULES = {
             "a concession is never a payment",
     "transport": "48 pupil seats a bus; an authorised adult receives Balvatika-V pupils at the stop; temporary pickups need a dated "
                  "written authorisation; classroom and transport attendance are separate",
-    "uniqueness": "every record's id is unique within its family and across the package; other natural keys are listed per family",
+    "uniqueness": "every record's id is unique within its family and across the package, with one deliberate exception: a person who is "
+                  "both a staff member and a guardian keeps one person id in staff_members and guardians (the same human in two roles); "
+                  "other natural keys are listed per family",
 }
 
 # Fields whose distinct values are collected into allowed_values.
 VALUE_FIELDS = {"status", "state", "kind", "outcome", "role", "method", "head", "purpose", "direction", "reason_key", "relationship",
                 "structure", "category", "pool", "measure", "form", "card", "period", "catalogue", "scale", "level", "leave_type",
                 "transport_band", "council", "grid", "day_kind", "point", "action", "result", "attempt", "subject", "gate", "met",
-                "house", "club", "field", "noticed_by", "session", "class", "section", "fuel", "applies_to", "member_kind", "type"}
+                "house", "club", "field", "noticed_by", "session", "class", "section", "fuel", "applies_to", "member_kind", "type",
+                "media_type", "completeness", "domain", "language"}
 
 
 def family(description, unique=None, group=None):
@@ -218,6 +221,10 @@ FAMILIES = {
     "unresolved_facts": family("Facts that were open when first recorded", group="provenance"),
     "fact_resolutions": family("How and when each open fact was resolved", ["id", "fact_id"], "provenance"),
     "corrections": family("One index of every correction across families, originals retained", group="provenance"),
-    "source_artifacts": family("Every rendered document with its path, hash, issue date and version", ["id", "path"], "provenance"),
-    "canonical_links": family("Which canonical records each rendered document carries", group="provenance"),
+    "source_artifacts": family("Every rendered document under sources/complete with its path, SHA-256, size, page/sheet/row count, issue "
+                               "date, version and the version it supersedes", ["id", "path"], "provenance"),
+    "canonical_links": family("Which canonical records each rendered document carries: either one record_id, or a selector matching "
+                              "record_count records (each selector key is a field that must equal its value, except 'part', the "
+                              "per-session file, and 'via:<field>', whose value selects the referenced record in another family)",
+                              ["id", "artifact_id+family+record_id|selector"], "provenance"),
 }

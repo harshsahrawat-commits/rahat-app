@@ -44,19 +44,22 @@ def build_authority(world, activities):
         start, end = f"{year}-04-01", f"{year + 1}-03-31"
         current = {}
 
-        def add(role, scope, person_id, basis, post_key=None, group_id=None):
-            key = (role, scope)
-            record = {"id": uid("authority", f"{year}:{role}:{scope}"), "session": label, "role": role, "scope": scope,
+        def add(role, scope, person_id, basis, post_key=None, group_id=None, per_post=False):
+            # An office held by several posts (two records officers, two nurses) has one assignment per post.
+            key = (role, scope, post_key) if per_post else (role, scope)
+            stable = f"{year}:{role}:{scope}" + (f":{post_key}" if per_post else "")
+            record = {"id": uid("authority", stable), "session": label, "role": role, "scope": scope,
                       "authority": basis, "person_id": person_id, "post_key": post_key, "group_id": group_id,
                       "valid_from": start, "valid_to": end, "granted_by_role": "principal" if role != "principal" else "manager",
                       "recorded_at": f"{year}-03-28T10:00:00+05:30", "grants_rahat_access": False}
             rows.append(record)
             current[key] = record
         for pool, basis, scope in POST_AUTHORITY:
-            for post_key in posts_in(world, pool):
+            posts = posts_in(world, pool)
+            for post_key in posts:
                 post = next(p for p in world.staff["posts"] if p["post_key"] == post_key)
                 person = holder(world, post_key, start)
-                add(pool, scope or post.get("wing") or post_key, person["id"], basis, post_key=post_key)
+                add(pool, scope or post.get("wing") or post_key, person["id"], basis, post_key=post_key, per_post=len(posts) > 1 and bool(scope))
         for responsibility in world.timetables[year].responsibilities + [r for r in activities.responsibilities if r["session"] == label]:
             add(responsibility["role"], responsibility["scope"], responsibility["person_id"],
                 RESPONSIBILITY_AUTHORITY[responsibility["role"]], post_key=responsibility["post_key"])
@@ -72,7 +75,7 @@ def build_authority(world, activities):
         for key, record in sorted(current.items()):
             before = previous.get(key)
             if before and before["person_id"] != record["person_id"] and record["role"] != "subject_teacher":
-                changes.append({"id": uid("authority_change", f"{year}:{key[0]}:{key[1]}"), "session": label, "role": key[0],
+                changes.append({"id": uid("authority_change", f"{year}:" + ":".join(k for k in key if k)), "session": label, "role": key[0],
                                 "scope": key[1], "from_person_id": before["person_id"], "to_person_id": record["person_id"],
                                 "effective_date": start, "previous_assignment_id": before["id"], "new_assignment_id": record["id"],
                                 "order_no": None, "ordered_by_role": record["granted_by_role"],

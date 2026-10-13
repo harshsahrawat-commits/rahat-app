@@ -74,6 +74,7 @@ class Assessment:
         self.attendance = attendance
         self.inclusion = inclusion
         self.events = []
+        self.event_index = {}
         self.outcomes = {year: [] for year in SESSION_YEARS}
         self.results = []
         self.promotions = []
@@ -97,6 +98,9 @@ class Assessment:
     def _event(self, year, class_name, group_id, course, purpose, date, raw_max, number=None, minutes=None,
                scheme=None, scope=None, contributes=None, sections=None):
         key = f"{year}:{class_name}:{group_id}:{course}:{purpose}:{number or 0}"
+        if key in self.event_index:
+            # One sitting per group: several pupils re-taking the same test share one event.
+            return self.event_index[key]
         event = {"id": uid("assessment_event", key), "key": key, "session": session_label(year), "class": class_name,
                  "course": course, "purpose": purpose, "number": number, "date": date.isoformat() if date else None,
                  "raw_max": raw_max, "duration_minutes": minutes, "scheme_key": scheme, "syllabus_scope": scope,
@@ -104,6 +108,7 @@ class Assessment:
                  "assessor_person_id": self.group_teacher[year].get(group_id),
                  "calculation_version": SCHEMES.get(scheme, {}).get("calculation_version") if scheme in SCHEMES else scheme}
         self.events.append(event)
+        self.event_index[key] = event
         return event
 
     def _outcome(self, year, event, pupil_key, raw=None, state=None, area=None, difficulty=0.0, components=None,

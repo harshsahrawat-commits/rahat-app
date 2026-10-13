@@ -126,3 +126,16 @@ def variant_of(name, rng):
     index = rng.choice(choices)
     words[index] = rng.choice(VARIANTS[words[index]])
     return " ".join(words)
+
+
+def keying_slip(name):
+    """A typing slip a clerk might make in a name: one letter of a doubled pair dropped, else two
+    adjacent letters after the first swapped ('Pereira' -> 'Periera'). Deterministic for a given name."""
+    for i in range(1, len(name)):
+        if name[i] == name[i - 1] and name[i].isalpha():
+            return name[:i] + name[i + 1:]
+    middle = len(name) // 2
+    for i in sorted(range(1, len(name) - 1), key=lambda p: (abs(p - middle), p)):
+        if name[i] != name[i + 1] and name[i].isalpha() and name[i + 1].isalpha():
+            return name[:i] + name[i + 1] + name[i] + name[i + 2:]
+    return name + name[-1]

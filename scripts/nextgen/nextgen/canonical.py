@@ -11,6 +11,7 @@ allowed values in dictionaries.json.
 """
 
 import datetime as dt
+import json
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -28,6 +29,24 @@ class CanonicalSink:
         self.canonical = self.out / "canonical"
         self.world_ref = world_ref          # a callable returning the pipeline's World once it exists
         self.families = {}                  # family -> {"files": {path: count}, "fields": {field: set(types)}, "values": {...}}
+
+    @classmethod
+    def resume(cls, out, drop=()):
+        """A sink that already knows the families written under out/canonical (read back from schema.json and
+        dictionaries.json), so the documents stage can add its provenance families and rewrite both files.
+        Families named in `drop` are forgotten and their files removed, to be written again."""
+        sink = cls(out, lambda: None)
+        schema = json.loads((sink.canonical / "schema.json").read_text(encoding="utf-8"))
+        dictionary = json.loads((sink.canonical / "dictionaries.json").read_text(encoding="utf-8"))
+        for family, info in schema["families"].items():
+            if family in drop:
+                for path in info["files"]:
+                    (sink.out / path).unlink(missing_ok=True)
+                continue
+            sink.families[family] = {"files": dict(info["files"]),
+                                     "fields": {f: set(types) for f, types in info["fields"].items()},
+                                     "values": {f: set(values) for f, values in dictionary["families"][family]["allowed_values"].items()}}
+        return sink
 
     # -- cleaning -----------------------------------------------------------------------------------
     def clean(self, record, id_from=None):

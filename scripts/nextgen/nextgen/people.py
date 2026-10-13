@@ -391,9 +391,10 @@ class Population:
                     slip = true_dob + dt.timedelta(days=1 if true_dob < hi else -1)
                 old, new = slip.isoformat(), true_dob.isoformat()
             else:
-                old = pupil[kind]
-                variant = names.variant_of(old, crng)
-                new = variant or (old[:-1] if len(old) > 4 and old.endswith("a") else old + "a")
+                # The register first held a misspelling (a known transliteration variant, else a keying slip);
+                # the correction restores the pupil's real name, which is what the pupil keeps.
+                new = pupil[kind]
+                old = names.variant_of(new, crng) or names.keying_slip(new)
             # The record held the wrong value until the correction: the original is what was registered.
             pupil.setdefault("identity_history", []).append({"field": kind, "value": old, "until": date.isoformat()})
             pupil[kind] = new
