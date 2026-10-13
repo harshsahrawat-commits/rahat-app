@@ -1,0 +1,626 @@
+{
+  "artifact_hashes": {
+    "canonical/canonical_links.jsonl": "0592857c764bb37edd921072d175ddbe4adfacf58afd66a685c4a6f8dae1e3c6",
+    "canonical/dictionaries.json": "a4519f7ddc54c5fd884960180d56e7172a3e0254c4b41988807d1bad0904b611",
+    "canonical/schema.json": "6d6c55343002e5ee0597fc8b45afba51a8728218997f7527bd6923840dabefbe",
+    "canonical/source_artifacts.jsonl": "aff5bb9339e5a76ec3d310293558c13466227da72a690d736883453dafc128c8",
+    "docs/nextgen-plan.json": "cdf69c5e9b25b364cd53340ed5466ea537d61ffb3eebce168db235672c6134a4",
+    "expected/representative/pairs.json": "4c8e5c7903cf1014f3ccabe190eeee6e7e75d61781b4550fcd1afc4570cf4c5e",
+    "fixtures/negative/inventory.json": "2a7ad67eddcb63c21b0cf5561e2050b75ee91e4ab457dffc273da71b30294adc",
+    "sources/representative/inventory.json": "3df031931f4f75fd8ce7434657aca7194a2d3944214865b746a7ad7cfe6f01c4"
+  },
+  "checks": [
+    {
+      "actual": 9384963,
+      "examples": [],
+      "expected": 9384963,
+      "failures": 0,
+      "name": "schema_types",
+      "notes": [
+        "a field on only some records of a family must be listed as optional in canonical/dictionaries.json"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
+      "title": "Every record's fields and JSON types match canonical/schema.json, and a field missing from some records is declared optional"
+    },
+    {
+      "actual": 9384963,
+      "examples": [],
+      "expected": 9384963,
+      "failures": 0,
+      "name": "ids_unique",
+      "notes": [
+        "40 people are both a staff member and a guardian and keep one person id in both families (documented exception)",
+        "ids in the seven largest families (pupil and staff attendance, boarding, feedback, club and event participation, links) are checked within their family"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
+      "title": "Ids are unique within each family and across the package (the staff-parent person exception only)"
+    },
+    {
+      "actual": 32014959,
+      "examples": [],
+      "expected": 32014959,
+      "failures": 0,
+      "name": "references_resolve",
+      "notes": [
+        "expected = every reference value found, at any depth; a failure is one that does not resolve",
+        "22 Society/SMC members from outside the school are identified by their governance_members record only"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
+      "title": "Every *_id / *_ids value, nested ones included, resolves to a record in the package (registry ids to the registry)"
+    },
+    {
+      "actual": 13583,
+      "examples": [],
+      "expected": 13583,
+      "failures": 0,
+      "name": "population_flow",
+      "notes": [
+        "555 Section changes, all at XI entry (stream allocation)"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
+      "title": "35 per Section, 175 per Class, 2,625 per session, 175 new Balvatika-I a year, 3,325 pupils, one Class up each April, no withdrawal, return, repeat or Section move except at XI"
+    },
+    {
+      "actual": 376990,
+      "examples": [],
+      "expected": 376990,
+      "failures": 0,
+      "name": "ages_and_chronology",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
+      "title": "Age on 31 March before entry (Balvatika-I 3+, one more per Class), birth before admission, admission before enrolment, guardians old enough for their children, dated records inside the record period"
+    },
+    {
+      "actual": 15229,
+      "examples": [],
+      "expected": 15229,
+      "failures": 0,
+      "name": "excluded_scenarios_absent",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
+      "title": "No withdrawal, transfer, return, repeat, reserved-admission or alternative-medium record"
+    },
+    {
+      "actual": 6370,
+      "examples": [],
+      "expected": 6370,
+      "failures": 0,
+      "name": "family_records",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
+      "title": "A child shares the father's surname and a mother with another surname marks the family as having different surnames; a staff parent's occupation is their NextGen post; contact changes fall while a child is enrolled"
+    },
+    {
+      "actual": 1826,
+      "examples": [],
+      "expected": 1826,
+      "failures": 0,
+      "name": "calendar_open_days",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "Every date's Balvatika and I-XII open flags equal the plan's calendar (validate_brief.py rule)"
+    },
+    {
+      "actual": 2905000,
+      "examples": [],
+      "expected": 2905000,
+      "failures": 0,
+      "name": "pupil_attendance_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "One attendance record per enrolled pupil and eligible date (stage open days less Board study leave); none on closed or ineligible dates"
+    },
+    {
+      "actual": 329207,
+      "examples": [],
+      "expected": 329207,
+      "failures": 0,
+      "name": "staff_attendance_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "One record per post holder (on 1 April) and contracted date: I-XII open days, Balvatika days for early-years assistants"
+    },
+    {
+      "actual": 324788,
+      "examples": [],
+      "expected": 324788,
+      "failures": 0,
+      "name": "assessment_outcome_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "Every eligible pupil has an outcome for every event of their group: all members for a regular event, the approved absentees for a re-test, the named pupil for an April paper"
+    },
+    {
+      "actual": 324788,
+      "examples": [],
+      "expected": 324788,
+      "failures": 0,
+      "name": "outcome_versions",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "Each pupil-event chain starts at version 1 and every later version names the one it supersedes"
+    },
+    {
+      "actual": 26280,
+      "examples": [],
+      "expected": 26280,
+      "failures": 0,
+      "name": "report_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "Two formal reports (mid-year, annual) per enrolment, and a version 2 for each of the 30 corrections"
+    },
+    {
+      "actual": 52500,
+      "examples": [],
+      "expected": 52500,
+      "failures": 0,
+      "name": "ptm_invitation_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "Every enrolled pupil's family is invited to each of the session's four PTMs"
+    },
+    {
+      "actual": 140875,
+      "examples": [],
+      "expected": 140875,
+      "failures": 0,
+      "name": "feedback_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "One monthly feedback note per enrolled pupil for each month with eligible days for the Class"
+    },
+    {
+      "actual": 744100,
+      "examples": [],
+      "expected": 744100,
+      "failures": 0,
+      "name": "competency_observation_keys",
+      "notes": [
+        "744,100 observations cover 744,100 pupil-area-month keys"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "At least one observation (or a dated not-observed reason) per pupil, stage learning area and month with eligible days"
+    },
+    {
+      "actual": 137200,
+      "examples": [],
+      "expected": 137200,
+      "failures": 0,
+      "name": "term_grade_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "One term grade per pupil, stage learning area and term"
+    },
+    {
+      "actual": 203509,
+      "examples": [],
+      "expected": 203509,
+      "failures": 0,
+      "name": "fee_charge_keys",
+      "notes": [
+        "42 months carry two pro-rated transport lines (stop changes billed before the 1st); 6 supplementary lines for changes known after the 1st"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "Twelve tuition lines per enrolment; a transport line for every month an assignment covers, never June; supplementary lines only for late stop changes"
+    },
+    {
+      "actual": 47916,
+      "examples": [],
+      "expected": 47916,
+      "failures": 0,
+      "name": "trip_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "An AM and a PM trip for every route version and open day of the stage it serves"
+    },
+    {
+      "actual": 1914660,
+      "examples": [],
+      "expected": 1914660,
+      "failures": 0,
+      "name": "boarding_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "One boarding/handover record per trip and every rider assigned to that route and direction on that date"
+    },
+    {
+      "actual": 191100,
+      "examples": [],
+      "expected": 191100,
+      "failures": 0,
+      "name": "club_participation_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "Every member of a club group has a state for each of its Saturday club sessions on which their Class is in school"
+    },
+    {
+      "actual": 221550,
+      "examples": [],
+      "expected": 221550,
+      "failures": 0,
+      "name": "event_participation_keys",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only coverage",
+      "title": "Every enrolled pupil of an event's Classes has a state for the event when it falls on their Class's school day"
+    },
+    {
+      "actual": 562707,
+      "examples": [],
+      "expected": 562707,
+      "failures": 0,
+      "name": "timetable_clashes",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "No teacher, room or pupil is in two lessons at the same clock time on any day"
+    },
+    {
+      "actual": 4341,
+      "examples": [],
+      "expected": 4341,
+      "failures": 0,
+      "name": "group_sizes",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "Theory groups at most 35 pupils, practical batches at most 18"
+    },
+    {
+      "actual": 850,
+      "examples": [],
+      "expected": 850,
+      "failures": 0,
+      "name": "teacher_loads",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "Weekly periods within 28 (coordinators 18, heads of department 22), Saturday counted in the same week"
+    },
+    {
+      "actual": 15791,
+      "examples": [],
+      "expected": 15791,
+      "failures": 0,
+      "name": "teacher_qualifications",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "Every lesson's teacher holds a qualification its course requires"
+    },
+    {
+      "actual": 24762,
+      "examples": [],
+      "expected": 24762,
+      "failures": 0,
+      "name": "leave_cover",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "Every lesson of a teacher on leave that runs that day is covered by a qualified substitute who is free and not on leave; no cover is booked for a lesson that did not run"
+    },
+    {
+      "actual": 3985,
+      "examples": [],
+      "expected": 3985,
+      "failures": 0,
+      "name": "delivered_periods",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "Delivered periods per Section and course recounted from the slots, the calendar and the lost lessons equal the delivered_time records"
+    },
+    {
+      "actual": 800,
+      "examples": [],
+      "expected": 800,
+      "failures": 0,
+      "name": "time_requirements",
+      "notes": [
+        "80 reported-only (not gated) results fall short: IT 402 and HPE syllabus design hours, as the README records"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "Time requirements recounted (school days, instructional hours, course hours including the tagged CT/AI periods) equal the time_checks records; gated ones are met"
+    },
+    {
+      "actual": 935,
+      "examples": [],
+      "expected": 935,
+      "failures": 0,
+      "name": "cpd_hours",
+      "notes": [
+        "850 timetabled teacher-sessions; CPD records for 935 staff-sessions (teachers, specialists, leaders)"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "Each teacher completes at least 50 CPD hours a session: 25 external, 25 in-house, NPST 12/24/14"
+    },
+    {
+      "actual": 47,
+      "examples": [],
+      "expected": 47,
+      "failures": 0,
+      "name": "specialist_ratios",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only timetable",
+      "title": "Special Educator caseloads within 1:10 (primary) and 1:15 (above) on every date; counsellor posts at least one per 500 pupils (wellness) and 2 for IX-XII (career)"
+    },
+    {
+      "actual": 36224,
+      "examples": [],
+      "expected": 36224,
+      "failures": 0,
+      "name": "subject_results_recomputed",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only marks",
+      "title": "Every subject result's contributions, total, grade and status recomputed from its outcomes under the specification's weights, rounding, minima and grace rules"
+    },
+    {
+      "actual": 26280,
+      "examples": [],
+      "expected": 26280,
+      "failures": 0,
+      "name": "report_attendance",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only marks",
+      "title": "Each report's attendance (present, approved and unexcused absence, exempt, days, percentage) equals a recount of the attendance records up to its as-of date (the original's date for a corrected report); the originals of the planned attendance corrections differ, as their correction records say"
+    },
+    {
+      "actual": 26275,
+      "examples": [],
+      "expected": 26275,
+      "failures": 0,
+      "name": "report_as_of",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only marks",
+      "title": "Each report shows only what was recorded by its issue date: marks as the version current then, results dated by then, competency grades from the term grades, the Board result pending on X/XII annual reports"
+    },
+    {
+      "actual": 30,
+      "examples": [],
+      "expected": 30,
+      "failures": 0,
+      "name": "report_corrections_applied",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only marks",
+      "title": "Each corrected report differs from its original exactly in the corrected field, names the version it supersedes and keeps the original"
+    },
+    {
+      "actual": 12250,
+      "examples": [],
+      "expected": 12250,
+      "failures": 0,
+      "name": "promotions",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only marks",
+      "title": "Every pupil below XII is promoted once a session to the next Class, provisionally on the annual report and finally by the April paper or the Board result; the next enrolment is in that Class"
+    },
+    {
+      "actual": 4515,
+      "examples": [],
+      "expected": 4515,
+      "failures": 0,
+      "name": "board_results",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only marks",
+      "title": "Board statements: subject total = theory + submitted internal/practical; a subject passes with 33% of the theory maximum and 33 overall; amendments supersede their original; candidates need 75% attendance; every XII completion carries the final result"
+    },
+    {
+      "actual": 209431,
+      "examples": [],
+      "expected": 209431,
+      "failures": 0,
+      "name": "exam_timetable",
+      "notes": [
+        "sittings: tests, papers, practical exams, re-tests and April papers; Board papers are the Board's, so only their dates are checked"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only exams",
+      "title": "No pupil has two sittings on a date; one date per Board paper; school assessment dated on open days"
+    },
+    {
+      "actual": 186072,
+      "examples": [],
+      "expected": 186072,
+      "failures": 0,
+      "name": "sittings_follow_register",
+      "notes": [
+        "12 sittings fall on dates with no register record (April papers after the record period, or Board study leave)"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only exams",
+      "title": "Every sitting agrees with the pupil's attendance record for its date"
+    },
+    {
+      "actual": 9964,
+      "examples": [],
+      "expected": 9964,
+      "failures": 0,
+      "name": "board_grades",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only exams",
+      "title": "Every Board statement grade is the positional grade its total earns (E when failed)"
+    },
+    {
+      "actual": 203557,
+      "examples": [],
+      "expected": 203557,
+      "failures": 0,
+      "name": "fee_charges",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only fees",
+      "title": "Every charge line recomputed: tuition at the plan's stage rate, transport pro-rated by calendar days at the band rate, no June transport, raised on the 1st and due on the 10th, the largest concession only"
+    },
+    {
+      "actual": 109593,
+      "examples": [],
+      "expected": 109593,
+      "failures": 0,
+      "name": "fee_money",
+      "notes": [
+        "109,593 payments, 211,251 allocation lines (45 reversed), 10 returned cheques, 5 refunds"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only fees",
+      "title": "Payments, receipts, allocations, returned cheques, duplicate notifications and refunds reconcile in paise; allocations go to the oldest outstanding month"
+    },
+    {
+      "actual": 16,
+      "examples": [],
+      "expected": 16,
+      "failures": 0,
+      "name": "duplicate_notifications",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only fees",
+      "title": "A bank notification received twice is recorded once: no second receipt or allocation"
+    },
+    {
+      "actual": 18200,
+      "examples": [],
+      "expected": 18200,
+      "failures": 0,
+      "name": "fee_balances",
+      "notes": [
+        "79 pupils owe fees at the cutoff 2026-09-28: 3.0% of the 2625 pupils of 2025-26"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only fees",
+      "title": "Each pupil's charged, relieved, paid and outstanding totals recomputed at every session end and at the cutoff; the arrears share at the cutoff reported"
+    },
+    {
+      "actual": 105,
+      "examples": [],
+      "expected": 105,
+      "failures": 0,
+      "name": "route_timings",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only transport",
+      "title": "Stop times run in order; AM runs reach school by 7:20 (Balvatika 8:20) and PM runs leave at 1:50 (Balvatika 12:35); riders at the start fit the bus"
+    },
+    {
+      "actual": 47916,
+      "examples": [],
+      "expected": 47916,
+      "failures": 0,
+      "name": "trip_capacity",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only transport",
+      "title": "Every trip carries at most its 48 pupil seats; its rider counts equal its boarding records"
+    },
+    {
+      "actual": 47906,
+      "examples": [],
+      "expected": 47906,
+      "failures": 0,
+      "name": "trip_crews_and_buses",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only transport",
+      "title": "Every trip has a bus, driver and attendant with valid fictional papers on the date; none is on two trips at once, and a bus has 10 minutes between runs"
+    },
+    {
+      "actual": 1914244,
+      "examples": [],
+      "expected": 1914244,
+      "failures": 0,
+      "name": "rider_eligibility_handover",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only transport",
+      "title": "Every rider is enrolled with a school day on the date; Balvatika-V afternoon drops end with a handover to an authorised adult, a dated temporary pickup or a return to school; cancelled trips carry only 'trip cancelled'"
+    },
+    {
+      "actual": 31454,
+      "examples": [],
+      "expected": 31454,
+      "failures": 0,
+      "name": "document_files",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only documents",
+      "title": "Every rendered document exists with the size and SHA-256 its source_artifact records"
+    },
+    {
+      "actual": 28606,
+      "examples": [],
+      "expected": 28606,
+      "failures": 0,
+      "name": "pdf_documents",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only documents",
+      "title": "Every PDF opens with the recorded page count; every page carries the label; the identifiers are in the text; no missing glyph; no text off the page; fonts embedded"
+    },
+    {
+      "actual": 2847,
+      "examples": [],
+      "expected": 2847,
+      "failures": 0,
+      "name": "spreadsheet_and_csv_documents",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only documents",
+      "title": "Every XLSX opens with the label on each sheet and the recorded sheet count; every CSV parses with the recorded row count and a nextgen-demo- name"
+    },
+    {
+      "actual": 240,
+      "examples": [],
+      "expected": 240,
+      "failures": 0,
+      "name": "representative_fixtures",
+      "notes": [
+        "10 matched pairs; features covered: alias_spelling, faint, formula_with_cached_value, handwritten, identical_names, interview_transcript, leading_zero_ids, mistaken_statement, multi_page, multi_purpose, repeated_content, reply_thread, rotated, stale_cached_total, superseded_version, twin, voice_note_transcript"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only documents",
+      "title": "240 representative files match their inventory (hash), 30 per format and per area, carry their labels, and cover every required feature and matched-pair kind"
+    },
+    {
+      "actual": 49,
+      "examples": [],
+      "expected": 49,
+      "failures": 0,
+      "name": "visual_review",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only documents",
+      "title": "Every template, stage, period, correction, simulated statement, scan and photo in the stratified set was looked at; each note names the exact file (SHA-256) it judged, so a changed template needs a new review"
+    },
+    {
+      "actual": 60,
+      "examples": [],
+      "expected": 60,
+      "failures": 0,
+      "name": "negative_fixtures",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only negatives",
+      "title": "60 negative inputs (15 case families x 4) under neutral names, each with an answer key giving an allowed response; family 9 holds the Class X borderline case requiring rule clarification"
+    },
+    {
+      "actual": 31965,
+      "examples": [],
+      "expected": 31965,
+      "failures": 0,
+      "name": "answer_key_separation",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only negatives",
+      "title": "No input under sources/ or fixtures/ carries an answer-key field; no canonical record or document points at a fixture; every representative fixture's answer key exists and its canonical facts resolve"
+    },
+    {
+      "actual": 187,
+      "examples": [],
+      "expected": 187,
+      "failures": 0,
+      "name": "corrections_keep_originals",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only negatives",
+      "title": "Every correction names an original that still exists; every superseded report, statement and document keeps its original file"
+    },
+    {
+      "actual": 161,
+      "examples": [],
+      "expected": 161,
+      "failures": 0,
+      "name": "family_counts",
+      "notes": [
+        "bases: catalogue 4, constant 77, enumeration 13, relation 37, simulated 30"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only counts",
+      "title": "Every canonical family, document family and fixture set has the count its basis predicts"
+    }
+  ],
+  "failures": 0,
+  "format": "nextgen.validation.v1",
+  "reproduce": "cd scripts/nextgen && .venv/bin/python validate_package.py",
+  "seed": "nextgen-school-2026-09-28-v1",
+  "status": "all checks passed with zero failures",
+  "unsupported": [
+    "Hindi and mixed-language representative fixtures: dropped by the owner's English-only decision of 12 October 2026 (the contract's 8 x 3 x 10 became 8 x 30 English files).",
+    "Text inside PNG scans and JPEG photos is not read back by machine (no OCR is used); they are covered by the visual review and by the facts in their answer keys.",
+    "Board grades are positional against a synthetic reference distribution kept under expected/; they are not recomputed here, while every Board total, pass and attempt link is.",
+    "The RTE Schedule's teacher working and preparation hours are not encoded: the Act could not be fetched on 12 October 2026.",
+    "The legal and regulatory scope is the approved demo scope only; omitted areas are listed in manifest.json, not certified."
+  ]
+}

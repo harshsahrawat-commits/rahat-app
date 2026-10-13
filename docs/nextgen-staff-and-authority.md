@@ -3,7 +3,7 @@ purpose: NextGen's staff posts and basic authority, grounded in official require
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-13 at 5d4d885
 ---
 # NextGen staff structure and basic authority
 
@@ -11,11 +11,13 @@ verified: 2026-10-01 at e8a220d
 teachers rejected for NextGen.** The final post counts (286 staffed posts) are
 in section 5 of the [school brief](nextgen-school-brief.md), approved on
 29 September 2026; where this document and the brief differ, the brief wins.
-Generation runs in its own session after the pre-load done-gate in the
-[onboarding plan](school-onboarding-plan.md). The founder requested
+The package was generated on 12–13 October 2026, ahead of the pre-load done-gate
+in the [onboarding plan](school-onboarding-plan.md) by the founder's order of
+9 October 2026; its foundational stage coordinator's scope is written
+"Balvatika-I to II" so it cannot be read as the Class Balvatika-II. The founder requested
 public CBSE/school research before questions and explicitly excluded detailed
 procedural design. Keep the five simulated sessions and 2,625 opening pupils per
-session. Staff identities and appointments will be fictional and linked over time.
+session. Staff identities and appointments are fictional and linked over time.
 
 ## Official requirements and their limits
 

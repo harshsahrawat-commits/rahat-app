@@ -3,7 +3,7 @@ purpose: The approved description of NextGen, the fictional CBSE school whose ma
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-13 at 5d4d885
 ---
 # NextGen school brief
 
@@ -14,13 +14,17 @@ This approval covers the complete school brief and its linked assessment,
 planning and package specifications, including the retained school settings and
 explicit demo exclusions. The agreed values are now final for version 1.
 
-**Generation runs in its own session after the pre-load done-gate.** As the
-founder ordered on 29 September 2026, the offline package is generated in its own
-session after the done-gate (phase 8 of "The sequence before loading" in the
-[onboarding plan](school-onboarding-plan.md)). Finalising this brief started no
-generation, database loading or backend work. The generation session executes the
-approved package scope without reopening settled school choices or requesting
-whole-brief confirmation again.
+**Generated on 12–13 October 2026, ahead of the loading dock.** The founder first
+ordered (29 September 2026) that the offline package wait for the pre-load
+done-gate (phase 8 of "The sequence before loading" in the
+[onboarding plan](school-onboarding-plan.md)); on 9 October 2026 the founder moved
+generation ahead of it. The generation session executed the approved package
+scope without reopening settled school choices; the package and its validation
+report are in `artifacts/nextgen/v1/`. Loading it into Rahat still waits for the
+loading dock and the done-gate. **English only (the founder, 12 October 2026):**
+every file in the package is in English; the spoken-language lines below describe
+the fictional school and produce no Hindi or mixed-language material, and Hindi
+and Sanskrit appear only as subjects.
 
 This brief, the [assessment specification](nextgen-assessment-specification.md),
 the [package contract](nextgen-generation-contract.md) and the small
@@ -219,7 +223,7 @@ X in 2025–26. A pupil entering IX in 2025–26 who chooses Hindi also studies
 Sanskrit as R3; that pupil's X year (2026–27) is not generated. Placing the
 change in 2025–26 is fictional: record the real circular dates (Acad-33/2026,
 15 May 2026; Acad-49/2026, 10 July 2026) separately from the simulated effective
-date, which is still open (section 9).
+date, which the founder set to 1 April 2025 on 1 October 2026 (section 9, #191).
 
 Earlier/continuing courses retain English Language and Literature 184, Hindi B
 085 or Sanskrit 122 as applicable, with Mathematics, Science 086 and Social
@@ -542,16 +546,17 @@ remain visible; this is a CBSE-informed demo, not a claim that every real-school
 regulatory requirement is represented.
 
 The founder asked for the **entire offline package** to be generated in its own
-session, after the pre-load done-gate in the [onboarding plan](school-onboarding-plan.md).
-Use this approved brief and the [generation contract](nextgen-generation-contract.md).
-In that session, an explicit request to generate from this approved version
-authorises routine local generation and validation; do not
-restart the interview or ask permission for every script. Resolve only a genuine
-new conflict or a clarification the founder still disputes.
+session, first after the pre-load done-gate in the [onboarding plan](school-onboarding-plan.md)
+and, by the order of 9 October 2026, ahead of it. That session (12–13 October
+2026) used this approved brief and the [generation contract](nextgen-generation-contract.md),
+generated and validated locally without restarting the interview, and resolved
+only genuine conflicts, recording each choice in the package's `README.md`.
 
 **Current status:** final brief approved; onboarding item 2 complete. School-data
-generation (item 4) waits for the pre-load done-gate. No database loading or backend
-work is authorised.
+generation (item 4) is done: 57 independent checks pass with zero failures, the
+manifest is complete and a second generation reproduces the package byte for byte.
+No database loading or backend work is authorised; loading waits for the loading
+dock and the done-gate.
 
 **Two later decisions** (#191). Two questions came up on 1 October 2026 while the
 earlier research was folded into this brief; the founder answered both that day.
@@ -576,4 +581,9 @@ Neither changes an approved value.
    35); the other 100 do not, so they can hold the 35 Basic pupils of the opening
    X cohort. If the circular leaves this unclear, Basic pupils go only to the 100
    XI places without Mathematics 041 (PCB 30, Commerce without Mathematics 35,
-   Humanities 35), which can never break a CBSE rule.
+   Humanities 35), which can never break a CBSE rule. **Read and pinned on
+   12 October 2026** (`cbse-basic-maths-xi-2025`): a Basic pupil may take
+   Mathematics 041 in XI when the Head of School is satisfied of the pupil's
+   aptitude and ability. The package records each such decision
+   (`aptitude_records`, 12 across the five sessions); every other Basic pupil
+   takes an XI place without Mathematics 041.

@@ -3,12 +3,13 @@ purpose: The assessment and reporting rules the NextGen records follow, with the
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-13 at 5d4d885
 ---
 # NextGen assessment specification
 
-**Final version 1, approved 29 September 2026. School-data generation runs in its
-own session after the pre-load done-gate in the [onboarding plan](school-onboarding-plan.md).**
+**Final version 1, approved 29 September 2026. School data generated and validated
+from it on 12–13 October 2026, ahead of the pre-load done-gate in the
+[onboarding plan](school-onboarding-plan.md) by the founder's order of 9 October 2026.**
 This supersedes the historical suggestions in the earlier research notes, whose
 sources and page locators are now in this document, the
 [current rulebook](nextgen-current-rulebook.md) and the
@@ -178,7 +179,8 @@ from the current IX/X syllabuses; they are not four generic five-mark components
 For X, Board theory and the prescribed submitted practical 50 are separate from
 school practice. The internal breakdowns differ: [IX IT](https://cbseacademic.nic.in/web_material/Curriculum27/sec/402-IT-IX.pdf)
 p.3 (`it402-ix-2026`); [X IT](https://cbseacademic.nic.in/web_material/Curriculum27/sec/402-IT-X.pdf)
-pp.2–3, not yet pinned: pin it before generation uses it.
+pp.2–3 (`it402-x-2026`, pinned 12 October 2026): practical 50 = practical
+examination 20 + viva voce 10 + project 10 + practical file 10.
 
 ### New IX compulsory areas in simulated 2025–26
 
@@ -402,9 +404,11 @@ language, subjects and numerical annexures as needed:
 [Preparatory](https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Preparatory-Stage%29.pdf),
 [Middle](https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Middle-Stage%29.pdf),
 [Secondary](https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Secondary-Stage%29.pdf).
-The Foundational reference is the August 2025 edition; preserve the edition and
-checksum of all four official downloads in the source registry (none is pinned
-yet; pin them before generation uses them). Record child/peer/parent
+The Foundational reference is the August 2025 edition; the edition and checksum
+of all four official downloads are in the source registry (`hpc-foundational`,
+`hpc-preparatory`, `hpc-middle`, `hpc-secondary`, pinned 12 October 2026). A
+report records the card it follows by that registry id rather than printing the
+edition, which would be an anachronism on a 2021–22 card. Record child/peer/parent
 input as age-appropriate evidence, without fabricating unavailable input as a
 teacher's signed observation. The first report is a dated snapshot; the second
 is the school annual record. Stage-end summaries draw on the complete evidence.
@@ -420,12 +424,12 @@ NextGen's adaptations.
 
 A corrected mark creates a dated correction and new report/result version. The
 previous issued artifact, source evidence and reason remain available. Six planned
-report corrections per session exercise mark correction, name/transliteration,
+report corrections per session exercise mark correction, name spelling,
 attendance and narrative changes; none alters a person ID. A later correction
 cannot appear in an earlier as-of view.
 
 This specification is complete enough to generate the agreed bounded school
-history in the generation session after the pre-load done-gate. It is not a claim to have resolved every possible
+history, and the generation session of 12–13 October 2026 did so. It is not a claim to have resolved every possible
 future Board case, implemented an assessment backend, or generated every exam
 answer booklet. The [package contract](nextgen-generation-contract.md) defines
 complete record coverage and the separately limited source fixtures precisely.

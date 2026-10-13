@@ -1,0 +1,78 @@
+{
+ "Biology-XI": [
+  "Study and describe locally available common flowering plants, from family Solanaceae (Poaceae,",
+  "Preparation and study of T",
+  "Study of osmosis by potato osmometer",
+  "Study of plasmolysis in epidermal peels (e",
+  "Study of distribution of stomata on the upper and lower surfaces of leaves",
+  "Test for the presence of sugar, starch, proteins and fats in suitable plant and animal materials",
+  "Separation of plant pigments through paper chromatography",
+  "Study of the rate of respiration in flower buds/leaf tissue and germinating seeds"
+ ],
+ "Biology-XII": [
+  "Prepare a temporary mount to observe pollen germination",
+  "Study the plant population density by quadrat method",
+  "Study the plant population frequency by quadrat method",
+  "Prepare a temporary mount of onion root tip to study mitosis",
+  "Isolate DNA from available plant material such as spinach, green pea seeds, papaya, banana etc",
+  "Prepared pedigree charts of any one of the genetic traits such as rolling of tongue, blood groups,"
+ ],
+ "Chemistry-XI": [
+  "Drawing out a glass jet",
+  "Determination of melting point of an organic compound",
+  "Determination of boiling point of an organic compound",
+  "Study the pH change by common-ion in case of weak acids and weak bases",
+  "Preparation of standard solution of Oxalic acid",
+  "Determination of strength of a given solution of Sodium hydroxide by titrating it against standard",
+  "Preparation of standard solution of Sodium carbonate",
+  "Determination of strength of a given solution of hydrochloric acid by titrating it against standard",
+  "Determination of one anion and one cation in a given salt Cations: 𝑷𝒃𝟐+,𝑪𝒖𝟐+, 𝑨𝒍𝟑+, 𝑭𝒆𝟑+,𝑴𝒏𝟐+,",
+  "Detection of -Nitrogen, Sulphur, Chlorine in organic compounds",
+  "Determination of pH of some solutions obtained from fruit juices, solutions of known and varied",
+  "Study the shift in equilibrium between ferric ions and thiocyanate ions by increasing/decreasing",
+  "Study the shift in equilibrium between [Co(H2O)6] 2+ and chloride ions by changing the",
+  "Preparation of standard solution of oxalic acid"
+ ],
+ "Chemistry-XII": [
+  "Preparation of one lyophilic and one lyophobic sol Lyophilic sol - starch, egg albumin and gum",
+  "Study of the role of emulsifying agents in stabilizing the emulsion of different oils",
+  "Study of reaction rates of any one of the following:  Reaction of Iodide ion with Hydrogen Peroxide",
+  "Separation of pigments from extracts of leaves and flowers by paper chromatography and",
+  "Separation of constituents present in an inorganic mixture containing two cations only",
+  "Preparation of double salt of Ferrous Ammonium Sulphate or Potash Alum",
+  "Preparation of Potassium Ferric Oxalate"
+ ],
+ "Physics-XI": [
+  "To measure diameter of a small spherical/cylindrical body and to measure internal diameter and",
+  "To measure diameter of a given wire and thickness of a given sheet using screw gauge",
+  "To determine volume of an irregular lamina using screw gauge",
+  "To determine radius of curvature of a given spherical surface by a spherometer",
+  "To determine the mass of two different objects using a beam balance",
+  "To find the weight of a given body using parallelogram law of vectors",
+  "To study variation of time period of a simple pendulum of a given length by taking bobs of same",
+  "To study the relationship between force of limiting friction and normal reaction and to find the",
+  "To make a paper scale of given least count, e",
+  "To determine mass of a given body using a metre scale by principle of moments",
+  "To plot a graph for a given set of data, with proper choice of scales and error bars",
+  "To measure the force of limiting friction for rolling of a roller on a horizontal plane",
+  "To study the variation in range of a projectile with angle of projection",
+  "To study the conservation of energy of a ball rolling down on an inclined plane (using a double"
+ ],
+ "Physics-XII": [
+  "To determine resistivity of two / three wires by plotting a graph for potential difference versus",
+  "To find resistance of a given wire / standard resistor using metre bridge",
+  "To verify the laws of combination (series) of resistances using a metre bridge",
+  "To determine resistance of a galvanometer by half-deflection method and to find its figure of merit",
+  "To convert the given galvanometer (of known resistance and figure of merit) into a voltmeter of",
+  "To find the frequency of AC mains with a sonometer",
+  "To measure the resistance and impedance of an inductor with or without iron core",
+  "To measure resistance, voltage (AC/DC), current (AC) and check continuity of a given circuit using",
+  "To assemble a household circuit comprising three bulbs, three (on/off) switches, a fuse and a power",
+  "To assemble the components of a given electrical circuit",
+  "To study the variation in potential drop with length of a wire for a steady current",
+  "To draw the diagram of a given open circuit comprising at least a battery, resistor/rheostat, key,",
+  "To find the value of v for different values of u in case of a concave mirror and to find the focal",
+  "To find the focal length of a convex mirror, using a convex lens"
+ ],
+ "_source": "Titles transcribed from the pinned XI-XII syllabi (Physics_SecP2_2026-27 pp.7-9, 17-19; Chemistry_SecP2_2026-27 pp.4-6, 10-12; Biology_SecP2_2026-27 pp.6-7, 12-13), shortened at a word boundary."
+}

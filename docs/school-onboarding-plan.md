@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-03 at 87a38b0
+verified: 2026-10-13 at 5d4d885
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -19,10 +19,15 @@ requirements from school discretion. The founder accepted the written model and
 worked examples as Rahat's product foundation on 28 September 2026, recorded in
 [#166](https://github.com/harshsahrawat-commits/rahat-app/issues/166).
 
-**Status, 1 October 2026:** item 1 is complete, and item 2 (NextGen's school brief)
+**Status, 13 October 2026:** item 1 is complete, and item 2 (NextGen's school brief)
 was completed on 29 September. Of the [pre-load sequence](#the-sequence-before-loading-agreed-29-september-2026),
-phases 1 to 4 are done: the restore drill, steps 4a and 4b, and the wipe. Phase 5
-has not started.
+phases 1 to 5 are done: the restore drill, steps 4a and 4b, the wipe and step 5a;
+phase 6's screens are being rebuilt page by page. Item 4, NextGen's data package,
+was generated and validated on 12–13 October 2026, ahead of the loading dock, by
+the founder's order of 9 October 2026; loading it waits for phases 7 and 8.
+**English only (the founder, 12 October 2026):** Rahat and the NextGen package are
+in English; Hindi is built only if a government or Hindi-medium school later
+needs it, and Hindi and Sanskrit remain subjects a school teaches.
 
 [AGENTS.md](../AGENTS.md) governs delivery and production operations.
 [school-architecture.md](school-architecture.md) governs the school model;
@@ -33,8 +38,8 @@ their existing requirements. The wider feature inventory remains
 
 ## Outcome and product boundaries
 
-A school can explain how it works in ordinary English or Hindi and supply its
-existing documents. Rahat turns that evidence into reviewable school settings,
+A school can explain how it works in ordinary English and supply its existing
+documents (English only, the founder's decision of 12 October 2026). Rahat turns that evidence into reviewable school settings,
 records and reference material. The admin can subsequently change supported
 settings through either explicit controls or natural-language proposals.
 
@@ -87,8 +92,8 @@ real historical years. Preserve actual source dates and the simulated mapping.
 
 ## Existing foundations: reuse and extend
 
-The document capture, source-evidence and identity-extraction rows below were parked
-on 2 October 2026 (#210): the owner cut the paperwork pipeline off from Rahat, and
+The document capture, source-evidence, identity-extraction and Hindi-groundwork rows
+below were parked on 2 October 2026 (#210): the owner cut the paperwork pipeline off from Rahat, and
 its code is kept at the git tag `ingestion-pipeline-parked`. Steps that build on it
 start by restoring it from there.
 
@@ -101,8 +106,8 @@ Static code review, not a fresh runtime verification:
 | Document capture | `app/[school]/documents/CaptureClient.tsx`, `app/actions/ingestion.ts` | File picker, duplicate-file detection and image/PDF processing; browser drives the sequence |
 | Source evidence | `supabase/migrations/20260629120000_documents_evidence.sql`, `lib/ingestion/source-region.ts` | Reuse provenance; extend source locations for native documents, spreadsheets and interview turns |
 | Identity extraction and matching | `lib/ingestion/identity-form.ts`, `lib/ingestion/triage.ts` | Admission and ID-card application forms only; other document types do not become school configuration |
-| Hindi groundwork | `lib/ingestion/triage.ts`, `lib/ingestion/source-region.test.ts` | Unicode-aware matching and some Devanagari tests; comprehensive bilingual intake is not proven |
-| Direct AI calls (six, each bounded and checked against a schema) | `app/api/parse-roster/route.ts`, `app/api/draft-parent-remark/route.ts`, `lib/ingestion/identity-form.ts`, `lib/ingestion/region-read.ts` (the blind second reading and the fidelity check after commit), `app/actions/setup-kinds.ts` | No product onboarding agent or Supermemory integration |
+| Hindi groundwork | `lib/ingestion/triage.ts`, `lib/ingestion/source-region.test.ts` | Unicode-aware matching and some Devanagari tests; not needed while Rahat is English only (the founder, 12 October 2026) |
+| Direct AI call (one, bounded and checked against a schema) | `app/actions/setup-kinds.ts` (the permissions Rahat proposes for a school's new kind of staff account) | The roster-parse and parent-remark routes were removed with step 5a (#195) and the form reader's calls were parked with the pipeline (#211). No product onboarding agent or Supermemory integration |
 
 ## NextGen requirements agreed in this session
 
@@ -155,13 +160,13 @@ pre-pilot checklist; and staff account kinds become the school's own list
 | # | Phase | Changes production? | Founder needed | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Restore drill (#7): "Restore to new project", verified, kept as the wipe rehearsal target, then deleted | No (a separate project) | In the dashboard, about an hour | Done 30 September 2026 (#7): usable about 6–10 minutes after the click; the wipe was rehearsed there; the project was then deleted |
-| 2 | Architecture step 4a: account kinds, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere | Migration, on approval | Approval; #64's six questions | Done 30 September (PR #178), on production. #64's six questions were put to the founder in that PR; the answers are still open |
+| 2 | Architecture step 4a: account kinds, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere | Migration, on approval | Approval; #64's six questions | Done 30 September (PR #178), on production. #64's six questions were put to the founder in that PR; the founder answered them on 3 October 2026 and #64 is closed |
 | 3 | Step 4b: teaching groups, teaching assignments, Class-teacher and other responsibilities, Who teaches what | Migration, on approval | Approval | Done 30 September (PR #179), on production |
 | 4 | The wipe (#8): a reviewed script, rehearsed locally and on the drill project, one approved run after 4b is promoted and before 5a | One approved operation | Present, with the backup taken first | Done 30 September at e8a220d (#8). Left: on 1 October the founder chose to remove 23 expired sign-in handshake rows (`auth.flow_state`), as its own approved step |
 | 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval | Done 1 October 2026 (PR #195, migration `20261001120000_records_on_sections.sql`): 5a also removed the old class pages (the founder's decision that day), narrowed what the school's own kinds reach (#187), and changed the documents bucket's two rules, run on production by hand after the migration |
-| 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check | Not started |
+| 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check | Under way, page by page; the first page, the attendance register, went live on 1 October 2026 (PR #199) |
 | 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Not started |
-| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then the separate generation session | No | Go or no-go | Not started |
+| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then NextGen is loaded | No | Go or no-go | Not started. The generation session no longer waits for it (the founder, 9 October 2026): NextGen's package was generated and validated on 12–13 October 2026 |
 
 The loader is the "apply" step of item 9: it takes an already-reviewed package and writes
 it through the same checks the screens use, over a direct database connection, never
@@ -173,8 +178,9 @@ is safe. It is a Rahat-team tool, not a school door.
 Each item below becomes a small feature brief and reviewable PR, or several
 small PRs where needed. Finish a complete usable slice before expanding it.
 Existing issue numbers are dependencies, not new duplicate issues. NextGen's
-data is generated in its own session after the done-gate (phase 8 above), as the
-founder ordered on 29 September 2026. It does not wait for later features such as
+data was generated in its own session on 12–13 October 2026, ahead of the loading
+dock: the founder's order of 9 October 2026 replaced the order of 29 September to
+wait for the done-gate (phase 8 above). It did not wait for later features such as
 fees or transport; loading each part waits for a supported, tested destination.
 Reusable capability design continues alongside.
 
@@ -219,8 +225,10 @@ of record dates, timetable and internal/external marks. Those explanations are
 now in the brief.
 
 The history now has 3,325 distinct pupils and unchanged 2,625 opening places per
-session. English remains the medium throughout; Hindi explanations and mixed
-conversation remain accepted. All previously agreed curriculum/leadership choices
+session. English remains the medium throughout. The brief's Hindi explanations
+and mixed conversation describe the fictional school only: by the founder's
+decision of 12 October 2026 the package itself is English only, with Hindi and
+Sanskrit as subjects. All previously agreed curriculum/leadership choices
 and the no-co-Class-teacher decision are preserved. Shorter vacations are an
 explicitly accepted demo simplification. Omitted regulatory areas remain labelled
 as demo coverage limits, not official exceptions.
@@ -230,9 +238,9 @@ as demo coverage limits, not official exceptions.
 - [x] Clarify school internal/practical contributions and examiner roles from CBSE sources.
 - [x] Record final whole-brief approval, including the requested explanations and linked package scope.
 
-By the founder's order of 29 September 2026, full offline generation runs in its
-own session after the done-gate (phase 8 above). That session uses the approved
-[school brief](nextgen-school-brief.md) and
+Full offline generation ran in its own session on 12–13 October 2026 (item 4),
+ahead of the done-gate by the founder's order of 9 October 2026. That session used
+the approved [school brief](nextgen-school-brief.md) and
 [generation contract](nextgen-generation-contract.md) without reopening the
 school interview. Rahat's configurability was decided on 29 September 2026 in
 [what Rahat is](rahat-product-architecture.md) (#171).
@@ -261,25 +269,32 @@ produce a reviewable brief without requiring the school to understand data field
 
 ### 4. Design and generate the NextGen data package
 
-- [ ] Implement the approved package contract: canonical file format, stable IDs,
+**Done 13 October 2026.** The package is in `artifacts/nextgen/v1/` (records,
+documents, fixtures, `README.md`, `manifest.json`) with its archive beside it;
+how to rebuild it is in the [generation contract](nextgen-generation-contract.md#how-to-run).
+57 independent checks pass with zero failures, the manifest is complete, and a
+second generation reproduces every file and the archive byte for byte
+(`validation/report.md`, `validation/reproducibility.json`).
+
+- [x] Implement the approved package contract: canonical file format, stable IDs,
   relationships, dates, version, reproducible generation method and validation.
-- [ ] Define expected outcomes separately from the material the importer sees.
-- [ ] Generate coherent five-year pupil/family/staff histories, then placements,
+- [x] Define expected outcomes separately from the material the importer sees.
+- [x] Generate coherent five-year pupil/family/staff histories, then placements,
   subjects, attendance, assessments, results and the included operational records.
-- [ ] Preserve identities through normal annual progression, entry intake and
+- [x] Preserve identities through normal annual progression, entry intake and
   XII completion. Exclude the founder-rejected churn scenarios; every opening
   Section has 35 pupils.
-- [ ] Generate dated school rules, circulars, templates and reference documents
+- [x] Generate dated school rules, circulars, templates and reference documents
   that agree with the canonical records and identify later superseding versions.
-- [ ] Produce an onboarding source collection: digital PDFs, Word and Excel files,
-  scanned pages/photos, typed replies and interview transcripts; include English,
-  Hindi and mixed-language material. Any audio fixtures follow the voice choice.
-- [ ] Include only the v1 edge cases selected in the revised package contract;
+- [x] Produce an onboarding source collection: digital PDFs, Word and Excel files,
+  CSV, scanned pages/photos, typed replies and interview transcripts, all in
+  English (the founder, 12 October 2026). No audio in v1; typed transcripts stand in.
+- [x] Include only the v1 edge cases selected in the revised package contract;
   the broader product catalogue below does not reinstate excluded scenarios.
   Keep expected interpretations and invalid inputs separate from valid records.
-- [ ] Validate references, chronology, roster counts, age progression, attendance
+- [x] Validate references, chronology, roster counts, age progression, attendance
   eligibility, marks/components, fee arithmetic and transport memberships offline.
-- [ ] Document every generated record family and any deliberately missing data.
+- [x] Document every generated record family and any deliberately missing data.
 
 **Done when:** the full package is reproducible and internally consistent, and
 can serve as independent expected results for onboarding. Generation does not
@@ -291,10 +306,11 @@ silently reset, replace or load an existing database.
   responsibilities, Class teachers and teaching groups, including its existing
   account-management requirements. Done on 30 September 2026: 4a (PR #178) and
   4b (PR #179), both on production.
-- [ ] Resolve the responsibility-based access decisions in
+- [x] Resolve the responsibility-based access decisions in
   [#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64) before broadening
-  access through onboarding or agent tools. The six questions were put to the
-  founder in step 4a's pull request (#178); the answers are still open.
+  access through onboarding or agent tools. The founder answered the six questions
+  on 3 October 2026; the database and screens follow them (#236, #238, #240) and
+  #64 is closed. Three older job-title rules remain (#239).
 - [ ] Deliver step 5: one child identity, dated admissions and Section placements,
   family links, moves/withdrawals, history and attendance/tests tied to the new model.
   The database half is done (5a, PR #195, 1 October 2026); the screens are 5b.
@@ -359,8 +375,8 @@ new session's changes do not silently rewrite previous sessions or published wor
   leave unknown content available for review and reference retrieval.
 - [ ] Make long reads/batches durable, resumable and safely retryable. A closed
   browser or one failed file must not lose progress or duplicate completed effects.
-- [ ] Prove English/Hindi reading, mixed scripts, matras, handwritten values,
-  poor scans and uncertain numbers using representative fixtures.
+- [ ] Prove English reading, handwritten values, poor scans and uncertain
+  numbers using representative fixtures.
 
 **Done when:** the agreed source formats enter one intake and produce attributable
 staged information, with clear uncertainty and recovery rather than invented data.
@@ -369,8 +385,9 @@ staged information, with clear uncertainty and recovery rather than invented dat
 
 - [ ] Accept typed explanations, pasted replies and imported transcripts against
   the same onboarding case and question records.
-- [ ] Evaluate existing voice tools with English, Hindi and Hinglish school speech;
-  compare names, dates, numbers, negation, speaker labels and export usefulness.
+- [ ] Evaluate existing voice tools with English school speech, Indian names and
+  accents included; compare names, dates, numbers, negation, speaker labels and
+  export usefulness.
 - [ ] Select the team's initial tool/process. Keep transcript import independent
   of that choice; build an embedded transcription integration only if needed.
 - [ ] Keep original utterances and speaker/time references where available,
@@ -420,7 +437,7 @@ readable explanation, traceable provenance and safe recovery from failure.
 - [ ] Make corrections, supersession, delayed indexing, failed delivery and scoped
   retrieval observable and testable; current conversation context covers fresh input.
 - [ ] Evaluate JEV for narrow text classification or review signals against a
-  simpler baseline. Test Hindi/Hinglish separately; adopt only if it helps.
+  simpler baseline; adopt only if it helps.
 - [ ] Use a managed agent only when the onboarding case demonstrates a need for
   multi-step investigation, missing-document follow-up, waiting or resumption.
 - [ ] Verify the chosen managed provider with Rahat tools and Supermemory before
@@ -471,7 +488,7 @@ future Rahat testing; the active package contract controls this demo.
 
 | Area | Required examples and expected distinction |
 | --- | --- |
-| Identity | Same first/full name across Classes and within one Section; initials, single names, Hindi names and spelling variations remain attributable to the correct child |
+| Identity | Same first/full name across Classes and within one Section; initials, single names and spelling variations remain attributable to the correct child |
 | Families | Siblings across Classes, twins, several children per guardian, several guardians per child, different surnames, changed contacts and an employee with a child at school |
 | History | Mid-session joins/leavers, Section moves, promotion, approved repeat years, direct XI admission, re-entry and graduation retain identities and prior records |
 | Subjects/staff | Language/elective changes, mixed subject choices in one Section, groups across Sections, practical batches, same-name teachers, leave and dated replacements |

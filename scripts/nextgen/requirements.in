@@ -1,0 +1,11 @@
+# NextGen generator dependencies (docs/nextgen-generation-contract.md): the
+# renderers for PDF (fpdf2), DOCX, XLSX, PDF rasterisation for synthetic scans
+# and text re-extraction (pypdfium2), image noise (Pillow) and the font
+# character-map check (fontTools). English only, so no text-shaping engine.
+# Compiled into requirements.txt with exact versions and sha256 hashes.
+fpdf2==2.8.9
+python-docx==1.2.0
+openpyxl==3.1.5
+pypdfium2==5.14.0
+Pillow==12.3.0
+fonttools==4.66.1

@@ -3,18 +3,21 @@ purpose: What the offline NextGen package must contain and how it is checked
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-13 at 5d4d885
 ---
 # NextGen complete offline package contract
 
-**Final version 1, approved by the founder on 29 September 2026. Generation runs
-in its own session after the pre-load done-gate in the
+**Final version 1, approved by the founder on 29 September 2026. Generated and
+validated on 12–13 October 2026, ahead of the loading dock: the founder's order of
+9 October 2026 replaced the earlier one to wait for the pre-load done-gate in the
 [onboarding plan](school-onboarding-plan.md).** Read with the [school brief](nextgen-school-brief.md) and
 [assessment specification](nextgen-assessment-specification.md). The pupil-churn,
 reserved-admission and alternative-medium scenarios below have been removed to
-match the founder's feedback. Names, marks and transactions are not generated now.
-The [planning report](nextgen-planning-validation.md) is not the package's final
-validation report.
+match the founder's feedback. **English only (the founder, 12 October 2026):**
+every file in the package is in English, with no Hindi or mixed-language material
+and no Devanagari font; Hindi and Sanskrit appear only as subjects. The package's
+own validation report is `artifacts/nextgen/v1/validation/report.md`; the
+[planning report](nextgen-planning-validation.md) is not it.
 
 ## Deliverable and boundaries
 
@@ -62,8 +65,12 @@ contains only links to missing school documents. Real official references and
 synthetic NextGen sources must remain visibly separate.
 
 The generator and validators are offline and contain no database loading path.
-The [research registry](nextgen-reference-sources.json) already pins 49 reviewed
-PDFs; extend it for every additional source actually used.
+The [research registry](nextgen-reference-sources.json) pins 87 reviewed sources
+(49 from 29 September, extended on 12 October 2026 with every source the
+generation used). Five more could not be fetched; each is recorded as
+`unavailable` with the basis NextGen used instead (#289). Four Government holiday
+lists left their official site and were recovered from the Web Archive, matching
+their pins byte for byte (#290).
 Downloading and preserving public reference documents during preparation is
 separate from generating school data. No database credentials or live school data
 are required. A future importer is a different task; making these files does not
@@ -110,7 +117,8 @@ artifacts/nextgen/v1/
   dictionaries, allowed statuses, relationship keys, date-boundary conventions,
   uniqueness constraints and rounding/selection rules in the format documentation.
 - Sort output deterministically. Fix PDF/Office metadata dates and ZIP timestamps;
-  pin renderer dependencies and fonts, including Devanagari coverage. Any reference
+  pin renderer dependencies and fonts (Noto Sans and Patrick Hand; no Devanagari
+  font, the package being English only). Any reference
   download is pinned by checksum and never silently refreshed on regeneration.
 - Every artifact carries a visible fictional/demo label. Official reference PDFs
   remain unaltered references, not forged NextGen certificates. Synthetic external
@@ -196,16 +204,17 @@ forms as the full set of real-world paperwork a school would possess.
 
 ## Representative source fixtures: 240 files
 
-Eight formats × three language categories × ten files each = **240 files**.
-Formats: digital PDF, DOCX, XLSX, CSV, PNG scan, JPEG photograph, EML reply,
-TXT interview/voice transcript. Languages: English, Hindi, mixed English/Hindi.
-A fixture may have several pages/sheets. Record its exact page/sheet count and
+Eight formats × thirty files each = **240 files**, all in English. Formats:
+digital PDF, DOCX, XLSX, CSV, PNG scan, JPEG photograph, EML reply, TXT
+interview/voice transcript. The founder's decision of 12 October 2026 replaced the
+approved three language categories (English, Hindi, mixed) with English only,
+keeping the total. A fixture may have several pages/sheets. Record its exact page/sheet count and
 coverage; count the file once, not again for each duplicated format.
 
 Balance the collection across identity/admission, family links, staff/timetable,
 assessment/reporting, attendance, fees, transport and policies/interviews.
 Include multi-purpose documents, multi-page scans, rotated/faint but readable
-content, Devanagari matras, handwritten-looking entries, spreadsheet formula and
+content, handwritten-looking entries, spreadsheet formula and
 stored-value distinctions, leading-zero identifiers, identical names and aliases.
 A rendered scan is labelled a synthetic scan, not claimed to be a real camera
 capture. Public templates may inspire structure; no real pupils/parents/staff
@@ -271,7 +280,7 @@ It must not use “passed” as shorthand for merely completing a generator run.
 7. Validate **all** generated documents for identifier/content agreement, page
    creation, fonts, readable text where intended, missing glyphs, clipping and
    correct completeness labels. Render and visually review every template and a
-   stratified selection across stages/languages/edge cases; do not claim to have
+   stratified selection across stages and edge cases; do not claim to have
    manually looked at all 26,250 PDFs. Fail if an affected template has not been
    corrected and its entire output regenerated.
 8. Prove negative-case isolation and expected outcomes, source/answer-key separation,
@@ -283,7 +292,34 @@ It must not use “passed” as shorthand for merely completing a generator run.
     manifest/checksum, coverage inventory and result report. If any required domain
     or file is missing, label the package **incomplete** and continue fixing it.
 
-The generation session, held after the pre-load done-gate, executes this already
-approved contract and authorises routine local generation, document rendering,
-validation and corrections. It does not authorise imports, database operations,
-backend changes or publishing a demo video.
+The generation session (12–13 October 2026, ahead of the pre-load done-gate by
+the founder's order of 9 October 2026) executed this approved contract; it
+authorised routine local generation, document rendering, validation and
+corrections. It did not authorise imports, database operations, backend changes
+or publishing a demo video, and loading still waits for the loading dock and the
+done-gate. Choices the generator made where the plan left room are tabled in the
+package's `README.md`.
+
+## How to run
+
+The generator and validators are in `scripts/nextgen/`. They need
+[uv](https://docs.astral.sh/uv/) and nothing else installed; Python 3.14.7 and
+the wheels pinned by version and SHA-256 in `requirements.txt` make the output
+byte-identical on the same machine. From `scripts/nextgen`:
+
+```sh
+uv venv .venv --python 3.14.7
+uv pip sync requirements.txt
+.venv/bin/python fetch_pins.py        # the fonts pinned in pins.json, into artifacts/nextgen/cache/
+.venv/bin/python pin_sources.py       # the registry's reference originals; --check verifies without the network
+.venv/bin/python generate.py          # records, documents, fixtures, validation, manifest and archive (about 25 minutes)
+.venv/bin/python reproduce.py         # a second full generation, compared byte for byte (about 45 minutes)
+```
+
+`generate.py --stage canonical|documents|fixtures|validate|package` reruns one
+stage from what is already on disk, and `validate_package.py` runs the
+independent checks alone (`--only name,name` for some of them). The checks live
+in `validate/` and never import the generator. The visual review's notes are in
+`validate/review_notes.json`, each pinned to the SHA-256 of the file it judged,
+so a changed template needs a fresh look before the check passes. Nothing here
+opens a database or needs credentials.
