@@ -427,6 +427,19 @@ XI_WEIGHTS = {
     80: {"mid_year_theory": 30, "annual_theory": 50, "internal": 20},
 }
 
+# One exam timetable per kind of sitting, the same for every school series and the Board, so a subject's paper falls on
+# one day and no pupil sits two papers on a day. Each map gives subjects that are taken together different days for all
+# fifteen agreed XI-XII combinations (three streams, the optional subject and the agreed extras); validate/marks.py
+# checks every pupil's sittings, so a combination added later that breaks a map fails the package.
+SENIOR_PAPER_DAY = {"ENG301": 0, "CS083": 1, "PE048": 2, "MAT041": 3, "HIS027": 3, "ECO030": 4, "PHY042": 4,
+                    "CHE043": 5, "ACC055": 5, "POL028": 5, "BIO044": 6, "BST054": 6, "PSY037": 6}
+SENIOR_PRACTICAL_DAY = {"CS083": 0, "PE048": 1, "BIO044": 2, "PSY037": 2, "CHE043": 3, "PHY042": 4}
+# Board practical and project assessments with an external examiner (XII): six days.
+SENIOR_EXTERNAL_DAY = {"CS083": 0, "PE048": 1, "BIO044": 2, "ECO030": 2, "ACC055": 3, "CHE043": 3, "HIS027": 3,
+                       "BST054": 4, "PHY042": 4, "POL028": 4, "PSY037": 5}
+# Class X Board papers: Hindi B and Sanskrit share a day (a pupil takes one); IT 402 has its own.
+X_BOARD_DAY = {"ENG184": 0, "HINB085": 1, "SAN122": 1, "MATH-IXX": 2, "SCI086": 3, "SST087": 4, "IT402": 5}
+
 
 def scheme_for(course_key, class_name, year):
     """The scheme key that assesses a course in a Class and session."""

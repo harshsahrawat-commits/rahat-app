@@ -19,7 +19,7 @@
   },
   "canonical:allocations": {
     "actual": 211251,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "allocations that pass the fees reconciliation (check fee_reconciliation)",
     "expected": 211251,
     "kind": "simulated"
   },
@@ -31,20 +31,20 @@
   },
   "canonical:aptitude_records": {
     "actual": 12,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, subject)",
     "expected": 12,
     "kind": "simulated"
   },
   "canonical:assessment_events": {
-    "actual": 11246,
-    "basis": "simulated or catalogue records that pass this family's checks",
-    "expected": 11246,
-    "kind": "simulated"
+    "actual": 10561,
+    "basis": "every assessment event has an outcome",
+    "expected": 10561,
+    "kind": "relation"
   },
   "canonical:assessment_outcomes": {
-    "actual": 326423,
+    "actual": 324813,
     "basis": "enumerated pupil-event keys + one version per outcome correction",
-    "expected": 326423,
+    "expected": 324813,
     "kind": "enumeration"
   },
   "canonical:assessment_schemes": {
@@ -55,7 +55,7 @@
   },
   "canonical:assessment_windows": {
     "actual": 95,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (session, kind)",
     "expected": 95,
     "kind": "simulated"
   },
@@ -67,7 +67,7 @@
   },
   "canonical:authority_assignments": {
     "actual": 4572,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (session, role, scope, post_key, group_id, valid_from)",
     "expected": 4572,
     "kind": "simulated"
   },
@@ -78,9 +78,9 @@
     "kind": "relation"
   },
   "canonical:awards": {
-    "actual": 978,
-    "basis": "simulated or catalogue records that pass this family's checks",
-    "expected": 978,
+    "actual": 991,
+    "basis": "records with a unique natural key and sound dates (contest_id, pupil_id)",
+    "expected": 991,
     "kind": "simulated"
   },
   "canonical:bank_notifications": {
@@ -90,9 +90,9 @@
     "kind": "relation"
   },
   "canonical:board_attempts": {
-    "actual": 9368,
+    "actual": 9374,
     "basis": "one main paper per entry + each second or supplementary paper sat",
-    "expected": 9368,
+    "expected": 9374,
     "kind": "relation"
   },
   "canonical:board_candidates": {
@@ -109,9 +109,9 @@
   },
   "canonical:board_examiners": {
     "actual": 222,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "an internal and an external examiner for each XII group of a subject with a Board-appointed external examiner",
     "expected": 222,
-    "kind": "simulated"
+    "kind": "relation"
   },
   "canonical:board_statements": {
     "actual": 1890,
@@ -156,9 +156,9 @@
     "kind": "relation"
   },
   "canonical:canonical_links": {
-    "actual": 1065338,
-    "basis": "simulated or catalogue records that pass this family's checks",
-    "expected": 1065338,
+    "actual": 1063980,
+    "basis": "records with a unique natural key and sound dates (artifact_id, family, record_id, role, selector)",
+    "expected": 1063980,
     "kind": "simulated"
   },
   "canonical:class_levels": {
@@ -199,7 +199,7 @@
   },
   "canonical:concession_awards": {
     "actual": 3352,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, kind, applies_to)",
     "expected": 3352,
     "kind": "simulated"
   },
@@ -217,15 +217,15 @@
   },
   "canonical:contests": {
     "actual": 150,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (session, key)",
     "expected": 150,
     "kind": "simulated"
   },
   "canonical:corrections": {
     "actual": 142,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "one entry per identity and report correction, allocation correction, returned cheque, amended Board statement, superseding result or outcome version, and later calendar version",
     "expected": 142,
-    "kind": "simulated"
+    "kind": "relation"
   },
   "canonical:council_appointments": {
     "actual": 170,
@@ -247,7 +247,7 @@
   },
   "canonical:cpd_records": {
     "actual": 14025,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (person_id, date, time)",
     "expected": 14025,
     "kind": "simulated"
   },
@@ -271,7 +271,7 @@
   },
   "canonical:crew_substitutions": {
     "actual": 1971,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (date, route_code, role)",
     "expected": 1971,
     "kind": "simulated"
   },
@@ -312,16 +312,16 @@
     "kind": "constant"
   },
   "canonical:fact_resolutions": {
-    "actual": 1827,
+    "actual": 1828,
     "basis": "one resolution per open fact",
-    "expected": 1827,
+    "expected": 1828,
     "kind": "relation"
   },
   "canonical:families": {
     "actual": 2488,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "every family has a child at NextGen",
     "expected": 2488,
-    "kind": "simulated"
+    "kind": "relation"
   },
   "canonical:fee_balances": {
     "actual": 18200,
@@ -343,7 +343,7 @@
   },
   "canonical:fee_schedules": {
     "actual": 8,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (band, head, valid_from)",
     "expected": 8,
     "kind": "simulated"
   },
@@ -361,21 +361,21 @@
   },
   "canonical:governance_members": {
     "actual": 34,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (body_id, full_name, role, starts_on)",
     "expected": 34,
     "kind": "simulated"
   },
   "canonical:guardian_links": {
     "actual": 6343,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "one link from each pupil to each guardian of the pupil's family",
     "expected": 6343,
-    "kind": "simulated"
+    "kind": "relation"
   },
   "canonical:guardians": {
     "actual": 4754,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "every guardian is linked to a child",
     "expected": 4754,
-    "kind": "simulated"
+    "kind": "relation"
   },
   "canonical:house_memberships": {
     "actual": 3325,
@@ -439,7 +439,7 @@
   },
   "canonical:policies": {
     "actual": 9,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (policy_key, effective_date)",
     "expected": 9,
     "kind": "simulated"
   },
@@ -451,7 +451,7 @@
   },
   "canonical:practical_evidence": {
     "actual": 109299,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, course, kind, date, title)",
     "expected": 109299,
     "kind": "simulated"
   },
@@ -492,9 +492,9 @@
     "kind": "relation"
   },
   "canonical:reexaminations": {
-    "actual": 62,
-    "basis": "simulated or catalogue records that pass this family's checks",
-    "expected": 62,
+    "actual": 63,
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, course)",
+    "expected": 63,
     "kind": "simulated"
   },
   "canonical:refunds": {
@@ -510,9 +510,9 @@
     "kind": "constant"
   },
   "canonical:report_supplements": {
-    "actual": 1812,
+    "actual": 1813,
     "basis": "one per April result and per Board result",
-    "expected": 1812,
+    "expected": 1813,
     "kind": "relation"
   },
   "canonical:reports": {
@@ -553,7 +553,7 @@
   },
   "canonical:rule_sources": {
     "actual": 44,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (rule_key, source_id, locator)",
     "expected": 44,
     "kind": "simulated"
   },
@@ -600,9 +600,9 @@
     "kind": "enumeration"
   },
   "canonical:staff_leave": {
-    "actual": 8770,
-    "basis": "simulated or catalogue records that pass this family's checks",
-    "expected": 8770,
+    "actual": 8777,
+    "basis": "records with a unique natural key and sound dates (person_id, starts_on)",
+    "expected": 8777,
     "kind": "simulated"
   },
   "canonical:staff_members": {
@@ -625,32 +625,32 @@
   },
   "canonical:stops": {
     "actual": 464,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (route_id, session, sequence_am)",
     "expected": 464,
     "kind": "simulated"
   },
   "canonical:subject_choices": {
     "actual": 4025,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (pupil_id, choice, chosen_in_session)",
     "expected": 4025,
     "kind": "simulated"
   },
   "canonical:subject_enrolments": {
     "actual": 132650,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (pupil_id, course, session, starts_on)",
     "expected": 132650,
     "kind": "simulated"
   },
   "canonical:subject_results": {
     "actual": 36224,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, course, kind, version)",
     "expected": 36224,
     "kind": "simulated"
   },
   "canonical:substitutions": {
-    "actual": 24812,
-    "basis": "simulated or catalogue records that pass this family's checks",
-    "expected": 24812,
+    "actual": 24762,
+    "basis": "records with a unique natural key and sound dates (date, unit_key, group_id, start_period)",
+    "expected": 24762,
     "kind": "simulated"
   },
   "canonical:support_consents": {
@@ -673,25 +673,25 @@
   },
   "canonical:support_reviews": {
     "actual": 561,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (plan_id, date, kind)",
     "expected": 561,
     "kind": "simulated"
   },
   "canonical:teaching_groups": {
     "actual": 4341,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "every group is studied by an enrolment or appears in the timetable",
     "expected": 4341,
-    "kind": "simulated"
+    "kind": "relation"
   },
   "canonical:team_members": {
     "actual": 1570,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (team_id, pupil_id, starts_on)",
     "expected": 1570,
     "kind": "simulated"
   },
   "canonical:teams": {
     "actual": 320,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (session, key, house)",
     "expected": 320,
     "kind": "simulated"
   },
@@ -721,25 +721,25 @@
   },
   "canonical:time_requirements": {
     "actual": 10,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (key)",
     "expected": 10,
     "kind": "simulated"
   },
   "canonical:timetable_slots": {
     "actual": 15791,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (unit_key, group_id, day, start_period, effective_from)",
     "expected": 15791,
     "kind": "simulated"
   },
   "canonical:transport_assignments": {
     "actual": 4359,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, effective_from)",
     "expected": 4359,
     "kind": "simulated"
   },
   "canonical:transport_waitlist": {
     "actual": 16,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (pupil_id, session)",
     "expected": 16,
     "kind": "simulated"
   },
@@ -762,14 +762,14 @@
     "kind": "constant"
   },
   "canonical:unresolved_facts": {
-    "actual": 1827,
+    "actual": 1828,
     "basis": "missing mark sheets + April results + Board results",
-    "expected": 1827,
+    "expected": 1828,
     "kind": "relation"
   },
   "canonical:validity_records": {
     "actual": 975,
-    "basis": "simulated or catalogue records that pass this family's checks",
+    "basis": "records with a unique natural key and sound dates (subject_id, kind, valid_from)",
     "expected": 975,
     "kind": "simulated"
   },

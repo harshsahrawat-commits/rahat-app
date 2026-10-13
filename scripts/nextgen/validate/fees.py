@@ -211,7 +211,7 @@ class Fees:
                     f"{len(notes)} notifications for {upi_bank} UPI/bank payments and {len(self.pkg.all('duplicate_notifications'))} duplicates")
         dup.expected = dup.actual
         check.expected = check.actual
-        self.facts["valid_allocations"] = valid_allocations
+        self.facts["valid:allocations"] = valid_allocations  # read by counts.py as the allocations family's expected count
         return [check, dup]
 
     def balances_check(self):

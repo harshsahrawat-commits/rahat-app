@@ -147,7 +147,7 @@ class Marks:
                 problems.append(f"internal {c['internal']['rounded']} but parts add to {internal}")
             total += internal
             weighted = (c.get("mid_year", {}).get("rounded", 0) + c["annual"]["rounded"]) if r["class"] == "V" else c["annual"]["rounded"]
-            minimum = 18 if retest or r["class"] == "V" else 13
+            minimum = 18 if retest or mid_missed or r["class"] == "V" else 13  # an annual paper carrying 70 needs 18
             problems += self.status(r, total, r["class"] in ("V", "VIII"), weighted >= minimum, grace_allowed=not retest)
             problems += self.grade(r, None)
         elif scheme == "sec-major":

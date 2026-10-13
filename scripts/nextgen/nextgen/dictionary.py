@@ -75,8 +75,18 @@ VALUE_FIELDS = {"status", "state", "kind", "outcome", "role", "method", "head", 
                 "media_type", "completeness", "domain", "language"}
 
 
-def family(description, unique=None, group=None):
-    return {"description": description, "unique": unique or ["id"], "group": group}
+def family(description, unique=None, group=None, optional=None):
+    """A family's dictionary entry. `optional` names the fields only some records carry, by design; every other field is
+    on every record, and validate/schema_refs.py fails a field that is missing from some records without being listed."""
+    return {"description": description, "unique": unique or ["id"], "group": group, "optional": sorted(optional or [])}
+
+
+# Fields that only some records of a family carry, and why (a result kind, a scheme's own parts, a late change).
+SCHEME_PARTS = ["annual_scope", "basis", "class", "components", "course", "external_examiner_appointed_by_cbse", "form_components",
+                "forms", "grades", "hpe_strands", "internal", "internal_kind", "internal_max", "levels", "notes", "paper_max",
+                "paper_minutes", "paper_sections", "practical_components", "practical_max", "projects", "pt_count", "pt_max",
+                "pt_rule", "qualifying", "rounding", "rule", "sewa_project", "statuses", "term_split_basis", "theory_max", "title",
+                "weights", "written_checks", "xi_weights"]
 
 
 FAMILIES = {
@@ -93,15 +103,19 @@ FAMILIES = {
     "calendar_eligibility": family("X and XII Board study-leave windows (dates with no attendance record)", group="calendar"),
     "calendar_versions": family("Published calendar versions; each PTM move is a new version", ["id", "session+version"], "calendar"),
     "school_events": family("The 24 major events of each session (120), with cancellations", group="calendar"),
-    "assessment_windows": family("Dated windows for tests, exams, pre-boards, Board papers and report issue", group="calendar"),
+    "assessment_windows": family("Dated windows for tests, exams, pre-boards, Board papers and report issue", group="calendar",
+                                 optional=["board", "note"]),  # Board windows say so; some windows carry a note
     # governance and staff
-    "governance_bodies": family("The fictional society and the School Management Committee", group="governance"),
-    "governance_members": family("Society office-bearers, the Manager and SMC members with dated terms", group="governance"),
+    "governance_bodies": family("The fictional society and the School Management Committee", group="governance",
+                                optional=["members", "registered_on", "registration_no"]),  # the society is registered; the SMC lists members
+    "governance_members": family("Society office-bearers, the Manager and SMC members with dated terms", group="governance",
+                                 optional=["member_kind"]),  # SMC members only
     "external_services": family("The visiting medical practitioner (a service, not a staff post)", group="governance"),
-    "posts": family("The 286 funded posts", ["id", "post_key"], "staff"),
+    "posts": family("The 286 funded posts", ["id", "post_key"], "staff", optional=["focus", "wing"]),  # Special Educators; Vice Principals
     "staff_members": family("The 326 people who held posts across the five sessions", ["id", "employee_no"], "staff"),
     "appointments": family("Each appointment of a person to a post, including the 40 replacements", ["id", "letter_no"], "staff"),
-    "responsibilities": family("Dated responsibilities (Class teacher, coordinator, HoD, house master, council adviser)", ["id", "session+role+scope"], "staff"),
+    "responsibilities": family("Dated responsibilities (Class teacher, coordinator, HoD, house master, council adviser)", ["id", "session+role+scope"], "staff",
+                               optional=["periods_a_week"]),  # timetabled responsibilities only
     "authority_assignments": family("Basic school authority per session (who releases reports, owns records, records changes)", ["id", "session+role+scope"], "staff"),
     "authority_changes": family("A change of holder for the same role and scope between sessions, with its order number", group="staff"),
     "staff_leave": family("Leave spans with type and approval", group="staff"),
@@ -119,12 +133,15 @@ FAMILIES = {
     "enrolments": family("13,125 session enrolments with Class, Section and roll number", ["id", "pupil_id+session"], "people"),
     "promotions": family("Provisional and final promotion of every non-XII enrolment", ["id", "from_enrolment_id"], "people"),
     "xii_completions": family("875 normal XII completions with the Board outcome date", group="people"),
-    "subject_choices": family("Language, IT 402, Mathematics paper and XI combination choices", group="people"),
+    "subject_choices": family("Language, IT 402, Mathematics paper and XI combination choices", group="people",
+                              optional=["basis_source_id", "sixth_subject", "stream", "subjects"]),  # XI combinations; sourced choices
     "aptitude_records": family("Principal's aptitude records letting Basic Mathematics pupils take Mathematics 041 in XI", group="people"),
     # curriculum and timetable
     "courses": family("Every course with its official code or the reason it has none", ["id", "key"], "curriculum"),
-    "assessment_schemes": family("Versioned assessment schemes with components, maxima and sources", ["id", "key"], "curriculum"),
-    "time_requirements": family("Time requirements checked per Section (RTE floors, CT/AI, Kaushal Bodh, syllabus hours)", group="curriculum"),
+    "assessment_schemes": family("Versioned assessment schemes with components, maxima and sources", ["id", "key"], "curriculum",
+                                 optional=SCHEME_PARTS),  # each scheme carries only its own parts
+    "time_requirements": family("Time requirements checked per Section (RTE floors, CT/AI, Kaushal Bodh, syllabus hours)", group="curriculum",
+                                optional=["courses", "integrated_periods_a_week"]),  # course-specific requirements only
     "teaching_groups": family("Whole-Section groups, option bands, practical batches and clubs with members", ["id", "key"], "curriculum"),
     "subject_enrolments": family("Every pupil-course-session with its groups and batches", ["id", "pupil_id+session+course"], "curriculum"),
     "timetable_slots": family("The recurring weekly timetable: group, teacher, room, day and periods", group="curriculum"),
@@ -148,19 +165,25 @@ FAMILIES = {
     "practical_evidence": family("Each pupil's required experiments, files, programs, projects and vivas", group="assessment"),
     "assessment_events": family("Every defined assessment event (tests, papers, components, retests)", ["id", "key"], "assessment"),
     "assessment_outcomes": family("Every eligible pupil's outcome on every event, with versions", ["id", "event_id+pupil_id+version"], "assessment"),
-    "subject_results": family("Calculated subject results with contributions, grace and status", group="assessment"),
+    "subject_results": family("Calculated subject results with contributions, grace and status", group="assessment",
+                              optional=["annual_paper_raw", "attendance_percent", "external_weighted", "grade_scale", "role",
+                                        "supersedes_id", "version"]),  # by stage and kind; corrected results carry versions
     "reexaminations": family("V/VIII re-examinations, IX/XI compartments and medically missed annual papers", group="assessment"),
     "missing_sources": family("Mark sheets missing at entry and how they were resolved", group="assessment"),
     "board_candidates": family("X and XII Board candidates with eligibility (75% attendance)", group="board"),
     "board_entries": family("Board subject entries per candidate", group="board"),
     "board_submissions": family("School internal/practical/project submissions to the Board", group="board"),
     "board_examiners": family("Internal and external examiner assignments for XII practicals", group="board"),
-    "board_attempts": family("Each Board attempt: main, X second opportunity, XII supplementary", group="board"),
+    "board_attempts": family("Each Board attempt: main, X second opportunity, XII supplementary", group="board",
+                             optional=["purpose"]),  # X second attempts: improvement or compartment
     "board_statements": family("Simulated Board result statements and their amended versions", group="board"),
     # reports and meetings
     "reports": family("26,250 formal reports plus 30 corrected versions (snapshot as of the issue date)", ["id", "pupil_id+session+period+version"], "reports"),
-    "report_corrections": family("The 30 report corrections with reasons and both versions", group="reports"),
-    "report_supplements": family("Results issued after the annual report (re-examination, compartment, Board)", group="reports"),
+    "report_corrections": family("The 30 report corrections with reasons and both versions", group="reports",
+                                 optional=["course", "outcome_v1_id", "outcome_v2_id", "result_total_after", "result_total_before",
+                                           "result_v1_id", "result_v2_id"]),  # mark corrections only
+    "report_supplements": family("Results issued after the annual report (re-examination, compartment, Board)", group="reports",
+                                 optional=["result_id", "statement_id"]),  # a school result or a Board statement
     "stage_summaries": family("Stage-end summaries for II, V, VIII, X and XII, issued with the annual report", group="reports"),
     "feedback": family("Monthly teacher feedback per active pupil and teaching month, linked to evidence then available", ["id", "pupil_id+month"], "reports"),
     "ptms": family("The 20 regular PTMs with dates and moves", group="meetings"),
@@ -204,7 +227,8 @@ FAMILIES = {
     # fees
     "fee_schedules": family("The fictional flat tuition and transport tariff", group="fees"),
     "concession_awards": family("Voluntary concession awards: sibling, staff child, dated hardship", group="fees"),
-    "fee_charges": family("Every tuition and transport charge line (integer paise)", group="fees"),
+    "fee_charges": family("Every tuition and transport charge line (integer paise)", group="fees",
+                          optional=["assignment_id", "stop_change_id"]),  # transport lines; late stop-change supplements
     "fee_concessions": family("The concession applied to each tuition line (largest applicable only)", ["id", "charge_id"], "fees"),
     "credit_notes": family("Credit notes for transport changes billed before they were known", group="fees"),
     "payments": family("Family payments by UPI, bank transfer, cash and cheque", group="fees"),

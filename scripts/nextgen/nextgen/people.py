@@ -266,13 +266,21 @@ class Population:
                     and 22 <= (eldest - dt.date.fromisoformat(person["date_of_birth"])).days // 365 <= 40]
             post, person = rng.choice(fits)
             used.add(person["id"])
-            pairs[key] = person
+            pairs[key] = dict(person, occupation=f"{post['title']}, NextGen Public School")
         assert sum(len(self.families[k]["children"]) for k in pairs) == STAFF_CHILDREN
         return pairs
 
     def _make_guardians(self, family, rng, staff_person):
         children = family["children"]
         eldest = min(dt.date.fromisoformat(self.pupils[p]["date_of_birth"]) for p in children)
+        if staff_person and staff_person["gender"] == "male":
+            # A staff father gives the family his surname (his name is fixed by the staff record).
+            family["surname"] = staff_person["family_name"]
+            for pupil_key in children:
+                self.pupils[pupil_key]["family_name"] = family["surname"]
+        elif staff_person and staff_person["family_name"] != family["surname"]:
+            # A staff mother keeps her own surname: a family with different surnames.
+            family["different_surnames"] = True
         language = family["home_language"]
         roles = {"two_parents": ["father", "mother"], "single_mother": ["mother"], "single_father": ["father"],
                  "grandparents": ["grandfather", "grandmother"], "uncle_aunt": ["uncle", "aunt"],
@@ -287,6 +295,7 @@ class Population:
                 staff_person = None
             if person:
                 first, last, pid, dob = person["given_name"], person["family_name"], person["id"], person["date_of_birth"]
+                occupation = person["occupation"]
                 is_staff = True
             else:
                 elder = role in ("grandfather", "grandmother")
@@ -298,10 +307,11 @@ class Population:
                 age_gap = rng.randint(50, 66) if elder else rng.randint(24, 38)
                 dob = (eldest - dt.timedelta(days=365 * age_gap + rng.below(300))).isoformat()
                 pid = uid("person", f"guardian:{gkey}")
+                occupation = rng.choice(OCCUPATIONS)
                 is_staff = False
             guardian = {"key": gkey, "id": pid, "family_key": family["key"], "given_name": first, "family_name": last,
                         "full_name": f"{first} {last}", "gender": gender, "date_of_birth": dob,
-                        "phone": phone(rng), "email": email(first, last, rng), "occupation": rng.choice(OCCUPATIONS),
+                        "phone": phone(rng), "email": email(first, last, rng), "occupation": occupation,
                         "is_nextgen_staff": is_staff, "relationship_default": role}
             self.guardians[gkey] = guardian
             family["guardian_keys"].append(gkey)
@@ -322,7 +332,7 @@ class Population:
         guardian.update({"id": staff_person["id"], "given_name": staff_person["given_name"],
                          "family_name": staff_person["family_name"], "full_name": staff_person["full_name"],
                          "gender": staff_person["gender"], "date_of_birth": staff_person["date_of_birth"],
-                         "is_nextgen_staff": True, "relationship_default": role})
+                         "occupation": staff_person["occupation"], "is_nextgen_staff": True, "relationship_default": role})
 
     def _link_children(self, family, pupil_key):
         pupil = self.pupils[pupil_key]
@@ -348,10 +358,12 @@ class Population:
         for gkey in rng.sample(guardian_keys, CONTACT_CHANGES):
             guardian = self.guardians[gkey]
             crng = stream(f"people:contact-change:{gkey}")
-            year = crng.choice(list(SESSION_YEARS))
+            family = self.families[guardian["family_key"]]
+            # only while the family has a child at NextGen (April-December of such a session, after any admission)
+            years = [y for y in SESSION_YEARS if any(0 <= self.class_index(p, y) < len(CLASSES) for p in family["children"])]
+            year = crng.choice(years)
             date = dt.date(year, crng.randint(4, 12), crng.randint(1, 28))
             field = crng.weighted(["phone", "email", "address"], [55, 25, 20])
-            family = self.families[guardian["family_key"]]
             if field == "address":
                 old = dict(family["address"])
                 new = address(crng)

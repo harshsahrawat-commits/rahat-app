@@ -36,8 +36,10 @@ def sha(path):
 
 
 def tree(folder):
+    """Every file the comparison covers: all of v1/ except the reproducibility record and hidden files (e.g. .DS_Store),
+    which are not part of the package (nextgen/package.py `delivered`)."""
     return {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*")) if p.is_file()
-            and p.relative_to(folder).as_posix() not in SKIP}
+            and p.relative_to(folder).as_posix() not in SKIP and "/." not in "/" + p.relative_to(folder).as_posix()}
 
 
 def run(*args):

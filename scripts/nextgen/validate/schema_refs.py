@@ -1,8 +1,13 @@
 """Check 1: schema, identifiers, references, chronology, person persistence, family ages and the agreed population flow.
 
-One pass over every canonical record checks each field against schema.json,
-each id's uniqueness and each reference (*_id, *_ids) against the ids in the
-package (registry ids against docs/nextgen-reference-sources.json). Then the
+One pass over every canonical record checks each field against schema.json and
+that a field missing from some records is one the dictionary declares optional
+(schema.json is inferred from the records, so the optional list, written by
+hand in the generator's dictionary, is what makes this a check), each id's
+uniqueness, and each reference (*_id, *_ids, at any depth, including those
+inside nested lists such as a Board statement's subjects) against the ids in
+the package; a reference that is not a UUID must name a source in the registry
+(docs/nextgen-reference-sources.json). Then the
 population is checked against the plan: 35 per Section, 175 per Class, 2,625
 per session, 175 new Balvatika-I pupils at each later opening, 3,325 pupils,
 one Class up each April, a Section kept except at XI entry, no withdrawals,
@@ -27,9 +32,9 @@ CMD = ".venv/bin/python validate_package.py --only "
 
 
 def run(pkg):
-    schema_check = Check("schema_types", "Every record's fields and JSON types match canonical/schema.json", CMD + "schema_refs")
+    schema_check = Check("schema_types", "Every record's fields and JSON types match canonical/schema.json, and a field missing from some records is declared optional", CMD + "schema_refs")
     ids_check = Check("ids_unique", "Ids are unique within each family and across the package (the staff-parent person exception only)", CMD + "schema_refs")
-    refs_check = Check("references_resolve", "Every *_id / *_ids value resolves to a record in the package (registry ids to the registry)", CMD + "schema_refs")
+    refs_check = Check("references_resolve", "Every *_id / *_ids value, nested ones included, resolves to a record in the package (registry ids to the registry)", CMD + "schema_refs")
     registry = {s["id"] for s in json.loads((ROOT / "docs/nextgen-reference-sources.json").read_text(encoding="utf-8"))["sources"]}
     known = {}
     shared = 0
@@ -54,33 +59,59 @@ def run(pkg):
     staff_guardians = sum(1 for g in pkg.stream("guardians") if g["is_nextgen_staff"])
     ids_check.require(shared == staff_guardians, f"{shared} ids shared by guardians and staff_members, but {staff_guardians} guardians are staff")
     ids_check.note(f"{shared} people are both a staff member and a guardian and keep one person id in both families (documented exception)")
-    # pass 2: every record's types and references, and the big families' ids
+    # pass 2: every record's types, field presence and references, and the big families' ids
     external = set()
+    dictionary = json.loads((pkg.out / "canonical" / "dictionaries.json").read_text(encoding="utf-8"))["families"]
+
+    def resolve(family, path, field, value):
+        for v in (value if isinstance(value, list) else [value]):
+            if v is None:
+                continue
+            refs_check.actual += 1
+            if not isinstance(v, str):
+                refs_check.fail(f"{family}.{path}: reference {v!r} is not a string")
+            elif not UUID.match(v):
+                # not a package id, so it must be a pinned reference source
+                refs_check.require(v in registry, f"{family}.{path}: {v!r} is neither a package id nor a registry source")
+            elif family == "governance_members" and field == "person_id" and v not in known:
+                external.add(v)     # a Society or SMC member from outside the school: the member record is their record
+            else:
+                refs_check.require(v in known, f"{family}.{path} -> {v} not found")
+
+    def walk(family, path, value):
+        """References inside nested objects and lists (e.g. board_statements.subjects[].attempt_id)."""
+        if isinstance(value, dict):
+            for key, inner in value.items():
+                if key.endswith("_id") or key.endswith("_ids") or key in REGISTRY_FIELDS:
+                    resolve(family, f"{path}.{key}", key, inner)
+                elif isinstance(inner, (dict, list)):
+                    walk(family, f"{path}.{key}", inner)
+        elif isinstance(value, list):
+            for inner in value:
+                if isinstance(inner, (dict, list)):
+                    walk(family, f"{path}[]", inner)
+
     for family in families:
         fields = pkg.schema["families"][family]["fields"]
+        optional = set(dictionary.get(family, {}).get("optional", []))
+        present = Counter()
+        count = 0
         seen = set() if family in BIG else None
         for record in pkg.stream(family):
             schema_check.actual += 1
+            count += 1
+            present.update(record.keys())
             for field, value in record.items():
                 allowed = fields.get(field)
                 if allowed is None or TYPE[type(value)] not in allowed:
                     schema_check.fail(f"{family}.{field}: {TYPE[type(value)]} not in {allowed}")
                 if field == "id":
                     continue
-                if field in REGISTRY_FIELDS:
-                    for v in (value if isinstance(value, list) else [value]):
-                        if v is not None:
-                            refs_check.actual += 1
-                            refs_check.require(v in registry, f"{family}.{field}: registry id {v!r} unknown")
-                    continue
-                if field.endswith("_id") or field.endswith("_ids"):
-                    for v in (value if isinstance(value, list) else [value]):
-                        if isinstance(v, str) and UUID.match(v):
-                            refs_check.actual += 1
-                            if family == "governance_members" and field == "person_id" and v not in known:
-                                external.add(v)     # a Society or SMC member from outside the school: the member record is their record
-                                continue
-                            refs_check.require(v in known, f"{family}.{field} -> {v} not found")
+                if field.endswith("_id") or field.endswith("_ids") or field in REGISTRY_FIELDS:
+                    resolve(family, field, field, value)
+                elif isinstance(value, (dict, list)) and not (family == "canonical_links" and field == "selector"):
+                    # a link's selector is a filter over records (e.g. {"via:trip_id": {...}}), not a reference
+                    walk(family, field, value)
             if seen is not None:
                 ids_check.actual += 1
                 if record["id"] in seen:
@@ -91,10 +122,15 @@ def run(pkg):
                 person = {found, record["family"]} <= {"guardians", "staff_members"}
                 refs_check.require(found == record["family"] or person,
                                    f"canonical link {record['id']} names {record['family']} but its record is in {known.get(record['record_id'])}")
+        # a field some records lack must be declared optional; an undeclared sparse field is a leak or a dropped value
+        for field in sorted(fields):
+            if present[field] != count and field not in optional:
+                schema_check.fail(f"{family}.{field}: on {present[field]} of {count} records but not declared optional in the dictionary")
     schema_check.expected = sum(f["records"] for f in pkg.schema["families"].values())
     ids_check.expected = schema_check.expected
     refs_check.expected = refs_check.actual
-    refs_check.note("expected = every reference value found; a failure is one that does not resolve")
+    refs_check.note("expected = every reference value found, at any depth; a failure is one that does not resolve")
+    schema_check.note("a field on only some records of a family must be listed as optional in canonical/dictionaries.json")
     refs_check.note(f"{len(external)} Society/SMC members from outside the school are identified by their governance_members record only")
     ids_check.note("ids in the seven largest families (pupil and staff attendance, boarding, feedback, club and event participation, links) are checked within their family")
     return [schema_check, ids_check, refs_check] + population(pkg)
@@ -214,4 +250,32 @@ def population(pkg):
     excluded.actual += 1
     excluded.require("hindi-medium" not in policy_text and "hindi medium" not in policy_text, "a policy mentions a Hindi-medium option")
     excluded.expected = excluded.actual
-    return [flow, ages, excluded]
+    return [flow, ages, excluded, family_records(pkg, pupils, links, guardians, history)]
+
+
+def family_records(pkg, pupils, links, guardians, history):
+    """Surnames, staff parents' occupations and the dates of contact changes agree with the family."""
+    check = Check("family_records", "A child shares the father's surname and a mother with another surname marks the family as having "
+                  "different surnames; a staff parent's occupation is their NextGen post; contact changes fall while a child is enrolled",
+                  CMD + "schema_refs")
+    families = pkg.by_id("families")
+    for pupil_id, pupil in pupils.items():
+        family = families[pupil["family_id"]]
+        for link in links[pupil_id]:
+            g = guardians[link["guardian_id"]]
+            if link["relationship"] in ("father", "mother"):
+                check.actual += 1
+                same = g["family_name"] == pupil["family_name"]
+                check.require(same or family["different_surnames"],
+                              f"{pupil['admission_no']} {pupil['family_name']}: {link['relationship']} {g['full_name']}, family not marked as different surnames")
+    for g in guardians.values():
+        if g["is_nextgen_staff"]:
+            check.actual += 1
+            check.require(g["occupation"].endswith(", NextGen Public School"), f"staff parent {g['full_name']}: occupation {g['occupation']!r}")
+    for change in pkg.all("contact_changes"):
+        family = families[change["family_id"]]
+        check.actual += 1
+        check.require(any(e["starts_on"] <= change["effective_date"] <= e["ends_on"] for p in family["child_pupil_ids"] for e in history[p]),
+                      f"contact change {change['id'][:8]} on {change['effective_date']}: no child of the family enrolled then")
+    check.expected = check.actual
+    return check

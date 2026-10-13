@@ -5,17 +5,17 @@
     "problems": []
   },
   "archive_sha256": {
-    "delivered": "7654d89aa2c7db717225042911a2371a33bcba8fd16f7e170593f2151ab2aa04",
-    "reproduced": "7654d89aa2c7db717225042911a2371a33bcba8fd16f7e170593f2151ab2aa04"
+    "delivered": "a73de33d8b23d95d6d52401f0fb0023b4da4cb6039b9562b7c30ef725c097f0e",
+    "reproduced": "a73de33d8b23d95d6d52401f0fb0023b4da4cb6039b9562b7c30ef725c097f0e"
   },
   "boundary": "same pinned wheels (scripts/nextgen/requirements.txt), Python 3.14.7, the pinned fonts and reference sources, same macOS/arm64 machine",
   "command": "cd scripts/nextgen && .venv/bin/python reproduce.py",
   "difference_count": 0,
   "differences": [],
-  "files_compared": 32392,
+  "files_compared": 32393,
   "identical": true,
   "manifest_sha256": {
-    "delivered": "ddc9837e87c3760c6d3ff61a5127bc1982109a79e9fd7b5e1722b00cb2e90e5f",
-    "reproduced": "ddc9837e87c3760c6d3ff61a5127bc1982109a79e9fd7b5e1722b00cb2e90e5f"
+    "delivered": "dba49903d1b4cbdb24a170710cc0864fc59c6be3a56d814f3d9577b2b42904f3",
+    "reproduced": "dba49903d1b4cbdb24a170710cc0864fc59c6be3a56d814f3d9577b2b42904f3"
   }
 }

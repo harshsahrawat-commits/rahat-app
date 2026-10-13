@@ -10,17 +10,64 @@ every family." The basis is named for each family:
   per pupil enrolled by each point, one stage-end summary per annual report of II, V, VIII, X and XII ...);
 - catalogue: entries of a defined catalogue that other records use (courses, schemes, indicators, rooms ...);
 - simulated: transactions whose number is a simulated outcome (payments, leave spans, observations beyond the
-  monthly minimum ...); their expected count is the number that pass that family's reconciliation checks, so a
-  record that fails them makes the counts differ.
+  monthly minimum ...); their expected count is the number of records that pass that family's checks: the fees
+  reconciliation for allocations, otherwise a natural key that is not a repeat and sound dates (NATURAL_KEYS). A
+  duplicated or broken record makes the counts differ; a record the generator never made cannot, by nature, so
+  those families rely on their own checks (coverage, timetable, marks, fees, transport) for completeness.
 """
 
 import datetime as dt
 import json
 from collections import Counter
 
-from .base import CLASSES, PLAN, SESSIONS, Check, open_days, start_year
+from .base import CLASSES, CUTOFF, PLAN, SESSIONS, Check, open_days, start_year
 
 CMD = ".venv/bin/python validate_package.py --only counts"
+
+# What makes a record of a simulated or catalogue family one distinct real-world fact. Defined here, not read from the
+# generator: two records with the same key are a duplicate, whatever their ids.
+NATURAL_KEYS = {
+    "policies": ("policy_key", "effective_date"), "rule_sources": ("rule_key", "source_id", "locator"),
+    "fee_schedules": ("band", "head", "valid_from"), "time_requirements": ("key",), "assessment_windows": ("session", "kind"),
+    "governance_members": ("body_id", "full_name", "role", "starts_on"),  # outside members have no package person id
+    "subject_enrolments": ("pupil_id", "course", "session", "starts_on"), "subject_choices": ("pupil_id", "choice", "chosen_in_session"),
+    "aptitude_records": ("pupil_id", "session", "subject"),
+    "timetable_slots": ("unit_key", "group_id", "day", "start_period", "effective_from"),
+    "staff_leave": ("person_id", "starts_on"), "substitutions": ("date", "unit_key", "group_id", "start_period"),
+    "cpd_records": ("person_id", "date", "time"), "subject_results": ("pupil_id", "session", "course", "kind", "version"),
+    "reexaminations": ("pupil_id", "session", "course"),
+    "practical_evidence": ("pupil_id", "session", "course", "kind", "date", "title"), "support_reviews": ("plan_id", "date", "kind"),
+    "concession_awards": ("pupil_id", "session", "kind", "applies_to"), "transport_assignments": ("pupil_id", "session", "effective_from"),
+    "transport_waitlist": ("pupil_id", "session"), "stops": ("route_id", "session", "sequence_am"),
+    "validity_records": ("subject_id", "kind", "valid_from"), "crew_substitutions": ("date", "route_code", "role"),
+    "contests": ("session", "key"), "awards": ("contest_id", "pupil_id"), "teams": ("session", "key", "house"),
+    "team_members": ("team_id", "pupil_id", "starts_on"),
+    "authority_assignments": ("session", "role", "scope", "post_key", "group_id", "valid_from"),
+    "canonical_links": ("artifact_id", "family", "record_id", "role", "selector"),
+}
+# Dates a record happens on (no later than the record cutoff), and dates a span ends on (a term may end after it).
+EVENT_DATES = ("date", "effective_date", "starts_on", "valid_from", "effective_from", "approved_on", "applied_on", "requested_on")
+END_DATES = ("ends_on", "valid_to", "effective_to")
+SPANS = (("starts_on", "ends_on"), ("valid_from", "valid_to"), ("effective_from", "effective_to"))
+
+
+def valid_records(pkg, family, key):
+    """Records of a family whose natural key is not a repeat and whose dates are real dates (those it happens on no
+    later than the record cutoff), with every span ending on or after it starts."""
+    seen, valid = set(), 0
+    for record in pkg.stream(family):
+        value = tuple(json.dumps(record.get(k), sort_keys=True) for k in key)
+        try:
+            sound = all("2000-01-01" <= dt.date.fromisoformat(record[f]).isoformat() <= CUTOFF
+                        for f in EVENT_DATES if isinstance(record.get(f), str))
+            sound = sound and all(dt.date.fromisoformat(record[f]) for f in END_DATES if isinstance(record.get(f), str))
+        except ValueError:
+            sound = False
+        sound = sound and all(record.get(b) is None or record.get(a) is None or record[a] <= record[b] for a, b in SPANS)
+        if value not in seen and sound:
+            valid += 1
+        seen.add(value)
+    return valid
 
 
 def expected_counts(pkg, facts):
@@ -167,14 +214,34 @@ def expected_counts(pkg, facts):
     service = {"counselling", "resource", "infirmary"}
     put("rooms", sum(1 for x in a("rooms") if x["id"] in used_rooms or x["type"] in service),
         "rooms timetabled or homes of a Section, plus the brief's counselling, learning support and infirmary rooms", "catalogue")
-    for family in ("policies", "rule_sources", "fee_schedules", "time_requirements", "assessment_windows", "governance_members", "teaching_groups",
-                   "subject_enrolments", "subject_choices", "aptitude_records", "timetable_slots", "staff_leave", "substitutions", "cpd_records",
-                   "assessment_events", "subject_results", "reexaminations", "practical_evidence", "support_reviews", "board_examiners",
-                   "families", "guardians", "guardian_links", "allocations", "concession_awards", "transport_assignments", "transport_waitlist",
-                   "stops", "validity_records", "crew_substitutions", "contests", "awards", "teams", "team_members", "authority_assignments",
-                   "corrections", "canonical_links"):
+    # relations: families and records implied by others
+    pupils = a("pupils")
+    families = pkg.by_id("families")
+    put("families", len({p["family_id"] for p in pupils}), "every family has a child at NextGen", "relation")
+    put("guardian_links", sum(len(families[p["family_id"]]["guardian_ids"]) for p in pupils),
+        "one link from each pupil to each guardian of the pupil's family", "relation")
+    put("guardians", len({x["guardian_id"] for x in a("guardian_links")}), "every guardian is linked to a child", "relation")
+    studied = {g for x in a("subject_enrolments") for g in x["group_ids"] + x["batch_group_ids"]} | {x["group_id"] for x in a("timetable_slots")}
+    put("teaching_groups", len(studied), "every group is studied by an enrolment or appears in the timetable", "relation")
+    put("assessment_events", len({x["event_id"] for x in pkg.stream("assessment_outcomes")}), "every assessment event has an outcome", "relation")
+    external = {"PHY042", "CHE043", "BIO044", "CS083", "PSY037", "PE048", "ACC055", "BST054", "ECO030", "HIS027", "POL028"}
+    put("board_examiners", 2 * sum(1 for g in a("teaching_groups") if g["class"] == "XII" and g["course"] in external and g["kind"] in ("section", "band")),
+        "an internal and an external examiner for each XII group of a subject with a Board-appointed external examiner", "relation")
+    put("corrections", len(a("identity_corrections")) + len(a("report_corrections")) + len(a("allocation_corrections"))
+        + len(a("returned_cheques")) + sum(1 for x in a("board_statements") if x["version"] > 1)
+        + sum(1 for x in a("subject_results") if x.get("supersedes_id"))
+        + sum(1 for x in pkg.stream("assessment_outcomes") if x["supersedes_id"])
+        + sum(1 for x in a("calendar_versions") if x["version"] > 1),
+        "one entry per identity and report correction, allocation correction, returned cheque, amended Board statement, "
+        "superseding result or outcome version, and later calendar version", "relation")
+    if "valid:allocations" in facts:
+        put("allocations", facts["valid:allocations"], "allocations that pass the fees reconciliation (check fee_reconciliation)", "simulated")
+    # simulated and catalogue families: the records that pass this family's own checks, so a duplicated or broken
+    # record makes the counts differ (a record the generator never made cannot show here; its family's checks cover it)
+    for family, key in NATURAL_KEYS.items():
         if f"canonical:{family}" not in out:
-            put(family, facts.get(f"valid:{family}", pkg.count(family)), "simulated or catalogue records that pass this family's checks", "simulated")
+            put(family, valid_records(pkg, family, key), "records with a unique natural key and sound dates "
+                f"({', '.join(key)})", "simulated")
     # documents and fixtures (contract and plan)
     docs = {"institutional_packet": 13 * n, "section_rosters": 375, "attendance_registers": 375, "staff_registers": 2 * n, "family_registers": 2 * n,
             "staff_attendance_exports": n, "report_cards": 26250 + 30, "xii_completion_registers": n, "appointment_letters": posts + 40,

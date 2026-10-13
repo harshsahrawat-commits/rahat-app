@@ -327,7 +327,7 @@ class Fees:
                     continue
                 charged = sum(c["amount_paise"] for c in charges)
                 relief = sum(c["concession_paise"] for c in charges)
-                credit = sum(c["credit_paise"] for c in charges if c.get("credit_issued_on", c["raised_on"]) <= as_of)
+                credit = sum(c["credit_paise"] for c in charges if c.get("_credit_issued_on", c["raised_on"]) <= as_of)
                 paid = sum(a["amount_paise"] for c in charges for a in timeline.get(c["id"], []) if a["allocated_on"] <= as_of)
                 outstanding = charged - relief - credit - paid
                 assert outstanding >= 0, (key, as_of, outstanding)
@@ -349,6 +349,7 @@ class Ledger:
         self.open = []          # charges raised and not fully paid
         self.paid = {c["id"]: 0 for c in charges}
         self.alloc_by_payment = {}
+        self.payment_count = 0
         self.rng = stream(f"fees:family:{family}")
         pop = self.world.population
         fam = pop.families[family]
@@ -432,7 +433,7 @@ class Ledger:
     def _on_credit(self, date, note):
         charge = self.fees.charge_by_id[note["charge_id"]]
         charge["_credited"] = 1
-        charge["credit_issued_on"] = note["issued_on"]
+        charge["_credit_issued_on"] = note["issued_on"]  # working field: the credit note family records the date
         over = self.paid[charge["id"]] - self.net(charge)
         if over > 0:
             # Already paid in full: release the credited part back to the family's credit.
@@ -490,7 +491,9 @@ class Ledger:
             self.schedule(date + dt.timedelta(days=1), 2, "double", {"id": payment["id"], "amount": amount})
 
     def _record_payment(self, date, amount, method, note=None):
-        number = len(self.fees.payments) + 1
+        # Numbered within this family, so another family's payments never rename these (ids.py: stable keys).
+        self.payment_count += 1
+        number = self.payment_count
         pid = uid("payment", f"{self.family}:{date.isoformat()}:{number}")
         reference = {"upi": f"UPI-FICT-{self.rng.randint(10**9, 10**10 - 1)}", "bank_transfer": f"NEFT-FICT-{self.rng.randint(10**7, 10**8 - 1)}",
                      "cash": None, "cheque": f"CHQ-{self.rng.randint(100000, 999999)}"}[method]
@@ -510,7 +513,7 @@ class Ledger:
         return payment
 
     def _add_allocation(self, date, payment_id, charge, amount, status="effective", reverses=None, note=None):
-        number = len(self.fees.allocations) + 1
+        number = len(self.alloc_by_payment.get(payment_id, [])) + 1  # within its payment, whose id is already unique
         record = {"id": uid("allocation", f"{payment_id}:{charge['id']}:{number}"), "payment_id": payment_id, "charge_id": charge["id"],
                   "pupil_id": charge["pupil_id"], "amount_paise": amount, "allocated_on": date.isoformat(), "status": status,
                   "reverses_id": reverses, "note": note}

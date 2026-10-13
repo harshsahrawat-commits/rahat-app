@@ -553,7 +553,7 @@ generated and validated locally without restarting the interview, and resolved
 only genuine conflicts, recording each choice in the package's `README.md`.
 
 **Current status:** final brief approved; onboarding item 2 complete. School-data
-generation (item 4) is done: 53 independent checks pass with zero failures, the
+generation (item 4) is done: 57 independent checks pass with zero failures, the
 manifest is complete and a second generation reproduces the package byte for byte.
 No database loading or backend work is authorised; loading waits for the loading
 dock and the done-gate.

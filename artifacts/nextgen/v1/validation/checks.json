@@ -1,29 +1,31 @@
 {
   "artifact_hashes": {
-    "canonical/canonical_links.jsonl": "6dfe84f5919b22a7eb3a9d936e903d1c3c348917ceba216290a85903d2fc55a6",
-    "canonical/dictionaries.json": "a9db51c48700e30dfad5948b9201d53be65801550adde4f0b344fb251ad2a1f0",
-    "canonical/schema.json": "83e8fdfa0dcdc54bdafce6f47d81390ec1d5600cdd96eba556d7e54bf69fe3ff",
-    "canonical/source_artifacts.jsonl": "044170facacb540a0320782596a82d95b6d96e0fbc69a657d7e4275af2847f16",
+    "canonical/canonical_links.jsonl": "0592857c764bb37edd921072d175ddbe4adfacf58afd66a685c4a6f8dae1e3c6",
+    "canonical/dictionaries.json": "a4519f7ddc54c5fd884960180d56e7172a3e0254c4b41988807d1bad0904b611",
+    "canonical/schema.json": "6d6c55343002e5ee0597fc8b45afba51a8728218997f7527bd6923840dabefbe",
+    "canonical/source_artifacts.jsonl": "aff5bb9339e5a76ec3d310293558c13466227da72a690d736883453dafc128c8",
     "docs/nextgen-plan.json": "cdf69c5e9b25b364cd53340ed5466ea537d61ffb3eebce168db235672c6134a4",
     "expected/representative/pairs.json": "4c8e5c7903cf1014f3ccabe190eeee6e7e75d61781b4550fcd1afc4570cf4c5e",
-    "fixtures/negative/inventory.json": "3472c73fc717e9a9b5559ad16b885d640e39d76292502c75d3864496234aeec2",
-    "sources/representative/inventory.json": "3cc1ae7c8ffae3acaac45b0867e719a73cbac9e49c2c512cc55173a4b70e3c59"
+    "fixtures/negative/inventory.json": "2a7ad67eddcb63c21b0cf5561e2050b75ee91e4ab457dffc273da71b30294adc",
+    "sources/representative/inventory.json": "3df031931f4f75fd8ce7434657aca7194a2d3944214865b746a7ad7cfe6f01c4"
   },
   "checks": [
     {
-      "actual": 9388636,
+      "actual": 9384963,
       "examples": [],
-      "expected": 9388636,
+      "expected": 9384963,
       "failures": 0,
       "name": "schema_types",
-      "notes": [],
+      "notes": [
+        "a field on only some records of a family must be listed as optional in canonical/dictionaries.json"
+      ],
       "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
-      "title": "Every record's fields and JSON types match canonical/schema.json"
+      "title": "Every record's fields and JSON types match canonical/schema.json, and a field missing from some records is declared optional"
     },
     {
-      "actual": 9388636,
+      "actual": 9384963,
       "examples": [],
-      "expected": 9388636,
+      "expected": 9384963,
       "failures": 0,
       "name": "ids_unique",
       "notes": [
@@ -34,17 +36,17 @@
       "title": "Ids are unique within each family and across the package (the staff-parent person exception only)"
     },
     {
-      "actual": 31032178,
+      "actual": 32014959,
       "examples": [],
-      "expected": 31032178,
+      "expected": 32014959,
       "failures": 0,
       "name": "references_resolve",
       "notes": [
-        "expected = every reference value found; a failure is one that does not resolve",
+        "expected = every reference value found, at any depth; a failure is one that does not resolve",
         "22 Society/SMC members from outside the school are identified by their governance_members record only"
       ],
       "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
-      "title": "Every *_id / *_ids value resolves to a record in the package (registry ids to the registry)"
+      "title": "Every *_id / *_ids value, nested ones included, resolves to a record in the package (registry ids to the registry)"
     },
     {
       "actual": 13583,
@@ -59,9 +61,9 @@
       "title": "35 per Section, 175 per Class, 2,625 per session, 175 new Balvatika-I a year, 3,325 pupils, one Class up each April, no withdrawal, return, repeat or Section move except at XI"
     },
     {
-      "actual": 376989,
+      "actual": 376990,
       "examples": [],
-      "expected": 376989,
+      "expected": 376990,
       "failures": 0,
       "name": "ages_and_chronology",
       "notes": [],
@@ -69,14 +71,24 @@
       "title": "Age on 31 March before entry (Balvatika-I 3+, one more per Class), birth before admission, admission before enrolment, guardians old enough for their children, dated records inside the record period"
     },
     {
-      "actual": 15230,
+      "actual": 15229,
       "examples": [],
-      "expected": 15230,
+      "expected": 15229,
       "failures": 0,
       "name": "excluded_scenarios_absent",
       "notes": [],
       "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
       "title": "No withdrawal, transfer, return, repeat, reserved-admission or alternative-medium record"
+    },
+    {
+      "actual": 6370,
+      "examples": [],
+      "expected": 6370,
+      "failures": 0,
+      "name": "family_records",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only schema_refs",
+      "title": "A child shares the father's surname and a mother with another surname marks the family as having different surnames; a staff parent's occupation is their NextGen post; contact changes fall while a child is enrolled"
     },
     {
       "actual": 1826,
@@ -109,9 +121,9 @@
       "title": "One record per post holder (on 1 April) and contracted date: I-XII open days, Balvatika days for early-years assistants"
     },
     {
-      "actual": 326398,
+      "actual": 324788,
       "examples": [],
-      "expected": 326398,
+      "expected": 324788,
       "failures": 0,
       "name": "assessment_outcome_keys",
       "notes": [],
@@ -119,9 +131,9 @@
       "title": "Every eligible pupil has an outcome for every event of their group: all members for a regular event, the approved absentees for a re-test, the named pupil for an April paper"
     },
     {
-      "actual": 326398,
+      "actual": 324788,
       "examples": [],
-      "expected": 326398,
+      "expected": 324788,
       "failures": 0,
       "name": "outcome_versions",
       "notes": [],
@@ -273,9 +285,9 @@
       "title": "Every lesson's teacher holds a qualification its course requires"
     },
     {
-      "actual": 24812,
+      "actual": 24762,
       "examples": [],
-      "expected": 24812,
+      "expected": 24762,
       "failures": 0,
       "name": "leave_cover",
       "notes": [],
@@ -385,6 +397,40 @@
       "notes": [],
       "reproduce": ".venv/bin/python validate_package.py --only marks",
       "title": "Board statements: subject total = theory + submitted internal/practical; a subject passes with 33% of the theory maximum and 33 overall; amendments supersede their original; candidates need 75% attendance; every XII completion carries the final result"
+    },
+    {
+      "actual": 209431,
+      "examples": [],
+      "expected": 209431,
+      "failures": 0,
+      "name": "exam_timetable",
+      "notes": [
+        "sittings: tests, papers, practical exams, re-tests and April papers; Board papers are the Board's, so only their dates are checked"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only exams",
+      "title": "No pupil has two sittings on a date; one date per Board paper; school assessment dated on open days"
+    },
+    {
+      "actual": 186072,
+      "examples": [],
+      "expected": 186072,
+      "failures": 0,
+      "name": "sittings_follow_register",
+      "notes": [
+        "12 sittings fall on dates with no register record (April papers after the record period, or Board study leave)"
+      ],
+      "reproduce": ".venv/bin/python validate_package.py --only exams",
+      "title": "Every sitting agrees with the pupil's attendance record for its date"
+    },
+    {
+      "actual": 9964,
+      "examples": [],
+      "expected": 9964,
+      "failures": 0,
+      "name": "board_grades",
+      "notes": [],
+      "reproduce": ".venv/bin/python validate_package.py --only exams",
+      "title": "Every Board statement grade is the positional grade its total earns (E when failed)"
     },
     {
       "actual": 203557,
@@ -513,9 +559,9 @@
       "title": "240 representative files match their inventory (hash), 30 per format and per area, carry their labels, and cover every required feature and matched-pair kind"
     },
     {
-      "actual": 48,
+      "actual": 49,
       "examples": [],
-      "expected": 48,
+      "expected": 49,
       "failures": 0,
       "name": "visual_review",
       "notes": [],
@@ -559,7 +605,7 @@
       "failures": 0,
       "name": "family_counts",
       "notes": [
-        "bases: catalogue 4, constant 77, enumeration 13, relation 30, simulated 37"
+        "bases: catalogue 4, constant 77, enumeration 13, relation 37, simulated 30"
       ],
       "reproduce": ".venv/bin/python validate_package.py --only counts",
       "title": "Every canonical family, document family and fixture set has the count its basis predicts"

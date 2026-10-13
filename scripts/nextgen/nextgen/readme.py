@@ -30,7 +30,7 @@ CHOICES = [
                           "times are pinned to the issue date; so a second run gives the same bytes."),
     ("Identity corrections", "The register first held a misspelling (a known variant or a keying slip) and the correction restores the real "
                              "name; earlier documents print the name as it stood on their date."),
-    ("Exception counts", "Twins 20 pairs at opening plus later intakes; 40 non-parent guardian families; 60 different-surname families; 45 "
+    ("Exception counts", "Twins 20 pairs at opening plus later intakes; 40 non-parent guardian families; 60 different-surname families plus those of staff mothers who keep their own surname; 45 "
                          "staff children; 35 identity corrections; 25 hardship concessions a session; V and VIII re-examinations 3 each a "
                          "session; IX and XI compartments 2 each; 1 attendance condonation a session; 6 report corrections a session (30); "
                          "1 council vacancy per council a year; 2 cancelled events a session; 20 need-based meetings a session."),
@@ -62,7 +62,16 @@ CHOICES = [
                            "original's as-of date (the same snapshot with one field put right); the original stays."),
     ("Missed papers", "A periodic test missed with approval at the test and its re-test is left out and the others carry the component "
                       "(redistribution); an unexcused absence counts 0. A mid-year paper missed with approval moves its weight to the "
-                      "annual paper: 70 in III-VIII (Delhi s10.2), 80 in IX (rule 17(c)), the whole theory weight in XI."),
+                      "annual paper: 70 in III-VIII (Delhi s10.2), 80 in IX (rule 17(c)), the whole theory weight in XI. VIII's paper "
+                      "minimum is 13 of 50, or 18 of 70 when the annual paper carries 70."),
+    ("Exam timetable", "One timetable per kind of sitting for XI and XII, the same in every school series and for the Board: seven theory "
+                       "days, five XI practical days in the week before each theory series, and six XII Board practical and project days; "
+                       "Class X Board papers on fixed days, Hindi B and Sanskrit together. No pupil sits two papers on a day, and a Board "
+                       "paper has one date. A periodic-test re-test is a week later on the next open school day; internal-assessment "
+                       "entries and April papers fall on open school days. A sitting follows that day's register; evidence a teacher "
+                       "records (internal components, projects) does not."),
+    ("Staff parents", "A staff father gives the family his surname; a staff mother keeps hers and the family is marked as having different "
+                      "surnames. A staff parent's occupation is their NextGen post."),
     ("Clubs", "Club groups hold at most 35, like every teaching group. A club mixes its band's Classes (III-V, VI-VIII, IX-XII), so "
               "it does not meet on a Saturday when any of those Classes is at a school event; club records, cover and delivered "
               "hours all follow that rule."),

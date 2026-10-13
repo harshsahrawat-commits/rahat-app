@@ -43,7 +43,9 @@ class Attendance:
         self.condonations = []
         self.exam_absences = []
         self.summaries = {}      # (pupil, year) -> counts (whole session, and up to the annual exams)
-        self.assessment_day_status = {}  # (pupil, date) -> status other than present on any assessment date
+        # (pupil, date) -> status on every date the pupil was not present, so any sitting on that date (a test, a
+        # paper, a re-test a week later) follows the register
+        self.assessment_day_status = {}
         self.not_present = set()         # (pupil, date) for every date a pupil was not in class
 
     def plan_cases(self):
@@ -90,12 +92,16 @@ class Attendance:
         calendar = session_calendar(year)
         label = session_label(year)
         condoned = {c["pupil_key"] for c in self.condonations if c["session_year"] == year}
-        assessment_days = {d for days in calendar.pt_days.values() for d in days}
         annual_start = calendar.annual_days[0]
+        # April re-examinations of the session before fall in this one: no random absence on them, as on exam days
+        april_papers = set(session_calendar(year - 1).retest_days) if year - 1 in SESSION_YEARS else set()
         mid_report, annual_report = calendar.report_dates["mid_year"], calendar.report_dates["annual"]
         for class_name in CLASSES:
             days = calendar.eligible_days(class_name)
-            no_random = set(calendar.mid_year_days) | set(calendar.annual_days) | set(calendar.preboard_days[1]) | set(calendar.preboard_days[2])
+            no_random = (set(calendar.mid_year_days) | set(calendar.annual_days) | set(calendar.preboard_days[1])
+                         | set(calendar.preboard_days[2]) | set(calendar.xi_practical_days["mid_year"])
+                         | set(calendar.xi_practical_days["annual"]) | set(calendar.board_practical_days) | {calendar.mid_year_check_day}
+                         | april_papers)
             for section in ("A", "B", "C", "D", "E"):
                 members = self.groups.sections[(year, class_name, section)]
                 recorder = self.timetables[year].class_teacher_person(class_name, section) if year in self.timetables else None
@@ -140,8 +146,7 @@ class Attendance:
                         month[status] += 1
                         if status != "present":
                             self.not_present.add((key, date))
-                            if date in assessment_days or date in no_random:
-                                self.assessment_day_status[(key, date)] = status
+                            self.assessment_day_status[(key, date)] = status
                         emit({"id": uid("attendance", f"{key}:{date.isoformat()}"), "pupil_id": pupil["id"],
                               "enrolment_id": enrolment["id"], "session": label, "class": class_name, "section": section,
                               "date": date.isoformat(), "status": status, "reason": reason,

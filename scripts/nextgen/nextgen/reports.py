@@ -24,7 +24,7 @@ from fractions import Fraction as F
 
 from .ability import area_of
 from .assessment import half_up, fstr
-from .calendar import closure_reasons, session_calendar
+from .calendar import open_school_day, session_calendar
 from .competency import AREAS, catalogue_key
 from .curriculum import COURSE_TABLE, XI_WEIGHTS, SENIOR_SUBJECTS
 from .ids import uid
@@ -147,15 +147,8 @@ def stage_text(given, stage, class_name, sessions, annuals):
 
 
 def school_day_after(date, offset):
-    """The first Monday-Friday on or after date + offset days that is not a closure.
-
-    April 2026 belongs to a session the plan does not date; the 2025-26 closures
-    (which include every listed holiday) stand in for it.
-    """
-    day = date + dt.timedelta(days=offset)
-    while day.weekday() > 4 or day in closure_reasons(min(day.year if day.month >= 4 else day.year - 1, SESSION_YEARS[-1])):
-        day += dt.timedelta(days=1)
-    return day
+    """The first Monday-Friday on or after date + offset days that is not a closure (calendar.open_school_day)."""
+    return open_school_day(date + dt.timedelta(days=offset))
 
 
 class Reports:

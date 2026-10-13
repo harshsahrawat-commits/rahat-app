@@ -106,17 +106,16 @@ class Timetable:
                 label = s["unit_key"]
                 teacher[(s["day"], s["teacher_person_id"])].append((start, end, label))
                 if s["room_id"]:
-                    room[(s["day"], s["room_id"])].append((start, end, label + ":" + s["group_id"][:8]))
+                    room[(s["day"], s["room_id"])].append((start, end, label))
                 for p in self.groups[s["group_id"]]["member_pupil_ids"]:
                     pupil[(s["day"], p)].append((start, end, label))
             for kind, table in (("teacher", teacher), ("room", room), ("pupil", pupil)):
                 for key, items in table.items():
                     check.actual += len(items)
-                    # the same lesson listed once per group of a combined class is not a clash for the teacher or the room
-                    distinct = list({(a, b, c.split(":")[0] if kind != "pupil" else c) for a, b, c in items})
+                    # One lesson (unit key) listed once per group of a combined class is one item; two different
+                    # lessons at the same time are a clash, whatever Class or Section their keys start with.
+                    distinct = list(set(items))
                     for a, b in overlaps(distinct):
-                        if kind == "room" and a.split(":")[0] == b.split(":")[0]:
-                            continue
                         check.fail(f"{session} {key[0]} {kind} {key[1][:8]}: {a} overlaps {b}")
         check.expected = check.actual
         return check

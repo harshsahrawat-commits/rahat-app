@@ -4,21 +4,22 @@ Fictional demo data: NextGen Public School.
 
 Produced by `scripts/nextgen/validate_package.py`, whose validators (`scripts/nextgen/validate/`) never import the generator: every rule is re-derived from `docs/nextgen-plan.json`, the approved documents and the package's own files.
 
-Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result: **all checks passed with zero failures** (53 checks, 0 failures).
+Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result: **all checks passed with zero failures** (57 checks, 0 failures).
 
 | Check | What it verifies | Expected | Actual | Failures |
 | --- | --- | ---: | ---: | ---: |
-| `schema_types` | Every record's fields and JSON types match canonical/schema.json | 9,388,636 | 9,388,636 | 0 |
-| `ids_unique` | Ids are unique within each family and across the package (the staff-parent person exception only) | 9,388,636 | 9,388,636 | 0 |
-| `references_resolve` | Every *_id / *_ids value resolves to a record in the package (registry ids to the registry) | 31,032,178 | 31,032,178 | 0 |
+| `schema_types` | Every record's fields and JSON types match canonical/schema.json, and a field missing from some records is declared optional | 9,384,963 | 9,384,963 | 0 |
+| `ids_unique` | Ids are unique within each family and across the package (the staff-parent person exception only) | 9,384,963 | 9,384,963 | 0 |
+| `references_resolve` | Every *_id / *_ids value, nested ones included, resolves to a record in the package (registry ids to the registry) | 32,014,959 | 32,014,959 | 0 |
 | `population_flow` | 35 per Section, 175 per Class, 2,625 per session, 175 new Balvatika-I a year, 3,325 pupils, one Class up each April, no withdrawal, return, repeat or Section move except at XI | 13,583 | 13,583 | 0 |
-| `ages_and_chronology` | Age on 31 March before entry (Balvatika-I 3+, one more per Class), birth before admission, admission before enrolment, guardians old enough for their children, dated records inside the record period | 376,989 | 376,989 | 0 |
-| `excluded_scenarios_absent` | No withdrawal, transfer, return, repeat, reserved-admission or alternative-medium record | 15,230 | 15,230 | 0 |
+| `ages_and_chronology` | Age on 31 March before entry (Balvatika-I 3+, one more per Class), birth before admission, admission before enrolment, guardians old enough for their children, dated records inside the record period | 376,990 | 376,990 | 0 |
+| `excluded_scenarios_absent` | No withdrawal, transfer, return, repeat, reserved-admission or alternative-medium record | 15,229 | 15,229 | 0 |
+| `family_records` | A child shares the father's surname and a mother with another surname marks the family as having different surnames; a staff parent's occupation is their NextGen post; contact changes fall while a child is enrolled | 6,370 | 6,370 | 0 |
 | `calendar_open_days` | Every date's Balvatika and I-XII open flags equal the plan's calendar (validate_brief.py rule) | 1,826 | 1,826 | 0 |
 | `pupil_attendance_keys` | One attendance record per enrolled pupil and eligible date (stage open days less Board study leave); none on closed or ineligible dates | 2,905,000 | 2,905,000 | 0 |
 | `staff_attendance_keys` | One record per post holder (on 1 April) and contracted date: I-XII open days, Balvatika days for early-years assistants | 329,207 | 329,207 | 0 |
-| `assessment_outcome_keys` | Every eligible pupil has an outcome for every event of their group: all members for a regular event, the approved absentees for a re-test, the named pupil for an April paper | 326,398 | 326,398 | 0 |
-| `outcome_versions` | Each pupil-event chain starts at version 1 and every later version names the one it supersedes | 326,398 | 326,398 | 0 |
+| `assessment_outcome_keys` | Every eligible pupil has an outcome for every event of their group: all members for a regular event, the approved absentees for a re-test, the named pupil for an April paper | 324,788 | 324,788 | 0 |
+| `outcome_versions` | Each pupil-event chain starts at version 1 and every later version names the one it supersedes | 324,788 | 324,788 | 0 |
 | `report_keys` | Two formal reports (mid-year, annual) per enrolment, and a version 2 for each of the 30 corrections | 26,280 | 26,280 | 0 |
 | `ptm_invitation_keys` | Every enrolled pupil's family is invited to each of the session's four PTMs | 52,500 | 52,500 | 0 |
 | `feedback_keys` | One monthly feedback note per enrolled pupil for each month with eligible days for the Class | 140,875 | 140,875 | 0 |
@@ -33,7 +34,7 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 | `group_sizes` | Theory groups at most 35 pupils, practical batches at most 18 | 4,341 | 4,341 | 0 |
 | `teacher_loads` | Weekly periods within 28 (coordinators 18, heads of department 22), Saturday counted in the same week | 850 | 850 | 0 |
 | `teacher_qualifications` | Every lesson's teacher holds a qualification its course requires | 15,791 | 15,791 | 0 |
-| `leave_cover` | Every lesson of a teacher on leave that runs that day is covered by a qualified substitute who is free and not on leave; no cover is booked for a lesson that did not run | 24,812 | 24,812 | 0 |
+| `leave_cover` | Every lesson of a teacher on leave that runs that day is covered by a qualified substitute who is free and not on leave; no cover is booked for a lesson that did not run | 24,762 | 24,762 | 0 |
 | `delivered_periods` | Delivered periods per Section and course recounted from the slots, the calendar and the lost lessons equal the delivered_time records | 3,985 | 3,985 | 0 |
 | `time_requirements` | Time requirements recounted (school days, instructional hours, course hours including the tagged CT/AI periods) equal the time_checks records; gated ones are met | 800 | 800 | 0 |
 | `cpd_hours` | Each teacher completes at least 50 CPD hours a session: 25 external, 25 in-house, NPST 12/24/14 | 935 | 935 | 0 |
@@ -44,6 +45,9 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 | `report_corrections_applied` | Each corrected report differs from its original exactly in the corrected field, names the version it supersedes and keeps the original | 30 | 30 | 0 |
 | `promotions` | Every pupil below XII is promoted once a session to the next Class, provisionally on the annual report and finally by the April paper or the Board result; the next enrolment is in that Class | 12,250 | 12,250 | 0 |
 | `board_results` | Board statements: subject total = theory + submitted internal/practical; a subject passes with 33% of the theory maximum and 33 overall; amendments supersede their original; candidates need 75% attendance; every XII completion carries the final result | 4,515 | 4,515 | 0 |
+| `exam_timetable` | No pupil has two sittings on a date; one date per Board paper; school assessment dated on open days | 209,431 | 209,431 | 0 |
+| `sittings_follow_register` | Every sitting agrees with the pupil's attendance record for its date | 186,072 | 186,072 | 0 |
+| `board_grades` | Every Board statement grade is the positional grade its total earns (E when failed) | 9,964 | 9,964 | 0 |
 | `fee_charges` | Every charge line recomputed: tuition at the plan's stage rate, transport pro-rated by calendar days at the band rate, no June transport, raised on the 1st and due on the 10th, the largest concession only | 203,557 | 203,557 | 0 |
 | `fee_money` | Payments, receipts, allocations, returned cheques, duplicate notifications and refunds reconcile in paise; allocations go to the oldest outstanding month | 109,593 | 109,593 | 0 |
 | `duplicate_notifications` | A bank notification received twice is recorded once: no second receipt or allocation | 16 | 16 | 0 |
@@ -56,7 +60,7 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 | `pdf_documents` | Every PDF opens with the recorded page count; every page carries the label; the identifiers are in the text; no missing glyph; no text off the page; fonts embedded | 28,606 | 28,606 | 0 |
 | `spreadsheet_and_csv_documents` | Every XLSX opens with the label on each sheet and the recorded sheet count; every CSV parses with the recorded row count and a nextgen-demo- name | 2,847 | 2,847 | 0 |
 | `representative_fixtures` | 240 representative files match their inventory (hash), 30 per format and per area, carry their labels, and cover every required feature and matched-pair kind | 240 | 240 | 0 |
-| `visual_review` | Every template, stage, period, correction, simulated statement, scan and photo in the stratified set was looked at; each note names the exact file (SHA-256) it judged, so a changed template needs a new review | 48 | 48 | 0 |
+| `visual_review` | Every template, stage, period, correction, simulated statement, scan and photo in the stratified set was looked at; each note names the exact file (SHA-256) it judged, so a changed template needs a new review | 49 | 49 | 0 |
 | `negative_fixtures` | 60 negative inputs (15 case families x 4) under neutral names, each with an answer key giving an allowed response; family 9 holds the Class X borderline case requiring rule clarification | 60 | 60 | 0 |
 | `answer_key_separation` | No input under sources/ or fixtures/ carries an answer-key field; no canonical record or document points at a fixture; every representative fixture's answer key exists and its canonical facts resolve | 31,965 | 31,965 | 0 |
 | `corrections_keep_originals` | Every correction names an original that still exists; every superseded report, statement and document keeps its original file | 187 | 187 | 0 |
@@ -64,17 +68,20 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 
 ## Notes and failure examples
 
+- `schema_types`: a field on only some records of a family must be listed as optional in canonical/dictionaries.json
 - `ids_unique`: 40 people are both a staff member and a guardian and keep one person id in both families (documented exception); ids in the seven largest families (pupil and staff attendance, boarding, feedback, club and event participation, links) are checked within their family
-- `references_resolve`: expected = every reference value found; a failure is one that does not resolve; 22 Society/SMC members from outside the school are identified by their governance_members record only
+- `references_resolve`: expected = every reference value found, at any depth; a failure is one that does not resolve; 22 Society/SMC members from outside the school are identified by their governance_members record only
 - `population_flow`: 555 Section changes, all at XI entry (stream allocation)
 - `competency_observation_keys`: 744,100 observations cover 744,100 pupil-area-month keys
 - `fee_charge_keys`: 42 months carry two pro-rated transport lines (stop changes billed before the 1st); 6 supplementary lines for changes known after the 1st
 - `time_requirements`: 80 reported-only (not gated) results fall short: IT 402 and HPE syllabus design hours, as the README records
 - `cpd_hours`: 850 timetabled teacher-sessions; CPD records for 935 staff-sessions (teachers, specialists, leaders)
+- `exam_timetable`: sittings: tests, papers, practical exams, re-tests and April papers; Board papers are the Board's, so only their dates are checked
+- `sittings_follow_register`: 12 sittings fall on dates with no register record (April papers after the record period, or Board study leave)
 - `fee_money`: 109,593 payments, 211,251 allocation lines (45 reversed), 10 returned cheques, 5 refunds
 - `fee_balances`: 79 pupils owe fees at the cutoff 2026-09-28: 3.0% of the 2625 pupils of 2025-26
 - `representative_fixtures`: 10 matched pairs; features covered: alias_spelling, faint, formula_with_cached_value, handwritten, identical_names, interview_transcript, leading_zero_ids, mistaken_statement, multi_page, multi_purpose, repeated_content, reply_thread, rotated, stale_cached_total, superseded_version, twin, voice_note_transcript
-- `family_counts`: bases: catalogue 4, constant 77, enumeration 13, relation 30, simulated 37
+- `family_counts`: bases: catalogue 4, constant 77, enumeration 13, relation 37, simulated 30
 
 ## Family counts
 
@@ -85,22 +92,22 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 | canonical:accommodations | relation: one accommodation per plan provision | 512 | 512 |
 | canonical:admissions | constant: one admission per pupil | 3,325 | 3,325 |
 | canonical:allocation_corrections | constant: 3 corrected allocations a session | 15 | 15 |
-| canonical:allocations | simulated: simulated or catalogue records that pass this family's checks | 211,251 | 211,251 |
+| canonical:allocations | simulated: allocations that pass the fees reconciliation (check fee_reconciliation) | 211,251 | 211,251 |
 | canonical:appointments | constant: one appointment per holder | 326 | 326 |
-| canonical:aptitude_records | simulated: simulated or catalogue records that pass this family's checks | 12 | 12 |
-| canonical:assessment_events | simulated: simulated or catalogue records that pass this family's checks | 11,246 | 11,246 |
-| canonical:assessment_outcomes | enumeration: enumerated pupil-event keys + one version per outcome correction | 326,423 | 326,423 |
+| canonical:aptitude_records | simulated: records with a unique natural key and sound dates (pupil_id, session, subject) | 12 | 12 |
+| canonical:assessment_events | relation: every assessment event has an outcome | 10,561 | 10,561 |
+| canonical:assessment_outcomes | enumeration: enumerated pupil-event keys + one version per outcome correction | 324,813 | 324,813 |
 | canonical:assessment_schemes | catalogue: catalogue schemes (used by results and events, or defining the X/XII and new-IX areas) | 39 | 39 |
-| canonical:assessment_windows | simulated: simulated or catalogue records that pass this family's checks | 95 | 95 |
+| canonical:assessment_windows | simulated: records with a unique natural key and sound dates (session, kind) | 95 | 95 |
 | canonical:attendance_condonations | constant: 1 condonation case a session | 5 | 5 |
-| canonical:authority_assignments | simulated: simulated or catalogue records that pass this family's checks | 4,572 | 4,572 |
+| canonical:authority_assignments | simulated: records with a unique natural key and sound dates (session, role, scope, post_key, group_id, valid_from) | 4,572 | 4,572 |
 | canonical:authority_changes | relation: each role whose holder changed from one session to the next (subject groups aside) | 19 | 19 |
-| canonical:awards | simulated: simulated or catalogue records that pass this family's checks | 978 | 978 |
+| canonical:awards | simulated: records with a unique natural key and sound dates (contest_id, pupil_id) | 991 | 991 |
 | canonical:bank_notifications | relation: one per UPI or bank payment + the duplicates | 71,452 | 71,452 |
-| canonical:board_attempts | relation: one main paper per entry + each second or supplementary paper sat | 9,368 | 9,368 |
+| canonical:board_attempts | relation: one main paper per entry + each second or supplementary paper sat | 9,374 | 9,374 |
 | canonical:board_candidates | constant: every X and XII pupil | 1,750 | 1,750 |
 | canonical:board_entries | relation: one entry per submitted subject | 9,215 | 9,215 |
-| canonical:board_examiners | simulated: simulated or catalogue records that pass this family's checks | 222 | 222 |
+| canonical:board_examiners | relation: an internal and an external examiner for each XII group of a subject with a Board-appointed external examiner | 222 | 222 |
 | canonical:board_statements | constant: 1,750 main + 100 X second + 25 XII supplementary + 3 amendments a session | 1,890 | 1,890 |
 | canonical:board_submissions | relation: one internal/practical submission per entry | 9,215 | 9,215 |
 | canonical:boarding | enumeration: independent enumeration (check 2) | 1,914,660 | 1,914,660 |
@@ -108,43 +115,43 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 | canonical:calendar_days | constant: every date 1 April 2021 to 31 March 2026 | 1,826 | 1,826 |
 | canonical:calendar_eligibility | constant: X and XII study leave a session | 10 | 10 |
 | canonical:calendar_versions | relation: one calendar a session + one version per moved PTM | 7 | 7 |
-| canonical:canonical_links | simulated: simulated or catalogue records that pass this family's checks | 1,065,338 | 1,065,338 |
+| canonical:canonical_links | simulated: records with a unique natural key and sound dates (artifact_id, family, record_id, role, selector) | 1,063,980 | 1,063,980 |
 | canonical:class_levels | constant: 15 Class levels Balvatika-I to XII | 15 | 15 |
 | canonical:club_participation | enumeration: independent enumeration (check 2) | 191,100 | 191,100 |
 | canonical:club_sessions | relation: every club group x every working Saturday of its session | 7,323 | 7,323 |
 | canonical:clubs | constant: the agreed ten clubs (brief s6) | 10 | 10 |
 | canonical:competency_indicators | catalogue: indicators observed | 87 | 87 |
 | canonical:competency_observations | enumeration: one observation (or dated not-observed record) per pupil, area and month | 744,100 | 744,100 |
-| canonical:concession_awards | simulated: simulated or catalogue records that pass this family's checks | 3,352 | 3,352 |
+| canonical:concession_awards | simulated: records with a unique natural key and sound dates (pupil_id, session, kind, applies_to) | 3,352 | 3,352 |
 | canonical:contact_changes | relation: one per superseded guardian phone or email and per superseded family address | 120 | 120 |
 | canonical:contest_results | relation: four house results per contest held | 592 | 592 |
-| canonical:contests | simulated: simulated or catalogue records that pass this family's checks | 150 | 150 |
-| canonical:corrections | simulated: simulated or catalogue records that pass this family's checks | 142 | 142 |
+| canonical:contests | simulated: records with a unique natural key and sound dates (session, key) | 150 | 150 |
+| canonical:corrections | relation: one entry per identity and report correction, allocation correction, returned cheque, amended Board statement, superseding result or outcome version, and later calendar version | 142 | 142 |
 | canonical:council_appointments | constant: 32 posts a session + one replacement per council a year | 170 | 170 |
 | canonical:council_vacancies | constant: one vacancy per council a year | 10 | 10 |
 | canonical:courses | catalogue: catalogue courses taught or enrolled | 79 | 79 |
-| canonical:cpd_records | simulated: simulated or catalogue records that pass this family's checks | 14,025 | 14,025 |
+| canonical:cpd_records | simulated: records with a unique natural key and sound dates (person_id, date, time) | 14,025 | 14,025 |
 | canonical:credit_carried | relation: no family keeps credit at the cutoff | 0 | 0 |
 | canonical:credit_notes | relation: one per late stop change (with its supplement) | 6 | 6 |
 | canonical:crew_assignments | constant: 20 drivers + 20 attendants a session | 200 | 200 |
-| canonical:crew_substitutions | simulated: simulated or catalogue records that pass this family's checks | 1,971 | 1,971 |
+| canonical:crew_substitutions | simulated: records with a unique natural key and sound dates (date, route_code, role) | 1,971 | 1,971 |
 | canonical:delivered_time | relation: one per Section and course in the timetable | 3,985 | 3,985 |
 | canonical:duplicate_notifications | constant: 3 duplicate notifications a session | 15 | 15 |
 | canonical:enrolments | constant: 2,625 places x 5 sessions | 13,125 | 13,125 |
 | canonical:event_participation | enumeration: independent enumeration (check 2) | 221,550 | 221,550 |
 | canonical:exam_absences | constant: 15 medical + 3 sports exam absences a session | 90 | 90 |
 | canonical:external_services | constant: the visiting medical service a session | 5 | 5 |
-| canonical:fact_resolutions | relation: one resolution per open fact | 1,827 | 1,827 |
-| canonical:families | simulated: simulated or catalogue records that pass this family's checks | 2,488 | 2,488 |
+| canonical:fact_resolutions | relation: one resolution per open fact | 1,828 | 1,828 |
+| canonical:families | relation: every family has a child at NextGen | 2,488 | 2,488 |
 | canonical:fee_balances | relation: one per pupil enrolled by each session end, and every pupil at the cutoff | 18,200 | 18,200 |
 | canonical:fee_charges | enumeration: independent enumeration (check 2) | 203,557 | 203,557 |
 | canonical:fee_concessions | relation: one per tuition line with a concession | 38,938 | 38,938 |
-| canonical:fee_schedules | simulated: simulated or catalogue records that pass this family's checks | 8 | 8 |
+| canonical:fee_schedules | simulated: records with a unique natural key and sound dates (band, head, valid_from) | 8 | 8 |
 | canonical:feedback | enumeration: independent enumeration (check 2) | 140,875 | 140,875 |
 | canonical:governance_bodies | constant: the Society and the SMC | 2 | 2 |
-| canonical:governance_members | simulated: simulated or catalogue records that pass this family's checks | 34 | 34 |
-| canonical:guardian_links | simulated: simulated or catalogue records that pass this family's checks | 6,343 | 6,343 |
-| canonical:guardians | simulated: simulated or catalogue records that pass this family's checks | 4,754 | 4,754 |
+| canonical:governance_members | simulated: records with a unique natural key and sound dates (body_id, full_name, role, starts_on) | 34 | 34 |
+| canonical:guardian_links | relation: one link from each pupil to each guardian of the pupil's family | 6,343 | 6,343 |
+| canonical:guardians | relation: every guardian is linked to a child | 4,754 | 4,754 |
 | canonical:house_memberships | relation: one persistent membership per pupil | 3,325 | 3,325 |
 | canonical:house_points | relation: one ledger line per contest result, a result of no points included (dictionary) | 592 | 592 |
 | canonical:house_totals | constant: four house totals a session | 20 | 20 |
@@ -155,26 +162,26 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 | canonical:orientation_invitations | constant: every IX family of 2025-26 | 175 | 175 |
 | canonical:orientations | constant: the 2025-26 new-IX orientation | 1 | 1 |
 | canonical:payments | relation: one payment per receipt | 109,593 | 109,593 |
-| canonical:policies | simulated: simulated or catalogue records that pass this family's checks | 9 | 9 |
+| canonical:policies | simulated: records with a unique natural key and sound dates (policy_key, effective_date) | 9 | 9 |
 | canonical:posts | constant: 286 staffed posts (plan) | 286 | 286 |
-| canonical:practical_evidence | simulated: simulated or catalogue records that pass this family's checks | 109,299 | 109,299 |
+| canonical:practical_evidence | simulated: records with a unique natural key and sound dates (pupil_id, session, course, kind, date, title) | 109,299 | 109,299 |
 | canonical:promotions | relation: one per enrolment below XII | 12,250 | 12,250 |
 | canonical:ptm_invitations | enumeration: independent enumeration (check 2) | 52,500 | 52,500 |
 | canonical:ptms | constant: four PTMs a session | 20 | 20 |
 | canonical:pupil_attendance | enumeration: independent enumeration (check 2) | 2,905,000 | 2,905,000 |
 | canonical:pupils | constant: 2,625 opening pupils + 4 intakes of 175 | 3,325 | 3,325 |
 | canonical:receipts | relation: one receipt per payment | 109,593 | 109,593 |
-| canonical:reexaminations | simulated: simulated or catalogue records that pass this family's checks | 62 | 62 |
+| canonical:reexaminations | simulated: records with a unique natural key and sound dates (pupil_id, session, course) | 63 | 63 |
 | canonical:refunds | constant: 1 double payment refunded a session | 5 | 5 |
 | canonical:report_corrections | constant: 6 corrections a session | 30 | 30 |
-| canonical:report_supplements | relation: one per April result and per Board result | 1,812 | 1,812 |
+| canonical:report_supplements | relation: one per April result and per Board result | 1,813 | 1,813 |
 | canonical:reports | enumeration: independent enumeration (check 2) | 26,280 | 26,280 |
 | canonical:responsibilities | constant: 75 Class teachers, 10 HoDs, 5 coordinators, 4 house masters, 2 council advisers a session | 480 | 480 |
 | canonical:returned_cheques | constant: 2 returned cheques a session | 10 | 10 |
 | canonical:rooms | catalogue: rooms timetabled or homes of a Section, plus the brief's counselling, learning support and infirmary rooms | 104 | 104 |
 | canonical:route_versions | constant: each route once a session | 105 | 105 |
 | canonical:routes | constant: 3 Balvatika + 18 I-XII routes | 21 | 21 |
-| canonical:rule_sources | simulated: simulated or catalogue records that pass this family's checks | 44 | 44 |
+| canonical:rule_sources | simulated: records with a unique natural key and sound dates (rule_key, source_id, locator) | 44 | 44 |
 | canonical:school | constant: one school | 1 | 1 |
 | canonical:school_events | constant: 24 major events a session | 120 | 120 |
 | canonical:section_sessions | constant: 75 Sections x 5 sessions | 375 | 375 |
@@ -182,35 +189,35 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 | canonical:source_artifacts | relation: every file under sources/complete | 31,454 | 31,454 |
 | canonical:specialist_assignments | relation: one Special Educator assignment per support plan | 283 | 283 |
 | canonical:staff_attendance | enumeration: independent enumeration (check 2) | 329,207 | 329,207 |
-| canonical:staff_leave | simulated: simulated or catalogue records that pass this family's checks | 8,770 | 8,770 |
+| canonical:staff_leave | simulated: records with a unique natural key and sound dates (person_id, starts_on) | 8,777 | 8,777 |
 | canonical:staff_members | constant: 286 opening holders + 40 replacements | 326 | 326 |
 | canonical:stage_summaries | relation: one per annual report of II, V, VIII, X and XII | 4,375 | 4,375 |
 | canonical:stop_changes | constant: 10 stop changes a session | 50 | 50 |
-| canonical:stops | simulated: simulated or catalogue records that pass this family's checks | 464 | 464 |
-| canonical:subject_choices | simulated: simulated or catalogue records that pass this family's checks | 4,025 | 4,025 |
-| canonical:subject_enrolments | simulated: simulated or catalogue records that pass this family's checks | 132,650 | 132,650 |
-| canonical:subject_results | simulated: simulated or catalogue records that pass this family's checks | 36,224 | 36,224 |
-| canonical:substitutions | simulated: simulated or catalogue records that pass this family's checks | 24,812 | 24,812 |
+| canonical:stops | simulated: records with a unique natural key and sound dates (route_id, session, sequence_am) | 464 | 464 |
+| canonical:subject_choices | simulated: records with a unique natural key and sound dates (pupil_id, choice, chosen_in_session) | 4,025 | 4,025 |
+| canonical:subject_enrolments | simulated: records with a unique natural key and sound dates (pupil_id, course, session, starts_on) | 132,650 | 132,650 |
+| canonical:subject_results | simulated: records with a unique natural key and sound dates (pupil_id, session, course, kind, version) | 36,224 | 36,224 |
+| canonical:substitutions | simulated: records with a unique natural key and sound dates (date, unit_key, group_id, start_period) | 24,762 | 24,762 |
 | canonical:support_consents | relation: one consent per support plan | 283 | 283 |
 | canonical:support_needs | relation: the needs the plans serve | 70 | 70 |
 | canonical:support_plans | relation: one plan per support need for each session the pupil is enrolled in from the session the need is identified | 283 | 283 |
-| canonical:support_reviews | simulated: simulated or catalogue records that pass this family's checks | 561 | 561 |
-| canonical:teaching_groups | simulated: simulated or catalogue records that pass this family's checks | 4,341 | 4,341 |
-| canonical:team_members | simulated: simulated or catalogue records that pass this family's checks | 1,570 | 1,570 |
-| canonical:teams | simulated: simulated or catalogue records that pass this family's checks | 320 | 320 |
+| canonical:support_reviews | simulated: records with a unique natural key and sound dates (plan_id, date, kind) | 561 | 561 |
+| canonical:teaching_groups | relation: every group is studied by an enrolment or appears in the timetable | 4,341 | 4,341 |
+| canonical:team_members | simulated: records with a unique natural key and sound dates (team_id, pupil_id, starts_on) | 1,570 | 1,570 |
+| canonical:teams | simulated: records with a unique natural key and sound dates (session, key, house) | 320 | 320 |
 | canonical:temporary_pickups | constant: 20 temporary pickups a session | 100 | 100 |
 | canonical:term_grades | enumeration: independent enumeration (check 2) | 137,200 | 137,200 |
 | canonical:terms | constant: two terms a session | 10 | 10 |
 | canonical:time_checks | relation: every requirement x its Classes' Sections x sessions | 800 | 800 |
-| canonical:time_requirements | simulated: simulated or catalogue records that pass this family's checks | 10 | 10 |
-| canonical:timetable_slots | simulated: simulated or catalogue records that pass this family's checks | 15,791 | 15,791 |
-| canonical:transport_assignments | simulated: simulated or catalogue records that pass this family's checks | 4,359 | 4,359 |
-| canonical:transport_waitlist | simulated: simulated or catalogue records that pass this family's checks | 16 | 16 |
+| canonical:time_requirements | simulated: records with a unique natural key and sound dates (key) | 10 | 10 |
+| canonical:timetable_slots | simulated: records with a unique natural key and sound dates (unit_key, group_id, day, start_period, effective_from) | 15,791 | 15,791 |
+| canonical:transport_assignments | simulated: records with a unique natural key and sound dates (pupil_id, session, effective_from) | 4,359 | 4,359 |
+| canonical:transport_waitlist | simulated: records with a unique natural key and sound dates (pupil_id, session) | 16 | 16 |
 | canonical:trip_cancellations | constant: 2 trip cancellations a session | 10 | 10 |
 | canonical:trips | enumeration: independent enumeration (check 2) | 47,916 | 47,916 |
 | canonical:turnaround_checks | constant: three shared buses a session | 15 | 15 |
-| canonical:unresolved_facts | relation: missing mark sheets + April results + Board results | 1,827 | 1,827 |
-| canonical:validity_records | simulated: simulated or catalogue records that pass this family's checks | 975 | 975 |
+| canonical:unresolved_facts | relation: missing mark sheets + April results + Board results | 1,828 | 1,828 |
+| canonical:validity_records | simulated: records with a unique natural key and sound dates (subject_id, kind, valid_from) | 975 | 975 |
 | canonical:vehicles | constant: 18 operating buses + 1 spare | 19 | 19 |
 | canonical:xii_completions | constant: 175 XII completions a session | 875 | 875 |
 | documents:activity_results | constant: contract table or the records the family renders | 5 | 5 |
@@ -246,14 +253,14 @@ Reproduce: `cd scripts/nextgen && .venv/bin/python validate_package.py`. Result:
 
 ## Artifact hashes checked
 
-- `canonical/canonical_links.jsonl`: `6dfe84f5919b22a7eb3a9d936e903d1c3c348917ceba216290a85903d2fc55a6`
-- `canonical/dictionaries.json`: `a9db51c48700e30dfad5948b9201d53be65801550adde4f0b344fb251ad2a1f0`
-- `canonical/schema.json`: `83e8fdfa0dcdc54bdafce6f47d81390ec1d5600cdd96eba556d7e54bf69fe3ff`
-- `canonical/source_artifacts.jsonl`: `044170facacb540a0320782596a82d95b6d96e0fbc69a657d7e4275af2847f16`
+- `canonical/canonical_links.jsonl`: `0592857c764bb37edd921072d175ddbe4adfacf58afd66a685c4a6f8dae1e3c6`
+- `canonical/dictionaries.json`: `a4519f7ddc54c5fd884960180d56e7172a3e0254c4b41988807d1bad0904b611`
+- `canonical/schema.json`: `6d6c55343002e5ee0597fc8b45afba51a8728218997f7527bd6923840dabefbe`
+- `canonical/source_artifacts.jsonl`: `aff5bb9339e5a76ec3d310293558c13466227da72a690d736883453dafc128c8`
 - `docs/nextgen-plan.json`: `cdf69c5e9b25b364cd53340ed5466ea537d61ffb3eebce168db235672c6134a4`
 - `expected/representative/pairs.json`: `4c8e5c7903cf1014f3ccabe190eeee6e7e75d61781b4550fcd1afc4570cf4c5e`
-- `fixtures/negative/inventory.json`: `3472c73fc717e9a9b5559ad16b885d640e39d76292502c75d3864496234aeec2`
-- `sources/representative/inventory.json`: `3cc1ae7c8ffae3acaac45b0867e719a73cbac9e49c2c512cc55173a4b70e3c59`
+- `fixtures/negative/inventory.json`: `2a7ad67eddcb63c21b0cf5561e2050b75ee91e4ab457dffc273da71b30294adc`
+- `sources/representative/inventory.json`: `3df031931f4f75fd8ce7434657aca7194a2d3944214865b746a7ad7cfe6f01c4`
 
 ## Not supported
 

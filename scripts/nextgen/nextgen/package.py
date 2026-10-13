@@ -37,6 +37,12 @@ STORED = {".pdf", ".png", ".jpg", ".jpeg", ".xlsx", ".docx", ".odt", ".heic", ".
 ARCHIVE_TIME = (1980, 1, 1, 0, 0, 0)
 # reproduce.py writes this after the manifest and archive it describes; a later re-package must not carry the old one
 WRITTEN_AFTER = {"validation/reproducibility.json"}
+
+
+def delivered(rel):
+    """Whether a file under v1/ is part of the delivered package, for the manifest and the archive alike: not a local
+    preview render, not the reproducibility record, and not a hidden file such as the .DS_Store Finder leaves."""
+    return not (rel.startswith("validation-previews/") or rel in WRITTEN_AFTER or "/." in "/" + rel)
 MEDIA = {".md": "text/markdown", ".jsonl": "application/x-ndjson", ".json": "application/json", ".html": "text/html", ".htm": "text/html",
          ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".csv": "text/csv", ".txt": "text/plain",
          ".eml": "message/rfc822", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -101,10 +107,10 @@ def build_manifest(out, status_note=None):
     checks = json.loads(checks_path.read_text(encoding="utf-8")) if checks_path.exists() else None
 
     files = []
-    skip = {"manifest.json", "manifest.json.sha256"} | WRITTEN_AFTER
+    skip = {"manifest.json", "manifest.json.sha256"}  # archived, but the manifest cannot list itself
     for path in sorted(p for p in out.rglob("*") if p.is_file()):
         rel = path.relative_to(out).as_posix()
-        if rel in skip or rel.startswith("validation-previews/") or "/." in "/" + rel:
+        if rel in skip or not delivered(rel):
             continue
         entry = {"path": rel, "media_type": MEDIA.get(path.suffix.lower(), "application/octet-stream"), "bytes": path.stat().st_size,
                  "sha256": sha256_file(path), "producer": PRODUCER, "seed": SEED}
@@ -190,9 +196,7 @@ def build_manifest(out, status_note=None):
 def build_archive(out, log=None):
     """artifacts/nextgen/nextgen-v1.zip: every file under v1/ (except local previews) in sorted order, fixed timestamps."""
     archive = out.parent / "nextgen-v1.zip"
-    names = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()
-                   and not p.relative_to(out).as_posix().startswith("validation-previews/")
-                   and p.relative_to(out).as_posix() not in WRITTEN_AFTER)
+    names = sorted(rel for rel in (p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()) if delivered(rel))
     with zipfile.ZipFile(archive, "w", allowZip64=True, compresslevel=6) as z:
         for index, name in enumerate(names):
             info = zipfile.ZipInfo(f"nextgen-v1/{name}", date_time=ARCHIVE_TIME)

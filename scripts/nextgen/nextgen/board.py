@@ -22,7 +22,7 @@ from statistics import NormalDist
 from .ability import area_of, proportion
 from .assessment import fstr, half_up
 from .calendar import session_calendar
-from .curriculum import SENIOR_SUBJECTS
+from .curriculum import SENIOR_EXTERNAL_DAY, SENIOR_PAPER_DAY, SENIOR_SUBJECTS, X_BOARD_DAY
 from .ids import uid
 from .plan import CLASSES, SESSION_YEARS, session_label
 from .rng import stream
@@ -59,6 +59,7 @@ class Board:
             self.year = year
             self.calendar = session_calendar(year)
             self.rng = stream(f"board:{year}")
+            self.cut_points = {}  # class -> subject code -> this session's grade cut points
             self._cohort("X")
             self._cohort("XII")
             self._examiner_assignments()
@@ -99,7 +100,7 @@ class Board:
         planned_count = X_SECOND_COMPARTMENT if class_name == "X" else XII_SUPPLEMENTARY
         planned = set(self.rng.sample(members[30:-30] if len(members) > 80 else members, planned_count))
         theory_days = self.calendar.board["x_theory_days" if class_name == "X" else "xii_theory_days"]
-        cuts = {}
+        cuts = self.cut_points.setdefault(class_name, {})  # kept for amendments, which re-grade an amended subject
         results = {}
         for number, key in enumerate(members, start=1):
             pupil = pop.pupils[key]
@@ -119,7 +120,7 @@ class Board:
             subjects = self._subjects(key, class_name)
             fail_subject = self.rng.choice([s for s in subjects if s != "IT402"]) if key in planned else None
             subject_results = []
-            for index, course in enumerate(subjects):
+            for course in subjects:
                 code, title, theory_max, internal_max = self._subject_meta(key, class_name, course)
                 if code not in cuts:
                     cuts[code] = self._cuts(class_name, code)
@@ -134,7 +135,8 @@ class Board:
                                          "submitted_on": (self.calendar.board_practical_days[-1] if class_name == "XII" else dt.date(self.year + 1, 1, 31)).isoformat(),
                                          "internal_examiner_person_id": examiners["internal"],
                                          "external_examiner": examiners.get("external"), "confidential_until_result": True})
-                date = theory_days[index % len(theory_days)]
+                # one date per Board paper, whoever sits it (curriculum.X_BOARD_DAY / SENIOR_PAPER_DAY)
+                date = theory_days[(X_BOARD_DAY if class_name == "X" else SENIOR_PAPER_DAY)[course]]
                 theory = half_up(F(proportion(key, area_of(course), self.year, f"board:{class_name}:{course}", difficulty=0.1)).limit_denominator(10 ** 6) * theory_max)
                 if course == fail_subject:
                     # Fails under both readings in the theory paper alone (15% of the theory maximum keeps the total
@@ -230,9 +232,9 @@ class Board:
         groups = sorted((g for g in self.world.groups.groups.values() if g["session_year"] == self.year and g["class"] == "XII"
                          and g["kind"] in ("section", "band") and g["course"] in SENIOR_SUBJECTS
                          and SENIOR_SUBJECTS[g["course"]]["external_examiner"]), key=lambda g: g["key"])
-        for index, group in enumerate(groups):
+        for group in groups:
             rng = stream(f"board:examiner:{self.year}:{group['course']}")
-            date = days[index % len(days)].isoformat()
+            date = days[SENIOR_EXTERNAL_DAY[group["course"]]].isoformat()  # one day per subject, none shared by a pupil
             base = {"session": session_label(self.year), "class": "XII", "course": group["course"], "group_id": group["id"],
                     "practical_date": date, "candidates": len(group["members"])}
             self.examiners.append({**base, "id": uid("board_examiner", f"{group['id']}:internal"), "role": "internal",
@@ -293,7 +295,7 @@ class Board:
                 attempt_id = uid("board_attempt", f"{key}:{self.year}:{subject['course']}:second")
                 self.attempts.append({"id": attempt_id, "candidate_id": candidate_id,
                                       "entry_id": uid("board_entry", f"{key}:{self.year}:{subject['course']}"), "attempt": "second",
-                                      "date": days[len(updated) % len(days)].isoformat(), "status": "appeared",
+                                      "date": days[X_BOARD_DAY[subject["course"]]].isoformat(), "status": "appeared",
                                       "theory_raw": theory, "theory_max": theory_max, "purpose": kind})
                 passed = self._passed(theory, internal, theory_max, subject["internal_max"])
                 total = theory + internal
@@ -343,6 +345,8 @@ class Board:
             change = 2 + self.rng.below(5)
             target["theory"] += change
             target["total"] += change
+            # the grade is positional, so the new total is graded again against the same cut points
+            target["grade"] = self.grade(target["total"], self.cut_points[statement["class"]][target["code"]], True)
             target["amended"] = {"field": "theory", "change": change, "reason": "re-evaluation found an unmarked answer"}
             issued = window[0] + dt.timedelta(days=self.rng.below((window[1] - window[0]).days))
             key = next(k for k in self.world.population.pupils if self.world.population.pupils[k]["id"] == statement["pupil_id"])

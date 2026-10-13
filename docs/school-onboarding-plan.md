@@ -272,7 +272,7 @@ produce a reviewable brief without requiring the school to understand data field
 **Done 13 October 2026.** The package is in `artifacts/nextgen/v1/` (records,
 documents, fixtures, `README.md`, `manifest.json`) with its archive beside it;
 how to rebuild it is in the [generation contract](nextgen-generation-contract.md#how-to-run).
-53 independent checks pass with zero failures, the manifest is complete, and a
+57 independent checks pass with zero failures, the manifest is complete, and a
 second generation reproduces every file and the archive byte for byte
 (`validation/report.md`, `validation/reproducibility.json`).
 

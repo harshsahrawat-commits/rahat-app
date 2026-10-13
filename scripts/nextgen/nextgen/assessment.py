@@ -10,7 +10,7 @@ half-up rounding at each contribution and at the final total (Delhi order
 
 Rules, by stage (assessment specification and the pinned orders):
 - III-V and VI-VIII: mid-year 20 + annual 50 + internal 30 (six components of
-  5); V needs 33/100 and 18/70 (mid + annual), VIII 33/100 and 13/50 (annual);
+  5); V needs 33/100 and 18/70 (mid + annual), VIII 33/100 and 13/50 (annual; 18/70 when it carries 70);
   grace at most 10 in all and 5 a subject once the paper minimum is met;
   re-examination in April scaled to 70, no grace (s8); a medically missed
   mid-year paper is ignored and the annual paper carries 70 (s10.2).
@@ -30,8 +30,8 @@ import math
 from fractions import Fraction as F
 
 from .ability import area_of, proportion, strength
-from .calendar import session_calendar
-from .curriculum import GRADES_IX, SCHEMES, SENIOR_SUBJECTS, XI_WEIGHTS
+from .calendar import open_school_day, session_calendar
+from .curriculum import GRADES_IX, SCHEMES, SENIOR_PAPER_DAY, SENIOR_PRACTICAL_DAY, SENIOR_SUBJECTS, XI_WEIGHTS
 from .ids import uid
 from .plan import CLASSES, SESSION_YEARS, STAGE_OF, new_ix_scheme, session_label
 from .rng import stream
@@ -42,6 +42,10 @@ SECONDARY_ORDER = ["ENG184", "ENG-R1-IX25", "HINB085", "SAN122", "HIN-IX25", "SA
                    "SCI086", "SCI-IX25", "SST087", "SST-IX25", "VOC-IX25", "IT402"]
 SENIOR_ORDER = ["ENG301", "PHY042", "CHE043", "MAT041", "BIO044", "CS083", "PE048", "ACC055", "BST054", "ECO030",
                 "HIS027", "POL028", "PSY037"]
+# Events a pupil sits on their date, so the day's register decides whether they were there. Evidence a teacher records
+# (internal components, projects, R3 school assessment, checkpoints) is recorded whatever that day's attendance.
+SITTINGS = {"periodic_test", "periodic_test_retest", "mid_year", "annual", "mid_year_theory", "annual_theory",
+            "mid_year_practical", "annual_practical", "pre_board", "retest", "compartment", "written_check"}
 RETESTS = {"V": 3, "VIII": 3}
 COMPARTMENTS = {"IX": 2, "XI": 2}
 MISSING_SOURCE_PER_SESSION = 3
@@ -124,7 +128,8 @@ class Assessment:
         enrolment = self.world.groups.enrolments[(pupil_key, year)]
         date = dt.date.fromisoformat(event["date"]) if event["date"] else None
         if state is None:
-            status = self.attendance.assessment_day_status.get((pupil_key, date)) if date else None
+            sitting = date and event["purpose"] in SITTINGS
+            status = self.attendance.assessment_day_status.get((pupil_key, date)) if sitting else None
             state = status or "present"
         if state == "present" and raw is None:
             supported = pupil_key in self.inclusion.needs
@@ -143,6 +148,13 @@ class Assessment:
         self.outcomes[year].append(record)
         self.outcome_index[(pupil_key, event["key"])] = record
         return record
+
+    @staticmethod
+    def _retest_day(calendar, stage, event):
+        """A missed periodic test's re-test: the open weekday after the series in the test's own place in it
+        (calendar.pt_retest_days), so re-tests never meet another test or each other."""
+        series = (stage, event["number"])
+        return calendar.pt_retest_days[series][calendar.pt_days[series].index(dt.date.fromisoformat(event["date"]))]
 
     @staticmethod
     def raw(record):
@@ -247,7 +259,7 @@ class Assessment:
                 annual = self._event(year, class_name, gid, course, "annual", calendar.annual_days[index], paper,
                                      minutes=scheme["paper_minutes"], scheme=scheme_key, scope=scheme["annual_scope"], contributes=50)
                 components = {name: self._event(year, class_name, gid, course, f"internal:{name}",
-                                                dt.date(year + 1, 2, 14), maximum, scheme=scheme_key,
+                                                open_school_day(dt.date(year + 1, 2, 14)), maximum, scheme=scheme_key,
                                                 scope="evidence over the session", contributes=maximum)
                               for name, maximum in scheme["internal"] if name not in ("attendance", "periodic_tests")}
                 for key in group["members"]:
@@ -261,9 +273,9 @@ class Assessment:
         for event in pts:
             record = self._outcome(year, event, key)
             if record["state"] == "absent_approved":
-                # School-level re-test within the week (Delhi rules for periodic tests).
+                # School-level re-test in the days after the series (Delhi rules for periodic tests).
                 retest = self._event(year, class_name, event["group_id"], course, "periodic_test_retest",
-                                     dt.date.fromisoformat(event["date"]) + dt.timedelta(days=7), event["raw_max"],
+                                     self._retest_day(calendar, "III-VIII", event), event["raw_max"],
                                      number=event["number"], minutes=80, scheme=scheme_key, scope="same test pattern")
                 record = self._outcome(year, retest, key)
             pt_records.append(record)
@@ -340,7 +352,7 @@ class Assessment:
         """A mark sheet page missing at entry, found and entered before the report (two versions kept)."""
         self.outcomes[year].remove(record)
         missing = self._outcome(year, event, key, state="missing_source", note="mark-sheet page missing at entry")
-        found_on = dt.date.fromisoformat(event["date"]) + dt.timedelta(days=5)
+        found_on = open_school_day(dt.date.fromisoformat(event["date"]) + dt.timedelta(days=5))
         resolved = self._outcome(year, event, key, raw=int(record["raw"]), state="present", version=2, supersedes=missing["id"],
                                  note="answer book located in the examination store; mark entered",
                                  recorded=f"{found_on.isoformat()}T12:00:00+05:30")
@@ -379,15 +391,16 @@ class Assessment:
             notes.append("re-examination: paper scaled to 70, internal 30 carried forward, no grace")
         total = mid_c + annual_c + internal
         status, grace = "recorded", 0
+        carries_70 = bool(retest) or mid["state"] in ("absent_approved", "exempt")
         if class_name == "V":
             minimum_ok = mid_c + annual_c >= 18
             status = "pass" if total >= 33 and minimum_ok else "fail"
         elif class_name == "VIII":
-            minimum_ok = annual_c >= 13 if not retest else annual_c >= 18
+            # 13 of the annual paper's 50; 18 when it carries 70 (a re-examination, or a mid-year paper missed with approval)
+            minimum_ok = annual_c >= (18 if carries_70 else 13)
             status = "pass" if total >= 33 and minimum_ok else "fail"
         if status == "fail" and not retest and class_name in ("V", "VIII") and minimum_ok and 33 - total <= self._grace_allowance(key, year, course):
             grace, status = 33 - total, "pass_with_grace"
-        carries_70 = bool(retest) or mid["state"] in ("absent_approved", "exempt")
         contributions = {"mid_year": {"unrounded": fstr(mid_c_unrounded), "rounded": mid_c, "max": 0 if carries_70 else 20},
                          "annual": {"unrounded": fstr(annual_c_unrounded), "rounded": annual_c, "max": 70 if carries_70 else 50},
                          "internal": {"rounded": internal, "max": 30,
@@ -399,7 +412,7 @@ class Assessment:
                   "attendance_percent": fstr(attendance_percent), "status": status, "grade": None,
                   "outcome_ids": [r["id"] for r in pts + [mid, annual_record] + list(comps.values())],
                   "notes": notes, "kind": "re_examination" if retest else "annual",
-                  "result_date": (session_calendar(year).retest_days[0] + dt.timedelta(days=4) if retest
+                  "result_date": (open_school_day(session_calendar(year).retest_days[0] + dt.timedelta(days=4)) if retest
                                   else session_calendar(year).report_dates["annual"]).isoformat()}
         self.results.append(result)
         self._record_grace(key, year, result)
@@ -454,7 +467,7 @@ class Assessment:
                           scheme="sec-major", scope="Term I syllabus", contributes=None if board else 30)
         annual = None if board else self._event(year, class_name, gid, course, "annual", calendar.annual_days[index], 80,
                                                  minutes=180, scheme="sec-major", scope="whole year's syllabus", contributes=50)
-        comps = {name: self._event(year, class_name, gid, course, f"internal:{name}", dt.date(year + 1, 1, 24), 5,
+        comps = {name: self._event(year, class_name, gid, course, f"internal:{name}", open_school_day(dt.date(year + 1, 1, 24)), 5,
                                    scheme="sec-major", scope="evidence over the session", contributes=5)
                  for name, _ in scheme["internal"] if name != "periodic_tests"}
         pre = [self._event(year, class_name, gid, course, "pre_board", calendar.preboard_days[n][index], 80, number=n,
@@ -466,7 +479,7 @@ class Assessment:
                 record = self._outcome(year, event, key)
                 if record["state"] == "absent_approved":
                     retest = self._event(year, class_name, gid, course, "periodic_test_retest",
-                                         dt.date.fromisoformat(event["date"]) + dt.timedelta(days=7), 25, number=event["number"],
+                                         self._retest_day(calendar, "IX-X", event), 25, number=event["number"],
                                          minutes=60, scheme="sec-major", scope="same test pattern")
                     record = self._outcome(year, retest, key)
                 pt_records.append(record)
@@ -607,11 +620,11 @@ class Assessment:
     def _vocational(self, year, calendar, group):
         scheme = SCHEMES["voc-ix25"]
         gid = group["id"]
-        mid = self._event(year, "IX", gid, "VOC-IX25", "written_check", calendar.mid_year_days[5], 25, number=1, minutes=60, scheme="voc-ix25", contributes=10)
-        annual = self._event(year, "IX", gid, "VOC-IX25", "written_check", calendar.annual_days[5], 25, number=2, minutes=60, scheme="voc-ix25", contributes=15)
+        mid = self._event(year, "IX", gid, "VOC-IX25", "written_check", calendar.mid_year_check_day, 25, number=1, minutes=60, scheme="voc-ix25", contributes=10)
+        annual = self._event(year, "IX", gid, "VOC-IX25", "written_check", calendar.annual_days[7], 25, number=2, minutes=60, scheme="voc-ix25", contributes=15)
         projects = [self._event(year, "IX", gid, "VOC-IX25", "project", d, 75, number=n, scheme="voc-ix25",
                                 scope=["work with life forms", "work with materials and machines", "human services"][n - 1])
-                    for n, d in ((1, dt.date(year, 8, 22)), (2, dt.date(year, 11, 28)), (3, dt.date(year + 1, 2, 13)))]
+                    for n, d in ((1, open_school_day(dt.date(year, 8, 22))), (2, open_school_day(dt.date(year, 11, 28))), (3, open_school_day(dt.date(year + 1, 2, 13))))]
         for key in group["members"]:
             m = self._outcome(year, mid, key)
             a = self._outcome(year, annual, key)
@@ -647,7 +660,7 @@ class Assessment:
 
     def _r3(self, year, calendar, group):
         scheme = SCHEMES["r3-ix25"]
-        events = {name: self._event(year, "IX", group["id"], group["course"], f"r3:{name}", dt.date(year + 1, 2, 20), maximum,
+        events = {name: self._event(year, "IX", group["id"], group["course"], f"r3:{name}", open_school_day(dt.date(year + 1, 2, 20)), maximum,
                                     scheme="r3-ix25", scope="R3 school assessment", contributes=maximum)
                   for name, maximum in scheme["components"]}
         area = "hindi" if group["course"] == "HIN-IX25" else "sanskrit"
@@ -673,7 +686,7 @@ class Assessment:
             parts = [("theory", 40)] + [(f"{form.lower().replace(' ', '_')}", 60) for form in scheme["forms"]]
         else:
             parts = scheme["components"]
-        events = {name: self._event(year, "IX", group["id"], course, f"component:{name}", dt.date(year + 1, 2, 18), maximum,
+        events = {name: self._event(year, "IX", group["id"], course, f"component:{name}", open_school_day(dt.date(year + 1, 2, 18)), maximum,
                                     scheme=scheme_key, scope="year-long evidence", contributes=maximum)
                   for name, maximum in parts}
         for key in group["members"]:
@@ -714,10 +727,10 @@ class Assessment:
                     self._outcome(year, event, key)
 
     def _school_xii(self, year, calendar):
-        for index, course in enumerate(SENIOR_ORDER):
+        for course in SENIOR_ORDER:
             for group in self._course_groups(year, "XII", course):
                 spec = SENIOR_SUBJECTS[course]
-                day = index % 6
+                day = SENIOR_PAPER_DAY[course]
                 pre = [self._event(year, "XII", group["id"], course, "pre_board", calendar.preboard_days[n][day], spec["theory"],
                                    number=n, minutes=180, scheme=f"senior-{course}-XII",
                                    scope="whole syllabus (school practice, not a Board result)") for n in (1, 2)]
@@ -736,9 +749,9 @@ class Assessment:
     # -- XI ----------------------------------------------------------------------------------
     def _senior_xi(self, year, calendar):
         absences = {(a["pupil_key"], a["date"]): a for a in self.attendance.exam_absences if a["session_year"] == year}
-        for index, course in enumerate(SENIOR_ORDER):
+        for course in SENIOR_ORDER:
             for group in self._course_groups(year, "XI", course):
-                self._senior_course(year, calendar, course, group, index % 6, absences)
+                self._senior_course(year, calendar, course, group, SENIOR_PAPER_DAY[course], absences)
         self._promote_simple(year, "XI", compartment_limit=1)
 
     def _senior_course(self, year, calendar, course, group, day, absences):
@@ -753,16 +766,17 @@ class Assessment:
                              scheme=scheme_key, scope="whole year's syllabus", contributes=XI_WEIGHTS[theory_max]["annual_theory"])
         practical_events = []
         if spec["kind"] == "practical":
+            practical_day = SENIOR_PRACTICAL_DAY[course]
             practical_events = [
-                self._event(year, "XI", gid, course, "mid_year_practical", calendar.mid_year_days[6], 30, minutes=180,
-                            scheme=scheme_key, scope="practicals to date", contributes=10),
-                self._event(year, "XI", gid, course, "annual_practical", calendar.annual_days[7], 30, minutes=180,
-                            scheme=scheme_key, scope="whole year's practicals", contributes=20)]
+                self._event(year, "XI", gid, course, "mid_year_practical", calendar.xi_practical_days["mid_year"][practical_day], 30,
+                            minutes=180, scheme=scheme_key, scope="practicals to date", contributes=10),
+                self._event(year, "XI", gid, course, "annual_practical", calendar.xi_practical_days["annual"][practical_day], 30,
+                            minutes=180, scheme=scheme_key, scope="whole year's practicals", contributes=20)]
         internal_event = None if spec["kind"] == "practical" else self._event(
-            year, "XI", gid, course, "internal_full_year", dt.date(year + 1, 2, 6), 20, scheme=scheme_key,
+            year, "XI", gid, course, "internal_full_year", open_school_day(dt.date(year + 1, 2, 6)), 20, scheme=scheme_key,
             scope="full-year internal assessment (official rubric)", contributes=20)
         checkpoint = None if spec["kind"] == "practical" or course == "ENG301" else self._event(
-            year, "XI", gid, course, "internal_checkpoint", calendar.report_dates["mid_year"] - dt.timedelta(days=7), 20,
+            year, "XI", gid, course, "internal_checkpoint", open_school_day(calendar.report_dates["mid_year"] - dt.timedelta(days=7)), 20,
             scheme=scheme_key, scope="staged evidence to date (shown on the mid-year report, not added)")
         pts = [self._event(year, "XI", gid, course, "periodic_test", calendar.pt_days[("XI-XII-maths", n)][0], 25, number=n,
                            minutes=60, scheme=scheme_key, scope="units taught to date") for n in (1, 2, 3)] if course == "MAT041" else []

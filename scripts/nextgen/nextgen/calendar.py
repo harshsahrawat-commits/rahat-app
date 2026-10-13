@@ -10,7 +10,7 @@ and results, study leave for X and XII, and the 24 major events.
 import datetime as dt
 from functools import lru_cache
 
-from .plan import IST, plan, session_label
+from .plan import IST, SESSION_YEARS, plan, session_label
 from .rng import stream
 
 ONE_DAY = dt.timedelta(days=1)
@@ -127,6 +127,19 @@ def closure_reasons(year):
     return {date: sorted(values) for date, values in reasons.items()}
 
 
+def open_school_day(date):
+    """The first Monday-Friday on or after `date` that is not a closure: where a derived school date (a re-test a week
+    later, an internal-assessment entry, a record kept a few days on) actually falls.
+
+    April 2026 belongs to a session the plan does not date; the 2025-26 closures (which include every listed holiday)
+    stand in for it.
+    """
+    day = date
+    while day.weekday() > 4 or day in closure_reasons(min(day.year if day.month >= 4 else day.year - 1, SESSION_YEARS[-1])):
+        day += ONE_DAY
+    return day
+
+
 def is_open(date, year, balvatika):
     calendar = plan()["calendar"]
     weekday = date.weekday()
@@ -210,14 +223,45 @@ class SessionCalendar:
         self.annual_days = annual[:8]
         if len(self.annual_days) < 8:
             raise ValueError(f"Annual papers do not fit 2-21 March in {self.label}")
-        # X and XII practice: two pre-board series, then Board practicals in January.
+        # IX's seven mid-year days are full (five papers, IT 402 theory and practical): the new-IX vocational written
+        # check is on the next school day; its annual one is on the eighth annual day.
+        self.mid_year_check_day = self.weekdays_from(self.mid_year_days[-1] + ONE_DAY, 1)[0]
+        # X and XII practice: two pre-board series of seven papers (XII needs seven days, curriculum.SENIOR_PAPER_DAY),
+        # then Board practicals and projects in January, one day per curriculum.SENIOR_EXTERNAL_DAY.
         self.preboard_days = {
-            1: self.weekdays_from(dt.date(y, 12, 1), 6),
-            2: self.weekdays_from(dt.date(y + 1, 1, 15), 6, before=self.study_leave[0]),
+            1: self.weekdays_from(dt.date(y, 12, 1), 7),
+            2: self.weekdays_from(dt.date(y + 1, 1, 15), 7, before=self.study_leave[0]),
         }
-        self.board_practical_days = self.weekdays_from(dt.date(y + 1, 1, 8), 5)
-        # V/VIII retests and compartment papers: second and third week of April after the annual result.
-        self.retest_days = [d for d in date_range(dt.date(y + 1, 4, 8), dt.date(y + 1, 4, 21)) if d.weekday() < 5][:8]
+        self.board_practical_days = self.weekdays_from(dt.date(y + 1, 1, 8), 6)
+        # XI practical examinations in the week before each theory series, one day per curriculum.SENIOR_PRACTICAL_DAY.
+        self.xi_practical_days = {
+            "mid_year": self.weekdays_from(dt.date(y, 8, 25), 5, before=self.mid_year_days[0]),
+            "annual": self.weekdays_from(dt.date(y + 1, 2, 16), 5, before=self.annual_days[0]),
+        }
+        # XI and XII sit the third Mathematics periodic test on the first free weekday from 19 January: not during XII's
+        # second pre-board series or Board practicals, and before study leave.
+        busy = set(self.preboard_days[2]) | set(self.board_practical_days)
+        self.pt_days[("XI-XII-maths", 3)] = [next(d for d in self.main_weekdays if d >= dt.date(y + 1, 1, 19) and d not in busy
+                                                  and d < self.study_leave[0])]
+        # Periodic-test re-tests (a test missed with approval): on the open days after the series (working Saturdays
+        # included), one subject a day in the series' own order, never on another exam day of the Classes that sit it,
+        # so no pupil has two sittings on a day; a series X or XII sits has its re-tests before their Board study leave.
+        papers = set(self.mid_year_days) | set(self.annual_days) | {self.mid_year_check_day}
+        boards = set(self.preboard_days[1]) | set(self.preboard_days[2])
+        senior = boards | set(self.xi_practical_days["mid_year"]) | set(self.xi_practical_days["annual"]) | set(self.board_practical_days)
+        stage_exams = {"III-VIII": papers, "IX-X": papers | boards, "XI-XII-maths": papers | senior}
+        self.pt_retest_days = {}
+        for series, days in self.pt_days.items():
+            own_tests = {d for (stage, _), dates in self.pt_days.items() if stage == series[0] for d in dates}
+            found = [d for d in self.main_days if d > days[-1] and d not in stage_exams[series[0]] | own_tests
+                     and (series[0] == "III-VIII" or d < self.study_leave[0])]
+            if len(found) < len(days):
+                raise ValueError(f"Re-tests of {series} do not fit before study leave in {self.label}")
+            self.pt_retest_days[series] = found[:len(days)]
+        # V/VIII retests and compartment papers: second and third week of April after the annual result, open days only.
+        self.retest_days = [d for d in date_range(dt.date(y + 1, 4, 8), dt.date(y + 1, 4, 21)) if open_school_day(d) == d][:8]
+        if len(self.retest_days) < 8:
+            raise ValueError(f"April re-examinations do not fit 8-21 April after {self.label}")
 
     # -- reports and PTMs ----------------------------------------------
     def last_open_friday(self, start, end):
@@ -271,7 +315,8 @@ class SessionCalendar:
             "xii_theory_days": xii_window[::3][:8],
             "x_result": dt.date(y1, 5, 13),
             "xii_result": dt.date(y1, 5, 13),
-            "x_second_days": weekdays(dt.date(y1, 5, 18), dt.date(y1, 5, 30))[::2][:3],
+            # one day for each of the five X papers a candidate can re-sit (curriculum.X_BOARD_DAY 0-4)
+            "x_second_days": weekdays(dt.date(y1, 5, 18), dt.date(y1, 5, 30))[::2][:5],
             "x_second_result": dt.date(y1, 6, 30),
             "xii_supplementary_day": dt.date(y1, 7, 15),
             "xii_supplementary_result": dt.date(y1, 8, 7),
@@ -285,7 +330,10 @@ class SessionCalendar:
         for key, title, kind, house, whole_day, (month, day), stages in EVENT_TEMPLATES:
             aim_year = self.year if month >= 4 else self.year + 1
             aim = dt.date(aim_year, month, day)
-            blocked = set(self.mid_year_days) | set(self.annual_days) | used
+            # no event on an exam day of any Class: school papers, pre-boards, XI practicals and Board practicals
+            blocked = (set(self.mid_year_days) | set(self.annual_days) | set(self.preboard_days[1]) | set(self.preboard_days[2])
+                       | set(self.xi_practical_days["mid_year"]) | set(self.xi_practical_days["annual"])
+                       | set(self.board_practical_days) | {self.mid_year_check_day} | used)
             candidates = [d for d in self.main_days if d not in blocked and (d < self.study_leave[0] or "XII" not in stages)]
             date = min(candidates, key=lambda d: (abs((d - aim).days), d > aim))
             used.add(date)
