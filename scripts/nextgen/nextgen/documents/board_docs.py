@@ -16,8 +16,14 @@ from .artifacts import ids
 from .layout import DocPDF, long_date, short_date
 from .registers import name_on
 
-ATTEMPT = {"main": "Main examination", "second": "Second examination (Class X)", "supplementary": "Supplementary examination (Class XII)"}
+ATTEMPT = {"main": "Main examination", "second": "Second examination", "supplementary": "Supplementary examination"}
 SIMULATED = "SIMULATED RESULT - fictional demo data. Not issued by any Board; no seal, emblem or signature of a real Board."
+
+
+def sentence(text):
+    """A record's lower-case note as a printed sentence: capital first letter, closing full stop."""
+    text = (text or "").strip()
+    return f"{text[:1].upper()}{text[1:]}" + ("" if not text or text.endswith(".") else ".")
 
 
 def examiner_text(value):
@@ -43,7 +49,7 @@ def render_statement(data):
     pdf.note_box(SIMULATED)
     if s["version"] > 1:
         pdf.note_box(f"Amended statement, version {s['version']}: it replaces the statement issued on {long_date(data['original_issued_on'])}. "
-                     f"{s['note'] or ''}".strip())
+                     f"{sentence(s['note'])}".strip())
     pdf.fields([("Candidate", data["name"]), ("Simulated roll no.", candidate["board_roll_no"]),
                 ("Date of birth", short_date(data["date_of_birth"])), ("School", "NextGen Public School (fictional)"),
                 ("Admission no.", pupil["admission_no"]), ("Issued on", long_date(s["issued_on"]))])
@@ -55,6 +61,11 @@ def render_statement(data):
     pdf.table(["Code", "Subject", "Theory", "Internal or practical", "Total", "Grade", "Result"], rows,
               [0.08, 0.36, 0.11, 0.17, 0.09, 0.08, 0.11], aligns=["C", "L", "C", "C", "C", "C", "C"], size=8.2)
     pdf.para(f"Result: {s['result']}", bold=True, size=10.5)
+    if s["attempt"] != "main":
+        # name the papers sat at this sitting, so a reader sees what changed from the main examination
+        sat = [f"{x['code']} {x['title']}" for x in s["subjects"] if x.get("second_attempt_id") or x.get("supplementary_attempt_id")]
+        pdf.para(f"Papers sat in this examination: {', '.join(sat) or 'none'}. Other subjects are carried from the main examination."
+                 + (f" {sentence(s['note'])}" if s["version"] == 1 and s.get("note") else ""), size=9)
     pdf.para("Grades and results in this statement come from a synthetic reference distribution kept for testing; they are not real Board "
              "outcomes and must not be presented as such.", size=8, color=(90, 90, 90))
     return pdf.to_bytes(), {"pages": len(pdf.pages)}

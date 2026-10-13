@@ -63,7 +63,8 @@ def render_order(data):
     role = ROLE.get(c["role"], words(c["role"]))
     pdf.para(f"With effect from {long_date(c['effective_date'])}, {data['to_name']} is assigned as {role} for {c['scope']}, "
              f"in place of {data['from_name']}.")
-    pdf.para(f"{data['from_name']} hands over the {role.lower()}'s registers and records for {c['scope']} on the working day before that date. "
+    # "Class teacher" keeps its capital (the package's Indian school terms); other roles read in lower case mid-sentence
+    pdf.para(f"{data['from_name']} hands over the {role if role.startswith('Class') else role.lower()}'s registers and records for {c['scope']} on the working day before that date. "
              "The school's staff register is updated from the same date. Responsibilities not named in this order are unchanged.")
     pdf.fields([("Responsibility", role), ("Scope", c["scope"]), ("From", data["from_name"]), ("To", data["to_name"]),
                 ("Effective date", long_date(c["effective_date"])), ("Ordered by", words(c["ordered_by_role"]))], columns=1, label_share=0.3)

@@ -238,7 +238,8 @@ class DocPDF(NextGenPDF):
             for value, width in zip(cells, widths):
                 value = "" if value is None else str(value)
                 check_glyphs(value)
-                wrapped.append(self._wrap(value, width - 1.6) or [""])
+                # cell() pads the text by c_margin on each side, inside the 0.8 mm inset
+                wrapped.append(self._wrap(value, width - 1.6 - 2 * self.c_margin) or [""])
             row_h = max(len(lines) for lines in wrapped) * line_h + 1.2
             if self.get_y() + row_h > self.page_break_trigger:
                 self.add_page()

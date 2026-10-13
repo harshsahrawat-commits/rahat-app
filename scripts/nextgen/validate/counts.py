@@ -29,7 +29,8 @@ def expected_counts(pkg, facts):
     n = len(SESSIONS)
     enrol = a("enrolments")
     per_class = Counter(e["class"] for e in enrol)
-    guardians_hist = sum(len(g["contact_history"]) for g in a("guardians"))
+    # phone and email changes supersede a guardian's contact; address changes supersede the family's address
+    contact_hist = sum(len(g["contact_history"]) for g in a("guardians")) + sum(len(f["address_history"]) for f in a("families"))
     identity_hist = sum(len(p["identity_history"]) for p in a("pupils"))
     out = {}
 
@@ -95,7 +96,7 @@ def expected_counts(pkg, facts):
     put("house_memberships", 3325, "one persistent membership per pupil", "relation")
     put("stage_summaries", sum(per_class[x] for x in ("II", "V", "VIII", "X", "XII")), "one per annual report of II, V, VIII, X and XII", "relation")
     put("promotions", len(enrol) - per_class["XII"], "one per enrolment below XII", "relation")
-    put("contact_changes", guardians_hist, "one per superseded guardian contact in the guardians' histories", "relation")
+    put("contact_changes", contact_hist, "one per superseded guardian phone or email and per superseded family address", "relation")
     put("calendar_versions", n + sum(1 for p in a("ptms") if p["moved"]), "one calendar a session + one version per moved PTM", "relation")
     payments = a("payments")
     put("payments", len(a("receipts")), "one payment per receipt", "relation")
@@ -113,6 +114,12 @@ def expected_counts(pkg, facts):
     put("fee_balances", sum(points.values()) + len(first), "one per pupil enrolled by each session end, and every pupil at the cutoff", "relation")
     put("credit_carried", 0, "no family keeps credit at the cutoff", "relation")
     plans = a("support_plans")
+    sessions_of = {}
+    for e in enrol:
+        sessions_of.setdefault(e["pupil_id"], []).append(e["session"])
+    put("support_plans", sum(1 for x in a("support_needs") for s in sessions_of.get(x["pupil_id"], [])
+                             if x["identified_on"] <= f"{start_year(s) + 1}-03-31"),
+        "one plan per support need for each session the pupil is enrolled in from the session the need is identified", "relation")
     put("support_consents", len(plans), "one consent per support plan", "relation")
     put("specialist_assignments", len(plans), "one Special Educator assignment per support plan", "relation")
     put("support_needs", len({p["need_id"] for p in plans}), "the needs the plans serve", "relation")
@@ -128,7 +135,7 @@ def expected_counts(pkg, facts):
                        if x.get("second_attempt_id") or x.get("supplementary_attempt_id"))
     put("board_attempts", main_papers + later_papers, "one main paper per entry + each second or supplementary paper sat", "relation")
     put("contest_results", 4 * sum(1 for x in a("contests") if x["status"] == "held"), "four house results per contest held", "relation")
-    put("house_points", sum(1 for x in a("contest_results") if x["points"] not in ("0", 0)), "one per contest result that scores", "relation")
+    put("house_points", len(a("contest_results")), "one ledger line per contest result, a result of no points included (dictionary)", "relation")
     clubs = Counter(g["session"] for g in a("teaching_groups") if g["kind"] == "club")
     saturdays = {s: sum(1 for d in open_days(start_year(s), False) if dt.date.fromisoformat(d).weekday() == 5) for s in SESSIONS}
     put("club_sessions", sum(clubs[s] * saturdays[s] for s in SESSIONS), "every club group x every working Saturday of its session", "relation")
@@ -156,7 +163,10 @@ def expected_counts(pkg, facts):
     used_indicators = {x["indicator_id"] for x in pkg.stream("competency_observations")}
     put("competency_indicators", len({x["id"] for x in a("competency_indicators")} & used_indicators), "indicators observed", "catalogue")
     used_rooms = {x["room_id"] for x in a("timetable_slots") if x["room_id"]} | {x["home_room_id"] for x in a("section_sessions")}
-    put("rooms", len({x["id"] for x in a("rooms")} & used_rooms), "rooms timetabled or homes of a Section", "catalogue")
+    # The brief's agreed facilities include counselling and support rooms and an infirmary, which no timetable uses.
+    service = {"counselling", "resource", "infirmary"}
+    put("rooms", sum(1 for x in a("rooms") if x["id"] in used_rooms or x["type"] in service),
+        "rooms timetabled or homes of a Section, plus the brief's counselling, learning support and infirmary rooms", "catalogue")
     for family in ("policies", "rule_sources", "fee_schedules", "time_requirements", "assessment_windows", "governance_members", "teaching_groups",
                    "subject_enrolments", "subject_choices", "aptitude_records", "timetable_slots", "staff_leave", "substitutions", "cpd_records",
                    "assessment_events", "subject_results", "reexaminations", "practical_evidence", "support_reviews", "board_examiners",

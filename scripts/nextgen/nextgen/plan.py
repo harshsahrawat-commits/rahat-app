@@ -44,7 +44,7 @@ STAGE_OF = {
 }
 # The five coordinator scopes (docs/nextgen-staff-and-authority.md).
 COORDINATOR_SCOPE = {
-    "balvatika": "Balvatika-II", "early": "Balvatika-II",
+    "balvatika": "Balvatika-I to II", "early": "Balvatika-I to II",
     "preparatory": "III-V", "middle": "VI-VIII", "secondary": "IX-X", "senior": "XI-XII",
 }
 FEE_BAND = {"balvatika": "Balvatika", "early": "I-V", "preparatory": "I-V",

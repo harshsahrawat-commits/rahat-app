@@ -27,7 +27,7 @@ BAL_PERIODS = {1: (530, 570), 2: (570, 610), 3: (630, 670), 4: (670, 710)}
 DOUBLE_STARTS = {"main": (1, 2, 3, 5, 6, 7), "bal": (1, 3)}
 CAPS = {"normal": 28, "coordinator": 18, "head_of_department": 22}
 SATURDAY_CAP = 5  # of a working Saturday's 8 periods, leaving room to fit everyone's lessons together
-COORDINATOR_SCOPES = [("Balvatika-II", ("Balvatika-I", "Balvatika-II", "Balvatika-III", "I", "II")),
+COORDINATOR_SCOPES = [("Balvatika-I to II", ("Balvatika-I", "Balvatika-II", "Balvatika-III", "I", "II")),
                       ("III-V", ("III", "IV", "V")), ("VI-VIII", ("VI", "VII", "VIII")),
                       ("IX-X", ("IX", "X")), ("XI-XII", ("XI", "XII"))]
 ALWAYS_ROOM = {"computer_lab", "sports", "art", "music", "library", "skill"}
@@ -159,7 +159,7 @@ class SessionTimetable:
             self._responsibility(post_key, "class_teacher", f"{c}-{s}")
         self.class_teacher = class_teacher
         # Coordinators: experienced teachers of the stage who are not Class teachers.
-        pools = {"Balvatika-II": ("primary", "early_years"), "III-V": ("primary", "primary"),
+        pools = {"Balvatika-I to II": ("primary", "early_years"), "III-V": ("primary", "primary"),
                  "VI-VIII": ("middle_secondary", None), "IX-X": ("middle_secondary", None), "XI-XII": ("senior", None)}
         taken = set(cts)
         for scope, _ in COORDINATOR_SCOPES:

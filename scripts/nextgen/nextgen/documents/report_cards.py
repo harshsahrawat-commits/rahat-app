@@ -119,6 +119,12 @@ def percent_text(value):
     return f"{Decimal(value).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}%"
 
 
+def number_text(value):
+    """'70.1667' -> '70.2' (half-up to one place, for display; the record keeps the exact value)."""
+    from decimal import ROUND_HALF_UP, Decimal
+    return str(Decimal(value).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
 def outcome_text(outcome, class_name):
     if not outcome:
         return None
@@ -229,7 +235,7 @@ def render(data):
                     ("Issued with", report["report_no"]), ("Issue date", long_date(stage["issue_date"]))])
         def mean(s):
             if s.get("mean_subject_total") is not None:
-                return s["mean_subject_total"]
+                return number_text(s["mean_subject_total"])
             return "Board subjects (no school total)" if s["class"] in ("X", "XII") else "No marks at this stage"
         rows = [[s["session"], s["class"], percent_text(s["attendance_percent"]) if s.get("attendance_percent") else "", mean(s)]
                 for s in stage["sessions"]]

@@ -27,6 +27,18 @@ ROLE = {
 }
 CATEGORY = {"teacher": "Teachers", "transport": "Transport staff", "academic_support": "Academic support", "premises": "Premises staff",
             "specialist": "Specialists (counsellors, Special Educators)", "office": "Office", "leadership": "Leadership", "health": "Health"}
+VALIDITY = {"driving_licence_transport": "transport driving licence"}
+
+
+def scope_rank(scope):
+    """Stage order for a scope that starts with a Class ("Balvatika-I to II", "III-V", "IX-X"); other scopes sort after.
+
+    The Class must be a whole word, so a house called "Vikrant" is not read as Class V.
+    """
+    for name in sorted(CLASS_ORDER, key=len, reverse=True):
+        if scope.startswith(name) and scope[len(name):len(name) + 1] in ("", "-", " "):
+            return CLASS_ORDER.index(name)
+    return len(CLASS_ORDER)
 
 
 def words(key):
@@ -283,7 +295,7 @@ class Packet:
         leaders = [a for a in opening if a["role"] not in ("subject_teacher", "class_teacher")]
         pdf.heading("Who decides what")
         order = list(ROLE)
-        leaders.sort(key=lambda a: (order.index(a["role"]) if a["role"] in order else 99, a["scope"]))
+        leaders.sort(key=lambda a: (order.index(a["role"]) if a["role"] in order else 99, scope_rank(a["scope"]), a["scope"]))
         pdf.table(["Role", "Name", "Scope", "Authority"], [[ROLE.get(a["role"], words(a["role"])), canon.staff_name(a["person_id"]), a["scope"],
                                                             a["authority"]] for a in leaders], [0.18, 0.2, 0.17, 0.45], size=7.6)
         pdf.para("These assignments are school records of who acts for the school; they are not Rahat account permissions.", size=8,
@@ -409,7 +421,7 @@ class Packet:
         pdf.heading("Transport safety")
         validity = [v for v in canon.all("validity_records") if v["valid_from"] <= end and v["valid_to"] >= on]
         kinds = Counter(v["kind"] for v in validity)
-        pdf.para("Validity records kept for buses and crew this session: " + ", ".join(f"{words(k).lower()} {n}" for k, n in sorted(kinds.items()))
+        pdf.para("Validity records kept for buses and crew this session: " + ", ".join(f"{VALIDITY.get(k, words(k).lower())} {n}" for k, n in sorted(kinds.items()))
                  + ". Each is a fictional record, not a real certificate.")
         return pdf, ids("policies", [policy]) + ids("support_plans", plans) + ids("external_services", services) + ids("validity_records", validity)
 

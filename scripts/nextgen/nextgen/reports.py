@@ -19,6 +19,7 @@ links only the evidence that existed on its date.
 """
 
 import datetime as dt
+from collections import Counter
 from fractions import Fraction as F
 
 from .ability import area_of
@@ -28,7 +29,7 @@ from .competency import AREAS, catalogue_key
 from .curriculum import COURSE_TABLE, XI_WEIGHTS, SENIOR_SUBJECTS
 from .ids import uid
 from .lookup import name_on, principal_on
-from .plan import CLASSES, HPC_CARD, SESSION_YEARS, STAGE_OF, session_label
+from .plan import CLASSES, HPC_CARD, SESSION_YEARS, STAGE_OF, new_ix_scheme, session_label
 from .rng import stream
 
 PERIODS = ("mid_year", "annual")
@@ -36,12 +37,15 @@ NO_DETENTION = {"Balvatika-I", "Balvatika-II", "Balvatika-III", "I", "II", "III"
 STAGE_END = {"II": "foundational", "V": "preparatory", "VIII": "middle", "X": "secondary", "XII": "senior_secondary"}
 CARD_SOURCE = {"foundational": "hpc-foundational", "preparatory": "hpc-preparatory", "middle": "hpc-middle",
                "secondary": "hpc-secondary"}
+# Printed under the card title. The HPC edition each layout follows is kept in the source registry (card_source_id),
+# not printed: a 2021-22 card naming a 2025 edition would read as an anachronism.
 CARD_ADAPTATION = {
-    "foundational": "Foundational card (August 2025 edition) structure: learning areas, teacher narrative, child and parent input; no written-exam marks",
-    "preparatory": "Preparatory card structure with a numerical annexure for the four core subjects (Delhi 20 + 50 + 30)",
-    "middle": "Middle card structure with a numerical annexure for the six core subjects (Delhi 20 + 50 + 30)",
-    "secondary": "Secondary card structure with separate theory, internal, practical, project and R3 summaries",
+    "foundational": "HPC foundational-stage layout with learning areas, a teacher narrative and child and parent input; no written-exam marks",
+    "preparatory": "HPC preparatory-stage layout with a numerical annexure for the four core subjects (Delhi 20 + 50 + 30)",
+    "middle": "HPC middle-stage layout with a numerical annexure for the six core subjects (Delhi 20 + 50 + 30)",
+    "secondary": "HPC secondary-stage layout with separate theory, internal, practical and project summaries",
 }
+R3_ADAPTATION = "HPC secondary-stage layout with separate theory, internal, practical, project and R3 summaries"
 GRADE_ORDER = {"Advanced": 3, "Proficient": 2, "Beginner": 1, "A": 5, "B": 4, "C": 3, "D": 2, "E": 1,
                "A1": 9, "A2": 8, "B1": 7, "B2": 6, "C1": 5, "C2": 4, "D1": 3, "D2": 2, "completed": 2, "in_progress": 1}
 STRENGTH = {
@@ -80,6 +84,26 @@ GROWTH = {
     "maths": "practise mental arithmetic and show working", "science": "revise key terms after each chapter",
     "social": "use maps and timelines while revising", "commerce": "practise numerical questions regularly",
 }
+# The stage-end page names the stage's steadiest strength as a noun phrase, so it does not repeat the year's sentence.
+STAGE_STRENGTH = {
+    "physical": "growing physical control and confidence", "socio_emotional": "kindness and cooperation with classmates",
+    "cognitive": "curiosity about how things work", "language_literacy": "listening to stories and retelling them",
+    "aesthetic_cultural": "enthusiasm for songs, rhythm and role play", "learning_habits": "persistence with tasks",
+    "computing": "breaking tasks into clear steps", "ctai": "explaining algorithms step by step",
+    "art": "careful planning of art work", "art_education": "care in art work", "music": "a steady sense of rhythm",
+    "physical_education": "fair play and fitness", "hpe": "full participation in games and fitness work",
+    "pewb": "full participation in sport and well-being sessions", "work_education": "neat practical work",
+    "social_emotional": "working well with others", "skill_education": "safe, methodical project work",
+    "work_experience": "commitment to community service", "general_studies": "evidence-based discussion of current issues",
+    "individuals_in_society": "thoughtful reflection on social questions", "vocational": "confidence in the vocational skill",
+    "language": "expressive reading and clear writing", "hindi": "growing ease in reading and writing Hindi",
+    "sanskrit": "careful recitation and translation of Sanskrit", "maths": "methodical problem solving",
+    "science": "good questions and careful observation", "social": "linking lessons with everyday life",
+    "commerce": "clear presentation of accounts and business ideas",
+}
+STAGE_LABEL = {"foundational": "Foundational", "preparatory": "Preparatory", "middle": "Middle", "secondary": "Secondary",
+               "senior_secondary": "Senior Secondary"}
+NEXT_STAGE = {"II": "the Preparatory stage", "V": "the Middle stage", "VIII": "Classes IX and X", "X": "Classes XI and XII"}
 CHILD_REFLECTION = {
     "foundational": ["I like playing with blocks.", "I can write my name now.", "My favourite story is about the crow.",
                      "I like singing in the morning.", "I helped my friend today."],
@@ -88,6 +112,38 @@ CHILD_REFLECTION = {
               "I want to speak more in class discussions.", "I am proud of my science model."],
 }
 WRONG_SENTENCE = "{other} also led the class assembly confidently this term."
+
+
+def one_place(value):
+    """An exact value as a display string, half-up to one decimal place."""
+    tenths = half_up(F(value) * 10)
+    return f"{tenths // 10}.{tenths % 10}"
+
+
+def stage_text(given, stage, class_name, sessions, annuals):
+    """The stage-end paragraph: what the record covers, the trend across it, the steadiest strength and the next focus.
+
+    It summarises the stage instead of repeating the year's narrative, which the card prints on its first page.
+    `annuals` are the stage's annual reports in the record, the current one first (it wins a tie).
+    """
+    classes = [s["class"] for s in sessions]
+    span = f"Classes {classes[0]} to {classes[-1]}" if len(classes) > 1 else f"Class {classes[0]}"
+    text = [f"{given}'s record covers {span} of the {STAGE_LABEL[stage]} stage."]
+    attendance = [F(s["attendance_percent"]) for s in sessions if s.get("attendance_percent")]
+    if len(attendance) > 1:
+        text.append(f"Attendance averaged {one_place(sum(attendance) / len(attendance))}% over these years.")
+    means = [(s["class"], F(s["mean_subject_total"])) for s in sessions if s.get("mean_subject_total") is not None]
+    if len(means) > 1:
+        text.append(f"The mean subject total moved from {one_place(means[0][1])} in Class {means[0][0]} "
+                    f"to {one_place(means[-1][1])} in Class {means[-1][0]}.")
+    strength = Counter(r["hpc_summary"]["strength_area"] for r in annuals).most_common(1)[0][0]
+    text.append(f"Across the stage, the clearest strength is {STAGE_STRENGTH.get(strength, 'steady effort')}.")
+    if class_name in NEXT_STAGE:
+        growth = Counter(r["hpc_summary"]["growth_area"] for r in annuals).most_common(1)[0][0]
+        text.append(f"The focus for {NEXT_STAGE[class_name]} is to {GROWTH.get(growth, GROWTH['language'])}.")
+    else:
+        text.append(f"{given} completes the school course with this report.")
+    return " ".join(text)
 
 
 def school_day_after(date, offset):
@@ -175,7 +231,7 @@ class Reports:
             "admission_no": pupil["admission_no"], "pupil_name": names["full_name"], "date_of_birth": names["date_of_birth"],
             "period": period, "reporting_period": ({"from": f"{year}-04-01", "to": as_of}),
             "issue_date": as_of, "as_of": as_of, "card": card, "card_source_id": CARD_SOURCE[card],
-            "card_adaptation": CARD_ADAPTATION[card],
+            "card_adaptation": R3_ADAPTATION if class_name == "IX" and new_ix_scheme(year) else CARD_ADAPTATION[card],
             "class_teacher_person_id": self.world.timetables[year].class_teacher_person(class_name, section),
             "released_by_person_id": principal_on(self.world, issue)["id"],
             "attendance": attendance, "competencies": competencies, "subjects": subjects,
@@ -358,12 +414,13 @@ class Reports:
                                  "attendance_percent": fstr(F((counts["present"] + counts["exempt"]) * 100, total)) if total else None,
                                  "mean_subject_total": fstr(F(sum(totals), len(totals))) if totals else None})
         earliest_class = sessions[0]["class"] if sessions else class_name
+        annuals = [report] + [self.by_key[(key, y, "annual")] for y in reversed(SESSION_YEARS) if y < year and (key, y, "annual") in self.by_key
+                              and first <= CLASSES.index(self.by_key[(key, y, "annual")]["class"]) <= last]
         record = {"id": uid("stage_summary", f"{key}:{year}:{stage}"), "pupil_id": pop.pupils[key]["id"],
                   "session": session_label(year), "class": class_name, "stage": stage, "issued_with_report_id": report["id"],
                   "issue_date": as_of, "sessions": sessions,
                   "earlier_years_outside_record": CLASSES.index(earliest_class) > first,
-                  "summary": f"{report['hpc_summary']['text']} Across the stage, {name_on(pop.pupils[key], as_of)['given_name']} "
-                             f"{STRENGTH.get(report['hpc_summary']['strength_area'], 'has grown steadily')}.",
+                  "summary": stage_text(name_on(pop.pupils[key], as_of)["given_name"], stage, class_name, sessions, annuals),
                   "board_result": "pending" if class_name in ("X", "XII") else None,
                   "recorded_at": f"{as_of}T13:30:00+05:30"}
         self.stage_summaries.append(record)

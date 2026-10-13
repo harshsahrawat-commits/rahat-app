@@ -235,6 +235,12 @@ def review_selection(pkg):
             a = next((x for x in items if w in x["path"] and (fam != "institutional_packet" or "2025-26" in x["path"])), None)
             if a:
                 pick.append((f"{fam.replace('_', '-')}-{w.strip('/').strip('-').lower().replace('.pdf', '')}", a["path"], 1))
+    # a PTM moved off its ordinary date: its circular must give the new date and the reason
+    moved = sorted(p["circular_no"] for p in pkg.all("ptms") if p["moved"])
+    if moved:
+        a = next((x for x in by_family.get("ptm_circulars", []) if x["path"].endswith(moved[0].replace("/", "-") + ".pdf")), None)
+        if a:
+            pick.append(("ptm-circulars-moved", a["path"], 1))
     inventory = json.loads((pkg.out / "sources/representative/inventory.json").read_text(encoding="utf-8"))
     taken = Counter()
     for f in inventory["files"]:

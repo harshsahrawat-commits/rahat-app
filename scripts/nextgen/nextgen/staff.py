@@ -72,7 +72,7 @@ OTHER_POSTS = [
 TEACHER_TITLE = {"early_years": "Early Years Teacher", "primary": "Primary Teacher (PRT)",
                  "middle_secondary": "Trained Graduate Teacher (TGT)", "senior": "Post Graduate Teacher (PGT)",
                  "cross_stage": "Cross-stage Teacher", "physical_education": "Physical Education Teacher"}
-SPECIAL_EDUCATOR_FOCUS = ["foundational (Balvatika-II)", "primary", "primary", "older stages", "older stages",
+SPECIAL_EDUCATOR_FOCUS = ["foundational (Balvatika-I to II)", "primary", "primary", "older stages", "older stages",
                           "cross-stage lead: accommodations and plan coordination"]
 # Departments led by the ten heads (each a responsibility of an existing teacher).
 DEPARTMENTS = [
