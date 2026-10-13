@@ -1,5 +1,5 @@
 {
-  "_purpose": "Final approved NextGen planning specification. No school records generated; execution remains reserved for its separate session.",
+  "_purpose": "Final approved NextGen planning specification. The package was generated from it on 12-13 October 2026 (artifacts/nextgen/v1/); fixture languages follow the founder's English-only decision of 12 October 2026.",
   "version": "nextgen-brief-v1-final-2026-09-29",
   "approved": true,
   "rulebook_as_of": "2026-09-28",
@@ -285,18 +285,16 @@
       "txt"
     ],
     "languages": [
-      "en",
-      "hi",
-      "mixed"
+      "en"
     ],
-    "files_per_format_language": 10,
+    "files_per_format_language": 30,
     "files_per_negative_case_family": 4,
     "negative_case_families": 15
   },
   "output_location": "artifacts/nextgen/v1",
   "generation_seed": "nextgen-school-2026-09-28-v1",
-  "review_status": "final approved; school-data generation runs in its own session after the pre-load done-gate in docs/school-onboarding-plan.md",
-  "generation_session": "own_session_after_preload_done_gate",
+  "review_status": "final approved; school data generated and validated on 12-13 October 2026, ahead of the pre-load done-gate in docs/school-onboarding-plan.md by the founder's order of 9 October 2026",
+  "generation_session": "own_session_before_loading_dock_2026-10-12",
   "record_dates": {
     "last_session_end": "2026-03-31",
     "related_record_cutoff": "2026-09-28",

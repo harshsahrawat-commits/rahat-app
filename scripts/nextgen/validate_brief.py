@@ -102,7 +102,8 @@ def report(plan):
         f"verified: {dt.date.today().isoformat()} at {commit}",
         "---", "",
         "# NextGen brief: planning validation", "",
-        f"{'Approved' if plan['approved'] else 'Reviewed'} version: `{plan['version']}`. Generation runs in its own session after the pre-load done-gate in docs/school-onboarding-plan.md.",
+        f"{'Approved' if plan['approved'] else 'Reviewed'} version: `{plan['version']}`. The package was generated from it on 12-13 October 2026; "
+        "its own validation report is artifacts/nextgen/v1/validation/report.md.",
         f"Input SHA-256: `{hashlib.sha256(PLAN.read_bytes()).hexdigest()}`.", "",
         "Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.",
         "No pupil identities, school records, database connections or package artifacts are created.", "",
@@ -146,13 +147,14 @@ def report(plan):
     ])
     lines.extend(f"| {name} | {count} |" for name, count in entry_by_class.items())
     lines.extend([
-        "", "## Checks still belonging to generation", "",
+        "", "## Checks that belong to the package's own validation", "",
         "Staff subject qualifications and actual timetable collisions; dated specialist caseloads;",
         "pupil ages, subject continuity and every reference; real attendance denominators;",
         "component marks, promotion evidence and report versions; fees and trip capacity;",
         "source-document contents; independent coverage counts; deterministic regeneration.",
-        "These are delivery gates after approval, not claims of checks already passed.", "",
-        "**Result: planning arithmetic passed. School-data package not generated or validated.**", "",
+        "This planning report does not check them: scripts/nextgen/validate_package.py and",
+        "reproduce.py do, and their results are in artifacts/nextgen/v1/validation/.", "",
+        "**Result: planning arithmetic passed.** The school-data package is generated and validated separately.", "",
     ])
     return "\n".join(lines)
 
@@ -164,6 +166,6 @@ if __name__ == "__main__":
     result = report(json.loads(PLAN.read_text()))
     if args.write:
         (ROOT / "docs/nextgen-planning-validation.md").write_text(result)
-        print("Planning checks passed; docs/nextgen-planning-validation.md updated. No school records generated.")
+        print("Planning checks passed; docs/nextgen-planning-validation.md updated. This check creates no school records.")
     else:
         print(result)

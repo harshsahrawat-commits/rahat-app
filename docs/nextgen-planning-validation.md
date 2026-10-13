@@ -3,13 +3,13 @@ purpose: The planning arithmetic behind the NextGen brief, reproduced by scripts
 read_when: Changing docs/nextgen-plan.json or the NextGen brief, or before generating the NextGen package
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-01 at e8a220d
+verified: 2026-10-13 at 5d4d885
 ---
 
 # NextGen brief: planning validation
 
-Approved version: `nextgen-brief-v1-final-2026-09-29`. Generation runs in its own session after the pre-load done-gate in docs/school-onboarding-plan.md.
-Input SHA-256: `543a28493de7f923cab0958c9e142016efdcadb1fa5a128e39404baa8f4adfab`.
+Approved version: `nextgen-brief-v1-final-2026-09-29`. The package was generated from it on 12-13 October 2026; its own validation report is artifacts/nextgen/v1/validation/report.md.
+Input SHA-256: `cdf69c5e9b25b364cd53340ed5466ea537d61ffb3eebce168db235672c6134a4`.
 
 Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.
 No pupil identities, school records, database connections or package artifacts are created.
@@ -69,12 +69,13 @@ New-intake places at each later opening by Class:
 | XI | 0 |
 | XII | 0 |
 
-## Checks still belonging to generation
+## Checks that belong to the package's own validation
 
 Staff subject qualifications and actual timetable collisions; dated specialist caseloads;
 pupil ages, subject continuity and every reference; real attendance denominators;
 component marks, promotion evidence and report versions; fees and trip capacity;
 source-document contents; independent coverage counts; deterministic regeneration.
-These are delivery gates after approval, not claims of checks already passed.
+This planning report does not check them: scripts/nextgen/validate_package.py and
+reproduce.py do, and their results are in artifacts/nextgen/v1/validation/.
 
-**Result: planning arithmetic passed. School-data package not generated or validated.**
+**Result: planning arithmetic passed.** The school-data package is generated and validated separately.

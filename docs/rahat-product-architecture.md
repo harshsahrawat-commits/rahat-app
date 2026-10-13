@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-04 at 44e90a4
+verified: 2026-10-13 at 5d4d885
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -53,7 +53,7 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 | Its name, board and UDISE code | [architecture §10](school-architecture.md#10-what-the-admin-controls) | Built; the board is typed text that controls nothing ([details](../app/[school]/admin/settings/details.ts#L8)) |
 | Its words for Class and Section, and a pass mark | [settings registry](../lib/settings/registry.ts#L30) | Built; only the admin area reads them. The analysis page still hard-codes 40% ([analysis](../lib/analysis.ts#L89)) and the year is hard-coded April–March ([dates](../lib/dates.ts#L20)) |
 | Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); nothing a teacher uses reads them yet |
-| Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Outside School set-up, nothing reads designations, responsibilities or teaching groups until step 5 |
+| Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |
 | Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Planned |
 | Procedures, reasons and reference material | section 3, "School knowledge" | Planned |
 | Each person's memory and approved skills | section 3, "Personal" | Planned |
@@ -80,7 +80,7 @@ renumbered; the additions sit beside the four.
 | Layer | What it holds | Where it lives | Who owns it | Varies by | Today |
 | --- | --- | --- | --- | --- | --- |
 | **Applicable requirement** | Board, government and school-system rules, each with its authority, version and effective period | Recorded with the feature that enforces it; no central register is decided ([model](school-configuration-model.md#the-minimum-record-for-a-requirement)) | The Rahat team reviews; only the authority issues or exempts | Board, jurisdiction, Class, subject, session | Nothing enforced ([model §4](school-configuration-model.md#4-source-backed-foundations-and-research-limits)) |
-| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent will later use as tools | One codebase | The founder | Never per school | The set-up area, records, documents, Tasks, six bounded model calls (section 13) |
+| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent will later use as tools | One codebase | The founder | Never per school | The set-up area, records and admissions, one bounded model call (section 13); documents and Tasks were parked with the paperwork pipeline (#210) |
 | **School configuration** | The school's choices within its capabilities: lists, schemes, calendars, responsibilities, report layouts, branding | Rahat's database; planned lifecycle draft → review when needed → active → superseded or retired ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) | The school's admin, always. At onboarding the Rahat team proposes; it never owns | School, session, Class, Section, subject, teaching group | The rows in section 2 |
 | **School record** | What happened to named people: admissions, places, attendance, marks, documents, events | Rahat's database, with provenance, an append-only ledger and write-once documents ([database decisions, ADR 0006](database-decisions.md)) | The school's staff, within their access | School | Students, guardians, attendance, marks, documents; the ledger is written but never read back ([events](../lib/events.ts#L35)) |
 | **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope; product Supermemory, school scope; the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Not built; documents exist, memory does not (section 10) |
@@ -141,7 +141,7 @@ architecture document.
 ## 6. The four flows
 
 **Onboarding.** The school supplies its documents and explains itself in ordinary English
-or Hindi. People ask the questions; a live autonomous AI interviewer was not selected
+(Rahat is English only, the founder's decision of 12 October 2026). People ask the questions; a live autonomous AI interviewer was not selected
 ([plan](school-onboarding-plan.md#outcome-and-product-boundaries)). Direct model calls read
 documents and organise bounded answers into proposals with their source
 ([plan item 8](school-onboarding-plan.md#8-add-natural-language-and-interview-intake)). A
@@ -228,8 +228,8 @@ the direct model call Rahat already makes. Candidates worth measuring, in this o
 
 Not candidates: writing remarks, reading forms (images need the existing extraction first),
 anything with an exact rule such as an attendance percentage, and anything already
-deterministic. Each trial runs beside the baseline on Rahat's own examples, including Hindi
-and mixed-language text, with confidence thresholds set from the consequences of a wrong
+deterministic. Each trial runs beside the baseline on Rahat's own examples, in English,
+with confidence thresholds set from the consequences of a wrong
 answer, as [onboarding plan item 10](school-onboarding-plan.md#10-connect-persistent-knowledge-and-selective-ai-assistance)
 already requires. Adopt only where the measurement shows a gain.
 

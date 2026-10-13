@@ -108,4 +108,4 @@ Source limits (also in `manifest.json`):
 
 Same pinned wheels, Python 3.14.7 and the same macOS/arm64 machine give byte-identical files, manifest and archive. The archive is `../nextgen-v1.zip` (sorted entries, 1980-01-01 timestamps); its checksum is in `../nextgen-v1.zip.sha256`.
 
-Plan SHA-256 as approved on 29 September 2026: `543a28493de7f923cab0958c9e142016efdcadb1fa5a128e39404baa8f4adfab`; as used for this package: `543a28493de7f923cab0958c9e142016efdcadb1fa5a128e39404baa8f4adfab`.
+Plan SHA-256 as approved on 29 September 2026: `543a28493de7f923cab0958c9e142016efdcadb1fa5a128e39404baa8f4adfab`; as used for this package: `cdf69c5e9b25b364cd53340ed5466ea537d61ffb3eebce168db235672c6134a4`.
