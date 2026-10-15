@@ -26,9 +26,14 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from fractions import Fraction
 
-from .base import CLASSES, SESSIONS, Check, half_up, start_year
+from .base import CLASSES, CUTOFF, SESSIONS, Check, half_up, start_year
 
 CMD = ".venv/bin/python validate_package.py --only marks"
+
+
+def ends_by_cutoff(session):
+    """Whether results that come after a session's 31 March (Board results, April papers) fall inside the package."""
+    return f"{start_year(session) + 1}-03-31" < CUTOFF
 GRADE_BANDS = [(91, "A1"), (81, "A2"), (71, "B1"), (61, "B2"), (51, "C1"), (41, "C2"), (33, "D"), (0, "E")]
 
 
@@ -368,8 +373,11 @@ class Marks:
                                                                                      "artifact_path", "recorded_at", "issue_date", "as_of"))
                     corrections.require(len(differ) >= 1 and set(differ) <= {"pupil_name", "attendance", "hpc_summary", "subjects"},
                                         f"report {r['report_no']} v{r['version']} changes {differ}")
-        att.expected, asof.expected, corrections.expected = att.actual, asof.actual, 30
-        corrections.require(corrections.actual == 30, f"{corrections.actual} corrected reports, the plan has 30")
+        # six a session; the final session's three annual ones only where they fall by the cutoff (version 2)
+        planned = sum(6 if ends_by_cutoff(s) else 3 for s in SESSIONS) + sum(
+            1 for c in self.pkg.all("report_corrections") if c["period"] == "annual" and not ends_by_cutoff(c["session"]))
+        att.expected, asof.expected, corrections.expected = att.actual, asof.actual, planned
+        corrections.require(corrections.actual == planned, f"{corrections.actual} corrected reports, the plan has {planned}")
         return [att, asof, corrections]
 
     # -- promotion, Board ---------------------------------------------------------------------------------
@@ -379,6 +387,8 @@ class Marks:
         enrol = {e["id"]: e for e in self.pkg.all("enrolments")}
         by_pupil = {(e["pupil_id"], e["session"]): e for e in enrol.values()}
         promos = {(p["pupil_id"], p["session"]): p for p in self.pkg.all("promotions")}
+        # April papers after the cutoff (version 2's final session): the promotion waits for them
+        waiting = {(x["pupil_id"], x["session"]) for x in self.pkg.all("reexaminations") if x["outcome"] == "pending"}
         for e in enrol.values():
             if e["class"] == "XII":
                 continue
@@ -388,6 +398,14 @@ class Marks:
                 continue
             nxt = CLASSES[CLASSES.index(e["class"]) + 1]
             following = by_pupil.get((e["pupil_id"], f"{start_year(e['session']) + 1}-{str(start_year(e['session']) + 2)[2:]}"))
+            board_after = e["class"] == "X" and not ends_by_cutoff(e["session"])
+            # (in a no-detention Class the April paper is for the record: the promotion does not wait for it)
+            if board_after or ((e["pupil_id"], e["session"]) in waiting and p["report_outcome"] != "promoted"):
+                # pending at the cutoff: no final date, and an X pupil has not yet joined XI
+                check.require(p["to_class"] == nxt and p["status"] == "pending" and p["final_on"] is None and following is None
+                              and (p["provisional_on"] is None) == board_after,
+                              f"promotion {p['id'][:8]}: {p['from_class']} -> {p['to_class']} {p['status']} {p['provisional_on']}..{p['final_on']}")
+                continue
             check.require(p["to_class"] == nxt and p["status"] == "promoted" and p["provisional_on"] <= p["final_on"]
                           and (following is None or (following["id"] == p["to_enrolment_id"] and following["class"] == nxt)),
                           f"promotion {p['id'][:8]}: {p['from_class']} -> {p['to_class']} {p['status']} {p['provisional_on']}..{p['final_on']}")
@@ -435,6 +453,11 @@ class Marks:
         for comp in self.pkg.all("xii_completions"):
             check.actual += 1
             items = chain.get((comp["pupil_id"], comp["session"]), [])
+            if not ends_by_cutoff(comp["session"]):
+                # the Board result comes after the cutoff: the school course is complete, the outcome pending
+                check.require(not items and comp["board_outcome"] == "PENDING" and comp["board_outcome_date"] is None
+                              and comp["board_statement_id"] is None, f"XII completion {comp['id'][:8]}: {comp['board_outcome']} at the cutoff")
+                continue
             final = items[-1] if items else None
             # the outcome dates from the first statement declaring the final result (a later re-evaluation keeps the date)
             first_final = next((s for s in items if final and s["result"] == final["result"]), None)

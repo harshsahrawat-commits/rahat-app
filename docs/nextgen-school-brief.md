@@ -128,8 +128,8 @@ belongs to 2025–26 and falls inside that span, so 2025–26 stays complete. In
 the results (May 2027), the second Class X examination, the XII supplementaries
 and the April 2027 school re-examinations and compartments come after the cutoff.
 Those outcomes are recorded as pending: X pupils' move into XI is not yet made,
-XII completions are not yet recorded, and a pupil awaiting an April
-re-examination has no final outcome. We do not build separate date-viewing
+XII completions record the finished school course with the Board outcome
+pending, and a pupil awaiting an April re-examination has no final outcome. We do not build separate date-viewing
 features. School reports and later results retain their real sequence: a March
 report cannot already contain a result first issued in May.
 
@@ -630,6 +630,6 @@ Neither changes an approved value.
    12 October 2026** (`cbse-basic-maths-xi-2025`): a Basic pupil may take
    Mathematics 041 in XI when the Head of School is satisfied of the pupil's
    aptitude and ability. The package records each such decision
-   (`aptitude_records`: 12 across version 1's five sessions; version 2's count is
-   in its validation report); every other Basic pupil takes an XI place without
+   (`aptitude_records`: 16 across the six sessions, 12 of them in version 1's
+   five); every other Basic pupil takes an XI place without
    Mathematics 041.

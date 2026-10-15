@@ -35,33 +35,33 @@
   "verdict": "ok"
  },
  "fixture-rep-jpeg-01": {
-  "finding": "page 1: Synthetic phone photo of an admission register page (5 lines, leading-zero numbers), perspective tilt, legible.",
-  "source_sha256": "3780e65b100ee84fb55b854cd657ed30c197cefe7a3afc83e92af1eccea27148",
+  "finding": "page 1: Synthetic phone photo of an admission register page (6 lines, entries of 1 March 2025), perspective tilt, legible.",
+  "source_sha256": "a088c415c6f961a8c675c9be49dc4549ee5a0d18ebb8a571231141f6fa664701",
   "verdict": "ok"
  },
  "fixture-rep-jpeg-02": {
-  "finding": "page 1: Synthetic phone photo of an admission register page (entries of 13 February 2023) whose names repeat on other pages (the answer key explains); legible.",
-  "source_sha256": "36e8e059d80666a9fcb9b6d8cd212ff036d5e28ad831da681e4735cb619f4164",
+  "finding": "page 1: Synthetic phone photo of a two-line admission register page (entries of 11 February 2023); legible.",
+  "source_sha256": "83ee999ddcfb1243e0b49a31e46d196d42220d993d73ba93371acaba9d9e201e",
   "verdict": "ok"
  },
  "fixture-rep-jpeg-03": {
-  "finding": "page 1: Synthetic phone photo of a two-line admission register page; legible.",
-  "source_sha256": "d64ff10ca4b3ca00732a047907d99dc73c5bf621fbad8a0a66df8aea55c26728",
+  "finding": "page 1: Synthetic phone photo of a three-line admission register page (entries of 18 March 2026, the 2026 intake); legible.",
+  "source_sha256": "058852e83f2648c7e61ca6c662de51642dda2000c89956813150333f89dbfe4b",
   "verdict": "ok"
  },
  "fixture-rep-pdf-01": {
-  "finding": "page 1: Representative admission form PDF (Balvatika-I, 2022-23) with a sibling admission number; all fields readable.",
-  "source_sha256": "b2c886bc6a63e44ce793e5ff453d5773c771c185152a33dddf4cdb0f8b9abc66",
+  "finding": "page 1: Representative admission form PDF (Balvatika-I, 2024-25) with no brother or sister at the school; all fields readable.",
+  "source_sha256": "02bd873894dd6354a6fa07dd0a2b5875b75dc555f687cf6a5f417c2695610562",
   "verdict": "ok"
  },
  "fixture-rep-pdf-02": {
-  "finding": "page 1: Representative admission form PDF with a twin admitted together; twin's name and admission number printed.",
-  "source_sha256": "02b027e4f67cd2f90c8a7a23802b00192b751d06e61869ad095fa57380f5e915",
+  "finding": "page 1: Representative admission form PDF (Balvatika-I, 2025-26) with a twin admitted together; the twin's name and admission number printed.",
+  "source_sha256": "7bf8725f80163628125eae2f81b22f75b15cf318ac52febb16e873140e136534",
   "verdict": "ok"
  },
  "fixture-rep-png-02": {
-  "finding": "page 1: Two-page synthetic scan of a handwritten admission form with a twin and a declaration page; handwriting legible, scan band labelled.",
-  "source_sha256": "739445b6ded8c3d04fde40d9a4c221b1d36d54bce03d816c3764bb17f2e2d665",
+  "finding": "page 1: Two-page synthetic scan of a handwritten admission form (2024-25) with a twin and a declaration page; handwriting legible, scan band labelled.",
+  "source_sha256": "466c1d544f8a2174c5217d6461926c7a60acf4e5d9bb4fc83b3599aaae3fb06c",
   "verdict": "ok"
  },
  "fixture-rep-png-03": {
@@ -75,38 +75,38 @@
   "verdict": "ok"
  },
  "institutional-packet-01-profile": {
-  "finding": "page 1: School profile 2025-26: school facts marked fictional, terms and school day, 15 Classes x 5 Sections x 35 places = 2,625, houses table continuing to page 2.",
-  "source_sha256": "034e5de3fbd175e3f61e971b21e6c5135b8d16b3a9d50e013a5ac288bc302ca0",
+  "finding": "page 1: School profile and handbook 2026-27: fictional school facts, Term I 1 April-30 September 2026 and Term II 1 October 2026-31 March 2027, school day and working days, 15 Classes x 5 Sections x 175 places = 2,625 at opening, houses table continuing to page 2.",
+  "source_sha256": "e5bb2b157d44d968b99b0d28ddf09d68c9b6d3b8fa6fdc65617aab3a6da262e5",
   "verdict": "ok"
  },
  "institutional-packet-02-calendar": {
-  "finding": "page 1: Calendar 2025-26 v1: school-day totals, vacations, dated closures and events by month (PT1 by stage, mid-year 8-16 September, reports 26 September).",
-  "source_sha256": "d398585ed05d9c447bde09cf30a4f739431b38061625a43880d9f5aef7d4f415",
+  "finding": "page 1: Calendar 2026-27 v1: 230 I-XII and 208 Balvatika school days (the brief's table), summer 21 May-30 June, winter 1-7 January; closures named from the 2026 Delhi list (Good Friday, Buddha Purnima, Bakrid, Muharram, Independence Day, Milad-un-Nabi, Janmashtami, Gandhi Jayanti, Dussehra, Valmiki Jayanti); PTM 1 on 11 July (a 2nd Saturday), PT1 by stage, mid-year 8-16 September, reports 25 September.",
+  "source_sha256": "8bad8ac1b132835037fadc2de2ced9c4918387569d16231be29d484c0c158e5f",
   "verdict": "ok"
  },
  "institutional-packet-05-staff": {
-  "finding": "page 1: Staff and authority 2025-26: 286 posts by category, who decides what with stage coordinators in stage order and the foundational scope written as Balvatika-I to II (not the Class Balvatika-II); heads of department and houses in alphabetical order; wrapped cells stay inside their columns.",
-  "source_sha256": "5fe197b3fc9aa1a91984dfa515f85632d1a09f2be017f8050cf91f6bf985b83c",
+  "finding": "page 1: Staff and school authority 2026-27: 286 posts by category, who decides what with the stage coordinators in stage order (Balvatika-I to II, III-V, VI-VIII, IX-X, XI-XII), heads of department, house masters, council advisers, records and accounts officers; columns hold their text.",
+  "source_sha256": "ee7d5e9d96ac107497087bd2238efbaeea5ab2afb67c38fef1d4e8aed55ffc84",
   "verdict": "ok"
  },
  "institutional-packet-07-transport": {
-  "finding": "page 1: Transport handbook: rules, 3 Balvatika and 18 I-XII routes with timings that end before the bell and riders at most 48, fictional-service note.",
-  "source_sha256": "a2ab55198c06385f83ce38b7d1e265b00085790ee8f9d9ee09374c8ef2ec6fcb",
+  "finding": "page 1: Transport handbook 2026-27: rules, 3 Balvatika and 18 I-XII routes whose mornings end by 8:20 and 7:20, riders at most 48 a bus, fictional-service note.",
+  "source_sha256": "ecfda3922aaa2e5da3504c031de23664e7410dfaf96aeb6fb1f1992a88d63a32",
   "verdict": "ok"
  },
  "institutional-packet-10-safety": {
-  "finding": "page 1: Safety and inclusion summary: fictional-records notice, plans by area of need (58), visiting medical service, validity record counts with the transport driving licence named plainly.",
-  "source_sha256": "d1a603cf6fc5f1b02df10960fa8ceeaa7fd4d844c83bfac880a85f48fd26d107",
+  "finding": "page 1: Safety and inclusion summary 2026-27: fictional-records notice, 54 support plans by area of need, the visiting medical service (22 visits), transport validity record counts.",
+  "source_sha256": "56c547e070b603a262f2445a320bfc4368e311929df54175afb84ffad7dcc2cb",
   "verdict": "ok"
  },
  "institutional-packet-12-circular": {
-  "finding": "page 1: Mid-year examinations circular: Classes III to XII, 8-16 September 2025 = 7 working days (13 Sept 2nd Saturday, 14 Sunday), report date.",
-  "source_sha256": "5a455b49c2f257460a7508e7b84c191afb11395f9164b5063ebb7bea3ca9aefd",
+  "finding": "page 1: Mid-year examinations circular 2026-27: Classes III to XII, 8-16 September 2026 = 7 working days (12 September a 2nd Saturday, 13 a Sunday), reports on 25 September 2026, the Principal's signature.",
+  "source_sha256": "c38ebcd7a2f773498279c291cc2f5c345944960e2848c6188269e350a3eaad46",
   "verdict": "ok"
  },
  "orientation-notices-orientation": {
-  "finding": "page 1: New Class IX orientation notice 2025-26: agenda for the new scheme and the note that this school's start date is simulated.",
-  "source_sha256": "a4fc181c0dbd3630907f13d3c407044228cf965fa9fb7a475e00c388ef7ededc",
+  "finding": "page 1: New Class IX orientation notice 2026-27, dated 4 April 2026, for Saturday 11 April 2026 (a closed 2nd Saturday): agenda for the new scheme and the note that it applies from 1 April 2026 for every component, the third language included (officially compulsory from 1 July 2026).",
+  "source_sha256": "5fc588cb2deed2a9ddaff2fbb8df70c959d2311d30703fcf9744f3205c4a7a2e",
   "verdict": "ok"
  },
  "ptm-circulars-moved": {
@@ -160,8 +160,13 @@
   "verdict": "ok"
  },
  "report-middle-annual-corrected": {
-  "finding": "page 1: Corrected Class VI annual card: English annual mark 48 to 50 after re-totalling; make-up Annual 42/50 matches 50/60 scaled.",
-  "source_sha256": "75f635ff1be96a311e4ec83fe7f63070c590674016d92f4aa1e26904ed3604eb",
+  "finding": "page 1: Corrected Class VII annual card (2021-22, VII-E): English annual mark 13 to 15 after re-totalling; the assessment record shows 15/60 and the make-up 13/50 (12.5 rounded half-up); 'Recorded' results in a no-detention Class; columns hold their text.",
+  "source_sha256": "d685260ebfd5efaea4d653048a37fb3863c02dabb60d9e02a15917e45d83f4db",
+  "verdict": "ok"
+ },
+ "report-middle-annual-corrected-stage-end": {
+  "finding": "page 4: Class VIII stage-end page of a corrected card (2022-23): VII and VIII with attendance and means to one decimal, the earlier-years note, a stage paragraph with the focus for Classes IX and X.",
+  "source_sha256": "ffc45500992373f03fa2fb292fbb5fce0a870ab647de3a9e3fc09c06511e9148",
   "verdict": "ok"
  },
  "report-middle-annual-stage-end": {
@@ -184,14 +189,9 @@
   "source_sha256": "6fd537dca9ea754115d6b665318987d12a13ea1ad423be5a4c8c8cd0a3a12a65",
   "verdict": "ok"
  },
- "report-preparatory-annual-corrected": {
-  "finding": "page 1: Corrected version 2 of a Class III annual card: the notice names the version replaced (25 March 2022), the correction number and the narrative fix without naming the other pupil; marks and totals consistent.",
-  "source_sha256": "29bd77d4d337aac431115fb8d53066bc0b64c29d6ffe295dc0c289b8e5c0b92f",
-  "verdict": "ok"
- },
  "report-preparatory-annual-corrected-stage-end": {
-  "finding": "page 3: Stage-end page of a corrected Class V card: carries the original issue date of the stage summary, rounded mean, stage paragraph distinct from the narrative.",
-  "source_sha256": "571e907d2e6ed23784c2fc59de9fb23b8792d92fcfc79633cf013a202a24dd3e",
+  "finding": "page 3: Class V stage-end page of a corrected card (2023-24): Classes III to V with attendance and the mean subject total to one decimal, the stage paragraph distinct from the year's narrative, the stage summary's own issue date (22 March 2024).",
+  "source_sha256": "069630d97b58c5b4cd9c50d1f7376dbd450cd4a4f260a7825807fa866bfb1e29",
   "verdict": "ok"
  },
  "report-preparatory-annual-stage-end": {
@@ -215,8 +215,8 @@
   "verdict": "ok"
  },
  "report-secondary-annual-corrected": {
-  "finding": "page 1: Corrected Class IX annual card: notice gives the Social Science annual mark change 32 to 34 with its reason; make-up shows Annual 21/50 (34/80 scaled); subject names stay inside their column.",
-  "source_sha256": "73f100101d5354c0493ba82b85fc3765ed0c206f77540945d104d983e287c3aa",
+  "finding": "page 1: Corrected Class IX annual card (2021-22, legacy scheme): the notice explains a narrative correction (a sentence about another pupil removed); results with grades and Pass; a PT1 absence with its re-test a week later; subject names wrap inside their column.",
+  "source_sha256": "8ebd28a4549f78aaf69f6211f72ca86f833858398c2565bd289dc88c85fceae6",
   "verdict": "ok"
  },
  "report-secondary-annual-corrected-stage-end": {
@@ -239,9 +239,9 @@
   "source_sha256": "cad1ff53f7372ecb19c87672a829748f8e6781c072aaf6204615e9cddd6a299f",
   "verdict": "ok"
  },
- "xii-completion-registers-2025-26": {
-  "finding": "page 1: Class XII completion register 2025-26 (landscape): serial, admission no., names, Section, completion date, simulated outcome with dates including a later supplementary, statement numbers.",
-  "source_sha256": "64c256fc44d55a6a25c2218774b1b0b9f58ad3e74b3ad55209595e2626c8431f",
+ "xii-completion-registers-2026-27": {
+  "finding": "page 1 (of 6): Class XII completion register 2026-27 dated 31 March 2027: course completed 31-03-2027 for every pupil, simulated Board outcome PENDING with no outcome date or statement; the last page says the session's Board results are issued after the record cutoff (checked in its text).",
+  "source_sha256": "56809d35b794b0b0bd6df4bfed880dff2cc95e9f332f511bc9bb06407aded9d7",
   "verdict": "ok"
  }
 }

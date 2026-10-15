@@ -437,7 +437,8 @@ NextGen's adaptations.
 
 A corrected mark creates a dated correction and new report/result version. The
 previous issued artifact, source evidence and reason remain available. Six planned
-report corrections per session (36 across six sessions) exercise mark correction, name spelling,
+report corrections per session (34 across six sessions: in 2026–27 the annual ones that would fall after the
+31 March 2027 cutoff are not generated) exercise mark correction, name spelling,
 attendance and narrative changes; none alters a person ID. A later correction
 cannot appear in an earlier as-of view.
 

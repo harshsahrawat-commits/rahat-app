@@ -22,7 +22,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-MODULES = ["schema_refs", "coverage", "timetable", "marks", "exams", "fees", "transport", "documents", "negatives", "counts"]
+MODULES = ["schema_refs", "coverage", "timetable", "marks", "exams", "fees", "transport", "documents", "negatives", "version",
+           "counts"]
 # A validator that reads facts another one sets: counts needs coverage's enumerations and fees' valid allocations.
 DEPENDS = {"counts": ["coverage", "fees"]}
 

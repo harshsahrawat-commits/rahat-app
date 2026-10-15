@@ -1,0 +1,31 @@
+{
+  "_purpose": "Digests of version 1's people, for validate/version.py (v1_people_unchanged)",
+  "v1_archive_sha256": "a73de33d8b23d95d6d52401f0fb0023b4da4cb6039b9562b7c30ef725c097f0e",
+  "v1_last_session": "2025-26",
+  "families": {
+    "pupils": {
+      "records": 3325,
+      "sha256": "bf4f3e498cdb748eb5a8242f9506e07cfce4922a2437ae0da28ab6d2b19bc85e"
+    },
+    "admissions": {
+      "records": 3325,
+      "sha256": "2c7711b8938de202a43d6e9819c484b84109f913525d93533ccd0bf77e0cee43"
+    },
+    "guardian_links": {
+      "records": 6343,
+      "sha256": "acf524e48ba3f257bd0e8125d06080a04bef8514525a46f32b3dfa0cb2ff7842"
+    },
+    "guardians": {
+      "records": 4754,
+      "sha256": "0ebfa12626bf9cced06c6c84a9278086c72909dc77e8bedcf1c8650eb3573c6f"
+    },
+    "staff_members": {
+      "records": 326,
+      "sha256": "ba74e2af7445ec92f1efe0e402e8353482916e5a9bef94b8f74acd3c4ed0bc1e"
+    },
+    "identity_corrections": {
+      "records": 35,
+      "sha256": "96296b1d241b9800e09c984304bafc789b5042fd83e8a1d09ff3e730b6a02fd5"
+    }
+  }
+}

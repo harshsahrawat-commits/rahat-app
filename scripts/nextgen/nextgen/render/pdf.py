@@ -10,11 +10,11 @@ import datetime as dt
 
 from fpdf import FPDF
 
+from ..plan import PRODUCER
 from . import fonts
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 LABEL = "Fictional demo data: NextGen Public School"
-PRODUCER = "NextGen generator v1"
 
 
 def issue_datetime(issue_date):

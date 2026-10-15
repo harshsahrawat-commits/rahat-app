@@ -21,7 +21,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .base import LABEL, ROOT, Check
+from .base import LABEL, ROOT, SESSIONS, Check
 
 CMD = ".venv/bin/python validate_package.py --only documents"
 SIMULATED = "SIMULATED RESULT"
@@ -228,11 +228,11 @@ def review_selection(pkg):
     for fam, wanted in (("institutional_packet", ("01-profile", "02-calendar", "05-staff", "07-transport", "10-safety", "12-circular")),
                         ("board_statements", ("/main/", "/second/", "/supplementary/", "-v2.pdf")),
                         ("appointment_letters", ("APPT-2004", "APPT-2022")), ("authority_orders", ("AUTH",)),
-                        ("xii_completion_registers", ("2025-26",)), ("ptm_circulars", ("PTM-2", "PTM-4")),
+                        ("xii_completion_registers", (SESSIONS[-1],)), ("ptm_circulars", ("PTM-2", "PTM-4")),
                         ("orientation_notices", ("ORIENTATION",))):
         items = sorted(by_family.get(fam, []), key=lambda a: a["path"])
         for w in wanted:
-            a = next((x for x in items if w in x["path"] and (fam != "institutional_packet" or "2025-26" in x["path"])), None)
+            a = next((x for x in items if w in x["path"] and (fam != "institutional_packet" or SESSIONS[-1] in x["path"])), None)
             if a:
                 pick.append((f"{fam.replace('_', '-')}-{w.strip('/').strip('-').lower().replace('.pdf', '')}", a["path"], 1))
     # a PTM moved off its ordinary date: its circular must give the new date and the reason

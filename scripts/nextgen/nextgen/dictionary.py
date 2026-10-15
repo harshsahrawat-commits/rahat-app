@@ -168,14 +168,15 @@ FAMILIES = {
     "subject_results": family("Calculated subject results with contributions, grace and status", group="assessment",
                               optional=["annual_paper_raw", "attendance_percent", "external_weighted", "grade_scale", "role",
                                         "supersedes_id", "version"]),  # by stage and kind; corrected results carry versions
-    "reexaminations": family("V/VIII re-examinations, IX/XI compartments and medically missed annual papers", group="assessment"),
+    "reexaminations": family("V/VIII re-examinations, IX/XI compartments and medically missed annual papers", group="assessment",
+                             optional=["note"]),  # a case whose April paper falls after the cutoff says so
     "missing_sources": family("Mark sheets missing at entry and how they were resolved", group="assessment"),
     "board_candidates": family("X and XII Board candidates with eligibility (75% attendance)", group="board"),
     "board_entries": family("Board subject entries per candidate", group="board"),
     "board_submissions": family("School internal/practical/project submissions to the Board", group="board"),
     "board_examiners": family("Internal and external examiner assignments for XII practicals", group="board"),
     "board_attempts": family("Each Board attempt: main, X second opportunity, XII supplementary", group="board",
-                             optional=["purpose"]),  # X second attempts: improvement or compartment
+                             optional=["note", "purpose"]),  # X second attempts: improvement or compartment; papers whose result comes after the cutoff
     "board_statements": family("Simulated Board result statements and their amended versions", group="board"),
     # reports and meetings
     "reports": family("31,500 formal reports plus 34 corrected versions (snapshot as of the issue date)", ["id", "pupil_id+session+period+version"], "reports"),
