@@ -10,6 +10,7 @@ which family happened to be rendered first.
 
 import shutil
 
+from ..plan import RECORD_CUTOFF
 from ..writers import dumps
 from .activities_docs import ActivitiesDocs
 from .artifacts import Artifacts
@@ -63,7 +64,7 @@ def build_documents(out, log, workers=None):
     ActivitiesDocs(canon).queue(artifacts)
     step("activities and meetings")
     artifacts.write("sources/complete/registers/dictionary.json", (dumps(DICTIONARY) + "\n").encode("utf-8"),
-                    {"family": "register_dictionary", "title": "Data dictionary for the register exports", "issue_date": "2026-09-28",
+                    {"family": "register_dictionary", "title": "Data dictionary for the register exports", "issue_date": RECORD_CUTOFF.isoformat(),
                      "domain": "policies_interviews"})
     order = {record["id"]: record["path"] for record in artifacts.records}
     records = sorted(artifacts.records, key=lambda r: r["path"])

@@ -10,7 +10,7 @@ held, or not attended), and every held meeting has notes and the parent's own
 comment. Twenty need-based meetings a session come from real reasons in the
 records (planned re-examination cases, the long medical absence, low
 attendance, newly identified support needs, X subject guidance), and the
-2025-26 session opens with the new-IX curriculum orientation for IX families.
+2026-27 session opens with the new-IX curriculum orientation for IX families.
 """
 
 import datetime as dt
@@ -18,7 +18,7 @@ import datetime as dt
 from .calendar import session_calendar
 from .ids import uid
 from .lookup import guardian_links, posts_in, holder
-from .plan import CLASSES, SESSION_YEARS, session_label
+from .plan import CLASSES, SESSION_YEARS, new_ix_scheme, session_label
 from .rng import stream
 
 SLOT_MINUTES = 6
@@ -78,7 +78,7 @@ class Meetings:
         for year in SESSION_YEARS:
             self._ptms(year)
             self._need_based(year)
-        self._orientation(2025)
+        self._orientation(next(year for year in SESSION_YEARS if new_ix_scheme(year)))
         return self
 
     # -- regular PTMs ----------------------------------------------------------------
@@ -230,10 +230,11 @@ class Meetings:
 
     # -- new-IX orientation --------------------------------------------------------------
     def _orientation(self, year):
-        """The 2025-26 new-IX scheme begins: one orientation meeting for every IX family (brief s4)."""
+        """The new-IX scheme begins (2026-27): one orientation meeting for every IX family (brief s4)."""
         calendar = session_calendar(year)
         label = session_label(year)
-        date = dt.date(year, 4, 12)  # second Saturday of April 2025: a closed Saturday, so the hall is free
+        first = dt.date(year, 4, 1)
+        date = first + dt.timedelta(days=(5 - first.weekday()) % 7 + 7)  # second Saturday of April: closed, so the hall is free
         assert date.weekday() == 5 and date not in calendar.main_set
         meeting_id = uid("orientation", f"{year}:new-ix")
         pop, groups = self.world.population, self.world.groups

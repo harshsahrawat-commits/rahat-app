@@ -1,7 +1,7 @@
 """Generate the NextGen offline package.
 
 Usage (from scripts/nextgen, with the pinned virtual environment):
-    .venv/bin/python generate.py [--out ../../artifacts/nextgen/v1] [--stage all|canonical|documents|fixtures|validate|package]
+    .venv/bin/python generate.py [--out ../../artifacts/nextgen/v2] [--stage all|canonical|documents|fixtures|validate|package]
 
 Stage "canonical" builds every canonical record family from
 docs/nextgen-plan.json and the seed, and writes canonical/<family>.jsonl

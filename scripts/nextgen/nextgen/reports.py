@@ -3,7 +3,7 @@
 Brief s4 and the assessment specification, "Reporting, corrections and
 validity": every pupil active on an issue date gets the mid-year report (last
 open Friday of September) and the annual report (last open Friday on or before
-27 March), 26,250 in all, on the PARAKH HPC card for their stage. A report is a
+27 March), 31,500 in all, on the PARAKH HPC card for their stage. A report is a
 dated snapshot: it shows only marks and results recorded by its issue date, the
 pupil's name as it stood that day, attendance counted to that day, the term's
 competency grades, the Class teacher's narrative (the HPC summary), the child's
@@ -29,7 +29,7 @@ from .competency import AREAS, catalogue_key
 from .curriculum import COURSE_TABLE, XI_WEIGHTS, SENIOR_SUBJECTS
 from .ids import uid
 from .lookup import name_on, principal_on
-from .plan import CLASSES, HPC_CARD, SESSION_YEARS, STAGE_OF, new_ix_scheme, session_label
+from .plan import CLASSES, HPC_CARD, SESSION_YEARS, STAGE_OF, after_cutoff, new_ix_scheme, session_label
 from .rng import stream
 
 PERIODS = ("mid_year", "annual")
@@ -305,6 +305,8 @@ class Reports:
                                   "contributions": result["contributions"], "kind": result["kind"]}
             elif period == "annual" and (key, year, course) in self.final_result and self.final_result[(key, year, course)]["result_date"] > as_of:
                 line["result"] = {"status": "pending", "note": "annual paper missed with a medical certificate; taken in April"}
+            elif period == "annual" and self.assessment.pending.get((key, year, course)) == "annual_paper_missed_medical":
+                line["result"] = {"status": "pending", "note": "annual paper missed with a medical certificate; to be taken in April"}
             if items or line["result"]:
                 lines.append(line)
         return lines
@@ -334,6 +336,8 @@ class Reports:
                 failed.append(course)
             elif not known and result["result_date"] > as_of:
                 pending.append(course)
+        pending += [c for (k, y, c), kind in self.assessment.pending.items()
+                    if k == key and y == year and kind == "annual_paper_missed_medical"]
         if failed:
             kind = "re_examination_due" if class_name in ("V", "VIII") else "compartment_due"
             return {"status": kind, "next_class": next_class, "subjects": sorted(failed),
@@ -434,6 +438,8 @@ class Reports:
                 used.add(key)
                 issue = calendar.report_dates[period]
                 date = school_day_after(issue, rng.randint(6, 16))
+                if after_cutoff(date):
+                    continue  # the correction would fall after the record cutoff: not generated
                 self._correct(year, period, kind, key, date, number, rng)
 
     def _correction_candidates(self, year, period, kind, used):
@@ -447,7 +453,7 @@ class Reports:
             out = []
             for k in keys:
                 class_name = groups.enrolments[(k, year)]["class"]
-                if class_name not in ("III", "IV", "V", "VI", "VII", "VIII", "IX") or k in planned or k in a.missing_cases:
+                if class_name not in ("III", "IV", "V", "VI", "VII", "VIII", "IX") or k in planned or k in a.missing_by_year.get(year, ()):
                     continue
                 course = self._mark_course(k, year, class_name)
                 if course:
@@ -458,7 +464,7 @@ class Reports:
     def _mark_course(self, key, year, class_name):
         a = self.assessment
         for course in (("ENG-PREP", "MAT-PREP") if STAGE_OF[class_name] == "preparatory" else
-                       ("ENG-MID", "MAT-MID") if STAGE_OF[class_name] == "middle" else ("SST087", "SST-IX25", "SCI086", "SCI-IX25")):
+                       ("ENG-MID", "MAT-MID") if STAGE_OF[class_name] == "middle" else ("SST087", "SST-IX26", "SCI086", "SCI-IX26")):
             inputs = a._inputs.get((key, year, course))
             result = a.result_index.get((key, year, course))
             if not inputs or not result or result["kind"] != "annual" or result["status"] not in ("pass", "recorded") or result["grace"]:
@@ -564,6 +570,8 @@ class Reports:
     def _supplements(self):
         pop = self.world.population
         for case in sorted(self.assessment.reexams, key=lambda c: (c["session_year"], c["pupil_key"], c["course"])):
+            if case["outcome"] == "pending":
+                continue  # the April paper falls after the cutoff: no supplement yet
             year, key = case["session_year"], case["pupil_key"]
             result = next(r for r in self.assessment.results if r["id"] == case["second_result_id"])
             report = self.by_key[(key, year, "annual")]
@@ -594,9 +602,18 @@ class Reports:
                 outcome = self.by_key[(key, year, "annual")]["outcome"]
                 next_class = CLASSES[CLASSES.index(class_name) + 1]
                 next_enrolment = groups.enrolments.get((key, year + 1))
-                if class_name == "X":
+                status = "promoted"
+                waiting = [c for c in outcome.get("subjects", []) if (key, year, c) in self.assessment.pending]
+                if class_name == "X" and (key, year) not in self.board.final:
+                    # The Board result comes after the cutoff: the pupil has not yet joined XI.
+                    status, provisional_on, final_on = "pending", None, None
+                    basis = "awaiting the Board result; joins XI provisionally on 1 April, after the record cutoff"
+                elif class_name == "X":
                     final = self.board.final[(key, year)]
                     provisional_on, final_on, basis = f"{year + 1}-04-01", final["result_date"], "joined XI provisionally pending the Board result"
+                elif waiting:
+                    status, provisional_on, final_on = "pending", issue, None
+                    basis = "promotion follows the April paper, which falls after the record cutoff"
                 elif outcome["status"] in ("re_examination_due", "compartment_due", "result_pending"):
                     dates = [self.final_result[(key, year, c)]["result_date"] for c in outcome["subjects"]]
                     provisional_on, final_on, basis = issue, max(dates), "confirmed after the April paper"
@@ -608,10 +625,10 @@ class Reports:
                     "to_class": next_class, "to_section": next_enrolment["section"] if next_enrolment else None,
                     "to_enrolment_id": next_enrolment["id"] if next_enrolment else None,
                     "next_session_in_package": next_enrolment is not None,
-                    "provisional_on": provisional_on, "final_on": final_on, "status": "promoted", "basis": basis,
+                    "provisional_on": provisional_on, "final_on": final_on, "status": status, "basis": basis,
                     "report_outcome": outcome["status"],
                     "section_changed_for_stream": bool(next_enrolment and next_enrolment["section"] != enrolment["section"]),
-                    "recorded_at": f"{final_on}T16:00:00+05:30"})
+                    "recorded_at": f"{final_on or issue}T16:00:00+05:30"})
 
     # -- monthly feedback ----------------------------------------------------------------------------------
     def feedback(self, year, emit):

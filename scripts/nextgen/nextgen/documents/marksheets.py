@@ -14,11 +14,12 @@ practical/project record of every pupil in the Section.
 
 from collections import defaultdict
 
+from ..plan import SESSION_YEARS, session_label
 from .artifacts import ids, selector
 from .registers import name_on
 from .report_cards import PURPOSE, RESULT_STATUS, STATE, make_up, words
 
-SESSIONS = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26")
+SESSIONS = tuple(session_label(year) for year in SESSION_YEARS)
 CLASS_ORDER = ("Balvatika-I", "Balvatika-II", "Balvatika-III", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
 PRE_BOARD_LABEL = "School pre-board practice, not a Board result"
 

@@ -5,7 +5,9 @@ correction trail, with effective and recorded dates, the original kept. The
 facts: a mark sheet missing at entry (resolved by a found answer book), an
 April result still to come when the annual report was issued (resolved by the
 re-examination, compartment or medically missed paper), and a Board result
-pending on the X/XII annual report (resolved by the simulated statement).
+pending on the X/XII annual report (resolved by the simulated statement). A
+fact whose resolution falls after the record cutoff (the final session's April
+papers and Board results) stays open: it has no resolution record.
 The corrections index points at the original and corrected records of every
 family that corrects something: identity, report, mark (outcome and result),
 fee allocation, returned cheque, Board statement and published calendar.
@@ -25,6 +27,8 @@ def build_provenance(world, assessment, reports, board, fees, calendar_versions)
         fid = uid("unresolved_fact", key)
         facts.append({"id": fid, "kind": kind, "subject_id": subject_id, "opened_on": opened_on, "question": question,
                       "source_record_id": source, "recorded_at": f"{opened_on}T16:00:00+05:30"})
+        if resolved_on is None:
+            return  # still open at the record cutoff
         resolutions.append({"id": uid("fact_resolution", key), "fact_id": fid, "resolved_on": resolved_on, "resolution": resolution,
                             "evidence_record_ids": evidence_ids, "recorded_at": f"{resolved_on}T16:00:00+05:30"})
 
@@ -40,6 +44,10 @@ def build_provenance(world, assessment, reports, board, fees, calendar_versions)
     results = {r["id"]: r for r in assessment.results}
     for case in assessment.reexams:
         report = original(reports.by_key[(case["pupil_key"], case["session_year"], "annual")])
+        if case["outcome"] == "pending":
+            fact(f"pending:{case['id']}", "result_pending_after_report", pop.pupils[case["pupil_key"]]["id"], report["issue_date"],
+                 f"{case['course']}: result to follow the April paper", None, None, [], report["id"])
+            continue
         result = results[case["second_result_id"]]
         fact(f"pending:{case['id']}", "result_pending_after_report", pop.pupils[case["pupil_key"]]["id"], report["issue_date"],
              f"{case['course']}: result to follow the April paper", result["result_date"],
@@ -49,6 +57,10 @@ def build_provenance(world, assessment, reports, board, fees, calendar_versions)
         fact(f"board:{key}:{year}", "board_result_pending", pop.pupils[key]["id"], report["issue_date"],
              "Board result not yet issued on the annual report", final["result_date"], f"simulated Board result: {final['status']}",
              [final["statement_id"]], report["id"])
+    for key, year in board.pending:
+        report = original(reports.by_key[(key, year, "annual")])
+        fact(f"board:{key}:{year}", "board_result_pending", pop.pupils[key]["id"], report["issue_date"],
+             "Board result not yet issued on the annual report", None, None, [], report["id"])
 
     def correction(family, record_id, original_id, corrected_id, effective, recorded, reason):
         corrections.append({"id": uid("correction", f"{family}:{record_id}"), "family": family, "record_id": record_id,

@@ -1,7 +1,7 @@
 """Run the independent NextGen package validators and write the results into validation/.
 
 Usage (from scripts/nextgen, with the pinned virtual environment):
-    .venv/bin/python validate_package.py [--out ../../artifacts/nextgen/v1] [--only name,name]
+    .venv/bin/python validate_package.py [--out ../../artifacts/nextgen/v2] [--only name,name]
 
 Writes validation/checks.json (every check with expected, actual and failure
 counts, examples and its reproduction command), validation/report.md,

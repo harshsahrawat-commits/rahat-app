@@ -71,18 +71,18 @@ COURSE_TABLE = {
     "WE-IXX": ("Work Experience (SEWA)", None, "internally assessed compulsory area", "internal_area", ["any_teacher"], None),
     "ENRICH-IXX": ("Enrichment: library, general studies and fitness", None, "school enrichment for pupils not taking IT 402", "enrichment", ["enrichment"], None),
     # New IX (simulated 2025-26 cohort).
-    "ENG-R1-IX25": ("English (R1)", None, "new IX course: official code not reused (brief s3)", "major", ["tgt_english", "pgt_english"], None),
-    "HIN-IX25": ("Hindi (R2 or R3)", None, "new IX course: the old Hindi B code is not assigned (brief s3)", "major", ["tgt_hindi"], None),
-    "SAN-IX25": ("Sanskrit (R2 or R3)", None, "new IX course: official code not reused", "major", ["tgt_sanskrit"], None),
-    "MATH-IX25": ("Mathematics", None, "new IX course version", "major", ["tgt_maths", "pgt_maths"], None),
-    "SCI-IX25": ("Science", None, "new IX course version (standard level)", "major", ["tgt_science", "pgt_physics", "pgt_chemistry", "pgt_biology"], None),
-    "SST-IX25": ("Social Science", None, "new IX course version", "major", ["tgt_social", "pgt_history", "pgt_polsci", "pgt_economics"], None),
-    "VOC-IX25": ("Vocational Education (Kaushal Vikas)", None, "new IX compulsory course", "major", ["skills"], "skill"),
-    "IIS-IX25": ("Individuals in Society", None, "no official numeric scheme retrieved (source limit 3)", "school_assessed", ["tgt_social", "pgt_psychology"], None),
-    "ARTED-IX25": ("Art Education", None, "new IX compulsory course", "compulsory_area", ["art", "music"], "art"),
-    "PEWB-IX25": ("Physical Education and Well-being", None, "new IX compulsory course", "compulsory_area", ["pe"], "sports"),
-    "CTAI-IX25": ("Computational Thinking and AI module", None, "catalogue unavailable; school module (source limit 3)", "school_assessed", ["computing"], "computer_lab"),
-    "ENRICH-IX25": ("Enrichment: library, general studies and fitness", None, "school enrichment for pupils not taking IT 402", "enrichment", ["enrichment"], None),
+    "ENG-R1-IX26": ("English (R1)", None, "new IX course: official code not reused (brief s3)", "major", ["tgt_english", "pgt_english"], None),
+    "HIN-IX26": ("Hindi (R2 or R3)", None, "new IX course: the old Hindi B code is not assigned (brief s3)", "major", ["tgt_hindi"], None),
+    "SAN-IX26": ("Sanskrit (R2 or R3)", None, "new IX course: official code not reused", "major", ["tgt_sanskrit"], None),
+    "MATH-IX26": ("Mathematics", None, "new IX course version", "major", ["tgt_maths", "pgt_maths"], None),
+    "SCI-IX26": ("Science", None, "new IX course version (standard level)", "major", ["tgt_science", "pgt_physics", "pgt_chemistry", "pgt_biology"], None),
+    "SST-IX26": ("Social Science", None, "new IX course version", "major", ["tgt_social", "pgt_history", "pgt_polsci", "pgt_economics"], None),
+    "VOC-IX26": ("Vocational Education (Kaushal Vikas)", None, "new IX compulsory course", "major", ["skills"], "skill"),
+    "IIS-IX26": ("Individuals in Society", None, "no official numeric scheme retrieved (source limit 3)", "school_assessed", ["tgt_social", "pgt_psychology"], None),
+    "ARTED-IX26": ("Art Education", None, "new IX compulsory course", "compulsory_area", ["art", "music"], "art"),
+    "PEWB-IX26": ("Physical Education and Well-being", None, "new IX compulsory course", "compulsory_area", ["pe"], "sports"),
+    "CTAI-IX26": ("Computational Thinking and AI module", None, "catalogue unavailable; school module (source limit 3)", "school_assessed", ["computing"], "computer_lab"),
+    "ENRICH-IX26": ("Enrichment: library, general studies and fitness", None, "school enrichment for pupils not taking IT 402", "enrichment", ["enrichment"], None),
     # XI-XII.
     "ENG301": ("English Core", "301", None, "main", ["pgt_english"], None),
     "PHY042": ("Physics", "042", None, "main", ["pgt_physics"], "physics_lab"),
@@ -173,16 +173,16 @@ TRACKS = {
                      ("club", "CLUB", 1, 0, "adviser")],
     },
     "secondary_new_ix": {
-        "weekday": [("section", "ENG-R1-IX25", 5, 0, "specialist"), ("section", "MATH-IX25", 3, 0, "specialist"),
-                    ("section", "SCI-IX25", 4, 0, "specialist"), ("pair", ("SCI-IX25", "MATH-IX25"), 0, 2, "specialist"),
-                    ("section", "SST-IX25", 5, 0, "specialist"), ("section", "VOC-IX25", 1, 1, "specialist"),
-                    ("section", "PEWB-IX25", 2, 0, "specialist"), ("section", "IIS-IX25", 1, 0, "specialist"),
-                    ("section", "CTAI-IX25", 1, 0, "specialist"), ("section", "ARTED-IX25", 1, 0, "specialist"),
+        "weekday": [("section", "ENG-R1-IX26", 5, 0, "specialist"), ("section", "MATH-IX26", 3, 0, "specialist"),
+                    ("section", "SCI-IX26", 4, 0, "specialist"), ("pair", ("SCI-IX26", "MATH-IX26"), 0, 2, "specialist"),
+                    ("section", "SST-IX26", 5, 0, "specialist"), ("section", "VOC-IX26", 1, 1, "specialist"),
+                    ("section", "PEWB-IX26", 2, 0, "specialist"), ("section", "IIS-IX26", 1, 0, "specialist"),
+                    ("section", "CTAI-IX26", 1, 0, "specialist"), ("section", "ARTED-IX26", 1, 0, "specialist"),
                     ("band", "LANG-R2", 4, 0, "specialist"), ("band", "LANG-R3", 2, 0, "specialist"),
                     ("band", "IT", 3, 1, "specialist")],
-        "saturday": [("section", "VOC-IX25", 0, 1, "specialist"), ("section", "ARTED-IX25", 1, 0, "specialist"),
-                     ("section", "PEWB-IX25", 1, 0, "specialist"), ("section", "CTAI-IX25", 1, 0, "specialist"),
-                     ("section", "IIS-IX25", 2, 0, "specialist"), ("club", "CLUB", 1, 0, "adviser")],
+        "saturday": [("section", "VOC-IX26", 0, 1, "specialist"), ("section", "ARTED-IX26", 1, 0, "specialist"),
+                     ("section", "PEWB-IX26", 1, 0, "specialist"), ("section", "CTAI-IX26", 1, 0, "specialist"),
+                     ("section", "IIS-IX26", 2, 0, "specialist"), ("club", "CLUB", 1, 0, "adviser")],
     },
     "senior": {
         # Section-level lines are filtered per Section by its stream (see section_lines()).
@@ -311,12 +311,12 @@ SCHEMES = {
                                  ("viva_voce", 10), ("project", 10), ("portfolio", 10)],
         "calculation_version": "it402-x-2026-v1", "sources": [("it402-x-2026", "pp.2-3")],
     },
-    "r3-ix25": {
+    "r3-ix26": {
         "title": "IX R3 language, school-assessed out of 100", "components": [
             ("listening_speaking", 40), ("creative_writing", 15), ("reading", 20), ("writing", 10), ("project", 15)],
         "qualifying": 33, "calculation_version": "acad-46-2026-v1", "sources": [("language-r3-46-2026", "annexure, PDF pp.3-5")],
     },
-    "voc-ix25": {
+    "voc-ix26": {
         "title": "IX Vocational Education (Kaushal Vikas): suggested 100-point rubric adopted by the school",
         "components": [("written", 25), ("demonstration_oral", 20), ("site_visit_notes", 5), ("portfolio", 30),
                        ("teacher_observation", 20)],
@@ -325,20 +325,20 @@ SCHEMES = {
         "term_split_basis": "school_choice", "calculation_version": "kaushal-vikas-2026-v1",
         "sources": [("ncert-vocational-ix-draft", "printed p.xvi")],
     },
-    "art-ix25": {
+    "art-ix26": {
         "title": "IX Art Education", "theory_max": 40, "practical_max": 60,
         "forms": ["Visual Arts", "Music", "Theatre", "Dance"], "form_components": [("practical_performance", 40), ("internal", 20)],
         "rule": "practical 60 = mean of the four art forms' scores out of 60",
         "calculation_version": "art-ix-2026-v1", "sources": [("Art_Education_SecP1IX_2026-27", "pp.15-17")],
     },
-    "pewb-ix25": {
+    "pewb-ix26": {
         "title": "IX Physical Education and Well-being", "components": [
             ("theory_viva", 20), ("project_sports_file", 40), ("practical_skills", 40)],
         "calculation_version": "pewb-ix-2026-v1", "sources": [("PEWB_SecP1_2026-27", "p.10")],
     },
-    "iis-ix25": {"title": "IX Individuals in Society: descriptors only", "levels": HPC_LEVELS,
+    "iis-ix26": {"title": "IX Individuals in Society: descriptors only", "levels": HPC_LEVELS,
                  "calculation_version": "school-iis-v1", "sources": [], "basis": "school_choice"},
-    "ctai-ix25": {"title": "IX CT/AI module: completion status", "statuses": ["completed", "in_progress", "not_started"],
+    "ctai-ix26": {"title": "IX CT/AI module: completion status", "statuses": ["completed", "in_progress", "not_started"],
                   "calculation_version": "school-ctai-v1", "sources": [], "basis": "school_choice"},
     "legacy-areas-ix-x": {
         "title": "IX-X internal areas: Art Education, HPE, Work Experience", "grades": GRADES_A_E,
@@ -448,22 +448,22 @@ def scheme_for(course_key, class_name, year):
     if course_key in ("ENG-MID", "HIN-MID", "SAN-MID", "MAT-MID", "SCI-MID", "SST-MID"):
         return "elem-vi-viii"
     if course_key in ("ENG184", "HINB085", "SAN122", "MATH-IXX", "SCI086", "SST087",
-                      "ENG-R1-IX25", "MATH-IX25", "SCI-IX25", "SST-IX25"):
+                      "ENG-R1-IX26", "MATH-IX26", "SCI-IX26", "SST-IX26"):
         return "sec-major"
-    if course_key in ("HIN-IX25", "SAN-IX25"):
-        return "sec-major"  # as R2; R3 enrolments use r3-ix25 (see groups)
+    if course_key in ("HIN-IX26", "SAN-IX26"):
+        return "sec-major"  # as R2; R3 enrolments use r3-ix26 (see groups)
     if course_key == "IT402":
         return "it402-x" if class_name == "X" else "it402-ix"
-    if course_key == "VOC-IX25":
-        return "voc-ix25"
-    if course_key == "ARTED-IX25":
-        return "art-ix25"
-    if course_key == "PEWB-IX25":
-        return "pewb-ix25"
-    if course_key == "IIS-IX25":
-        return "iis-ix25"
-    if course_key == "CTAI-IX25":
-        return "ctai-ix25"
+    if course_key == "VOC-IX26":
+        return "voc-ix26"
+    if course_key == "ARTED-IX26":
+        return "art-ix26"
+    if course_key == "PEWB-IX26":
+        return "pewb-ix26"
+    if course_key == "IIS-IX26":
+        return "iis-ix26"
+    if course_key == "CTAI-IX26":
+        return "ctai-ix26"
     if course_key in ("ARTED-IXX", "HPE-IXX", "WE-IXX"):
         return "legacy-areas-ix-x"
     if course_key in ("HPE-XIXII", "WE-XIXII", "GS-XIXII"):

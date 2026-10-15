@@ -202,7 +202,7 @@ def build_staff():
     by_person = {p["id"]: p for p in persons}
     for number, appointment in enumerate(sorted(appointments, key=lambda a: (a["starts_on"], by_person[a["person_id"]]["employee_no"])), 1):
         appointment["letter_no"] = f"NGPS/APPT/{appointment['starts_on'][:4]}/{number:04d}"
-    assert len(persons) == 326, len(persons)
+    assert len(persons) == len(posts) + (TEACHER_REPLACEMENTS_PER_YEAR + OPERATIONAL_REPLACEMENTS_PER_YEAR) * (len(SESSION_YEARS) - 1), len(persons)
     return {"posts": posts, "persons": persons, "appointments": appointments, "holders": holder}
 
 

@@ -205,7 +205,7 @@ def expected_counts(pkg, facts):
     used_courses = {x["course"] for x in a("subject_enrolments")} | {x["course"] for x in a("teaching_groups")}
     put("courses", len({x["key"] for x in a("courses")} & used_courses), "catalogue courses taught or enrolled", "catalogue")
     used_schemes = {x["scheme_key"] for x in a("subject_results")} | {x["scheme_key"] for x in a("assessment_events") if x.get("scheme_key")}
-    put("assessment_schemes", len({x["key"] for x in a("assessment_schemes")} & used_schemes | {x["key"] for x in a("assessment_schemes") if x["key"].startswith("senior-") or x["key"].endswith("ix25") or x["key"] in ("legacy-areas-ix-x", "senior-areas", "it402-x")}),
+    put("assessment_schemes", len({x["key"] for x in a("assessment_schemes")} & used_schemes | {x["key"] for x in a("assessment_schemes") if x["key"].startswith("senior-") or x["key"].endswith("ix26") or x["key"] in ("legacy-areas-ix-x", "senior-areas", "it402-x")}),
         "catalogue schemes (used by results and events, or defining the X/XII and new-IX areas)", "catalogue")
     used_indicators = {x["indicator_id"] for x in pkg.stream("competency_observations")}
     put("competency_indicators", len({x["id"] for x in a("competency_indicators")} & used_indicators), "indicators observed", "catalogue")

@@ -217,7 +217,7 @@ class Marks:
                 if isinstance(part, dict) and part.get("max") is not None and part["rounded"] > part["max"]:
                     problems.append(f"{name} {part['rounded']} above its maximum {part['max']}")
                 total += part["rounded"] if isinstance(part, dict) else 0
-            if scheme == "r3-ix25":
+            if scheme == "r3-ix26":
                 want = "qualified" if total >= 33 else "not_yet_qualified"
                 if r["status"] != want:
                     problems.append(f"R3 status {r['status']} but total {total} (qualifies at 33)")

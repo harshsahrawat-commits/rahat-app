@@ -1,10 +1,10 @@
 """Opening registers and attendance registers for every Section and session.
 
-Contract, "Opening registers": 375 Section rosters with full pupil, guardian,
+Contract, "Opening registers": 450 Section rosters with full pupil, guardian,
 house and subject cross-references, and separate full staff and family
-registers each session. "Attendance registers": 375 complete Section-year
+registers each session. "Attendance registers": 450 complete Section-year
 pupil registers with monthly views and totals, and full staff attendance
-exports for all five years, as XLSX/CSV with a data dictionary. Every value
+exports for all six years, as XLSX/CSV with a data dictionary. Every value
 is shown as it stood on the register's date (names, phone numbers and
 addresses that were later corrected or changed keep their earlier form).
 """
@@ -12,17 +12,18 @@ addresses that were later corrected or changed keep their earlier form).
 import datetime as dt
 from collections import defaultdict
 
+from ..plan import SESSION_YEARS, session_label
 from .artifacts import ids, selector
 from .sheets import csv_export
 
-SESSIONS = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26")
+SESSIONS = tuple(session_label(year) for year in SESSION_YEARS)
 CLASS_ORDER = ("Balvatika-I", "Balvatika-II", "Balvatika-III", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
 CODE = {"present": "P", "absent_approved": "L", "absent_unexcused": "A", "exempt": "E"}
 MONTH_NAMES = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 DICTIONARY = {
     "section_roster": {
-        "file": "sources/complete/registers/rosters/<session>/<Class>-<Section>.xlsx (375)",
+        "file": "sources/complete/registers/rosters/<session>/<Class>-<Section>.xlsx (450)",
         "date": "the register's date is 1 April of the session; every value is as it stood that day",
         "sheets": {
             "Roster": ["Roll no", "Admission no", "Pupil name", "Gender", "Date of birth", "Home language", "House",
@@ -45,7 +46,7 @@ DICTIONARY = {
                     "Address on 1 April", "Home language", "Family structure", "Different surnames"],
     },
     "attendance_register": {
-        "file": "sources/complete/registers/attendance/<session>/<Class>-<Section>.xlsx (375)",
+        "file": "sources/complete/registers/attendance/<session>/<Class>-<Section>.xlsx (450)",
         "codes": {"P": "present", "L": "absent with approval (leave)", "A": "absent", "E": "exempt",
                   "blank": "no attendance record: school closed for the Class, before enrolment, or X/XII Board study leave"},
         "sheets": {"<Mon YYYY>": "one row per pupil, one column per day of the month, then monthly totals; grey header = no school day",

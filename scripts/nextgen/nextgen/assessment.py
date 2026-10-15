@@ -33,13 +33,13 @@ from .ability import area_of, proportion, strength
 from .calendar import open_school_day, session_calendar
 from .curriculum import GRADES_IX, SCHEMES, SENIOR_PAPER_DAY, SENIOR_PRACTICAL_DAY, SENIOR_SUBJECTS, XI_WEIGHTS
 from .ids import uid
-from .plan import CLASSES, SESSION_YEARS, STAGE_OF, new_ix_scheme, session_label
+from .plan import CLASSES, SESSION_YEARS, STAGE_OF, after_cutoff, new_ix_scheme, session_label
 from .rng import stream
 
 PREP_SUBJECTS = ["ENG-PREP", "HIN-PREP", "MAT-PREP", "TWAU-PREP"]
 MID_SUBJECTS = ["ENG-MID", "HIN-MID", "SAN-MID", "MAT-MID", "SCI-MID", "SST-MID"]
-SECONDARY_ORDER = ["ENG184", "ENG-R1-IX25", "HINB085", "SAN122", "HIN-IX25", "SAN-IX25", "MATH-IXX", "MATH-IX25",
-                   "SCI086", "SCI-IX25", "SST087", "SST-IX25", "VOC-IX25", "IT402"]
+SECONDARY_ORDER = ["ENG184", "ENG-R1-IX26", "HINB085", "SAN122", "HIN-IX26", "SAN-IX26", "MATH-IXX", "MATH-IX26",
+                   "SCI086", "SCI-IX26", "SST087", "SST-IX26", "VOC-IX26", "IT402"]
 SENIOR_ORDER = ["ENG301", "PHY042", "CHE043", "MAT041", "BIO044", "CS083", "PE048", "ACC055", "BST054", "ECO030",
                 "HIS027", "POL028", "PSY037"]
 # Events a pupil sits on their date, so the day's register decides whether they were there. Evidence a teacher records
@@ -90,6 +90,8 @@ class Assessment:
         self.results = []
         self.promotions = []
         self.reexams = []
+        self.missing_by_year = {}
+        self.pending = {}  # (pupil key, year, course) -> kind: an April paper after the record cutoff, not generated
         self.missing = []
         self.group_teacher = {}
         self._inputs = {}         # (pupil, year, course) -> the records an annual result was computed from
@@ -205,6 +207,7 @@ class Assessment:
                 and k not in planned and (k, year) not in absent]
         for key in rng.sample(pool, MISSING_SOURCE_PER_SESSION):
             self.missing_cases.append(key)
+        self.missing_by_year[year] = self.missing_cases  # each session's own cases (reports exclude them per session)
         return planned
 
     def _assessed_subjects(self, key, year, class_name):
@@ -216,8 +219,8 @@ class Assessment:
         courses = sorted({self.world.groups.groups[g]["course"] for g in self.world.groups.membership[(key, year)]
                           if self.world.groups.groups[g]["kind"] != "practical_batch"})
         if class_name == "IX":
-            core = [c for c in courses if c in SECONDARY_ORDER and c not in ("IT402", "VOC-IX25")]
-            return [c for c in core if not (c in ("HIN-IX25", "SAN-IX25") and self._role(key, year, c) == "R3")]
+            core = [c for c in courses if c in SECONDARY_ORDER and c not in ("IT402", "VOC-IX26")]
+            return [c for c in core if not (c in ("HIN-IX26", "SAN-IX26") and self._role(key, year, c) == "R3")]
         return [c for c in courses if c in SENIOR_SUBJECTS]
 
     def _role(self, key, year, course):
@@ -315,6 +318,9 @@ class Assessment:
         self.result_index[(key, year, course)] = result
 
     def _annual_missed_elementary(self, year, calendar, class_name, course, scheme_key, key, pts, mid, annual, comps):
+        if after_cutoff(calendar.retest_days[2]):
+            self._pending_april(year, class_name, course, key, "annual_paper_missed_medical")
+            return
         scheme = SCHEMES[scheme_key]
         event = self._event(year, class_name, self._group_of(key, year, course),
                             course, "retest", calendar.retest_days[2], scheme["paper_max"], minutes=scheme["paper_minutes"],
@@ -332,6 +338,15 @@ class Assessment:
                              "class": class_name, "course": course, "kind": "annual_paper_missed_medical",
                              "first_result_id": None, "event_id": event["id"], "date": calendar.retest_days[2].isoformat(),
                              "second_result_id": result["id"], "outcome": "cleared", "grace_allowed": False})
+
+    def _pending_april(self, year, class_name, course, key, kind, first_result=None):
+        """An April paper that falls after the record cutoff: the case is recorded as due, with no sitting or result."""
+        self.pending[(key, year, course)] = kind
+        self.reexams.append({"id": uid("reexamination", f"{key}:{year}:{course}"), "pupil_key": key, "session_year": year,
+                             "class": class_name, "course": course, "kind": kind,
+                             "first_result_id": first_result["id"] if first_result else None, "event_id": None, "date": None,
+                             "second_result_id": None, "outcome": "pending", "grace_allowed": False,
+                             "note": "the April paper falls after the record cutoff"})
 
     def _grace_allowance(self, key, year, course):
         used = sum(g for (c, _), g in self._grace.get((key, year), {}).items() if c != course)
@@ -434,10 +449,10 @@ class Assessment:
     def _secondary_ix(self, year, calendar):
         new = new_ix_scheme(year)
         absences = {(a["pupil_key"], a["date"]): a for a in self.attendance.exam_absences if a["session_year"] == year}
-        majors = (["ENG-R1-IX25", "LANG-R2", "MATH-IX25", "SCI-IX25", "SST-IX25"] if new
+        majors = (["ENG-R1-IX26", "LANG-R2", "MATH-IX26", "SCI-IX26", "SST-IX26"] if new
                   else ["ENG184", "LANG", "MATH-IXX", "SCI086", "SST087"])
         for index, course_or_band in enumerate(majors):
-            courses = ["HIN-IX25", "SAN-IX25"] if course_or_band == "LANG-R2" else (["HINB085", "SAN122"] if course_or_band == "LANG" else [course_or_band])
+            courses = ["HIN-IX26", "SAN-IX26"] if course_or_band == "LANG-R2" else (["HINB085", "SAN122"] if course_or_band == "LANG" else [course_or_band])
             for course in courses:
                 for group in self._course_groups(year, "IX", course):
                     if group["role"] == "R3":
@@ -446,16 +461,16 @@ class Assessment:
         for group in self._course_groups(year, "IX", "IT402"):
             self._it_ix(year, calendar, group)
         if new:
-            for group in self._course_groups(year, "IX", "VOC-IX25"):
+            for group in self._course_groups(year, "IX", "VOC-IX26"):
                 self._vocational(year, calendar, group)
-            for course in ("HIN-IX25", "SAN-IX25"):
+            for course in ("HIN-IX26", "SAN-IX26"):
                 for group in self._course_groups(year, "IX", course):
                     if group["role"] == "R3":
                         self._r3(year, calendar, group)
-            for group in self._course_groups(year, "IX", "ARTED-IX25"):
-                self._component_course(year, calendar, group, "art-ix25")
-            for group in self._course_groups(year, "IX", "PEWB-IX25"):
-                self._component_course(year, calendar, group, "pewb-ix25")
+            for group in self._course_groups(year, "IX", "ARTED-IX26"):
+                self._component_course(year, calendar, group, "art-ix26")
+            for group in self._course_groups(year, "IX", "PEWB-IX26"):
+                self._component_course(year, calendar, group, "pewb-ix26")
         self._promote_ix(year, new)
 
     def _major(self, year, calendar, class_name, course, group, index, absences, board=False):
@@ -501,6 +516,9 @@ class Assessment:
             annual_record = self._outcome(year, annual, key, raw=annual_raw,
                                           state="absent_approved" if annual_absence else None)
             self._inputs[(key, year, course)] = (pt_records, mid_record, annual_record, comp_records)
+            if annual_record["state"] != "present" and after_cutoff(calendar.retest_days[5]):
+                self._pending_april(year, class_name, course, key, "annual_paper_missed_medical")
+                continue
             if annual_record["state"] != "present":
                 # Sat with the compartment candidates in April under the compartment rules (Delhi rule 17(d)-(e)).
                 event = self._event(year, class_name, gid, course, "compartment", calendar.retest_days[5], 80, minutes=180,
@@ -618,11 +636,11 @@ class Assessment:
             self.result_index[(key, year, "IT402")] = result
 
     def _vocational(self, year, calendar, group):
-        scheme = SCHEMES["voc-ix25"]
+        scheme = SCHEMES["voc-ix26"]
         gid = group["id"]
-        mid = self._event(year, "IX", gid, "VOC-IX25", "written_check", calendar.mid_year_check_day, 25, number=1, minutes=60, scheme="voc-ix25", contributes=10)
-        annual = self._event(year, "IX", gid, "VOC-IX25", "written_check", calendar.annual_days[7], 25, number=2, minutes=60, scheme="voc-ix25", contributes=15)
-        projects = [self._event(year, "IX", gid, "VOC-IX25", "project", d, 75, number=n, scheme="voc-ix25",
+        mid = self._event(year, "IX", gid, "VOC-IX26", "written_check", calendar.mid_year_check_day, 25, number=1, minutes=60, scheme="voc-ix26", contributes=10)
+        annual = self._event(year, "IX", gid, "VOC-IX26", "written_check", calendar.annual_days[7], 25, number=2, minutes=60, scheme="voc-ix26", contributes=15)
+        projects = [self._event(year, "IX", gid, "VOC-IX26", "project", d, 75, number=n, scheme="voc-ix26",
                                 scope=["work with life forms", "work with materials and machines", "human services"][n - 1])
                     for n, d in ((1, open_school_day(dt.date(year, 8, 22))), (2, open_school_day(dt.date(year, 11, 28))), (3, open_school_day(dt.date(year + 1, 2, 13))))]
         for key in group["members"]:
@@ -646,8 +664,8 @@ class Assessment:
                 a["raw"] = str(min(25, int(a["raw"]) + 1))
                 written_u = self.raw(m) / 25 * 10 + self.raw(a) / 25 * 15
                 written = half_up(written_u)
-            result = {"id": uid("subject_result", f"{key}:{year}:VOC-IX25"), "pupil_key": key, "session": session_label(year),
-                      "class": "IX", "course": "VOC-IX25", "scheme_key": "voc-ix25", "calculation_version": scheme["calculation_version"],
+            result = {"id": uid("subject_result", f"{key}:{year}:VOC-IX26"), "pupil_key": key, "session": session_label(year),
+                      "class": "IX", "course": "VOC-IX26", "scheme_key": "voc-ix26", "calculation_version": scheme["calculation_version"],
                       "contributions": {"written": {"unrounded": fstr(written_u), "rounded": written, "max": 25},
                                         "practical": {"unrounded": fstr(practical_u), "rounded": practical, "max": 75}},
                       "external_weighted": written, "total": written + practical, "total_before_grace": written + practical,
@@ -656,20 +674,20 @@ class Assessment:
                       "outcome_ids": [r["id"] for r in [m, a] + project_records], "kind": "annual",
                       "result_date": calendar.report_dates["annual"].isoformat()}
             self.results.append(result)
-            self.result_index[(key, year, "VOC-IX25")] = result
+            self.result_index[(key, year, "VOC-IX26")] = result
 
     def _r3(self, year, calendar, group):
-        scheme = SCHEMES["r3-ix25"]
+        scheme = SCHEMES["r3-ix26"]
         events = {name: self._event(year, "IX", group["id"], group["course"], f"r3:{name}", open_school_day(dt.date(year + 1, 2, 20)), maximum,
-                                    scheme="r3-ix25", scope="R3 school assessment", contributes=maximum)
+                                    scheme="r3-ix26", scope="R3 school assessment", contributes=maximum)
                   for name, maximum in scheme["components"]}
-        area = "hindi" if group["course"] == "HIN-IX25" else "sanskrit"
+        area = "hindi" if group["course"] == "HIN-IX26" else "sanskrit"
         for key in group["members"]:
             records = {name: self._outcome(year, event, key, area=area, difficulty=0.2) for name, event in events.items()}
             total = sum(int(r["raw"]) for r in records.values())
             result = {"id": uid("subject_result", f"{key}:{year}:{group['course']}:R3"), "pupil_key": key,
                       "session": session_label(year), "class": "IX", "course": group["course"], "role": "R3",
-                      "scheme_key": "r3-ix25", "calculation_version": scheme["calculation_version"],
+                      "scheme_key": "r3-ix26", "calculation_version": scheme["calculation_version"],
                       "contributions": {name: {"rounded": int(r["raw"]), "max": e["raw_max"]} for (name, r), e in zip(records.items(), events.values())},
                       "total": total, "total_before_grace": total, "grace": 0, "total_max": 100,
                       "status": "qualified" if total >= 33 else "not_yet_qualified", "grade": grade_ix(total),
@@ -682,7 +700,7 @@ class Assessment:
     def _component_course(self, year, calendar, group, scheme_key):
         scheme = SCHEMES[scheme_key]
         course = group["course"]
-        if scheme_key == "art-ix25":
+        if scheme_key == "art-ix26":
             parts = [("theory", 40)] + [(f"{form.lower().replace(' ', '_')}", 60) for form in scheme["forms"]]
         else:
             parts = scheme["components"]
@@ -691,7 +709,7 @@ class Assessment:
                   for name, maximum in parts}
         for key in group["members"]:
             records = {name: self._outcome(year, event, key, area=area_of(course), difficulty=-0.5) for name, event in events.items()}
-            if scheme_key == "art-ix25":
+            if scheme_key == "art-ix26":
                 theory = int(records["theory"]["raw"])
                 forms = [F(records[f.lower().replace(" ", "_")]["raw"]) for f in scheme["forms"]]
                 practical_u = sum(forms) / len(forms)
@@ -804,6 +822,9 @@ class Assessment:
                 internal_record = self._outcome(year, internal_event, key, raw=sum(parts.values()), components=parts)
                 if checkpoint:
                     self._outcome(year, checkpoint, key, difficulty=-0.4)
+            if annual_record["state"] != "present" and after_cutoff(calendar.retest_days[5]):
+                self._pending_april(year, "XI", course, key, "annual_paper_missed_medical")
+                continue
             if annual_record["state"] != "present":
                 event = self._event(year, "XI", gid, course, "compartment", calendar.retest_days[5], theory_max, minutes=180,
                                     scheme=scheme_key, scope="annual paper missed with a medical certificate")
@@ -903,6 +924,9 @@ class Assessment:
         course = result["course"]
         group_id = self._group_of(key, year, course)
         day = calendar.retest_days[5]
+        if after_cutoff(day):
+            self._pending_april(year, class_name, course, key, "compartment", result)
+            return
         if class_name == "IX":
             event = self._event(year, class_name, group_id, course, "compartment", day, 80, minutes=180, scheme="sec-major",
                                 scope="annual examination pattern; internal assessment carried forward", contributes=50)
@@ -931,6 +955,9 @@ class Assessment:
             if result["status"] != "fail" or result["kind"] != "annual" or result["class"] not in ("V", "VIII"):
                 continue
             calendar = session_calendar(year)
+            if after_cutoff(calendar.retest_days[2]):
+                self._pending_april(year, result["class"], course, key, "re_examination", result)
+                continue
             scheme = SCHEMES[result["scheme_key"]]
             group_id = self._group_of(key, year, course)
             event = self._event(year, result["class"], group_id, course, "retest", calendar.retest_days[2], scheme["paper_max"],

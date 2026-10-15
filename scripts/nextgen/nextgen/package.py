@@ -8,7 +8,7 @@ size, SHA-256, record count, scope, completeness category, provenance,
 producer and seed) and, per family, the generator's actual count beside the
 independently computed expected count from validation/expected_counts.json.
 Its own digest goes in manifest.json.sha256, and the archive
-(artifacts/nextgen/nextgen-v1.zip, sorted entries, fixed 1980-01-01
+(artifacts/nextgen/nextgen-<version>.zip, sorted entries, fixed 1980-01-01
 timestamps) gets its checksum beside it.
 """
 
@@ -40,7 +40,7 @@ WRITTEN_AFTER = {"validation/reproducibility.json"}
 
 
 def delivered(rel):
-    """Whether a file under v1/ is part of the delivered package, for the manifest and the archive alike: not a local
+    """Whether a file under the package folder is part of the delivered package, for the manifest and the archive alike: not a local
     preview render, not the reproducibility record, and not a hidden file such as the .DS_Store Finder leaves."""
     return not (rel.startswith("validation-previews/") or rel in WRITTEN_AFTER or "/." in "/" + rel)
 MEDIA = {".md": "text/markdown", ".jsonl": "application/x-ndjson", ".json": "application/json", ".html": "text/html", ".htm": "text/html",
@@ -182,7 +182,7 @@ def build_manifest(out, status_note=None):
         "demo_exclusions": plan()["demo_exclusions"], "source_limits": SOURCE_LIMITS,
         "languages": "English only (owner, 12 October 2026); official reference sources are kept as published",
         "reproducibility_boundary": "same pinned wheels (scripts/nextgen/requirements.txt), Python 3.14.7, same macOS/arm64 machine",
-        "archive": "../nextgen-v1.zip (checksum in ../nextgen-v1.zip.sha256); it holds every file listed here plus manifest.json and its checksum",
+        "archive": f"../nextgen-{out.name}.zip (checksum in ../nextgen-{out.name}.zip.sha256); it holds every file listed here plus manifest.json and its checksum",
         "families": families, "file_count": len(files), "total_bytes": sum(f["bytes"] for f in files), "files": files,
     }
     text = "{\n" + ",\n".join(f"  {json.dumps(k)}: {dumps(v)}" for k, v in manifest.items() if k != "files")
@@ -194,12 +194,12 @@ def build_manifest(out, status_note=None):
 
 
 def build_archive(out, log=None):
-    """artifacts/nextgen/nextgen-v1.zip: every file under v1/ (except local previews) in sorted order, fixed timestamps."""
-    archive = out.parent / "nextgen-v1.zip"
+    """artifacts/nextgen/nextgen-<version>.zip: every file under the package folder (except local previews) in sorted order, fixed timestamps."""
+    archive = out.parent / f"nextgen-{out.name}.zip"
     names = sorted(rel for rel in (p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()) if delivered(rel))
     with zipfile.ZipFile(archive, "w", allowZip64=True, compresslevel=6) as z:
         for index, name in enumerate(names):
-            info = zipfile.ZipInfo(f"nextgen-v1/{name}", date_time=ARCHIVE_TIME)
+            info = zipfile.ZipInfo(f"nextgen-{out.name}/{name}", date_time=ARCHIVE_TIME)
             info.compress_type = zipfile.ZIP_STORED if Path(name).suffix.lower() in STORED else zipfile.ZIP_DEFLATED
             info.create_system = 3
             info.external_attr = 0o644 << 16
@@ -208,5 +208,5 @@ def build_archive(out, log=None):
             if log and index and index % 10000 == 0:
                 log(f"  archived {index:,} of {len(names):,} files")
     digest = sha256_file(archive)
-    (out.parent / "nextgen-v1.zip.sha256").write_text(f"{digest}  nextgen-v1.zip\n", encoding="utf-8")
+    (out.parent / f"nextgen-{out.name}.zip.sha256").write_text(f"{digest}  nextgen-{out.name}.zip\n", encoding="utf-8")
     return archive, digest, len(names)

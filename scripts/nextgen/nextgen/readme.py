@@ -1,4 +1,4 @@
-"""Writes the package README (artifacts/nextgen/v1/README.md) from the generated files.
+"""Writes the package README (artifacts/nextgen/<version>/README.md) from the generated files.
 
 The README is generated, not hand-edited, so its counts always match the
 package: it reads canonical/schema.json, the source_artifacts family and the
@@ -11,13 +11,22 @@ import hashlib
 import json
 from collections import Counter
 
-from .plan import FORMAT_VERSION, ROOT, SEED
+from .plan import FORMAT_VERSION, PACKAGE_VERSION, ROOT, SEED
 
 # Version 2's plan as the founder approved it on 15 October 2026
 # (version 1's, approved 29 September 2026, was 543a2849...).
 APPROVED_PLAN_SHA = "1f0da7cab76a2faa2ff28c3aeebec0d8fcfce1266979c2f7ad08ee6e27c6108a"
 
 CHOICES = [
+    ("Version 2", "The founder added the sixth session, 2026-27, on 15 October 2026. Records stop on 31 March 2027: the 2027 Board papers "
+                  "are sat but their results, the May second Class X examination, the summer supplementaries and the April 2027 "
+                  "re-examinations and compartments are not generated, so those promotions, XII completions and facts stay pending. "
+                  "The new Class IX scheme runs in its real year, 2026-27, from 1 April 2026 for everything; 2025-26 IX follows the "
+                  "continuing course. The seed and the ID namespace keep their v1 names, so the 2021-26 pupils, families, guardians, "
+                  "links, admissions and identity corrections are the same as in v1; whole-population draws keep v1's population and "
+                  "the 2026 intake gets its own draws at the same rates. Two generator faults found on the way were fixed: two small "
+                  "laboratory groups in one block now take turns in the one laboratory, and report corrections exclude each session's own "
+                  "missing-mark cases (v1 used the last session's), which moved two or three earlier corrections a session."),
     ("Language", "English only (owner, 12 October 2026): every generated document and all 240 representative fixtures are in English, "
                  "30 per format; no Hindi or mixed-language fixtures and no Devanagari fonts or name forms. Hindi and Sanskrit remain as subjects."),
     ("Renderer", "Python 3.14.7 with fpdf2 2.8.9, python-docx 1.2.0, openpyxl 3.1.5, pypdfium2 5.14.0, Pillow 12.3.0 and fontTools 4.66.1, "
@@ -34,10 +43,11 @@ CHOICES = [
                              "name; earlier documents print the name as it stood on their date."),
     ("Exception counts", "Twins 20 pairs at opening plus later intakes; 40 non-parent guardian families; 60 different-surname families plus those of staff mothers who keep their own surname; 45 "
                          "staff children; 35 identity corrections; 25 hardship concessions a session; V and VIII re-examinations 3 each a "
-                         "session; IX and XI compartments 2 each; 1 attendance condonation a session; 6 report corrections a session (30); "
+                         "session; IX and XI compartments 2 each; 1 attendance condonation a session; 6 report corrections a session (34: the 2026-27 annual ones after 31 March 2027 are not generated); "
                          "1 council vacancy per council a year; 2 cancelled events a session; 20 need-based meetings a session."),
     ("Calendar", "PTMs on a 2nd or 4th Saturday; a PTM falling on a holiday moves to the nearest earlier such Saturday that is not, with a "
-                 "new calendar version and circular (12 October 2024 to 28 September 2024; 28 March 2026 to 14 March 2026). X and XII Board "
+                 "new calendar version and circular (12 October 2024 to 28 September 2024; 28 March 2026 to 14 March 2026). 2027 January-March "
+                 "closures come from the central government's 2027 list for its offices in Delhi. X and XII Board "
                  "study-leave dates are not attendance days for those pupils."),
     ("Timetable", "A Saturday cap of 5 periods per teacher; art, music and library fall back to the classroom when their room is taken; IT 402 "
                   "practical doubles on weekdays only; the Saturday Computing period may be unplugged in class; club period is Saturday period 8, "
@@ -47,18 +57,20 @@ CHOICES = [
                  "Special Educators are a foundational-stage specialist and a cross-stage lead for accommodations."),
     ("Assessment", "XI internal marks use the full-year official rubric (the mid-year checkpoint is shown, not added), except English (listening "
                    "and speaking mid-year, project annual) and practical subjects (mid-year 10 + annual 20 on the official 30 rubric). Basic "
-                   "Mathematics pupils may take 041 in XI with the Principal's aptitude record (12 cases). X and XII internal-assessment parts "
+                   "Mathematics pupils may take 041 in XI with the Principal's aptitude record (16 cases). X and XII internal-assessment parts "
                    "stay off the school report (confidential Board submission). Senior co-scholastic term grades are capped at D2. The synthetic "
                    "Board reference distribution (kept under expected/) uses a mean of 0.95 of the school's internal standard."),
     ("Promotion", "X pupils join XI provisionally until the Board result; V and VIII pupils with a re-examination are not declared failed on the "
-                  "annual report; every canonical X pupil passes under both readings of the pass sentence."),
+                  "annual report; every canonical X pupil passes under both readings of the pass sentence. In 2026-27, whose Board "
+                  "results and April papers fall after the cutoff, those promotions are recorded as pending."),
     ("Transport", "I-XII runs reach school by 7:20 and leave at 1:50; Balvatika runs reach school by 8:20 and leave at 12:35, serving distance bands 1 and 2 "
                   "only so the three shared buses finish in time (slack 22/37 minutes, minimum 10). Opt-in 20% of new Balvatika-I pupils and "
-                  "3% of others a year, opt-out 4%; 16 requests waitlisted over five years. Single-trip cancellations do not change fees."),
+                  "3% of others a year, opt-out 4%; 19 requests waitlisted over six years. Single-trip cancellations do not change fees."),
     ("Fees", "Payment profiles monthly 82%, quarterly 15%, annual 3%; late 12%, partial 8%; methods UPI 45%, bank 20%, cash 15%, cheque 20%. A "
              "payment settles only its own month and earlier ones; the corrected-allocation cases were paid onto a newer month and moved to the "
              "oldest; one double payment a session is refunded; 2 returned cheques, 3 duplicate bank notifications and 3 corrected allocations "
-             "a session; about 3% of 2025-26 pupils owe fees at the cutoff."),
+             "a session; about 3% of 2026-27 pupils owe February and March at the cutoff, and March fees a family would pay in April "
+             "stay unpaid on 31 March 2027."),
     ("Report corrections", "Mid-year corrections are names, attendance and narratives; annual ones are marks (twice) and a narrative; a name "
                            "correction prints a known spelling variant. The corrected version names the one it replaces and keeps the "
                            "original's as-of date (the same snapshot with one field put right); the original stays."),
@@ -79,7 +91,8 @@ CHOICES = [
               "hours all follow that rule."),
     ("Unfetchable sources", "Five sources could not be fetched on 12 October 2026 (RTE Act on India Code, the 2022 RTE gazette, "
                             "ss_implementation.pdf, CTAI_SecP1 and InterdisAreas_SecP1); their figures are kept as the approved documents state "
-                            "them and flagged in the registry. Four CAG holiday PDFs were recovered byte-identical from web.archive.org."),
+                            "them and flagged in the registry; retried on 15 October 2026, still unavailable. Four CAG holiday PDFs were recovered "
+                            "byte-identical from web.archive.org."),
     ("Documents", "Documents are drawn only from canonical/, with each value as it stood on the document's date. Report cards use four "
                   "HPC-shaped templates; stage-end summaries are appendix pages of the annual card. The structured version of every report is "
                   "its canonical/reports.jsonl record (joined by id and artifact_path). Appointment letters dated before April 2021 are signed "
@@ -110,7 +123,7 @@ def write_readme(out):
     plan_sha = hashlib.sha256((ROOT / "docs/nextgen-plan.json").read_bytes()).hexdigest()
     records = sum(f["records"] for f in schema["families"].values())
     lines = [
-        "# NextGen Public School: offline package v1",
+        f"# NextGen Public School: offline package {PACKAGE_VERSION}",
         "",
         "**Fictional demo data: NextGen Public School.** No real pupil, parent, staff member, vehicle, certificate or Board result.",
         "",
@@ -123,7 +136,7 @@ def write_readme(out):
         "| Folder | Contents |",
         "| --- | --- |",
         f"| `canonical/` | {len(schema['families'])} record families, {records:,} records (JSON Lines), with `schema.json` and `dictionaries.json` |",
-        f"| `sources/complete/` | {sum(docs.values()):,} school documents and register exports for all five sessions ({pages:,} PDF pages) |",
+        f"| `sources/complete/` | {sum(docs.values()):,} school documents and register exports for all six sessions ({pages:,} PDF pages) |",
         f"| `sources/representative/` | {rep['total']} representative files, 30 per format, with `inventory.json` |",
         f"| `fixtures/negative/` | {neg['total']} invalid or ambiguous inputs (15 case families x 4), with `inventory.json` |",
         "| `expected/` | private answer keys and reference data: not for an importer |",
@@ -180,7 +193,7 @@ def write_readme(out):
         "## Reproducibility",
         "",
         "Same pinned wheels, Python 3.14.7 and the same macOS/arm64 machine give byte-identical files, manifest and archive. The archive is "
-        "`../nextgen-v1.zip` (sorted entries, 1980-01-01 timestamps); its checksum is in `../nextgen-v1.zip.sha256`.",
+        f"`../nextgen-{PACKAGE_VERSION}.zip` (sorted entries, 1980-01-01 timestamps); its checksum is in `../nextgen-{PACKAGE_VERSION}.zip.sha256`.",
         "",
         f"Plan SHA-256 as approved on 15 October 2026 (version 2): `{APPROVED_PLAN_SHA}`; as used for this package: `{plan_sha}`.",
         "",

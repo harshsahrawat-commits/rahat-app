@@ -26,7 +26,7 @@ CLUBS = [
     ("performing-arts", "Performing Arts Club"), ("community-service", "Community Service Club"),
 ]
 CLUB_BANDS = {"III-V": ("III", "IV", "V"), "VI-VIII": ("VI", "VII", "VIII"), "IX-XII": ("IX", "X", "XI", "XII")}
-LAB_COURSES = {"PHY042", "CHE043", "BIO044", "CS083", "PSY037", "IT402", "SCI086", "SCI-IX25"}
+LAB_COURSES = {"PHY042", "CHE043", "BIO044", "CS083", "PSY037", "IT402", "SCI086", "SCI-IX26"}
 
 
 def split_even(members, cap):
@@ -152,13 +152,13 @@ class Groups:
             return [("hindi", "HINB085", [k for k in pupils if c.language[k] == "HIN"], "language_2"),
                     ("sanskrit", "SAN122", [k for k in pupils if c.language[k] == "SAN"], "language_2")]
         if band == "LANG-R2":
-            return [("hindi-r2", "HIN-IX25", [k for k in pupils if c.language[k] == "HIN"], "R2"),
-                    ("sanskrit-r2", "SAN-IX25", [k for k in pupils if c.language[k] == "SAN"], "R2")]
+            return [("hindi-r2", "HIN-IX26", [k for k in pupils if c.language[k] == "HIN"], "R2"),
+                    ("sanskrit-r2", "SAN-IX26", [k for k in pupils if c.language[k] == "SAN"], "R2")]
         if band == "LANG-R3":
-            return [("sanskrit-r3", "SAN-IX25", [k for k in pupils if c.language[k] == "HIN"], "R3"),
-                    ("hindi-r3", "HIN-IX25", [k for k in pupils if c.language[k] == "SAN"], "R3")]
+            return [("sanskrit-r3", "SAN-IX26", [k for k in pupils if c.language[k] == "HIN"], "R3"),
+                    ("hindi-r3", "HIN-IX26", [k for k in pupils if c.language[k] == "SAN"], "R3")]
         if band == "IT":
-            enrich = "ENRICH-IX25" if track(class_name, year) == "secondary_new_ix" else "ENRICH-IXX"
+            enrich = "ENRICH-IX26" if track(class_name, year) == "secondary_new_ix" else "ENRICH-IXX"
             return [("it402", "IT402", [k for k in pupils if c.it402[k]], "optional"),
                     ("enrichment", enrich, [k for k in pupils if not c.it402[k]], "enrichment")]
         combo = {k: c.combination[k] for k in pupils}

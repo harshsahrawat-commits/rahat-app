@@ -13,10 +13,11 @@ not real certificates (contract source limit 4).
 import datetime as dt
 from collections import Counter, defaultdict
 
+from ..plan import SESSION_YEARS, session_label
 from .artifacts import ids, selector
 from .layout import DocPDF, long_date, rupees, short_date
 
-SESSIONS = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26")
+SESSIONS = tuple(session_label(year) for year in SESSION_YEARS)
 CLASS_ORDER = ("Balvatika-I", "Balvatika-II", "Balvatika-III", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
 ROLE = {
     "principal": "Principal", "vice_principal": "Vice Principal", "school_administrator": "School Administrator",
@@ -240,9 +241,9 @@ class Packet:
                      "Reports show only what was recorded by their issue date; later results are issued as supplements.",
                      "School pre-board examinations in X and XII are practice and are never shown as Board results."):
             pdf.para(f"- {rule}", gap=0.8)
-        if session == "2025-26":
-            pdf.note_box("New Class IX scheme: applied to the 2025-26 IX cohort from 1 April 2025, a simulated date for this demo school "
-                         "(officially from 2026-27). Individuals in Society and the IX Computational Thinking and AI module have no "
+        if session == "2026-27":
+            pdf.note_box("New Class IX scheme: applied to the 2026-27 IX cohort from 1 April 2026 for every component, the third "
+                         "language included (officially compulsory from 1 July 2026). Individuals in Society and the IX Computational Thinking and AI module have no "
                          "retrieved official numeric scheme, so their evidence is labelled school assessment.")
         links = ids("policies", [policy]) + ids("assessment_schemes", schemes)
         return pdf, links
@@ -331,7 +332,7 @@ class Packet:
             ["Balvatika-I to II", "English and Hindi through play, stories and songs"],
             ["III to V", "English and Hindi"],
             ["VI to VIII", "English, Hindi and Sanskrit"],
-            ["IX and X", "English and one of Hindi Course-B or Sanskrit" + (" (R1 and R2), with the other as R3 for the new IX cohort" if session == "2025-26" else "")],
+            ["IX and X", "English and one of Hindi Course-B or Sanskrit" + (" (R1 and R2), with the other as R3 for the new IX cohort" if session == "2026-27" else "")],
             ["XI and XII", "English Core, with Hindi Core as an elective"],
         ], [0.3, 0.7])
         choices = [c for c in self.canon.all("subject_choices") if c["choice"] == "ix_x_language" and c["chosen_in_session"] == session]

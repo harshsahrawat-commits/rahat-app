@@ -96,16 +96,17 @@ POLICIES = [
      "English is the medium of teaching and the textbook language for non-language subjects; teachers may explain "
      "in Hindi; Hindi and Sanskrit are taught as languages; IX-X pupils study English plus Hindi or Sanskrit.", None,
      ["language-r3-49-2026"]),
-    ("language", 2, "2025-04-01", "Language and medium of instruction policy (three languages in IX)",
+    ("language", 2, "2026-04-01", "Language and medium of instruction policy (three languages in IX)",
      "Adds the new IX scheme: English (R1), the chosen Hindi or Sanskrit (R2) and the other as a school-assessed R3, "
-     "applied to the 2025-26 IX cohort from 1 April 2025 (a simulated date; officially from 2026-27).", 1,
+     "applied to the 2026-27 IX cohort from 1 April 2026, R3 included (the founder's single start date; officially "
+     "R3 is compulsory from 1 July 2026).", 1,
      ["language-r3-33-2026", "language-r3-46-2026", "language-r3-49-2026"]),
     ("assessment", 1, "2021-04-01", "Assessment, reporting and promotion policy",
      "III-VIII: Delhi weights 20 mid-year + 50 annual + 30 internal; IX and XI: Delhi 2022 school-year weights; "
      "X and XII: Board theory plus prescribed internal/practical/project; two formal reports a year.", None,
      ["delhi-elementary-2022", "delhi-assessment-2022", "delhi-promotion-2022"]),
-    ("assessment", 2, "2025-04-01", "Assessment, reporting and promotion policy (new IX scheme)",
-     "Adds the new IX scheme and its promotion rule (Delhi order 619-629) for the 2025-26 IX cohort.", 1,
+    ("assessment", 2, "2026-04-01", "Assessment, reporting and promotion policy (new IX scheme)",
+     "Adds the new IX scheme and its promotion rule (Delhi order 619-629) for the 2026-27 IX cohort.", 1,
      ["delhi-new-ix-2026", "cbse-secondary-2026"]),
     ("fees", 1, "2021-04-01", "Fee and concession policy",
      "Flat monthly tuition by stage, due on the 10th; transport by distance band excluding June; school concessions "

@@ -10,12 +10,13 @@ rule; the others go out ten days before the meeting.
 import datetime as dt
 from collections import Counter, defaultdict
 
+from ..plan import SESSION_YEARS, session_label
 from .artifacts import ids, selector
 from .layout import DocPDF, long_date
 from .registers import name_on
 from .sheets import csv_export
 
-SESSIONS = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26")
+SESSIONS = tuple(session_label(year) for year in SESSION_YEARS)
 CLASS_ORDER = ("Balvatika-I", "Balvatika-II", "Balvatika-III", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
 
 
@@ -63,8 +64,8 @@ def render_orientation(data):
     pdf.heading("Agenda")
     for item in o["agenda"]:
         pdf.para(f"- {item[:1].upper()}{item[1:]}", gap=0.6)
-    pdf.para("The new scheme applies to this school's 2025-26 Class IX cohort from 1 April 2025, a simulated date for this demo school "
-             "(officially it starts in 2026-27).", size=8.5, color=(90, 90, 90))
+    pdf.para("The new scheme applies to this school's 2026-27 Class IX cohort from 1 April 2026 for every component, the third "
+             "language included (officially compulsory from 1 July 2026).", size=8.5, color=(90, 90, 90))
     pdf.signatures([(name, "Speaker") for name in data["speakers"]] + [(data["principal"], "Principal")])
     return pdf.to_bytes(), {"pages": len(pdf.pages)}
 

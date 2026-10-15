@@ -1,12 +1,12 @@
 """Generate the NextGen package a second time and compare it with the delivered one, byte for byte.
 
 Usage (from scripts/nextgen, with the pinned virtual environment):
-    .venv/bin/python reproduce.py [--out ../../artifacts/nextgen/v1] [--scratch <folder>]
+    .venv/bin/python reproduce.py [--out ../../artifacts/nextgen/v2] [--scratch <folder>]
 
 Contract, "Validation and delivery gate" item 9: regenerate from the same pinned inputs, compare checksums, and
 check the archive's contents and counts against the manifest. The scratch package is built with the same
 command as the delivered one (generate.py: records, documents, fixtures, validation, package), from the same
-pinned reference sources, fonts and wheels; then every file under v1/ and the
+pinned reference sources, fonts and wheels; then every file under the package folder and the
 archive are compared. The result goes to validation/reproducibility.json in the delivered package. That file is
 written after the manifest and archive, so it is the one file they do not list (as manifest.json.sha256 is
 not listed in the manifest it hashes).
@@ -36,7 +36,7 @@ def sha(path):
 
 
 def tree(folder):
-    """Every file the comparison covers: all of v1/ except the reproducibility record and hidden files (e.g. .DS_Store),
+    """Every file the comparison covers: all of the package folder except the reproducibility record and hidden files (e.g. .DS_Store),
     which are not part of the package (nextgen/package.py `delivered`)."""
     return {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*")) if p.is_file()
             and p.relative_to(folder).as_posix() not in SKIP and "/." not in "/" + p.relative_to(folder).as_posix()}
@@ -52,8 +52,8 @@ def archive_against_manifest(out):
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     listed = {f["path"]: f["sha256"] for f in manifest["files"]}
     problems = []
-    with zipfile.ZipFile(out.parent / "nextgen-v1.zip") as archive:
-        names = {i.filename[len("nextgen-v1/"):]: i for i in archive.infolist()}
+    with zipfile.ZipFile(out.parent / f"nextgen-{out.name}.zip") as archive:
+        names = {i.filename[len(f"nextgen-{out.name}/"):]: i for i in archive.infolist()}
         for path, digest in listed.items():
             if path not in names:
                 problems.append(f"{path} not in the archive")
@@ -80,7 +80,7 @@ def main():
     args = parser.parse_args()
     out = Path(args.out).resolve()
     base = Path(args.scratch).resolve() if args.scratch else Path(tempfile.mkdtemp(prefix="nextgen-reproduce-"))
-    second = base / "v1"
+    second = base / out.name
     if second.exists():
         shutil.rmtree(second)
     second.mkdir(parents=True)
@@ -90,7 +90,7 @@ def main():
     first_files, second_files = tree(out), tree(second)
     differences = sorted(p for p in set(first_files) | set(second_files)
                          if p not in first_files or p not in second_files or sha(first_files[p]) != sha(second_files[p]))
-    archives = {"delivered": sha(out.parent / "nextgen-v1.zip"), "reproduced": sha(base / "nextgen-v1.zip")}
+    archives = {"delivered": sha(out.parent / f"nextgen-{out.name}.zip"), "reproduced": sha(base / f"nextgen-{out.name}.zip")}
     problems, listed = archive_against_manifest(out)
     result = {
         "boundary": "same pinned wheels (scripts/nextgen/requirements.txt), Python 3.14.7, the pinned fonts and reference sources, "
