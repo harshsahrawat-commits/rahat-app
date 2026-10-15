@@ -3,7 +3,7 @@ purpose: The approved description of NextGen, the fictional CBSE school whose ma
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-13 at 5d4d885
+verified: 2026-10-15 at e257c50
 ---
 # NextGen school brief
 
@@ -13,6 +13,17 @@ The founder reviewed revision 2, accepted the explanations and requested finalis
 This approval covers the complete school brief and its linked assessment,
 planning and package specifications, including the retained school settings and
 explicit demo exclusions. The agreed values are now final for version 1.
+
+**Version 2: revised and approved by the founder on 15 October 2026** ("Approve, start Stage B"). On
+15 October 2026 the founder added a sixth session, **2026–27** (1 April 2026 to
+31 March 2027), reversing the earlier choice of five sessions, so that Rahat can
+later hold a school in use today. Records stop on **31 March 2027**: the 2027
+Board papers are sat, but their results, the May second Class X examination,
+the summer supplementaries and the April school re-examinations are not
+generated, so those outcomes stay pending. The new Class IX scheme moves to its
+real year, 2026–27 (section 9). Version 2 is generated into
+`artifacts/nextgen/v2/`, beside version 1, which stays unchanged in
+`artifacts/nextgen/v1/`. Every other agreed value below is unchanged.
 
 **Generated on 12–13 October 2026, ahead of the loading dock.** The founder first
 ordered (29 September 2026) that the offline package wait for the pre-load
@@ -38,10 +49,11 @@ and its explicit source limitations take precedence.
 ## Latest direction: current guidance for the demo
 
 **Agreed:** use a current-rulebook simulation, with the rulebook frozen at
-**28 September 2026**, prioritising official 2024–2026 material. Keep the five
-sessions **2021–22 through 2025–26**. These dates form a fictional history; they
-are not a reconstruction of the rules, closures or pandemic arrangements of
-those years. Older provisions still incorporated by current authority remain
+**28 September 2026**, prioritising official 2024–2026 material. Keep six
+sessions, **2021–22 through 2026–27** (the sixth added by the founder on
+15 October 2026). The first five form a fictional history; they are not a
+reconstruction of the rules, closures or pandemic arrangements of those years.
+2026–27 is the real current session, so its rules are the ones in force. Older provisions still incorporated by current authority remain
 identified dependencies, not the default simply because they are familiar.
 
 **Language policy revised after the founder's review:** English is the teaching
@@ -72,10 +84,10 @@ Any work entering those areas must be flagged as scope drift.
 | Identity | NextGen Public School, a fictional private, co-educational CBSE day school in Delhi, with transport | Agreed school type and fictional name |
 | Management | Unaided, non-minority school run by a fictional non-proprietary educational society; own-site campus in the Rohini area, not a DDA-allotted-land case | Agreed fictional management/site assumptions |
 | Classes and Sections | Balvatika-I, II, III, then I–XII; Sections A–E in every Class | Agreed |
-| Opening strength | 35 per Section, 175 per Class, 75 Sections and 2,625 pupils each session | Agreed; opening roster is a dated fact, not a five-year identity count |
-| Sessions | 1 April–31 March; 2021–22, 2022–23, 2023–24, 2024–25, 2025–26 only | Agreed |
+| Opening strength | 35 per Section, 175 per Class, 75 Sections and 2,625 pupils each session | Agreed; opening roster is a dated fact, not a six-year identity count |
+| Sessions | 1 April–31 March; 2021–22, 2022–23, 2023–24, 2024–25, 2025–26, 2026–27 | Agreed; 2026–27 added by the founder on 15 October 2026 |
 | School terms | Term I: April–September; Term II: October–March | Agreed school-year arrangement |
-| Record dates | Last school session ends 31 March 2026; include related later results/corrections through 28 September 2026 | Clarified: one complete history, not two viewing modes or a sixth session |
+| Record dates | The last school session ends 31 March 2027, and nothing later is generated; 2025–26's later results and corrections (May–September 2026) fall inside that span | The founder, 15 October 2026: records stop on 31 March 2027; one complete history, not two viewing modes |
 | Admission ages | Normal age on 31 March before entry: Balvatika 3+, 4+, 5+; I 6+, then coherent progression | Agreed; steady-state simulation, not Delhi's actual phased rollout |
 | Identity | One immutable ID per person; separate admissions, session enrolments, Section/subject memberships and effective dates | Agreed |
 
@@ -88,7 +100,7 @@ pre-2021 session dataset. School and Board identifiers are visibly fictional.
 twins, non-parent guardians, different surnames within a family, staff children,
 home languages and spelling variations.
 
-**Simplified five-year history:** remove the manufactured mid-year arrivals,
+**Simplified six-year history:** remove the manufactured mid-year arrivals,
 withdrawals, transfers, returns, repeat-year and Section-shuffle cases. Pupils
 normally advance one Class each year. Each later year adds 175 new Balvatika-I
 pupils, while the previous XII cohort completes school. This ordinary progression
@@ -96,9 +108,9 @@ is needed to keep ages, identities and the opening strengths coherent; it is not
 a transfer-testing scenario. Preserve Sections where practical; the agreed XI
 stream allocation may change a pupil's Section when they enter XI.
 
-The resulting distinct-pupil count is **3,325**: 2,625 initially plus four intakes
-of 175. Every session still has 75 Sections and 2,625 opening pupils; the five
-opening rosters contain 13,125 places. Generate no extra pupil churn or forced
+The resulting distinct-pupil count is **3,500**: 2,625 initially plus five intakes
+of 175. Every session still has 75 Sections and 2,625 opening pupils; the six
+opening rosters contain 15,750 places. Generate no extra pupil churn or forced
 repeat enrolments to test additional workflows. If an assessment needs support
 or a retest, its dated outcome must remain compatible with the selected normal
 progression; do not silently reintroduce repeat-year scenarios.
@@ -109,12 +121,17 @@ fee-waiver scenarios. Retain voluntary school concessions and the accepted
 learning-support provision. This is a demo coverage limit, not a repeal or
 reinterpretation of the reference rules.
 
-**What the record dates mean:** 31 March 2026 is the end of the final school
-session. A Board result issued in May 2026 still belongs to 2025–26. Including
-such related events through 28 September 2026 makes the last year's records
-complete. We do not add a 2026–27 session or build separate date-viewing features.
-School reports and later results retain their real sequence: a March report
-cannot already contain a result first issued in May.
+**What the record dates mean:** 31 March 2027 is the end of the final school
+session, and nothing after it is generated. A Board result issued in May 2026
+belongs to 2025–26 and falls inside that span, so 2025–26 stays complete. In
+2026–27, X and XII pupils sit their Board papers in February and March 2027, but
+the results (May 2027), the second Class X examination, the XII supplementaries
+and the April 2027 school re-examinations and compartments come after the cutoff.
+Those outcomes are recorded as pending: X pupils' move into XI is not yet made,
+XII completions are not yet recorded, and a pupil awaiting an April
+re-examination has no final outcome. We do not build separate date-viewing
+features. School reports and later results retain their real sequence: a March
+report cannot already contain a result first issued in May.
 
 ## 2. Calendar and school day
 
@@ -159,6 +176,7 @@ Any exceptional closure has its own scope, reason and replacement lessons.
 | 2023–24 | 208 | 232 |
 | 2024–25 | 210 | 232 |
 | 2025–26 | 210 | 231 |
+| 2026–27 | 208 | 230 |
 
 The elementary calendar has at least 200/220 working days and 800/1,000 hours for
 I–V/VI–VIII respectively. Even reserving 80 hours per year for examinations and
@@ -209,21 +227,24 @@ with three projects covering work with life, materials/machines
 and human services. Use gardening, simple making/repair and community-service
 projects suited to the fictional facilities. Computing and optional IT do not
 replace vocational education. These current lower-stage arrangements are frozen
-across the five simulated sessions.
+across the six sessions.
 
 ### IX–X: accepted individual choices and agreed transition
 
 | Simulated session | IX | X |
 | --- | --- | --- |
-| 2021–22 to 2024–25 | English plus individually chosen Hindi or Sanskrit; legacy course version | Continue each pupil's two main languages from IX |
-| 2025–26 | English R1; chosen Hindi or Sanskrit R2; the other Indian language as school-assessed R3 | Continue the two-language course from IX in 2024–25 |
+| 2021–22 to 2025–26 | English plus individually chosen Hindi or Sanskrit; legacy course version | Continue each pupil's two main languages from IX |
+| 2026–27 | English R1; chosen Hindi or Sanskrit R2; the other Indian language as school-assessed R3 | Continue the two-language course from IX in 2025–26 |
 
-For example, a pupil who chose Hindi in IX in 2024–25 keeps English and Hindi in
-X in 2025–26. A pupil entering IX in 2025–26 who chooses Hindi also studies
-Sanskrit as R3; that pupil's X year (2026–27) is not generated. Placing the
-change in 2025–26 is fictional: record the real circular dates (Acad-33/2026,
-15 May 2026; Acad-49/2026, 10 July 2026) separately from the simulated effective
-date, which the founder set to 1 April 2025 on 1 October 2026 (section 9, #191).
+For example, a pupil who chose Hindi in IX in 2025–26 keeps English and Hindi in
+X in 2026–27, as CBSE's Acad-49/2026 keeps two languages for continuing X in
+2026–27. A pupil entering IX in 2026–27 who chooses Hindi also studies Sanskrit
+as R3; that pupil's X year (2027–28) is not generated. 2026–27 is the scheme's
+real year. Record the real circular dates (Acad-33/2026, 15 May 2026, which made
+R3 compulsory from 1 July 2026; Acad-49/2026, 10 July 2026) separately from
+NextGen's effective date: the whole scheme, R3 included, applies from 1 April
+2026 (the founder's choice of 1 October 2026 of one start date for everything,
+kept on 15 October 2026 when the scheme moved to its real year; section 9, #191).
 
 Earlier/continuing courses retain English Language and Literature 184, Hindi B
 085 or Sanskrit 122 as applicable, with Mathematics, Science 086 and Social
@@ -251,7 +272,7 @@ different course from XI–XII Computer Science 083.
 **Agreed initial choices:** 140 Hindi / 35 Sanskrit per IX/X Class, with 70 pupils
 opting for IT. These are starting distributions, not yearly quotas: continuation and new cohort choices determine later totals. Continuing X starts with 140 Standard
 and 35 Basic Mathematics choices; later cohorts have individually recorded choices.
-The final IX cohort does not create an unrequested 2026–27 session.
+The 2026–27 IX cohort's X year (2027–28) is not generated.
 
 Standard (041) or Basic (241) Mathematics is the pupil's Class X Board-paper
 choice, made at X registration
@@ -367,8 +388,8 @@ a later supplement/correction does not rewrite the original. X/XII annual school
 reports explicitly say the Board result is pending when it has not arrived.
 Choose/adapt the official NCERT/PARAKH HPC formats for each curricular stage,
 retaining useful numerical annexures and narrative progress. All pupils active
-at each issue date receive their report: **26,250 initial report documents**
-across five sessions, plus separately counted amendments. There are no withdrawal/leaving-summary scenarios in this version; normal XII
+at each issue date receive their report: **31,500 initial report documents**
+across six sessions, plus separately counted amendments. There are no withdrawal/leaving-summary scenarios in this version; normal XII
 completion is recorded separately.
 
 **Four PTMs are agreed:** July, October, December and March, plus need-based
@@ -476,7 +497,7 @@ must reconcile. These counts and rules are school choices, not CBSE quotas.
 
 ## 7. Fees and financial records
 
-**Agreed fictional monthly tuition, flat across all five sessions:**
+**Agreed fictional monthly tuition, flat across all six sessions:**
 
 | Stage | INR/month |
 | --- | ---: |
@@ -540,8 +561,9 @@ follow the effective assignment, not the opening roster alone.
 
 The founder's final approval preserves the agreed school choices and
 simplifies the selected demo coverage. Dates and timetable are explained above.
-The complete-package contract now uses 3,325 distinct pupils and omits pupil
-churn, reserved admissions and alternative-medium scenarios. Source limitations
+The complete-package contract now uses 3,500 distinct pupils over six sessions
+(3,325 over five in version 1) and omits pupil churn, reserved admissions and
+alternative-medium scenarios. Source limitations
 remain visible; this is a CBSE-informed demo, not a claim that every real-school
 regulatory requirement is represented.
 
@@ -551,24 +573,47 @@ and, by the order of 9 October 2026, ahead of it. That session (12–13 October
 2026) used this approved brief and the [generation contract](nextgen-generation-contract.md),
 generated and validated locally without restarting the interview, and resolved
 only genuine conflicts, recording each choice in the package's `README.md`.
+Version 2 is generated the same way, in its own session from 15 October 2026,
+after the founder approved this revision that day; it does not change version 1's files.
 
 **Current status:** final brief approved; onboarding item 2 complete. School-data
-generation (item 4) is done: 57 independent checks pass with zero failures, the
-manifest is complete and a second generation reproduces the package byte for byte.
-No database loading or backend work is authorised; loading waits for the loading
-dock and the done-gate.
+generation (item 4) is done for version 1: 57 independent checks pass with zero
+failures, the manifest is complete and a second generation reproduces the package
+byte for byte. Version 2, which adds 2026–27, was approved by the founder on
+15 October 2026 and is generated into `artifacts/nextgen/v2/`. No database loading or backend work is authorised; loading waits
+for the loading dock and the done-gate.
+
+**Version 2 decisions** (the founder, 15 October 2026):
+
+1. **A sixth session, 2026–27, in full**, 1 April 2026 to 31 March 2027, following
+   the same patterns as the others: 175 new Balvatika-I pupils, the 2026 XII pupils
+   complete school, 35 per Section, and eight teacher and two operational
+   replacements. CBSE's circular Aff-07/2023 sets the session as 1 April to
+   31 March.
+2. **Records stop on 31 March 2027.** The 2027 Board results, the second Class X
+   examination, the XII supplementaries and the April 2027 re-examinations and
+   compartments are not generated; those outcomes stay pending. The founder chose
+   this over continuing to September 2027.
+3. **The new Class IX scheme moves to its real year, 2026–27** (decision 1 below).
+   The 2025–26 IX pupils return to the continuing course, so their IX marks and
+   reports differ from version 1's.
+4. **Closures for 2026–27** use the rest of the pinned Delhi 2026 list (April to
+   December, Diwali on 8 November 2026) and, for January to March 2027, the central
+   government's 2027 list for its Delhi offices (`holiday-dates-2027`), as 2021–24
+   did, because Delhi's own 2027 list had not been notified.
 
 **Two later decisions** (#191). Two questions came up on 1 October 2026 while the
 earlier research was folded into this brief; the founder answered both that day.
 Neither changes an approved value.
 
-1. **The new IX scheme starts on 1 April 2025, for everything.** The earlier
+1. **The new IX scheme starts on 1 April, for everything.** The earlier
    research (the decision history linked above) left the simulated effective
    date open. In reality the new IX course began with the 2026–27 session, and
-   Acad-33/2026 made R3 compulsory only from 1 July 2026. In the simulation the
-   whole scheme, R3 included, applies from the start of the 2025–26 session, as
-   the assessment specification already applies it to the whole 2025–26 IX
-   cohort.
+   Acad-33/2026 made R3 compulsory only from 1 July 2026. Version 1 applied the
+   whole scheme, R3 included, from the start of the 2025–26 session, its final
+   session. **Version 2 (the founder, 15 October 2026):** with 2026–27 added, the
+   scheme moves to its real year and applies from 1 April 2026, for everything,
+   R3 included; the 2025–26 IX cohort follows the continuing course.
 2. **Where Class X Basic Mathematics (241) pupils go in XI.** Whether they may
    take Mathematics 041 is a CBSE rule, not a school choice. CBSE sets it in
    year-specific permission circulars: the
@@ -585,5 +630,6 @@ Neither changes an approved value.
    12 October 2026** (`cbse-basic-maths-xi-2025`): a Basic pupil may take
    Mathematics 041 in XI when the Head of School is satisfied of the pupil's
    aptitude and ability. The package records each such decision
-   (`aptitude_records`, 12 across the five sessions); every other Basic pupil
-   takes an XI place without Mathematics 041.
+   (`aptitude_records`: 12 across version 1's five sessions; version 2's count is
+   in its validation report); every other Basic pupil takes an XI place without
+   Mathematics 041.

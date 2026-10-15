@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-13 at 5d4d885
+verified: 2026-10-15 at e257c50
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -25,6 +25,10 @@ phases 1 to 5 are done: the restore drill, steps 4a and 4b, the wipe and step 5a
 phase 6's screens are being rebuilt page by page. Item 4, NextGen's data package,
 was generated and validated on 12–13 October 2026, ahead of the loading dock, by
 the founder's order of 9 October 2026; loading it waits for phases 7 and 8.
+**Sixth session (the founder, 15 October 2026):** NextGen gains 2026–27, the real
+current session, with records stopping on 31 March 2027; version 2 of the package
+is generated into `artifacts/nextgen/v2/` (revised brief approved by the founder
+the same day), beside the unchanged version 1.
 **English only (the founder, 12 October 2026):** Rahat and the NextGen package are
 in English; Hindi is built only if a government or Hindi-medium school later
 needs it, and Hindi and Sanskrit remain subjects a school teaches.
@@ -116,8 +120,8 @@ Static code review, not a fresh runtime verification:
 | School | Private CBSE school in Delhi; English-medium, co-educational day school with transport |
 | Classes | Balvatika-I, Balvatika-II, Balvatika-III, I, II, III, IV, V, VI, VII, VIII, IX, X, XI, XII |
 | Sections | A, B, C, D and E in every Class |
-| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; normal annual progression, entry intake and XII completion, without pupil-churn scenarios in v1 |
-| Academic sessions | 2021-22, 2022-23, 2023-24, 2024-25 and 2025-26; no sixth 2026-27 session |
+| Opening strength | Each session starts with 35 pupils per Section: 175 per Class and 2,625 school-wide; normal annual progression, entry intake and XII completion, without pupil-churn scenarios in v1 or v2 |
+| Academic sessions | 2021-22, 2022-23, 2023-24, 2024-25, 2025-26 and 2026-27; the sixth, 2026-27, added by the founder on 15 October 2026 (version 2), with records stopping on 31 March 2027 |
 | Older pupils' hours | Classes I-XII: 7:30 am-1:45 pm |
 | Houses | Udaigiri: green; Nilgiri: blue; Himgiri: yellow; Vikrant: red |
 | Councils | Junior eligibility IV-V; senior eligibility XI-XII; posts, selection and tenure accepted in the revised brief |
@@ -127,11 +131,12 @@ Static code review, not a fresh runtime verification:
 | Core history | Pupils, families, staff, attendance, assessments and results |
 | Additional included history | Houses, activities, fees and transport |
 | Deferred scope | Payroll, inventory and library transactions |
-| Procedures and documents | Fictional operational rules and documents, generated with the rest of the package in its own session after the done-gate (phase 8 below) |
+| Procedures and documents | Fictional operational rules and documents, generated with the rest of the package in its own session (12–13 October 2026, ahead of the done-gate in phase 8 below) |
 
-There are 75 Sections per session and 375 Section-session combinations. The
-13,125 opening student places across five years are neither the number of unique
-children. Revision 2 uses 3,325 distinct pupils with normal annual progression,
+There are 75 Sections per session and 450 Section-session combinations over the
+six sessions (375 over five in version 1). The 15,750 opening student places
+across six years are not the number of unique children. Version 2 uses 3,500
+distinct pupils (version 1: 3,325) with normal annual progression,
 175 new Balvatika-I pupils at each later opening and XII completion. The founder
 removed manufactured withdrawals, transfers, returns, repeats and Section shuffles.
 
@@ -165,8 +170,21 @@ pre-pilot checklist; and staff account kinds become the school's own list
 | 4 | The wipe (#8): a reviewed script, rehearsed locally and on the drill project, one approved run after 4b is promoted and before 5a | One approved operation | Present, with the backup taken first | Done 30 September at e8a220d (#8). Left: on 1 October the founder chose to remove 23 expired sign-in handshake rows (`auth.flow_state`), as its own approved step |
 | 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval | Done 1 October 2026 (PR #195, migration `20261001120000_records_on_sections.sql`): 5a also removed the old class pages (the founder's decision that day), narrowed what the school's own kinds reach (#187), and changed the documents bucket's two rules, run on production by hand after the migration |
 | 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check | Under way, page by page; the first page, the attendance register, went live on 1 October 2026 (PR #199) |
-| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Not started |
+| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Not started; the founder's first decisions for it are recorded below the table (15 October 2026) |
 | 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then NextGen is loaded | No | Go or no-go | Not started. The generation session no longer waits for it (the founder, 9 October 2026): NextGen's package was generated and validated on 12–13 October 2026 |
+
+**Loading decisions for phase 7 (the founder, 15 October 2026).** These were made
+before the loading dock is designed, for the later session the founder will call:
+
+- Load all six NextGen sessions, 2021–22 to 2026–27.
+- Load on the local stack first; when NextGen goes to production is decided
+  separately, later.
+- Load everything up to 31 March 2027, including records dated after the day of
+  loading (the data is made up), even though Rahat runs on the real calendar.
+- Create no sign-ins for NextGen's staff and parents until the five demo features
+  are built; the only sign-in is the admin's, which `school:create` makes. The
+  people who then get sign-ins are chosen by working backwards from those features.
+- Which package records go where in Rahat is decided in that loading session.
 
 The loader is the "apply" step of item 9: it takes an already-reviewed package and writes
 it through the same checks the screens use, over a direct database connection, never
@@ -224,8 +242,8 @@ reserved-admission and alternative-medium scenarios, and requested explanations
 of record dates, timetable and internal/external marks. Those explanations are
 now in the brief.
 
-The history now has 3,325 distinct pupils and unchanged 2,625 opening places per
-session. English remains the medium throughout. The brief's Hindi explanations
+The history now has 3,500 distinct pupils over six sessions (3,325 over five in
+version 1) and unchanged 2,625 opening places per session. English remains the medium throughout. The brief's Hindi explanations
 and mixed conversation describe the fictional school only: by the founder's
 decision of 12 October 2026 the package itself is English only, with Hindi and
 Sanskrit as subjects. All previously agreed curriculum/leadership choices
@@ -268,6 +286,11 @@ school interview. Rahat's configurability was decided on 29 September 2026 in
 produce a reviewable brief without requiring the school to understand data fields.
 
 ### 4. Design and generate the NextGen data package
+
+**Version 2 (the sixth session, 2026–27) is under way:** the founder added
+2026–27 on 15 October 2026, with records stopping on 31 March 2027, and moved the
+new IX scheme to its real year. The founder approved its revised brief that day; the
+package goes to `artifacts/nextgen/v2/`, beside version 1 below.
 
 **Done 13 October 2026.** The package is in `artifacts/nextgen/v1/` (records,
 documents, fixtures, `README.md`, `manifest.json`) with its archive beside it;
@@ -327,7 +350,7 @@ silently reset, replace or load an existing database.
   their existing product decisions rather than silently redefining them here.
 
 **Done when:** the same child, family and employee can be followed across the
-five sessions, with correct responsibilities and authorised views.
+six sessions, with correct responsibilities and authorised views.
 
 ### 6. Extend configurable school operations, one feature at a time
 
@@ -455,7 +478,7 @@ separate platform to build.
   source collection through the same paths intended for a school.
 - [ ] Compare resulting settings/records with the independent canonical dataset;
   a direct seed load is useful for feature development but does not prove intake.
-- [ ] Verify all five opening rosters, historical changes, calculations, family
+- [ ] Verify all six opening rosters, historical changes, calculations, family
   relationships and every documented edge case at full scale.
 - [ ] Check no data disappears beyond a single API page and that uploads/imports
   recover from partial failure, repeated delivery and conflicting sources.

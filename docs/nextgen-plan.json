@@ -1,6 +1,6 @@
 {
-  "_purpose": "Final approved NextGen planning specification. The package was generated from it on 12-13 October 2026 (artifacts/nextgen/v1/); fixture languages follow the founder's English-only decision of 12 October 2026.",
-  "version": "nextgen-brief-v1-final-2026-09-29",
+  "_purpose": "Approved NextGen planning specification. Version 1 (five sessions) was generated on 12-13 October 2026 (artifacts/nextgen/v1/); version 2 adds the 2026-27 session (the founder, 15 October 2026) and is generated into artifacts/nextgen/v2/. Fixture languages follow the founder's English-only decision of 12 October 2026.",
+  "version": "nextgen-brief-v2-2026-10-15",
   "approved": true,
   "rulebook_as_of": "2026-09-28",
   "research_date": "2026-09-29",
@@ -9,7 +9,8 @@
     2022,
     2023,
     2024,
-    2025
+    2025,
+    2026
   ],
   "classes": [
     "Balvatika-I",
@@ -91,9 +92,10 @@
     "2023": "https://cag.gov.in/uploads/media/holiday-2023-063f31b22ca01e9-14046122.pdf",
     "2024": "https://cag.gov.in/uploads/media/holiday-2024-0661cf86e92c4c1-32641636.pdf",
     "2025": "https://wcd.delhi.gov.in/sites/default/files/WCD/generic_multiple_files/holiday_list_2025.pdf",
-    "2026": "https://maids.delhi.gov.in/sites/default/files/2025-12/holidays_list_2026_under_gnctd.pdf"
+    "2026": "https://maids.delhi.gov.in/sites/default/files/2025-12/holidays_list_2026_under_gnctd.pdf",
+    "2027": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435"
   },
-  "holiday_scope": "Government-office dates borrowed as NextGen school closures; not a claim that the office circular binds a private school. 2026 only January-March is needed.",
+  "holiday_scope": "Government-office dates borrowed as NextGen school closures; not a claim that the office circular binds a private school. 2027 only January-March is needed. It comes from the central government's list for its offices in Delhi (DoPT O.M. 12/2/2023-JCA, 16 July 2026, as forwarded by the Department of Posts), like 2021-2024, because Delhi's own 2027 list had not been notified on 15 October 2026.",
   "holidays": {
     "2021": [
       "2021-01-26",
@@ -195,7 +197,26 @@
       "2026-03-04",
       "2026-03-21",
       "2026-03-26",
-      "2026-03-31"
+      "2026-03-31",
+      "2026-04-03",
+      "2026-05-01",
+      "2026-05-27",
+      "2026-06-26",
+      "2026-08-15",
+      "2026-08-26",
+      "2026-09-04",
+      "2026-10-02",
+      "2026-10-20",
+      "2026-10-26",
+      "2026-11-08",
+      "2026-11-24",
+      "2026-12-25"
+    ],
+    "2027": [
+      "2027-01-26",
+      "2027-03-10",
+      "2027-03-23",
+      "2027-03-26"
     ]
   },
   "diwali_dates": {
@@ -203,7 +224,8 @@
     "2022": "2022-10-24",
     "2023": "2023-11-12",
     "2024": "2024-10-31",
-    "2025": "2025-10-20"
+    "2025": "2025-10-20",
+    "2026": "2026-11-08"
   },
   "population": {
     "midyear_withdrawals_per_class": 0,
@@ -291,13 +313,13 @@
     "files_per_negative_case_family": 4,
     "negative_case_families": 15
   },
-  "output_location": "artifacts/nextgen/v1",
+  "output_location": "artifacts/nextgen/v2",
   "generation_seed": "nextgen-school-2026-09-28-v1",
-  "review_status": "final approved; school data generated and validated on 12-13 October 2026, ahead of the pre-load done-gate in docs/school-onboarding-plan.md by the founder's order of 9 October 2026",
-  "generation_session": "own_session_before_loading_dock_2026-10-12",
+  "review_status": "version 2 (adds the 2026-27 session) approved by the founder on 15 October 2026; version 1 was generated and validated on 12-13 October 2026",
+  "generation_session": "own_sessions_before_loading_dock: v1 2026-10-12, v2 2026-10-15",
   "record_dates": {
-    "last_session_end": "2026-03-31",
-    "related_record_cutoff": "2026-09-28",
+    "last_session_end": "2027-03-31",
+    "related_record_cutoff": "2027-03-31",
     "separate_view_modes": false
   },
   "language_policy": {
@@ -328,5 +350,13 @@
     "scope": "school brief and linked assessment, planning and package specifications",
     "user_statement": "Looks good. Let's finalize the next school brief, And then close the session.",
     "generation_in_this_session": false
+  },
+  "revision": {
+    "version": 2,
+    "date": "2026-10-15",
+    "by": "founder",
+    "scope": "add the 2026-27 session in full (1 April 2026 to 31 March 2027); records stop on 31 March 2027, so the 2027 Board results, the May second Class X examination and the summer supplementaries are not generated; the new Class IX scheme moves to its real year, 2026-27, from 1 April 2026 for everything, R3 included",
+    "approved": true,
+    "user_statement": "Approve, start Stage B"
   }
 }

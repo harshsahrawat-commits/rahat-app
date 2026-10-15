@@ -2,7 +2,7 @@
 purpose: What CBSE requires of every school and what each school may choose, the basis for school settings in Rahat
 read_when: Adding a school setting, or a record whose rules come from CBSE
 kind: living
-verified: 2026-10-04 at 44e90a4
+verified: 2026-10-15 at e257c50
 ---
 # What a CBSE school can configure in Rahat
 
@@ -314,7 +314,7 @@ fictional model tests, not representations of a real school's full policy.
 
 | Example | Evidence or chosen test values | How the same model fits |
 | --- | --- | --- |
-| NextGen, fictional private CBSE school | Agreed Balvatika-I–XII, Sections A–E, five sessions 2021–22 to 2025–26, four named houses; [agreed brief](school-onboarding-plan.md#nextgen-requirements-agreed-in-this-session) | Class/Section lists and dated memberships persist. NextGen subsequently selected current-rulebook simulation; the school brief, approved on 29 September 2026, fixes its values for version 1. This is not a claim of historically applicable rules. |
+| NextGen, fictional private CBSE school | Agreed Balvatika-I–XII, Sections A–E, six sessions 2021–22 to 2026–27 (the sixth added on 15 October 2026 for version 2), four named houses; [agreed brief](school-onboarding-plan.md#nextgen-requirements-agreed-in-this-session) | Class/Section lists and dated memberships persist. NextGen subsequently selected current-rulebook simulation; the school brief, approved on 29 September 2026, fixes its values for version 1; version 2 adds 2026–27, approved by the founder on 15 October 2026. This is not a claim of historically applicable rules. |
 | Fabtech Public School, Sangola | Its [school-published house page](https://cbse.fabtecheducation.com/house) names Green, Red, Blue and Yellow and identifies Fabtech Education Society and CBSE affiliation 1131105. Page publication date unstated; checked 28 September 2026. | Four different house identities and names using the same capability. Record the stated managing society; do not infer government management from "Public". This page does not verify its assessment scheme. |
 | PM SHRI KV No.3 Bhopal, Shift I | Its [student council page](https://no3bhopal.kvs.ac.in/en/student-council/) identifies the government/KVS context and lists Shivaji, Tagore, Ashok and Raman with council appointments. Publication date unstated; checked 28 September 2026. | Same house and appointment model, separate school-system authority and explicit shift context. Its posts and dates are not universal CBSE requirements. |
 | PM SHRI KV No.3 Bhubaneswar | Its [NIPUN page](https://no3bhubaneswar.kvs.ac.in/en/nipun-lakshay-2/) reports holistic progress cards for Balvatika and Classes I–V in 2025–26 and refers to KVS assessment rubrics. Publication date unstated; checked 28 September 2026. | Grade/descriptive evidence can coexist with numeric assessments in other Classes. The school page demonstrates a practice; the actual rubric and governing instruction must be obtained before configuring it. |

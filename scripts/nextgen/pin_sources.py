@@ -4,8 +4,10 @@
 docs/nextgen-reference-sources.json is the registry. This script adds the
 sources the generation session uses that were not pinned on 29 September 2026
 (NEW_SOURCES below), re-fetches the 49 already-pinned files to check they have
-not changed, and stores every original under
-artifacts/nextgen/v1/reference-sources/ (ignored by Git, shipped in the archive).
+not changed, and stores every original under the package's reference-sources/
+folder, artifacts/nextgen/<version>/ from the plan's output_location (ignored by
+Git, shipped in the archive). Version 2 (the 2026-27 session) starts from a copy
+of version 1's folder and adds the 2027 holiday list.
 
 A pinned hash is never replaced: if an official file has changed since it was
 pinned, the entry gets a `refetch_status` and the new bytes are not used. A
@@ -23,8 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "docs/nextgen-reference-sources.json"
-STORE = ROOT / "artifacts/nextgen/v1/reference-sources"
-CHECKED_ON = "2026-10-12"
+PLAN = json.loads((ROOT / "docs/nextgen-plan.json").read_text(encoding="utf-8"))
+STORE = ROOT / PLAN["output_location"] / "reference-sources"
+CHECKED_ON = "2026-10-15"
 CBSE_ACADEMIC = "https://cbseacademic.nic.in/web_material"
 SEC1 = f"{CBSE_ACADEMIC}/CurriculumMain27/SecPart1"
 SEC2 = f"{CBSE_ACADEMIC}/CurriculumMain27/SecPart2"
@@ -119,6 +122,9 @@ NEW_SOURCES = [
     course("HPE_SecP2_2026-27", SEC2, "XI-XII Health and Physical Education, PDF pp.5 and 7, read 12 Oct 2026: same four strands as IX-X; graded on the 9-point scale A1-E; SEWA grade entered against Work Experience. A PE 048 elective does not replace it."),
     course("WorkExperience_SecP2_2026-27", SEC2, "XI-XII Work Experience (SEWA), PDF pp.2 and 16, read 12 Oct 2026: 50 periods; subsumed in HPE strand 3 but graded separately; project internal assessment 25 = self 5, peer 5, mentor 15."),
     course("GeneralStudies_SecP2_2026-27", SEC2, "XI-XII General Studies, PDF p.7, read 12 Oct 2026: internally assessed through multiple assessment techniques with rubrics; teachers assign grades; no Board paper."),
+    # Version 2 (the 2026-27 session, the founder's decision of 15 October 2026).
+    source("holiday-dates-2027", "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435", "holiday-dates-2027.pdf",
+           "Holidays for Central Government offices in 2027: DoPT O.M. F.No.12/2/2023-JCA of 16 July 2026, forwarded by the Department of Posts (Y-21/2/2026-PE-II-DOP, 8 September 2026), 7 pages, read 15 Oct 2026. Annexure-I (PDF p.5) lists the gazetted holidays for offices in Delhi/New Delhi; only January-March 2027 is used: Republic Day 26 January, Id-ul-Fitr 10 March, Holi 23 March, Good Friday 26 March. Government-office calendar dates borrowed as school closures; not a private-school mandate. Delhi's own 2027 list was not notified by 15 October 2026."),
 ]
 
 PUBLIC_FIELDS = ("id", "url", "reference_filename", "kind", "note")

@@ -39,7 +39,10 @@ def calendar_days(plan, year, balvatika=False):
 
 def report(plan):
     years, classes, sections = plan["session_start_years"], plan["classes"], plan["sections"]
-    assert years == list(range(2021, 2026)), "Exactly the five agreed sessions are required."
+    # Six sessions since version 2: the founder added 2026-27 on 15 October 2026.
+    assert years == list(range(2021, 2027)), "Exactly the six agreed sessions are required."
+    words = {4: "four", 5: "five", 6: "six"}
+    output = plan["output_location"]
     section_count = len(classes) * len(sections)
     class_size = len(sections) * plan["opening_pupils_per_section"]
     pupils = len(classes) * class_size
@@ -57,7 +60,7 @@ def report(plan):
     assert plan["population"]["new_balvatika_i_per_later_session"] == class_size
     assert not plan["population"]["repeat_classes"]
     assert plan["population"]["repeats_per_class_per_boundary"] == 0
-    assert unique_pupils == 3325
+    assert unique_pupils == 3500
     assert not plan["language_policy"]["alternative_medium_option"]
     assert plan["language_policy"]["non_language_instruction"] == "English"
     assert "reserved_admission_quotas" in plan["demo_exclusions"]
@@ -102,8 +105,8 @@ def report(plan):
         f"verified: {dt.date.today().isoformat()} at {commit}",
         "---", "",
         "# NextGen brief: planning validation", "",
-        f"{'Approved' if plan['approved'] else 'Reviewed'} version: `{plan['version']}`. The package was generated from it on 12-13 October 2026; "
-        "its own validation report is artifacts/nextgen/v1/validation/report.md.",
+        f"{'Approved' if plan['approved'] else 'Reviewed'} version: `{plan['version']}`. Version 1 (five sessions) was generated on 12-13 October 2026; "
+        f"this version's package goes to {output}/, and its own validation report is {output}/validation/report.md.",
         f"Input SHA-256: `{hashlib.sha256(PLAN.read_bytes()).hexdigest()}`.", "",
         "Run `python3 scripts/nextgen/validate_brief.py --write` to reproduce this report.",
         "No pupil identities, school records, database connections or package artifacts are created.", "",
@@ -129,17 +132,17 @@ def report(plan):
         "or generated attendance register has passed validation. X/XII study leave and",
         "Board examinations have separate pupil eligibility calendars.", "",
         "## Population, staffing and service arithmetic", "",
-        f"- Opening places: {pupils:,} per session; {pupils * len(years):,} across five sessions.",
+        f"- Opening places: {pupils:,} per session; {pupils * len(years):,} across {words[len(years)]} sessions.",
         f"- Initial families: {sum(family_mix.values()):,}; their children total {pupils:,}.",
         f"- Mid-year entries, transfers, withdrawals and returns: zero; no forced repeat enrolments.",
         f"- Entries at each later opening: {boundary_entries} new Balvatika-I pupils.",
-        f"- Planned distinct pupils: {unique_pupils:,} = 2,625 + four intakes of 175.",
-        f"- All continuing pupils advance one Class; XII completion ends their school course without a withdrawal scenario. No sixth session is created.",
+        f"- Planned distinct pupils: {unique_pupils:,} = 2,625 + {words[len(years) - 1]} intakes of 175.",
+        f"- All continuing pupils advance one Class; XII completion ends their school course without a withdrawal scenario. Records stop on {plan['record_dates']['related_record_cutoff']}, the end of the final session.",
         "- Reserved-admission allocations and the Hindi-medium option are excluded from this demo; English remains the teaching medium.",
         f"- Qualifying teaching posts: {staff['qualifying_teachers']} against floor {math.ceil(section_count * 1.5)}; {sum(staff.values())} total staffed posts, including contracted support.",
         f"- Wellness/career counsellors: {staff['wellness_counsellor']}/{staff['career_counsellor']}, against floors 6/2.",
         f"- Transport: 840 older pupils fit 864 seats; 105 Balvatika pupils fit 144 seats on separate trips.",
-        f"- Formal report releases: 75 Sections × 35 active pupils × 2 × 5 = 26,250 initial reports, plus correction versions.",
+        f"- Formal report releases: {section_count} Sections × 35 active pupils × 2 × {len(years)} = {section_count * 35 * 2 * len(years):,} initial reports, plus correction versions.",
         f"- Representative source files: {representative}; separate negative/ambiguity files: {negative}.",
         f"- Pupil-day ceiling before X/XII study leave: {full_capacity_days:,}; final attendance counts must be independently derived from dated enrolment and calendars.",
         "", "New-intake places at each later opening by Class:", "",
@@ -153,7 +156,7 @@ def report(plan):
         "component marks, promotion evidence and report versions; fees and trip capacity;",
         "source-document contents; independent coverage counts; deterministic regeneration.",
         "This planning report does not check them: scripts/nextgen/validate_package.py and",
-        "reproduce.py do, and their results are in artifacts/nextgen/v1/validation/.", "",
+        f"reproduce.py do, and their results are in {output}/validation/.", "",
         "**Result: planning arithmetic passed.** The school-data package is generated and validated separately.", "",
     ])
     return "\n".join(lines)

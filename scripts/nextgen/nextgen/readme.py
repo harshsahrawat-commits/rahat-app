@@ -13,7 +13,9 @@ from collections import Counter
 
 from .plan import FORMAT_VERSION, ROOT, SEED
 
-APPROVED_PLAN_SHA = "543a28493de7f923cab0958c9e142016efdcadb1fa5a128e39404baa8f4adfab"
+# Version 2's plan as the founder approved it on 15 October 2026
+# (version 1's, approved 29 September 2026, was 543a2849...).
+APPROVED_PLAN_SHA = "1f0da7cab76a2faa2ff28c3aeebec0d8fcfce1266979c2f7ad08ee6e27c6108a"
 
 CHOICES = [
     ("Language", "English only (owner, 12 October 2026): every generated document and all 240 representative fixtures are in English, "
@@ -180,7 +182,7 @@ def write_readme(out):
         "Same pinned wheels, Python 3.14.7 and the same macOS/arm64 machine give byte-identical files, manifest and archive. The archive is "
         "`../nextgen-v1.zip` (sorted entries, 1980-01-01 timestamps); its checksum is in `../nextgen-v1.zip.sha256`.",
         "",
-        f"Plan SHA-256 as approved on 29 September 2026: `{APPROVED_PLAN_SHA}`; as used for this package: `{plan_sha}`.",
+        f"Plan SHA-256 as approved on 15 October 2026 (version 2): `{APPROVED_PLAN_SHA}`; as used for this package: `{plan_sha}`.",
         "",
     ]
     (out / "README.md").write_text("\n".join(lines), encoding="utf-8")
