@@ -1,37 +1,37 @@
 {
  "appointment-letters-appt-2004": {
   "finding": "page 1: 2004 appointment letter (Bus Attendant): post, category, qualifications, joining date, employee number, Society signature block, fictional-letter note.",
-  "source_sha256": "66d61b43eaa6bd852dfb032442b7871da094dccbd13b15d3b996076ffc544350",
+  "source_sha256": "595edca11fc2a5cc1441f8cfe2f622ab346d5d60fe77987f222bd08c53a61726",
   "verdict": "ok"
  },
  "appointment-letters-appt-2022": {
   "finding": "page 1: 2022 replacement appointment letter: names the holder the post passes from (Tushar Soni) and the Manager by name.",
-  "source_sha256": "c42986e89a9de0eb650706d99e837db3de0136238ad986434e1225956bdfc0c3",
+  "source_sha256": "6e61535663dbca318ee93c9d00f966c4db474e26d3b00f041e1e11c2236f937d",
   "verdict": "ok"
  },
  "authority-orders-auth": {
   "finding": "page 1: Office order 2022-23/001: Class teacher change for Balvatika-II-E with effect from 1 April 2022, handover sentence with 'Class teacher' capitalised, fields and copy line.",
-  "source_sha256": "eb93329ce4c801b56901f59ad66923485bdfaba911d7409d107ea9e47fd7a8bf",
+  "source_sha256": "0220a01090c1f79677ddd7229691367c1f071c3bb6814b449bd1cc7de0a4dfe8",
   "verdict": "ok"
  },
  "board-statements-main": {
   "finding": "page 1: Simulated Class X main statement: SIMULATED RESULT heading and notice, candidate fields, six subjects with theory/internal/total/grade, PASS, synthetic-distribution note.",
-  "source_sha256": "472c21616efa17041c09b528b8ba6cf44b4b60864dee0570fb19dd7240a1be75",
+  "source_sha256": "484b04244c46535b99540d1b1a0cf6cf67a73db54c911935ffcec22e6ddc3349",
   "verdict": "ok"
  },
  "board-statements-second": {
   "finding": "page 1: Simulated Class X second-examination statement: title without the repeated Class, papers sat at this sitting named (Science, Social Science) with the better-of-two note.",
-  "source_sha256": "aaf6f20c7f9fe9b88a9c10b2c08b9ad1d517083fe4f573c1548294eb811411df",
+  "source_sha256": "84b7d8ef5246d068b77af395147f1070edfe0f48da0b277f3cf1dc73cef46225",
   "verdict": "ok"
  },
  "board-statements-supplementary": {
   "finding": "page 1: Simulated Class XII supplementary statement: title without the repeated Class, the supplementary paper named, other subjects carried from the main examination.",
-  "source_sha256": "5571dc7eebec35a0259779c2c35ec84b028877c93833b82185e03692cb6af46f",
+  "source_sha256": "5c3b4275eb5e66cf7dd0f774857cfd4d4719d36afa597089164f70311e33cc43",
   "verdict": "ok"
  },
  "board-statements-v2": {
   "finding": "page 1: Amended Class X statement version 2: the notice names the statement replaced (13 May 2022) and reads as a sentence; the amended Science total of 87 carries the grade its cut points give (A2), not the old one.",
-  "source_sha256": "0749666d28d3417c555a4b7b222d1afddcb204c23ee46707e4cf34cf626d07f4",
+  "source_sha256": "f6c9a9a5db2f37817984b8c9b2212a4c2775808638d777c3a94829ada4e19e7f",
   "verdict": "ok"
  },
  "fixture-rep-jpeg-01": {
@@ -51,12 +51,12 @@
  },
  "fixture-rep-pdf-01": {
   "finding": "page 1: Representative admission form PDF (Balvatika-I, 2024-25) with no brother or sister at the school; all fields readable.",
-  "source_sha256": "02bd873894dd6354a6fa07dd0a2b5875b75dc555f687cf6a5f417c2695610562",
+  "source_sha256": "ce4b0a14d3a8d030d25c9337a9890993eee601ba5f93679ed964ed333cc23d61",
   "verdict": "ok"
  },
  "fixture-rep-pdf-02": {
   "finding": "page 1: Representative admission form PDF (Balvatika-I, 2025-26) with a twin admitted together; the twin's name and admission number printed.",
-  "source_sha256": "7bf8725f80163628125eae2f81b22f75b15cf318ac52febb16e873140e136534",
+  "source_sha256": "e08068afff6757259df0e151f721cb34ab613a407ba3553b808919e57d220153",
   "verdict": "ok"
  },
  "fixture-rep-png-02": {
@@ -76,172 +76,172 @@
  },
  "institutional-packet-01-profile": {
   "finding": "page 1: School profile and handbook 2026-27: fictional school facts, Term I 1 April-30 September 2026 and Term II 1 October 2026-31 March 2027, school day and working days, 15 Classes x 5 Sections x 175 places = 2,625 at opening, houses table continuing to page 2.",
-  "source_sha256": "e5bb2b157d44d968b99b0d28ddf09d68c9b6d3b8fa6fdc65617aab3a6da262e5",
+  "source_sha256": "3a7682b433d087db04fd670522eb057af7d73e36c9a9499390d6c8b671fe0f4f",
   "verdict": "ok"
  },
  "institutional-packet-02-calendar": {
   "finding": "page 1: Calendar 2026-27 v1: 230 I-XII and 208 Balvatika school days (the brief's table), summer 21 May-30 June, winter 1-7 January; closures named from the 2026 Delhi list (Good Friday, Buddha Purnima, Bakrid, Muharram, Independence Day, Milad-un-Nabi, Janmashtami, Gandhi Jayanti, Dussehra, Valmiki Jayanti); PTM 1 on 11 July (a 2nd Saturday), PT1 by stage, mid-year 8-16 September, reports 25 September.",
-  "source_sha256": "8bad8ac1b132835037fadc2de2ced9c4918387569d16231be29d484c0c158e5f",
+  "source_sha256": "5783396885d0e37c1cb87bd6a56e623ef739639c12ae41c9e35d0d2161849653",
   "verdict": "ok"
  },
  "institutional-packet-05-staff": {
   "finding": "page 1: Staff and school authority 2026-27: 286 posts by category, who decides what with the stage coordinators in stage order (Balvatika-I to II, III-V, VI-VIII, IX-X, XI-XII), heads of department, house masters, council advisers, records and accounts officers; columns hold their text.",
-  "source_sha256": "ee7d5e9d96ac107497087bd2238efbaeea5ab2afb67c38fef1d4e8aed55ffc84",
+  "source_sha256": "a7afb5baa17c082d0e59b7187d33f160e99400882abe5f96b03679d350580349",
   "verdict": "ok"
  },
  "institutional-packet-07-transport": {
   "finding": "page 1: Transport handbook 2026-27: rules, 3 Balvatika and 18 I-XII routes whose mornings end by 8:20 and 7:20, riders at most 48 a bus, fictional-service note.",
-  "source_sha256": "ecfda3922aaa2e5da3504c031de23664e7410dfaf96aeb6fb1f1992a88d63a32",
+  "source_sha256": "688cdde78642a812ea9de4d65dff3d8b46a1d8085f25c4c11aa8115a8c7a8563",
   "verdict": "ok"
  },
  "institutional-packet-10-safety": {
   "finding": "page 1: Safety and inclusion summary 2026-27: fictional-records notice, 54 support plans by area of need, the visiting medical service (22 visits), transport validity record counts.",
-  "source_sha256": "56c547e070b603a262f2445a320bfc4368e311929df54175afb84ffad7dcc2cb",
+  "source_sha256": "7f2e4fdf04ac09c90fd3bbf67fe084e9980c1fdd9ad1c9aa4eb1e442259a77c4",
   "verdict": "ok"
  },
  "institutional-packet-12-circular": {
   "finding": "page 1: Mid-year examinations circular 2026-27: Classes III to XII, 8-16 September 2026 = 7 working days (12 September a 2nd Saturday, 13 a Sunday), reports on 25 September 2026, the Principal's signature.",
-  "source_sha256": "c38ebcd7a2f773498279c291cc2f5c345944960e2848c6188269e350a3eaad46",
+  "source_sha256": "cefad839b56b8f9fea186ea75c42337c80389d2d59edef280ce4542527ac1893",
   "verdict": "ok"
  },
  "orientation-notices-orientation": {
   "finding": "page 1: New Class IX orientation notice 2026-27, dated 4 April 2026, for Saturday 11 April 2026 (a closed 2nd Saturday): agenda for the new scheme and the note that it applies from 1 April 2026 for every component, the third language included (officially compulsory from 1 July 2026).",
-  "source_sha256": "5fc588cb2deed2a9ddaff2fbb8df70c959d2311d30703fcf9744f3205c4a7a2e",
+  "source_sha256": "f4ebade98016c51ee714bda196a257e8b5751c28a6448e15a41508488e3d4205",
   "verdict": "ok"
  },
  "ptm-circulars-moved": {
   "finding": "page 1: Circular for a PTM moved off a holiday Saturday: gives the reason, the rule and the new date.",
-  "source_sha256": "c5b27ff03d781baa890c6fdaca6627b8a7853517154293d6ee73e686b787b0f2",
+  "source_sha256": "58d882113e9c5c970429f851173f6e3c5f49eabbeeee7e9363060ee43376a3c0",
   "verdict": "ok"
  },
  "ptm-circulars-ptm-2": {
   "finding": "page 1: PTM 2 circular 2021-22: date, time, place, the four mid-year topics and the slot arrangement.",
-  "source_sha256": "964b28af5276bb87197e2b313b521c063cecf83924e8cb5917be20afb611ee94",
+  "source_sha256": "54cf05ce1d030658f72a83d6c76eaedd96af6e010c127713d5cce449cdea3389",
   "verdict": "ok"
  },
  "ptm-circulars-ptm-4": {
   "finding": "page 1: PTM 4 circular 2021-22: annual-report topics including next session's subject choices.",
-  "source_sha256": "11142d16a4422075ffcf5b1ad1d602ab12c81a8468c35fd01a9cb142c1939a3e",
+  "source_sha256": "5de79e15e5e7c3dc50e5c8b6785d87a730cb5cc9a3fb7d16acc45acb254714d0",
   "verdict": "ok"
  },
  "report-foundational-annual": {
   "finding": "page 1: Balvatika-I annual card: letterhead, card line, fields, attendance (182 + 0 of 207 = 88%), six learning areas on HPC levels, teacher summary, child's words, parent input from PTM 3, promotion line and signatures all present and readable; nothing clipped.",
-  "source_sha256": "8111cce0e198879b55796037f929562203d3b438ac6688daf5433eaaca8fa349",
+  "source_sha256": "7b099bcef9ddeaf51330fdde0712831801a2f7d634bea9140f5959aae6690892",
   "verdict": "ok"
  },
  "report-foundational-annual-corrected": {
   "finding": "page 1: Corrected Class I annual card (2022-23): narrative correction notice, all six areas Advanced, promotion to Class II line.",
-  "source_sha256": "507691d9b6b063acbf530dad9512b06dba116c65334e4d12f6c624f4d3bb10bb",
+  "source_sha256": "d3547538cf8c3ec8ed620c2df809ade649cff883ca5afc1e23977d230072ecb3",
   "verdict": "ok"
  },
  "report-foundational-annual-corrected-stage-end": {
   "finding": "page 2: Class II stage-end page with three sessions (Balvatika-III, I, II): attendance per year, earlier-years note, stage paragraph with average attendance and the focus for the Preparatory stage.",
-  "source_sha256": "7d3214aadb262cef05f5206f2c1516815d3b7644a6e928ff035d07bfc6993d94",
+  "source_sha256": "e7b94f97e6352151bb339f68303e621ced0d71da20bc4609123e5737ef0fe4c6",
   "verdict": "ok"
  },
  "report-foundational-annual-stage-end": {
   "finding": "page 2: Class II stage-end page: one session in the record with the earlier-years note, attendance to one decimal, 'No marks at this stage', a stage paragraph that does not repeat the year's narrative, signatures.",
-  "source_sha256": "a14456c0b6fd7fa94141d17e899f0eefabf773fecddc82ddbb475c7d397c6065",
+  "source_sha256": "520b8deaf256eeba09ac6e1768a4d1cb44771c3a4fb55911026cf66cfb7033f9",
   "verdict": "ok"
  },
  "report-foundational-mid_year": {
   "finding": "page 1: Balvatika-I mid-year card: 92 school days to 24 September, learning areas mixing Beginner and Proficient, summary whose next step matches a Beginner area, no parent input recorded line.",
-  "source_sha256": "65556ef4b9ef28fdd1363bde76aea74c911685fc7ef5bfcd3346e7228106f5b1",
+  "source_sha256": "a4843f97c2f0296810272694819a5bf5900618ea0bf715033ccca05d5fbe6d5d",
   "verdict": "ok"
  },
  "report-foundational-mid_year-corrected": {
   "finding": "page 1: Corrected Balvatika-I mid-year card: the name printed as 'Tejas Chaudhry' is corrected to 'Tejas Chaudhary', explained as a printed spelling variant with the register spelling restored; the fields show the corrected name.",
-  "source_sha256": "5ed666be59c20288bb82784716a265cccddf6cd5c5c4fc0037bbfdb66af806a5",
+  "source_sha256": "70ba5952b885cb27020da3ee7fdbb6c170465258ba98581dd95e2b53099e68c6",
   "verdict": "ok"
  },
  "report-middle-annual": {
   "finding": "page 1: Class VI annual card: six core subjects with Delhi 20 + 50 + 30 make-up (English mid-year 50/60 scaled to 17, annual 50/60 to 42), 'Recorded' results for a no-detention Class, assessment record.",
-  "source_sha256": "fb3a005e25114b61752f18ed1c0a946efd97e45f1047c465ffae45c124b3a1f5",
+  "source_sha256": "1f49c2d8f51d482c38837ce4d2184e7e3b10f186df27b494dab4d8b65a0a5253",
   "verdict": "ok"
  },
  "report-middle-annual-corrected": {
   "finding": "page 1: Corrected Class VII annual card (2021-22, VII-E): English annual mark 13 to 15 after re-totalling; the assessment record shows 15/60 and the make-up 13/50 (12.5 rounded half-up); 'Recorded' results in a no-detention Class; columns hold their text.",
-  "source_sha256": "d685260ebfd5efaea4d653048a37fb3863c02dabb60d9e02a15917e45d83f4db",
+  "source_sha256": "f55e1e11622b3d0ff94f6bac2877ceb6639065c87759486bc391883460a83e56",
   "verdict": "ok"
  },
  "report-middle-annual-corrected-stage-end": {
   "finding": "page 4: Class VIII stage-end page of a corrected card (2022-23): VII and VIII with attendance and means to one decimal, the earlier-years note, a stage paragraph with the focus for Classes IX and X.",
-  "source_sha256": "ffc45500992373f03fa2fb292fbb5fce0a870ab647de3a9e3fc09c06511e9148",
+  "source_sha256": "fdd7d7519a3ed1d120d1a60fe21091531fc63df81f7995b19e3194c63f958836",
   "verdict": "ok"
  },
  "report-middle-annual-stage-end": {
   "finding": "page 4: Class VIII stage-end page: the mean subject total now prints to one decimal (was 70.1667), stage paragraph distinct from the narrative.",
-  "source_sha256": "6fbc23c1bfe7b15a58e0789ab7d5da56e118984c4a89f8d7e105b1a5ad31bb2e",
+  "source_sha256": "d1b77e4afecbe92c35d2df5de8384c3dd050460334d0b9013cb673108aa17f2c",
   "verdict": "ok"
  },
  "report-middle-mid_year": {
   "finding": "page 1: Class VI mid-year card: six subjects with PT1 and mid-year marks, other areas including Kaushal Bodh, teacher summary, pupil's words, PTM 1 input.",
-  "source_sha256": "0699684cb34f3967c982e84f49f8f0603e2d7721bfebd5585ab65e751ddcc427",
+  "source_sha256": "d8e10716e67b78ccb40ae44ec1f91c26df6355b54fb6b765c00e7ad65139c25e",
   "verdict": "ok"
  },
  "report-middle-mid_year-corrected": {
   "finding": "page 1: Corrected Class VI mid-year card: days present corrected 101 to 102 with the register unchanged; periodic test 1 and mid-year marks for six subjects; other areas, summary and pupil's words.",
-  "source_sha256": "54dc9dab098739b1ba86bbf1daad8c81d814b9b88c86ed0537b3748e6e7eb7e8",
+  "source_sha256": "e6c8ff689f98e382dc17401b7bb29f2ec1769e59d7c5caa996cb82c9344e6fba",
   "verdict": "ok"
  },
  "report-preparatory-annual": {
   "finding": "page 1: Class III annual card: four core subjects, make-up recomputes (English 18 + 43 + 26 = 87; mid-year 46/50 scaled to 18), PT1 absence with its re-test on 20 July after the series ('Absent (approved)' wraps inside the Marks column), assessment record continues to page 2; columns hold their text.",
-  "source_sha256": "6fd537dca9ea754115d6b665318987d12a13ea1ad423be5a4c8c8cd0a3a12a65",
+  "source_sha256": "8514f84b21a4f45f732ac38819ce7ad482865466ff36222ff1fd126a591a802c",
   "verdict": "ok"
  },
  "report-preparatory-annual-corrected-stage-end": {
   "finding": "page 3: Class V stage-end page of a corrected card (2023-24): Classes III to V with attendance and the mean subject total to one decimal, the stage paragraph distinct from the year's narrative, the stage summary's own issue date (22 March 2024).",
-  "source_sha256": "069630d97b58c5b4cd9c50d1f7376dbd450cd4a4f260a7825807fa866bfb1e29",
+  "source_sha256": "e327192fa673f842be3766697e46df0ad7d71fde8620617b7b1ebdfb465d273e",
   "verdict": "ok"
  },
  "report-preparatory-annual-stage-end": {
   "finding": "page 3: Class V stage-end page: session table with attendance and the mean subject total to one decimal, earlier-years note, stage paragraph distinct from the year's narrative.",
-  "source_sha256": "cb9569b48a6eaa0cd21908c5349f009439770067492c7164d8f6434218a96220",
+  "source_sha256": "9083a1e7af23a014482906c841184529664a670ec1e3eaeb73aa5ee8d1369cab",
   "verdict": "ok"
  },
  "report-preparatory-mid_year": {
   "finding": "page 1: Class III mid-year card: assessment record only (no annexure before the annual), a PT1 absence with its re-test on 20 July, the day after the test series; other areas on the Delhi three-point scale, pupil's self-assessment and PTM 1 input.",
-  "source_sha256": "4971974225888a9a7cf406016e38fb678b527ad33ae7e1a0d06cdb2e95096fc1",
+  "source_sha256": "96b76b5f0f736a6342912d83bc42a8f859f812df7a054afe38be5e58878e9f1c",
   "verdict": "ok"
  },
  "report-preparatory-mid_year-corrected": {
   "finding": "page 1: Corrected Class III mid-year card: days present corrected 102 to 103 with the register unchanged; attendance table shows 103 of 103 = 100%.",
-  "source_sha256": "8dfd0c097eb215784d5aa547cfbd509f62a19ca25f944d4a5b13c49c10e4398f",
+  "source_sha256": "353b9c50de38442c67e2e46127f99024780baac6a68594748297b707c4fa2fb4",
   "verdict": "ok"
  },
  "report-secondary-annual": {
   "finding": "page 1: Class IX annual card (legacy scheme): Delhi 30 + 50 + 20 make-up, grades and Pass, IT 402 theory 43/50 + practical 45/50 = 88; long subject names wrap inside the Subject column.",
-  "source_sha256": "58437aabc359940fb9acbe43f8396db85d33549108fc1a78302abd6ae1ab416a",
+  "source_sha256": "f8340eadae2e93bb2476435fe34107cbc4cb00a4e404944812c7b09d4aa156c2",
   "verdict": "ok"
  },
  "report-secondary-annual-corrected": {
   "finding": "page 1: Corrected Class IX annual card (2021-22, legacy scheme): the notice explains a narrative correction (a sentence about another pupil removed); results with grades and Pass; a PT1 absence with its re-test a week later; subject names wrap inside their column.",
-  "source_sha256": "8ebd28a4549f78aaf69f6211f72ca86f833858398c2565bd289dc88c85fceae6",
+  "source_sha256": "6175993fce5ec486bbfea7a7a41112e22b66ed5f73509669c147917eb06acbdd",
   "verdict": "ok"
  },
  "report-secondary-annual-corrected-stage-end": {
   "finding": "page 3: Class XII stage-end page of a corrected annual card: XI with its mean subject total (77.2) and XII as 'Board subjects', average attendance, the stage's clearest strength, 'completes the school course', and the Board result shown as awaited.",
-  "source_sha256": "f4e329277a7e7a2214ab5253c38fe2f4eb4e6e10d4ab2833d732c5e87670d305",
+  "source_sha256": "38bfc6906e40fb7ea885ceda771a07e5393b0d329489f16f2e0611c5933438e1",
   "verdict": "ok"
  },
  "report-secondary-annual-stage-end": {
   "finding": "page 3: Class X stage-end page: 'Board subjects (no school total)', Board result shown as awaited, stage paragraph with the focus for Classes XI and XII.",
-  "source_sha256": "8e41059a69709070906c00001ee7c639e2e7a3231c0603f19b58b7eaef9a9069",
+  "source_sha256": "4b8fb5a21707285f53530b7371c7a0d53221fee770984677ad9a5b66626205d4",
   "verdict": "ok"
  },
  "report-secondary-mid_year": {
   "finding": "page 1: Class IX mid-year card: periodic test 1 and mid-year papers per subject, IT theory and practical, CBSE five-point co-scholastic areas, readable throughout.",
-  "source_sha256": "cad536d5ea51ffc914c45f84eb36d0021aca5fd28ba59a1a5879c33c3e757856",
+  "source_sha256": "63ab589af37e65799bd882cc8cad3c2f3e5dbc407836b126a23e0c652762598e",
   "verdict": "ok"
  },
  "report-secondary-mid_year-corrected": {
   "finding": "page 1: Corrected Class XI mid-year card: narrative correction notice; each paper on its own day (English 8, History 13, Economics 14, Political Science 15, Psychology 16 September) with the Psychology practical in the practical week of late August; internal checkpoints shown; nine-point co-scholastic grades.",
-  "source_sha256": "cad1ff53f7372ecb19c87672a829748f8e6781c072aaf6204615e9cddd6a299f",
+  "source_sha256": "3c90c80382e68adfe133fd59886c83b6e43af47e94f26c58f25f09a2f36ecf5b",
   "verdict": "ok"
  },
  "xii-completion-registers-2026-27": {
   "finding": "page 1 (of 6): Class XII completion register 2026-27 dated 31 March 2027: course completed 31-03-2027 for every pupil, simulated Board outcome PENDING with no outcome date or statement; the last page says the session's Board results are issued after the record cutoff (checked in its text).",
-  "source_sha256": "56809d35b794b0b0bd6df4bfed880dff2cc95e9f332f511bc9bb06407aded9d7",
+  "source_sha256": "66dae0485507b607a37c5f97a9efb69cbcef7235fb19c0e8c8fa4a3a647860ac",
   "verdict": "ok"
  }
 }

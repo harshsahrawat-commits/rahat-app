@@ -3,7 +3,7 @@ purpose: What the offline NextGen package must contain and how it is checked
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-15 at e257c50
+verified: 2026-10-15 at 985bba4
 ---
 # NextGen complete offline package contract
 

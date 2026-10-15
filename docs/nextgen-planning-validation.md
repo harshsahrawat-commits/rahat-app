@@ -3,7 +3,7 @@ purpose: The planning arithmetic behind the NextGen brief, reproduced by scripts
 read_when: Changing docs/nextgen-plan.json or the NextGen brief, or before generating the NextGen package
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-15 at e257c50
+verified: 2026-10-15 at 985bba4
 ---
 
 # NextGen brief: planning validation

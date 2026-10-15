@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-15 at e257c50
+verified: 2026-10-15 at 985bba4
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -287,10 +287,13 @@ produce a reviewable brief without requiring the school to understand data field
 
 ### 4. Design and generate the NextGen data package
 
-**Version 2 (the sixth session, 2026–27) is under way:** the founder added
-2026–27 on 15 October 2026, with records stopping on 31 March 2027, and moved the
-new IX scheme to its real year. The founder approved its revised brief that day; the
-package goes to `artifacts/nextgen/v2/`, beside version 1 below.
+**Version 2 done 15 October 2026 (the sixth session, 2026–27):** the founder added
+2026–27 that day, with records stopping on 31 March 2027, moved the new IX scheme
+to its real year and approved the revised brief. The package is in
+`artifacts/nextgen/v2/` with its archive `nextgen-v2.zip`, beside version 1 below:
+59 independent checks pass with zero failures (two new ones: nothing dated after
+the cutoff, and version 1's people unchanged), the manifest is complete, and a
+second generation reproduces every file and the archive byte for byte.
 
 **Done 13 October 2026.** The package is in `artifacts/nextgen/v1/` (records,
 documents, fixtures, `README.md`, `manifest.json`) with its archive beside it;

@@ -3,7 +3,7 @@ purpose: The approved description of NextGen, the fictional CBSE school whose ma
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-15 at e257c50
+verified: 2026-10-15 at 985bba4
 ---
 # NextGen school brief
 
@@ -580,7 +580,9 @@ after the founder approved this revision that day; it does not change version 1'
 generation (item 4) is done for version 1: 57 independent checks pass with zero
 failures, the manifest is complete and a second generation reproduces the package
 byte for byte. Version 2, which adds 2026–27, was approved by the founder on
-15 October 2026 and is generated into `artifacts/nextgen/v2/`. No database loading or backend work is authorised; loading waits
+15 October 2026 and generated into `artifacts/nextgen/v2/` the same day: 59
+independent checks pass with zero failures, the manifest is complete and a second
+generation reproduces it byte for byte. No database loading or backend work is authorised; loading waits
 for the loading dock and the done-gate.
 
 **Version 2 decisions** (the founder, 15 October 2026):
