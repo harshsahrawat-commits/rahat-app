@@ -1,7 +1,7 @@
 """Pupils' subject choices and the XI stream placement, made once and continued.
 
 Brief section 3: IX pupils choose Hindi or Sanskrit (the other becomes R3 for
-the new 2025-26 IX scheme) and may opt for IT 402; X pupils choose the
+the new 2026-27 IX scheme) and may opt for IT 402; X pupils choose the
 Standard or Basic Mathematics Board paper at registration; XI pupils are placed
 in Science (Sections A/B, 70), Commerce (C/D, 70) or Humanities (E, 35) with a
 combination and an optional sixth subject. Opening cohorts start from the

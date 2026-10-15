@@ -24,7 +24,7 @@ from .assessment import fstr, half_up
 from .calendar import session_calendar
 from .curriculum import SENIOR_EXTERNAL_DAY, SENIOR_PAPER_DAY, SENIOR_SUBJECTS, X_BOARD_DAY
 from .ids import uid
-from .plan import CLASSES, SESSION_YEARS, session_label
+from .plan import CLASSES, SESSION_YEARS, after_cutoff, session_label
 from .rng import stream
 
 X_SUBJECTS = {"ENG184": ("184", "English Language and Literature"), "HINB085": ("085", "Hindi Course-B"),
@@ -53,6 +53,7 @@ class Board:
         self.candidates, self.entries, self.submissions, self.examiners = [], [], [], []
         self.attempts, self.statements, self.reference, self.completions = [], [], [], []
         self.final = {}  # (pupil, year) -> {"status", "result_date", "statement_id"}
+        self.pending = []  # (pupil, year): papers sat, result due after the record cutoff (not generated)
 
     def build(self):
         for year in SESSION_YEARS:
@@ -63,7 +64,8 @@ class Board:
             self._cohort("X")
             self._cohort("XII")
             self._examiner_assignments()
-            self._amendments()
+            if not after_cutoff(self.calendar.board["x_result"]):
+                self._amendments()  # amendments follow issued results
             self._completions()
         return self
 
@@ -98,7 +100,9 @@ class Board:
         groups, pop = self.world.groups, self.world.population
         members = sorted(k for k in pop.enrolled(self.year) if groups.enrolments[(k, self.year)]["class"] == class_name)
         planned_count = X_SECOND_COMPARTMENT if class_name == "X" else XII_SUPPLEMENTARY
-        planned = set(self.rng.sample(members[30:-30] if len(members) > 80 else members, planned_count))
+        # Results issued after the record cutoff are not generated: the candidates sit their papers, results stay pending.
+        pending = after_cutoff(self.calendar.board["x_result" if class_name == "X" else "xii_result"])
+        planned = set() if pending else set(self.rng.sample(members[30:-30] if len(members) > 80 else members, planned_count))
         theory_days = self.calendar.board["x_theory_days" if class_name == "X" else "xii_theory_days"]
         cuts = self.cut_points.setdefault(class_name, {})  # kept for amendments, which re-grade an amended subject
         results = {}
@@ -122,7 +126,7 @@ class Board:
             subject_results = []
             for course in subjects:
                 code, title, theory_max, internal_max = self._subject_meta(key, class_name, course)
-                if code not in cuts:
+                if code not in cuts and not pending:
                     cuts[code] = self._cuts(class_name, code)
                 entry_id = uid("board_entry", f"{key}:{self.year}:{course}")
                 self.entries.append({"id": entry_id, "candidate_id": candidate_id, "subject_code": code, "title": title,
@@ -137,6 +141,12 @@ class Board:
                                          "external_examiner": examiners.get("external"), "confidential_until_result": True})
                 # one date per Board paper, whoever sits it (curriculum.X_BOARD_DAY / SENIOR_PAPER_DAY)
                 date = theory_days[(X_BOARD_DAY if class_name == "X" else SENIOR_PAPER_DAY)[course]]
+                if pending:
+                    self.attempts.append({"id": uid("board_attempt", f"{key}:{self.year}:{course}:main"), "candidate_id": candidate_id,
+                                          "entry_id": entry_id, "attempt": "main", "date": date.isoformat(), "status": "appeared",
+                                          "theory_raw": None, "theory_max": theory_max,
+                                          "note": "result due after the record cutoff"})
+                    continue
                 theory = half_up(F(proportion(key, area_of(course), self.year, f"board:{class_name}:{course}", difficulty=0.1)).limit_denominator(10 ** 6) * theory_max)
                 if course == fail_subject:
                     # Fails under both readings in the theory paper alone (15% of the theory maximum keeps the total
@@ -152,11 +162,16 @@ class Board:
                                         "internal": internal, "internal_max": internal_max, "total": total,
                                         "grade": self.grade(total, cuts[code], passed), "result": "PASS" if passed else "FAIL",
                                         "attempt_id": attempt_id, "submission_id": submission_id})
+            if pending:
+                self.pending.append((key, self.year))
+                continue
             status = "PASS" if all(s["result"] == "PASS" for s in subject_results) else ("COMPARTMENT" if class_name == "X" else "SUPPLEMENTARY")
             result_date = self.calendar.board["x_result" if class_name == "X" else "xii_result"]
             statement = self._statement(key, candidate_id, class_name, "main", 1, result_date, subject_results, status)
             results[key] = (candidate_id, subject_results, statement)
             self.final[(key, self.year)] = {"status": status, "result_date": result_date.isoformat(), "statement_id": statement["id"]}
+        if pending:
+            return
         if class_name == "X":
             self._second_opportunity(results, cuts)
         else:
@@ -358,10 +373,11 @@ class Board:
     def _completions(self):
         groups, pop = self.world.groups, self.world.population
         for key in sorted(k for k in pop.enrolled(self.year) if groups.enrolments[(k, self.year)]["class"] == "XII"):
-            final = self.final[(key, self.year)]
+            # The school course ends on 31 March; a Board result due after the record cutoff is recorded as pending.
+            final = self.final.get((key, self.year)) or {"status": "PENDING", "result_date": None, "statement_id": None}
             self.completions.append({"id": uid("xii_completion", f"{key}:{self.year}"), "pupil_id": pop.pupils[key]["id"],
                                      "enrolment_id": groups.enrolments[(key, self.year)]["id"], "session": session_label(self.year),
                                      "school_course_completed_on": f"{self.year + 1}-03-31",
                                      "board_outcome": final["status"], "board_outcome_date": final["result_date"],
                                      "board_statement_id": final["statement_id"],
-                                     "recorded_at": f"{final['result_date']}T16:00:00+05:30"})
+                                     "recorded_at": f"{final['result_date'] or f'{self.year + 1}-03-31'}T16:00:00+05:30"})

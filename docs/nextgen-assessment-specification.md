@@ -3,13 +3,16 @@ purpose: The assessment and reporting rules the NextGen records follow, with the
 read_when: Generating or checking the NextGen package, or changing the NextGen plan
 kind: plan
 delete_when: The NextGen package is generated, validated and loaded, and anything lasting has moved into the living documents
-verified: 2026-10-13 at 5d4d885
+verified: 2026-10-15 at 985bba4
 ---
 # NextGen assessment specification
 
 **Final version 1, approved 29 September 2026. School data generated and validated
 from it on 12–13 October 2026, ahead of the pre-load done-gate in the
 [onboarding plan](school-onboarding-plan.md) by the founder's order of 9 October 2026.**
+**Version 2: revised and approved by the founder on 15 October 2026.** It adds the
+sixth session, 2026–27, whose records stop on 31 March 2027, and moves the new IX
+scheme to its real year (below); every other rule is unchanged.
 This supersedes the historical suggestions in the earlier research notes, whose
 sources and page locators are now in this document, the
 [current rulebook](nextgen-current-rulebook.md) and the
@@ -24,13 +27,17 @@ has its official publication/effective dates and its **separate simulated
 applicability**, with a source URL, page/section and checksum. Do not change the
 publication year printed on an official reference to fit the simulated dates.
 
-The new IX scheme applies to the final simulated 2025–26 IX cohort, from 1 April
-2025 for every component, R3 included (the founder's decision of 1 October 2026,
-#191; officially R3 became compulsory from 1 July 2026). Earlier IX
-and every in-scope X cohort use their continuing-course version. Lower-stage
-and senior-secondary requirements are frozen across the five synthetic years.
-This preserves the founder's accepted transition rather than inventing a fresh
-transition every year. No pandemic two-term scheme is recreated.
+The new IX scheme applies to the 2026–27 IX cohort, its real year, from 1 April
+2026 for every component, R3 included (the founder's decisions of 1 October 2026,
+#191, one start date for everything, and of 15 October 2026, the real year;
+officially R3 became compulsory from 1 July 2026). Version 1, which ended in
+2025–26, applied it a year early to that session's IX cohort; in version 2 the
+2025–26 IX cohort returns to the continuing course. Earlier IX and every in-scope
+X cohort, including X in 2026–27 (Acad-49/2026: continuing X keeps two languages
+in 2026–27), use their continuing-course version. Lower-stage and
+senior-secondary requirements are frozen across the six sessions. This preserves
+the founder's accepted transition rather than inventing a fresh transition every
+year. No pandemic two-term scheme is recreated.
 
 The July 2022 Delhi assessment table is the selected IX/XI weighting basis;
 the different weights in its 2019 promotion enclosure are not the operative
@@ -143,7 +150,7 @@ and condonation §11. Encode these precisely from the pinned PDF, not as a gener
 single pass mark. The order applies officially from 2023–24 and expressly
 includes recognised unaided schools; the endorsement confirms private-school
 application from 2023–24 and parent notification. Record 2023–24 as the official
-effective date, separate from the simulated applicability in all five sessions.
+effective date, separate from the simulated applicability in all six sessions.
 
 ## IX and continuing X school/internal assessment
 
@@ -182,7 +189,7 @@ p.3 (`it402-ix-2026`); [X IT](https://cbseacademic.nic.in/web_material/Curriculu
 pp.2–3 (`it402-x-2026`, pinned 12 October 2026): practical 50 = practical
 examination 20 + viva voce 10 + project 10 + practical file 10.
 
-### New IX compulsory areas in simulated 2025–26
+### New IX compulsory areas in 2026–27
 
 | Area | Selected assessment |
 | --- | --- |
@@ -221,15 +228,17 @@ for compartment is at most three failed core subjects; failed theory/practical
 components and carried components remain distinct. Applicable internal reassessment
 requires the specified authority evidence. Unsuccessful/ineligible pupils receive
 the prescribed essential-repeat outcome. Schedule compartment in April's
-second/third week. Basis: Delhi order 619–629, 17 August 2026, §§13–17, preserved
+second/third week. For the 2026–27 IX cohort that April (2027) falls after the
+31 March 2027 cutoff, so a pupil awaiting compartment keeps a pending outcome. Basis: Delhi order 619–629, 17 August 2026, §§13–17, preserved
 on [Loreto's official notice page](https://www.loretodelhi.com/menu/Notices/FullNotice.aspx?NId=396).
 
 Do **not** carry that order's original R3 Board-entry prohibition into the package.
 A 19 August 2026 Delhi correction was reported, but its original was never
 retrieved; do not claim it was verified. The prohibition conflicts with CBSE's [15 May clarification](https://cbseacademic.nic.in/web_material/Circulars/2026/33_Circular_2026.pdf)
-and is outside the new IX cohort's in-scope years. The [10 July circular](https://cbseacademic.nic.in/web_material/Circulars/2026/49_Circular_2026.pdf)
+and is outside the new IX cohort's in-scope years: that cohort reaches X in
+2027–28, which is not generated. The [10 July circular](https://cbseacademic.nic.in/web_material/Circulars/2026/49_Circular_2026.pdf)
 separately governs later R3 qualification for the pass certificate. No future
-Class X result is invented to demonstrate a regulation beyond the five sessions.
+Class X result is invented to demonstrate a regulation beyond the six sessions.
 
 **Earlier IX promotion:** apply the continuing five-main-subject scheme under
 Delhi's reinstated rules: 33 overall in each main subject and the 25% annual
@@ -358,9 +367,13 @@ February–March, May for X's second opportunity, and July for XII supplementary
 results and corrections may fall after the school session ends.
 
 Plan 20 X second-opportunity candidates per session (15 improvement and 5
-single-subject compartment) and five XII single-subject supplementary candidates.
-They are selected from eligible, coherently scored pupils; all finish their
-in-scope Board outcome by the September cutoff. Use the original [25 June 2025
+single-subject compartment) and five XII single-subject supplementary candidates
+for each of 2021–22 to 2025–26. They are selected from eligible, coherently scored
+pupils; all finish their in-scope Board outcome by 28 September of the following
+year, inside the 31 March 2027 cutoff. The 2027 examinations of 2026–27 are sat in
+February and March 2027, but their results, second opportunity and supplementaries
+fall after the cutoff and are not generated: those candidates' outcomes stay
+pending. Use the original [25 June 2025
 policy](https://www.cbse.gov.in/cbsenew/documents/PR_Two_Board_Examinations_Class_X_2026_25062025.pdf)
 (`board-x-two-opportunities-2026`), English portion PDF pp.4–6,
 not its earlier consultation draft. It applies officially from the 2026
@@ -424,7 +437,8 @@ NextGen's adaptations.
 
 A corrected mark creates a dated correction and new report/result version. The
 previous issued artifact, source evidence and reason remain available. Six planned
-report corrections per session exercise mark correction, name spelling,
+report corrections per session (34 across six sessions: in 2026–27 the annual ones that would fall after the
+31 March 2027 cutoff are not generated) exercise mark correction, name spelling,
 attendance and narrative changes; none alters a person ID. A later correction
 cannot appear in an earlier as-of view.
 
@@ -433,3 +447,5 @@ history, and the generation session of 12–13 October 2026 did so. It is not a 
 future Board case, implemented an assessment backend, or generated every exam
 answer booklet. The [package contract](nextgen-generation-contract.md) defines
 complete record coverage and the separately limited source fixtures precisely.
+Version 2 (15 October 2026) extends it to the sixth session, 2026–27, as set out
+at the top of this document.

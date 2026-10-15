@@ -55,11 +55,11 @@ AREAS = {
         ("work_experience", "Work Experience (SEWA)", ["Plans the SEWA project", "Serves the community", "Documents the experience"], "WE-IXX"),
     ],
     "secondary_new_ix": [
-        ("art_education", "Art Education", ["Visual arts", "Music", "Theatre and dance"], "ARTED-IX25"),
-        ("pewb", "Physical Education and Well-being", ["Practical skills", "Project and sports file", "Well-being practices"], "PEWB-IX25"),
-        ("individuals_in_society", "Individuals in Society", ["Inquiry into a social issue", "Reflection", "Participation"], "IIS-IX25"),
-        ("ctai", "Computational Thinking and AI module", ["Algorithmic thinking", "AI concepts", "Project work"], "CTAI-IX25"),
-        ("vocational", "Vocational Education (Kaushal Vikas)", ["Demonstration of skill", "Site-visit learning", "Portfolio"], "VOC-IX25"),
+        ("art_education", "Art Education", ["Visual arts", "Music", "Theatre and dance"], "ARTED-IX26"),
+        ("pewb", "Physical Education and Well-being", ["Practical skills", "Project and sports file", "Well-being practices"], "PEWB-IX26"),
+        ("individuals_in_society", "Individuals in Society", ["Inquiry into a social issue", "Reflection", "Participation"], "IIS-IX26"),
+        ("ctai", "Computational Thinking and AI module", ["Algorithmic thinking", "AI concepts", "Project work"], "CTAI-IX26"),
+        ("vocational", "Vocational Education (Kaushal Vikas)", ["Demonstration of skill", "Site-visit learning", "Portfolio"], "VOC-IX26"),
     ],
     "senior": [
         ("hpe", "Health and Physical Education", ["Games and sports", "Health and fitness", "Health and activity card"], "HPE-XIXII"),
@@ -207,10 +207,10 @@ class Competency:
                 for course in sorted(courses & set(SENIOR_SUBJECTS)):
                     entries += self._senior_evidence(key, year, class_name, course, rng)
             elif class_name in ("IX", "X"):
-                science = "SCI-IX25" if "SCI-IX25" in courses else "SCI086"
+                science = "SCI-IX26" if "SCI-IX26" in courses else "SCI086"
                 for n in range(1, 11):
                     entries.append((science, "activity", f"Science practical activity {n} (prescribed list)", None))
-                maths = "MATH-IX25" if "MATH-IX25" in courses else "MATH-IXX"
+                maths = "MATH-IX26" if "MATH-IX26" in courses else "MATH-IXX"
                 for n in range(1, 9):
                     entries.append((maths, "activity", f"Mathematics lab activity {n}", None))
                 if "IT402" in courses:

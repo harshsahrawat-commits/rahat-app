@@ -9,13 +9,14 @@ representative (sources/representative), not part of this complete family.
 
 from collections import defaultdict
 
+from ..plan import RECORD_CUTOFF, SESSION_YEARS, session_label
 from .artifacts import ids, selector
 from .registers import name_on
 from .sheets import csv_export
 
-SESSIONS = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26")
+SESSIONS = tuple(session_label(year) for year in SESSION_YEARS)
 CLASS_ORDER = ("Balvatika-I", "Balvatika-II", "Balvatika-III", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
-CUTOFF = "2026-09-28"
+CUTOFF = RECORD_CUTOFF.isoformat()
 METHOD = {"upi": "UPI", "bank_transfer": "Bank transfer", "cash": "Cash", "cheque": "Cheque"}
 
 
@@ -57,7 +58,7 @@ class FeeDocs:
             allocations_by_session[charge["session"]].append(a)
         balances = defaultdict(list)
         for b in canon.all("fee_balances"):
-            balances["2025-26" if b["point"] == "cutoff" else b["point"]].append(b)
+            balances[SESSIONS[-1] if b["point"] == "cutoff" else b["point"]].append(b)
 
         # -- ledgers: one workbook per session and Class ------------------------------------------------
         by_class = defaultdict(list)

@@ -12,11 +12,12 @@ Validity records are fictional and certify nothing.
 
 from collections import defaultdict
 
+from ..plan import SESSION_YEARS, session_label
 from .artifacts import ids, selector
 from .registers import name_on
 from .sheets import csv_export
 
-SESSIONS = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26")
+SESSIONS = tuple(session_label(year) for year in SESSION_YEARS)
 
 
 def words(key):

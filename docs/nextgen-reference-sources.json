@@ -155,7 +155,7 @@
       "bytes": 1749722,
       "checked_on": "2026-09-29",
       "kind": "official",
-      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Delhi notification of 4 December 2025, p.1; only January-March is used."
+      "note": "Government-office calendar dates borrowed as school closures; not a private-school mandate. Delhi notification of 4 December 2025, p.1, read again 15 Oct 2026: version 1 used January-March; version 2 (the 2026-27 session) uses all 18 gazetted holidays of 2026, Diwali on 8 November."
     },
     {
       "id": "cbse-secondary-2026",
@@ -533,7 +533,7 @@
       "reference_filename": "CTAI_SecP1_2026-27.pdf",
       "kind": "official",
       "note": "New IX Computational Thinking and AI catalogue, linked from the 2026-27 index but 404 on 12 Oct 2026 (also 404 on 29 Sep). NextGen keeps the approved selection: a school module with activity and project evidence and a completion status; no Board paper, code or pass threshold is invented.",
-      "checked_on": "2026-10-12",
+      "checked_on": "2026-10-15",
       "fetch_status": "unavailable",
       "attempted": [
         "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/CTAI_SecP1_2026-27.pdf"
@@ -595,7 +595,7 @@
       "reference_filename": "InterdisAreas_SecP1_2026-27.pdf",
       "kind": "official",
       "note": "New IX interdisciplinary areas, linked from the 2026-27 index but 404 on 12 Oct 2026. Individuals in Society keeps the approved basis: ongoing project, reflection and participation evidence, labelled school assessment (source limit 3).",
-      "checked_on": "2026-10-12",
+      "checked_on": "2026-10-15",
       "fetch_status": "unavailable",
       "attempted": [
         "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/InterdisAreas_SecP1_2026-27.pdf"
@@ -834,6 +834,16 @@
       "checked_on": "2026-10-12"
     },
     {
+      "id": "holiday-dates-2027",
+      "url": "https://utilities.cept.gov.in/dop/pdfbind.ashx?id=15435",
+      "reference_filename": "holiday-dates-2027.pdf",
+      "kind": "official",
+      "note": "Holidays for Central Government offices in 2027: DoPT O.M. F.No.12/2/2023-JCA of 16 July 2026, forwarded by the Department of Posts (Y-21/2/2026-PE-II-DOP, 8 September 2026), 7 pages, read 15 Oct 2026. Annexure-I (PDF p.5) lists the gazetted holidays for offices in Delhi/New Delhi; only January-March 2027 is used: Republic Day 26 January, Id-ul-Fitr 10 March, Holi 23 March, Good Friday 26 March. Government-office calendar dates borrowed as school closures; not a private-school mandate. Delhi's own 2027 list was not notified by 15 October 2026.",
+      "sha256": "3f039845a2cad4297e4a2021afa41007e7c7b3d4579bf223a13151bfd01411fc",
+      "bytes": 293172,
+      "checked_on": "2026-10-15"
+    },
+    {
       "id": "hpc-foundational",
       "url": "https://parakh.ncert.gov.in/themes/parakh/hpc-files/cards-pdf/Holistic-Progress-Card-%28Foundational-Stage%29.pdf",
       "reference_filename": "hpc-foundational.pdf",
@@ -879,7 +889,7 @@
       "reference_filename": "inclusive-norms-ss.pdf",
       "kind": "official",
       "note": "Samagra Shiksha implementation framework, Annexure V. Both URLs returned errors on 12 Oct 2026; the Special Educator ratios come from pib-special-educators-2026.",
-      "checked_on": "2026-10-12",
+      "checked_on": "2026-10-15",
       "fetch_status": "unavailable",
       "attempted": [
         "https://dsel.education.gov.in/sites/default/files/guidelines/ss_implementation.pdf",
@@ -945,7 +955,7 @@
       "reference_filename": "rte-act-2009.pdf",
       "kind": "official",
       "note": "RTE Act 2009 with its Schedule. Unavailable on 12 Oct 2026: India Code timed out or returned 504 on two of its URLs, and the Ministry of Education copy failed. The rulebook's working-day and instructional-hour floors (200/800 for I-V, 220/1,000 for VI-VIII) are kept, flagged as not re-verified from the primary on this date. The Schedule's teacher working and preparation time is not encoded as a statutory figure: NextGen records its own contracted working week as a school choice.",
-      "checked_on": "2026-10-12",
+      "checked_on": "2026-10-15",
       "fetch_status": "unavailable",
       "attempted": [
         "https://www.indiacode.nic.in/bitstream/123456789/15938/1/the_right_of_children_to_free_and_compulsory_education_act%2C_2009.pdf",
@@ -958,12 +968,12 @@
       "reference_filename": "rte-gazette-2022.pdf",
       "kind": "official",
       "note": "2022 RTE gazette with the Special Educator ratios: S.O. 4586(E), 21 September 2022 (identified by pib-special-educators-2026). The dsel copy returned 404 on 12 Oct 2026. The ratios 1:10 primary and 1:15 upper primary are taken from the pinned parliamentary answer that quotes this notification.",
-      "checked_on": "2026-10-12",
+      "checked_on": "2026-10-15",
       "fetch_status": "unavailable",
       "attempted": [
         "https://dsel.education.gov.in/sites/default/files/rte/Gazette_rte.pdf"
       ]
     }
   ],
-  "extended_on": "2026-10-12"
+  "extended_on": "2026-10-15"
 }

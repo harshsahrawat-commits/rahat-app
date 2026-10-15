@@ -142,7 +142,8 @@ def age_on(dob, day):
 
 
 def population(pkg):
-    flow = Check("population_flow", "35 per Section, 175 per Class, 2,625 per session, 175 new Balvatika-I a year, 3,325 pupils, "
+    pupil_total = 2625 + 175 * (len(SESSIONS) - 1)
+    flow = Check("population_flow", f"35 per Section, 175 per Class, 2,625 per session, 175 new Balvatika-I a year, {pupil_total:,} pupils, "
                  "one Class up each April, no withdrawal, return, repeat or Section move except at XI", CMD + "schema_refs")
     ages = Check("ages_and_chronology", "Age on 31 March before entry (Balvatika-I 3+, one more per Class), birth before admission, "
                  "admission before enrolment, guardians old enough for their children, dated records inside the record period", CMD + "schema_refs")
@@ -164,9 +165,9 @@ def population(pkg):
         flow.actual += 1
         flow.require(sum(v for (se, _), v in by_class.items() if se == session) == 2625, f"{session}: not 2,625 enrolments")
     flow.actual += 1
-    flow.require(len(pupils) == 3325, f"{len(pupils)} pupils, not 3,325")
+    flow.require(len(pupils) == pupil_total, f"{len(pupils)} pupils, not {pupil_total:,}")
     flow.actual += 1
-    flow.require(len(enrolments) == 13125, f"{len(enrolments)} enrolments, not 13,125")
+    flow.require(len(enrolments) == 2625 * len(SESSIONS), f"{len(enrolments)} enrolments, not {2625 * len(SESSIONS):,}")
     new_by_session = Counter(a["session_of_entry"] for a in admissions.values() if not a["opening_pupil"])
     flow.actual += 1
     flow.require(all(new_by_session[s] == 175 for s in SESSIONS[1:]) and new_by_session[SESSIONS[0]] == 0,

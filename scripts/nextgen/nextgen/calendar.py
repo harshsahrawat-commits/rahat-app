@@ -16,7 +16,7 @@ from .rng import stream
 ONE_DAY = dt.timedelta(days=1)
 
 # Names of the borrowed government-office holidays, checked against the pinned
-# lists (holiday-dates-2021 ... holiday-dates-2026 in the source registry).
+# lists (holiday-dates-2021 ... holiday-dates-2027 in the source registry).
 HOLIDAY_NAMES = {
     "2021-01-26": "Republic Day", "2021-03-29": "Holi", "2021-04-02": "Good Friday",
     "2021-04-21": "Ram Navami", "2021-04-25": "Mahavir Jayanti", "2021-05-14": "Id-ul-Fitr",
@@ -49,7 +49,12 @@ HOLIDAY_NAMES = {
     "2025-10-02": "Mahatma Gandhi's Birthday and Dussehra", "2025-10-07": "Maharishi Valmiki's Birthday",
     "2025-10-20": "Diwali", "2025-11-05": "Guru Nanak's Birthday", "2025-12-25": "Christmas Day",
     "2026-01-26": "Republic Day", "2026-03-04": "Holi", "2026-03-21": "Id-ul-Fitr",
-    "2026-03-26": "Ram Navami", "2026-03-31": "Mahavir Jayanti",
+    "2026-03-26": "Ram Navami", "2026-03-31": "Mahavir Jayanti", "2026-04-03": "Good Friday",
+    "2026-05-01": "Buddha Purnima", "2026-05-27": "Id-ul-Zuha (Bakrid)", "2026-06-26": "Muharram",
+    "2026-08-15": "Independence Day", "2026-08-26": "Milad-un-Nabi", "2026-09-04": "Janmashtami",
+    "2026-10-02": "Mahatma Gandhi's Birthday", "2026-10-20": "Dussehra", "2026-10-26": "Maharishi Valmiki's Birthday",
+    "2026-11-08": "Diwali", "2026-11-24": "Guru Nanak's Birthday", "2026-12-25": "Christmas Day",
+    "2027-01-26": "Republic Day", "2027-03-10": "Id-ul-Fitr", "2027-03-23": "Holi", "2027-03-26": "Good Friday",
 }
 
 # The 24 major events of every session: (key, title, kind, house competition?,
@@ -131,8 +136,8 @@ def open_school_day(date):
     """The first Monday-Friday on or after `date` that is not a closure: where a derived school date (a re-test a week
     later, an internal-assessment entry, a record kept a few days on) actually falls.
 
-    April 2026 belongs to a session the plan does not date; the 2025-26 closures (which include every listed holiday)
-    stand in for it.
+    A date after the last session (April 2027) belongs to a session the plan does not date; the last session's
+    closures stand in for it. Such dates are worked out but not generated (plan.after_cutoff).
     """
     day = date
     while day.weekday() > 4 or day in closure_reasons(min(day.year if day.month >= 4 else day.year - 1, SESSION_YEARS[-1])):

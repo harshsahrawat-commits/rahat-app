@@ -19,8 +19,8 @@ notification. Each session has 2 returned cheques (allocations reversed,
 receipt cancelled, paid again), 3 duplicate bank notifications (ignored: no
 second receipt), 3 corrected allocations (a payment put on a later month,
 moved to the oldest month), and one family paying twice by mistake
-(refunded). About 3% of 2025-26 pupils still owe February and March at the
-28 September 2026 cutoff. A concession is never a payment, and unpaid fees
+(refunded). About 3% of 2026-27 pupils still owe February and March at the
+31 March 2027 cutoff. A concession is never a payment, and unpaid fees
 never touch attendance, results or reports.
 """
 
@@ -31,7 +31,8 @@ from fractions import Fraction as F
 from .assessment import half_up
 from .ids import uid
 from .lookup import guardian_links
-from .plan import CLASSES, FEE_BAND, RECORD_CUTOFF, SESSION_YEARS, STAGE_OF, TRANSPORT_BAND_PAISE, monthly_fee_paise, session_label
+from .plan import (CLASSES, FEE_BAND, LAST_SESSION_END, RECORD_CUTOFF, SESSION_YEARS, STAGE_OF, TRANSPORT_BAND_PAISE,
+                   after_cutoff, monthly_fee_paise, session_label)
 from .rng import stream
 
 SIBLING, STAFF, HARDSHIP = 10, 50, 50
@@ -81,7 +82,7 @@ class Fees:
             self.schedule.append({"id": uid("fee_schedule", f"tuition:{band}"), "head": "tuition", "band": band,
                                   "monthly_paise": inr * 100, "instalments_a_session": 12, "due_day": 10,
                                   "valid_from": "2021-04-01", "valid_to": None,
-                                  "basis": "fictional approved schedule; flat across the five sessions (brief s7)"})
+                                  "basis": "fictional approved schedule; flat across the six sessions (brief s7)"})
         for band, paise in sorted(TRANSPORT_BAND_PAISE.items()):
             self.schedule.append({"id": uid("fee_schedule", f"transport:{band}"), "head": "transport", "band": f"distance band {band}",
                                   "monthly_paise": paise, "instalments_a_session": 11, "due_day": 10, "valid_from": "2021-04-01",
@@ -316,7 +317,9 @@ class Fees:
         for charge in self.charges:
             by_pupil.setdefault(charge["pupil_key"], []).append(charge)
         pop = self.world.population
-        points = [(f"{y + 1}-03-31", session_label(y)) for y in SESSION_YEARS] + [(RECORD_CUTOFF.isoformat(), "cutoff")]
+        points = [(f"{y + 1}-03-31", session_label(y)) for y in SESSION_YEARS]
+        if RECORD_CUTOFF > LAST_SESSION_END:  # version 1 ran on to 28 September; version 2 stops at the last session's end
+            points.append((RECORD_CUTOFF.isoformat(), "cutoff"))
         timeline = {}
         for a in self.allocations:
             timeline.setdefault(a["charge_id"], []).append(a)
@@ -377,6 +380,7 @@ class Ledger:
         for period in months:
             y, m = int(period[:4]), int(period[5:])
             events.extend(self._payment_events(y, m, months))
+        events = [e for e in events if not after_cutoff(dt.date.fromisoformat(e[0]))]  # a payment after the cutoff is not made
         events.sort(key=lambda e: (e[0], e[1], e[2], e[3]["id"] if isinstance(e[3], dict) and "id" in e[3] else str(e[3])))
         self.queue = events
         while self.queue:
@@ -385,6 +389,8 @@ class Ledger:
         self._final_refund()
 
     def schedule(self, date, order, kind, payload):
+        if after_cutoff(date):
+            return  # falls after the record cutoff: not generated
         self.queue.append((date.isoformat(), order, kind, payload))
         self.queue.sort(key=lambda e: (e[0], e[1], e[2], e[3]["id"] if isinstance(e[3], dict) and "id" in e[3] else str(e[3])))
 
@@ -641,12 +647,15 @@ class Ledger:
         kids = pop.families[self.family]["children"]
         last_year = max(y for k in kids for y in SESSION_YEARS if (k, y) in groups.enrolments)
         still_enrolled = any(groups.enrolments[(k, last_year)]["class"] != "XII" for k in kids if (k, last_year) in groups.enrolments)
-        if last_year == SESSION_YEARS[-1] and still_enrolled:
+        date = dt.date(last_year + 1, 4, 15)
+        if last_year == SESSION_YEARS[-1] and (still_enrolled or date > RECORD_CUTOFF):
+            # Still at school, or the refund falls after the cutoff: the credit is held at the cutoff.
+            note = (f"advance credit carried to {session_label(last_year + 1)} (outside this record)" if still_enrolled
+                    else "credit to be refunded after the cutoff: the family's last child completed XII in the final session")
             self.fees.carried = getattr(self.fees, "carried", [])
             self.fees.carried.append({"id": uid("credit_carried", self.family), "family_id": self.family_id, "amount_paise": left,
-                                      "as_of": RECORD_CUTOFF.isoformat(), "note": "advance credit carried to 2026-27 (outside this record)"})
+                                      "as_of": RECORD_CUTOFF.isoformat(), "note": note})
             return
-        date = dt.date(last_year + 1, 4, 15)
         self.fees.refunds.append({"id": uid("refund", f"{self.family}:final"), "family_id": self.family_id,
                                   "payment_ids": sorted({p for p, r in self.pool if r > 0}), "amount_paise": left,
                                   "date": date.isoformat(), "method": "bank_transfer",

@@ -1,4 +1,4 @@
-"""The 26,250 formal school reports and their 30 corrected versions, one PDF each.
+"""The 31,500 formal school reports and their 34 corrected versions, one PDF each.
 
 Four Holistic Progress Card shapes (assessment specification, "Reporting"):
 Foundational (Balvatika to II: learning areas, narrative, child and parent

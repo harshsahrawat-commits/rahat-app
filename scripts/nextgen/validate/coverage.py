@@ -31,8 +31,8 @@ SPECIAL = {"periodic_test_retest", "retest", "compartment"}
 
 
 def catalogue_of(class_name, session):
-    """Stage catalogue (assessment specification): the new IX scheme applies to the 2025-26 IX cohort only."""
-    return "secondary_new_ix" if class_name == "IX" and session == "2025-26" else CATALOGUE[class_name]
+    """Stage catalogue (assessment specification): the new IX scheme applies to the 2026-27 IX cohort only (its real year)."""
+    return "secondary_new_ix" if class_name == "IX" and session == "2026-27" else CATALOGUE[class_name]
 
 
 def months_of(days):
@@ -81,7 +81,7 @@ class Coverage:
             ok_b = (d["date"] in set(open_days(year, True))) == d["balvatika_open"]
             ok_m = (d["date"] in set(open_days(year, False))) == d["classes_i_xii_open"]
             check.require(ok_b and ok_m, f"{d['date']}: flags {d['balvatika_open']}/{d['classes_i_xii_open']} differ from the plan")
-        start, end = dt.date(2021, 4, 1), dt.date(2026, 3, 31)
+        start, end = dt.date(start_year(SESSIONS[0]), 4, 1), dt.date(start_year(SESSIONS[-1]) + 1, 3, 31)
         check.expected = (end - start).days + 1
         return check
 

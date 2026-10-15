@@ -1,0 +1,968 @@
+{
+  "canonical:accommodations": {
+    "actual": 604,
+    "basis": "one accommodation per plan provision",
+    "expected": 604,
+    "kind": "relation"
+  },
+  "canonical:admissions": {
+    "actual": 3500,
+    "basis": "one admission per pupil",
+    "expected": 3500,
+    "kind": "constant"
+  },
+  "canonical:allocation_corrections": {
+    "actual": 18,
+    "basis": "3 corrected allocations a session",
+    "expected": 18,
+    "kind": "constant"
+  },
+  "canonical:allocations": {
+    "actual": 252503,
+    "basis": "allocations that pass the fees reconciliation (check fee_reconciliation)",
+    "expected": 252503,
+    "kind": "simulated"
+  },
+  "canonical:appointments": {
+    "actual": 336,
+    "basis": "one appointment per holder",
+    "expected": 336,
+    "kind": "constant"
+  },
+  "canonical:aptitude_records": {
+    "actual": 16,
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, subject)",
+    "expected": 16,
+    "kind": "simulated"
+  },
+  "canonical:assessment_events": {
+    "actual": 12659,
+    "basis": "every assessment event has an outcome",
+    "expected": 12659,
+    "kind": "relation"
+  },
+  "canonical:assessment_outcomes": {
+    "actual": 389218,
+    "basis": "enumerated pupil-event keys + one version per outcome correction",
+    "expected": 389218,
+    "kind": "enumeration"
+  },
+  "canonical:assessment_schemes": {
+    "actual": 39,
+    "basis": "catalogue schemes (used by results and events, or defining the X/XII and new-IX areas)",
+    "expected": 39,
+    "kind": "catalogue"
+  },
+  "canonical:assessment_windows": {
+    "actual": 111,
+    "basis": "records with a unique natural key and sound dates (session, kind)",
+    "expected": 111,
+    "kind": "simulated"
+  },
+  "canonical:attendance_condonations": {
+    "actual": 6,
+    "basis": "1 condonation case a session",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "canonical:authority_assignments": {
+    "actual": 5487,
+    "basis": "records with a unique natural key and sound dates (session, role, scope, post_key, group_id, valid_from)",
+    "expected": 5487,
+    "kind": "simulated"
+  },
+  "canonical:authority_changes": {
+    "actual": 24,
+    "basis": "each role whose holder changed from one session to the next (subject groups aside)",
+    "expected": 24,
+    "kind": "relation"
+  },
+  "canonical:awards": {
+    "actual": 1195,
+    "basis": "records with a unique natural key and sound dates (contest_id, pupil_id)",
+    "expected": 1195,
+    "kind": "simulated"
+  },
+  "canonical:bank_notifications": {
+    "actual": 85599,
+    "basis": "one per UPI or bank payment + the duplicates",
+    "expected": 85599,
+    "kind": "relation"
+  },
+  "canonical:board_attempts": {
+    "actual": 11223,
+    "basis": "one main paper per entry + each second or supplementary paper sat (the final session's papers sat, results to come)",
+    "expected": 11223,
+    "kind": "relation"
+  },
+  "canonical:board_candidates": {
+    "actual": 2100,
+    "basis": "every X and XII pupil",
+    "expected": 2100,
+    "kind": "constant"
+  },
+  "canonical:board_entries": {
+    "actual": 11064,
+    "basis": "one entry per submitted subject",
+    "expected": 11064,
+    "kind": "relation"
+  },
+  "canonical:board_examiners": {
+    "actual": 270,
+    "basis": "an internal and an external examiner for each XII group of a subject with a Board-appointed external examiner",
+    "expected": 270,
+    "kind": "relation"
+  },
+  "canonical:board_statements": {
+    "actual": 1890,
+    "basis": "350 main + 20 X second + 5 XII supplementary + 3 amendments a session, for the 5 sessions whose results fall by the cutoff",
+    "expected": 1890,
+    "kind": "constant"
+  },
+  "canonical:board_submissions": {
+    "actual": 11064,
+    "basis": "one internal/practical submission per entry",
+    "expected": 11064,
+    "kind": "relation"
+  },
+  "canonical:boarding": {
+    "actual": 2261070,
+    "basis": "independent enumeration (check 2)",
+    "expected": 2261070,
+    "kind": "enumeration"
+  },
+  "canonical:bus_substitutions": {
+    "actual": 36,
+    "basis": "6 spare-bus substitutions a session",
+    "expected": 36,
+    "kind": "constant"
+  },
+  "canonical:calendar_days": {
+    "actual": 2191,
+    "basis": "every date 1 April 2021 to 31 March 2027",
+    "expected": 2191,
+    "kind": "constant"
+  },
+  "canonical:calendar_eligibility": {
+    "actual": 12,
+    "basis": "X and XII study leave a session",
+    "expected": 12,
+    "kind": "constant"
+  },
+  "canonical:calendar_versions": {
+    "actual": 8,
+    "basis": "one calendar a session + one version per moved PTM",
+    "expected": 8,
+    "kind": "relation"
+  },
+  "canonical:canonical_links": {
+    "actual": 1270752,
+    "basis": "records with a unique natural key and sound dates (artifact_id, family, record_id, role, selector)",
+    "expected": 1270752,
+    "kind": "simulated"
+  },
+  "canonical:class_levels": {
+    "actual": 15,
+    "basis": "15 Class levels Balvatika-I to XII",
+    "expected": 15,
+    "kind": "constant"
+  },
+  "canonical:club_participation": {
+    "actual": 228200,
+    "basis": "independent enumeration (check 2)",
+    "expected": 228200,
+    "kind": "enumeration"
+  },
+  "canonical:club_sessions": {
+    "actual": 8709,
+    "basis": "every club group x every working Saturday of its session",
+    "expected": 8709,
+    "kind": "relation"
+  },
+  "canonical:clubs": {
+    "actual": 10,
+    "basis": "the agreed ten clubs (brief s6)",
+    "expected": 10,
+    "kind": "constant"
+  },
+  "canonical:competency_indicators": {
+    "actual": 87,
+    "basis": "indicators observed",
+    "expected": 87,
+    "kind": "catalogue"
+  },
+  "canonical:competency_observations": {
+    "actual": 892150,
+    "basis": "one observation (or dated not-observed record) per pupil, area and month",
+    "expected": 892150,
+    "kind": "enumeration"
+  },
+  "canonical:concession_awards": {
+    "actual": 4003,
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, kind, applies_to)",
+    "expected": 4003,
+    "kind": "simulated"
+  },
+  "canonical:contact_changes": {
+    "actual": 144,
+    "basis": "one per superseded guardian phone or email and per superseded family address",
+    "expected": 144,
+    "kind": "relation"
+  },
+  "canonical:contest_results": {
+    "actual": 712,
+    "basis": "four house results per contest held",
+    "expected": 712,
+    "kind": "relation"
+  },
+  "canonical:contests": {
+    "actual": 180,
+    "basis": "records with a unique natural key and sound dates (session, key)",
+    "expected": 180,
+    "kind": "simulated"
+  },
+  "canonical:corrections": {
+    "actual": 156,
+    "basis": "one entry per identity and report correction, allocation correction, returned cheque, amended Board statement, superseding result or outcome version, and later calendar version",
+    "expected": 156,
+    "kind": "relation"
+  },
+  "canonical:council_appointments": {
+    "actual": 204,
+    "basis": "32 posts a session + one replacement per council a year",
+    "expected": 204,
+    "kind": "constant"
+  },
+  "canonical:council_vacancies": {
+    "actual": 12,
+    "basis": "one vacancy per council a year",
+    "expected": 12,
+    "kind": "constant"
+  },
+  "canonical:courses": {
+    "actual": 79,
+    "basis": "catalogue courses taught or enrolled",
+    "expected": 79,
+    "kind": "catalogue"
+  },
+  "canonical:cpd_records": {
+    "actual": 16830,
+    "basis": "records with a unique natural key and sound dates (person_id, date, time)",
+    "expected": 16830,
+    "kind": "simulated"
+  },
+  "canonical:credit_carried": {
+    "actual": 0,
+    "basis": "no family keeps credit at the cutoff",
+    "expected": 0,
+    "kind": "relation"
+  },
+  "canonical:credit_notes": {
+    "actual": 6,
+    "basis": "one per late stop change (with its supplement)",
+    "expected": 6,
+    "kind": "relation"
+  },
+  "canonical:crew_assignments": {
+    "actual": 240,
+    "basis": "20 drivers + 20 attendants a session",
+    "expected": 240,
+    "kind": "constant"
+  },
+  "canonical:crew_substitutions": {
+    "actual": 2337,
+    "basis": "records with a unique natural key and sound dates (date, route_code, role)",
+    "expected": 2337,
+    "kind": "simulated"
+  },
+  "canonical:delivered_time": {
+    "actual": 4780,
+    "basis": "one per Section and course in the timetable",
+    "expected": 4780,
+    "kind": "relation"
+  },
+  "canonical:duplicate_notifications": {
+    "actual": 18,
+    "basis": "3 duplicate notifications a session",
+    "expected": 18,
+    "kind": "constant"
+  },
+  "canonical:enrolments": {
+    "actual": 15750,
+    "basis": "2,625 places x 6 sessions",
+    "expected": 15750,
+    "kind": "constant"
+  },
+  "canonical:event_participation": {
+    "actual": 266175,
+    "basis": "independent enumeration (check 2)",
+    "expected": 266175,
+    "kind": "enumeration"
+  },
+  "canonical:exam_absences": {
+    "actual": 108,
+    "basis": "15 medical + 3 sports exam absences a session",
+    "expected": 108,
+    "kind": "constant"
+  },
+  "canonical:external_services": {
+    "actual": 6,
+    "basis": "the visiting medical service a session",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "canonical:fact_resolutions": {
+    "actual": 1831,
+    "basis": "one resolution per open fact, except the April papers and Board results that fall after the cutoff",
+    "expected": 1831,
+    "kind": "relation"
+  },
+  "canonical:families": {
+    "actual": 2610,
+    "basis": "every family has a child at NextGen",
+    "expected": 2610,
+    "kind": "relation"
+  },
+  "canonical:fee_balances": {
+    "actual": 18375,
+    "basis": "one per pupil enrolled by each session end",
+    "expected": 18375,
+    "kind": "relation"
+  },
+  "canonical:fee_charges": {
+    "actual": 243444,
+    "basis": "independent enumeration (check 2)",
+    "expected": 243444,
+    "kind": "enumeration"
+  },
+  "canonical:fee_concessions": {
+    "actual": 46529,
+    "basis": "one per tuition line with a concession",
+    "expected": 46529,
+    "kind": "relation"
+  },
+  "canonical:fee_schedules": {
+    "actual": 8,
+    "basis": "records with a unique natural key and sound dates (band, head, valid_from)",
+    "expected": 8,
+    "kind": "simulated"
+  },
+  "canonical:feedback": {
+    "actual": 169050,
+    "basis": "independent enumeration (check 2)",
+    "expected": 169050,
+    "kind": "enumeration"
+  },
+  "canonical:governance_bodies": {
+    "actual": 2,
+    "basis": "the Society and the SMC",
+    "expected": 2,
+    "kind": "constant"
+  },
+  "canonical:governance_members": {
+    "actual": 34,
+    "basis": "records with a unique natural key and sound dates (body_id, full_name, role, starts_on)",
+    "expected": 34,
+    "kind": "simulated"
+  },
+  "canonical:guardian_links": {
+    "actual": 6678,
+    "basis": "one link from each pupil to each guardian of the pupil's family",
+    "expected": 6678,
+    "kind": "relation"
+  },
+  "canonical:guardians": {
+    "actual": 4985,
+    "basis": "every guardian is linked to a child",
+    "expected": 4985,
+    "kind": "relation"
+  },
+  "canonical:house_memberships": {
+    "actual": 3500,
+    "basis": "one persistent membership per pupil",
+    "expected": 3500,
+    "kind": "relation"
+  },
+  "canonical:house_points": {
+    "actual": 712,
+    "basis": "one ledger line per contest result, a result of no points included (dictionary)",
+    "expected": 712,
+    "kind": "relation"
+  },
+  "canonical:house_totals": {
+    "actual": 24,
+    "basis": "four house totals a session",
+    "expected": 24,
+    "kind": "constant"
+  },
+  "canonical:houses": {
+    "actual": 4,
+    "basis": "four houses (brief s6)",
+    "expected": 4,
+    "kind": "constant"
+  },
+  "canonical:identity_corrections": {
+    "actual": 35,
+    "basis": "35 dated identity corrections (plan table)",
+    "expected": 35,
+    "kind": "constant"
+  },
+  "canonical:missing_sources": {
+    "actual": 18,
+    "basis": "3 missing mark sheets a session",
+    "expected": 18,
+    "kind": "constant"
+  },
+  "canonical:need_meetings": {
+    "actual": 120,
+    "basis": "20 need-based meetings a session",
+    "expected": 120,
+    "kind": "constant"
+  },
+  "canonical:orientation_invitations": {
+    "actual": 175,
+    "basis": "every IX family of 2026-27",
+    "expected": 175,
+    "kind": "constant"
+  },
+  "canonical:orientations": {
+    "actual": 1,
+    "basis": "the 2026-27 new-IX orientation",
+    "expected": 1,
+    "kind": "constant"
+  },
+  "canonical:payments": {
+    "actual": 131378,
+    "basis": "one payment per receipt",
+    "expected": 131378,
+    "kind": "relation"
+  },
+  "canonical:policies": {
+    "actual": 9,
+    "basis": "records with a unique natural key and sound dates (policy_key, effective_date)",
+    "expected": 9,
+    "kind": "simulated"
+  },
+  "canonical:posts": {
+    "actual": 286,
+    "basis": "286 staffed posts (plan)",
+    "expected": 286,
+    "kind": "constant"
+  },
+  "canonical:practical_evidence": {
+    "actual": 131590,
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, course, kind, date, title)",
+    "expected": 131590,
+    "kind": "simulated"
+  },
+  "canonical:promotions": {
+    "actual": 14700,
+    "basis": "one per enrolment below XII",
+    "expected": 14700,
+    "kind": "relation"
+  },
+  "canonical:ptm_invitations": {
+    "actual": 63000,
+    "basis": "independent enumeration (check 2)",
+    "expected": 63000,
+    "kind": "enumeration"
+  },
+  "canonical:ptms": {
+    "actual": 24,
+    "basis": "four PTMs a session",
+    "expected": 24,
+    "kind": "constant"
+  },
+  "canonical:pupil_attendance": {
+    "actual": 3482850,
+    "basis": "independent enumeration (check 2)",
+    "expected": 3482850,
+    "kind": "enumeration"
+  },
+  "canonical:pupils": {
+    "actual": 3500,
+    "basis": "2,625 opening pupils + 5 intakes of 175",
+    "expected": 3500,
+    "kind": "constant"
+  },
+  "canonical:receipts": {
+    "actual": 131378,
+    "basis": "one receipt per payment",
+    "expected": 131378,
+    "kind": "relation"
+  },
+  "canonical:reexaminations": {
+    "actual": 80,
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, course)",
+    "expected": 80,
+    "kind": "simulated"
+  },
+  "canonical:refunds": {
+    "actual": 6,
+    "basis": "1 double payment refunded a session",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "canonical:report_corrections": {
+    "actual": 34,
+    "basis": "6 corrections a session; the final session's 3 annual ones only where they fall by the cutoff",
+    "expected": 34,
+    "kind": "relation"
+  },
+  "canonical:report_supplements": {
+    "actual": 1813,
+    "basis": "one per April result and per Board result issued by the cutoff",
+    "expected": 1813,
+    "kind": "relation"
+  },
+  "canonical:reports": {
+    "actual": 31534,
+    "basis": "independent enumeration (check 2)",
+    "expected": 31534,
+    "kind": "enumeration"
+  },
+  "canonical:responsibilities": {
+    "actual": 576,
+    "basis": "75 Class teachers, 10 HoDs, 5 coordinators, 4 house masters, 2 council advisers a session",
+    "expected": 576,
+    "kind": "constant"
+  },
+  "canonical:returned_cheques": {
+    "actual": 12,
+    "basis": "2 returned cheques a session",
+    "expected": 12,
+    "kind": "constant"
+  },
+  "canonical:rooms": {
+    "actual": 104,
+    "basis": "rooms timetabled or homes of a Section, plus the brief's counselling, learning support and infirmary rooms",
+    "expected": 104,
+    "kind": "catalogue"
+  },
+  "canonical:route_versions": {
+    "actual": 126,
+    "basis": "each route once a session",
+    "expected": 126,
+    "kind": "constant"
+  },
+  "canonical:routes": {
+    "actual": 21,
+    "basis": "3 Balvatika + 18 I-XII routes",
+    "expected": 21,
+    "kind": "constant"
+  },
+  "canonical:rule_sources": {
+    "actual": 44,
+    "basis": "records with a unique natural key and sound dates (rule_key, source_id, locator)",
+    "expected": 44,
+    "kind": "simulated"
+  },
+  "canonical:school": {
+    "actual": 1,
+    "basis": "one school",
+    "expected": 1,
+    "kind": "constant"
+  },
+  "canonical:school_events": {
+    "actual": 144,
+    "basis": "24 major events a session",
+    "expected": 144,
+    "kind": "constant"
+  },
+  "canonical:section_sessions": {
+    "actual": 450,
+    "basis": "75 Sections x 6 sessions",
+    "expected": 450,
+    "kind": "constant"
+  },
+  "canonical:sessions": {
+    "actual": 6,
+    "basis": "6 sessions 2021-22 to 2026-27",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "canonical:source_artifacts": {
+    "actual": 37310,
+    "basis": "every file under sources/complete",
+    "expected": 37310,
+    "kind": "relation"
+  },
+  "canonical:specialist_assignments": {
+    "actual": 337,
+    "basis": "one Special Educator assignment per support plan",
+    "expected": 337,
+    "kind": "relation"
+  },
+  "canonical:staff_attendance": {
+    "actual": 394657,
+    "basis": "independent enumeration (check 2)",
+    "expected": 394657,
+    "kind": "enumeration"
+  },
+  "canonical:staff_leave": {
+    "actual": 10505,
+    "basis": "records with a unique natural key and sound dates (person_id, starts_on)",
+    "expected": 10505,
+    "kind": "simulated"
+  },
+  "canonical:staff_members": {
+    "actual": 336,
+    "basis": "286 opening holders + 50 replacements (10 a later session)",
+    "expected": 336,
+    "kind": "constant"
+  },
+  "canonical:stage_summaries": {
+    "actual": 5250,
+    "basis": "one per annual report of II, V, VIII, X and XII",
+    "expected": 5250,
+    "kind": "relation"
+  },
+  "canonical:stop_changes": {
+    "actual": 60,
+    "basis": "10 stop changes a session",
+    "expected": 60,
+    "kind": "constant"
+  },
+  "canonical:stops": {
+    "actual": 556,
+    "basis": "records with a unique natural key and sound dates (route_id, session, sequence_am)",
+    "expected": 556,
+    "kind": "simulated"
+  },
+  "canonical:subject_choices": {
+    "actual": 4725,
+    "basis": "records with a unique natural key and sound dates (pupil_id, choice, chosen_in_session)",
+    "expected": 4725,
+    "kind": "simulated"
+  },
+  "canonical:subject_enrolments": {
+    "actual": 159075,
+    "basis": "records with a unique natural key and sound dates (pupil_id, course, session, starts_on)",
+    "expected": 159075,
+    "kind": "simulated"
+  },
+  "canonical:subject_results": {
+    "actual": 43327,
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, course, kind, version)",
+    "expected": 43327,
+    "kind": "simulated"
+  },
+  "canonical:substitutions": {
+    "actual": 29626,
+    "basis": "records with a unique natural key and sound dates (date, unit_key, group_id, start_period)",
+    "expected": 29626,
+    "kind": "simulated"
+  },
+  "canonical:support_consents": {
+    "actual": 337,
+    "basis": "one consent per support plan",
+    "expected": 337,
+    "kind": "relation"
+  },
+  "canonical:support_needs": {
+    "actual": 74,
+    "basis": "the needs the plans serve",
+    "expected": 74,
+    "kind": "relation"
+  },
+  "canonical:support_plans": {
+    "actual": 337,
+    "basis": "one plan per support need for each session the pupil is enrolled in from the session the need is identified",
+    "expected": 337,
+    "kind": "relation"
+  },
+  "canonical:support_reviews": {
+    "actual": 668,
+    "basis": "records with a unique natural key and sound dates (plan_id, date, kind)",
+    "expected": 668,
+    "kind": "simulated"
+  },
+  "canonical:teaching_groups": {
+    "actual": 5208,
+    "basis": "every group is studied by an enrolment or appears in the timetable",
+    "expected": 5208,
+    "kind": "relation"
+  },
+  "canonical:team_members": {
+    "actual": 1884,
+    "basis": "records with a unique natural key and sound dates (team_id, pupil_id, starts_on)",
+    "expected": 1884,
+    "kind": "simulated"
+  },
+  "canonical:teams": {
+    "actual": 384,
+    "basis": "records with a unique natural key and sound dates (session, key, house)",
+    "expected": 384,
+    "kind": "simulated"
+  },
+  "canonical:temporary_pickups": {
+    "actual": 120,
+    "basis": "20 temporary pickups a session",
+    "expected": 120,
+    "kind": "constant"
+  },
+  "canonical:term_grades": {
+    "actual": 164500,
+    "basis": "independent enumeration (check 2)",
+    "expected": 164500,
+    "kind": "enumeration"
+  },
+  "canonical:terms": {
+    "actual": 12,
+    "basis": "two terms a session",
+    "expected": 12,
+    "kind": "constant"
+  },
+  "canonical:time_checks": {
+    "actual": 960,
+    "basis": "every requirement x its Classes' Sections x sessions",
+    "expected": 960,
+    "kind": "relation"
+  },
+  "canonical:time_requirements": {
+    "actual": 10,
+    "basis": "records with a unique natural key and sound dates (key)",
+    "expected": 10,
+    "kind": "simulated"
+  },
+  "canonical:timetable_slots": {
+    "actual": 18968,
+    "basis": "records with a unique natural key and sound dates (unit_key, group_id, day, start_period, effective_from)",
+    "expected": 18968,
+    "kind": "simulated"
+  },
+  "canonical:transport_assignments": {
+    "actual": 5157,
+    "basis": "records with a unique natural key and sound dates (pupil_id, session, effective_from)",
+    "expected": 5157,
+    "kind": "simulated"
+  },
+  "canonical:transport_waitlist": {
+    "actual": 19,
+    "basis": "records with a unique natural key and sound dates (pupil_id, session)",
+    "expected": 19,
+    "kind": "simulated"
+  },
+  "canonical:trip_cancellations": {
+    "actual": 12,
+    "basis": "2 trip cancellations a session",
+    "expected": 12,
+    "kind": "constant"
+  },
+  "canonical:trips": {
+    "actual": 57444,
+    "basis": "independent enumeration (check 2)",
+    "expected": 57444,
+    "kind": "enumeration"
+  },
+  "canonical:turnaround_checks": {
+    "actual": 18,
+    "basis": "three shared buses a session",
+    "expected": 18,
+    "kind": "constant"
+  },
+  "canonical:unresolved_facts": {
+    "actual": 2198,
+    "basis": "missing mark sheets + April results + Board results",
+    "expected": 2198,
+    "kind": "relation"
+  },
+  "canonical:validity_records": {
+    "actual": 1170,
+    "basis": "records with a unique natural key and sound dates (subject_id, kind, valid_from)",
+    "expected": 1170,
+    "kind": "simulated"
+  },
+  "canonical:vehicles": {
+    "actual": 19,
+    "basis": "18 operating buses + 1 spare",
+    "expected": 19,
+    "kind": "constant"
+  },
+  "canonical:xii_completions": {
+    "actual": 1050,
+    "basis": "175 XII completions a session",
+    "expected": 1050,
+    "kind": "constant"
+  },
+  "documents:activity_results": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "documents:appointment_letters": {
+    "actual": 336,
+    "basis": "contract table or the records the family renders",
+    "expected": 336,
+    "kind": "constant"
+  },
+  "documents:attendance_registers": {
+    "actual": 450,
+    "basis": "contract table or the records the family renders",
+    "expected": 450,
+    "kind": "constant"
+  },
+  "documents:authority_orders": {
+    "actual": 24,
+    "basis": "contract table or the records the family renders",
+    "expected": 24,
+    "kind": "constant"
+  },
+  "documents:board_statements": {
+    "actual": 1890,
+    "basis": "contract table or the records the family renders",
+    "expected": 1890,
+    "kind": "constant"
+  },
+  "documents:board_submission_registers": {
+    "actual": 12,
+    "basis": "contract table or the records the family renders",
+    "expected": 12,
+    "kind": "constant"
+  },
+  "documents:family_registers": {
+    "actual": 12,
+    "basis": "contract table or the records the family renders",
+    "expected": 12,
+    "kind": "constant"
+  },
+  "documents:fee_adjustment_registers": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "documents:fee_allocation_registers": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "documents:fee_ledgers": {
+    "actual": 90,
+    "basis": "contract table or the records the family renders",
+    "expected": 90,
+    "kind": "constant"
+  },
+  "documents:fee_receipt_registers": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "documents:fee_statements": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "documents:institutional_packet": {
+    "actual": 78,
+    "basis": "contract table or the records the family renders",
+    "expected": 78,
+    "kind": "constant"
+  },
+  "documents:marksheets": {
+    "actual": 1616,
+    "basis": "contract table or the records the family renders",
+    "expected": 1616,
+    "kind": "constant"
+  },
+  "documents:meeting_registers": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "documents:orientation_notices": {
+    "actual": 1,
+    "basis": "contract table or the records the family renders",
+    "expected": 1,
+    "kind": "constant"
+  },
+  "documents:ptm_circulars": {
+    "actual": 24,
+    "basis": "contract table or the records the family renders",
+    "expected": 24,
+    "kind": "constant"
+  },
+  "documents:ptm_exports": {
+    "actual": 24,
+    "basis": "contract table or the records the family renders",
+    "expected": 24,
+    "kind": "constant"
+  },
+  "documents:register_dictionary": {
+    "actual": 1,
+    "basis": "contract table or the records the family renders",
+    "expected": 1,
+    "kind": "constant"
+  },
+  "documents:report_cards": {
+    "actual": 31534,
+    "basis": "contract table or the records the family renders",
+    "expected": 31534,
+    "kind": "constant"
+  },
+  "documents:result_registers": {
+    "actual": 450,
+    "basis": "contract table or the records the family renders",
+    "expected": 450,
+    "kind": "constant"
+  },
+  "documents:section_rosters": {
+    "actual": 450,
+    "basis": "contract table or the records the family renders",
+    "expected": 450,
+    "kind": "constant"
+  },
+  "documents:staff_attendance_exports": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "documents:staff_registers": {
+    "actual": 12,
+    "basis": "contract table or the records the family renders",
+    "expected": 12,
+    "kind": "constant"
+  },
+  "documents:transport_route_lists": {
+    "actual": 126,
+    "basis": "contract table or the records the family renders",
+    "expected": 126,
+    "kind": "constant"
+  },
+  "documents:transport_trip_rosters": {
+    "actual": 126,
+    "basis": "contract table or the records the family renders",
+    "expected": 126,
+    "kind": "constant"
+  },
+  "documents:transport_validity_registers": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "documents:xii_completion_registers": {
+    "actual": 6,
+    "basis": "contract table or the records the family renders",
+    "expected": 6,
+    "kind": "constant"
+  },
+  "fixtures:negative": {
+    "actual": 60,
+    "basis": "15 case families x 4",
+    "expected": 60,
+    "kind": "constant"
+  },
+  "fixtures:representative": {
+    "actual": 240,
+    "basis": "8 formats x 30 English files (owner, 12 October 2026)",
+    "expected": 240,
+    "kind": "constant"
+  }
+}

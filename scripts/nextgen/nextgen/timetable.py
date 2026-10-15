@@ -249,7 +249,17 @@ class SessionTimetable:
                                     parts.append(Part(batch["id"], course, req, band_rooms=homes, note=note,
                                                       item=(gid, course, "main" if number == 1 else f"batch{number}", "specialist", None)))
                             else:
-                                parts.append(Part(gid, course, self._room_req(course, duration, True), band_rooms=homes,
+                                req = self._room_req(course, duration, True)
+                                note = None
+                                if req.endswith("_lab"):
+                                    # Small groups need no batches, but two of them in one block cannot share one lab:
+                                    # as for batches, a group whose lab is taken alternates weekly with it.
+                                    capacity = 4 if req == "computer_lab" else 1
+                                    if labs_used.get(req, 0) >= capacity:
+                                        req, note = "home", "alternates weekly with the group in the laboratory"
+                                    else:
+                                        labs_used[req] = labs_used.get(req, 0) + 1
+                                parts.append(Part(gid, course, req, band_rooms=homes, note=note,
                                                   item=(gid, course, "main", "specialist", None)))
                         self.units.append(Unit(f"{class_name}:{what}:{day_kind}:{n}", class_name, "main", day_kind, duration,
                                                sections, parts, (class_name, what), "band"))
@@ -274,7 +284,7 @@ class SessionTimetable:
     @staticmethod
     def _pair_room(course):
         room = COURSE_TABLE[course][5]
-        if course in ("SCI086", "SCI-IX25"):
+        if course in ("SCI086", "SCI-IX26"):
             return "science_lab"
         return room if room else "home"
 

@@ -217,6 +217,10 @@ class Fees:
     def balances_check(self):
         check = Check("fee_balances", "Each pupil's charged, relieved, paid and outstanding totals recomputed at every session end and at "
                       "the cutoff; the arrears share at the cutoff reported", CMD)
+        # The last balance point: the cutoff, or (version 2) the final session's end, which is the cutoff.
+        final = "cutoff" if any(b["point"] == "cutoff" for b in self.pkg.all("fee_balances")) else SESSIONS[-1]
+        last_march = f"{start_year(SESSIONS[-1]) + 1}-03"
+        late_march = 0
         alloc_by_charge = defaultdict(list)
         for a in self.pkg.all("allocations"):
             alloc_by_charge[a["charge_id"]].append(a)
@@ -235,10 +239,17 @@ class Fees:
             got = (charged, relief, credit, paid, charged - relief - credit - paid)
             want = (b["charged_paise"], b["concession_paise"], b["credit_note_paise"], b["allocated_paise"], b["outstanding_paise"])
             check.require(got == want, f"balance {b['point']} pupil {b['pupil_id'][:8]}: record {want}, recount {got}")
-            if b["point"] == "cutoff" and b["outstanding_paise"] > 0:
-                arrears += 1
+            if b["point"] == final and b["outstanding_paise"] > 0:
+                # arrears: a month before the last March still unpaid; a March fee paid late is not yet due back
+                unpaid = [c for c in lines if c["amount_paise"] - c["concession_paise"] - c["credit_paise"]
+                          > sum(a["amount_paise"] for a in alloc_by_charge[c["id"]] if a["allocated_on"] <= b["as_of"])]
+                if any(c["period"] < last_march for c in unpaid):
+                    arrears += 1
+                else:
+                    late_march += 1
         enrolled_last = sum(1 for (_, s) in self.enrol if s == SESSIONS[-1])
-        check.note(f"{arrears} pupils owe fees at the cutoff {CUTOFF}: {arrears / enrolled_last:.1%} of the {enrolled_last} pupils of {SESSIONS[-1]}")
+        check.note(f"{arrears} pupils owe fees at the cutoff {CUTOFF}: {arrears / enrolled_last:.1%} of the {enrolled_last} pupils of {SESSIONS[-1]}"
+                   + (f"; {late_march} more owe only March, whose late payment would fall after the cutoff" if late_march else ""))
         check.require(arrears <= 0.05 * enrolled_last, f"{arrears} pupils in arrears is more than about 3%")
         check.expected = check.actual
         return check

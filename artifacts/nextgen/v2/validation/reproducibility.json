@@ -1,0 +1,21 @@
+{
+  "archive_against_manifest": {
+    "entries_checked": 38208,
+    "problem_count": 0,
+    "problems": []
+  },
+  "archive_sha256": {
+    "delivered": "7261930ba0331503eb204c00db40db3232f99a9a5cef1b2ae41910e4bdb34ec5",
+    "reproduced": "7261930ba0331503eb204c00db40db3232f99a9a5cef1b2ae41910e4bdb34ec5"
+  },
+  "boundary": "same pinned wheels (scripts/nextgen/requirements.txt), Python 3.14.7, the pinned fonts and reference sources, same macOS/arm64 machine",
+  "command": "cd scripts/nextgen && .venv/bin/python reproduce.py",
+  "difference_count": 0,
+  "differences": [],
+  "files_compared": 38259,
+  "identical": true,
+  "manifest_sha256": {
+    "delivered": "b90e1c772fab246a26ee1574777a14c6718ad9980b83be4101a3fe11f6427aeb",
+    "reproduced": "b90e1c772fab246a26ee1574777a14c6718ad9980b83be4101a3fe11f6427aeb"
+  }
+}

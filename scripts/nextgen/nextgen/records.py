@@ -14,7 +14,7 @@ from .choices import COMBINATIONS
 from .curriculum import COURSE_TABLE, INTEGRATED_CTAI, SCHEMES, SENIOR_SUBJECTS, TIME_REQUIREMENTS, XI_WEIGHTS
 from .ids import uid
 from .names import SURNAMES
-from .plan import CLASSES, SESSION_YEARS, STAGE_OF, session_label
+from .plan import CLASSES, SESSION_YEARS, STAGE_OF, after_cutoff, session_label
 from .rng import stream
 
 ADMISSION_ENTRY_POINTS = [("I", 3), ("VI", 8), ("IX", 11), ("XI", 13)]
@@ -93,6 +93,9 @@ def assessment_windows(year):
     rows = []
 
     def add(kind, classes, days, periods="full_day", **extra):
+        days = [d for d in days if not after_cutoff(d)]  # a window after the cutoff is not generated
+        if not days:
+            return
         rows.append({"id": uid("assessment_window", f"{year}:{kind}"), "session": c.label, "kind": kind,
                      "classes": classes, "dates": [d.isoformat() for d in days], "periods": periods, **extra})
     for (band, number), days in sorted(c.pt_days.items()):

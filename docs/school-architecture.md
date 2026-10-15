@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-06 at 2e3e720
+verified: 2026-10-15 at 985bba4
 ---
 
 # How Rahat understands a school
@@ -842,16 +842,17 @@ starts. When a step is finished, it updates this table and marks the lines of
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval, in three parts: 5a, the records, which drops the old classes and carries nothing across; 5b, the rebuilt screens, one page at a time, each page with the database change it needs; 5c, the database tidy-up (#47) | 5a done (PR #195, migration `20261001120000_records_on_sections.sql`): admissions, places, subject memberships, attendance and tests on the new model, the old class tables and pages removed. 5b's first page, the attendance register and the home page that leads to it (PR #199, migration `20261001150000_attendance_by_any_teacher.sql`). 5c not started |
 | 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. Applicable reviewed assessment schemes replace both built-in pass marks (40% in results analysis, 33% in the remark drafter); the existing scalar alone is insufficient. Exports and the remark drafter use the Section and subjects. | Reassess when scoped schemes are implemented | Not started |
 | 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
-| 8 | A complete NextGen rehearsal on the local copy: a private CBSE school in Delhi, Balvatika-I to Class XII, with five sessions of history (2021-22 through 2025-26). Each Class has Sections A-E, starting with 35 children each. The [onboarding checklist](school-onboarding-plan.md) records the agreed scope and open choices. Putting it on the live system would be a separate, approved step. | No | Not started |
+| 8 | A complete NextGen rehearsal on the local copy: a private CBSE school in Delhi, Balvatika-I to Class XII, with six sessions of history (2021-22 through 2026-27; the sixth, the real current session, added by the founder on 15 October 2026, with records stopping on 31 March 2027). Each Class has Sections A-E, starting with 35 children each. The [onboarding checklist](school-onboarding-plan.md) records the agreed scope and open choices. Putting it on the live system would be a separate, approved step. | No | Not started |
 | 9 | The first admin account or accounts on the live system | Yes: one data change, with the owner's approval | Not started |
 
 The parents' dashboard resumes after step 5
 ([below](#the-parents-dashboard)).
 
 NextGen's school brief was approved on 29 September 2026. Its offline data
-generation runs in its own session after the done-gate of the pre-load
-sequence in the [onboarding checklist](school-onboarding-plan.md) ("The
-sequence before loading"), as the founder ordered on 29 September 2026.
+was generated in its own session on 12–13 October 2026, ahead of the done-gate
+of the pre-load sequence in the [onboarding checklist](school-onboarding-plan.md)
+("The sequence before loading"), by the founder's order of 9 October 2026; a
+second version adding 2026-27 follows the founder's decision of 15 October 2026.
 Loading each part waits for a supported, verified destination; step 8 is the
 complete local rehearsal. The checklist also covers general document
 and interview intake and further configurable operations. It preserves the

@@ -23,6 +23,10 @@ DIFFERENT_SURNAME_FAMILIES = 60
 STAFF_CHILDREN = 45
 IDENTITY_CORRECTIONS = 35
 CONTACT_CHANGES = 120
+# Version 2 (the founder, 15 October 2026) adds the 2026-27 session. The draws below that run over the whole
+# population keep version 1's population (pupils who entered by 2025-26), so the 2021-26 people are unchanged;
+# the 2026 intake gets its own draws at the same rates.
+V1_LAST_YEAR = 2025
 INTAKE_SIBLING_SHARE = 0.30
 SAME_SECTION_TWINS = 0.5
 SCHOOL_PIN = "110085"
@@ -235,13 +239,23 @@ class Population:
         return sorted(k for k in self.pupils if 0 <= self.class_index(k, year) < len(CLASSES))
 
     # -- guardians -----------------------------------------------------------
+    def first_year(self, family_key):
+        return min(self.pupils[p]["entry_year"] for p in self.families[family_key]["children"])
+
     def build_guardians(self):
         rng = stream("people:guardian-structure")
         opening = sorted(k for k in self.families if k.startswith("open:"))
         non_parent = set(rng.sample(opening, NON_PARENT_FAMILIES))
-        others = [k for k in sorted(self.families) if k not in non_parent]
+        v1 = [k for k in sorted(self.families) if self.first_year(k) <= V1_LAST_YEAR]
+        others = [k for k in v1 if k not in non_parent]
         different = set(rng.sample(others, DIFFERENT_SURNAME_FAMILIES))
         staff_parent = self._pick_staff_parents(rng, [k for k in opening if k not in non_parent])
+        for year in SESSION_YEARS:
+            if year <= V1_LAST_YEAR:
+                continue
+            new = [k for k in sorted(self.families) if self.first_year(k) == year]
+            share = round(DIFFERENT_SURNAME_FAMILIES * len(new) / len(v1))
+            different |= set(stream(f"people:guardian-structure:{year}").sample(new, share))
         for key in sorted(self.families):
             family = self.families[key]
             frng = stream(f"people:guardians:{key}")
@@ -255,8 +269,10 @@ class Population:
     def _pick_staff_parents(self, rng, families):
         """45 staff children: 40 families, five of them with two children at NextGen."""
         candidates = [(p, person) for p in self.staff["posts"] for person in self.staff["holders"][p["post_key"]][:1]]
-        two_child = [k for k in families if len(self.families[k]["children"]) == 2]
-        one_child = [k for k in families if len(self.families[k]["children"]) == 1]
+        # children counted as in version 1: a younger sibling who joins in a later version does not change the draw
+        count = lambda k: sum(self.pupils[p]["entry_year"] <= V1_LAST_YEAR for p in self.families[k]["children"])
+        two_child = [k for k in families if count(k) == 2]
+        one_child = [k for k in families if count(k) == 1]
         chosen = rng.sample(two_child, 5) + rng.sample(one_child, STAFF_CHILDREN - 10)
         pairs = {}
         used = set()
@@ -267,7 +283,7 @@ class Population:
             post, person = rng.choice(fits)
             used.add(person["id"])
             pairs[key] = dict(person, occupation=f"{post['title']}, NextGen Public School")
-        assert sum(len(self.families[k]["children"]) for k in pairs) == STAFF_CHILDREN
+        assert sum(count(k) for k in pairs) == STAFF_CHILDREN
         return pairs
 
     def _make_guardians(self, family, rng, staff_person):
@@ -354,13 +370,20 @@ class Population:
     # -- dated changes -------------------------------------------------------
     def build_changes(self):
         rng = stream("people:contact-changes")
-        guardian_keys = sorted(self.guardians)
-        for gkey in rng.sample(guardian_keys, CONTACT_CHANGES):
+        v1 = [g for g in sorted(self.guardians) if self.first_year(self.guardians[g]["family_key"]) <= V1_LAST_YEAR]
+        draws = [(g, V1_LAST_YEAR) for g in rng.sample(v1, CONTACT_CHANGES)]
+        for later in (y for y in SESSION_YEARS if y > V1_LAST_YEAR):
+            # each later session: version 1's yearly rate, among guardians of families with a child enrolled that year
+            active = [g for g in sorted(self.guardians)
+                      if any(0 <= self.class_index(p, later) < len(CLASSES) for p in self.families[self.guardians[g]["family_key"]]["children"])]
+            draws += [(g, later) for g in stream(f"people:contact-changes:{later}").sample(active, CONTACT_CHANGES // (V1_LAST_YEAR - 2020))]
+        for gkey, until in draws:
             guardian = self.guardians[gkey]
-            crng = stream(f"people:contact-change:{gkey}")
+            crng = stream(f"people:contact-change:{gkey}" if until == V1_LAST_YEAR else f"people:contact-change:{gkey}:{until}")
             family = self.families[guardian["family_key"]]
             # only while the family has a child at NextGen (April-December of such a session, after any admission)
-            years = [y for y in SESSION_YEARS if any(0 <= self.class_index(p, y) < len(CLASSES) for p in family["children"])]
+            years = [y for y in SESSION_YEARS if any(0 <= self.class_index(p, y) < len(CLASSES) for p in family["children"])
+                     and (y <= V1_LAST_YEAR if until == V1_LAST_YEAR else y == until)]
             year = crng.choice(years)
             date = dt.date(year, crng.randint(4, 12), crng.randint(1, 28))
             field = crng.weighted(["phone", "email", "address"], [55, 25, 20])
@@ -388,7 +411,7 @@ class Population:
             pupil = self.pupils[key]
             crng = stream(f"people:identity:{key}")
             first_year = max(pupil["entry_year"], 2021)
-            last_year = min(SESSION_YEARS[-1], first_year + (len(CLASSES) - 1 - self.class_index(key, first_year)))
+            last_year = min(V1_LAST_YEAR, first_year + (len(CLASSES) - 1 - self.class_index(key, first_year)))
             year = crng.randint(first_year, last_year)
             date = dt.date(year, crng.choice([5, 7, 8, 10, 11]), crng.randint(2, 27))
             kind = crng.weighted(["given_name", "family_name", "date_of_birth"], [50, 25, 25])
@@ -419,7 +442,8 @@ class Population:
             })
         # Aliases: real-world spelling variants seen on older paperwork (not identity keys).
         rng = stream("people:aliases")
-        for key in sorted(self.pupils):
+        # version 1's pupils first, in their old order, so later intakes do not shift the stream
+        for key in sorted(self.pupils, key=lambda k: (self.pupils[k]["entry_year"] > V1_LAST_YEAR, k)):
             pupil = self.pupils[key]
             variant = names.variant_of(f"{pupil['given_name']} {pupil['family_name']}", stream(f"people:alias:{key}"))
             if variant and rng.chance(0.35):

@@ -18,7 +18,7 @@ CONVENTIONS = {
     "timestamps": "recorded_at and similar fields are ISO 8601 with the +05:30 offset (Asia/Kolkata)",
     "effective_vs_recorded": "effective_date / valid_from say when a fact holds; recorded_at says when the school wrote it down",
     "date_ranges": "inclusive at both ends (starts_on..ends_on, valid_from..valid_to); a null end means still in force at the record cutoff",
-    "sessions": "a session runs 1 April to 31 March and is labelled '2021-22'; the record cutoff for related records is 2026-09-28",
+    "sessions": "a session runs 1 April to 31 March and is labelled '2021-22'; records stop at the cutoff, 2027-03-31; nothing later is generated",
     "money": "integer paise (100 paise = 1 rupee); never floating point",
     "marks": "decimal strings (exact, or half-up to four places where a fraction does not terminate); raw and weighted values kept separately",
     "reference_fields": {
@@ -92,10 +92,10 @@ SCHEME_PARTS = ["annual_scope", "basis", "class", "components", "course", "exter
 FAMILIES = {
     # school and rulebook
     "school": family("The fictional school", group="school"),
-    "sessions": family("The five sessions, 2021-22 to 2025-26", ["id", "label"], "school"),
+    "sessions": family("The six sessions, 2021-22 to 2026-27", ["id", "label"], "school"),
     "terms": family("Two terms per session", ["id", "session+number"], "school"),
     "class_levels": family("The 15 Class levels, Balvatika-I to XII, with their stage", ["id", "name"], "school"),
-    "section_sessions": family("375 Section-sessions (15 Classes x 5 Sections x 5 sessions)", ["id", "session+class+section"], "school"),
+    "section_sessions": family("450 Section-sessions (15 Classes x 5 Sections x 6 sessions)", ["id", "session+class+section"], "school"),
     "rooms": family("Home rooms, labs, workshops and other spaces", ["id", "key"], "school"),
     "policies": family("Dated school policies; a new version supersedes the old", ["id", "policy_key+version"], "school"),
     "rule_sources": family("Which official source each rule rests on (registry id and locator)", group="school"),
@@ -112,7 +112,7 @@ FAMILIES = {
                                  optional=["member_kind"]),  # SMC members only
     "external_services": family("The visiting medical practitioner (a service, not a staff post)", group="governance"),
     "posts": family("The 286 funded posts", ["id", "post_key"], "staff", optional=["focus", "wing"]),  # Special Educators; Vice Principals
-    "staff_members": family("The 326 people who held posts across the five sessions", ["id", "employee_no"], "staff"),
+    "staff_members": family("The 336 people who held posts across the six sessions", ["id", "employee_no"], "staff"),
     "appointments": family("Each appointment of a person to a post, including the 40 replacements", ["id", "letter_no"], "staff"),
     "responsibilities": family("Dated responsibilities (Class teacher, coordinator, HoD, house master, council adviser)", ["id", "session+role+scope"], "staff",
                                optional=["periods_a_week"]),  # timetabled responsibilities only
@@ -123,14 +123,14 @@ FAMILIES = {
     "cpd_records": family("Continuing professional development hours (25 external + 25 in-house a year)", group="staff"),
     "staff_attendance": family("One record per staff member per contracted working date", ["id", "person_id+date"], "staff"),
     # pupils and families
-    "pupils": family("The 3,325 pupils with names, aliases, date of birth and identity history", ["id", "admission_no"], "people"),
+    "pupils": family("The 3,500 pupils with names, aliases, date of birth and identity history", ["id", "admission_no"], "people"),
     "families": family("Families with address history", group="people"),
     "guardians": family("Parents and other guardians, with contact history", group="people"),
     "guardian_links": family("Pupil-guardian relationships with contact, pickup and fee-payer flags", ["id", "pupil_id+guardian_id"], "people"),
     "contact_changes": family("Dated guardian phone, email and address changes", group="people"),
     "identity_corrections": family("Dated corrections of a pupil's name or date of birth, original kept", group="people"),
     "admissions": family("One admission per pupil (opening pupils keep their pre-2021 admission)", ["id", "admission_no"], "people"),
-    "enrolments": family("13,125 session enrolments with Class, Section and roll number", ["id", "pupil_id+session"], "people"),
+    "enrolments": family("15,750 session enrolments with Class, Section and roll number", ["id", "pupil_id+session"], "people"),
     "promotions": family("Provisional and final promotion of every non-XII enrolment", ["id", "from_enrolment_id"], "people"),
     "xii_completions": family("875 normal XII completions with the Board outcome date", group="people"),
     "subject_choices": family("Language, IT 402, Mathematics paper and XI combination choices", group="people",
@@ -168,17 +168,18 @@ FAMILIES = {
     "subject_results": family("Calculated subject results with contributions, grace and status", group="assessment",
                               optional=["annual_paper_raw", "attendance_percent", "external_weighted", "grade_scale", "role",
                                         "supersedes_id", "version"]),  # by stage and kind; corrected results carry versions
-    "reexaminations": family("V/VIII re-examinations, IX/XI compartments and medically missed annual papers", group="assessment"),
+    "reexaminations": family("V/VIII re-examinations, IX/XI compartments and medically missed annual papers", group="assessment",
+                             optional=["note"]),  # a case whose April paper falls after the cutoff says so
     "missing_sources": family("Mark sheets missing at entry and how they were resolved", group="assessment"),
     "board_candidates": family("X and XII Board candidates with eligibility (75% attendance)", group="board"),
     "board_entries": family("Board subject entries per candidate", group="board"),
     "board_submissions": family("School internal/practical/project submissions to the Board", group="board"),
     "board_examiners": family("Internal and external examiner assignments for XII practicals", group="board"),
     "board_attempts": family("Each Board attempt: main, X second opportunity, XII supplementary", group="board",
-                             optional=["purpose"]),  # X second attempts: improvement or compartment
+                             optional=["note", "purpose"]),  # X second attempts: improvement or compartment; papers whose result comes after the cutoff
     "board_statements": family("Simulated Board result statements and their amended versions", group="board"),
     # reports and meetings
-    "reports": family("26,250 formal reports plus 30 corrected versions (snapshot as of the issue date)", ["id", "pupil_id+session+period+version"], "reports"),
+    "reports": family("31,500 formal reports plus 34 corrected versions (snapshot as of the issue date)", ["id", "pupil_id+session+period+version"], "reports"),
     "report_corrections": family("The 30 report corrections with reasons and both versions", group="reports",
                                  optional=["course", "outcome_v1_id", "outcome_v2_id", "result_total_after", "result_total_before",
                                            "result_v1_id", "result_v2_id"]),  # mark corrections only

@@ -1,7 +1,7 @@
 """Run the independent NextGen package validators and write the results into validation/.
 
 Usage (from scripts/nextgen, with the pinned virtual environment):
-    .venv/bin/python validate_package.py [--out ../../artifacts/nextgen/v1] [--only name,name]
+    .venv/bin/python validate_package.py [--out ../../artifacts/nextgen/v2] [--only name,name]
 
 Writes validation/checks.json (every check with expected, actual and failure
 counts, examples and its reproduction command), validation/report.md,
@@ -22,7 +22,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-MODULES = ["schema_refs", "coverage", "timetable", "marks", "exams", "fees", "transport", "documents", "negatives", "counts"]
+MODULES = ["schema_refs", "coverage", "timetable", "marks", "exams", "fees", "transport", "documents", "negatives", "version",
+           "counts"]
 # A validator that reads facts another one sets: counts needs coverage's enumerations and fees' valid allocations.
 DEPENDS = {"counts": ["coverage", "fees"]}
 

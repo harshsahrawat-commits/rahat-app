@@ -3,8 +3,8 @@
 Contract: "The delivered manifest must contain the actual exact count and independently computed expected count for
 every family." The basis is named for each family:
 
-- constant: a number the contract, brief or plan fixes (75 Sections x 5, 26,250 reports + 30 corrections, 875 XII
-  completions, 6 report corrections a session, 2 returned cheques a session ...);
+- constant: a number the contract, brief or plan fixes (75 Sections a session, 2,625 x 2 reports a session, 175 XII
+  completions a session, 2 returned cheques a session ...);
 - enumeration: the keys check 2 enumerates independently (attendance, outcomes, charges, trips, boarding ...);
 - relation: a count implied by other families (one receipt per payment, one consent per support plan, one balance
   per pupil enrolled by each point, one stage-end summary per annual report of II, V, VIII, X and XII ...);
@@ -23,6 +23,10 @@ from collections import Counter
 from .base import CLASSES, CUTOFF, PLAN, SESSIONS, Check, open_days, start_year
 
 CMD = ".venv/bin/python validate_package.py --only counts"
+# Board results, second examinations and supplementaries come after a session's 31 March; a session that ends on the
+# record cutoff has none of them in the package (version 2's 2026-27, the founder's decision of 15 October 2026).
+RESULT_SESSIONS = [s for s in SESSIONS if f"{start_year(s) + 1}-03-31" < CUTOFF]
+FIRST_DAY = dt.date(start_year(SESSIONS[0]), 4, 1)
 
 # What makes a record of a simulated or catalogue family one distinct real-world fact. Defined here, not read from the
 # generator: two records with the same key are a duplicate, whatever their ids.
@@ -86,29 +90,35 @@ def expected_counts(pkg, facts):
 
     # constants
     put("school", 1, "one school", "constant")
-    put("sessions", n, "five sessions 2021-22 to 2025-26", "constant")
+    put("sessions", n, f"{n} sessions {SESSIONS[0]} to {SESSIONS[-1]}", "constant")
     put("terms", 2 * n, "two terms a session", "constant")
     put("class_levels", len(CLASSES), "15 Class levels Balvatika-I to XII", "constant")
-    put("section_sessions", len(CLASSES) * len(PLAN["sections"]) * n, "75 Sections x 5 sessions", "constant")
+    put("section_sessions", len(CLASSES) * len(PLAN["sections"]) * n, f"75 Sections x {n} sessions", "constant")
     put("houses", 4, "four houses (brief s6)", "constant")
     put("clubs", 10, "the agreed ten clubs (brief s6)", "constant")
-    put("pupils", 2625 + 4 * 175, "2,625 opening pupils + 4 intakes of 175", "constant")
-    put("admissions", 3325, "one admission per pupil", "constant")
-    put("enrolments", 2625 * n, "2,625 places x 5 sessions", "constant")
+    put("pupils", 2625 + (n - 1) * 175, f"2,625 opening pupils + {n - 1} intakes of 175", "constant")
+    put("admissions", 2625 + (n - 1) * 175, "one admission per pupil", "constant")
+    put("enrolments", 2625 * n, f"2,625 places x {n} sessions", "constant")
     posts = sum(PLAN["staff_posts"].values())
     put("posts", posts, f"{posts} staffed posts (plan)", "constant")
-    put("staff_members", posts + 40, "286 opening holders + 40 replacements", "constant")
-    put("appointments", posts + 40, "one appointment per holder", "constant")
-    put("report_corrections", 6 * n, "6 corrections a session", "constant")
+    replacements = 10 * (n - 1)
+    put("staff_members", posts + replacements, f"{posts} opening holders + {replacements} replacements (10 a later session)", "constant")
+    put("appointments", posts + replacements, "one appointment per holder", "constant")
+    final_annual = sum(1 for x in a("report_corrections") if x["session"] == SESSIONS[-1] and x["period"] == "annual")
+    put("report_corrections", 6 * (n - 1) + 3 + final_annual,
+        "6 corrections a session; the final session's 3 annual ones only where they fall by the cutoff", "relation")
     put("board_candidates", 2 * 175 * n, "every X and XII pupil", "constant")
-    put("board_statements", 1750 + 100 + 25 + 3 * n, "1,750 main + 100 X second + 25 XII supplementary + 3 amendments a session", "constant")
+    r = len(RESULT_SESSIONS)
+    put("board_statements", (350 + 20 + 5 + 3) * r,
+        f"350 main + 20 X second + 5 XII supplementary + 3 amendments a session, for the {r} sessions whose results fall by the cutoff",
+        "constant")
     put("xii_completions", 175 * n, "175 XII completions a session", "constant")
     put("council_appointments", 32 * n + 2 * n, "32 posts a session + one replacement per council a year", "constant")
     put("council_vacancies", 2 * n, "one vacancy per council a year", "constant")
     put("ptms", 4 * n, "four PTMs a session", "constant")
     put("need_meetings", 20 * n, "20 need-based meetings a session", "constant")
-    put("orientations", 1, "the 2025-26 new-IX orientation", "constant")
-    put("orientation_invitations", per_class["IX"] // n, "every IX family of 2025-26", "constant")
+    put("orientations", 1, "the 2026-27 new-IX orientation", "constant")
+    put("orientation_invitations", per_class["IX"] // n, "every IX family of 2026-27", "constant")
     put("school_events", 24 * n, "24 major events a session", "constant")
     put("identity_corrections", 35, "35 dated identity corrections (plan table)", "constant")
     put("routes", PLAN["transport"]["balvatika_routes"] + PLAN["transport"]["other_routes"], "3 Balvatika + 18 I-XII routes", "constant")
@@ -124,7 +134,8 @@ def expected_counts(pkg, facts):
                               ("missing_sources", 3, "3 missing mark sheets"), ("calendar_eligibility", 2, "X and XII study leave"),
                               ("external_services", 1, "the visiting medical service"), ("house_totals", 4, "four house totals")):
         put(family, per * n, f"{text} a session", "constant")
-    put("calendar_days", 1826, "every date 1 April 2021 to 31 March 2026", "constant")
+    last_day = dt.date(start_year(SESSIONS[-1]) + 1, 3, 31)
+    put("calendar_days", (last_day - FIRST_DAY).days + 1, f"every date {FIRST_DAY:%-d %B %Y} to {last_day:%-d %B %Y}", "constant")
     put("responsibilities", (75 + 10 + 5 + 4 + 2) * n, "75 Class teachers, 10 HoDs, 5 coordinators, 4 house masters, 2 council advisers a session", "constant")
     put("governance_bodies", 2, "the Society and the SMC", "constant")
     # enumerations from check 2
@@ -140,7 +151,7 @@ def expected_counts(pkg, facts):
     if "competency_keys" in c:
         put("competency_observations", c["competency_keys"], "one observation (or dated not-observed record) per pupil, area and month", "enumeration")
     # relations
-    put("house_memberships", 3325, "one persistent membership per pupil", "relation")
+    put("house_memberships", len(a("pupils")), "one persistent membership per pupil", "relation")
     put("stage_summaries", sum(per_class[x] for x in ("II", "V", "VIII", "X", "XII")), "one per annual report of II, V, VIII, X and XII", "relation")
     put("promotions", len(enrol) - per_class["XII"], "one per enrolment below XII", "relation")
     put("contact_changes", contact_hist, "one per superseded guardian phone or email and per superseded family address", "relation")
@@ -158,7 +169,9 @@ def expected_counts(pkg, facts):
         first[e["pupil_id"]] = min(first.get(e["pupil_id"], e["session"]), e["session"])
     for s in SESSIONS:
         points[s] = sum(1 for v in first.values() if v <= s)
-    put("fee_balances", sum(points.values()) + len(first), "one per pupil enrolled by each session end, and every pupil at the cutoff", "relation")
+    after_end = CUTOFF > f"{start_year(SESSIONS[-1]) + 1}-03-31"  # version 1 ran on past the last session's end
+    put("fee_balances", sum(points.values()) + (len(first) if after_end else 0),
+        "one per pupil enrolled by each session end" + (", and every pupil at the cutoff" if after_end else ""), "relation")
     put("credit_carried", 0, "no family keeps credit at the cutoff", "relation")
     plans = a("support_plans")
     sessions_of = {}
@@ -171,16 +184,21 @@ def expected_counts(pkg, facts):
     put("specialist_assignments", len(plans), "one Special Educator assignment per support plan", "relation")
     put("support_needs", len({p["need_id"] for p in plans}), "the needs the plans serve", "relation")
     put("accommodations", sum(len(p["provisions"]) for p in plans), "one accommodation per plan provision", "relation")
+    pending = sum(1 for x in a("reexaminations") if x["outcome"] == "pending")
     put("unresolved_facts", len(a("missing_sources")) + len(a("reexaminations")) + 2 * 175 * n, "missing mark sheets + April results + Board results", "relation")
-    put("fact_resolutions", len(a("unresolved_facts")), "one resolution per open fact", "relation")
-    put("report_supplements", len(a("reexaminations")) + 2 * 175 * n, "one per April result and per Board result", "relation")
+    put("fact_resolutions", len(a("unresolved_facts")) - pending - 2 * 175 * (n - r),
+        "one resolution per open fact, except the April papers and Board results that fall after the cutoff", "relation")
+    put("report_supplements", len(a("reexaminations")) - pending + 2 * 175 * r, "one per April result and per Board result issued by the cutoff", "relation")
     put("board_entries", len(a("board_submissions")), "one entry per submitted subject", "relation")
     put("board_submissions", len(a("board_entries")), "one internal/practical submission per entry", "relation")
     statements = a("board_statements")
     main_papers = sum(len(s["subjects"]) for s in statements if s["attempt"] == "main" and s["version"] == 1)
     later_papers = sum(1 for s in statements if s["attempt"] != "main" and s["version"] == 1 for x in s["subjects"]
                        if x.get("second_attempt_id") or x.get("supplementary_attempt_id"))
-    put("board_attempts", main_papers + later_papers, "one main paper per entry + each second or supplementary paper sat", "relation")
+    candidates = pkg.by_id("board_candidates")
+    awaiting = sum(1 for x in a("board_entries") if candidates[x["candidate_id"]]["session"] not in RESULT_SESSIONS)
+    put("board_attempts", main_papers + later_papers + awaiting,
+        "one main paper per entry + each second or supplementary paper sat (the final session's papers sat, results to come)", "relation")
     put("contest_results", 4 * sum(1 for x in a("contests") if x["status"] == "held"), "four house results per contest held", "relation")
     put("house_points", len(a("contest_results")), "one ledger line per contest result, a result of no points included (dictionary)", "relation")
     clubs = Counter(g["session"] for g in a("teaching_groups") if g["kind"] == "club")
@@ -205,7 +223,7 @@ def expected_counts(pkg, facts):
     used_courses = {x["course"] for x in a("subject_enrolments")} | {x["course"] for x in a("teaching_groups")}
     put("courses", len({x["key"] for x in a("courses")} & used_courses), "catalogue courses taught or enrolled", "catalogue")
     used_schemes = {x["scheme_key"] for x in a("subject_results")} | {x["scheme_key"] for x in a("assessment_events") if x.get("scheme_key")}
-    put("assessment_schemes", len({x["key"] for x in a("assessment_schemes")} & used_schemes | {x["key"] for x in a("assessment_schemes") if x["key"].startswith("senior-") or x["key"].endswith("ix25") or x["key"] in ("legacy-areas-ix-x", "senior-areas", "it402-x")}),
+    put("assessment_schemes", len({x["key"] for x in a("assessment_schemes")} & used_schemes | {x["key"] for x in a("assessment_schemes") if x["key"].startswith("senior-") or x["key"].endswith("ix26") or x["key"] in ("legacy-areas-ix-x", "senior-areas", "it402-x")}),
         "catalogue schemes (used by results and events, or defining the X/XII and new-IX areas)", "catalogue")
     used_indicators = {x["indicator_id"] for x in pkg.stream("competency_observations")}
     put("competency_indicators", len({x["id"] for x in a("competency_indicators")} & used_indicators), "indicators observed", "catalogue")
@@ -243,9 +261,11 @@ def expected_counts(pkg, facts):
             put(family, valid_records(pkg, family, key), "records with a unique natural key and sound dates "
                 f"({', '.join(key)})", "simulated")
     # documents and fixtures (contract and plan)
-    docs = {"institutional_packet": 13 * n, "section_rosters": 375, "attendance_registers": 375, "staff_registers": 2 * n, "family_registers": 2 * n,
-            "staff_attendance_exports": n, "report_cards": 26250 + 30, "xii_completion_registers": n, "appointment_letters": posts + 40,
-            "authority_orders": len(a("authority_changes")), "board_statements": 1890, "result_registers": 375,
+    sections = len(CLASSES) * len(PLAN["sections"]) * n
+    docs = {"institutional_packet": 13 * n, "section_rosters": sections, "attendance_registers": sections, "staff_registers": 2 * n,
+            "family_registers": 2 * n, "staff_attendance_exports": n, "report_cards": 2625 * 2 * n + len(a("report_corrections")),
+            "xii_completion_registers": n, "appointment_letters": posts + replacements,
+            "authority_orders": len(a("authority_changes")), "board_statements": (350 + 20 + 5 + 3) * r, "result_registers": sections,
             "marksheets": len({e["group_id"] for e in a("assessment_events")}), "board_submission_registers": 2 * n,
             "fee_ledgers": len(CLASSES) * n, "fee_receipt_registers": n, "fee_allocation_registers": n, "fee_adjustment_registers": n,
             "fee_statements": n, "transport_route_lists": 21 * n, "transport_trip_rosters": 21 * n, "transport_validity_registers": n,

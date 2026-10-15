@@ -81,6 +81,8 @@ def render_completions(data):
     pdf.table(["S. no.", "Admission no.", "Name", "Section", "Course completed on", "Simulated Board outcome", "Outcome date", "Statement"],
               data["rows"], [0.05, 0.1, 0.22, 0.07, 0.13, 0.15, 0.11, 0.17], aligns=["C", "C", "L", "C", "C", "C", "C", "L"], size=8)
     pdf.para(f"{len(data['rows'])} pupils completed Class XII in session {session}.", bold=True)
+    if any(row[5] == "PENDING" for row in data["rows"]):
+        pdf.para("This session's Board results are issued after the record cutoff, so each outcome is shown as PENDING.", size=9)
     pdf.signatures([(data["records_officer"], "Records officer"), (data["principal"], "Principal")])
     return pdf.to_bytes(), {"pages": len(pdf.pages)}
 
