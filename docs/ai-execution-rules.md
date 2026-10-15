@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-06 at 5aa3f6b
+verified: 2026-10-16 at a98434a
 ---
 # Choosing how Rahat uses AI
 
@@ -212,6 +212,12 @@ human. A simple status already available to the caller can be read directly;
 do not manufacture an agent conversation merely to read it.
 
 ## Memory and improvement
+
+The decisions taken on 16 October 2026 on the agents' memory, learning and
+proactive behaviour (no agent-private memory, text-only learning with human
+approval, rule-driven proactivity on Rahat's own clock) are in the
+[agents plan](agents-memory-learning-proactive-plan.md); the paragraphs below
+state the standing rules they follow.
 
 **Keep long-term memory, execution state and school records distinct.**
 Supermemory stores suitable personal context and lessons. The managed platform
