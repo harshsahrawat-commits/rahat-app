@@ -1,0 +1,225 @@
+---
+purpose: The agreed plan for capability 1, persistent temporal memory for every user, before it is built
+read_when: Planning the other four capabilities, combining the five plans, or building capability 1
+kind: plan
+delete_when: Capability 1 is built and its living document describes memory as it is
+verified: 2026-10-15 at e257c50
+---
+# Capability 1: persistent temporal memory for every user
+
+Agreed with the owner on 15 October 2026, one sub-point at a time, in a session
+that planned this capability alone. The owner's process: each of the five
+capabilities (memory; an agent for every user; agents talking to each other and
+acting ahead of time; an interface that learns each person's habits; documents
+worked on inside Rahat) gets its own planning session, then all five plans are
+put together, their relations checked, gaps found, and only then is anything
+built. So **nothing here is built yet**, and this plan deliberately says nothing
+about how capability 1 relates to the other four: that belongs to the combined
+session. The code facts below were checked at `e257c50`; check them again
+before building.
+
+## 1. What capability 1 is, for a school in daily use
+
+Think of what a good teacher or office person carries in their head and their
+WhatsApp. The Class teacher of 8-B knows that Aarav's mother said he will be
+late until October, that Priya must sit in front because of her eyes, and that
+she promised to send the PTM slips by Friday. None of that is a school record.
+By November half of it is forgotten, and when a new Class teacher takes over,
+all of it is lost. The office cannot say what it told a family last month. A
+parent opens Rahat and cannot tell what changed for their child since last
+week. Capability 1 gives every person a private, dated memory of their own work
+inside Rahat, a shared file on each child for colleagues, and a view of what
+changed in the records they may see.
+
+Three kinds of remembered things, kept apart:
+
+- **The register: official records.** What officially happened to a child or a
+  member of staff, with its dates: admission, places in Sections, attendance,
+  tests and marks, health, family contacts, responsibilities. Changed only
+  through the proper screen; read by whoever the access rule reaches; a parent
+  reads their child's part. It exists. Capability 1 adds a timeline per child
+  and "as of a date" (the child's Section and Class teacher on 3 September).
+- **The shared file on a child: school memory.** One file per child, a
+  collective diary. Any member of staff who reaches the child by the details
+  rule writes in it and reads it: the Class teacher, the child's subject
+  teachers, the office, the principal, the counsellor, and the admin. Parents
+  do not see it (decision 1). The same shape sits on an admission application
+  for the office. An entry is corrected by a new version and closed when it
+  stops being true; the writer can close but not delete it, because colleagues
+  relied on it; only the admin removes one.
+- **The private diary: one person's memory.** One per person per school, for
+  every member of staff and every parent. Only the owner reads it, not the
+  admin and not the next Class teacher. Three kinds of entry: a note (about a
+  child, a Section, a family, an application, a colleague, or nothing in
+  particular), a preference (how I like to work) and a commitment (what I
+  agreed to do and by when, shown under "Coming up"). An entry can be
+  corrected, closed, or deleted outright. Later kinds of entry (what the agent
+  heard; what Rahat observed) will use the same shape.
+- **The person's view of change.** Not a store but a view: "Since you last
+  looked" and "Coming up" on the home page, "What changed" on each child's
+  page, built from the register and the files, with one "last looked" marker
+  per person.
+
+Rules every space obeys: memory never changes the register (a note may say the
+phone number changed; the record changes only on its screen); memory never
+decides who sees what; nothing crosses schools (a person at two schools has two
+diaries); nothing Supermemory infers is shown as fact; every entry says who
+wrote it, when, and from where; deleted is gone from Rahat.
+
+"Temporal" in practice: every entry carries two dates, when it was noted and
+when it is about, plus until when; a correction keeps the old version, closed on
+the day it stopped being true, so the person can see what they knew on any
+day; and the register's existing dates become a timeline a person can read.
+
+## 2. Foundations, and where memory lives
+
+**Approach B, finalised on 15 October 2026 after an unbiased read of
+Supermemory's current documentation and a research check.** Rahat's database
+is the record of what people wrote; Supermemory holds a full copy and does what
+it was chosen for: deriving memories, linking them (updates, extends, derives),
+building a profile, and search by meaning for the search box, "Related" and
+later the agent.
+
+- **Two new tables in Rahat**, one row per version, under the same row rules as
+  marks and health: `personal_memory` (the diary) and `record_notes` (the shared
+  file). Plus a per-person state row (`last_seen_at`) and a release history for
+  tests, because unpublishing a test today wipes its publish and share dates
+  (`supabase/migrations/20261003180000_access_rule_in_force.sql:767-783`).
+- **Each row carries** when it was noted (set by Rahat), when it is about (the
+  person picks, today by default), until when (empty while it holds), where it
+  came from (the page or action; later the agent), its version links, and the
+  Supermemory document and memory ids it produced (the id ledger). A correction
+  is a new row pointing at the old one, which is closed. Deletion removes the
+  whole chain, deletes the documents in Supermemory and forgets their derived
+  memories.
+- **The copy in Supermemory**: a product account separate from the coding
+  agents' one (which account is decision 4, still open). One namespace per
+  school–person for diaries (`school-<id>-staff-<id>`, `school-<id>-parent-<id>`)
+  and one per school for shared files (`school-<id>-shared`, the child in
+  metadata), because Supermemory v5 reads one namespace per call and a
+  namespace per child would mean one call per child. Every entry is sent as a
+  document, in time order within its namespace, after the person has seen the
+  save. A failed send marks the row "not indexed" and is retried on the next
+  write or by a re-index command. Nothing Supermemory infers is shown in
+  capability 1. Retention of what Supermemory derives is a setting of its own.
+- **Seven refinements from the research check**: the id ledger on each row;
+  the copy is rebuildable from the rows, never the reverse; derived data has its
+  own retention; every derived memory traces back to rows; the copy is treated
+  as something that can be poisoned, so every result is re-checked against the
+  rule and a memory never grants authority; rows are closed, never overwritten;
+  entries are sent in time order.
+- **Screens**: "My memory" under the person's name on the staff side
+  (`/[school]/memory`) and the parent side (`/parent/memory`), from the menus at
+  `components/app/AppHeader.tsx:34-37` and `app/parent/ParentMenu.tsx:40-45`; on a
+  child's page a note box with "Only I see this" or "For the record", then "Your
+  notes", "For the record", "What changed" and an "as of" date; on the home page
+  "Since you last looked" and "Coming up"; the same note box on an application;
+  parents reach everything through their own routes under `/api/parent/*`; a
+  search box and "Related" read Supermemory and are left out quietly when the
+  key is absent or the service fails.
+- **How permissions reach retrieval**: the database answers, as for every
+  record. A diary row is readable only by its owner. A row about a child, and
+  every shared entry, shows on the child's page only while the reader reaches
+  the child through `children_in_scope`
+  (`supabase/migrations/20261003230000_access_rule_tidy_up.sql:679-760`) or, for
+  a parent, `is_guardian_of`, the leg the per-child check lacks today
+  (`20261003180000_access_rule_in_force.sql:629-642`). The admin is in no diary
+  rule and in the shared rule as reader and remover only. Staff who have left
+  get nothing from the next day, as every helper already filters on `left_on`.
+  A search result from Supermemory is a pointer; Rahat reads the rows through
+  the rules before showing anything. The agent, when it comes, uses the same
+  operations as the screens.
+
+**What exists today** (checked at `e257c50`): the register's dates (places,
+responsibilities, abilities, admissions, attendance, tests); the ledger keeps old
+rows but signed-in people cannot read it and no screen does (`lib/events.ts:39`
+is the only use); no notes, remarks or preferences tables; no per-person state
+since the tour went with step 5a (#195); "New in your classes" is the one view
+of change (`lib/school/new-in-my-classes.ts:28`); the name menu reserves a place
+for "My memory" (`components/app/SignOutButton.tsx:7`); the product map's draft
+`changes/my-memory` (3 October) describes this page plus a plain-words change
+box, which is capability 2.
+
+**Supermemory, as documented on 15 October 2026** (read through Context7): in
+v5 there is no direct memory write; memories come from documents, and "facts
+supported only by the previous source can disappear after reprocessing";
+documents carry a date and metadata that search, list and profile can filter;
+documents are deleted permanently, memories are soft-forgotten and retrievable
+with `include.forgotten`; one namespace per request; its own rules page says
+"Supermemory is not your system of record" and "Keep transactional data in your
+database". Our plugin experience: search of 4 to 9 seconds and errors on 7
+October, and two days of refusals when credits ran out; the vendor's target is
+under 300 ms at the median. Free tier $5 of credits a month, Pro $19, Max $100,
+Scale $399.
+
+**The research check** (the labs, the research literature, startups; key
+quotes verified): nothing contradicts approach B. Anthropic's cookbook says
+"keep a mapping from your user IDs to store IDs in your own database" and "sync
+memories into your own database"; Mem0's guide says it "does not replace
+clinical systems of record"; the 2026 benchmark GateMem found that
+"retrieval-based and external-memory methods reduce cost yet still leak
+unauthorized or deleted information"; the bi-temporal designs (Zep, Hindsight)
+and the event-sourcing papers describe B. Provider churn in eighteen months
+(Zep's self-hosted edition dropped, Mem0's open-source graph removed,
+Supermemory's product cuts and v5 rename, Cursor's memories screen removed) is
+the strongest argument against keeping memory only in a vendor.
+
+## 3. The hypothesis test, before any screen is built
+
+Run on NextGen data in the local database, after the loading dock session and
+after the tables, operations and mirror exist:
+
+| What we measure | Pass mark |
+| --- | --- |
+| Child page notes and "Since you last looked" at NextGen size, server time | Under 100 ms per read |
+| Writing a note, with the copy sent afterwards | No visible delay; the send measured separately |
+| Supermemory add, list and search from the local app and from Vercel's Mumbai region, median and worst of twenty | Reported |
+| 2,000 notes, 200 corrections, 100 deletions, then rows compared with the copy | Zero differences after the re-index command; the count that needed it reported |
+| Supermemory key removed, then credits exhausted, then a fake outage | Every page works; only search and Related go quiet |
+| The tenant-isolation suite, plus a search for a child the teacher no longer reaches | No row from another person or school; the stale result dropped |
+| Thirty questions with known answers over seeded notes, including a December fact linked to a January one | At least 27 answered from the top five results; the link present |
+| Delete the namespace, re-index from rows, repeat the thirty questions | Same answers |
+| Credits used | Reported |
+
+The data is a Rahat test fixture: about 2,000 diary entries and 500 shared-file
+entries for twenty NextGen staff and twenty parents, about real NextGen
+children, spread across a session with corrections and closures. It is not part
+of the NextGen package. The test needs a product Supermemory key, placed by the
+owner in the local environment.
+
+## 4. Build order (a dependency order, no dates)
+
+1. **Interfaces** (one pull request, one migration): the two tables, the
+   per-person state row, the test release history, the database functions the
+   screens ask (`my_memory_list`, `memory_about`, `child_timeline`,
+   `changes_since`, `place_as_of`), the row rules, the namespace names, and
+   their tenant-isolation tests. Everything else is written against these
+   shapes.
+2. **Operations** (one pull request): remember, correct, close, forget, list my
+   memory, notes about a child, a child's timeline, what changed since a time, a
+   child's place as of a date; the mirror to Supermemory behind an interface
+   with a stand-in for tests; server actions; parent routes.
+3. **The gate**: the hypothesis test above, numbers reported against the pass
+   marks. A bad number changes the foundation before any screen is built on it.
+4. **Five pieces side by side**, one worktree each, in Claude Code or Codex:
+   the My memory page (staff and parent); the child's page and the application
+   note box; the home page and the parent's "What changed"; the search box and
+   "Related"; the documents, the product map and the stale lines (the tour
+   references in `docs/rahat-product-architecture.md` and `supabase/seed.sql`).
+   They share no files and only call step 2's operations.
+5. **The finish**: a walkthrough in Chrome as a teacher, the office, a parent
+   and the admin on a local production build; then promotion, the migration
+   first with the owner's approval, the rest merged on green.
+
+About nine pull requests in all.
+
+## 5. Decisions
+
+| # | Decision | Owner's answer, 15 October 2026 |
+| --- | --- | --- |
+| 1 | Do parents see the shared file on their child? | No. Parents see what a teacher deliberately shares, as with marks |
+| 2 | A note about a child the writer no longer reaches | Kept in the diary, the child masked on My memory, hidden from the child's page, search and the agent until reached again; never passed to the next Class teacher |
+| 3 | Who may remove a person's memory, and when it ends | Nobody reads a diary but its owner, the admin included; the admin removes a person's memory with the person, copy included; retrieval stops the day after a leaver's last day; shared entries are closed by the writer and removed only by the admin |
+| 4 | Which Supermemory account | **Open.** The existing Pro account (the coding agents') or a new free one, pending Supermemory's reply to the startup-programme application. Either way product memory stays apart from the coding agents' memory; if the Pro account is used, a key limited to the school namespaces. Needed only when the test runs |
+| 5 | Do parents write entries? | Yes: notes and preferences, on the parent side, private to them |
+| 6 | Commitments with dates | Yes, a kind of diary entry, shown under "Coming up" |
