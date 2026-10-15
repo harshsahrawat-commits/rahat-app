@@ -25,3 +25,13 @@ network_access = true
 # reads its summary (see CLAUDE.md).
 [features]
 memories = true
+
+# Context7: the current documentation of any library, read before relying on
+# it (AGENTS.md, "Read a library's current documentation through Context7").
+# Claude Code has it as a plugin; this is Codex's door to the same server. A
+# key is optional and only raises the rate limit: to use one, export
+# CONTEXT7_API_KEY in your own shell and uncomment the line below. Never write
+# the key into this file.
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+# bearer_token_env_var = "CONTEXT7_API_KEY"
