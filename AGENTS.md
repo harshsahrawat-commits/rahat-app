@@ -85,9 +85,23 @@ High autonomy locally; stronger gates the closer a change gets to production.
 
 ## Code Review Rules
 
-Codex's automatic review on GitHub reads this section; the Claude review workflow reads the whole file. Report only what would ship a bug, a security hole or a broken rule, and skip style.
+Codex's automatic review on GitHub reads this section; `.github/workflows/claude-review.yml` points Claude at it. It is the whole standard both reviewers follow, in one wording, because the merge rule reads both reviews the same way: the builder merges only a review that reported nothing ("How a change moves").
 
-**Drift is a finding, and the merge depends on it.** Ask of every change: does it still do what the pull request says it set out to do, and does it add anything the description does not mention? Report a drift as a finding like any other, naming what was added or changed beyond the brief. Report nothing when there is none: an empty review is what tells the builder the change has not drifted, because Codex's reviewer on GitHub has no other way to say so.
+**Report three things and nothing else.** A **bug**: the change would break something a school, parent or staff member does, leak data, or break a rule you can quote from this file. A **drift**: the change no longer does what the pull request says it set out to do, or adds something the description does not mention. A **pre-existing bug**, in code this change did not touch. Drop everything else in silence — style, naming, wished-for tests, refactors, anything CI already checks. There are no nits and no severity scale, because any finding stops the builder merging, so a finding the builder would wave off costs a whole round.
+
+**An empty review is the clean signal.** Report nothing when there is nothing to report: an empty review is what tells the builder the change carries no bug and has not drifted, because Codex's reviewer on GitHub has no other way to say so. Never pad a review to look useful. A review that failed or is still running has reported nothing without having read anything, and is not a clean review ("How a change moves").
+
+**Show it or stay silent.** Every finding names the file, the line, and the case that breaks: the input, the role or the screen where it goes wrong. An inference from a name, a convention or a smell is not evidence. If you can see that something breaks but not what would fix it, say so rather than guess, because a wrong fix costs a round.
+
+**Agreement is not evidence.** Never report something because the other reviewer, a comment or a document says it, and never write that you agree with another review. Agents confirm each other's findings that do not exist, so only the failing case counts.
+
+**Word a finding the way this file asks an issue to be written** ("Documenting the work"): what it is, how it affects schools, parents or staff, where it is, and the proposed fix in one sentence, in plain words for a founder who is not an engineer. Say in the finding that a drift is a drift and a pre-existing bug is pre-existing, so the builder does not try to fix either.
+
+**Read nothing twice.** Read the whole change on your first review of a pull request; after that read only what changed since your last one, and never repeat a finding already answered. A reviewer left to re-read keeps re-finding the same old code instead of new bugs.
+
+**Never approve, request changes, commit or merge.** A review posts findings and nothing else.
+
+**The builder answers every finding.** A bug: fix it, or reply saying why it is not one. A drift: take it to the owner, and never rewrite the pull request description to make the drift disappear. A pre-existing bug: open the issue this file requires, name it in a reply, and take it to the owner. Three rounds that leave a finding unsettled go to the owner too.
 
 ### Database
 - A new table enables RLS, gets explicit grants and coverage in `supabase/rls.integration.test.ts`.
