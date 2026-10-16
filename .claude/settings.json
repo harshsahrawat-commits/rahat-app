@@ -11,7 +11,8 @@
     ],
     "ask": [
       "Bash(supabase db push*)",
-      "Bash(supabase migration repair*)"
+      "Bash(supabase migration repair*)",
+      "Bash(gh pr merge*)"
     ]
   },
   "enabledPlugins": {
