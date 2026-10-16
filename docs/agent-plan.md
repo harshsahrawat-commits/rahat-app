@@ -177,9 +177,9 @@ orders the two.
 
 About sixteen pull requests. Every one of them follows the rule in
 `AGENTS.md` ("How a change moves"): the agent that opens it labels it
-`built-by-claude` or `built-by-codex`, the other agent reviews it, and the
-builder merges only a change that has not drifted from what it was asked to
-do, with the owner deciding when it has. This plan adds one choice of its
+`built-by-claude` or `built-by-codex`, the other agent reviews it and says
+whether the change drifted from what it was asked to do, and the builder
+merges only when it has not; the owner is asked when it has. This plan adds one choice of its
 own for the parallel steps above, agreed with the owner on 16 October 2026:
 flows and screens run side by side only where they share no files, and
 otherwise one pull request at a time.
