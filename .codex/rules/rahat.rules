@@ -67,14 +67,3 @@ prefix_rule(
     justification = "Promoting a deployment changes what app.userahat.com serves; only with the owner's approval.",
     match = ["vercel promote https://example.vercel.app"],
 )
-
-prefix_rule(
-    pattern = ["gh", "pr", "merge"],
-    decision = "prompt",
-    justification = "An agent never merges a pull request on its own: the owner merges after the other agent's review is on it (AGENTS.md, How a change moves).",
-    match = [
-        "gh pr merge 307",
-        "gh pr merge --squash --match-head-commit abc123 307",
-    ],
-    not_match = ["gh pr view 307"],
-)

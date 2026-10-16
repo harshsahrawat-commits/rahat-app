@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-16 at 090051c
+verified: 2026-10-16 at 8e73139
 ---
 
 # Operations
@@ -364,17 +364,19 @@ The diff is the real check. On 23 September 2026 (37 migrations) a fresh local r
 
 `.github/workflows/ci.yml` runs on every pull request to `main` and every push to `main`, in two jobs: **Quality gates** (the check that every action is pinned to a commit, then typecheck, lint, `npm test` and the build) and **RLS integration** (the tenant-isolation suite against a throwaway PostgreSQL 17, the same major version as the local stack and the hosted project).
 
-`main` is protected on GitHub by the ruleset recorded in `.github/rulesets/main.json`: changes arrive only through a pull request that is up to date with `main` and has both checks green, and `main` can be neither force-pushed nor deleted. The file is the record, not the switch: a change to it takes effect only when the ruleset on GitHub is updated to match.
+`main` is protected on GitHub by the ruleset recorded in `.github/rulesets/main.json`: changes arrive only through a pull request that is up to date with `main` and has both checks green, and `main` can be neither force-pushed nor deleted. No actor bypasses it, the owner included. The file is the record, not the switch: a change to it takes effect only when the ruleset on GitHub is updated to match, and `gh api repos/harshsahrawat-commits/rahat-app/rulesets/23726165` shows what is live.
+
+A ruleset needs a paid GitHub plan while the repository is private. Until the owner moved to GitHub Pro on 16 October 2026 this ruleset existed but was dormant, the branch reported `protected: false`, and a pull request could have been merged with red checks or behind `main` (#319). If the plan ever lapses, that happens again silently.
 
 ## Review by the other agent
 
-Every pull request is read by the agent that did not write it before the owner merges (`AGENTS.md`, "How a change moves"). The agent that opens the pull request labels it `built-by-claude` or `built-by-codex`; the labels exist on the repository.
+Every pull request is read by the agent that did not write it before it is merged (`AGENTS.md`, "How a change moves"). The agent that opens the pull request labels it `built-by-claude` or `built-by-codex`; the labels exist on the repository. The builder merges its own pull request once the other agent's review is on it with nothing unaddressed and its drift answer clean; it asks the owner instead when the change drifted from its brief, grew beyond it, touches access, sign-in, payments or children's data, or when three rounds of review have not settled a finding. A pull request that carries a migration is always the owner's to merge.
 
 **Codex reviews Claude Code's pull requests** through Codex's GitHub connection, with no file in the repository. The owner connects the repository once at chatgpt.com/settings/code-review and sets automatic review to "All PRs"; Codex then posts a review on every pull request, P0 and P1 findings only, following the `## Code Review Rules` section of `AGENTS.md`. On demand, a comment of `@codex review` on a pull request does the same.
 
 **Claude reviews Codex's pull requests** through `.github/workflows/claude-review.yml`, which runs the Claude Code Action on pull requests labelled `built-by-codex`, on every push, and posts the findings as inline comments plus a summary that names the reviewed commit. The prompt is written out in the workflow rather than calling the code-review plugin, because the plugin stops once Claude has commented on a pull request and would leave later commits unread (found by Codex's review of #313); the workflow skips only when the current head commit has already been reviewed. It needs the Claude GitHub App installed on the repository and a repository secret `CLAUDE_CODE_OAUTH_TOKEN`, created by the owner with `claude setup-token` so the runs use the owner's Claude subscription rather than API billing; the token is pasted only into the GitHub secret. The check is informational and is never a required check. Anthropic's hosted Code Review service, which needs no workflow file, is available to Team and Enterprise plans only.
 
-Neither review approves or merges; `.github/rulesets/main.json` keeps zero required approving reviews, because a required approval would block the only human account. The merge command is guarded in both tools: `Bash(gh pr merge*)` is in the ask list of `.claude/settings.json`, and `.codex/rules/rahat.rules` prompts for `gh pr merge`.
+Neither review approves or requests changes; `.github/rulesets/main.json` keeps zero required approving reviews, because a required approval would block the only human account. The merge itself is not guarded in either tool, because the rule above permits it; what stops a bad merge is the ruleset, which refuses a pull request whose checks are red or whose branch is behind `main`.
 
 ## Agent tools: Supermemory and Codex
 
