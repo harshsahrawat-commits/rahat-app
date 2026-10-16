@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-16 at a98434a
+verified: 2026-10-16 at 090051c
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -133,7 +133,7 @@ called Coordinator or a test called PT-3 are configuration
 | The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins | Activates onboarding proposals; manages every configuration row in the catalogue; promotes a skill school-wide |
 | Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)) | Access follows responsibility (#64); each person approves their own personal skills |
 | Parents | Read their child's details and attendance, and confirm pending details | Confirm and correct details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)); later a personal agent for the child's matters |
-| A person's agent | Does not exist | Acts only through the checked operations, as that person, with that person's current access. Never raw database authority |
+| A person's agent | Does not exist | Acts only through the checked operations, as that person, with that person's current access. Never raw database authority. Planned in the [agent plan](agent-plan.md), agreed 16 October 2026 |
 
 None of this adds a permission to the app. Access decisions stay with #64 and the
 architecture document.
@@ -323,7 +323,8 @@ screen: the permissions Rahat proposes for a school's new kind of staff account
 left with the old class pages in step 5a. Reading identity forms (with Google Document AI for
 OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the
 Tasks queue left with the paperwork pipeline, parked on 2 October 2026 (#210); its code is kept
-at the git tag `ingestion-pipeline-parked`. There is no agent runtime, no tool definitions,
+at the git tag `ingestion-pipeline-parked`. The agent for every user is planned in the
+[agent plan](agent-plan.md) (16 October 2026) and not built. There is no agent runtime, no tool definitions,
 no product memory, no background jobs and no voice input. Every "planned" item in this
 document is design, not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
