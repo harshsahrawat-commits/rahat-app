@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-10-07 at d4dc50c
+verified: 2026-10-16 at 2813b3d
 ---
 # How Rahat's screens look
 
@@ -28,7 +28,7 @@ The owner keeps a visual version of these rules, with live previews of each comp
 ## Where it lives
 
 - **Colours and fonts:** `app/globals.css`, in Tailwind's `@theme`. Screens use only these names, never a colour written out.
-- **Fonts:** `app/fonts.ts` loads Lexend (400, 500, 600) and Newsreader (500, 600) for every route, so the website and the product share one copy. `--font-heading` and `--font-body` are both Lexend, so the many screens that still say `font-heading` show Lexend; `--font-wordmark` is Newsreader.
+- **Fonts:** `app/fonts.ts` loads Lexend (400, 500, 600) and Newsreader (500, 600) for every route, so the website and the product share one copy. The two files are in `fonts/` at the repository root, beside their SIL Open Font License text, and Rahat serves them itself: `scripts/fonts/build-fonts.py` makes them from Google's font repository (one file per typeface with Google's "latin" and "latin-ext" characters, the rupee sign included; Newsreader fixed at optical size 16, as Google serves it), so a build never asks Google Fonts, whose answer used to fail at random (issue #174). `--font-heading` and `--font-body` are both Lexend, so the many screens that still say `font-heading` show Lexend; `--font-wordmark` is Newsreader.
 - **The website:** `components/marketing/marketing.css` uses the same palette values under its own names (`--paper`, `--ink`, `--wine`, `--action`, `--muted`, `--rule`) and the same two typefaces (`docs/marketing-website.md`).
 
 | Name | Value | Job |
