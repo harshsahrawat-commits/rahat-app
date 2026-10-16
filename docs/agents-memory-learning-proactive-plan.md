@@ -3,7 +3,7 @@ purpose: What the industry does for agents' memory, self-improvement and proacti
 read_when: Planning or building capability 2 (an agent for every user) or capability 3 (agents acting ahead of time), or combining the five capability plans
 kind: plan
 delete_when: The agents are built and a living document describes their memory, learning and proactive behaviour as they are
-verified: 2026-10-16 at a98434a
+verified: 2026-10-16 at fecd783
 ---
 # Capabilities 2 and 3: the agents' memory, learning and proactive behaviour
 
@@ -31,9 +31,11 @@ the person approves, no workflow engine (29 September 2026); and the
 capability 2 points settled on 15 October 2026: the agent acts only as that
 person with that person's current access, every write is a proposal confirmed
 by one tap, everything the agent does is recorded, dated and logged, the
-person can rewind the agent's work within 30 minutes, the agent is reached
-from a movable blob that opens a resizable chat, and the runtime is Claude
-Managed Agents on the owner's credits.
+person can rewind the agent's work within 30 minutes, and the agent is
+reached from a movable blob that opens a resizable chat. The runtime, decided
+later the same day in the backbone research session, is Rahat's own loop
+(section 2, "The backbone"); Claude Managed Agents is kept only for a later
+background job.
 
 What exists in the code today, checked at `a98434a`: one bounded model call
 ([`app/actions/setup-kinds.ts`](../app/actions/setup-kinds.ts)); 97 server
@@ -90,12 +92,12 @@ never by a push.
 | 1 | Does the agent have a memory of its own? | No. The agent writes marked entries into the person's own memory (capability 1's diary), plus a session-only scratch space that dies with the session |
 | 2 | Do the agent's notes save without a tap? | Notes and preferences about the person's own work save at once in their diary, marked "noted by your agent", with a notice and one-tap delete. Anything for a child's shared file or any record stays a proposal under the one-tap rule |
 | 3 | What may the agent learn? | Only text: preferences and corrections about the person's own work, in their diary; and procedures as skills it proposes for approval. Prompts, models and Rahat-wide lessons change only through GitHub Flow with an evaluation set. No weight changes, no in-place rewriting of what it knows |
-| 4 | Who approves a proposed skill, and how is it kept? | Personal skills are approved by the person they serve; school-wide skills by the admin. Both are versioned rows in Rahat, uploaded to the provider as skill versions, pinned, rolled back by re-pinning. A skill that writes anything still meets the one-tap rule at run time |
+| 4 | Who approves a proposed skill, and how is it kept? | Personal skills are approved by the person they serve; school-wide skills by the admin. Both are versioned rows in Rahat's skills registry; the version used is stamped on each run; rolled back by re-pinning in Rahat (since the backbone decisions below, nothing is uploaded to a provider). A skill that writes anything still meets the one-tap rule at run time |
 | 5 | Which proactive forms come first? | Three, all inside Rahat, never pushed: a "while you were away" summary with any drafts, on opening Rahat; one-tap nudges tied to the person's own commitments; drafts queued ahead of predictable work. Plus a **Scheduled Task** feature: the person schedules a prompt to run once or on a cadence, as scheduled tasks work in Claude and ChatGPT, and the result lands as a proposal. No push, nothing to a parent or child without a tap, no record changed |
 | 6 | Who sets quiet hours and caps? | Rahat fixes safe ceilings nobody can raise; the admin sets the school's quiet hours, holidays and exam weeks as settings; each person can switch any kind of nudge or scheduled task off for themselves |
 | 7 | Rules or the model decide when? | Rules in Rahat (a time, a commitment date, a scheduled task, a record event). A cheap check runs first and starts a model session only when there is something to prepare; the model only drafts. Accept and dismiss are counted |
 | 8 | Provider memory stores and Dreams in the first version? | No. The agent reads and writes the person's memory by asking Rahat each time, through the same operations the screens use, under the same access and one-tap rules. No copy in a provider memory store; Dreams only later and only as approved diffs |
-| 9 | Who holds the clock? | Rahat. A scheduled job in Rahat evaluates the rules and settings and starts a provider session only when there is work, with a per-session budget and a heartbeat on the job. Anthropic's scheduled deployments stay available for a later fixed school-wide job |
+| 9 | Who holds the clock? | Rahat. A scheduled job in Rahat evaluates the rules and settings and starts an agent run only when there is work, with a per-run budget and a heartbeat on the job. Long work runs in small saved pieces; Vercel Workflow comes with the first genuinely long job (the backbone decisions below) |
 | 10 | The Supermemory direct-write discrepancy | Resolved, see section 7: the memory plan is right |
 
 ### What the decisions mean day to day
@@ -122,22 +124,29 @@ child without one; nothing changes a record.
 
 - **Rahat:** identity, the access rule, the record, the person's memory (the
   memory plan's tables, with the new agent-noted entry kind and source), the
-  agent log and the 30-minute rewind, the proposals inbox (accept, edit,
-  dismiss, and a count of each), triggers and quiet hours, the skills registry
-  (versioned rows, pinned versions), scheduled tasks, the evaluation task bank
-  and acceptance statistics, and the clock (a scheduled job in the database or
-  on Vercel, with a heartbeat).
-- **Claude Managed Agents:** the harness, sessions (working memory, discarded
-  with the session; sandbox state kept 30 days), custom tool calls into Rahat
-  (gated in Rahat, since the provider's permission policies do not cover
-  custom tools), `always_ask` on any provider tool with effects, per-session
-  budgets, skill versions, and, later, a scheduled deployment for a fixed
-  school-wide job.
+  agent loop itself (thin, on Vercel's AI SDK with its version pinned and
+  upgraded only overnight, behind Rahat's own socket with one adapter per
+  model vendor; conversations kept in Rahat's own format; working memory
+  lives only for the length of a run), the agent log and the 30-minute
+  rewind, the proposals inbox (accept, edit, dismiss, and a count of each),
+  saved tasks for waiting work, triggers and quiet hours, the skills registry
+  (versioned rows, the version stamped on each run), scheduled tasks,
+  automatic switching between the models with hand switches that need no
+  release, the pause button (held by the Rahat team only), per-run budgets,
+  the evaluation task bank and acceptance statistics, and the clock (a
+  scheduled job in the database or on Vercel, with a heartbeat).
+- **The models:** rented directly from Anthropic and OpenAI through their own
+  adapters; the bank of real tasks picks which one leads; zero data retention
+  applied at both right after the demo video; Amazon Bedrock's India routes
+  stay one adapter away.
+- **Claude Managed Agents:** nothing in the first version; later, only a
+  background job that needs a hosted sandbox.
 - **Supermemory:** the search copy, as the memory plan says. Nothing new.
-- **Not in the first version:** provider memory stores, Dreams, pushes,
-  agent-initiated contact with parents or children, agent-to-agent requests
-  (capability 3's territory, built on the same inbox and rules), nudges from
-  record patterns until the school settings that define them exist.
+- **Not in the first version:** a hosted agent harness, provider memory
+  stores, Dreams, pushes, agent-initiated contact with parents or children,
+  agent-to-agent requests (capability 3's territory, built on the same inbox
+  and rules), nudges from record patterns until the school settings that
+  define them exist.
 
 ### The reasoning, decision by decision
 
@@ -187,7 +196,7 @@ child without one; nothing changes a record.
    zero data retention), and Dreams can only work on that copy; capability 1
    already made Rahat's rows the record. Quality is measured first; a
    read-only mirror can be a second step if recall proves weak.
-9. **Rahat's clock.** The clock is separate from the agents: a session starts
+9. **Rahat's clock.** The clock is separate from the agents: a run starts
    whenever Rahat asks. Anthropic's scheduled deployments are one fixed
    instruction on one cron line, at most 1,000 per organisation, with no
    knowledge of people, settings or exam weeks; the per-person check would
@@ -196,6 +205,31 @@ child without one; nothing changes a record.
    session). Rahat already runs an always-on endpoint for tool calls and
    webhooks, so the added infrastructure is one scheduled statement and one
    route.
+
+### The backbone, decided on 16 October 2026
+
+Taken by the owner later the same day, in a second research session that
+ranked the credible ways to run the agent's loop (Rahat's own loop, Claude
+Managed Agents, the OpenAI Agents SDK, Vercel Workflow, LangGraph, and the
+startups screened out) against one requirement above all: Rahat must never go
+down, stop working or show errors during school time, and every update ships
+overnight in IST.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Who runs the loop? | Rahat, on Vercel's AI SDK, behind Rahat's own socket with one adapter per model vendor. The toolkit version is pinned and upgraded only overnight; conversations are kept in Rahat's own format, not the toolkit's. Claude Managed Agents waits for a later background job that needs a hosted sandbox |
+| 2 | Where do the models come from? | Rented directly from Anthropic and OpenAI. The bank of real tasks picks which one leads; the owner is not set on either. No India-only processing is promised (Indian law allows processing abroad; a lawyer confirms before the pilot); Amazon Bedrock's India routes stay one adapter away |
+| 3 | Zero data retention? | Applied at both labs, with their data agreements, right after the demo video is finished |
+| 4 | A second route to the same model? | Not now; settled by 1 and 2 |
+| 5 | How does switching work? | Automatically between the models per request, plus hand switches that need no release. A backup's answer is noted only in the agent log. The pause button for the agent is held by the Rahat team only, never by a school's admin |
+| 6 | What is a one-tap card? | As in Claude and ChatGPT: the card is the final version and the agent pauses there; Approve, Edit or Decline; the agent carries out exactly the approved card under the person's sign-in and continues the task; a card can wait and resume later |
+| 7 | A hosted harness in the first version? | No; settled by 1 |
+| 8 | Waiting and long work | A waiting task is saved and woken by a tap, a reply or Rahat's clock. Long work runs in small saved pieces; Vercel Workflow is adopted at the first genuinely long job, likely report-card remarks |
+| 9 | What else must hold for school hours? | [Issue #304](https://github.com/harshsahrawat-commits/rahat-app/issues/304): sign-in would stop if Indian internet providers blocked Supabase's address again, so Rahat's database goes under its own address. Six lines added to the pre-pilot checklist [#135](https://github.com/harshsahrawat-commits/rahat-app/issues/135): #304; a backup sender for sign-in emails; a check from India every minute and a status page; zero data retention and data agreements; a lawyer's check of the children's-data rules; the Anthropic usage tier and spend alerts |
+
+The owner's standing principle from that session, for any design question:
+first show how Anthropic, OpenAI, Meta, Google, Nvidia and Hugging Face
+already do it, and copy that; do not reinvent.
 
 ## 3. Findings
 
@@ -492,10 +526,11 @@ is published, and Rahat publishes none of its own without one.
   paper and Zep's security page.
 - The one-tap rule: Managed Agents' permission policies do not govern custom
   tools, so the gate is Rahat's, and `auto` is not a human checkpoint.
-- The 30-minute rewind: provider memory versions last 30 days, so Rahat's log
-  carries the rewind itself.
-- Credits: $0.08 per running session-hour plus tokens; Dreams billed per
-  token over up to 100 transcripts; a per-session budget exists.
+- The 30-minute rewind: Rahat's agent log carries it; no provider version
+  history is relied on.
+- Credits: with Rahat's own loop the cost is tokens only, at each vendor's
+  list price, under a per-run budget; a run lives inside a Vercel Function's
+  limit (300 seconds by default), and longer work is saved in pieces.
 
 ## 7. The Supermemory discrepancy, resolved
 

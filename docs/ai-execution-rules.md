@@ -2,33 +2,45 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-16 at a98434a
+verified: 2026-10-16 at fecd783
 ---
 # Choosing how Rahat uses AI
 
 This guide records the execution rules discussed with the owner on
-25 September 2026. Read it before designing or changing an AI feature.
+25 September 2026, and the backbone decisions the owner took on 16 October
+2026 after the research recorded in the
+[agents plan](agents-memory-learning-proactive-plan.md). Read it before
+designing or changing an AI feature.
 `AGENTS.md` governs repository work, approvals and deployment;
 [school-architecture.md](school-architecture.md) governs the school model.
 This document does not replace either.
 
 ## Decisions and implementation status
 
-- **Use direct model calls for bounded AI operations and managed agents for
+- **Use direct model calls for bounded AI operations and the agent loop for
   work that needs autonomous coordination and continuity.** Both approaches
   belong in Rahat and can be used together.
 - **Supermemory is selected for persistent agent memory.** Official school
   records remain in Rahat's database.
-- **Use a managed provider for agent execution and observability.** Rahat
-  defines the capabilities and school behaviour; building an orchestration
-  platform is not the goal.
+- **Rahat runs the agent's loop itself, behind its own socket** (the owner,
+  16 October 2026, after the backbone research in the
+  [agents plan](agents-memory-learning-proactive-plan.md)). The loop is thin:
+  Vercel's AI SDK, its version pinned and upgraded only overnight, with one
+  adapter per model vendor; conversations are kept in Rahat's own format.
+  Rahat defines the capabilities and school behaviour; building an
+  orchestration platform is still not the goal.
 - **The working agent design is one personal agent experience per user,
   shared skills and selective specialists.** This is the recommended design
   discussed in the session, not a claim that it is implemented.
-- **The managed provider, model and specialist roster are not yet finalized.**
-  Claude Managed Agents is the leading recommendation discussed so far.
-  Earlier recommendations to assemble LangGraph and Deep Agents locally, or
-  to build the core experience around a manual loop, are superseded proposals.
+- **The models are rented directly from Anthropic and OpenAI, and the bank
+  of real tasks picks which one leads** (16 October 2026). Switching between
+  them is automatic per request, with hand switches that need no release; a
+  backup's answer is noted only in the agent log. Claude Managed Agents is
+  kept only for a later background job that needs a hosted sandbox. The
+  reason recorded with the decision: schools must never see the agent fail
+  during school hours, and a hosted harness in beta, with no service-level
+  agreement, no zero data retention and session state that no backup can
+  continue, cannot promise that. The specialist roster is still open.
 - **No new AI features until version 1 is complete** (the owner, 6 October
   2026, recorded in `AGENTS.md`). Version 1 is built as an ordinary system;
   ideas for where AI could cut manual work are collected on
@@ -68,28 +80,30 @@ validation retry. That alone does not make it a managed-agent workflow.
 Examples include drafting a remark from supplied records, parsing pasted
 roster text, or extracting fields from one document.
 
-**Use managed agents when the agent must pursue a goal and manage the work
-needed to reach it.** Use the managed path when the work needs model-directed
-tool selection across steps, coordination or delegation, persistent progress,
-or waiting and resuming after another person or system responds. The provider
-should supply the agent loop, working-session management and execution traces.
+**Use the agent loop when the agent must pursue a goal and manage the work
+needed to reach it.** Use it when the work needs model-directed tool selection
+across steps, coordination or delegation, persistent progress, or waiting and
+resuming after another person or system responds. Since 16 October 2026 that
+loop is Rahat's own: the agent log is its session record, waiting work is a
+saved task woken by a tap, a reply or Rahat's clock, and long work runs in
+small saved pieces (Vercel Workflow arrives with the first genuinely long job).
 
-The rule discussed in the session is: reach for managed agents when the loop
-would run too long, do too much, or need to survive a hiccup; reach for a manual
-loop when full control of that loop is actually required.
+The rule discussed in the session still separates the two kinds of work: reach
+for the agent loop when the work would run too long, do too much, or need to
+survive a hiccup; reach for a direct call when the work is bounded.
 
 **Duration alone does not make an operation an agent.** A slow document read,
 a large batch of independent model calls or a fixed import pipeline may need
-ordinary background processing. Choose managed agents for the agentic work
+ordinary background processing. Choose the agent loop for the agentic work
 and its execution needs, not just because a request is slow or contains AI.
 
-**Treat a manual agent loop as an exception with a concrete reason.** Explain
-which necessary execution behaviour the managed provider cannot supply before
-proposing our own loop. Controlling prompts, model choice, tools, memory or
-school permissions is not by itself a reason: managed agents can expose those
-configuration points. Verify the chosen provider's current support.
+**Rahat's own loop is the rule; a managed provider is the exception.** A hosted
+harness, such as Claude Managed Agents, runs a job only when that job needs a
+hosted sandbox Rahat cannot supply, and never the personal agent people use
+during school hours. Record the concrete need before adding one, and verify the
+provider's current support when it is added.
 
-**Compose the two paths instead of rewriting one inside the other.** A managed
+**Compose the two paths instead of rewriting one inside the other.** A
 personal agent may call the existing remark generator as a tool. A teacher's
 button and an agent's tool should reach the same reusable operation and
 validation. Keep the bounded helper independently usable.
@@ -109,12 +123,14 @@ The examples describe classification, not approval to implement every feature.
 
 ## Define capabilities without rebuilding the runtime
 
-**Keep school logic in Rahat and execution machinery with the provider.**
-Rahat owns user identity, current authority, instructions, tools, authoritative
-records, request routing and the staff/parent experience. The provider runs
-the agent harness, manages its sessions and supplies observability. Connect
-Rahat events and tool results to that service; do not build a competing generic
-agent runtime to do so.
+**Keep school logic and the loop in Rahat; rent only the model.** Rahat owns
+user identity, current authority, instructions, tools, authoritative records,
+request routing, the agent log and the staff/parent experience, and runs the
+thin loop behind one socket. A model vendor supplies the model through its own
+adapter; nothing durable lives with a vendor. Do not grow the loop into a
+competing generic agent runtime: it starts or resumes a run, sends a message,
+hands tool calls to Rahat and returns their results, streams text, ends, and
+reports cost.
 
 **Use precise names when discussing SDKs.** An ordinary API SDK calls a service;
 an Agent SDK includes an agent runtime we may need to host; a managed agent
@@ -124,22 +140,24 @@ architecture.
 
 **Give agents documented tools for school operations.** A tool describes its
 purpose, inputs, results and failures. The server establishes the acting user
-and school, checks current access and validates changes. A managed agent can
-use custom tools or MCP tools; managed execution does not remove our need to
-implement the school-specific operation.
+and school, checks current access and validates changes. Every tool call runs
+inside the person's own request, under their sign-in, through the same
+operation a screen uses; the loop never holds authority of its own.
 
 **Make work resumable without repeating its effects.** Use recorded request
-identifiers and safe retries so a resumed session cannot create duplicate
+identifiers and safe retries so a resumed run cannot create duplicate
 requests or repeat a completed write. Persist business status and important
-outputs in Rahat. A provider's session or sandbox lifetime is not the school's
-record-retention mechanism. Handle failed delivery and expiry using the chosen
-service's supported mechanisms.
+outputs in Rahat. Rahat's agent log, not a vendor's session, is the record of
+a run; a vendor's retention is never the school's record-retention mechanism.
 
 **Choose models by verified task quality.** Prefer the smallest supported model
 that performs the task reliably. A full agent does not require the largest
-model. Do not assume that every school task is easy, or add model routing and
-fallback infrastructure without a demonstrated requirement. Keep model IDs in
-the repository's canonical location and verify them against provider docs.
+model. Do not assume that every school task is easy. Routing and fallback
+between the two rented models is the one piece of such infrastructure Rahat
+keeps, because the school-hours requirement demands it (16 October 2026): one
+socket, one adapter per vendor, automatic switching per request, hand switches
+that need no release. Keep model IDs in the repository's canonical location
+and verify them against provider docs.
 
 ## Personal agents, skills and specialists
 
@@ -184,18 +202,20 @@ For Ritu asking the Mathematics teacher's agent, the proposed integration is:
 2. Rahat records a request ID, sender, recipient, school, purpose, related task,
    references, status and any deadline. These are requirements for the message
    contract, not a finalized database schema or API.
-3. Rahat delivers the request to a separate managed session operating for the
-   Mathematics teacher. The message identifies itself as Ritu's agent's
-   request; it is not presented as the teacher's own instruction.
+3. Rahat delivers the request to the Mathematics teacher's agent as a saved
+   task, woken by Rahat's clock, a tap or a reply (16 October 2026). The
+   message identifies itself as Ritu's agent's request; it is not presented
+   as the teacher's own instruction.
 4. The recipient checks authorised current records and relevant memory, then
    answers or asks its user for information it lacks.
 5. Rahat correlates the reply to the same request and delivers the permitted
-   response to Ritu's session. Later replies or record changes can resume the
-   pending task.
+   response to Ritu's agent's saved task. Later replies or record changes can
+   resume the pending task.
 
-Claude documents sending message events to start or resume sessions. The
-cross-user routing above is Rahat's proposed integration using that surface,
-not a documented automatic network of school agents. The API event name
+Claude Managed Agents documents sending message events to start or resume
+sessions; in Rahat's own loop a saved task plays that part. The cross-user
+routing above is Rahat's proposed integration, not a documented automatic
+network of school agents. The API event name
 `user.message` does not prove that a human authored it or grant the sender
 additional authority. See [session events][events].
 
@@ -220,9 +240,10 @@ approval, rule-driven proactivity on Rahat's own clock) are in the
 state the standing rules they follow.
 
 **Keep long-term memory, execution state and school records distinct.**
-Supermemory stores suitable personal context and lessons. The managed platform
-stores working-session state. Rahat stores exact records, business request
-status and durable outputs. Retrieve current marks and authority from their
+Supermemory stores suitable personal context and lessons. The loop's working
+state lives only for the length of a run; the agent log in Rahat keeps the
+trail. Rahat stores exact records, business request status and durable
+outputs. Retrieve current marks and authority from their
 authoritative records; remembered statements do not replace them.
 
 **Scope shared expertise separately from personal and school memories.**
