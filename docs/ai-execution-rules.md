@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-16 at fecd783
+verified: 2026-10-16 at 090051c
 ---
 # Choosing how Rahat uses AI
 
@@ -41,6 +41,10 @@ This document does not replace either.
   during school hours, and a hosted harness in beta, with no service-level
   agreement, no zero data retention and session state that no backup can
   continue, cannot promise that. The specialist roster is still open.
+- **The agent for every user is planned, not built.** What it is, its tools,
+  the gate and the build order are in the [agent plan](agent-plan.md), agreed
+  on 16 October 2026; its memory, learning and proactive behaviour are in the
+  agents plan.
 - **No new AI features until version 1 is complete** (the owner, 6 October
   2026, recorded in `AGENTS.md`). Version 1 is built as an ordinary system;
   ideas for where AI could cut manual work are collected on
