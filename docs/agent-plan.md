@@ -175,14 +175,14 @@ orders the two.
    product map and the documents; promotion, migrations first with the
    owner's approval, the rest merged on green, overnight in IST.
 
-About sixteen pull requests. How the two coding agents share the work was
-decided on 16 October 2026 and is the rule in `AGENTS.md` ("How a change
-moves"): one agent builds in its own worktree and labels the pull request
-`built-by-claude` or `built-by-codex`, the other agent reviews it, and the
-owner merges; an agent never merges its own pull request. One pull request
-at a time by default; the flows above run side by side only where they
-share no files, and each is still reviewed by the other agent before the
-owner merges.
+About sixteen pull requests. Every one of them follows the rule in
+`AGENTS.md` ("How a change moves"): the agent that opens it labels it
+`built-by-claude` or `built-by-codex`, the other agent's review goes on it,
+and the owner merges, on GitHub or by telling the agent to; an agent never
+merges a pull request on its own. This plan adds one choice of its own for
+the parallel steps above, agreed with the owner on 16 October 2026: flows
+and screens run side by side only where they share no files, and otherwise
+one pull request at a time, so the owner's review sets the pace.
 
 ## 4. Decisions
 
