@@ -1,0 +1,50 @@
+# Claude reviews the pull requests Codex built (AGENTS.md, "How a change moves": the author of a
+# change must not be its only reader). Codex reviews Claude Code's pull requests through its own
+# GitHub connection, which needs no file here. The job runs only on pull requests labelled
+# built-by-codex and posts findings as inline comments; it is informational and never a required
+# check. It needs the Claude GitHub App on the repository and the CLAUDE_CODE_OAUTH_TOKEN secret,
+# which the owner creates with `claude setup-token` so runs use the Claude subscription, not API
+# billing. See docs/operations.md, "Review by the other agent".
+#
+# The prompt is written out rather than calling the code-review plugin, because that plugin stops
+# whenever Claude has already commented on the pull request, so commits pushed after the first
+# review would never be read (found by Codex's review of #313). This prompt skips only when the
+# current head commit has already been reviewed.
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, labeled, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: contains(github.event.pull_request.labels.*.name, 'built-by-codex') && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: anthropics/claude-code-action@374f254f5efaf968abfe15d399fd90972e8138b9 # v1.0.251, 15 October 2026
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Review pull request ${{ github.repository }}#${{ github.event.pull_request.number }} at its head commit ${{ github.event.pull_request.head.sha }}.
+
+            1. Run `gh pr view ${{ github.event.pull_request.number }} --comments`. If a comment already begins with "Claude review of ${{ github.event.pull_request.head.sha }}", this commit has been reviewed: stop and post nothing. An earlier review of an older commit does not count.
+            2. Read AGENTS.md (CLAUDE.md imports it), especially "Code Review Rules", then the diff from `gh pr diff ${{ github.event.pull_request.number }}` and, where a finding needs it, the surrounding code in the checkout.
+            3. Review only the changed code. Report only high-signal problems: code that will not compile or parse, logic that is definitely wrong regardless of input, a security hole, or a clear violation of a rule you can quote from AGENTS.md. Do not report style, speculation, or anything you cannot confirm.
+            4. Post each finding as an inline comment with the mcp__github_inline_comment__create_inline_comment tool: what it is, how it affects schools, parents or staff, and the proposed fix, in plain words for a founder who is not an engineer.
+            5. Post one summary comment with `gh pr comment ${{ github.event.pull_request.number }} --body ...` that begins with the exact line "Claude review of ${{ github.event.pull_request.head.sha }}" and then lists the findings, or says that none were found.
+
+            Never change code, never approve or request changes, and never merge.
+          claude_args: '--allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"'
