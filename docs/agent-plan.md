@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-10-16 at 090051c
+verified: 2026-10-16 at c153208
 ---
 # Capability 2: an agent for every user
 
@@ -175,9 +175,14 @@ orders the two.
    product map and the documents; promotion, migrations first with the
    owner's approval, the rest merged on green, overnight in IST.
 
-About sixteen pull requests. How the two coding agents share the parallel
-work (builder and reviewer by pull request) is being settled in its own
-session on 16 October 2026 and recorded in `AGENTS.md` when decided.
+About sixteen pull requests. Every one of them follows the rule in
+`AGENTS.md` ("How a change moves"): the agent that opens it labels it
+`built-by-claude` or `built-by-codex`, the other agent's review goes on it,
+and the owner merges, on GitHub or by telling the agent to; an agent never
+merges a pull request on its own. This plan adds one choice of its own for
+the parallel steps above, agreed with the owner on 16 October 2026: flows
+and screens run side by side only where they share no files, and otherwise
+one pull request at a time, so the owner's review sets the pace.
 
 ## 4. Decisions
 
