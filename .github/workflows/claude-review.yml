@@ -19,7 +19,10 @@
 # found by Codex's review of #322. `gh pr view --comments` does not return review-thread comments, so
 # reading the replies to earlier findings needs the API; the grant is locked to `gh api --method GET`
 # because prefix matching cannot forbid `-X POST` on a bare `gh api`, and a GET keeps the reviewer
-# unable to write (checked: appending `-f body=...` to a `--method GET` call still only reads). And
+# unable to write (checked: appending `-f body=...` to a `--method GET` call still only reads). That
+# call needs `--paginate`, because the endpoint returns 30 comments per page oldest first, so without
+# it the newest replies -- the ones that answer the findings -- are the ones dropped (checked: a list
+# endpoint on this repository returned 30 without the flag and 148 with it). And
 # `gh pr diff` always returns the whole base-to-head diff with no SHA range, so reading only what
 # changed since the last review needs `git diff`, which the fetch-depth: 0 checkout above makes
 # possible. Keep both read-only if you change them.
@@ -54,7 +57,7 @@ jobs:
             Review pull request ${{ github.repository }}#${{ github.event.pull_request.number }} at its head commit ${{ github.event.pull_request.head.sha }}.
 
             1. Run `gh pr view ${{ github.event.pull_request.number }} --comments`. If a comment already begins with "Claude review of ${{ github.event.pull_request.head.sha }}", this commit has been reviewed: stop and post nothing. An earlier review of an older commit does not count. Note the SHA named by your most recent earlier "Claude review of <sha>" comment, if there is one; call it PREV.
-            2. Run `gh api --method GET repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments` to read the findings of earlier reviews and the replies to them. `gh pr view --comments` does not return review-thread comments, so this is the only way to see them. Never repeat a finding that has been answered there.
+            2. Run `gh api --method GET repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments --paginate` to read the findings of earlier reviews and the replies to them. `gh pr view --comments` does not return review-thread comments, so this is the only way to see them, and `--paginate` is required because the endpoint returns 30 per page oldest first, which would cut off the newest replies. Never repeat a finding that has been answered there.
             3. Read AGENTS.md (CLAUDE.md imports it). Its "## Code Review Rules" section is the whole standard you follow: what to report, what to drop in silence, the evidence every finding needs, and how to word it. Follow that section as written and hold yourself to nothing else.
             4. Read the pull request's own description, and the code around every finding in the checkout. For the change itself: with no PREV, read all of `gh pr diff ${{ github.event.pull_request.number }}`; with a PREV, read `git diff PREV..${{ github.event.pull_request.head.sha }}` instead, which is what "read only what changed since your last review" means here — `gh pr diff` always returns the whole pull request and cannot do this.
             5. Post each finding as an inline comment with the mcp__github_inline_comment__create_inline_comment tool, worded as "## Code Review Rules" requires. A finding has to attach to a line in the diff; if it will not attach there, that section says not to report it.
