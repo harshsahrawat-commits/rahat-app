@@ -198,24 +198,26 @@ session on 16 October 2026 and recorded in `AGENTS.md` when decided.
 | 13 | What the blob is called | "Your agent"; "Your agent is resting" when paused; never the word AI on screen |
 | 14 | Which model leads | Not a decision of the owner's: the task bank decides, on Rahat's own tasks |
 
-## 5. Found on the way, to file as issues when the owner says so
+## 5. Found on the way, filed as issues
 
-Checked at `090051c` during the planning sweep; none is fixed here.
+Checked at `090051c` during the planning sweep and filed on 16 October 2026
+with the owner's go-ahead; none is fixed here.
 
 1. `lib/ai-models.ts` names Sonnet 4.6, which Anthropic lists as legacy, and
-   its header still names routes that are gone (#284 covers the header).
+   its header still names routes that are gone (#284, which already covered
+   the header).
 2. Staff who have left still read the school, the staff list and the
    school's lists through `is_member`, which does not check `left_on`
    (`docs/staff-kinds.md`, section 7, admits it; part 13 of the school
-   architecture says "nothing").
+   architecture says "nothing") (#307).
 3. Parents are absent from `codes_for_child` and `children_in_scope`; they
-   go through `is_guardian_of` alone (the memory plan notes it).
+   go through `is_guardian_of` alone (the memory plan notes it) (#308).
 4. A stale comment in `app/[school]/layout.tsx` says the database stops a
-   leaver's reads "once the access rule is rebuilt"; it has been.
+   leaver's reads "once the access rule is rebuilt"; it has been (#309).
 5. `student_guardians_select_staff` does not filter denied links while
-   `child_family_contacts` and `guardians_in_scope` do.
+   `child_family_contacts` and `guardians_in_scope` do (#310).
 6. The school architecture's part 13 says personal details include an
-   address; `students` has no address column.
+   address; `students` has no address column (#311).
 7. `lib/supabase/access.ts` and `app/app/page.tsx` still take a person's
-   first school, not the one in the address (#34).
-8. `lib/draft-parent-remark.live.test.ts` points at a deleted route.
+   first school, not the one in the address (#312, after #34).
+8. `lib/draft-parent-remark.live.test.ts` points at a deleted route (#284).
