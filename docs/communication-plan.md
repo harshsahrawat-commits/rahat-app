@@ -113,13 +113,15 @@ arrive. The day before a new child's first day, the Class teacher's helper
 prepares what it may see about the child, with no request.
 
 **By itself:** find the responsible person from the school's assignments;
-gather the facts both people may see; draft the words; put the card in the
-inbox; prepare the reply draft; tell the asker when a reply arrives, when the
-request moved to someone else or when it expired; close a request when the
-record itself shows it done. **Only proposes:** sending; replying; the record
-change that follows the reply. **Never:** send or reply without the tap; put
-in a draft anything the recipient may not read; speak as the person; remind or
-chase; ask what the asker could read; reach a leaver, another school or a
+gather the facts both people may see; answer the asker alone, named as Rahat's
+answer, when the answer is already in what the asker may read, a found answer
+or a reused one; draft the words; put the card in the inbox; prepare the reply
+draft; tell the asker when a reply arrives, when the request moved to someone
+else or when it expired; close a request when the record itself shows it done.
+**Only proposes:** sending; replying; the record change that follows the
+reply. **Never:** send words in a person's name, or reply for a person,
+without that person's tap; put in a draft anything the recipient may not read;
+speak as the person; remind or chase; ask what the asker could read; reach a leaver, another school or a
 child.
 
 **Where a person meets it.** The proposals inbox from capability 2 gets two
