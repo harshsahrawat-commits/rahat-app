@@ -51,12 +51,17 @@ This document does not replace either.
   standing answers and the gate are in the
   [communication plan](communication-plan.md); the five-step route below was
   its starting point.
-- **No new AI features until version 1 is complete** (the owner, 6 October
-  2026, recorded in `AGENTS.md`). Version 1 is built as an ordinary system;
-  ideas for where AI could cut manual work are collected on
+- **AI arrives after the flow it serves exists** (the owner, 6 October 2026,
+  the rule in `AGENTS.md`). Since 17 October 2026 version 1 is the manual
+  flows plus the five capabilities (memory; an agent for every user; people
+  reaching each other through Rahat; an interface that learns habits;
+  documents inside Rahat), built in the order the combined session sets once
+  all five are planned, each capability's AI after the flow it serves exists
+  (the owner, 19 October 2026, settling the older wording here that said no
+  new AI feature until version 1 was complete). Ideas outside the five are
+  collected on
   [issue #268](https://github.com/harshsahrawat-commits/rahat-app/issues/268)
-  and reviewed together once version 1 is done. This guide applies when they
-  are designed.
+  for review together. This guide applies when they are designed.
 - **The NextGen School dataset is separate work.** This guide neither
   specifies that dataset nor authorizes a database operation.
 

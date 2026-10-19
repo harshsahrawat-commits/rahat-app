@@ -26,7 +26,11 @@ and agent-to-agent requests to this one). The code facts below were checked at `
 them again before building. The owner's framing for the whole plan: Rahat is
 built for real use by schools, and everything in the five capabilities is
 wanted in version 1; where a flow does not exist yet, this plan names it as a
-dependency and does not cut the behaviour.
+dependency and does not cut the behaviour. Version 1 is therefore the manual
+flows plus the five capabilities, built in the order the combined session
+sets, each capability's AI after the flow it serves exists (the owner,
+19 October 2026, which governs over the older reading in the AI execution
+rules that version 1 is finished as an ordinary system first).
 
 Two words. In planning prose this document says "agent" and "helper" for the
 thing that works for a person. On Rahat's screens neither word appears, nor
@@ -286,7 +290,7 @@ kind that fails its bank is cut from the version.
 | # | Decision | Owner's answer, 17 to 19 October 2026 |
 | --- | --- | --- |
 | 1 | What a carried message is called | "From Ritu Sharma", never "from Ritu Sharma's agent"; the words agent, assistant and AI stay off Rahat's screens; the tap makes the words the person's own. What Rahat did alone says "Rahat found this" or "Rahat prepared this" |
-| 2 | Scope of this plan | The full picture is version 1; flows that do not exist are dependencies for the combined session, not cuts |
+| 2 | Scope of this plan | The full picture is version 1; flows that do not exist are dependencies for the combined session, not cuts. Version 1 is the manual flows plus the five capabilities, built in the order the combined session sets, each capability's AI after the flow it serves exists (19 October 2026, settling the AI execution rules' older wording) |
 | 3 | A fact only the teacher knows | Reaches a parent through a card she taps; Rahat drafts it from her note |
 | 4 | What may be asked | Anything, of any member of staff; Rahat looks first and asks only when it must; parents do not message parents; nobody messages a child |
 | 5 | Each person's space | Derived from the assignments, inside the access rule; the helper looks and asks only within it |
