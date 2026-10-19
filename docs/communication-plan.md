@@ -19,10 +19,10 @@ from this plan alone. Three documents are given inputs and are not repeated:
 the [memory plan](memory-plan.md) (capability 1), the
 [agents plan](agents-memory-learning-proactive-plan.md) (the agents' memory,
 learning, proactive behaviour and the backbone) and the
-[agent plan](agent-plan.md) (capability 2, which built the inbox, the saved
+[agent plan](agent-plan.md) (capability 2, which plans the inbox, the saved
 tasks, the clock, the quiet hours and the away switch this plan stands on,
-and left agent-initiated contact with another person and agent-to-agent
-requests to this one). The code facts below were checked at `1ba7683`; check
+none of them built yet, and left agent-initiated contact with another person
+and agent-to-agent requests to this one). The code facts below were checked at `1ba7683`; check
 them again before building. The owner's framing for the whole plan: Rahat is
 built for real use by schools, and everything in the five capabilities is
 wanted in version 1; where a flow does not exist yet, this plan names it as a
@@ -77,8 +77,8 @@ the last column is the flow the request rides on):
 
 | Today, on WhatsApp | Between | What Rahat does | Rides on |
 | --- | --- | --- | --- |
-| "Aarav is absent, is he unwell?"; "Aarav won't come tomorrow" | Class teacher and parent | Carries the question with a tap; buttons for the parent's answer; proposes the register note | The register and its note per child, changeable for seven days ([attendance.ts](../app/actions/attendance.ts)); parents see attendance but never the note ([parent_child_attendance](../supabase/migrations/20261001120000_records_on_sections.sql)) |
-| "He was present on the 3rd, why absent?" | Parent to Class teacher | Carries it; proposes the correction | The same seven-day window |
+| "Aarav is absent, is he unwell?"; "Aarav won't come tomorrow" | Class teacher and parent | Carries the question with a tap; buttons for the parent's answer; proposes the register note while the day can still change | The register and its note per child, changeable for seven days ([attendance.ts](../app/actions/attendance.ts)); parents see attendance but never the note ([parent_child_attendance](../supabase/migrations/20261001120000_records_on_sections.sql)) |
+| "He was present on the 3rd, why absent?" | Parent to Class teacher | Carries it, needed by the last day the register can still change; proposes the correction while the day is open; a reply that comes after the day has locked is shown to the teacher and nothing is proposed, because correcting a locked day has no flow | The same seven-day window, which locks marks and notes alike ([attendance.ts](../app/actions/attendance.ts), `check`) |
 | "Can you take 8-B's attendance today?" | Teacher to colleague | Carries it; opens the register on "I'll do it"; closes the request when the register is marked | Any teacher marks any Section; Rahat records who marked |
 | "Aarav's mother never got her sign-in" | Teacher to the office | Carries it to whoever admits children; prepares "the email failed on 5 July; send it again?" | Fixing or moving a parent's sign-in on the child's record ([parent-sign-in.ts](../app/actions/parent-sign-in.ts)) |
 | "This isn't my child" | Parent to the office | Carries it; today it reaches nobody and Rahat asks the parent to "let the school's office know" ([deny route](../app/api/parent/pending/deny/route.ts)) | The office's view of the child's record |
@@ -199,9 +199,9 @@ version rather than shipped.
 
 ## 2. Foundations that do not exist yet
 
-Capability 2 builds the helper, its inbox, its saved tasks, its clock, its
-settings and its switches; capability 1 builds the diary. This capability
-adds one thing to that base: a request that travels from one person to another
+Capability 2 plans the helper, its inbox, its saved tasks, its clock, its
+settings and its switches; capability 1 plans the diary; none of it is built.
+This capability adds one thing to that base: a request that travels from one person to another
 and comes back. The table lists what that needs, against the code at `1ba7683`.
 
 | Piece | Exists today | Capability 3 adds |
@@ -210,7 +210,7 @@ and comes back. The table lists what that needs, against the code at `1ba7683`.
 | **Finding the right person** | Nothing answers "who is responsible for this child"; every access function answers for the signed-in person only. The one dated, leaver-aware Class-teacher lookup is inline where the office emails the teacher ([tell-class-teacher.ts:54-77](../lib/admissions/tell-class-teacher.ts)) | One database function that resolves an audience rule to people on a date: the Class teacher of a Section; whoever admits children, for the office; the admin; a child's confirmed parents; the teachers of some Classes; one named person. Dated, skipping leavers, read live at sending. It also answers who may be asked and who may be instructed by whom (section 1); nobody reaches a child |
 | **The person's space** | The access rule, the hard wall, is in force ([staff kinds, section 6](staff-kinds.md#6-enforcement)); capability 2 planned a short "this school and this person" briefing per run | The briefing made precise: one function that lists a person's space from the assignments. Rabin's mother: Rabin, 3-B, Class 3, his Class teacher and subject teachers, what the school publishes for Class 3 and for everyone. Ritu: her Section and groups. The office: the school. "Look first" searches inside it; the audience picker offers from it |
 | **Standing answers** | Nothing | The fourth table above, searched by "look first" beside the records; the two judgements behind one interface with a stand-in for tests; the JEV adapter and the baseline (an embedding similarity or the running model), the bank picking; the escape link and its count |
-| **Delivery and waiting** | No saved tasks, no clock, no inbox: all capability 2's | Each recipient row creates a saved task for the recipient ("a request is waiting") and one for the sender ("waiting for a reply"). The recipient's wakes when they open Rahat, or on the clock under the away switch for reads and drafts only. A recipient who has left is skipped at sending and re-routed daily by the clock if they leave later; the new Class teacher inherits an open request on the handover date. Where nobody resolves, Rahat refuses at sending and tells the sender, offering the office. Every re-route is shown to the asker, which the research found no product does |
+| **Delivery and waiting** | No saved tasks, no clock, no inbox: all capability 2's | Each recipient row creates a saved task for the recipient ("a request is waiting") and one for the sender ("waiting for a reply"). The recipient's wakes when they open Rahat, or on the clock under the away switch for reads and drafts only. A recipient who has left is skipped at sending and re-routed daily by the clock if they leave later; the new Class teacher inherits an open request on the handover date. Where nobody resolves, Rahat refuses at sending and tells the sender, offering the office. Every re-route is shown to the asker, which the research found no product does. A request about a register day is needed by the last day that day can still change; a reply after it is shown and proposes nothing |
 | **The reply and its correlation** | The AI SDK (version 7, read through Context7 on 17 October 2026) resumes a run from saved messages with a tool result matched by its call id, so no run is held open across days | The reply row names the request and the recipient row; it wakes the sender's saved task; a new run starts from the saved conversation with the reply as the tool's result. A record change that answers the request closes it without a reply: Mr Verma marks 8-B's register, Ritu's request becomes done. One reply per recipient per request, enforced in the database |
 | **The two ends** | The proposals inbox and the card contract are capability 2's | The two card kinds and their buttons (section 1), with the fields of Slack's approval shape: a type, a short title, a link back to the record, who may answer, an expiry, two labels. An instruction's replies go privately to the sender and recipients do not see one another; the sender's report shows sent and done, never read. For the office, a shared queue: unanswered and mine; the first clerk to open a request claims it; a second clerk is warned, not locked |
 | **Quiet hours and the clock across two people** | Three settings; the validity function has never been widened since September ([school_setting_is_valid](../supabase/migrations/20260922180000_school_structure.sql)); no scheduled job anywhere | Capability 2's quiet hours, holidays and exam weeks, plus two of this capability's: who may start a message to each audience, and the standing-answer window. A tap always sends: the request is in the inbox at once, because an inbox is pulled, not pushed. Quiet hours stop the rest: no reply prepared by the clock, and a deadline inside them counts from the next school morning; the sender is told "Ritu's hours ended at 4 pm; she will see this tomorrow" and the message still goes, as every school app does it. Expiry is seven days from sending, in Indian time, as capability 2 decided for cards |
