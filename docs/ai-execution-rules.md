@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-16 at 090051c
+verified: 2026-10-19 at 1ba7683
 ---
 # Choosing how Rahat uses AI
 
@@ -45,6 +45,12 @@ This document does not replace either.
   the gate and the build order are in the [agent plan](agent-plan.md), agreed
   on 16 October 2026; its memory, learning and proactive behaviour are in the
   agents plan.
+- **People reaching each other through Rahat is planned, not built**
+  (capability 3, agreed on 19 October 2026). The request record, the address
+  book read from the school's assignments, groups derived from the structure,
+  standing answers and the gate are in the
+  [communication plan](communication-plan.md); the five-step route below was
+  its starting point.
 - **No new AI features until version 1 is complete** (the owner, 6 October
   2026, recorded in `AGENTS.md`). Version 1 is built as an ordinary system;
   ideas for where AI could cut manual work are collected on
@@ -208,13 +214,21 @@ For Ritu asking the Mathematics teacher's agent, the proposed integration is:
    contract, not a finalized database schema or API.
 3. Rahat delivers the request to the Mathematics teacher's agent as a saved
    task, woken by Rahat's clock, a tap or a reply (16 October 2026). The
-   message identifies itself as Ritu's agent's request; it is not presented
-   as the teacher's own instruction.
+   message says who sent it, "From Ritu Sharma", and is not presented as the
+   teacher's own instruction; the word agent stays off the screens (the
+   [communication plan](communication-plan.md), 19 October 2026).
 4. The recipient checks authorised current records and relevant memory, then
    answers or asks its user for information it lacks.
 5. Rahat correlates the reply to the same request and delivers the permitted
    response to Ritu's agent's saved task. Later replies or record changes can
    resume the pending task.
+
+The [communication plan](communication-plan.md) (19 October 2026) turns this
+route into Rahat's agreed design: one request record with each recipient's
+state kept apart from the asker's, the recipient found from the school's
+assignments at the moment of sending, delivery as a saved task, the reply
+correlated by the request's own id, a tap at each end, and nothing sent to
+anyone without one.
 
 Claude Managed Agents documents sending message events to start or resume
 sessions; in Rahat's own loop a saved task plays that part. The cross-user

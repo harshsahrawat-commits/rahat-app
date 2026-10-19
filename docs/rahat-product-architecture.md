@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-16 at 090051c
+verified: 2026-10-19 at 1ba7683
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -324,7 +324,9 @@ left with the old class pages in step 5a. Reading identity forms (with Google Do
 OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the
 Tasks queue left with the paperwork pipeline, parked on 2 October 2026 (#210); its code is kept
 at the git tag `ingestion-pipeline-parked`. The agent for every user is planned in the
-[agent plan](agent-plan.md) (16 October 2026) and not built. There is no agent runtime, no tool definitions,
+[agent plan](agent-plan.md) (16 October 2026), and people reaching each other
+through Rahat with their helpers carrying the request in the
+[communication plan](communication-plan.md) (19 October 2026); neither is built. There is no agent runtime, no tool definitions,
 no product memory, no background jobs and no voice input. Every "planned" item in this
 document is design, not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
