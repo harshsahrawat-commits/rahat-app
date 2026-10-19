@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-19 at 1ba7683
+verified: 2026-10-20 at 78fc873
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -84,7 +84,7 @@ renumbered; the additions sit beside the four.
 | **School configuration** | The school's choices within its capabilities: lists, schemes, calendars, responsibilities, report layouts, branding | Rahat's database; planned lifecycle draft → review when needed → active → superseded or retired ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) | The school's admin, always. At onboarding the Rahat team proposes; it never owns | School, session, Class, Section, subject, teaching group | The rows in section 2 |
 | **School record** | What happened to named people: admissions, places, attendance, marks, documents, events | Rahat's database, with provenance, an append-only ledger and write-once documents ([database decisions, ADR 0006](database-decisions.md)) | The school's staff, within their access | School | Students, guardians, attendance, marks, documents; the ledger is written but never read back ([events](../lib/events.ts#L35)) |
 | **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope, proposed by an agent or a person and approved by the admin ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026); shared notes on a child as Rahat records with a copy in product Supermemory, school scope ([memory plan](memory-plan.md)); the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Not built; documents exist, memory does not (section 10) |
-| **Personal** (added) | One person's memory, preferences and approved personal skills | Rahat's database as the record, one scope per school–person, with a full copy in product Supermemory ([memory plan](memory-plan.md), decided 15 October 2026); the person's agent writes marked entries into the same memory and has none of its own; personal skills versioned in Rahat, proposed by the agent and approved by the person ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026) | The person | Person | Not built; no per-person state exists since the tour went with step 5a (#195) |
+| **Personal** (added) | One person's memory, preferences and approved personal skills; planned, the record of how they use Rahat and the arrangement of their own screens ([habits plan](habits-plan.md), agreed 20 October 2026) | Rahat's database as the record, one scope per school–person, with a full copy in product Supermemory ([memory plan](memory-plan.md), decided 15 October 2026); the person's agent writes marked entries into the same memory and has none of its own; personal skills versioned in Rahat, proposed by the agent and approved by the person ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026) | The person | Person | Not built; no per-person state exists since the tour went with step 5a (#195) |
 | **Execution** (added) | Direct model calls; managed-agent sessions that hold working state while a task runs | The provider; nothing durable lives here ([rules](ai-execution-rules.md#define-capabilities-without-rebuilding-the-runtime)) | Rahat chooses the provider, model, tools and instructions | Not per school | Direct calls only; no agent runtime (section 13) |
 | **Experience** (added) | The web app: what each person sees and does | One codebase; views follow the permissions of each person's kind, their abilities and their responsibilities, as the database answers them ([#64](https://github.com/harshsahrawat-commits/rahat-app/issues/64), [staff kinds](staff-kinds.md#6-enforcement)) | The founder | Not per school; personalised by the layers above (section 8) | The staff, admin and parent screens; web first |
 
@@ -244,6 +244,10 @@ already requires. Adopt only where the measurement shows a gain.
 - its report layouts and branding, as configuration (section 9);
 - screens that follow the person's account kind, and later their responsibilities, with a
   home page that says "Class teacher of 8-B" ([architecture step 5](school-architecture.md#what-each-remaining-step-must-also-do));
+- later, a few fixed places on each person's own screens that learn that person's habits
+  (what the home page leads with, Quick links, Recent, remembered choices and the day's work),
+  every change explained in one line and undone in one tap, decided by counting rules and no
+  model ([habits plan](habits-plan.md), agreed 20 October 2026);
 - later, a personal agent that knows this person's work and remembers their corrections.
 
 It does not mean per-school screens, code paths or workflows. If two schools look
@@ -326,9 +330,11 @@ left with the old class pages in step 5a. Reading identity forms (with Google Do
 OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the
 Tasks queue left with the paperwork pipeline, parked on 2 October 2026 (#210); its code is kept
 at the git tag `ingestion-pipeline-parked`. The agent for every user is planned in the
-[agent plan](agent-plan.md) (16 October 2026), and people reaching each other
+[agent plan](agent-plan.md) (16 October 2026), people reaching each other
 through Rahat with their helpers carrying the request in the
-[communication plan](communication-plan.md) (19 October 2026); neither is built. There is no agent runtime, no tool definitions,
+[communication plan](communication-plan.md) (19 October 2026), and an interface that
+learns each person's habits in the [habits plan](habits-plan.md) (20 October 2026); none
+is built. There is no agent runtime, no tool definitions,
 no product memory, no background jobs and no voice input. Every "planned" item in this
 document is design, not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).

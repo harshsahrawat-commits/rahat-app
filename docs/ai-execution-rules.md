@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-19 at 1ba7683
+verified: 2026-10-20 at 78fc873
 ---
 # Choosing how Rahat uses AI
 
@@ -51,6 +51,13 @@ This document does not replace either.
   standing answers and the gate are in the
   [communication plan](communication-plan.md); the five-step route below was
   its starting point.
+- **An interface that learns each person's habits is planned, not built**
+  (capability 4, agreed on 20 October 2026). What Rahat watches, the five
+  places on a screen that may adapt, the counting rules that decide them, the
+  gate and the build order are in the [habits plan](habits-plan.md). Its
+  first version makes no model call at all: the rules are arithmetic, and one
+  bounded JEV judgement is measured against them at the gate, as section 7 of
+  the product architecture requires, and used only if it is measurably better.
 - **AI arrives after the flow it serves exists** (the owner, 6 October 2026,
   the rule in `AGENTS.md`). Since 17 October 2026 version 1 is the manual
   flows plus the five capabilities (memory; an agent for every user; people
