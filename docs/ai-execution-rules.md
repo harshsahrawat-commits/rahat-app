@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-16 at 090051c
+verified: 2026-10-19 at 1ba7683
 ---
 # Choosing how Rahat uses AI
 
@@ -45,12 +45,23 @@ This document does not replace either.
   the gate and the build order are in the [agent plan](agent-plan.md), agreed
   on 16 October 2026; its memory, learning and proactive behaviour are in the
   agents plan.
-- **No new AI features until version 1 is complete** (the owner, 6 October
-  2026, recorded in `AGENTS.md`). Version 1 is built as an ordinary system;
-  ideas for where AI could cut manual work are collected on
+- **People reaching each other through Rahat is planned, not built**
+  (capability 3, agreed on 19 October 2026). The request record, the address
+  book read from the school's assignments, groups derived from the structure,
+  standing answers and the gate are in the
+  [communication plan](communication-plan.md); the five-step route below was
+  its starting point.
+- **AI arrives after the flow it serves exists** (the owner, 6 October 2026,
+  the rule in `AGENTS.md`). Since 17 October 2026 version 1 is the manual
+  flows plus the five capabilities (memory; an agent for every user; people
+  reaching each other through Rahat; an interface that learns habits;
+  documents inside Rahat), built in the order the combined session sets once
+  all five are planned, each capability's AI after the flow it serves exists
+  (the owner, 19 October 2026, settling the older wording here that said no
+  new AI feature until version 1 was complete). Ideas outside the five are
+  collected on
   [issue #268](https://github.com/harshsahrawat-commits/rahat-app/issues/268)
-  and reviewed together once version 1 is done. This guide applies when they
-  are designed.
+  for review together. This guide applies when they are designed.
 - **The NextGen School dataset is separate work.** This guide neither
   specifies that dataset nor authorizes a database operation.
 
@@ -208,13 +219,22 @@ For Ritu asking the Mathematics teacher's agent, the proposed integration is:
    contract, not a finalized database schema or API.
 3. Rahat delivers the request to the Mathematics teacher's agent as a saved
    task, woken by Rahat's clock, a tap or a reply (16 October 2026). The
-   message identifies itself as Ritu's agent's request; it is not presented
-   as the teacher's own instruction.
+   message says who sent it, "From Ritu Sharma", and is not presented as the
+   teacher's own instruction; the word agent stays off the screens (the
+   [communication plan](communication-plan.md), 19 October 2026).
 4. The recipient checks authorised current records and relevant memory, then
    answers or asks its user for information it lacks.
 5. Rahat correlates the reply to the same request and delivers the permitted
    response to Ritu's agent's saved task. Later replies or record changes can
    resume the pending task.
+
+The [communication plan](communication-plan.md) (19 October 2026) turns this
+route into Rahat's agreed design: one request record with each recipient's
+state kept apart from the asker's, the recipient found from the school's
+assignments at the moment of sending, delivery as a saved task, the reply
+correlated by the request's own id, and a tap at each end for anything a
+person says; what Rahat sends by itself, a found answer or a reused one,
+carries only what the asker may read.
 
 Claude Managed Agents documents sending message events to start or resume
 sessions; in Rahat's own loop a saved task plays that part. The cross-user
