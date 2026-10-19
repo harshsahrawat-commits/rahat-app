@@ -57,7 +57,8 @@ This document does not replace either.
   gate and the build order are in the [habits plan](habits-plan.md). Its
   first version makes no model call at all: the rules are arithmetic, and one
   bounded JEV judgement is measured against them at the gate, as section 7 of
-  the product architecture requires, and used only if it is measurably better.
+  the product architecture requires; if it is measurably better it is used
+  from a later version, never in version 1.
 - **AI arrives after the flow it serves exists** (the owner, 6 October 2026,
   the rule in `AGENTS.md`). Since 17 October 2026 version 1 is the manual
   flows plus the five capabilities (memory; an agent for every user; people
