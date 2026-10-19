@@ -232,8 +232,9 @@ The [communication plan](communication-plan.md) (19 October 2026) turns this
 route into Rahat's agreed design: one request record with each recipient's
 state kept apart from the asker's, the recipient found from the school's
 assignments at the moment of sending, delivery as a saved task, the reply
-correlated by the request's own id, a tap at each end, and nothing sent to
-anyone without one.
+correlated by the request's own id, and a tap at each end for anything a
+person says; what Rahat sends by itself, a found answer or a reused one,
+carries only what the asker may read.
 
 Claude Managed Agents documents sending message events to start or resume
 sessions; in Rahat's own loop a saved task plays that part. The cross-user
