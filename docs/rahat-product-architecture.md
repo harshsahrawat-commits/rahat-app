@@ -314,8 +314,10 @@ written only by the admin. A school's own rows in the `vocab` table have held it
 responsibilities since step 4b; nothing else uses them
 ([migration](../supabase/migrations/20260627120001_school_tenant_tables.sql#L54)). Feature
 flags are one environment variable for every school at once ([flags](../lib/feature-flags.ts#L18)).
-Designations, responsibilities and teaching groups are stored, but nothing outside School
-set-up reads them yet; no school type or assessment scheme is stored.
+Designations are stored and read only in School set-up; responsibilities and teaching groups
+are read outside it since step 5a and the access rule, by the staff home page
+([home](../app/[school]/page.tsx#L55)), by admissions telling a Section's Class teacher and by the
+database's reach functions (section 2); no school type or assessment scheme is stored.
 
 The AI in the product today is one bounded call, checked against a schema and started from a
 screen: the permissions Rahat proposes for a school's new kind of staff account
