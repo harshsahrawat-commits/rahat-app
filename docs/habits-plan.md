@@ -121,7 +121,8 @@ once, with a link to their page. Under the person's name, beside capability 1's
 in force with "Put it back", every habit Rahat has noticed in words ("most
 mornings at 8:10 you open 8-B's register") each with "Forget this", and two
 exits kept apart: "Stop changing my screens", which puts everything back and
-keeps what was noticed, and "Forget everything", which also removes the record.
+keeps what was noticed, and "Forget everything", which also removes the record and keeps only the switch
+itself, so recording stays off.
 Pins a person made by hand are never touched. During the silent month the page
 carries one line: "Rahat is learning how you use it; nothing changes for about
 a month." Nothing about it appears on the home page.
@@ -202,7 +203,7 @@ Quick links finally live; and the fixed home page per kind of account
 | 0. Plausible off | The counter's script leaves the signed-in pages (#329) | Alone, any time after this plan | 1 |
 | 1. Interfaces | The three tables (visits; the habit summary with the person's arrangement; the no-names view), their row rules and tenant-isolation tests; the recorder's shape; the slot contract; the nightly job's shape; the "because" sentence templates; the fixture format; the one migration | One pull request, alone, first | 1 |
 | 2. Recorder and nightly job | Writing a visit after each page is sent; the summary, the 20-school-day rule, the four-week steadiness, suppression after "Put it back", the silent scoring; the 90-day deletion | One pull request, alone, second; no screen changes | 1 |
-| 3. Fixture and gate | Simulated visits for 20 NextGen staff over 25 school days, with planted habits, planted unpredictable people, a two-week holiday, an exam week and noise, as a Rahat test fixture (NextGen's data holds records, not clicks); the measurements below, reported | One pull request of tests and a report | 1 |
+| 3. Fixture and gate | Simulated visits for 20 NextGen staff over 25 school days (one planted weekday habit over 20 weeks), with planted habits, planted unpredictable people, a two-week holiday, an exam week and noise, as a Rahat test fixture (NextGen's data holds records, not clicks); the measurements below, reported | One pull request of tests and a report | 1 |
 | 4. Screens | Six side by side in worktrees, Claude Code and Codex, sharing no files beyond the slot contract: the home page's lead block and "Today, for you"; Quick links (pin by hand, then suggested); Recent on Students and the class chooser; remembered choices on the applications filters, the claims Class and the chooser; "How Rahat arranges your screens" with undo, forget and the two exits; the one-time notice and the month's line | Parallel | 6 |
 | 5. Finish | The teacher trial (below); a walkthrough in Chrome as a teacher, the office, the principal and the admin on a local production build; the product map and the documents; the migration promoted with the owner's approval, the rest merged on green, overnight in Indian time | Sequential | about 2 |
 
@@ -226,12 +227,12 @@ screens and run as the first part of step 5.
 | What we measure | Pass mark |
 | --- | --- |
 | Planted habits found; false habits invented from noise | All found; at most one false habit across the 20 people |
-| The silent score of the home lead, of a pre-fill by habit and of suggested Quick links, computed as production would, per person | Shows exactly where the rule says: for the planted steady people the lead and a pre-fill by habit each pass at or above 80% over at least 20 occasions in 3 weeks and beat plain recency, a suggested link at or above 50% with its destination opened on at least 5 occasions in 3 different weeks; for the planted unpredictable people every guessing slot stays hidden |
+| The silent score of the home lead, of a pre-fill by habit and of suggested Quick links, computed as production would, per person | Shows exactly where the rule says: for the planted steady people the lead and a pre-fill by habit each pass at or above 80% over at least 20 occasions spread across at least 3 weeks and beat plain recency (the research's wording behind decision 8; a weekday pre-fill has one occasion a week, so one planted weekday habit runs for 20 weeks), a suggested link at or above 50% with its destination opened on at least 5 occasions in 3 different weeks; for the planted unpredictable people every guessing slot stays hidden |
 | The two-week holiday and the exam week | No slot flips |
 | Drawing the home page with every slot at NextGen size | Under 50 ms added, server time |
 | Recording a visit; the table unreachable | No visible delay; every page still works |
 | Isolation: own rows only, the admin reads none, a Recent child the person no longer reaches | Zero rows from another person or school; the stale child dropped at render; proved in the tenant-isolation suite |
-| Put it back, Forget this, the two exits | Suppressed four weeks; the habit gone; "Stop changing my screens" puts everything back and keeps the record; "Forget everything" removes it; recording stops |
+| Put it back, Forget this, the two exits | Suppressed four weeks; the habit gone; "Stop changing my screens" puts everything back and keeps the record; "Forget everything" removes it and keeps only the switch, so recording stays stopped on every later page |
 | 90-day deletion; the summary and the no-names view kept | Counts match |
 | The JEV trial on borderline patterns against the plain 60% threshold | Reported side by side on accuracy, speed and cost; adopted in a later version only if measurably better |
 | The counts of section 2, and taps to today's work | Present on the fixture run |
