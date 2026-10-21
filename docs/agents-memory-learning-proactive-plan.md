@@ -3,7 +3,7 @@ purpose: What the industry does for agents' memory, self-improvement and proacti
 read_when: Planning or building capability 2 (an agent for every user) or capability 3 (agents acting ahead of time), or combining the five capability plans
 kind: plan
 delete_when: The agents are built and a living document describes their memory, learning and proactive behaviour as they are
-verified: 2026-10-16 at fecd783
+verified: 2026-10-21 at e1dba4a
 ---
 # Capabilities 2 and 3: the agents' memory, learning and proactive behaviour
 
@@ -189,8 +189,9 @@ child without one; nothing changes a record.
 7. **Rules decide when.** Deciding "when" is a separate skill from "what"; the
    best models get it wrong about half the time (ProactiveBench); a cheap
    non-model gate beat model triggers; the one real deployment (Vigil) gates
-   with a classifier and a refusal rule; and the owner's rule says never bolt
-   AI onto a step a rule can decide.
+   with a classifier and a refusal rule; and the owner's intent is that AI is
+   never bolted onto a step a rule can decide
+   ([AI execution rules](ai-execution-rules.md#decisions-and-implementation-status)).
 8. **Ask Rahat each time.** A provider memory store would be a third copy of
    the person's memory, with its own sync, deletion and retention (not under
    zero data retention), and Dreams can only work on that copy; capability 1
