@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-20 at 78fc873
+verified: 2026-10-21 at e1dba4a
 ---
 # Choosing how Rahat uses AI
 
@@ -59,15 +59,17 @@ This document does not replace either.
   bounded JEV judgement is measured against them at the gate, as section 7 of
   the product architecture requires; if it is measurably better it is used
   from a later version, never in version 1.
-- **AI arrives after the flow it serves exists** (the owner, 6 October 2026,
-  the rule in `AGENTS.md`). Since 17 October 2026 version 1 is the manual
-  flows plus the five capabilities (memory; an agent for every user; people
-  reaching each other through Rahat; an interface that learns habits;
-  documents inside Rahat), built in the order the combined session sets once
-  all five are planned, each capability's AI after the flow it serves exists
-  (the owner, 19 October 2026, settling the older wording here that said no
-  new AI feature until version 1 was complete). Ideas outside the five are
-  collected on
+- **The rule that AI follows the flow it serves is withdrawn** (the owner,
+  21 October 2026, after it was read as a build order for the third time;
+  it had been the bullet "AI goes where the flow earns it" in `AGENTS.md`).
+  The standing intent: nothing is bolted on; each flow is designed so a
+  person can do it by hand; and AI is put where it improves the whole flow,
+  decided capability by capability. Version 1 is the manual flows plus the
+  five capabilities (memory; an agent for every user; people reaching each
+  other through Rahat; an interface that learns habits; documents inside
+  Rahat), built in the order the combined session sets once all five are
+  planned, and each file kind is built together with its export. Ideas
+  outside the five are collected on
   [issue #268](https://github.com/harshsahrawat-commits/rahat-app/issues/268)
   for review together. This guide applies when they are designed.
 - **The NextGen School dataset is separate work.** This guide neither

@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-20 at 78fc873
+verified: 2026-10-21 at e1dba4a
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -74,8 +74,8 @@ this capability in its first version (decision 13): nothing is recorded about a
 parent's visits and nothing on the parent side adapts.
 
 **The five places that may change, each with a by-hand version first.** The
-owner's rule is that every step is designed so a person can do it by hand
-first; here the hand version is the person arranging their own screen, and the
+owner's intent is that every flow is designed so a person can do it by hand;
+here the hand version is the person arranging their own screen, and the
 adaptation is Rahat offering the same arrangement. No model decides any of
 them: counting by weekday and hour, recency and "your last choice" are enough.
 
@@ -190,10 +190,11 @@ capability 4 needs against the code at `78fc873`.
 
 This is an input to the combined session, not a list to start building from.
 Capability 4 stands alone: it needs nothing from capabilities 1 to 3 to work
-and waits for no missing flow. The rule in `AGENTS.md` that each step is first
-done by hand is about how a flow is designed, not the order its pieces are
-built in: the design here starts from a person pinning a page and opening a
-list, both of which work with no learning, and the suggestions sit on that
+and waits for no missing flow. The owner's intent is that nothing is bolted
+on and each flow is designed to work by hand first, a design principle and not
+a build order (the owner, 21 October 2026, withdrawing the rule in `AGENTS.md`
+that said it): the design here starts from a person pinning a page and opening
+a list, both of which work with no learning, and the suggestions sit on that
 path. Four relations are the combined session's: the home page, which collects
 blocks from four capabilities; whether this capability's arrangement state
 shares capability 1's per-person state row; the side menu (#272), where the

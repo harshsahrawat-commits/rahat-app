@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-10-19 at 1ba7683
+verified: 2026-10-21 at e1dba4a
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -28,9 +28,10 @@ built for real use by schools, and everything in the five capabilities is
 wanted in version 1; where a flow does not exist yet, this plan names it as a
 dependency and does not cut the behaviour. Version 1 is therefore the manual
 flows plus the five capabilities, built in the order the combined session
-sets, each capability's AI after the flow it serves exists (the owner,
-19 October 2026, which governs over the older reading in the AI execution
-rules that version 1 is finished as an ordinary system first).
+sets (the owner, 19 October 2026). On 21 October 2026 the owner withdrew the
+rule that each capability's AI comes after the flow it serves, keeping the
+intent that nothing is bolted on and each flow is designed so a person can do
+it by hand ([AI execution rules](ai-execution-rules.md#decisions-and-implementation-status)).
 
 Two words. In planning prose this document says "agent" and "helper" for the
 thing that works for a person. On Rahat's screens neither word appears, nor
@@ -244,11 +245,12 @@ This is an input to the combined session, not a list to start building from
 (the owner, 19 October 2026). It says what must exist before what inside this
 capability, which pieces can run side by side, and what must be measured
 before any screen is worth building, wherever the combined session places it.
-The rule in `AGENTS.md` that each step is first done by hand is about how a
-flow is designed, not the order its pieces are built in (the owner, 19 October
-2026): the design here starts from the request a person types and the reply a
-person taps, both of which work with no model, and the drafting, the standing
-answers and the audience suggestion sit on that path.
+The owner's intent is that nothing is bolted on and each flow is designed to
+work by hand first, a design principle and not a build order (the owner,
+21 October 2026, withdrawing the rule in `AGENTS.md` that said it): the design
+here starts from the request a person types and the reply a person taps, both
+of which work with no model, and the drafting, the standing answers and the
+audience suggestion sit on that path.
 It stands on capability 2's first three steps (the inbox, the saved tasks, the
 card contract, the settings, the tool registry; the loop; the tools) and on
 its clock step for the parts that run while a person is away; if standing
@@ -301,7 +303,7 @@ the screens and runs after step 5, as the first part of step 6.
 | # | Decision | Owner's answer, 17 to 19 October 2026 |
 | --- | --- | --- |
 | 1 | What a carried message is called | "From Ritu Sharma", never "from Ritu Sharma's agent"; the words agent, assistant and AI stay off Rahat's screens; the tap makes the words the person's own. What Rahat did alone says "Rahat found this" or "Rahat prepared this" |
-| 2 | Scope of this plan | The full picture is version 1; flows that do not exist are dependencies for the combined session, not cuts. Version 1 is the manual flows plus the five capabilities, built in the order the combined session sets, each capability's AI after the flow it serves exists (19 October 2026, settling the AI execution rules' older wording) |
+| 2 | Scope of this plan | The full picture is version 1; flows that do not exist are dependencies for the combined session, not cuts. Version 1 is the manual flows plus the five capabilities, built in the order the combined session sets (19 October 2026, settling the AI execution rules' older wording). Its clause that each capability's AI comes after the flow it serves was withdrawn with that rule on 21 October 2026 |
 | 3 | A fact only the teacher knows | Reaches a parent through a card she taps; Rahat drafts it from her note |
 | 4 | What may be asked | Anything, of any member of staff; Rahat looks first and asks only when it must; parents do not message parents; nobody messages a child |
 | 5 | Each person's space | Derived from the assignments, inside the access rule; the helper looks and asks only within it |
