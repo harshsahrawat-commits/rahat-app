@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-10-16 at f4e49b0
+verified: 2026-10-21 at e1dba4a
 ---
 # Capability 2: an agent for every user
 
@@ -60,8 +60,8 @@ instruction found inside a form, an application or a document. Deleting a
 child. Anything across schools. Marks, because no marks screen exists yet.
 
 **What each person gets, by the flows that exist today** (checked at
-`090051c`; the "not yet" column is the honest cost of "AI goes where the flow
-earns it"):
+`090051c`; the "not yet" column is the honest cost of giving the agent only
+the operations Rahat's screens already have):
 
 | Person | By itself | Proposes, the person taps | Not there yet |
 | --- | --- | --- | --- |
