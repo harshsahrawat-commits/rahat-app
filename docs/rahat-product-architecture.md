@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-21 at c47d8e8
+verified: 2026-10-21 at e1dba4a
 ---
 # What Rahat is, and where each kind of school difference lives
 
