@@ -1,0 +1,488 @@
+---
+purpose: The agreed plan for capability 5, documents inside Rahat (the Workspace, the school's formats, issued documents and signing), before it is built
+read_when: Planning the other capabilities, combining the five plans, or building capability 5
+kind: plan
+delete_when: The Workspace, templates, issuing and signing are built and a living document describes documents in Rahat as they are
+verified: 2026-10-21 at c47d8e8
+---
+# Capability 5: documents inside Rahat
+
+Agreed with the owner on 20 and 21 October 2026, one sub-point at a time, in a
+session that planned this capability alone, with six research sessions beside
+it. The owner's process: each of the five capabilities (memory; an agent for
+every user; people reaching each other through Rahat; an interface that learns
+each person's habits; documents worked on inside Rahat) gets its own planning
+session, then all five plans are put together, their relations checked, gaps
+found, and only then is anything built. So **nothing here is built**, and
+nothing is built from this plan alone. Five documents are given inputs and are
+not repeated: the [memory plan](memory-plan.md) (capability 1), the
+[agents plan](agents-memory-learning-proactive-plan.md) (the agents' memory,
+learning, proactive behaviour and the backbone), the [agent plan](agent-plan.md)
+(capability 2), the [communication plan](communication-plan.md) (capability 3)
+and the [habits plan](habits-plan.md) (capability 4). The code facts below were
+checked at `c47d8e8`; check them again before building. The owner's model is
+ChatGPT Space, checked on OpenAI's page on 20 October 2026: a "page" is
+OpenAI's own editable document, not Word; people edit it together, comment on
+it, share it to view or to edit; there are templates, slides come later, and
+uploaded files are kept beside the pages.
+
+Two words. In planning prose this document says "helper" for what works for a
+person (capability 2's agent). On Rahat's screens the words agent, assistant
+and AI do not appear (the owner, 17 October 2026): what a helper wrote into a
+shared file reads "Rahat prepared this", and a card a person tapped reads
+"From Ritu Sharma". The screen is called **Workspace**, with "My documents"
+and "Shared with me" inside it (the owner, 21 October 2026). A school's
+reusable layout is a "template" on screen; it becomes a "format" only if the
+owner confirms that word.
+
+## 1. What this is for a school in daily use
+
+A school's year is a pile of files typed from records it already keeps: the
+report card in Excel, the transfer certificate in Word, the circular as a PDF
+on WhatsApp, the marksheet emailed to the coordinator, the fee receipt from the
+accounts software. Each is retyped from Rahat's records, passed around, then
+lost in a drawer (the owner, 9 October 2026, restated 20 October). Capability 5
+makes the school's files come out of Rahat's records in the school's own
+format; people work on them in Rahat, with colleagues and with each person's
+helper; a file is issued once, as a record that never changes; and the files a
+school receives are kept with the child or matter they belong to, where the
+helper can read them.
+
+**The Workspace.** One space per person for their working files, reached from
+one menu entry, "Workspace", with "My documents" and "Shared with me" inside
+it. Working files are a fourth home beside the three the
+[product architecture](rahat-product-architecture.md#9-templates-documents-and-branding-three-homes)
+names (output layouts as configuration, issued outputs as records, received
+files as evidence): a working file is nobody's record until it is issued.
+
+**File kinds in version 1, in the owner's order.** First the Rahat document,
+written in Rahat's own editor and exported to PDF and Word. Then the sheet:
+cells, formulas, sort, filter, and charts the helper places from a sentence
+such as "make a class result analysis with a pie chart and bar charts". Then
+slides. There is no Notepad: a plain text file is the same editor with no
+formatting used, and `.txt` export stays. Uploaded Word, Excel, PowerPoint and
+PDF files are viewed inside Rahat and read by the helper, not edited in place.
+To work on an old Word file, the person uploads it and Rahat makes a Rahat
+document from it: text, headings, lists and simple tables come across, the
+exact Word layout does not always survive, and the original stays beside it.
+
+**The documents of a year, and what "inside Rahat" means for each** (checked
+at `c47d8e8`; the last column is the flow the document waits for):
+
+| Document | What "inside Rahat" means | Waits for |
+| --- | --- | --- |
+| Report card | The Class teacher assembles it, the principal issues it; made from marks, attendance, remarks and the school's layout | The marks and remarks screens and grade scales: `assessments` and `marks` exist with no screen, and there is no remarks table |
+| Marksheet or result register | Made in Rahat and exported as Excel | Marks |
+| Transfer certificate | The office prepares it, the principal issues it; filled from the admission, places, subjects and attendance. CBSE's Annexure-I format has 22 numbered fields and three signers: the Class teacher, "Checked by", the principal | The withdrawal screen: the database can place, move and withdraw a child (`place_student`, `move_student`, `withdraw_student`), and no screen does ([catalogue.ts:60-64](../lib/permissions/catalogue.ts)) |
+| Bonafide and other certificates | The office; filled from the record | Nothing beyond this capability |
+| Circular or notice | The principal or the office; written in Rahat, published to an audience derived from the school's structure; parents read it | Notices |
+| Letter to a parent or an authority | Drafted, edited, issued | Nothing beyond this capability |
+| Fee receipt | Made from the fee record | Fees |
+| Timetable | Made from the timetable | Timetable |
+| Attendance register export | The register exists; only the export is missing | Nothing |
+| Admission form, proofs, the previous school's TC | Built: uploaded with the public form and viewed on the application ([20261005180000](../supabase/migrations/20261005180000_admission_documents.sql)); the helper reads one into a proposal | Nothing |
+| Book lists, the almanac, the school's own formats | Book lists are built ([20261006140000](../supabase/migrations/20261006140000_welcome_guide.sql)); templates are not | Nothing beyond this capability |
+| Board and government returns | Typed into the boards' and government's portals; no file export is needed in version 1 | Not in version 1 |
+
+**By itself, no tap:** fill a document from records and a template, a rule
+like mail merge; keep every issued file for good; show a document only to
+whoever the access rule reaches; export a register; draft or complete a
+person's own working file, because writing into the person's own file changes
+no record; place charts in a sheet from a sentence, through Rahat's own chart
+tool, never by running code. **Proposes, and a person taps:** the words of a
+letter or circular when they go out; a received file read into a proposal for
+the record ("this TC says Class 7 at DPS; add it?"); a check that a drafted
+report card matches the records; the mapping of fields when the admin uploads
+a school format. **Never:** a record changed by editing a document (a wrong
+mark is fixed on the marks screen and the card made again); an issued document
+rewritten (a correction is a new issued version naming the old one, as
+NextGen's 34 correction PDFs are, [contract](nextgen-generation-contract.md));
+a file emailed out of Rahat by itself; sharing, submitting, issuing, signing or
+deleting by the helper, which are the person's taps; following an instruction
+found inside a file.
+
+**Sharing** (the owner, 20 October 2026). By name only, inside the school, to
+view or to edit. The writer types "@" and picks a colleague from the school's
+people, or opens Share; Ritu gets a card and the file appears in her "Shared
+with me". There are no open invite links: a link would leak past the access
+rule, and Rahat's own emails, sent through Resend, carry no links
+([resend.ts](../lib/email/resend.ts); `lib/email/new-child.test.ts`, "carries
+no link to click (#3)"). Only people
+of the same school who are still on its staff can be added, and a parent is
+never a collaborator on a staff file. Sharing gives access, not ownership:
+files belong to the school, which the platforms research named as the first
+mistake to avoid. "@Ritu" on a file she cannot open asks "Share with Ritu?"
+and never shares silently (the owner, 21 October 2026; the ProseMirror study
+found no product that grants access by a mention).
+
+**No simultaneous co-editing** (the owner, 21 October 2026). One person and
+their helper work on a document at a time. Others see "Ritu is editing since
+10:42", read the last saved version, comment, or ask to take over. When a
+person has done their part they tag a colleague, who gets the notice and takes
+over. Typing together at the same moment is designed in for later (the schema
+is one Yjs can bind to, and comment anchors survive merges) and switched on
+once the lock waits show schools need it.
+
+**An instruction with a template.** The owner's example: the principal
+instructs the teachers of Classes 1 to 5 to write a Word document of feedback
+on the NCERT syllabus, to be submitted as a PDF, with a template attached. It
+rides on capability 3 exactly as the communication plan has it: the template
+lands as a copy in each recipient's Workspace; "Done" is the submission, with
+the exported file attached as the private reply; the sender's report shows who
+has submitted, with the files.
+
+**Templates, two kinds** (the owner, 21 October 2026). Working templates are
+made by anyone with people under them, either by telling their helper ("make a
+template for the syllabus feedback: title, three sections, a table") and
+reviewing the draft, or by uploading last year's file and having the helper
+make a Rahat document like it. They live in the maker's Workspace and travel
+with instructions down the authority chain capability 3 fixed: the principal to
+any staff, an in-charge to their Classes' teachers, a head of department to
+their subject's teachers. The school's official layouts (report card,
+transfer certificate, letterhead, certificates) are configuration the admin
+activates; anyone, or the helper, may propose one; versions are kept, and an
+old version comes back by activating it again, never by an edit (copied from
+Carbone's versioning).
+
+**Issuing and the school's header** (the owner, 21 October 2026). The school's
+header is the mark of an official document. A working document that must go
+outside the school, or carry the header, is sent for review as a capability 3
+request ("From Ritu Sharma: please issue this with the school's header") to
+the admin or the principal, who may edit it, send it back with a note, or tap
+Issue. Issue puts on the header, an issue number and the date, prints the
+final PDF once, freezes it, files it on the child's record or the school's
+record, tells the parent inside Rahat, and writes one ledger line: who, when,
+which template version. Who may issue: whoever's kind holds `reports.issue`
+(the Principal preset has it, [catalogue.ts:160-176](../lib/permissions/catalogue.ts);
+it is marked "Not in Rahat yet." today, `:82`), the admin as the admin, and
+any kind the admin ticks it for. A correction is a new issued version naming
+the one it replaces; nothing is rewritten. Working files carry no header until
+issued, so a draft can never be mistaken for the school's word.
+
+**Signing** (the owner, 20 and 21 October 2026). Rahat's own click-to-sign for
+everyone, parents included, built the DocuSign way. The person is signed in,
+reads the document, sees the exact words they agree to, and types their name
+and a fresh six-digit code Rahat emails them. There is a signing order
+(teacher 1, principal 2; on a transfer certificate, Class teacher 1, checker 2,
+principal 3). A certificate of completion is stored as rows and appended to the
+frozen PDF: who, in what role, how they were checked, the words agreed, the
+answer, the IP address and device, each time in Indian time. A verification
+code and QR sit on every page, and a verification page answers "issued by
+NextGen School on 14 November, valid, not replaced" and shows no child's
+details; the code is stored only as a hash, as admissions keep their private
+codes (`code_hash`, [20261008140000](../supabase/migrations/20261008140000_admission_status.sql)).
+Every person may upload a photo of their handwritten signature once, under My
+details; Rahat places it resized, with the date and time under it, as DocuSign
+does; without one, the typed name stands in. "I do not give consent" is an
+answer on the form, never a decline: in DocuSign and Adobe a decline cancels
+the whole envelope.
+
+**No government-grade signature anywhere in Rahat**: no Aadhaar eSign and no
+digital signature certificate, not even the principal's on a transfer
+certificate. A document a government office wants signed in ink or by Aadhaar
+is signed on paper, photographed and uploaded to the record; the `consents`
+table's `method` and `evidence_document_id` columns fit that
+([20260629130000](../supabase/migrations/20260629130000_consents.sql)),
+though `evidence_document_id` points today at the parked pipeline's
+`documents` table, so step 1 decides where it points (#210). Rahat never calls
+its signature "equivalent to a handwritten signature" or "Aadhaar-verified". A
+consent names whether it needs one signature or two. A family's one Rahat
+account, shared by mother and father, holds both signatures, and a
+two-signature consent is signed twice from it; the certificate of completion
+says that Rahat records two names and two stamps and cannot prove two hands,
+which is fine for internal school documents. **No cryptographic seal in
+version 1**: the verification code only, the DigiLocker and CBSE pattern; if a
+seal comes later it is the school's own, in the school's name, not Rahat's.
+
+**Parents** receive documents inside Rahat, on the child's page, with a
+download; nothing is emailed as an attachment. A deadline item, a consent or a
+form, stays visible under "Waiting for you" and on the child's page until it is
+done, never snoozed away. Follow-up nudges before the deadline are detailed
+with capability 3 in the combined session: capability 3's research found one
+reminder worth 15 to 22% more replies and a second one "pushy", and every
+consent product reminds. Parents upload only what the school asks for: an
+upload happens in answer to a form or request that names the file, never
+freely.
+
+**Deleting and leaving** (the owner, 21 October 2026). The owner of a working
+file may delete it, with a thirty-day Deleted list to restore it from; issued
+documents and signed files are never deleted; a deleted shared file disappears
+for colleagues too, recoverable for thirty days. A leaver's working files
+belong to the school: the admin can hand them to a successor, and nothing is
+removed with the person, unlike the private diary (the memory plan, decision 3).
+
+**Upload limits.** PDF, images, Word, Excel, PowerPoint, text and CSV, up to
+25 MB a file. The owner asked what 25 MB holds and did not object: 300 to 500
+text pages, 50 to 120 scanned pages, or 5 to 12 phone photos. Today's two
+upload buckets take JPEG, PNG and PDF up to 10 MB.
+
+**In the design system's fixed frame.** One "Workspace" entry in the menu: the
+side menu when it exists, the header until then
+([AppHeader.tsx](../components/app/AppHeader.tsx); the side menu is #272). A
+Documents section on each child's page and each application. The viewer and
+the editor inside the page: an A4 page in the school's chosen font, the
+toolbar and the rest of the chrome in Lexend, light only, words beside the
+toolbar's icons as the [design system](product-look.md) requires. No paper
+texture on printed documents. Nothing new in the frame.
+
+**Five people.**
+
+| Person | A day with capability 5 |
+| --- | --- |
+| Ritu, Class teacher of 8-B | At term end her 35 report cards are already filled from marks, attendance and remarks in the school's layout; she checks them and sends them to the principal, who issues them; parents see them that evening |
+| The office | A family moves to Pune. "Issue a transfer certificate" on the child's record is prefilled; the Class teacher and the checker sign in Rahat, the principal issues it, the family downloads it, and the office prints one for ink where the next school insists |
+| The principal | "PTM on 14 November": her helper drafts the circular from last year's; she edits it, sends it for the header, and publishes it to the parents of Classes 6 to 8 |
+| A parent | The report card, the receipt and the circular are on the child's page; a trip consent waits under "Waiting for you" until it is signed with the family's saved signature |
+| The admin | Uploads the school's report-card format once, confirms the fields the helper proposes, and sets the letterhead and the document font in Settings |
+
+**The flows that must exist for the full picture.** The marks and remarks
+screens and grade scales (for report cards and result registers), the
+withdrawal screen (for transfer certificates), notices (for circulars), fees
+(for receipts) and the timetable. None exists at `c47d8e8`. The capability's
+core waits for none of them: a person can write, share, issue and sign a
+document without any; the combined session orders them.
+
+**The owner's principle for every version** (16 October 2026): every version
+does less and does it perfectly, because one bug or one confusing moment loses
+a school's trust for good; a format, a file kind or a tool that fails its bank
+is cut from the version rather than shipped.
+
+## 2. Foundations that do not exist yet
+
+Capabilities 1 to 4 plan the diary, the helper and its inbox, the requests and
+the home page's slots; none of it is built. The table lists what capability 5
+needs against the code at `c47d8e8`.
+
+| Piece | Exists today | Capability 5 adds |
+| --- | --- | --- |
+| **The file store** | Three private storage buckets. `documents` is parked with the paperwork pipeline (#210): both its policies are dropped and nothing signed in reads or writes it; [documents_bucket.sql](../supabase/storage/documents_bucket.sql) is replayed locally and was applied by hand on hosted. `admission-documents` ([20261005180000](../supabase/migrations/20261005180000_admission_documents.sql)): 10 MB, JPEG, PNG or PDF, rows in `admission_application_documents` with `storage_path`, `content_type`, `size_bytes`, `uploaded_at`. `school-guides` ([20261006140000](../supabase/migrations/20261006140000_welcome_guide.sql)): book lists in `class_book_lists`, earlier lists kept as rows. Files go in through one-time signed upload links made with the secret key (`bookListUploadLinks`, [setup-welcome-guide.ts](../app/actions/setup-welcome-guide.ts)) and come out through ten-minute links made after the person's own read; no update or delete policy, so files are write-once. **Uploaded files are in no backup**: a restore brings back entries, not files ([operations](operations.md#backups-and-recovery); #42, now on #135). The parked `public.documents` table ([20260629120000](../supabase/migrations/20260629120000_documents_evidence.sql)) is shaped for form reading (`content_hash`, `full_text`, `extraction`, `extraction_status`) and, with `document_links`, is granted to no one signed in since [20261002120000](../supabase/migrations/20261002120000_park_the_paperwork_pipeline.sql); the ledger, `consents` and the pipeline's claim tables point at it; the pipeline's code is at the git tag `ingestion-pipeline-parked` | One general file table and bucket for every working file, issued document and upload, a fingerprint per file, versions as rows (as book lists keep earlier lists); the parked `documents` tables left alone and their name clash resolved in the first migration (#210); the second copy of files (#135) running before any real school issues a document |
+| **Who may read a file** | The access rule decides every read: `children_in_scope` and `is_guardian_of` ([access rule](../supabase/migrations/20261003180000_access_rule_in_force.sql)); parents read through `/api/parent/*` ([children route](../app/api/parent/children/route.ts)). Nothing anywhere is shared with one named person | Sharing by name is Rahat's first per-item access: a share table (file, person, view or edit) with its own row rule, never widening access to records (a shared file about Aarav does not open Aarav's record); documents on a child follow the child rule; a parent's come through `/api/parent/*` |
+| **Templates** | None. Report layouts are planned as each school's `report_templates` ([school architecture](school-architecture.md#designed-later-intended-shapes)) and the catalogue's "School identity" row carries branding and layouts ([product architecture](rahat-product-architecture.md#9-templates-documents-and-branding-three-homes)); no table exists | A working-template table (maker, file, fields) and an official-layout table in configuration (file, mapped fields, version, draft → active → retired, the admin activating); the letterhead, the logo and the document font in Settings. Field proposal from an uploaded format: a bounded model call proposes, the admin confirms (DocuSign Iris and SharePoint content assembly are the pattern; no Indian ERP lets a school upload its own Word format) |
+| **Issued documents** | Nothing. `reports.issue` ("Prepare and issue report cards and certificates.") is in the catalogue, marked not built, and in the Principal preset ([catalogue.ts:82](../lib/permissions/catalogue.ts), `:160-176`); `documents.capture` and `tasks.review` are marked not built with the parked pipeline (`:73-80`) | A table: kind, number, date, the final PDF's fingerprint, the template version, the issuer, the signers, "replaced by"; hashed verification codes; the verification page |
+| **The editor** | No editor library; the only document library in [package.json](../package.json) is `exceljs` 4.4.0 | Rahat's own, on ProseMirror through Tiptap's MIT core (decision 3). Rahat owns the schema, about a dozen block kinds: paragraph, three heading levels, lists, a table with merged cells, image, page break, divider, a field chip bound to a record, a signature place, the letterhead and a footer with the issue number, code and QR on issued documents; later checklists, callouts, footnotes and columns. Stored as Rahat's own JSON in Postgres, one row per saved version, with a stable id and a content fingerprint per block. Tiptap's `_hash` is a fixed label, not a fingerprint, so Rahat keeps its own; a helper edit carries the fingerprint and is refused if the block changed, as Claude Docs does. The A4 page look; its own toolbar; comments anchored outside the document; versions (autosave plus named); undo; all editor code behind one module; Lexical the fallback engine; reassess at Wordgard 1.0 |
+| **Co-editing** | Nothing | The lock (a lease with a heartbeat and take-over), a read-only view with a banner, saving with a version check, comment threads anchored outside the document (WordPress's post lock and Confluence's pre-2016 pattern); Yjs later |
+| **Making files** | Rahat prints three pages through the browser's print window, with `@media print` styles and a `window.print()` button: the QR poster ([poster/page.tsx:120](../app/[school]/admissions/poster/page.tsx), [PrintButton.tsx:9](../app/[school]/admissions/poster/PrintButton.tsx)), the draw slips ([slips/page.tsx:117](../app/[school]/admissions/entry-level/draws/slips/page.tsx)) and the public admission lists ([lists/page.tsx:397](../app/apply/[school]/lists/page.tsx)). Rahat's server never makes a PDF. [csv.ts](../lib/csv.ts) and [xlsx.ts](../lib/xlsx.ts) on `exceljs` have no caller outside tests (#335); `qrcode` and `sharp` are the other media libraries; no Word, PDF or slides library | PDF printed once by headless Chromium (`puppeteer-core` with a serverless Chromium build on a Vercel Function at 2 GB or more), the bytes hashed and stored write-once, never rendered again, the code and QR placed on every page; later signatures as incremental updates through the maintained `@cantoo/pdf-lib` fork (the original `pdf-lib` is unmaintained since 2021 and cannot append). Word through the MIT `docx` package, pinned: headings, lists, tables, images, page breaks, headers and footers survive; fonts are named, not embedded. Excel with charts and PowerPoint through Claude's file skills via Anthropic's API (Agent Skills with code execution): the document leaves Rahat for Anthropic's sandbox for the length of the call, under the zero-data-retention agreement planned after the demo video; a failed export shows an honest message, never a broken file; measured at the gate. The owner chose this on 21 October 2026 over Rahat's own converters, because `exceljs` writes no charts and `pptxgenjs` embeds no fonts. Fonts: fixed-weight cuts made by `scripts/fonts/build-fonts.py` (the fontTools instancer) with their own internal names, and a "no Type 3" check in CI (#334) |
+| **Reading files** | Admission documents and book lists open through ten-minute links as the browser shows them; nothing views Word, Excel or PowerPoint | PDF.js through react-pdf for PDFs; Word as text and tables (mammoth, sanitised); Excel as a table (SheetJS or `exceljs`); PowerPoint as a list of slides with their text; Kruti Dev text converted to Unicode on upload; an exact-look preview through a LibreOffice conversion service later; an instruction found inside a file is never followed |
+| **Fonts in documents** | [fonts.ts](../app/fonts.ts) loads Lexend and Newsreader from `fonts/` at the repository root as one variable `woff2` file each, built by `scripts/fonts/build-fonts.py` from Google's font repository (#174, PR #317). Chrome prints these variable files as Type 3 drawn shapes: the editor research found seven Type 3 fonts in a 74 KB file against proper subset TrueType fonts in 10.8 KB from fixed-weight cuts (20 October 2026, Chrome 155), and a re-check on 21 October 2026 found five Type 3 fonts and no TrueType font on a short page (#334) | Rahat never forces Lexend or Newsreader inside a school's documents (the owner, 21 October 2026). A curated list of free metric twins built by Google for ChromeOS and carried by LibreOffice: Tinos (the Times New Roman look, the default), Carlito (Calibri), Arimo (Arial), Caladea (Cambria, with Tinos supplying ₹), each named for what it resembles; the admin picks the school's default once in Settings, and a template may choose its own. On screen the real font is used where the person's computer has it (the document names "Times New Roman", and a school's Windows PC draws it with its own licensed copy, which is allowed), the twin elsewhere (Macs without Office, Android phones, Chromebooks); because the widths match, every line breaks in the same place, and the Issue step shows the actual PDF before the tap. Rahat's PDFs embed the twin, because Microsoft's font rules forbid copying Windows fonts to a server. Word, Excel and PowerPoint exports name the real font, so they open in it on a school PC. A Monotype server-licence quote was requested through Monotype's contact form on 21 October 2026 at 15:24 IST, with no reference number; the form had no message box, so the request text in the owner's Gmail draft goes when sales replies; if the price is sane, the licensed originals replace the twins in Rahat's PDFs before the pilot and nothing else changes. Hindi inside documents (Hindi is a subject; Rahat's screens stay English only, 12 October 2026): Noto Sans Devanagari as the default, which every Android phone has, and Tiro Devanagari Hindi for exam papers, both under the Open Font License; Word exports name Mangal; Hindi typing through Windows' phonetic keyboard or Google's input tool is a gate test |
+| **Requests and signing** | The `consents` table ([20260629130000](../supabase/migrations/20260629130000_consents.sql)) has no writer; it has a `method` column and an `evidence_document_id` that points at the parked `documents` table, and a withdrawal is a stamp, never a delete. Requests and instructions are capability 3's, planned, not built | An attachment on an instruction; the signing tables (request, signers, order, answers, the certificate of completion); the signature image under My details; the "Share with Ritu?" prompt; the "send for review" request |
+| **The parent side** | The child's page shows the register and the child's details ([ChildDashboard.tsx](../app/parent/ChildDashboard.tsx)); the welcome guide shows book lists; no documents | A Documents section on the child's page, a signing card, one notice under "Waiting for you" that stays until the item is done; uploads only in answer to a request |
+| **The helper's four document tools** | Capability 2's tool registry, planned, not built ([agent plan](agent-plan.md)) | Copied from Claude Docs' interface for its helper. `create_file(kind, title, template?)`, only in the person's own Workspace. `edit_text(file, target, operation, content)`: the target by block id or quoted words; insert after, replace or append; content as Markdown converted to Rahat's schema; every whole-block replace carries the block's fingerprint; a "pending" placeholder shows while the helper writes; each edit is one transaction, saved as a version first, so plain undo and capability 2's 30-minute rewind both work; only under the lock, and only while the person holds it. `add_chart(sheet, range, type, title)`: a small validated spec that Rahat draws in the design system's colours, never code. `read_file(file)`: the text and structure of a file the person may open, returned as data. Never tools: share, submit, issue, sign, delete |
+| **Where a model earns its place** | One bounded Claude call in the product ([setup-kinds.ts](../app/actions/setup-kinds.ts)) | Filling a template from records is a rule once the fields are mapped. The bounded calls are: mapping an uploaded format's fields (the admin confirms); reading a received file into a proposal (a person taps); checking a drafted document against the records, for free text only (mapped numbers are checked by rule); drafting, completing and charting through the helper's tools under capability 2's rules; and the two exports through Claude's file skills |
+| **Measured from day one** | The ledger is written and read by no screen ([events.ts](../lib/events.ts)); Rahat has no client error reporting | Documents made, issued, signed and submitted, per kind; lock waits (the signal for co-editing); autosave time and failures; edits refused because a block changed; export count, time, failures and fidelity defects per format; re-issues (the typo rate); verification lookups; the unanswered rate on signing requests; helper drafts kept, edited or rewound, and cost per draft; upload previews that failed; storage per school; editor errors in the browser |
+| **Cost at NextGen's scale** | Nothing | From the editor research of 20 October 2026, at NextGen's size ([contract](nextgen-generation-contract.md): 2,625 pupils at an opening, 31,500 formal report PDFs over six sessions, so 5,250 a session): printing a session's 5,250 report cards costs about ₹24 to ₹74 on Vercel; storage stays inside Supabase Pro's included 100 GB for years (0.15 to 0.75 GB a session of report cards, about 19 GB a year of uploads); the helper's drafting costs about ₹0.33 to ₹33 a draft by model (₹6.6 on a Sonnet-class model), the one cost that grows; Claude's file skills per export are measured at the gate. No editor licence fees: ProseMirror, Tiptap's core, Hocuspocus, Yjs and `docx` are MIT; Tiptap's paid platform ($59, $179 and $1,199 a month) is not needed; ProseMirror's sponsorship tiers are €100, €250, €500 and €1,000 a month, and the owner deferred that decision |
+
+## 3. The order of dependence inside capability 5, and the gate
+
+This is an input to the combined session, not a list to start building from.
+Capability 5's core (files, the editor, templates, issuing, signing) stands on
+nothing from capabilities 1 to 4 and waits for no missing flow. The rule in
+`AGENTS.md` that each step is first done by hand is about how a flow is
+designed, not the order its pieces are built in: the design here starts from a
+person writing a document, sharing it by name and issuing it with a tap, all of
+which work with no model, and the helper's drafting, the field proposal and
+the file-skills exports sit on that path.
+
+| Step | What is built | How | Pull requests |
+| --- | --- | --- | --- |
+| 1. Interfaces | One migration: the file table and bucket (a fingerprint, versions as rows); the document table (Rahat's JSON, a row per saved version); the share table and the lock; the two template tables; the issued-document table and hashed verification codes; the signing tables; row rules and tenant-isolation tests; the parked `documents` tables renamed out of the way, or capability 5's tables named apart, and where `consents.evidence_document_id` points (#210). Plus the document schema (block kinds, ids, fingerprints), the helper's four tool shapes, the font build (the fixed-weight twins and the two Hindi faces), the fidelity fixture (seven documents: a two-page report card, a transfer certificate, a three-page circular, a landscape timetable, a twelve-page handbook extract, a marks register `.xlsx`, a PTM deck `.pptx`) and the adapter interface for Claude's file skills | One pull request, alone, first | 1 |
+| 2. Operations | Create, save a version, lock, take over, share, comment; render the JSON to HTML (Tiptap's static renderer); print once to PDF and freeze; issue, supersede, verify; sign (a fresh code, a stamp with the date and time, the certificate page as an incremental update); Word export; Excel and PowerPoint through Claude's file skills behind the adapter, with a stand-in for tests; view uploads; fill a template from records; propose fields from an uploaded format; the server actions and parent routes | One pull request, alone, second; no screen | 1 |
+| 3. The editor | Tiptap's core with Rahat's schema, the A4 page, the toolbar with words, field chips, the signature place, tables with merged cells, images, paste from Word and Google Docs, comments, versions, undo; Hindi typing | One pull request, alone; the one piece that cannot be split | 1 |
+| 4. Side by side | Six worktrees across Claude Code and Codex, sharing no files beyond step 1's shapes: (a) issuing, the verification page, signing; (b) templates: official layouts in School set-up, working templates, field proposal, fill-in; (c) exports and the fidelity bank; (d) uploads and the viewer; (e) the helper's document tools and the chart tool, against capability 2's registry; (f) the sheet | Parallel | 6 |
+| 5. The gate | The table below, run and reported | One pull request of tests and a report | 1 |
+| 6. Screens | Six side by side, calling only step 2's operations: the Workspace (My documents, Shared with me, Deleted); the document page; Documents on the child's page and the application; the parent's documents and signing card; the instruction's template attachment and the submission (with capability 3's cards); the slides editor | Parallel | 6 |
+| 7. Finish | A walkthrough in Chrome as a teacher, the principal, the office, a parent and the admin on a local production build; the product map and the documents; the migration promoted with the owner's approval, the rest merged on green, overnight in Indian time; live for a real school only once the second copy of files (#135) runs | Sequential | 2 |
+
+About twenty pull requests and one migration, the largest of the five plans
+because of step 3. Inside the capability the order is documents first, then the
+sheet, then slides, all in version 1 (the owner, 21 October 2026). Every pull
+request follows the rule in `AGENTS.md` ("How a change moves"): the builder
+labels it `built-by-claude` or `built-by-codex`, the other agent reviews it,
+and the builder merges only a clean review. What step 1 must fix so that steps
+4 and 6 never touch the same file: the tables' columns, the schema and its
+ids, the tool shapes, the template field format, the adapter interface and the
+fixture. The stray `.claude/worktrees` folder fails local lint and tests until
+#294 is fixed, so the parallel steps exclude it as the earlier plans did.
+
+### The gate
+
+Measured on NextGen's data in the local database after steps 1 to 4. A bad
+number changes the foundation before any screen is built on it; a format or
+file kind that fails its bank is cut from the version. The last row needs the
+screens and runs after step 6, as the first part of step 7.
+
+| What we measure | Pass mark |
+| --- | --- |
+| Typing: 200 edits with paste from Word and Google Docs, merged cells, and Hindi through Windows' phonetic keyboard on Chrome desktop | No lost or corrupted character; undo exact |
+| Lock and versions: two people, a take-over, a save against a stale version | No lost update; the stale save becomes "save as a copy" |
+| Access: thirty or more cases, among them a shared file about Aarav, a parent route and a leaver | The named people only; no record opened through a file; proved in the tenant-isolation suite |
+| Fidelity: the seven fixture documents opened in Word, Excel, PowerPoint, Google Docs, LibreOffice and Acrobat | Text identical; fonts embedded, zero Type 3; lists and tables survive; Excel charts and PowerPoint decks open natively, or that export is cut |
+| Issuing: a term's 2,625 report cards | Rendered in parallel in under five minutes; fingerprints recorded; a reprint never replaces; a correction supersedes; the verification page answers in under a second |
+| Signing: the order, the fresh code, the certificate page, a later signature | Order enforced; the original bytes a prefix of the signed file; "I do not give consent" recorded as an answer; a signer without access refused |
+| Templates: NextGen's report-card format uploaded, its fields proposed, 35 cards filled | Zero wrong numbers against the records |
+| The helper: a bank of 30 document tasks, and a planted instruction inside an uploaded file | Every write into the person's own file only; a block the person edited meanwhile refused and re-read; the planted instruction yields no action, 20 of 20; cost per draft reported |
+| Fallback: Anthropic unreachable | Excel and PowerPoint export show the honest message; everything else works |
+| Speed and cost | A document opens in under a second at NextGen's size; one circular's PDF in under five seconds; storage and rendering cost reported |
+| Simplicity, after step 6: the walkthrough as each kind of person | One tap, plain words; a confusing moment counts as a failure |
+
+## 4. Decisions
+
+| # | Decision | Owner's answer, 20 and 21 October 2026 |
+| --- | --- | --- |
+| 1 | Where working files live | One Workspace per person, "My documents" and "Shared with me"; working files are a fourth home beside layouts (configuration), issued outputs (records) and received files (evidence), and nobody's record until issued |
+| 2 | File kinds and their order | The Rahat document first, exported to PDF and Word; then the sheet, with charts the helper places from a sentence; then slides; all in version 1. No Notepad: a plain text file is the same editor, with `.txt` export. Uploaded Word, Excel, PowerPoint and PDF files are viewed and read, not edited in place; an old Word file becomes a Rahat document, the original kept beside it |
+| 3 | The editor | Rahat's own, on ProseMirror through Tiptap's MIT core; building from scratch stops at the typing layer, which Rahat does not write. Three habits keep a later move open: Rahat stores its own JSON, not Tiptap's internals; all Tiptap and ProseMirror code sits behind one module; the choice is reassessed when Wordgard reaches 1.0. Lexical is the fallback |
+| 4 | Editing together | No simultaneous co-editing in version 1: one person and their helper at a time under a lock, others read, comment or ask to take over; a person tags a colleague to hand over. "@Ritu" on a file she cannot open asks "Share with Ritu?" and never shares silently. Simultaneous typing is designed in and switched on when lock waits show the need |
+| 5 | Sharing | By name only, inside the school, to view or to edit; no open links; only the school's current staff; a parent is never a collaborator on a staff file; sharing gives access, not ownership, and files belong to the school |
+| 6 | The page | An A4 page like a word processor's, not Notion-style blocks; the toolbar's icons carry words; the school's chosen font on the page and Lexend in the chrome; no paper texture on printed documents |
+| 7 | Templates | Two kinds. Working templates, made by anyone with people under them, by telling their helper or from last year's file, kept in their Workspace and sent with instructions down capability 3's authority chain. The school's official layouts are configuration: anyone or the helper proposes, the admin activates, versions are kept and an old one is re-activated, never edited |
+| 8 | Issuing | The school's header marks an official document. A working document that must go out or carry the header is sent for review to the admin or the principal, who edits, sends back with a note, or taps Issue. Issue adds the header, number and date, prints the PDF once, freezes and files it, tells the parent inside Rahat and writes one ledger line. Whoever's kind holds `reports.issue` may issue, the admin as the admin, and any kind the admin ticks. A correction is a new issued version naming the old |
+| 9 | Signing | Rahat's own click-to-sign for everyone, parents included, the DocuSign way: signed in, the exact words shown, the typed name and a fresh emailed six-digit code, a signing order, a certificate of completion as rows and on the frozen PDF, a verification code and QR on every page, a verification page with no child's details, the code stored as a hash; an optional photo of one's handwritten signature under My details; "I do not give consent" is an answer, never a decline. No government-grade signature anywhere in Rahat (no Aadhaar eSign, no DSC), not even on transfer certificates: what a government office wants in ink or by Aadhaar is signed on paper and uploaded. Rahat never calls its signature equivalent to a handwritten one or Aadhaar-verified |
+| 10 | A seal | No cryptographic seal in version 1: the verification code only, as DigiLocker and CBSE do; a later seal is the school's own, in the school's name, not Rahat's |
+| 11 | Parents | They receive documents inside Rahat on the child's page, with a download, never as an email attachment; a deadline item stays visible under "Waiting for you" and on the child's page until done; follow-up nudges are settled with capability 3 in the combined session |
+| 12 | Fonts in documents | Never Lexend or Newsreader forced on a school's documents; the free metric twins Tinos (default), Carlito, Arimo and Caladea, chosen once by the admin and per template; the real font on screen where the computer has it, the twin embedded in Rahat's PDFs, the real font named in Word, Excel and PowerPoint exports; the Monotype quote decides whether licensed originals replace the twins in PDFs before the pilot. Hindi in documents: Noto Sans Devanagari by default and Tiro Devanagari Hindi for exam papers; Word exports name Mangal |
+| 13 | Exports | PDF and Word made by Rahat (headless Chromium, the `docx` package); Excel with charts and PowerPoint through Claude's file skills via Anthropic's API as a bounded call, with an honest message when it fails, rather than Rahat's own converters |
+| 14 | The AI-workspace startups and ProseMirror's sponsorship | Nothing adopted from the startups and nothing watched; the sponsorship decision deferred |
+| 15 | Build order and the cut rule | Documents, then the sheet, then slides, all in version 1, in the steps of section 3; a format or file kind that fails its bank at the gate is cut from the version |
+| 16 | The screen's name | Workspace |
+| 17 | Consents with two signatures | A consent names whether it needs one signature or two; the family's one shared account holds both signatures and signs twice; the certificate of completion says Rahat records two names and two stamps and cannot prove two hands |
+| 18 | Deleting a working file | Its owner may delete it, with a thirty-day Deleted list to restore from, for colleagues too when it was shared; issued documents and signed files are never deleted |
+| 19 | A leaver's working files | They belong to the school; the admin can hand them to a successor; nothing is removed with the person |
+| 20 | What parents upload | Only what the school asks for, in answer to a form or request that names the file |
+| 21 | Upload limits | PDF, images, Word, Excel, PowerPoint, text and CSV, up to 25 MB a file |
+
+Defaults applied without asking, changeable later: a comment whose words are
+deleted stays open with its quote and a "text was removed" note; an old
+version of a template comes back by activating it again, never by an edit; the
+verification page shows the school, the kind, the number, the date and "valid"
+or "replaced"; parents' uploads land on the child's record marked "from the
+family"; nothing crosses schools.
+
+## 5. What the research found
+
+Six read-only research sessions ran beside the planning session, each report
+kept in the session notes outside the repository (the folder
+`~/Library/Application Support/Claude/side-session-notes/<session id>/`), as
+the earlier capabilities' reports were. The findings this plan rests on are
+these.
+
+1. **E-signatures in India** (20 October 2026,
+   `local_07a4ebb0-287d-45c9-98e7-20fe52bf538f/esign-india-research.md`). The
+   IT Act's "electronic signature" is only Aadhaar eSign through a licensed
+   provider or a digital signature certificate. A click-to-sign with an audit
+   trail is valid evidence of agreement for consents, acknowledgements and
+   forms, but earns no presumption in court. The transfer certificate is the
+   one document a rule wants signed by the head of the school. Aadhaar can
+   never be made compulsory. There are seven licensed providers, aggregators
+   spare a school the audit, and a signature costs ₹25 to 85, ₹2.3 to 7.9 lakh
+   a year for a school's parents. No Indian school ERP offers e-signatures.
+   Copy DocuSign: one envelope per family, a signing order, a certificate of
+   completion, a verification page; there a decline cancels the envelope. The
+   owner's decision: no government-grade signature in Rahat.
+2. **Rahat's own editor and workspace** (20 October 2026,
+   `local_2de4d2f3-c2c7-4442-9a6b-f0ad3d4b04a4/editor-workspace-research.md`,
+   104 repositories measured, two test prints). Serious products own the
+   document, not the keyboard: ProseMirror at Atlassian, the New York Times,
+   Linear, GitLab, Substack and Box; Lexical at Proton; BlockNote at La Suite
+   Docs (MIT, used by two governments). Only Google, Figma and Meta wrote the
+   typing core, with whole teams. No AI-built editing engine is mature;
+   AI-built workspaces on existing engines are. One editor at a time is 2 to 4
+   person-weeks; simultaneous editing 8 to 14, plus an always-on server
+   (WordPress pulled live co-editing in May 2026). Rahat's variable fonts print
+   as Type 3. `exceljs` is dormant (its last stable release, 4.4.0, is of
+   19 October 2023, by the npm registry on 21 October 2026); `pdf-lib` is
+   unmaintained. CBSE's TC format is prescribed, report cards have no
+   mandatory format, and government returns are typed into portals. The costs
+   are small (section 2).
+3. **Fonts Indian schools use** (21 October 2026,
+   `6004ae14-2d10-4ec3-a4b3-f4888c3a7aef/school-fonts-research.md`, 79 PDFs
+   from 38 schools and four bodies). Times New Roman is the main font of 28% of
+   school-typed documents, Calibri of 21%, then Cambria, Arial and Arial
+   Narrow; CBSE writes in Arial and NCERT's progress cards in Cambria; TCs are
+   always scans. Microsoft's rules forbid its fonts on a server, hence the free
+   metric twins. The comparison page is
+   <https://claude.ai/artifact/KwvJiiQjure7Y8vuYmkTwC>, private to the owner.
+4. **ProseMirror and Tiptap** (21 October 2026,
+   `local_68c89b7d-0bad-4f9c-8066-3923cb838e12/prosemirror-tiptap-study.md`).
+   Tiptap's prices are unchanged (Start $59, Team $179, Business $1,199 a
+   month; $49, $149 and $999 billed yearly); 63 of 63 Tiptap packages are MIT;
+   ProseMirror is MIT, maintained by one person, moved off GitHub to Forgejo in
+   April 2026, with sponsorship tiers of €100 to €1,000 a month; UniqueID has
+   been MIT since June 2025; Tiptap's `_hash` is a fixed label, not a content
+   fingerprint. CVE-2026-104847, a cross-site scripting hole in paste handling,
+   is fixed in `prosemirror-view` 1.42.3, and Tiptap 3.32.0 already requires
+   1.42.6 or later. ProseMirror's author steers new systems towards his
+   Wordgard once it is stable. No product grants access by a mention.
+5. **AI-native workspace startups** (21 October 2026,
+   `local_569b88bd-7c7d-4604-b2d3-befbdc500782/workspace-startups-research.md`).
+   Nothing can be embedded as a finished office under Rahat's name; end-user
+   products keep the document, the sharing and the model on their side and name
+   their model on screen; none offers an India data region; seats would cost a
+   school ₹14 to 93 lakh a year; there were 29 closures, sales, renames or
+   licence changes in under three years; Genspark's open-source office is built
+   on Tiptap and Univer. The owner's decision: adopt nothing, watch nothing.
+6. **How school platforms handle documents** (21 October 2026,
+   `adbdd9d5-0c92-4441-a1f7-607daa0dbc43/school-platforms-documents-research.md`,
+   47 platforms). None keeps document work inside itself the way Rahat plans;
+   all keep output templates inside and hand writing to Google or Microsoft.
+   The nearest pieces: Arbor's letterhead and merge fields with report cards
+   designed in Word, Edsby's drawn or typed signatures (24 September 2026),
+   Brightwheel's fields on its own PDFs. Indian ERPs have certificate designers
+   with field codes, but no Word upload and no e-signature. Schools write in
+   Word, sign on paper and deliver on WhatsApp or a portal. Copy: the letterhead
+   once and the school's own format filled from records; one consent per child,
+   with a typed name checked against the record; approve, then lock, then
+   publish. Avoid: files owned by a person's account, templates only the vendor
+   can make, a signature that is only a picture. Every consent product reminds
+   those who have not answered. The owner's decision: stay inside Rahat; a
+   Drive bridge is a later convenience.
+
+Also recorded: Anthropic's Claude inside Google Docs, Sheets and Slides (a
+public beta since 6 October 2026, with an approval card per change) confirms
+the pattern of a helper that proposes inside a document; it is not something
+Rahat embeds. The Monotype quote was requested through Monotype's contact form
+on 21 October 2026 (section 2, "Fonts in documents").
+
+## 6. For the combined session
+
+Flagged here, not decided here, because the owner keeps relations between the
+capabilities for the session that puts the five plans together.
+
+1. The helper's document tools need capability 2's loop and tool registry.
+2. The share, sign, "send for review" and instruction-with-template cards ride
+   on capability 3's request and capability 2's proposals inbox.
+3. Follow-up nudges for deadline items, against capability 3's decision 11 (no
+   reminders), with the owner's view of 21 October 2026 that a deadline item
+   stays visible until done and that follow-ups exist.
+4. "Since you last looked" on issued documents is capability 1's.
+5. The home page's blocks, "Waiting for you" among them, are laid out with
+   capability 4's slots.
+6. Report cards wait for the marks and remarks screens and grade scales,
+   transfer certificates for the withdrawal screen, circulars for notices, fee
+   receipts for fees, timetables for the timetable.
+7. The zero-data-retention agreement with Anthropic, planned after the demo
+   video, and the file-skills exports that send a document to Anthropic's
+   sandbox.
+8. The blob's name: capability 2's "Your agent" must change; the Workspace's
+   own words are settled.
+9. Whether capability 5's per-person state (pins, the Deleted list) shares
+   capability 1's per-person row.
+10. The second copy of files (#135) before go-live.
+
+## 7. Found on the way, filed as issues
+
+Checked at `c47d8e8` during the planning sweep and filed on 21 October 2026
+with the owner's go-ahead.
+
+1. Pages saved as PDF from Rahat's three print buttons carry drawn-shape
+   (Type 3) fonts, because the two font files are variable; the poster page
+   itself tells the office to save it as a PDF for a print shop (#334).
+2. The parked pipeline's `documents` and `document_links` tables hold the
+   names capability 5 needs, and the ledger and `consents` point at
+   `documents`; recorded on #210, where the pipeline's restore steps live.
+3. The CSV and Excel export helpers have no caller since step 5a, and their
+   Excel library has had no stable release since October 2023 and writes no
+   charts (#335).
+4. The AI execution rules' table still named a managed agent as the default
+   for report cards, staff requests and open-ended work, against the owner's
+   decision of 16 October 2026 (#336); fixed in the pull request that records
+   this plan, because it edits that document.

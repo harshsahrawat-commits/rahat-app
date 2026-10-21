@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-20 at 78fc873
+verified: 2026-10-21 at c47d8e8
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -80,7 +80,7 @@ renumbered; the additions sit beside the four.
 | Layer | What it holds | Where it lives | Who owns it | Varies by | Today |
 | --- | --- | --- | --- | --- | --- |
 | **Applicable requirement** | Board, government and school-system rules, each with its authority, version and effective period | Recorded with the feature that enforces it; no central register is decided ([model](school-configuration-model.md#the-minimum-record-for-a-requirement)) | The Rahat team reviews; only the authority issues or exempts | Board, jurisdiction, Class, subject, session | Nothing enforced ([model §4](school-configuration-model.md#4-source-backed-foundations-and-research-limits)) |
-| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent will later use as tools | One codebase | The founder | Never per school | The set-up area, records and admissions, one bounded model call (section 13); documents and Tasks were parked with the paperwork pipeline (#210) |
+| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent will later use as tools | One codebase | The founder | Never per school | The set-up area, records and admissions, one bounded model call (section 13); documents and Tasks were parked with the paperwork pipeline (#210); documents worked on inside Rahat (each person's Workspace, the school's templates, issuing and signing) are planned in the [documents plan](documents-plan.md), not built |
 | **School configuration** | The school's choices within its capabilities: lists, schemes, calendars, responsibilities, report layouts, branding | Rahat's database; planned lifecycle draft → review when needed → active → superseded or retired ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) | The school's admin, always. At onboarding the Rahat team proposes; it never owns | School, session, Class, Section, subject, teaching group | The rows in section 2 |
 | **School record** | What happened to named people: admissions, places, attendance, marks, documents, events | Rahat's database, with provenance, an append-only ledger and write-once documents ([database decisions, ADR 0006](database-decisions.md)) | The school's staff, within their access | School | Students, guardians, attendance, marks, documents; the ledger is written but never read back ([events](../lib/events.ts#L35)) |
 | **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope, proposed by an agent or a person and approved by the admin ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026); shared notes on a child as Rahat records with a copy in product Supermemory, school scope ([memory plan](memory-plan.md)); the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Not built; documents exist, memory does not (section 10) |
@@ -255,15 +255,22 @@ different in Rahat, it is because their data differs.
 
 ## 9. Templates, documents and branding: three homes
 
+Three homes hold a school's layouts and documents; the
+[documents plan](documents-plan.md) (capability 5, agreed 21 October 2026, not built) adds a
+fourth, a person's working files, in the last row.
+
 | Kind | Home | Notes |
 | --- | --- | --- |
 | Output layouts: report cards, certificates, letterheads, the logo and name shown to parents | School configuration | Planned as the `report_templates` of each school ([architecture](school-architecture.md#designed-later-intended-shapes)); the catalogue's "School identity" row carries branding and layouts |
 | Issued outputs: a report card that was given out, a transfer certificate | School record | Write-once documents; a correction is a new issued version, never a silent rewrite ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) |
 | The school's own input formats: its almanac, admission form, fee circular | Evidence in the documents store | They yield only supported configuration and records; everything else stays available for review and reference ([plan item 7](school-onboarding-plan.md#7-generalise-source-intake-and-document-reading)) |
+| A person's working files: drafts, working templates, files shared with them by name (planned) | The person's Workspace | Nobody's record until issued: issuing turns one into the second row's record, and a received file filed on a child becomes the third row's evidence. Files belong to the school, not the person ([documents plan](documents-plan.md)) |
 
 A shared Templates section the founder envisions (staff upload formats, the agent uses them)
-is the first row: uploaded formats are configuration and the outputs made from them are
-records.
+is the first row for the school's official layouts, which the admin activates: uploaded formats
+are configuration and the outputs made from them are records. The working templates a person
+makes for their own instructions live in the fourth row ([documents plan](documents-plan.md),
+decision 7).
 
 ## 10. Memory tenancy: what must always hold
 
@@ -333,8 +340,9 @@ at the git tag `ingestion-pipeline-parked`. The agent for every user is planned 
 [agent plan](agent-plan.md) (16 October 2026), people reaching each other
 through Rahat with their helpers carrying the request in the
 [communication plan](communication-plan.md) (19 October 2026), and an interface that
-learns each person's habits in the [habits plan](habits-plan.md) (20 October 2026); none
-is built. There is no agent runtime, no tool definitions,
+learns each person's habits in the [habits plan](habits-plan.md) (20 October 2026), and
+documents worked on inside Rahat (each person's Workspace, the school's templates, issuing
+and signing) in the [documents plan](documents-plan.md) (21 October 2026); none is built. There is no agent runtime, no tool definitions,
 no product memory, no background jobs and no voice input. Every "planned" item in this
 document is design, not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
