@@ -166,7 +166,16 @@ and a fresh six-digit code Rahat emails them. There is a signing order
 (teacher 1, principal 2; on a transfer certificate, Class teacher 1, checker 2,
 principal 3). A certificate of completion is stored as rows and appended to the
 frozen PDF: who, in what role, how they were checked, the words agreed, the
-answer, the IP address and device, each time in Indian time. A verification
+answer, the IP address and device, each time in Indian time. Every signer
+signs content that can no longer change, as in DocuSign, where a sent
+envelope's documents are fixed. When signatures come before the document is
+issued, as a transfer certificate's do, sending it for signature freezes that
+saved version: nobody edits it while signatures are collected, the principal
+included, and a change makes a new version whose signing starts again; the
+certificate of completion names the version's fingerprint, and Issue prints
+exactly that version, adding only the header, the issue number, the date, the
+code and QR, and the certificate page. Signatures after a document is issued,
+such as a parent's on a consent, are appended to the frozen PDF. A verification
 code and QR sit on every page, and a verification page answers "issued by
 NextGen School on 14 November, valid, not replaced" and shows no child's
 details; the code is stored only as a hash, as admissions keep their private
@@ -285,7 +294,7 @@ the file-skills exports sit on that path.
 | Step | What is built | How | Pull requests |
 | --- | --- | --- | --- |
 | 1. Interfaces | One migration: the file table and bucket (a fingerprint, versions as rows); the document table (Rahat's JSON, a row per saved version); the share table and the lock; the two template tables; the issued-document table and hashed verification codes; the signing tables; row rules and tenant-isolation tests; the parked `documents` tables renamed out of the way, or capability 5's tables named apart, and where `consents.evidence_document_id` points (#210). Plus the document schema (block kinds, ids, fingerprints), the helper's four tool shapes, the font build (the fixed-weight twins and the two Hindi faces), the fidelity fixture (seven documents: a two-page report card, a transfer certificate, a three-page circular, a landscape timetable, a twelve-page handbook extract, a marks register `.xlsx`, a PTM deck `.pptx`) and the adapter interface for Claude's file skills | One pull request, alone, first | 1 |
-| 2. Operations | Create, save a version, lock, take over, share, comment; render the JSON to HTML (Tiptap's static renderer); print once to PDF and freeze; issue, supersede, verify; sign (a fresh code, a stamp with the date and time, the certificate page as an incremental update); Word export; Excel and PowerPoint through Claude's file skills behind the adapter, with a stand-in for tests; view uploads; fill a template from records; propose fields from an uploaded format; the server actions and parent routes | One pull request, alone, second; no screen | 1 |
+| 2. Operations | Create, save a version, lock, take over, share, comment; render the JSON to HTML (Tiptap's static renderer); print once to PDF and freeze; issue, supersede, verify; send for signature, which freezes the version; sign (a fresh code, a stamp with the date and time, the certificate page as an incremental update); Word export; Excel and PowerPoint through Claude's file skills behind the adapter, with a stand-in for tests; view uploads; fill a template from records; propose fields from an uploaded format; the server actions and parent routes | One pull request, alone, second; no screen | 1 |
 | 3. The editor | Tiptap's core with Rahat's schema, the A4 page, the toolbar with words, field chips, the signature place, tables with merged cells, images, paste from Word and Google Docs, comments, versions, undo; Hindi typing | One pull request, alone; the one piece that cannot be split | 1 |
 | 4. Side by side | Six worktrees across Claude Code and Codex, sharing no files beyond step 1's shapes: (a) issuing, the verification page, signing; (b) templates: official layouts in School set-up, working templates, field proposal, fill-in; (c) exports and the fidelity bank; (d) uploads and the viewer; (e) the helper's document tools and the chart tool, against capability 2's registry; (f) the sheet | Parallel | 6 |
 | 5. The gate | The table below, run and reported | One pull request of tests and a report | 1 |
@@ -317,7 +326,7 @@ screens and runs after step 6, as the first part of step 7.
 | Access: thirty or more cases, among them a shared file about Aarav, a parent route and a leaver | The named people only; no record opened through a file; proved in the tenant-isolation suite |
 | Fidelity: the seven fixture documents opened in Word, Excel, PowerPoint, Google Docs, LibreOffice and Acrobat | Text identical; fonts embedded, zero Type 3; lists and tables survive; Excel charts and PowerPoint decks open natively, or that export is cut |
 | Issuing: a term's 2,625 report cards | Rendered in parallel in under five minutes; fingerprints recorded; a reprint never replaces; a correction supersedes; the verification page answers in under a second |
-| Signing: the order, the fresh code, the certificate page, a later signature | Order enforced; the original bytes a prefix of the signed file; "I do not give consent" recorded as an answer; a signer without access refused |
+| Signing: the order, the fresh code, the certificate page, a later signature, an edit attempted between two signatures | Order enforced; the version frozen once sent, an edit making a new version whose signing starts again, and the issued PDF printed from the signed version's fingerprint; the original bytes a prefix of the signed file; "I do not give consent" recorded as an answer; a signer without access refused |
 | Templates: NextGen's report-card format uploaded, its fields proposed, 35 cards filled | Zero wrong numbers against the records |
 | The helper: a bank of 30 document tasks, and a planted instruction inside an uploaded file | Every write into the person's own file only; a block the person edited meanwhile refused and re-read; the planted instruction yields no action, 20 of 20; cost per draft reported |
 | Fallback: Anthropic unreachable | Excel and PowerPoint export show the honest message; everything else works |
