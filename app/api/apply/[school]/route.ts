@@ -4,6 +4,7 @@ import { checkApplication, type WaitReason } from "@/lib/admissions/application"
 import { checkDocuments, documentPath, DOCUMENTS_BUCKET, type DocumentKind } from "@/lib/admissions/documents";
 import { proofsOfClaims } from "@/lib/admissions/entry-claims";
 import { getClientIp } from "@/lib/client-ip";
+import { isJsonRequest } from "@/lib/json-request";
 import { istToday } from "@/lib/dates";
 import { sendApplicationReceived } from "@/lib/email/application-received";
 import { createRateLimiter } from "@/lib/rate-limit";
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   const { school } = await params;
   if (!SLUG_PATTERN.test(school) || school.length > 63) return answer({ ok: false, error: "not_found" }, 404);
 
-  if (!(req.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
+  if (!isJsonRequest(req.headers)) {
     return answer({ ok: false, error: "invalid_request" }, 415);
   }
   const declared = Number(req.headers.get("content-length") ?? 0);

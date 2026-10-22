@@ -107,6 +107,9 @@ describe("POST /api/apply/<school>", () => {
     expect((await post("plain", { headers: { "content-type": "text/plain" } })).status).toBe(415);
     expect((await post({ application: application(), pad: "x".repeat(40_000) })).status).toBe(413);
     expect((await post("{not json")).status).toBe(400);
+    // Only the JSON media type itself, not one that merely contains the words (#353).
+    expect((await post({ application: application() }, { headers: { "content-type": "application/x-www-form-urlencoded; x=application/json" } })).status).toBe(415);
+    for (const raw of ["null", "42", "[]"]) expect((await post(raw)).status, raw).toBe(400);
   });
 
   it("tells a bot that filled in the hidden field it worked, and saves nothing", async () => {

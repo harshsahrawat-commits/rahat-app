@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientIp } from "@/lib/client-ip";
 import { classifyContact, EMAIL_REGEX, canonicalizePhone } from "@/lib/contact";
+import { isJsonRequest } from "@/lib/json-request";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { passesRobotCheck } from "@/lib/robot-check";
 import { isWaitlistRole } from "@/lib/waitlist";
@@ -33,8 +34,7 @@ function capField(value: unknown): string {
 }
 
 export async function POST(req: NextRequest) {
-  const contentType = req.headers.get("content-type") ?? "";
-  if (!contentType.toLowerCase().includes("application/json")) {
+  if (!isJsonRequest(req.headers)) {
     return NextResponse.json(
       { ok: false, error: "invalid_request" },
       { status: 415 },
@@ -53,10 +53,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "too_large" }, { status: 413 });
   }
 
-  let body: Record<string, unknown>;
+  let body: unknown;
   try {
     body = JSON.parse(raw);
   } catch {
+    return NextResponse.json(
+      { ok: false, error: "invalid_request" },
+      { status: 400 },
+    );
+  }
+  // Valid JSON that is not an object (null, a number, a list) has no fields to
+  // read; refuse it here rather than fail reading them (#353).
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json(
       { ok: false, error: "invalid_request" },
       { status: 400 },

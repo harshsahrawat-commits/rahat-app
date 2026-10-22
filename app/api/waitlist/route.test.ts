@@ -82,6 +82,27 @@ describe("POST /api/waitlist", () => {
     expect(res.status).toBe(400);
   });
 
+  it("answers JSON that is not an object (null, a number, a list) with 400, not a crash (#353)", async () => {
+    const insert = wireInsert({ error: null });
+    for (const [i, raw] of ["null", "42", '"text"', "[]", '[{"contact":"a@b.com"}]'].entries()) {
+      const res = await POST(makeReq(raw, { "x-real-ip": `10.0.3.${i}` }));
+      expect(res.status, raw).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, error: "invalid_request" });
+    }
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("takes only the JSON media type, not a type that merely contains the words (#353)", async () => {
+    const loose = await POST(
+      makeReq({ contact: "a@b.com" }, { "content-type": "application/x-www-form-urlencoded; x=application/json", "x-real-ip": "10.0.4.1" }),
+    );
+    expect(loose.status).toBe(415);
+    const withCharset = await POST(
+      makeReq({ contact: "charset@example.com" }, { "content-type": "application/json; charset=utf-8", "x-real-ip": "10.0.4.2" }),
+    );
+    expect(withCharset.status).toBe(200);
+  });
+
   it("rejects an invalid contact with 400 (shared classifyContact)", async () => {
     const res = await POST(
       makeReq({ contact: "not-a-real-contact" }, { "x-real-ip": "10.0.0.4" }),

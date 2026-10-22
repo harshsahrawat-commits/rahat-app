@@ -32,11 +32,11 @@ function wire(result: { data?: unknown; error?: unknown }) {
 
 let ip = 0;
 type Route = (req: NextRequest, ctx: { params: Promise<{ school: string }> }) => Promise<Response>;
-const call = (route: Route, body: unknown, school = "sunrise") => {
+const call = (route: Route, body: unknown, school = "sunrise", contentType = "application/json") => {
   ip += 1;
   const req = new NextRequest(`http://localhost/api/apply/${school}/status`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-real-ip": `10.2.0.${ip}` },
+    headers: { "content-type": contentType, "x-real-ip": `10.2.0.${ip}` },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
   return route(req, { params: Promise.resolve({ school }) });
@@ -77,6 +77,18 @@ describe("POST /api/apply/<school>/status", () => {
     expect((await call(status, "{not json")).status).toBe(400);
     expect((await call(status, { reference: "ADM-7F3A-91C2", code: "K7QM-2XDP", pad: "x".repeat(5_000) })).status).toBe(413);
     expect((await call(status, { reference: "ADM-7F3A-91C2", code: "K7QM-2XDP" }, "Not A School")).status).toBe(404);
+  });
+});
+
+describe("the requests of an application's own page (#353)", () => {
+  it("take only the JSON media type, not a type that merely contains the words", async () => {
+    const rpc = wire({ data: null });
+    for (const route of [status, code, question]) {
+      const res = await call(route, { reference: "ADM-7F3A-91C2", code: "K7QM-2XDP", question: "Why?" }, "sunrise", "application/x-www-form-urlencoded; x=application/json");
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, error: "invalid_request" });
+    }
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 
