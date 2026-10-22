@@ -7,6 +7,9 @@
  * Each sample person of supabase/seed.sql signs in the way a person does: the
  * email on /sign-in, then the six-digit code from Mailpit. Then every screen
  * is opened at a sample address, 1440 px wide, and photographed full length.
+ * The website's phone screens are the exception: a phone is shown them at the
+ * website's own addresses, so they are opened there, 360 px wide, in a phone
+ * browser that carries the same sign-in (openingOf).
  * A few screens are opened a second time with an address that names nothing
  * (a Class, a Section or a child that is not there), because screens.json
  * says what happens then too. For every visit it records what happened:
@@ -15,7 +18,9 @@
  * access list in screens.json.
  *
  * It drives the Google Chrome installed on this computer through
- * playwright-core, which is not one of Rahat's dependencies. Install it in a
+ * playwright-core, which is not one of Rahat's dependencies. It reads
+ * lib/website-design.ts itself, so it needs Node 22.18 or newer, which runs
+ * TypeScript files. Install it in a
  * folder outside the repository and name that folder in PLAYWRIGHT_CORE_DIR:
  *
  *   npm install --prefix /tmp/rahat-map-tools playwright-core
@@ -39,6 +44,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { websiteAddressOf } from "../../lib/website-design.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const WORDS = path.join(ROOT, "docs/product-map/screens.json");
@@ -71,6 +77,27 @@ export const SAMPLE_PEOPLE = {
 const NOWHERE = "00000000-0000-4000-8000-000000000000";
 
 const WIDTH = 1440;
+
+/** The window a phone screen is photographed in: a phone browser, 360 by 800, as Next.js's userAgent() reads a phone. */
+export const PHONE_WINDOW = {
+  viewport: { width: 360, height: 800 },
+  userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
+  isMobile: true,
+  hasTouch: true,
+};
+
+/**
+ * Where, and in which window, a screen is opened. The website's phone pages
+ * are kept under /marketing/phone but shown only at the website's own
+ * addresses, to a phone; opened at their own address they send the visitor
+ * on (lib/website-design.ts). So a phone screen is opened at the address it
+ * belongs to in a phone's window, and every other screen at its own address
+ * in the desktop window.
+ */
+export function openingOf(route, address) {
+  const site = websiteAddressOf(route);
+  return site ? { address: site, window: "phone" } : { address, window: "desktop" };
+}
 
 /**
  * The screen an address belongs to: the most specific route that matches it,
@@ -287,7 +314,7 @@ function visitsFor(routes, ids) {
       .replace("/parent/children/[studentId]", `/parent/children/${ids.childId}`)
       .replace("[studentId]", ids.studentId)
       .replace("[applicationId]", ids.applicationId);
-  const visits = routes.map((route) => ({ route, variant: null, address: fill(route) }));
+  const visits = routes.map((route) => ({ route, variant: null, ...openingOf(route, fill(route)) }));
   const extra = [
     ["/[school]/admin/classes/[classId]", "not-an-id", `/${SCHOOL}/admin/classes/not-an-id`],
     ["/[school]/admin/classes/[classId]", "no-such-class", `/${SCHOOL}/admin/classes/${NOWHERE}`],
@@ -308,7 +335,7 @@ function visitsFor(routes, ids) {
     ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
     ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
   ];
-  for (const [route, variant, address] of extra) visits.push({ route, variant, address });
+  for (const [route, variant, address] of extra) visits.push({ route, variant, address, window: "desktop" });
   return visits;
 }
 
@@ -351,6 +378,7 @@ async function visit(context, args, person, v, routes, expected) {
     screen: v.route,
     variant: v.variant,
     address: v.address,
+    window: v.window,
     landed,
     outcome,
     expected,
@@ -386,6 +414,7 @@ async function main() {
 
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const contexts = {};
+  const phones = {};
   const homes = {};
   try {
     // Every sample person is signed in, so the ids can be read from their screens.
@@ -398,6 +427,15 @@ async function main() {
         timezoneId: "Asia/Kolkata",
       });
       if (SAMPLE_PEOPLE[id]) homes[id] = await signIn(contexts[id], args, SAMPLE_PEOPLE[id]);
+      // The same person on a phone: the sign-in travels with the cookies.
+      phones[id] = await browser.newContext({
+        ...PHONE_WINDOW,
+        storageState: await contexts[id].storageState(),
+        colorScheme: "light",
+        reducedMotion: "reduce",
+        locale: "en-IN",
+        timezoneId: "Asia/Kolkata",
+      });
       console.log(`Signed in: ${id}${SAMPLE_PEOPLE[id] ? ` (${SAMPLE_PEOPLE[id]}) → ${homes[id]}` : " (not signed in)"}`);
     }
     const ids = await sampleIds(contexts, args);
@@ -409,7 +447,7 @@ async function main() {
       for (const v of visits) {
         const screen = words.screens.find((s) => s.route === v.route);
         const expected = [...new Set(screen.access.filter((a) => a.people.includes(person)).map((a) => a.result))];
-        results.push(await visit(contexts[person], args, person, v, routes, expected));
+        results.push(await visit((v.window === "phone" ? phones : contexts)[person], args, person, v, routes, expected));
       }
       console.log(`Done: ${person}`);
     });

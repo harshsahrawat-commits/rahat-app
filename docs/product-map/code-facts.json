@@ -163,7 +163,7 @@
      "kind": "link",
      "written": "/meet-rahat",
      "pattern": "/meet-rahat",
-     "at": "components/marketing/HomeContent.tsx:144",
+     "at": "components/marketing/HomeContent.tsx:145",
      "from": "screen",
      "targets": [
       "/meet-rahat"
@@ -490,6 +490,472 @@
      "kind": "link",
      "computed": "href",
      "at": "components/marketing/MarketingSite.tsx:44",
+     "from": "layout"
+    }
+   ],
+   "gates": [],
+   "actions": [],
+   "api": [
+    {
+     "route": "/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/marketing/phone/meet-rahat",
+   "file": "app/(website-phone)/marketing/phone/meet-rahat/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/(website-phone)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/our-journey",
+     "pattern": "/our-journey",
+     "at": "components/marketing/phone/PhoneMeet.tsx:42",
+     "from": "screen",
+     "targets": [
+      "/our-journey"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/privacy",
+     "pattern": "/privacy",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/privacy"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/terms",
+     "pattern": "/terms",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/terms"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "from": "layout"
+    }
+   ],
+   "gates": [],
+   "actions": [],
+   "api": [
+    {
+     "route": "/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/marketing/phone/our-journey",
+   "file": "app/(website-phone)/marketing/phone/our-journey/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/(website-phone)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/trust",
+     "pattern": "/trust",
+     "at": "components/marketing/phone/PhoneJourney.tsx:53",
+     "from": "screen",
+     "targets": [
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/privacy",
+     "pattern": "/privacy",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/privacy"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/terms",
+     "pattern": "/terms",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/terms"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "from": "layout"
+    }
+   ],
+   "gates": [],
+   "actions": [],
+   "api": [
+    {
+     "route": "/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/marketing/phone",
+   "file": "app/(website-phone)/marketing/phone/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/(website-phone)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/meet-rahat",
+     "pattern": "/meet-rahat",
+     "at": "components/marketing/phone/PhoneHome.tsx:29",
+     "from": "screen",
+     "targets": [
+      "/meet-rahat"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/privacy",
+     "pattern": "/privacy",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/privacy"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/terms",
+     "pattern": "/terms",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/terms"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "from": "layout"
+    }
+   ],
+   "gates": [],
+   "actions": [],
+   "api": [
+    {
+     "route": "/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/marketing/phone/privacy",
+   "file": "app/(website-phone)/marketing/phone/privacy/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/(website-phone)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/trust",
+     "pattern": "/trust",
+     "at": "components/marketing/phone/PhonePrivacy.tsx:23",
+     "from": "screen",
+     "targets": [
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/privacy",
+     "pattern": "/privacy",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/privacy"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/terms",
+     "pattern": "/terms",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/terms"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "from": "layout"
+    }
+   ],
+   "gates": [],
+   "actions": [],
+   "api": [
+    {
+     "route": "/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/marketing/phone/terms",
+   "file": "app/(website-phone)/marketing/phone/terms/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/(website-phone)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/meet-rahat",
+     "pattern": "/meet-rahat",
+     "at": "components/marketing/phone/PhoneTerms.tsx:22",
+     "from": "screen",
+     "targets": [
+      "/meet-rahat"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/privacy",
+     "pattern": "/privacy",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/privacy"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/terms",
+     "pattern": "/terms",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/terms"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "from": "layout"
+    }
+   ],
+   "gates": [],
+   "actions": [],
+   "api": [
+    {
+     "route": "/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/marketing/phone/trust",
+   "file": "app/(website-phone)/marketing/phone/trust/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/(website-phone)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/privacy",
+     "pattern": "/privacy",
+     "at": "components/marketing/phone/PhoneTrust.tsx:38",
+     "from": "screen",
+     "targets": [
+      "/privacy"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/terms",
+     "pattern": "/terms",
+     "at": "components/marketing/phone/PhoneTrust.tsx:39",
+     "from": "screen",
+     "targets": [
+      "/terms"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/marketing/phone/PhoneTrust.tsx:31",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/",
+     "pattern": "/",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "from": "layout",
+     "targets": [
+      "/"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/privacy",
+     "pattern": "/privacy",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/privacy"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/terms",
+     "pattern": "/terms",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
+     "from": "layout",
+     "targets": [
+      "/terms"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
      "from": "layout"
     }
    ],

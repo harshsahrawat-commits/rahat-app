@@ -4,11 +4,13 @@
 // a slip there would mark a screen as matching the map when it does not.
 
 import { describe, expect, it } from "vitest";
+import { userAgent } from "next/server";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REFUSAL_PATTERN, refusalWords } from "../../lib/school/refusal";
-import { REFUSAL, SAMPLE_PEOPLE, outcomeOf, screenOf } from "./capture.mjs";
+import { PHONE_PAGES, phonePageFor } from "../../lib/website-design";
+import { PHONE_WINDOW, REFUSAL, SAMPLE_PEOPLE, openingOf, outcomeOf, screenOf } from "./capture.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const words: { people: { id: string }[]; screens: { route: string }[] } = JSON.parse(
@@ -53,6 +55,35 @@ describe("a visit is read in screens.json's words", () => {
     expect(outcomeOf([at("/dev-school/x")], "This page doesn't exist.", routes)).toBe("not-found");
     expect(outcomeOf([at("/dev-school/students/x")], "Something went wrong loading your data.", routes)).toBe("error");
     expect(outcomeOf([at("/dev-school")], "Good morning", routes)).toBe("opens");
+  });
+});
+
+describe("a phone screen is photographed the way a phone sees it (#346)", () => {
+  // The middleware shows a phone screen only at the website's own address, to a phone
+  // (lib/website-design.ts); opened at its own address it sends the visitor on.
+  const phoneRoutes = routes.filter((r) => r === PHONE_PAGES || r.startsWith(`${PHONE_PAGES}/`));
+
+  it("opens each phone screen at the address the middleware shows it at, in the phone window", () => {
+    expect(phoneRoutes).toHaveLength(6);
+    const device = userAgent({ headers: new Headers({ "user-agent": PHONE_WINDOW.userAgent }) }).device.type;
+    for (const route of phoneRoutes) {
+      const opening = openingOf(route, route);
+      expect(opening.window, route).toBe("phone");
+      expect(phonePageFor(opening.address, device), route).toBe(route);
+    }
+    expect(openingOf("/marketing/phone", "/marketing/phone").address).toBe("/");
+    expect(openingOf("/marketing/phone/trust", "/marketing/phone/trust").address).toBe("/trust");
+  });
+
+  it("opens every other screen at its own address, in the 1440 desktop window", () => {
+    for (const route of routes.filter((r) => !phoneRoutes.includes(r))) {
+      expect(openingOf(route, `${route}?sample`), route).toEqual({ address: `${route}?sample`, window: "desktop" });
+    }
+  });
+
+  it("uses a window Next.js reads as a phone, 360 by 800", () => {
+    expect(PHONE_WINDOW.viewport).toEqual({ width: 360, height: 800 });
+    expect(userAgent({ headers: new Headers({ "user-agent": PHONE_WINDOW.userAgent }) }).device.type).toBe("mobile");
   });
 });
 

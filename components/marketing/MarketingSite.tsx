@@ -8,8 +8,8 @@ import ButtonOutline from "./ButtonOutline";
 import WaitlistDialog from "./WaitlistDialog";
 import AmbientMotion from "./AmbientMotion";
 import CustomPointer from "./CustomPointer";
+import { MAIN_PAGES } from "./website-pages";
 
-const pages = [["/", "Why Rahat"], ["/meet-rahat", "Meet Rahat"], ["/our-journey", "Our Journey"], ["/trust", "Trust & data"]] as const;
 
 export default function MarketingSite({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -41,7 +41,7 @@ export default function MarketingSite({ children }: { children: ReactNode }) {
   }}>
     {/* The four pages are always in view, in the middle of a header pinned to the top of the screen; there is no menu button (the owner, 22 October 2026). */}
     <header ref={header} className="site-header"><Link className="wordmark" href="/" aria-label="Rahat home">Rahat</Link>
-      <nav className="site-nav" aria-label="Main navigation">{pages.map(([href, label]) => <Link className="nav-link" href={href} key={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}</nav>
+      <nav className="site-nav" aria-label="Main navigation">{MAIN_PAGES.map(([href, label]) => <Link className="nav-link" href={href} key={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}</nav>
       <button className="action hand-outline header-action" type="button" data-waitlist aria-haspopup="dialog"><ButtonOutline />Join Waitlist</button>
     </header>
     {children}

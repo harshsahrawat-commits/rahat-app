@@ -217,6 +217,60 @@
    ]
   },
   {
+   "file": "components/marketing/phone/PhoneSite.tsx",
+   "name": "Website phone frame: top bar, bottom bar and footer",
+   "leadsTo": [
+    {
+     "label": "Rahat (wordmark, top)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
+    },
+    {
+     "label": "Why Rahat (bottom bar)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Meet Rahat (bottom bar)",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Our Journey (bottom bar)",
+     "to": "/marketing/phone/our-journey",
+     "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Trust & data (bottom bar)",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Rahat (footer wordmark)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/marketing/phone/privacy",
+     "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/marketing/phone/terms",
+     "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    }
+   ]
+  },
+  {
    "file": "app/[school]/layout.tsx",
    "name": "School frame",
    "leadsTo": [
@@ -354,7 +408,7 @@
      "label": "Join Waitlist",
      "does": "Opens the waitlist form from the 'Introducing Rahat' section",
      "calls": null,
-     "at": "components/marketing/HomeContent.tsx:140"
+     "at": "components/marketing/HomeContent.tsx:141"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -378,13 +432,13 @@
      "label": "View source",
      "does": "Opens the 'About these numbers' pop-up",
      "calls": null,
-     "at": "components/marketing/HomeContent.tsx:119"
+     "at": "components/marketing/HomeContent.tsx:120"
     },
     {
      "label": "Back to the numbers",
      "does": "Closes the 'About these numbers' pop-up",
      "calls": null,
-     "at": "components/marketing/HomeContent.tsx:223"
+     "at": "components/marketing/StatisticsSource.tsx:75"
     }
    ],
    "leadsTo": [
@@ -434,13 +488,13 @@
      "label": "Meet Rahat →",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/HomeContent.tsx:144"
+     "at": "components/marketing/HomeContent.tsx:145"
     },
     {
      "label": "Read the official 2024–25 report ↗",
      "to": "https://dashboard.udiseplus.gov.in/... (UDISE+ 2024–25 booklet PDF)",
      "when": "inside the 'About these numbers' pop-up; opens in a new tab",
-     "at": "components/marketing/HomeContent.tsx:218"
+     "at": "components/marketing/StatisticsSource.tsx:70"
     }
    ],
    "access": [
@@ -582,7 +636,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to the sign-in page, which keeps this address to return to after signing in",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -675,7 +729,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -784,7 +838,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -960,7 +1014,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1105,7 +1159,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1331,7 +1385,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1525,7 +1579,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1737,7 +1791,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1917,7 +1971,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2094,7 +2148,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2412,7 +2466,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2562,7 +2616,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2782,7 +2836,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2986,7 +3040,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3208,7 +3262,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3372,7 +3426,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3526,7 +3580,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3719,7 +3773,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3893,7 +3947,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4082,7 +4136,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4230,7 +4284,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4378,7 +4432,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4535,7 +4589,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4676,7 +4730,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4790,7 +4844,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4910,7 +4964,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5042,7 +5096,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5144,7 +5198,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5275,7 +5329,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5463,7 +5517,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5614,7 +5668,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:183",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5746,7 +5800,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and /app is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:178",
+     "at": "lib/supabase/middleware.ts:184",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -6076,6 +6130,808 @@
    "asBuilt": "The page reads the school's name and words through admission_public_page; the application only through POST /api/apply/<school>/status, which runs admission_status (Rahat's server only) with the reference and the sha-256 hash of the reference and the code (migration 20261008140000). admission_access keeps only those hashes and has no grants. The code is made when a new form arrives (set_admission_code, once), shown on the confirmation and in the 'Application received' email; asked for again, a new one replaces it, at most every ten minutes. The owner decided (8 October 2026): every application has this page; points and questions for the entry Classes; the office answers. The place is the latest list that is up (admission_status, step 21b)."
   },
   {
+   "route": "/marketing/phone",
+   "name": "Why Rahat on a phone",
+   "area": "Public website",
+   "purpose": "The home page as a phone shows it, at /. It explains why Rahat is being built and invites schools to join the waitlist.",
+   "shows": [
+    "Heading, centred: 'Schools are now teaching AI. Yet they still run on broken old software and are drowning in paperwork.'",
+    "'India’s schools, in numbers.' as three cards, each with an icon from the dashboard's side menu: Students enrolled 24.69 crore, Teachers 1.01 crore, Non-teaching staff 7.19 lakh; then the 1:14 line ('Roughly one non-teaching staff member for every 14 teachers across India.'), the source 'UDISE+ 2024–25 · Ministry of Education' and 'View source'",
+    "'About these numbers' pop-up: the same box as the laptop page (components/marketing/StatisticsSource.tsx)",
+    "'Introducing Rahat, an AI-native operating system for your school to run on.', centred, and 'Currently in development.', with 'Join Waitlist' and 'Meet Rahat →'",
+    "Pinned at the top on every phone page: the 'Rahat' wordmark on the left and 'Join Waitlist' on the right; once the page has moved it gains a paper background and a hairline",
+    "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
+    "No drawings anywhere: words only, on the paper colour",
+    "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+   ],
+   "actions": [
+    {
+     "label": "View source",
+     "does": "Opens the 'About these numbers' pop-up",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneHome.tsx:23"
+    },
+    {
+     "label": "Back to the numbers",
+     "does": "Closes the 'About these numbers' pop-up",
+     "calls": null,
+     "at": "components/marketing/StatisticsSource.tsx:75"
+    },
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form from the 'Introducing Rahat' section",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneHome.tsx:28"
+    },
+    {
+     "label": "Join Waitlist (top)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Close waitlist (× button)",
+     "does": "Closes the waitlist form",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:73"
+    },
+    {
+     "label": "Back to the website",
+     "does": "Closes the form after a successful join",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:74"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Meet Rahat →",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneHome.tsx:29"
+    },
+    {
+     "label": "Read the official 2024–25 report ↗",
+     "to": "https://dashboard.udiseplus.gov.in/... (UDISE+ 2024–25 booklet PDF)",
+     "when": "inside the 'About these numbers' pop-up; opens in a new tab",
+     "at": "components/marketing/StatisticsSource.tsx:70"
+    },
+    {
+     "label": "Rahat (wordmark, top)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
+    },
+    {
+     "label": "Why Rahat (bottom bar)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Meet Rahat (bottom bar)",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Our Journey (bottom bar)",
+     "to": "/marketing/phone/our-journey",
+     "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Trust & data (bottom bar)",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Rahat (footer wordmark)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/marketing/phone/privacy",
+     "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/marketing/phone/terms",
+     "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Shown at / to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone, it sends the visitor to /.",
+     "at": "middleware.ts:41",
+     "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
+    }
+   ],
+   "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
+   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The numbers are fixed text, the same as the laptop page's."
+  },
+  {
+   "route": "/marketing/phone/meet-rahat",
+   "name": "Meet Rahat on a phone",
+   "area": "Public website",
+   "purpose": "Meet Rahat as a phone shows it, at /meet-rahat: the school outcomes Rahat is being built to support.",
+   "shows": [
+    "Label 'Meet Rahat', heading 'One system for the whole school.', the opening line and an 'In development' tag",
+    "'Three ways to help your school do better.' as three cards, one under the other with nothing behind a tap (the laptop page uses tabs): Academic progress, Daily operations and Admissions & finances, each with an icon, its list and its 'Planned capability' note",
+    "'Less chasing. More time for school.' as three numbered cards: 'Find what you need.', 'Know what needs attention.', 'Keep people in charge.'",
+    "'Why we’re building Rahat.' with 'Read our journey →' and 'Join Waitlist'",
+    "Pinned at the top on every phone page: the 'Rahat' wordmark on the left and 'Join Waitlist' on the right; once the page has moved it gains a paper background and a hairline",
+    "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
+    "No drawings anywhere: words only, on the paper colour",
+    "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneMeet.tsx:43"
+    },
+    {
+     "label": "Join Waitlist (top)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Close waitlist (× button)",
+     "does": "Closes the waitlist form",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:73"
+    },
+    {
+     "label": "Back to the website",
+     "does": "Closes the form after a successful join",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:74"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Read our journey →",
+     "to": "/marketing/phone/our-journey",
+     "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneMeet.tsx:42"
+    },
+    {
+     "label": "Rahat (wordmark, top)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
+    },
+    {
+     "label": "Why Rahat (bottom bar)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Meet Rahat (bottom bar)",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Our Journey (bottom bar)",
+     "to": "/marketing/phone/our-journey",
+     "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Trust & data (bottom bar)",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Rahat (footer wordmark)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/marketing/phone/privacy",
+     "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/marketing/phone/terms",
+     "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Shown at /meet-rahat to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/meet-rahat, it sends the visitor to /meet-rahat.",
+     "at": "middleware.ts:41",
+     "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
+    }
+   ],
+   "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
+   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The three outcomes come from components/marketing/outcomes.ts, which the laptop page's tabs use too."
+  },
+  {
+   "route": "/marketing/phone/our-journey",
+   "name": "Our Journey on a phone",
+   "area": "Public website",
+   "purpose": "Our Journey as a phone shows it, at /our-journey: why the founder started Rahat.",
+   "shows": [
+    "Label 'Our Journey', heading 'Why I started Rahat.', the opening lines and 'By Harsh Sahrawat · Founder'",
+    "Four chapters, each with an icon and its number: '01 · At home', '02 · Listening', '03 · The turning point', '04 · Building'",
+    "The survey's three findings as cards ('19 of 26', '25 of 26', '19 of 26') and its source line, the teacher's question as a quotation, and the founder's signature",
+    "'How we look after school information.' with 'Trust & data →' and 'Join Waitlist'",
+    "Pinned at the top on every phone page: the 'Rahat' wordmark on the left and 'Join Waitlist' on the right; once the page has moved it gains a paper background and a hairline",
+    "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
+    "No drawings anywhere: words only, on the paper colour",
+    "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneJourney.tsx:54"
+    },
+    {
+     "label": "Join Waitlist (top)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Close waitlist (× button)",
+     "does": "Closes the waitlist form",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:73"
+    },
+    {
+     "label": "Back to the website",
+     "does": "Closes the form after a successful join",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:74"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Trust & data →",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneJourney.tsx:53"
+    },
+    {
+     "label": "Rahat (wordmark, top)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
+    },
+    {
+     "label": "Why Rahat (bottom bar)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Meet Rahat (bottom bar)",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Our Journey (bottom bar)",
+     "to": "/marketing/phone/our-journey",
+     "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Trust & data (bottom bar)",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Rahat (footer wordmark)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/marketing/phone/privacy",
+     "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/marketing/phone/terms",
+     "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Shown at /our-journey to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/our-journey, it sends the visitor to /our-journey.",
+     "at": "middleware.ts:41",
+     "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
+    }
+   ],
+   "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
+   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The survey is the founder's 26 responses, as on the laptop page."
+  },
+  {
+   "route": "/marketing/phone/trust",
+   "name": "Trust & data on a phone",
+   "area": "Public website",
+   "purpose": "Trust & data as a phone shows it, at /trust: how Rahat approaches school information and which services it uses.",
+   "shows": [
+    "Label 'Trust & data', heading 'Your school’s information deserves care.', the line 'We don’t sell school data or use it to train AI models. School records are kept private.' and an 'In development' tag",
+    "'Our approach to your data.' as three cards: 'Not for sale.', 'Not used to train AI.' and 'Kept private.', plus the note that some information is processed by service providers",
+    "'The services behind Rahat.' as a list of outside links: Supabase, Anthropic, OpenAI, Vercel, Supermemory, Resend",
+    "'Read the details.' with two cards: Privacy and Terms",
+    "'A question about your information?' with 'Write to Harsh ↗'",
+    "Pinned at the top on every phone page: the 'Rahat' wordmark on the left and 'Join Waitlist' on the right; once the page has moved it gains a paper background and a hairline",
+    "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
+    "No drawings anywhere: words only, on the paper colour",
+    "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist (top)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Close waitlist (× button)",
+     "does": "Closes the waitlist form",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:73"
+    },
+    {
+     "label": "Back to the website",
+     "does": "Closes the form after a successful join",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:74"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Privacy (card)",
+     "to": "/marketing/phone/privacy",
+     "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneTrust.tsx:38"
+    },
+    {
+     "label": "Terms (card)",
+     "to": "/marketing/phone/terms",
+     "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneTrust.tsx:39"
+    },
+    {
+     "label": "Supabase / Anthropic / OpenAI / Vercel / Supermemory / Resend ↗",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "components/marketing/phone/PhoneTrust.tsx:31",
+     "toNote": "each provider's security or privacy page (outside sites)"
+    },
+    {
+     "label": "Write to Harsh ↗",
+     "to": null,
+     "when": null,
+     "at": "components/marketing/phone/PhoneTrust.tsx:45",
+     "toNote": "mailto:harsh@userahat.com"
+    },
+    {
+     "label": "Rahat (wordmark, top)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
+    },
+    {
+     "label": "Why Rahat (bottom bar)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Meet Rahat (bottom bar)",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Our Journey (bottom bar)",
+     "to": "/marketing/phone/our-journey",
+     "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Trust & data (bottom bar)",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Rahat (footer wordmark)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/marketing/phone/privacy",
+     "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/marketing/phone/terms",
+     "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Shown at /trust to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/trust, it sends the visitor to /trust.",
+     "at": "middleware.ts:41",
+     "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
+    }
+   ],
+   "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
+   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The page itself has no Join Waitlist button; the one pinned at the top is always in view (#344)."
+  },
+  {
+   "route": "/marketing/phone/privacy",
+   "name": "Privacy on a phone",
+   "area": "Public website",
+   "purpose": "Privacy as a phone shows it, at /privacy: what the waitlist form collects and how it is used.",
+   "shows": [
+    "Label 'Privacy', heading 'What joining the waitlist means.', and the opening line saying the full school-data policy will come before onboarding",
+    "Sections divided by a line: 'What the form collects.', 'Why we collect it.', 'How the form works.', 'Questions or changes.' (with the email harsh@userahat.com)",
+    "Note: 'The full privacy policy, retention periods and school-data arrangements are still being finalised.'",
+    "'Understand the wider approach.' with 'Trust & data →' and 'Join Waitlist'",
+    "Pinned at the top on every phone page: the 'Rahat' wordmark on the left and 'Join Waitlist' on the right; once the page has moved it gains a paper background and a hairline",
+    "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
+    "No drawings anywhere: words only, on the paper colour",
+    "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhonePrivacy.tsx:24"
+    },
+    {
+     "label": "Join Waitlist (top)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Close waitlist (× button)",
+     "does": "Closes the waitlist form",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:73"
+    },
+    {
+     "label": "Back to the website",
+     "does": "Closes the form after a successful join",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:74"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Trust & data →",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhonePrivacy.tsx:23"
+    },
+    {
+     "label": "harsh@userahat.com",
+     "to": null,
+     "when": null,
+     "at": "components/marketing/phone/PhonePrivacy.tsx:17",
+     "toNote": "mailto:harsh@userahat.com"
+    },
+    {
+     "label": "Rahat (wordmark, top)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
+    },
+    {
+     "label": "Why Rahat (bottom bar)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Meet Rahat (bottom bar)",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Our Journey (bottom bar)",
+     "to": "/marketing/phone/our-journey",
+     "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Trust & data (bottom bar)",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Rahat (footer wordmark)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/marketing/phone/privacy",
+     "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/marketing/phone/terms",
+     "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Shown at /privacy to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/privacy, it sends the visitor to /privacy.",
+     "at": "middleware.ts:41",
+     "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
+    }
+   ],
+   "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
+   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). It covers only the website and waitlist, as the laptop page does."
+  },
+  {
+   "route": "/marketing/phone/terms",
+   "name": "Terms on a phone",
+   "area": "Public website",
+   "purpose": "Terms as a phone shows it, at /terms: what using the website and joining the waitlist means.",
+   "shows": [
+    "Label 'Terms', heading 'Rahat is still being built.' and the opening line",
+    "Sections divided by a line: 'Joining the waitlist.', 'Planned capabilities.', 'Illustrations.', 'Before your school starts.' (with the email harsh@userahat.com)",
+    "'Get to know Rahat.' with 'Meet Rahat →' and 'Join Waitlist'",
+    "Pinned at the top on every phone page: the 'Rahat' wordmark on the left and 'Join Waitlist' on the right; once the page has moved it gains a paper background and a hairline",
+    "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
+    "No drawings anywhere: words only, on the paper colour",
+    "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+   ],
+   "actions": [
+    {
+     "label": "Join Waitlist",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneTerms.tsx:23"
+    },
+    {
+     "label": "Join Waitlist (top)",
+     "does": "Opens the waitlist form",
+     "calls": null,
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
+    },
+    {
+     "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "calls": "app/api/waitlist",
+     "at": "components/marketing/WaitlistDialog.tsx:45"
+    },
+    {
+     "label": "Close waitlist (× button)",
+     "does": "Closes the waitlist form",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:73"
+    },
+    {
+     "label": "Back to the website",
+     "does": "Closes the form after a successful join",
+     "calls": null,
+     "at": "components/marketing/WaitlistDialog.tsx:74"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Meet Rahat →",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneTerms.tsx:22"
+    },
+    {
+     "label": "harsh@userahat.com",
+     "to": null,
+     "when": null,
+     "at": "components/marketing/phone/PhoneTerms.tsx:17",
+     "toNote": "mailto:harsh@userahat.com"
+    },
+    {
+     "label": "Rahat (wordmark, top)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
+    },
+    {
+     "label": "Why Rahat (bottom bar)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Meet Rahat (bottom bar)",
+     "to": "/marketing/phone/meet-rahat",
+     "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Our Journey (bottom bar)",
+     "to": "/marketing/phone/our-journey",
+     "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Trust & data (bottom bar)",
+     "to": "/marketing/phone/trust",
+     "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
+    },
+    {
+     "label": "Rahat (footer wordmark)",
+     "to": "/marketing/phone",
+     "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
+    },
+    {
+     "label": "Privacy (footer)",
+     "to": "/marketing/phone/privacy",
+     "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    },
+    {
+     "label": "Terms (footer)",
+     "to": "/marketing/phone/terms",
+     "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor",
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "opens",
+     "note": "Shown at /terms to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/terms, it sends the visitor to /terms.",
+     "at": "middleware.ts:41",
+     "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
+    }
+   ],
+   "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
+   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). Full terms come before onboarding, as the laptop page says."
+  },
+  {
    "route": "/meet-rahat",
    "name": "Meet Rahat — Rahat",
    "area": "Public website",
@@ -6092,7 +6948,7 @@
      "label": "Academic progress / Daily operations / Admissions & finances (tabs)",
      "does": "Switches which planned outcome is shown. Arrow keys, Home and End also move between tabs.",
      "calls": null,
-     "at": "components/marketing/SchoolOutcomes.tsx:17"
+     "at": "components/marketing/SchoolOutcomes.tsx:12"
     },
     {
      "label": "Join Waitlist",
@@ -6434,7 +7290,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and /parent is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:178",
+     "at": "lib/supabase/middleware.ts:184",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -6522,7 +7378,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in.",
-     "at": "lib/supabase/middleware.ts:178",
+     "at": "lib/supabase/middleware.ts:184",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -6658,7 +7514,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:178",
+     "at": "lib/supabase/middleware.ts:184",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -6768,7 +7624,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:178",
+     "at": "lib/supabase/middleware.ts:184",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -6998,7 +7854,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when a signed-in person opens this page",
-     "at": "lib/supabase/middleware.ts:187"
+     "at": "lib/supabase/middleware.ts:193"
     }
    ],
    "access": [
@@ -7024,7 +7880,7 @@
      ],
      "result": "redirect:/app",
      "note": "A signed-in person has no use for this page, so it sends them to /app with any remembered address. /app then sends them to their own home.",
-     "at": "lib/supabase/middleware.ts:190",
+     "at": "lib/supabase/middleware.ts:196",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -7060,7 +7916,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when a signed-in person opens this page",
-     "at": "lib/supabase/middleware.ts:187"
+     "at": "lib/supabase/middleware.ts:193"
     }
    ],
    "access": [
@@ -7086,7 +7942,7 @@
      ],
      "result": "redirect:/app",
      "note": "It counts as a sign-in page, so a signed-in person is sent to /app and then on to their own home.",
-     "at": "lib/supabase/middleware.ts:190",
+     "at": "lib/supabase/middleware.ts:196",
      "text": "if (isAuthPage && user) {"
     }
    ],

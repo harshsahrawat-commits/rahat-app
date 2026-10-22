@@ -29,9 +29,11 @@ const nextConfig: NextConfig = {
   // max-age=0, so every visit asked the server again (#341); browsers now keep
   // them for a day and may show the kept copy for a week while checking for a
   // newer one. A replaced drawing reaches returning visitors within a day.
+  // Only picture files: the website's phone pages also live under /marketing
+  // (lib/website-design.ts) and must never be kept like a picture.
   async headers() {
     return [
-      { source: "/marketing/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+      { source: "/marketing/:file([^/]+\\.(?:webp|jpg|png))", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
     ];
   },
 };
