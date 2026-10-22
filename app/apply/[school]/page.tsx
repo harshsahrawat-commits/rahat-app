@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { PublicPage } from "@/lib/admissions/application";
 import { istToday } from "@/lib/dates";
+import { robotCheckSiteKey } from "@/lib/feature-flags";
 import { SLUG_PATTERN } from "@/lib/school/reserved-slugs";
 import { settingsFromRows } from "@/lib/settings/registry";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -66,7 +67,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ school: 
             <p className="text-[18px] leading-[1.55] text-muted">{copy.noSessions.body}</p>
           </div>
         ) : (
-          <ApplyForm page={page} terms={terms} today={today} />
+          <ApplyForm page={page} terms={terms} today={today} robotCheckSiteKey={robotCheckSiteKey()} />
         )}
         <p className="mt-12 text-[15px] text-muted">{copy.poweredBy}</p>
       </div>

@@ -2,6 +2,7 @@
 // in a frame of their own. The laptop design keeps its layout in app/(marketing).
 import type { Viewport } from "next";
 import PhoneSite from "@/components/marketing/phone/PhoneSite";
+import { robotCheckSiteKey } from "@/lib/feature-flags";
 import "@/components/marketing/phone/phone.css";
 
 // An iPhone reports the space under its home indicator (env(safe-area-inset-bottom), which keeps the bottom bar
@@ -10,5 +11,6 @@ import "@/components/marketing/phone/phone.css";
 export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function PhoneLayout({ children }: { children: React.ReactNode }) {
-  return <PhoneSite>{children}</PhoneSite>;
+  // The waitlist's "I'm not a robot" check (#349), as on the laptop design.
+  return <PhoneSite robotCheckSiteKey={robotCheckSiteKey()}>{children}</PhoneSite>;
 }

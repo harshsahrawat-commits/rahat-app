@@ -1,5 +1,5 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets, the robot check on sign-in)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
 verified: 2026-10-23 at 08ec17f
@@ -323,9 +323,9 @@ Every sign-in sends one email, so the limit that applies first is Resend's 100 a
 
 **In plain terms.** The sign-in page has an "I'm not a robot" check, Cloudflare Turnstile (#352, researched in #58). A person rarely sees it: it works in the background and shows a box to tick only when Cloudflare is unsure about the visitor. What it stops is a script asking Supabase for sign-in codes by the thousand, to find out which emails belong to a school or to spend the day's 100 emails (#349). The page answers every address the same way ("If that email has a Rahat account, a six-digit code is on its way"), but Supabase's own reply to a direct request still differs, so the check is what closes the gap.
 
-**Two halves, switched on in this order and no other.** The site key goes in the app, and the secret key goes in Supabase. Once Supabase has the secret it refuses every request for a code without a fresh token from the check (checking a typed code needs none). So the app must already be sending tokens: switching Supabase on first would refuse every sign-in, the owner's included, until it is switched off again. The Supabase dashboard is not behind Rahat's sign-in, so it can always be switched back off.
+**Two halves, switched on in this order and no other.** The site key goes in the app, and the secret key goes in Supabase (and in Vercel for the public forms, next section). Once Supabase has the secret it refuses every request for a code without a fresh token from the check (checking a typed code needs none). So the app must already be sending tokens: switching Supabase on first would refuse every sign-in, the owner's included, until it is switched off again. The Supabase dashboard is not behind Rahat's sign-in, so it can always be switched back off.
 
-1. **Cloudflare (the owner).** Make a free Cloudflare account, open Turnstile, and add a widget: name it Rahat sign-in, add the hostnames `app.userahat.com` and `userahat.com` (where the website may move, #201), and choose the widget mode **Managed** with no pre-clearance. Cloudflare shows a **site key** (public, it is sent to every browser) and a **secret key** (keep it out of every chat, issue and file).
+1. **Cloudflare (the owner).** Make a free Cloudflare account, open Turnstile, and add a widget: name it Rahat, add the hostnames `app.userahat.com` and `userahat.com` (where the website may move, #201), and choose the widget mode **Managed** with no pre-clearance. Cloudflare shows a **site key** (public, it is sent to every browser) and a **secret key** (keep it out of every chat, issue and file).
 2. **Vercel, then the merge (the owner).** In Vercel → the `rahat` project → Settings → Environment Variables, add `TURNSTILE_SITE_KEY` with the site key, type Config, **Production only**. Merge the pull request that added the check, or redeploy Production if it is already merged, because a variable reaches only the next build. Then open `app.userahat.com/sign-in` and sign in once: the check now runs and its token is sent, and Supabase still ignores it.
 3. **Supabase, last (the owner).** Authentication → Attack Protection → CAPTCHA protection on, provider Turnstile by Cloudflare, paste the secret key, save. From now on a request with no token is refused.
 4. **Check (the owner, or an agent).** Sign in on `app.userahat.com` again: it must still work. Then this request, which asks for a code with no token, for an address that has no account, must answer `400`:
@@ -340,7 +340,26 @@ Every sign-in sends one email, so the limit that applies first is Resend's 100 a
 
 **Locally** the check is on all the time: `supabase/config.toml` holds Cloudflare's published always-pass test secret, and against the local stack the app uses the matching test site key by itself (`robotCheckSiteKey` in `lib/feature-flags.ts`), so `.env.local` needs nothing new. Supabase asks Cloudflare to check each token, so signing in locally needs the internet. A pull request that reaches the sign-in page is checked on a local production build as usual, and a code request without a token must be refused there too (400 `captcha_failed`).
 
-**Later.** A Content-Security-Policy (#351) must allow `https://challenges.cloudflare.com` as a script and a frame source, or the check stops loading and nobody can sign in.
+**Later.** A Content-Security-Policy (#351) must allow `https://challenges.cloudflare.com` as a script and a frame source, or the check stops loading and nobody can sign in. Rahat's server also calls `https://challenges.cloudflare.com/turnstile/v0/siteverify` for the public forms (below).
+
+## The robot check on the public forms
+
+**In plain terms.** Three public forms email an address a visitor types: the website's waitlist, a school's admission form, and "Email me a new code" on an application's own page. They send from the same Resend account as the sign-in codes, which allows 100 emails a day, so a script filling them in could use up the day and stop sign-in (#349). Each now carries the same "I'm not a robot" check as sign-in, and Rahat's own server asks Cloudflare whether the pass is real before it saves or emails anything. Supabase's switch does not cover these: they are Rahat's routes, not Supabase's sign-in.
+
+**One more key, in any order.** The forms use the same Cloudflare widget and site key as sign-in (steps 1 and 2 above). The server also needs the widget's **secret key**, the one pasted into Supabase in step 3. A form is checked only while **both** keys are in the deployment (`robotCheckEnforced` in `lib/robot-check.ts`): with only the site key the pass is sent and not checked, and with only the secret there is no check on the page and none on the server. So, unlike Supabase's switch, this key cannot lock anyone out by being added early.
+
+1. **Vercel (the owner).** Vercel → the `rahat` project → Settings → Environment Variables: add `TURNSTILE_SECRET_KEY` with the widget's secret key, type **Secret**, **Production only**. Then redeploy Production, because a variable reaches only the next build.
+2. **Check (the owner, or an agent).** Join the waitlist once on `app.userahat.com` with a real address: it must still work. Then this request, which asks for a new private code with no pass, for a school and an application that do not exist, must answer `403`:
+
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://app.userahat.com/api/apply/no-such-school/status/code" -H "Content-Type: application/json" -d '{"reference":"ADM-0000-0000"}'
+   ```
+
+   `403` means the forms are checked; `200` means they are not yet (a key is missing, or the deployment predates it). Either way nothing is saved or sent, because no such application exists. Record the date in "Hosted settings read in the dashboard" and on #349.
+
+**If a form breaks**, delete `TURNSTILE_SECRET_KEY` in Vercel and redeploy; the forms then work as before, without the check. If Cloudflare does not answer within five seconds, the form says "We couldn't check that you're a person" and the person tries again; nothing goes through unchecked.
+
+**Locally** the forms are checked all the time, with Cloudflare's always-pass test keys (`robotCheckSecret` falls back to the test secret against the local stack, as `robotCheckSiteKey` does), so a request without a pass is refused there too. Rahat's server asks Cloudflare about every pass, so using the forms locally needs the internet.
 
 ## Deployments
 
@@ -353,6 +372,7 @@ Every environment variable is scoped to Production only. Preview and Development
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Config |
 | `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY` | Secret |
 | `TURNSTILE_SITE_KEY`, once step 2 of "The robot check on sign-in" is done | Config |
+| `TURNSTILE_SECRET_KEY`, once step 1 of "The robot check on the public forms" is done | Secret |
 | `GOOGLE_DOCAI_*` (seven) | Secret |
 
 So a Preview shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up; `isPublicPath` in `lib/supabase/middleware.ts`; a school's admission form under `/apply` opens too, and says it isn't available), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`AGENTS.md`, "Tests and checks").

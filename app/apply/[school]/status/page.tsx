@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { PublicPage } from "@/lib/admissions/application";
 import { readReference } from "@/lib/admissions/access-code";
+import { robotCheckSiteKey } from "@/lib/feature-flags";
 import { SLUG_PATTERN } from "@/lib/school/reserved-slugs";
 import { settingsFromRows } from "@/lib/settings/registry";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -71,7 +72,7 @@ export default async function StatusPage({
         <Link href={`/apply/${page.school.slug}`} className="mt-3 inline-block text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
           {copy.back}
         </Link>
-        <StatusCheck slug={page.school.slug} initialReference={reference} terms={terms} />
+        <StatusCheck slug={page.school.slug} initialReference={reference} terms={terms} robotCheckSiteKey={robotCheckSiteKey()} />
       </div>
     </main>
   );

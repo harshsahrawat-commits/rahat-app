@@ -24,11 +24,13 @@ const DEFAULT_FROM = "Rahat <no-reply@mail.userahat.com>";
 // confirmation reaches a real inbox. Override via WAITLIST_REPLY_TO.
 const DEFAULT_REPLY_TO = "harsh@userahat.com";
 
+// No school name (#349): the waitlist saves the school a visitor types, but the
+// email never repeats it, because up to 200 characters of a stranger's text in
+// an email from Rahat is a sentence and a link sent under Rahat's name.
 export type WaitlistConfirmationInput = {
   /** The contact the form collected — may be an email or an Indian phone. */
   to: string;
   name?: string;
-  school?: string;
 };
 
 export type WaitlistEmailResult =
@@ -39,10 +41,14 @@ export type WaitlistEmailResult =
   // Tried and failed (Resend error or network) — logged, not surfaced to the user.
   | { ok: false; skipped: false; error: string };
 
+// The first word of the typed name, only when it reads as a name: letters,
+// with an apostrophe or hyphen (D'Souza, Mary-Ann). Anything else, such as a
+// web address typed as a name, gets "there" (#349; the owner, 23 October 2026).
+const NAME_WORD = /^[\p{L}\p{M}][\p{L}\p{M}'’-]{0,39}$/u;
+
 function firstNameOf(name?: string): string {
-  const trimmed = (name ?? "").trim();
-  if (!trimmed) return "there";
-  return trimmed.split(/\s+/)[0]!;
+  const first = (name ?? "").trim().split(/\s+/)[0] ?? "";
+  return NAME_WORD.test(first) ? first : "there";
 }
 
 function escapeHtml(value: string): string {
@@ -66,14 +72,12 @@ export function buildConfirmationEmail(input: WaitlistConfirmationInput): {
   html: string;
 } {
   const first = firstNameOf(input.name);
-  const school = (input.school ?? "").trim();
-  const forSchool = school ? ` for ${school}` : "";
 
   const subject = "You're on the Rahat waitlist";
 
   const text = `Hi ${first},
 
-Thanks for joining the Rahat waitlist${forSchool}. We’ve saved your interest in Rahat.
+Thanks for joining the Rahat waitlist. We’ve saved your interest in Rahat.
 
 Rahat is in development. We’ll keep you updated and let you know when your school can try it.
 
@@ -85,7 +89,6 @@ Harsh
 Rahat — userahat.com`;
 
   const firstEsc = escapeHtml(first);
-  const forSchoolEsc = school ? ` for ${escapeHtml(school)}` : "";
 
   const html = `<!doctype html>
 <html lang="en">
@@ -102,7 +105,7 @@ Rahat — userahat.com`;
             <tr>
               <td style="padding:12px 32px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#2A1518;">
                 <p style="margin:0 0 16px;">Hi ${firstEsc},</p>
-                <p style="margin:0 0 16px;">Thanks for joining the Rahat waitlist${forSchoolEsc}. We’ve saved your interest in Rahat.</p>
+                <p style="margin:0 0 16px;">Thanks for joining the Rahat waitlist. We’ve saved your interest in Rahat.</p>
                 <p style="margin:0 0 16px;">Rahat is in development. We’ll keep you updated and let you know when your school can try it.</p>
                 <p style="margin:0 0 24px;color:#7A5C5F;">We’ll only contact you about Rahat and your place on the waitlist.</p>
                 <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-style:italic;color:#C44569;">Every teacher's evening back.</p>

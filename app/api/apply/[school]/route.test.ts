@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { accessCodeHash } from "@/lib/admissions/access-code";
 import { emptyDraft, toApplication, type Draft, type PublicClass } from "@/lib/admissions/application";
 import { sendApplicationReceived } from "@/lib/email/application-received";
+import { passesRobotCheck } from "@/lib/robot-check";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { POST } from "./route";
 
@@ -12,9 +13,12 @@ import { POST } from "./route";
 // what it asks the database, and how it answers.
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/email/application-received", () => ({ sendApplicationReceived: vi.fn() }));
+// The check itself is tested in lib/robot-check.test.ts; here, what the route does with its answer.
+vi.mock("@/lib/robot-check", () => ({ passesRobotCheck: vi.fn() }));
 
 const mockedAdmin = vi.mocked(createAdminClient);
 const mockedEmail = vi.mocked(sendApplicationReceived);
+const mockedRobotCheck = vi.mocked(passesRobotCheck);
 
 const SESSION = "00000000-0000-4000-8000-000000000001";
 const CLASS = "00000000-0000-4000-8000-000000000002";
@@ -94,6 +98,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   wire();
   mockedEmail.mockResolvedValue({ ok: true });
+  mockedRobotCheck.mockResolvedValue(true);
 });
 
 describe("POST /api/apply/<school>", () => {
@@ -258,6 +263,29 @@ describe("POST /api/apply/<school>", () => {
       expect(closed.status).toBe(409);
       expect(await closed.json()).toEqual({ ok: false, error: "entry_closed" });
     });
+  });
+
+  it("refuses a form without the robot check's pass, before saving, emailing or spending the address's limit (#349)", async () => {
+    const rpc = wire();
+    mockedRobotCheck.mockResolvedValue(false);
+    const same = { "x-real-ip": "10.8.8.8" };
+    const res = await post({ application: application() }, { headers: same });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: "robot_check" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(mockedEmail).not.toHaveBeenCalled();
+    expect(mockedRobotCheck).toHaveBeenCalledWith(expect.anything(), "10.8.8.8");
+    // The refused tries took none of the five.
+    for (let i = 0; i < 5; i++) await post({ application: application() }, { headers: same });
+    mockedRobotCheck.mockResolvedValue(true);
+    expect((await post({ application: application() }, { headers: same })).status).toBe(200);
+  });
+
+  it("asks for the pass only after the hidden trap field and the shape are checked", async () => {
+    mockedRobotCheck.mockResolvedValue(false);
+    expect((await post({ application: application(), website: "http://spam.example" })).status).toBe(200);
+    expect((await post({ application: { ...application(), declared: false } })).status).toBe(400);
+    expect(mockedRobotCheck).not.toHaveBeenCalled();
   });
 
   it("takes five forms in ten minutes from one address", async () => {

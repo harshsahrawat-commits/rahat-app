@@ -18,6 +18,7 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import RobotCheck, { robotCheckHeaders, type RobotCheckHandle } from "@/components/auth/RobotCheck";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import CheckChip from "@/app/[school]/admin/ui/CheckChip";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
@@ -110,7 +111,18 @@ function hasAnything(d: Draft): boolean {
   return Boolean(d.classId || d.firstName.trim() || d.dateOfBirth || RELATIONS.some((r) => d.people[r].name.trim()));
 }
 
-export default function ApplyForm({ page, terms, today }: { page: PublicPage; terms: Terms; today: string }) {
+export default function ApplyForm({
+  page,
+  terms,
+  today,
+  robotCheckSiteKey,
+}: {
+  page: PublicPage;
+  terms: Terms;
+  today: string;
+  /** The "I'm not a robot" check's site key, from the server (#349); none, no check. */
+  robotCheckSiteKey: string | null;
+}) {
   const copy = applyCopy(terms);
   const storageKey = `rahat-apply:${page.school.slug}`;
   const onlySession = page.sessions.length === 1 ? page.sessions[0]!.id : "";
@@ -123,6 +135,8 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
   const [trap, setTrap] = useState("");
+  // Shown on the last step only, so it runs while the family reads the form over.
+  const robotCheck = useRef<RobotCheckHandle>(null);
   // Files can't be kept in the phone's storage like the draft; they live here
   // until the form is sent.
   const [files, setFiles] = useState<Files>(NO_FILES);
@@ -291,10 +305,18 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
     }
     if (!klass) return;
     setSending(true);
+    let check: Record<string, string>;
+    try {
+      check = await robotCheckHeaders(robotCheckSiteKey, robotCheck.current);
+    } catch {
+      setError(copy.errors.robotCheck);
+      setSending(false);
+      return;
+    }
     try {
       const res = await fetch(`/api/apply/${page.school.slug}`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...check },
         body: JSON.stringify({ application: toApplication(draft, klass), documents: chosenDocuments(), website: trap }),
       });
       const body = (await res.json().catch(() => null)) as
@@ -347,6 +369,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
         setError(copy.errors.entryClosed);
         goTo("class");
       } else if (why === "invalid") setError(copy.errors.invalid);
+      else if (why === "robot_check") setError(copy.errors.robotCheck);
       else if (why === "rate_limited") setError(copy.errors.rateLimited);
       else if (why === "not_found") setError(copy.errors.notFound);
       else setError(copy.errors.failed);
@@ -755,6 +778,7 @@ export default function ApplyForm({ page, terms, today }: { page: PublicPage; te
           </>
         ) : null}
 
+        {step === "finish" && robotCheckSiteKey ? <RobotCheck ref={robotCheck} siteKey={robotCheckSiteKey} /> : null}
         <FormMessage error={error} />
 
         <div className="flex flex-wrap items-center gap-3 pt-2">

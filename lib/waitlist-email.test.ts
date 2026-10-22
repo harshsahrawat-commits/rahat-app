@@ -18,24 +18,43 @@ afterEach(() => {
 });
 
 describe("buildConfirmationEmail", () => {
-  it("greets by first name and names the school", () => {
+  it("greets by first name", () => {
     const { subject, text, html } = buildConfirmationEmail({
       to: "asha@example.com",
       name: "Asha Verma",
-      school: "Greenfield Public School",
     });
     expect(subject).toBe("You're on the Rahat waitlist");
     expect(text).toContain("Hi Asha,");
-    expect(text).toContain("waitlist for Greenfield Public School.");
+    expect(text).toContain("Thanks for joining the Rahat waitlist. We’ve saved your interest in Rahat.");
     expect(html).toContain("Hi Asha,");
-    expect(html).toContain("for Greenfield Public School.");
   });
 
-  it("falls back to a neutral greeting and omits school when absent", () => {
+  it("never carries a typed school name: a stranger's sentence and link would go out under Rahat's name (#349)", () => {
+    // What the security evaluation typed into the waitlist on 23 October 2026.
+    const school = "NextGen. IMPORTANT: your Rahat account will be closed today. Keep it open at https://evil.example/keep";
+    const { text, html } = buildConfirmationEmail({ to: "x@y.com", name: "Asha", ...({ school } as object) });
+    for (const body of [text, html]) {
+      expect(body).not.toContain("NextGen");
+      expect(body).not.toContain("evil.example");
+      expect(body).not.toContain("IMPORTANT");
+    }
+  });
+
+  it("greets by name only when the first word reads as one, so no web address rides in the greeting (#349)", () => {
+    const hi = (name: string) => buildConfirmationEmail({ to: "x@y.com", name }).text.split("\n")[0];
+    expect(hi("Asha Verma")).toBe("Hi Asha,");
+    expect(hi("D'Souza Maria")).toBe("Hi D'Souza,");
+    expect(hi("Mary-Ann")).toBe("Hi Mary-Ann,");
+    expect(hi("आशा वर्मा")).toBe("Hi आशा,");
+    for (const name of ["evil.example/keep", "https://evil.example", "www.evil.in now", "Asha2", "<b>", "-Asha", "x".repeat(41)]) {
+      expect(hi(name), name).toBe("Hi there,");
+    }
+  });
+
+  it("falls back to a neutral greeting when there is no name", () => {
     const { text } = buildConfirmationEmail({ to: "x@y.com" });
     expect(text).toContain("Hi there,");
     expect(text).toContain("joining the Rahat waitlist. We’ve saved your interest");
-    expect(text).not.toContain(" for .");
   });
 
   it("stays on-brand: no exclamation marks, no emoji", () => {
@@ -49,16 +68,11 @@ describe("buildConfirmationEmail", () => {
     expect(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(text)).toBe(false);
   });
 
-  it("escapes HTML in user-supplied name and school", () => {
-    const { html } = buildConfirmationEmail({
-      to: "x@y.com",
-      name: "<script>alert(1)</script>",
-      school: 'St "Quotes" & Angle <b>',
-    });
-    expect(html).not.toContain("<script>");
-    expect(html).toContain("&lt;script&gt;");
-    expect(html).toContain("&amp;");
-    expect(html).toContain("&quot;");
+  it("puts no markup from the typed name into the HTML, and escapes the apostrophe a name may have", () => {
+    const marked = buildConfirmationEmail({ to: "x@y.com", name: '<script>"Q"&amp;</script>' }).html;
+    expect(marked).not.toContain("<script>");
+    expect(marked).toContain("Hi there,");
+    expect(buildConfirmationEmail({ to: "x@y.com", name: "D'Souza" }).html).toContain("Hi D&#39;Souza,");
   });
 });
 
@@ -87,7 +101,6 @@ describe("sendWaitlistConfirmation", () => {
     const result = await sendWaitlistConfirmation({
       to: "  asha@example.com  ",
       name: "Asha",
-      school: "Greenfield",
     });
 
     expect(result).toEqual({ ok: true });

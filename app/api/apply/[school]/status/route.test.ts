@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { accessCodeHash } from "@/lib/admissions/access-code";
 import { sendStatusCode } from "@/lib/email/status-code";
+import { passesRobotCheck } from "@/lib/robot-check";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { POST as code } from "./code/route";
 import { POST as question } from "./question/route";
@@ -13,8 +14,11 @@ import { POST as status } from "./route";
 // and that they never tell a stranger whether a reference exists.
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/email/status-code", () => ({ sendStatusCode: vi.fn() }));
+// The check itself is tested in lib/robot-check.test.ts; here, what the route does with its answer.
+vi.mock("@/lib/robot-check", () => ({ passesRobotCheck: vi.fn(async () => true) }));
 const mockedAdmin = vi.mocked(createAdminClient);
 const mockedEmail = vi.mocked(sendStatusCode);
+const mockedRobotCheck = vi.mocked(passesRobotCheck);
 
 function wire(result: { data?: unknown; error?: unknown }) {
   const rpc = vi.fn(async (fn: string, args?: unknown) => {
@@ -92,6 +96,16 @@ describe("POST /api/apply/<school>/status/code", () => {
       p_replace: true,
     });
     expect(mockedEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "neha@example.test", reference: "ADM-7F3A-91C2", childName: "Aarav Sharma" }));
+  });
+
+  it("refuses a request without the robot check's pass, and makes and sends no code (#349)", async () => {
+    const rpc = wire({ data: { set: true, family: { name: "Neha Sharma", email: "neha@example.test" } } });
+    mockedRobotCheck.mockResolvedValueOnce(false);
+    const res = await call(code, { reference: "ADM-7F3A-91C2" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: "robot_check" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(mockedEmail).not.toHaveBeenCalled();
   });
 
   it("answers the same when there is no such application, or the code changed a moment ago, and sends nothing", async () => {

@@ -33,6 +33,8 @@ export function statusCopy(t: Terms) {
     unknown: "That reference number and code don't match an application at this school. Check both, or ask for a new code below.",
     rateLimited: "Too many tries just now. Please wait a few minutes and try again.",
     failed: "Couldn't reach Rahat just now. Try again in a moment.",
+    // The "I'm not a robot" check before a new code is emailed (#349).
+    robotCheck: "We couldn't check that you're a person. Try again in a moment, or use another browser.",
 
     lost: {
       heading: "Lost the code?",
