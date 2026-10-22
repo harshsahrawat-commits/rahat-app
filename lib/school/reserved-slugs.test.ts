@@ -41,8 +41,9 @@ function rahatPageNames(): string[] {
   }
   const config = readFileSync(path.join(ROOT, "next.config.ts"), "utf8");
   for (const m of config.matchAll(/source:\s*"\/([^"/]+)"/g)) {
-    // A name with a dot can never be a school's address anyway.
-    if (!m[1]!.includes(".")) names.add(m[1]!);
+    // A name with a dot can never be a school's address anyway, and a pattern
+    // such as the protective headers' "/:path*" is no address of its own.
+    if (!/[.:*(]/.test(m[1]!)) names.add(m[1]!);
   }
   return [...names].sort();
 }
