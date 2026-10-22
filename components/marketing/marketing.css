@@ -222,7 +222,11 @@
     .marketing-site .site-header { position:sticky; top:0; z-index:30; padding-block:16px; border-bottom:1px solid transparent; transition:background-color .2s ease,border-color .2s ease; }
     .marketing-site .site-header[data-scrolled="true"] { background-color:rgba(251,241,241,.8); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-bottom-color:var(--rule); }
     @media(max-width:760px) { .marketing-site .site-header { position:static; } }
+    /* A link to a place on the page (Skip to content, #main) stops below the pinned header: 87px tall on one row,
+       145px on two (761 to 1100px), not pinned on a phone. */
     html:has(.marketing-site) { scroll-padding-top:96px; }
+    @media(max-width:1100px) { html:has(.marketing-site) { scroll-padding-top:154px; } }
+    @media(max-width:760px) { html:has(.marketing-site) { scroll-padding-top:0; } }
     .marketing-site [hidden] { display:none!important; }
     .marketing-site .change { display:block; padding-block:65px 85px; }
     .marketing-site .change-note { max-width:1400px; margin-inline:auto; text-align:center; }
