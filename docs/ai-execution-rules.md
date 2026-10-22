@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-21 at e1dba4a
+verified: 2026-10-21 at be33b02
 ---
 # Choosing how Rahat uses AI
 
@@ -59,6 +59,16 @@ This document does not replace either.
   bounded JEV judgement is measured against them at the gate, as section 7 of
   the product architecture requires; if it is measurably better it is used
   from a later version, never in version 1.
+- **Documents inside Rahat are planned, not built** (capability 5, agreed on
+  21 October 2026). Each person's Workspace, the school's templates, issuing
+  with the school's header, Rahat's own signing, the gate and the build order
+  are in the [documents plan](documents-plan.md). The owner's decisions that
+  bind AI there: a person's helper drafts and completes that person's own
+  working file by itself, because writing into it changes no record;
+  submitting, issuing, sharing and signing are always the person's taps; and
+  Excel files with charts and PowerPoint files are exported through Claude's
+  file skills via Anthropic's API as a bounded call, with an honest message
+  when the call fails.
 - **The rule that AI follows the flow it serves is withdrawn** (the owner,
   21 October 2026, after it was read as a build order for the third time;
   it had been the bullet "AI goes where the flow earns it" in `AGENTS.md`).
@@ -139,10 +149,10 @@ validation. Keep the bounded helper independently usable.
 | Parse pasted student names into a roster for review | Direct model call | Structured transformation |
 | Calculate totals or identify missing required records | Ordinary code/tool | Exact rules and database facts |
 | Process many independent extracts | Direct calls with ordinary background processing if needed | Volume alone does not require an agent |
-| Prepare report cards, obtain missing information and continue later | Managed agent | A goal with dependencies and continuing work |
-| Coordinate staff requests and collect responses | Managed agent | Multiple participants and pending work |
+| Prepare report cards, obtain missing information and continue later | Rahat's agent loop (saved tasks) | A goal with dependencies and continuing work |
+| Coordinate staff requests and collect responses | Rahat's agent loop (saved tasks) | Multiple participants and pending work |
 | Answer a known status lookup | Ordinary read/tool | The record already contains the answer |
-| Investigate an open-ended request and take relevant actions | Managed agent | The agent determines the steps |
+| Investigate an open-ended request and take relevant actions | Rahat's agent loop | The agent determines the steps |
 
 The examples describe classification, not approval to implement every feature.
 
@@ -306,8 +316,9 @@ integration, not a shipped or finalized implementation.
 For each feature, put a short decision in its issue or design brief:
 
 - **User outcome:** What school work should be completed?
-- **Execution choice:** Ordinary code, direct model call, managed agent, or a
-  combination; explain the boundary in one sentence.
+- **Execution choice:** Ordinary code, direct model call, Rahat's agent loop,
+  or a combination; explain the boundary in one sentence. A managed provider
+  needs the concrete need recorded first (above).
 - **Tools and authority:** Which operations and records are needed, and on
   whose behalf?
 - **Continuity:** Can it finish in one bounded operation? If it waits, what
