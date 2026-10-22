@@ -170,49 +170,49 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:34"
+     "at": "components/marketing/MarketingSite.tsx:43"
     },
     {
      "label": "Why Rahat (header)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Meet Rahat (header)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Our Journey (header)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Trust & data (header)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Rahat (footer wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     }
    ]
   },
@@ -333,7 +333,7 @@
    "area": "Public website",
    "purpose": "The public home page. It explains why Rahat is being built and invites schools to join the waitlist.",
    "shows": [
-    "Site header: the 'Rahat' wordmark on the left, four page links in the middle (Why Rahat, Meet Rahat, Our Journey, Trust & data) and 'Join Waitlist' on the right",
+    "Site header: the 'Rahat' wordmark on the left, four page links in the middle (Why Rahat, Meet Rahat, Our Journey, Trust & data) and 'Join Waitlist' on the right, pinned to the top of the screen while the page scrolls",
     "Main heading: 'Schools are now teaching AI. Yet they still run on broken old software and are drowning in paperwork.' over a classroom drawing. Rain falls and the plants sway, unless the visitor's device asks for reduced motion.",
     "'India’s schools, in numbers.': Students enrolled 24.69 crore, Teachers 1.01 crore, Non-teaching staff 7.19 lakh, and a 1:14 line ('Roughly one non-teaching staff member for every 14 teachers across India.'), with the source 'UDISE+ 2024–25 · Ministry of Education' and a 'View source' button",
     "'About these numbers' pop-up: a table of national totals for 2024–25, how the 1:14 was worked out, page references and a link to the official report",
@@ -348,7 +348,7 @@
      "label": "Join Waitlist",
      "does": "Opens the waitlist form from the header",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:36"
+     "at": "components/marketing/MarketingSite.tsx:45"
     },
     {
      "label": "Join Waitlist",
@@ -392,43 +392,43 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:34"
+     "at": "components/marketing/MarketingSite.tsx:43"
     },
     {
      "label": "Why Rahat (header)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Meet Rahat (header)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Our Journey (header)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Trust & data (header)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     },
     {
      "label": "Meet Rahat →",
@@ -6104,7 +6104,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:36"
+     "at": "components/marketing/MarketingSite.tsx:45"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6124,43 +6124,43 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:34"
+     "at": "components/marketing/MarketingSite.tsx:43"
     },
     {
      "label": "Why Rahat (header)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Meet Rahat (header)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Our Journey (header)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Trust & data (header)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     }
    ],
    "access": [
@@ -6210,7 +6210,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:36"
+     "at": "components/marketing/MarketingSite.tsx:45"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6230,43 +6230,43 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:34"
+     "at": "components/marketing/MarketingSite.tsx:43"
     },
     {
      "label": "Why Rahat (header)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Meet Rahat (header)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Our Journey (header)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Trust & data (header)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     }
    ],
    "access": [
@@ -6839,7 +6839,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:36"
+     "at": "components/marketing/MarketingSite.tsx:45"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6866,37 +6866,37 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:34"
+     "at": "components/marketing/MarketingSite.tsx:43"
     },
     {
      "label": "Why Rahat (header)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Meet Rahat (header)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Our Journey (header)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Trust & data (header)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     }
    ],
    "access": [
@@ -7115,7 +7115,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:36"
+     "at": "components/marketing/MarketingSite.tsx:45"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -7142,37 +7142,37 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:34"
+     "at": "components/marketing/MarketingSite.tsx:43"
     },
     {
      "label": "Why Rahat (header)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Meet Rahat (header)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Our Journey (header)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Trust & data (header)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     }
    ],
    "access": [
@@ -7215,7 +7215,7 @@
      "label": "Join Waitlist (header)",
      "does": "Opens the waitlist form (the page itself has no Join Waitlist button)",
      "calls": null,
-     "at": "components/marketing/MarketingSite.tsx:36"
+     "at": "components/marketing/MarketingSite.tsx:45"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -7255,43 +7255,43 @@
      "label": "Rahat (wordmark)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:34"
+     "at": "components/marketing/MarketingSite.tsx:43"
     },
     {
      "label": "Why Rahat (header)",
      "to": "/",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Meet Rahat (header)",
      "to": "/meet-rahat",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Our Journey (header)",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Trust & data (header)",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:35"
+     "at": "components/marketing/MarketingSite.tsx:44"
     },
     {
      "label": "Privacy (footer)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     },
     {
      "label": "Terms (footer)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/MarketingSite.tsx:39"
+     "at": "components/marketing/MarketingSite.tsx:48"
     }
    ],
    "access": [

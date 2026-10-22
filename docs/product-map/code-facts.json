@@ -23,7 +23,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:34",
+     "at": "components/marketing/MarketingSite.tsx:43",
      "from": "layout",
      "targets": [
       "/"
@@ -33,7 +33,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/"
@@ -43,7 +43,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -53,7 +53,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/terms"
@@ -62,7 +62,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/MarketingSite.tsx:35",
+     "at": "components/marketing/MarketingSite.tsx:44",
      "from": "layout"
     }
    ],
@@ -98,7 +98,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:34",
+     "at": "components/marketing/MarketingSite.tsx:43",
      "from": "layout",
      "targets": [
       "/"
@@ -108,7 +108,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/"
@@ -118,7 +118,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -128,7 +128,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/terms"
@@ -137,7 +137,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/MarketingSite.tsx:35",
+     "at": "components/marketing/MarketingSite.tsx:44",
      "from": "layout"
     }
    ],
@@ -173,7 +173,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:34",
+     "at": "components/marketing/MarketingSite.tsx:43",
      "from": "layout",
      "targets": [
       "/"
@@ -183,7 +183,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/"
@@ -193,7 +193,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -203,7 +203,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/terms"
@@ -212,7 +212,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/MarketingSite.tsx:35",
+     "at": "components/marketing/MarketingSite.tsx:44",
      "from": "layout"
     }
    ],
@@ -248,7 +248,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:34",
+     "at": "components/marketing/MarketingSite.tsx:43",
      "from": "layout",
      "targets": [
       "/"
@@ -258,7 +258,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/"
@@ -268,7 +268,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -278,7 +278,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/terms"
@@ -287,7 +287,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/MarketingSite.tsx:35",
+     "at": "components/marketing/MarketingSite.tsx:44",
      "from": "layout"
     }
    ],
@@ -323,7 +323,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:34",
+     "at": "components/marketing/MarketingSite.tsx:43",
      "from": "layout",
      "targets": [
       "/"
@@ -333,7 +333,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/"
@@ -343,7 +343,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -353,7 +353,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/terms"
@@ -362,7 +362,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/MarketingSite.tsx:35",
+     "at": "components/marketing/MarketingSite.tsx:44",
      "from": "layout"
     }
    ],
@@ -450,7 +450,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:34",
+     "at": "components/marketing/MarketingSite.tsx:43",
      "from": "layout",
      "targets": [
       "/"
@@ -460,7 +460,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/"
@@ -470,7 +470,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -480,7 +480,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/MarketingSite.tsx:39",
+     "at": "components/marketing/MarketingSite.tsx:48",
      "from": "layout",
      "targets": [
       "/terms"
@@ -489,7 +489,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/MarketingSite.tsx:35",
+     "at": "components/marketing/MarketingSite.tsx:44",
      "from": "layout"
     }
    ],
