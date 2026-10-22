@@ -27,7 +27,15 @@ What it does, and why each step matches what Google served before:
   serves (its file carries no `opsz` axis and its glyph widths match the
   16-point instance). Left variable, browsers would pick the optical size
   from the text size and large headlines would look different from today.
-* Keeps the weight axis whole; `app/fonts.ts` declares the weights Rahat uses.
+* Keeps the weights from regular (400) up and drops the lighter ones.
+  `app/fonts.ts` declares Lexend 400-600 and Newsreader 500-600, so a browser
+  never draws anything lighter, yet every page downloaded it: on 23 October
+  2026 the cut took Lexend from 54,692 to 33,360 bytes and Newsreader from
+  87,000 to 65,288. The heavy end stays, although Rahat uses nothing past 600:
+  cutting it would move the weights Rahat uses by a fraction of a font unit,
+  while dropping the light end leaves them exactly as they were. That was
+  checked by comparing every glyph's outline and width at 400, 500, 600 and
+  700 with the files built before the cut: all identical.
 * Keeps exactly the OpenType features Google's served files carry (kerning,
   ligatures, fractions; tabular and proportional figures for Newsreader), no
   more: a feature Google's files lacked, such as Lexend's ordinals, had no
@@ -81,6 +89,9 @@ LATIN_EXT = (
     "U+2113,U+2C60-2C7F,U+A720-A7FF"
 )
 
+# The lightest weight either file keeps: regular. app/fonts.ts asks for nothing lighter.
+LIGHTEST_WEIGHT = 400
+
 # (output stem, repository directory, font file, its SHA-256, licence SHA-256,
 #  axes to fix at one value, OpenType features to keep: the set in the files
 #  Google's service serves for the family, read from them on 16 October 2026)
@@ -130,8 +141,14 @@ def reload(font: TTFont) -> TTFont:
 
 def build(stem: str, data: bytes, fixed_axes: dict[str, float], features: list[str]) -> Path:
     font = TTFont(io.BytesIO(data), recalcTimestamp=False)
-    if fixed_axes:
-        font = reload(instancer.instantiateVariableFont(font, fixed_axes, inplace=False, updateFontNames=False))
+    # The weights lighter than regular go (see the module comment), in the same instancer call that fixes
+    # any other axis. Its optimisation, which re-encodes how the outlines vary, rounds them by up to a fifth
+    # of a font unit, so it runs only where it always has: on Newsreader, whose optical size was fixed by
+    # this call before the cut, and not on Lexend, which had never been through the instancer. Either other
+    # way round, some outlines moved.
+    heaviest = next(axis.maxValue for axis in font["fvar"].axes if axis.axisTag == "wght")
+    limits = {**fixed_axes, "wght": (LIGHTEST_WEIGHT, heaviest)}
+    font = reload(instancer.instantiateVariableFont(font, limits, inplace=False, updateFontNames=False, optimize=bool(fixed_axes)))
 
     options = Options()
     options.flavor = "woff2"

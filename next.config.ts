@@ -1,7 +1,35 @@
 import type { NextConfig } from "next";
 
+// The browser's protective headers, sent with every response (#351, step 1).
+// Config headers are applied before config redirects and before middleware
+// (Next.js, "Execution order"), so they also reach middleware's own redirects
+// and refusals, API routes and static files.
+// - nosniff: a file is only ever read as the type the server says it is.
+// - Referrer-Policy: another site learns only that a visitor came from Rahat,
+//   never the page address (which can hold a school's name or a child's id).
+// - Permissions-Policy: no page uses the camera, microphone or location, so a
+//   script that got in cannot ask for them either.
+// - frame-ancestors and X-Frame-Options (for old browsers): no other site may
+//   show Rahat inside a frame and trick a click. 'self', not 'none': it keeps
+//   out every other site just the same, and leaves Rahat free to frame its own
+//   pages (printing a document from a hidden frame, say). It controls who may
+//   frame Rahat, not what Rahat frames: Turnstile's box on /sign-in and a
+//   claim's PDF from Supabase storage are untouched.
+// The policy holds frame-ancestors alone on purpose. The full policy, which
+// decides which scripts may run, is the next step of #351 and starts in
+// report-only mode.
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // No "X-Powered-By: Next.js": it tells a stranger what to try first.
+  poweredByHeader: false,
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as
   // pages of their own. Config redirects run before middleware, so a signed-out
@@ -25,6 +53,8 @@ const nextConfig: NextConfig = {
       { source: "/register", destination: "/sign-up", permanent: false },
     ];
   },
+  // Every response gets SECURITY_HEADERS (above); entries that match the same
+  // address add their headers together.
   // The website's drawings rarely change. Next.js sends files in public/ with
   // max-age=0, so every visit asked the server again (#341); browsers now keep
   // them for a day and may show the kept copy for a week while checking for a
@@ -33,6 +63,7 @@ const nextConfig: NextConfig = {
   // (lib/website-design.ts) and must never be kept like a picture.
   async headers() {
     return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
       { source: "/marketing/:file([^/]+\\.(?:webp|jpg|png))", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
     ];
   },

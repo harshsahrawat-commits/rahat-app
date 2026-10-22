@@ -385,6 +385,22 @@ Vercel Authentication covers every deployment except the custom domain, so a Pre
 
 To check the scoping again, `vercel env ls` lists names, types and environments without showing a value.
 
+### The protective headers
+
+In plain terms: every page tells the browser not to let another site show Rahat inside its own page, not to pass a page's address on to other sites, and not to let anything on the page use the camera, microphone or location. Since 23 October 2026 (#351, step 1) every response, middleware's own redirects and the API included, carries:
+
+| Header | Value |
+| --- | --- |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Content-Security-Policy` | `frame-ancestors 'self'` |
+| `X-Frame-Options` | `SAMEORIGIN` |
+
+They are set once, as `SECURITY_HEADERS` in `next.config.ts`, with `poweredByHeader: false` so `X-Powered-By: Next.js` is gone; `next.config.test.ts` pins them. Next.js applies config headers before redirects and middleware, which is why one entry covers every response. The one exception, under `next start`, is the forwards listed in `next.config.ts` itself (`/login` → `/sign-in`): Next.js answers them before it adds config headers (`resolve-routes.js`). They have no page to frame or misread, and the page they lead to carries all five. Vercel adds `Strict-Transport-Security` itself. A page that starts using the camera, microphone or location must change `Permissions-Policy` first, or the browser refuses it silently. To see them: `curl -sI https://app.userahat.com/sign-in`.
+
+The policy holds `frame-ancestors` alone, so it blocks no script. The full Content-Security-Policy, which decides which scripts and frames may load, is still to come (#351): Rahat's own scripts with a nonce, Supabase, Plausible, Cloudflare Turnstile on the sign-in and public forms, and Supabase storage as a frame source for the claims board's PDFs, tried in report-only mode first.
+
 ## Knowing when production is down
 
 `GET https://app.userahat.com/api/health` answers 200 with `{"ok":true,"checks":{"database":"ok","auth":"ok"}}` when Rahat is up **and** can reach Supabase, and 503 naming the failed half otherwise. It exists so that one outside uptime monitor can watch one address: `/sign-in` alone renders without touching Supabase, so it would stay green through a Supabase outage. Each check gives up after four seconds. The reason for a failure is logged (Vercel → Logs, search `[health]`), never returned. A healthy answer may be cached at the edge for 30 seconds; a failing one never is. On a Preview it answers 503 with both checks `unconfigured`, because Previews hold no Supabase values by design.
