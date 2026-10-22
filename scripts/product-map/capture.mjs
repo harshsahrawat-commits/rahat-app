@@ -78,12 +78,16 @@ const NOWHERE = "00000000-0000-4000-8000-000000000000";
 
 const WIDTH = 1440;
 
-/** The window a phone screen is photographed in: a phone browser, 360 by 800, as Next.js's userAgent() reads a phone. */
+/**
+ * The window a phone screen is photographed in: a phone browser, 360 by 800, as Next.js's userAgent() reads a phone,
+ * with two pixels to each point as a phone's screen has, so the picture is 720 wide like the desktop ones on the map.
+ */
 export const PHONE_WINDOW = {
   viewport: { width: 360, height: 800 },
   userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
   isMobile: true,
   hasTouch: true,
+  deviceScaleFactor: 2,
 };
 
 /**
@@ -368,6 +372,14 @@ async function visit(context, args, person, v, routes, expected) {
   const text = await page.locator("body").innerText().catch(() => "");
   const heading = (await page.locator("h1").first().innerText({ timeout: 1_000 }).catch(() => "")).trim();
   const outcome = outcomeOf(hops, text, routes);
+  if (v.window === "phone") {
+    // A phone page's bar of pages is fixed to the foot of the screen. A full-length picture taken in an
+    // 800-high window draws it 800 down, over the page; a window as tall as the page puts it at the end,
+    // where a person sees it once they have scrolled down.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: PHONE_WINDOW.viewport.width, height });
+    await settle(page);
+  }
   const shot = path.join(args.out, person, fileNameOf(v));
   await page.screenshot({ path: shot, fullPage: true }).catch((e) => problems.push(`No screenshot: ${e.message.split("\n")[0]}`));
   const landed = new URL(page.url()).pathname + new URL(page.url()).search;

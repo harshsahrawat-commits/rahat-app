@@ -51,12 +51,6 @@ const SHORT = {
   "/trust": "Trust & data",
   "/privacy": "Privacy",
   "/terms": "Terms",
-  "/marketing/phone": "Why Rahat (phone)",
-  "/marketing/phone/meet-rahat": "Meet Rahat (phone)",
-  "/marketing/phone/our-journey": "Our Journey (phone)",
-  "/marketing/phone/trust": "Trust & data (phone)",
-  "/marketing/phone/privacy": "Privacy (phone)",
-  "/marketing/phone/terms": "Terms (phone)",
   "/sign-in": "Sign in",
   "/sign-up": "Getting an account",
   "/app": "After sign-in",
@@ -98,6 +92,15 @@ const SHORT = {
   "/[school]/admin/settings": "Settings",
   "/[school]/admin/guide": "Welcome guide",
   "/[school]/admin/[area]": "Any other set-up address",
+  // A new screen goes last. Each screen outside the page's first layout (template.html, LAYOUT) has a row of
+  // the column on the left, in this order, and stands there until the owner moves it; a screen added higher
+  // up would move down every screen below it that the owner has not moved.
+  "/marketing/phone": "Why Rahat (phone)",
+  "/marketing/phone/meet-rahat": "Meet Rahat (phone)",
+  "/marketing/phone/our-journey": "Our Journey (phone)",
+  "/marketing/phone/trust": "Trust & data (phone)",
+  "/marketing/phone/privacy": "Privacy (phone)",
+  "/marketing/phone/terms": "Terms (phone)",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },
