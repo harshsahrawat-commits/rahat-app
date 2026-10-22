@@ -34,7 +34,14 @@ export default function PhoneSite({ children }: { children: ReactNode }) {
 
   return <div ref={root} className="phone-site" onClick={event => {
     if (event.target instanceof Element && event.target.closest("#statistics-source-button")) {
-      root.current?.querySelector<HTMLDialogElement>("#statistics-source-dialog")?.showModal();
+      // On a phone the box is taller than the screen, and the browser would focus its first link, near the
+      // bottom, and scroll there. It opens at the top instead, with focus on its title (the laptop box fits).
+      const box = root.current?.querySelector<HTMLDialogElement>("#statistics-source-dialog");
+      const title = box?.querySelector<HTMLElement>("#statistics-source-title");
+      box?.showModal();
+      title?.setAttribute("tabindex", "-1");
+      title?.focus({ preventScroll: true });
+      if (box) box.scrollTop = 0;
       return;
     }
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-waitlist]") : null;

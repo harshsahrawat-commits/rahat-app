@@ -14,9 +14,9 @@ export default function PhoneHome() {
       <section className="phone-section" aria-labelledby="numbers-heading">
         <h2 id="numbers-heading">{"India’s schools, in numbers."}</h2>
         <dl className="phone-stack">
-          <div className="phone-figure"><span className="phone-badge"><Icon name="users" /></span><dd className="phone-value">{"24.69 "}<small>{"crore"}</small></dd><dt className="phone-what">{"Students enrolled"}</dt></div>
-          <div className="phone-figure"><span className="phone-badge"><Icon name="circle-user" /></span><dd className="phone-value">{"1.01 "}<small>{"crore"}</small></dd><dt className="phone-what">{"Teachers"}</dt></div>
-          <div className="phone-figure"><span className="phone-badge"><Icon name="clipboard-list" /></span><dd className="phone-value">{"7.19 "}<small>{"lakh"}</small></dd><dt className="phone-what">{"Non-teaching staff"}</dt></div>
+          <div className="phone-figure"><span className="phone-badge"><Icon name="users" /></span><dd className="phone-value">{"24.69"}<small>{" "}{"crore"}</small></dd><dt className="phone-what">{"Students enrolled"}</dt></div>
+          <div className="phone-figure"><span className="phone-badge"><Icon name="circle-user" /></span><dd className="phone-value">{"1.01"}<small>{" "}{"crore"}</small></dd><dt className="phone-what">{"Teachers"}</dt></div>
+          <div className="phone-figure"><span className="phone-badge"><Icon name="clipboard-list" /></span><dd className="phone-value">{"7.19"}<small>{" "}{"lakh"}</small></dd><dt className="phone-what">{"Non-teaching staff"}</dt></div>
         </dl>
         <div className="phone-panel" style={{ marginTop: 12 }}><strong aria-label="One to fourteen">{"1:14"}</strong><p>{"Roughly one non-teaching staff member for "}<b>{"every 14 teachers"}</b>{" across India."}</p></div>
         <p className="phone-source">{"UDISE+ 2024–25 · Ministry of Education"}</p>

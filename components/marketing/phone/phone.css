@@ -55,6 +55,9 @@
 .phone-site .phone-card li + li { margin-top:6px; }
 .phone-site .phone-label { color:var(--wine); font:500 14px/1.3 var(--font-lexend),sans-serif; margin-bottom:4px; }
 .phone-site .phone-note { margin-top:10px; color:var(--muted); font-size:14px; }
+/* Inside a card the labels are 16 pixels and the note keeps its 10 pixels above, as in the approved mockup. */
+.phone-site .phone-card .phone-label { font-size:16px; }
+.phone-site .phone-card .phone-note { margin-top:10px; }
 .phone-site .phone-more { display:inline-flex; margin-top:8px; color:var(--wine); font-weight:500; font-size:15px; }
 
 /* A number on a card: the home page's figures and Our Journey's survey. */
@@ -62,7 +65,7 @@
 .phone-site .phone-figure > .phone-badge { grid-row:1 / 3; }
 .phone-site .phone-figure > :not(.phone-badge) { grid-column:2; margin:0; }
 .phone-site .phone-value { color:var(--wine); font:600 36px/1.05 var(--font-newsreader),Georgia,serif; white-space:nowrap; }
-.phone-site .phone-value small { font-size:.5em; font-weight:500; margin-left:4px; }
+.phone-site .phone-value small { font-size:.5em; font-weight:500; }
 .phone-site .phone-what { color:var(--muted); font-size:15px; line-height:1.45; }
 .phone-site .phone-panel { display:flex; align-items:center; gap:14px; padding:16px; background:var(--tint); border-radius:12px; }
 .phone-site .phone-panel strong { color:var(--wine); font:600 44px/1 var(--font-newsreader),Georgia,serif; }
@@ -87,7 +90,7 @@
 /* Trust & data: the services behind Rahat, as a list of outside links. */
 .phone-site .phone-rows { margin-top:16px; border-top:1px solid var(--rule); }
 .phone-site .phone-rows a { display:flex; align-items:center; justify-content:space-between; min-height:52px; border-bottom:1px solid var(--rule); text-decoration:none; font:600 19px/1.2 var(--font-newsreader),Georgia,serif; }
-.phone-site .phone-rows a span { color:var(--wine); font:400 17px/1 var(--font-lexend),sans-serif; }
+.phone-site .phone-arrow { width:18px; height:18px; color:var(--wine); }
 
 /* Privacy and Terms: plain sections divided by a line. */
 .phone-site .phone-policy { margin-top:40px; }
@@ -122,6 +125,7 @@ body:has(.phone-site dialog[open]) { overflow:hidden; }
 .phone-site dialog { margin:auto; width:calc(100% - 28px); max-width:520px; max-height:calc(100dvh - 28px); padding:26px 22px; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:12px; }
 .phone-site dialog::backdrop { background:#2a15185a; }
 .phone-site dialog h2 { font-size:30px; margin-bottom:12px; }
+.phone-site #statistics-source-title:focus { outline:none; }
 .phone-site dialog p { margin-top:12px; font-size:16px; }
 .phone-site dialog .action { margin-top:16px; min-width:180px; min-height:52px; font-size:17px; }
 .phone-site #statistics-source-dialog .source-link { color:var(--wine); text-underline-offset:4px; }

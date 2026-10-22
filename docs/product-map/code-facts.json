@@ -525,7 +525,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:47",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
      "from": "layout",
      "targets": [
       "/"
@@ -535,7 +535,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:52",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
      "from": "layout",
      "targets": [
       "/"
@@ -545,7 +545,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -555,7 +555,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/terms"
@@ -564,7 +564,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
      "from": "layout"
     }
    ],
@@ -600,7 +600,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:47",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
      "from": "layout",
      "targets": [
       "/"
@@ -610,7 +610,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:52",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
      "from": "layout",
      "targets": [
       "/"
@@ -620,7 +620,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -630,7 +630,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/terms"
@@ -639,7 +639,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
      "from": "layout"
     }
    ],
@@ -675,7 +675,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:47",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
      "from": "layout",
      "targets": [
       "/"
@@ -685,7 +685,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:52",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
      "from": "layout",
      "targets": [
       "/"
@@ -695,7 +695,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -705,7 +705,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/terms"
@@ -714,7 +714,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
      "from": "layout"
     }
    ],
@@ -750,7 +750,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:47",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
      "from": "layout",
      "targets": [
       "/"
@@ -760,7 +760,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:52",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
      "from": "layout",
      "targets": [
       "/"
@@ -770,7 +770,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -780,7 +780,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/terms"
@@ -789,7 +789,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
      "from": "layout"
     }
    ],
@@ -825,7 +825,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:47",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
      "from": "layout",
      "targets": [
       "/"
@@ -835,7 +835,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:52",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
      "from": "layout",
      "targets": [
       "/"
@@ -845,7 +845,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -855,7 +855,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/terms"
@@ -864,7 +864,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
      "from": "layout"
     }
    ],
@@ -916,7 +916,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:47",
+     "at": "components/marketing/phone/PhoneSite.tsx:54",
      "from": "layout",
      "targets": [
       "/"
@@ -926,7 +926,7 @@
      "kind": "link",
      "written": "/",
      "pattern": "/",
-     "at": "components/marketing/phone/PhoneSite.tsx:52",
+     "at": "components/marketing/phone/PhoneSite.tsx:59",
      "from": "layout",
      "targets": [
       "/"
@@ -936,7 +936,7 @@
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/privacy"
@@ -946,7 +946,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/phone/PhoneSite.tsx:55",
+     "at": "components/marketing/phone/PhoneSite.tsx:62",
      "from": "layout",
      "targets": [
       "/terms"
@@ -955,7 +955,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:59",
+     "at": "components/marketing/phone/PhoneSite.tsx:66",
      "from": "layout"
     }
    ],

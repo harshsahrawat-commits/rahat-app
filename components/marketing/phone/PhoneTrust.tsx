@@ -28,7 +28,7 @@ export default function PhoneTrust() {
       <h2 id="services-heading">{"The services behind Rahat."}</h2>
       <p className="phone-sub">{"Security and privacy information from our technology providers."}</p>
       <div className="phone-rows">
-        {PROVIDERS.map(([name, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">{name}<span aria-hidden="true">{"↗"}</span></a>)}
+        {PROVIDERS.map(([name, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">{name}<Icon name="arrow-up-right" className="icon phone-arrow" /></a>)}
       </div>
     </section>
     <section className="phone-section" aria-labelledby="details-heading">
@@ -42,7 +42,7 @@ export default function PhoneTrust() {
     <section className="phone-next" aria-labelledby="question-heading">
       <h2 id="question-heading">{"A question about your information?"}</h2>
       <p>{"Contact Harsh directly. We’ll help you understand the current position."}</p>
-      <a className="phone-link" href="mailto:harsh@userahat.com"><Icon name="mail" className="icon phone-link-icon" />{"Write to Harsh "}<span aria-hidden="true">{"↗"}</span></a>
+      <a className="phone-link" href="mailto:harsh@userahat.com"><Icon name="mail" className="icon phone-link-icon" />{"Write to Harsh "}<Icon name="arrow-up-right" className="icon phone-arrow" /></a>
     </section>
   </main>;
 }

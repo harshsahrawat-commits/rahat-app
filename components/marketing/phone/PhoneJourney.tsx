@@ -24,9 +24,9 @@ export default function PhoneJourney() {
       <h2>{"I asked other teachers."}</h2>
       <p>{"I started a survey to understand what other teachers were experiencing. The first 26 responses came mostly from teachers at private CBSE schools."}</p>
       <div className="phone-stack">
-        <div className="phone-figure"><span className="phone-badge"><Icon name="clipboard-list" /></span><strong className="phone-value">{"19 of 26"}</strong><span className="phone-what">{"Named portal data entry among their biggest time sinks."}</span></div>
-        <div className="phone-figure"><span className="phone-badge"><Icon name="smartphone" /></span><strong className="phone-value">{"25 of 26"}</strong><span className="phone-what">{"Said a phone tool that automated even one administrative task would help."}</span></div>
-        <div className="phone-figure"><span className="phone-badge"><Icon name="file-text" /></span><strong className="phone-value">{"19 of 26"}</strong><span className="phone-what">{"Said the Holistic Progress Card had increased their workload."}</span></div>
+        <div className="phone-figure"><span className="phone-badge"><Icon name="clipboard-list" /></span><strong className="phone-value">{"19"}<small>{" of 26"}</small></strong><span className="phone-what">{"Named portal data entry among their biggest time sinks."}</span></div>
+        <div className="phone-figure"><span className="phone-badge"><Icon name="smartphone" /></span><strong className="phone-value">{"25"}<small>{" of 26"}</small></strong><span className="phone-what">{"Said a phone tool that automated even one administrative task would help."}</span></div>
+        <div className="phone-figure"><span className="phone-badge"><Icon name="file-text" /></span><strong className="phone-value">{"19"}<small>{" of 26"}</small></strong><span className="phone-what">{"Said the Holistic Progress Card had increased their workload."}</span></div>
       </div>
       <p className="phone-after">{"Those responses helped me understand what to build."}</p>
       <p className="phone-fine">{"Source: my teacher survey, first 26 responses. These findings describe this small group of respondents."}</p>

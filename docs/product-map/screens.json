@@ -224,49 +224,49 @@
      "label": "Rahat (wordmark, top)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:47"
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
     },
     {
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Rahat (footer wordmark)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:52"
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
     },
     {
      "label": "Privacy (footer)",
      "to": "/marketing/phone/privacy",
      "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     },
     {
      "label": "Terms (footer)",
      "to": "/marketing/phone/terms",
      "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     }
    ]
   },
@@ -6168,7 +6168,7 @@
      "label": "Join Waitlist (top)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/phone/PhoneSite.tsx:48"
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6206,49 +6206,49 @@
      "label": "Rahat (wordmark, top)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:47"
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
     },
     {
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Rahat (footer wordmark)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:52"
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
     },
     {
      "label": "Privacy (footer)",
      "to": "/marketing/phone/privacy",
      "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     },
     {
      "label": "Terms (footer)",
      "to": "/marketing/phone/terms",
      "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     }
    ],
    "access": [
@@ -6300,7 +6300,7 @@
      "label": "Join Waitlist (top)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/phone/PhoneSite.tsx:48"
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6332,49 +6332,49 @@
      "label": "Rahat (wordmark, top)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:47"
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
     },
     {
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Rahat (footer wordmark)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:52"
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
     },
     {
      "label": "Privacy (footer)",
      "to": "/marketing/phone/privacy",
      "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     },
     {
      "label": "Terms (footer)",
      "to": "/marketing/phone/terms",
      "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     }
    ],
    "access": [
@@ -6426,7 +6426,7 @@
      "label": "Join Waitlist (top)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/phone/PhoneSite.tsx:48"
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6458,49 +6458,49 @@
      "label": "Rahat (wordmark, top)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:47"
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
     },
     {
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Rahat (footer wordmark)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:52"
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
     },
     {
      "label": "Privacy (footer)",
      "to": "/marketing/phone/privacy",
      "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     },
     {
      "label": "Terms (footer)",
      "to": "/marketing/phone/terms",
      "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     }
    ],
    "access": [
@@ -6547,7 +6547,7 @@
      "label": "Join Waitlist (top)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/phone/PhoneSite.tsx:48"
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6599,49 +6599,49 @@
      "label": "Rahat (wordmark, top)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:47"
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
     },
     {
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Rahat (footer wordmark)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:52"
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
     },
     {
      "label": "Privacy (footer)",
      "to": "/marketing/phone/privacy",
      "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     },
     {
      "label": "Terms (footer)",
      "to": "/marketing/phone/terms",
      "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     }
    ],
    "access": [
@@ -6693,7 +6693,7 @@
      "label": "Join Waitlist (top)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/phone/PhoneSite.tsx:48"
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6732,49 +6732,49 @@
      "label": "Rahat (wordmark, top)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:47"
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
     },
     {
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Rahat (footer wordmark)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:52"
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
     },
     {
      "label": "Privacy (footer)",
      "to": "/marketing/phone/privacy",
      "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     },
     {
      "label": "Terms (footer)",
      "to": "/marketing/phone/terms",
      "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     }
    ],
    "access": [
@@ -6825,7 +6825,7 @@
      "label": "Join Waitlist (top)",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/phone/PhoneSite.tsx:48"
+     "at": "components/marketing/phone/PhoneSite.tsx:55"
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
@@ -6864,49 +6864,49 @@
      "label": "Rahat (wordmark, top)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:47"
+     "at": "components/marketing/phone/PhoneSite.tsx:54"
     },
     {
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:59"
+     "at": "components/marketing/phone/PhoneSite.tsx:66"
     },
     {
      "label": "Rahat (footer wordmark)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:52"
+     "at": "components/marketing/phone/PhoneSite.tsx:59"
     },
     {
      "label": "Privacy (footer)",
      "to": "/marketing/phone/privacy",
      "when": "a phone stays in this design: the link opens /privacy, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     },
     {
      "label": "Terms (footer)",
      "to": "/marketing/phone/terms",
      "when": "a phone stays in this design: the link opens /terms, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:55"
+     "at": "components/marketing/phone/PhoneSite.tsx:62"
     }
    ],
    "access": [
