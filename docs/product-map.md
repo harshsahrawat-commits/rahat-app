@@ -2,7 +2,7 @@
 purpose: What the product map is, where its facts come from, and how it stays true to the code
 read_when: Adding, removing or changing a screen, a link between screens, or who can open a screen; or working from a change request made on the map
 kind: living
-verified: 2026-10-23 at edf1c7b
+verified: 2026-10-23 at 70ab6cc
 ---
 # The product map
 
@@ -51,6 +51,6 @@ The interactive page is a private claude.ai page that only the owner sees; its a
 
 The owner also proposes changes on it: a new screen, a change to one, a screen to remove, a new arrow, an arrow renamed or removed, a change across several screens, and notes. Proposals are drawn in yellow, dashed, until they are built. Save turns every proposal not yet sent into one change request: a build prompt that says what the owner wants, screen by screen, what each screen does today, and how to build it. The owner copies the prompt into Claude Code or Codex, or asks Claude Code to build the change request on the map.
 
-What the owner does on the page lives in the page's own store, not in this repository: `layout/positions` (where screens have been moved), `layout/before-tidy` (the layout as it was before the last Tidy, so it can be put back on request), `changes` (each proposal, with `status` draft, requested or built), `notes`, and `requests` (each change request and its prompt). Claude Code reads and writes them with its ArtifactData tool, and marks a request and its changes `built` once everything in it is merged.
+What the owner does on the page lives in the page's own store, not in this repository: `layout/positions` (where screens have been moved), `layout/before-tidy` (the layout as it was before the last Tidy, so it can be put back on request), `changes` (each proposal, with `status` draft, requested or built), `notes`, and `requests` (each change request and its prompt). Claude Code reads and writes them with its ArtifactData tool, and marks a request and its changes `built` once everything in it is merged. A screen new to the map stands in the column on the left until it is moved, so when a rebuild brings new screens Claude Code adds their places to `layout/positions` beside the screens they belong with (the six phone screens above their laptop twins, 23 October 2026), and leaves every place the owner set as it is.
 
 `scripts/product-map/page/build.mjs` builds the page from the two files above and a screenshot run: it puts the map's data into `template.html` and makes one small picture per distinct screenshot, in a folder outside the repository. Claude Code publishes that folder with its Artifact tool; Codex can build it but cannot publish it. The page is rebuilt and republished after a change to the screens. The gaps it shows are written in `build.mjs` and are updated there when one is fixed.
