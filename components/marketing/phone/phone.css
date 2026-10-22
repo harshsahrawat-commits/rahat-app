@@ -1,0 +1,156 @@
+/* The website's phone design (the owner, 22 October 2026), scoped to .phone-site: Rahat's palette and its
+   two typefaces, words only on the paper colour, no drawings. Icons are Lucide's at line weight 2, as in the
+   dashboard's side menu. Built from the approved mockup; one design for every upright phone, 360 to 432 wide. */
+.phone-site { --paper:#FBF1F1; --sheet:#F6E6E8; --ink:#2A1518; --wine:#B33A5A; --tint:#F1D9DF; --muted:#5C4347; --rule:#E3C7CB; --gutter:20px;
+  min-height:100dvh; padding-bottom:76px; color:var(--ink); background:var(--paper) url("/marketing/paper.webp") 0 0/820px 820px; font:16px/1.6 var(--font-lexend),system-ui,sans-serif; color-scheme:light; -webkit-text-size-adjust:100%; }
+.phone-site * { box-sizing:border-box; }
+.phone-site a { color:inherit; }
+.phone-site p { margin:0; }
+.phone-site button { font:inherit; color:inherit; cursor:pointer; }
+.phone-site :focus-visible { outline:3px solid var(--wine); outline-offset:3px; }
+.phone-site .icon { width:24px; height:24px; flex:none; }
+
+/* Rahat and Join Waitlist, pinned; the header gains its paper background once the page has moved. */
+.phone-site .phone-top { position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; padding:10px var(--gutter); border-bottom:1px solid transparent; transition:background-color .2s ease,border-color .2s ease; }
+.phone-site .phone-top[data-scrolled="true"] { background:rgba(251,241,241,.8); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-bottom-color:var(--rule); }
+.phone-site .phone-wordmark { font:600 28px/1 var(--font-newsreader),Georgia,serif; text-decoration:none; }
+.phone-site .phone-join, .phone-site .phone-cta, .phone-site dialog .action { position:relative; display:inline-flex; align-items:center; justify-content:center; padding:9px 16px 7px; min-height:44px; border:0; background:transparent; color:var(--wine); font:500 15px/1 var(--font-lexend),sans-serif; text-decoration:none; }
+.phone-site .button-outline { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.phone-site .button-outline .base { opacity:.75; }
+.phone-site .button-outline .trace { display:none; }
+
+/* The four pages, in a bar at the bottom. */
+.phone-site .phone-tabs { position:fixed; left:0; right:0; bottom:0; z-index:10; display:grid; grid-template-columns:repeat(4,1fr); padding:6px 4px calc(8px + env(safe-area-inset-bottom)); background:rgba(251,241,241,.9); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-top:1px solid var(--rule); }
+.phone-site .phone-tabs a { display:flex; flex-direction:column; align-items:center; gap:3px; min-height:48px; padding:6px 2px 2px; text-decoration:none; color:var(--muted); font:500 13px/1.2 var(--font-lexend),sans-serif; text-align:center; }
+.phone-site .phone-tabs a[aria-current="page"] { color:var(--wine); }
+
+.phone-site .phone-page { padding:0 var(--gutter); }
+
+/* The top of a page: its name, headline and opening line, centred. */
+.phone-site .phone-hero { text-align:center; padding-top:26px; }
+.phone-site .phone-eyebrow { color:var(--wine); font:500 15px/1.3 var(--font-lexend),sans-serif; margin-bottom:10px; }
+.phone-site h1 { font:600 34px/1.2 var(--font-newsreader),Georgia,serif; margin:0; letter-spacing:-.005em; text-wrap:balance; }
+.phone-site .emphasis { color:var(--wine); }
+.phone-site .phone-lead { font-size:18px; line-height:1.55; margin-top:16px; text-wrap:pretty; }
+.phone-site .phone-status { display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:6px 12px; border-radius:6px; background:var(--tint); font:500 15px/1.2 var(--font-lexend),sans-serif; }
+.phone-site .phone-status:before { content:""; width:7px; height:7px; border-radius:50%; background:var(--wine); }
+.phone-site .phone-byline { margin-top:14px; color:var(--muted); font-size:15px; }
+
+/* A section: a heading, a short line under it, then its content. */
+.phone-site .phone-section { margin-top:56px; }
+.phone-site h2 { font:600 26px/1.25 var(--font-newsreader),Georgia,serif; margin:0; text-wrap:balance; }
+.phone-site .phone-sub { color:var(--muted); margin-top:8px; }
+.phone-site h3 { font:600 21px/1.3 var(--font-newsreader),Georgia,serif; margin:0; }
+.phone-site .phone-stack { display:grid; gap:12px; margin:18px 0 0; padding:0; list-style:none; }
+
+/* A card: an icon in a soft wine circle, then its words. */
+.phone-site .phone-badge { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--tint); color:var(--wine); }
+.phone-site .phone-card { display:grid; grid-template-columns:48px 1fr; column-gap:14px; align-items:start; padding:16px; background:var(--sheet); border:1px solid var(--rule); border-radius:12px; text-decoration:none; }
+.phone-site .phone-card > .phone-badge { grid-row:1 / span 3; }
+.phone-site .phone-card > :not(.phone-badge) { grid-column:2; }
+.phone-site .phone-card p { margin-top:4px; line-height:1.5; }
+.phone-site .phone-card.wide { display:block; }
+.phone-site .phone-card-head { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.phone-site .phone-card ul { margin:10px 0 0; padding-left:18px; font-size:15px; line-height:1.5; list-style:disc; }
+.phone-site .phone-card li + li { margin-top:6px; }
+.phone-site .phone-label { color:var(--wine); font:500 14px/1.3 var(--font-lexend),sans-serif; margin-bottom:4px; }
+.phone-site .phone-note { margin-top:10px; color:var(--muted); font-size:14px; }
+.phone-site .phone-more { display:inline-flex; margin-top:8px; color:var(--wine); font-weight:500; font-size:15px; }
+
+/* A number on a card: the home page's figures and Our Journey's survey. */
+.phone-site .phone-figure { display:grid; grid-template-columns:48px 1fr; column-gap:14px; align-items:center; padding:14px 16px; background:var(--sheet); border:1px solid var(--rule); border-radius:12px; }
+.phone-site .phone-figure > .phone-badge { grid-row:1 / 3; }
+.phone-site .phone-figure > :not(.phone-badge) { grid-column:2; margin:0; }
+.phone-site .phone-value { color:var(--wine); font:600 36px/1.05 var(--font-newsreader),Georgia,serif; white-space:nowrap; }
+.phone-site .phone-value small { font-size:.5em; font-weight:500; margin-left:4px; }
+.phone-site .phone-what { color:var(--muted); font-size:15px; line-height:1.45; }
+.phone-site .phone-panel { display:flex; align-items:center; gap:14px; padding:16px; background:var(--tint); border-radius:12px; }
+.phone-site .phone-panel strong { color:var(--wine); font:600 44px/1 var(--font-newsreader),Georgia,serif; }
+.phone-site .phone-panel p { line-height:1.5; }
+.phone-site .phone-panel b { font-weight:600; }
+.phone-site .phone-source { color:var(--muted); font-size:14px; margin-top:16px; }
+.phone-site .phone-link { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0; border:0; background:none; font-weight:500; text-decoration:underline; text-underline-offset:5px; text-decoration-color:var(--rule); }
+
+/* Our Journey: a story in four chapters. */
+.phone-site .phone-chapter { margin-top:52px; }
+.phone-site .phone-chapter-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.phone-site .phone-chapter-head .phone-badge { width:40px; height:40px; }
+.phone-site .phone-chapter-head .icon { width:20px; height:20px; }
+.phone-site .phone-chapter-number { color:var(--wine); font:500 15px/1.2 var(--font-lexend),sans-serif; }
+.phone-site .phone-chapter p + p, .phone-site .phone-chapter h2 + p { margin-top:12px; }
+.phone-site .phone-chapter .phone-after { margin-top:14px; }
+.phone-site .phone-quote { margin:16px 0; padding:18px; background:var(--tint); border-radius:12px; font:500 21px/1.4 var(--font-newsreader),Georgia,serif; text-align:center; }
+.phone-site .phone-fine { color:var(--muted); font-size:14px; line-height:1.5; margin-top:8px; }
+.phone-site .phone-signature { margin-top:18px; font:600 21px/1.3 var(--font-newsreader),Georgia,serif; }
+.phone-site .phone-signature span { display:block; font:400 15px/1.4 var(--font-lexend),sans-serif; color:var(--muted); }
+
+/* Trust & data: the services behind Rahat, as a list of outside links. */
+.phone-site .phone-rows { margin-top:16px; border-top:1px solid var(--rule); }
+.phone-site .phone-rows a { display:flex; align-items:center; justify-content:space-between; min-height:52px; border-bottom:1px solid var(--rule); text-decoration:none; font:600 19px/1.2 var(--font-newsreader),Georgia,serif; }
+.phone-site .phone-rows a span { color:var(--wine); font:400 17px/1 var(--font-lexend),sans-serif; }
+
+/* Privacy and Terms: plain sections divided by a line. */
+.phone-site .phone-policy { margin-top:40px; }
+.phone-site .phone-policy section { padding:22px 0; border-top:1px solid var(--rule); }
+.phone-site .phone-policy h2 { font-size:22px; }
+.phone-site .phone-policy p { margin-top:8px; }
+.phone-site .phone-policy a { color:var(--wine); }
+.phone-site .phone-policy-note { color:var(--muted); font-size:15px; margin-top:4px; }
+
+/* The end of a page: where to go next and Join Waitlist, centred. */
+.phone-site .phone-next { margin-top:64px; text-align:center; }
+.phone-site .phone-next h2 { font-size:30px; }
+.phone-site .phone-next > p { color:var(--muted); margin-top:8px; }
+.phone-site .phone-next .phone-link { margin-top:6px; }
+.phone-site .phone-intro h2 { font-size:34px; line-height:1.15; }
+.phone-site .phone-intro h2 strong { color:var(--wine); }
+.phone-site .phone-intro h2 span { display:block; font-size:24px; line-height:1.3; margin-top:10px; }
+.phone-site .phone-cta { display:flex; width:100%; min-height:54px; margin-top:18px; font-size:19px; }
+
+.phone-site .phone-footer { margin:64px var(--gutter) 0; padding:24px 0 28px; border-top:1px solid var(--rule); color:var(--muted); font-size:14px; }
+.phone-site .phone-footer .phone-wordmark { color:var(--ink); font-size:26px; }
+.phone-site .phone-footer p { margin-top:10px; line-height:1.6; }
+.phone-site .phone-footer p + p { margin-top:0; }
+.phone-site .phone-footer nav { display:flex; gap:22px; margin-top:8px; }
+.phone-site .phone-footer nav a { display:inline-flex; min-height:44px; align-items:center; }
+.phone-site .phone-footer .phone-footer-note { margin-top:4px; font-size:12px; }
+
+/* The waitlist form and the "About these numbers" box, sized for a phone. Tailwind's base styles set every
+   margin to 0; margin:auto puts back the browser's centring of a modal dialog (#227). */
+.phone-site:has(dialog[open]) { overflow:clip; }
+body:has(.phone-site dialog[open]) { overflow:hidden; }
+.phone-site dialog { margin:auto; width:calc(100% - 28px); max-width:520px; max-height:calc(100dvh - 28px); padding:26px 22px; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:12px; }
+.phone-site dialog::backdrop { background:#2a15185a; }
+.phone-site dialog h2 { font-size:30px; margin-bottom:12px; }
+.phone-site dialog p { margin-top:12px; font-size:16px; }
+.phone-site dialog .action { margin-top:16px; min-width:180px; min-height:52px; font-size:17px; }
+.phone-site #statistics-source-dialog .source-link { color:var(--wine); text-underline-offset:4px; }
+.phone-site .statistics-detail { width:100%; border-collapse:collapse; font-size:15px; margin-block:18px; }
+.phone-site .statistics-detail caption { text-align:left; color:var(--muted); font-size:14px; margin-bottom:6px; }
+.phone-site .statistics-detail th, .phone-site .statistics-detail td { padding:10px 0; border-bottom:1px solid var(--rule); text-align:left; font-weight:400; }
+.phone-site .statistics-detail td { text-align:right; font-variant-numeric:tabular-nums; }
+.phone-site .waitlist-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.phone-site #waitlist-dialog h2 { font-size:32px; line-height:1.2; margin:0; }
+.phone-site .waitlist-close { flex:none; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; margin:-9px -12px 0 0; }
+.phone-site .waitlist-close svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
+.phone-site #waitlist-dialog .waitlist-description { line-height:1.6; margin:14px 0 8px; }
+.phone-site #waitlist-dialog .waitlist-required { font-size:14px; color:var(--muted); margin:0 0 20px; }
+.phone-site .waitlist-fields { border:0; padding:0; margin:0; min-width:0; display:grid; gap:18px; }
+.phone-site .waitlist-pair { display:grid; grid-template-columns:1fr; gap:18px; }
+.phone-site .waitlist-field { display:flex; flex-direction:column; min-width:0; gap:7px; }
+.phone-site .waitlist-field label { font-size:16px; font-weight:500; line-height:1.4; }
+.phone-site .waitlist-field label span { font-weight:400; color:var(--muted); font-size:14px; }
+.phone-site .waitlist-field input, .phone-site .waitlist-field select { width:100%; height:48px; margin:0; padding:10px 12px; border:1px solid var(--muted); border-radius:3px; background:transparent; color:var(--ink); font:16px/1.5 var(--font-lexend),system-ui,sans-serif; }
+.phone-site .waitlist-field input::placeholder { color:var(--muted); opacity:.8; }
+.phone-site .waitlist-field select option { color:var(--ink); background:var(--paper); }
+.phone-site .waitlist-field [aria-invalid="true"] { border-color:var(--wine); border-width:2px; }
+.phone-site .waitlist-field-error { color:var(--wine); font-size:14px; line-height:1.4; }
+.phone-site #waitlist-dialog .waitlist-form-error { color:var(--wine); font-size:15px; margin:16px 0 0; }
+.phone-site .waitlist-submit { display:flex; flex-direction:column-reverse; align-items:flex-start; gap:14px; margin-top:22px; }
+.phone-site #waitlist-dialog .waitlist-note { color:var(--muted); font-size:14px; line-height:1.5; margin:0; }
+.phone-site .waitlist-fields:disabled, .phone-site .waitlist-submit .action:disabled { opacity:.65; }
+.phone-site #waitlist-dialog .waitlist-success { padding-top:22px; outline:none; }
+.phone-site #waitlist-dialog .waitlist-success h3 { font-size:28px; color:var(--wine); margin:0 0 14px; }
+.phone-site #waitlist-dialog .waitlist-success p { overflow-wrap:anywhere; }
+
+@media (prefers-reduced-motion:reduce) { .phone-site *, .phone-site *:before, .phone-site *:after { transition:none!important; animation:none!important; } }

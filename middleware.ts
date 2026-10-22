@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, userAgent, type NextRequest } from "next/server";
 import { isUnderPath, updateSession } from "@/lib/supabase/middleware";
 import { crossSiteOrigin } from "@/lib/origin-guard";
+import { isWebsitePage, phonePageFor, websiteAddressOf } from "@/lib/website-design";
 
 // The methods that can change something. A cross-site GET is not a write, and
 // the app's own navigations must never meet this check.
@@ -26,7 +27,23 @@ export async function middleware(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "invalid_request" }, { status: 403 });
   }
 
-  return await updateSession(request);
+  // The website's phone pages are shown only behind the website's own
+  // addresses; opened directly, they send the visitor to the one they belong to.
+  const path = request.nextUrl.pathname;
+  const address = websiteAddressOf(path);
+  if (address) {
+    const url = request.nextUrl.clone();
+    url.pathname = address;
+    return NextResponse.redirect(url);
+  }
+
+  // A phone gets the website's phone design at the same address (lib/website-design.ts).
+  const phonePage = phonePageFor(path, userAgent(request).device.type);
+  const response = await updateSession(request, phonePage ? new URL(phonePage + request.nextUrl.search, request.url) : undefined);
+  // The same address answers a phone and a computer differently, so a shared
+  // cache must keep the two apart.
+  if (isWebsitePage(path)) response.headers.set("Vary", "User-Agent");
+  return response;
 }
 
 export const config = {

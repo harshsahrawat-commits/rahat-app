@@ -123,6 +123,13 @@ describe("updateSession — a signed-out visitor", () => {
     }
   });
 
+  it("shows the page it is given in place of the one the address names (the website on a phone)", async () => {
+    wire(null);
+    const res = await updateSession(req("/trust"), new URL("http://localhost/marketing/phone/trust"));
+    expect(location(res)).toBeNull();
+    expect(res.headers.get("x-middleware-rewrite")).toBe("http://localhost/marketing/phone/trust");
+  });
+
   it("treats a path that only LOOKS public as private", async () => {
     // /authors starts with "/auth" and /apiary with "/api"; neither is public.
     for (const path of ["/authors", "/apiary", "/auth-settings", "/trust/students", "/meet-rahat-school", "/our-journey/admin"]) {
@@ -180,6 +187,15 @@ describe("updateSession — a signed-in person elsewhere", () => {
     wire({ id: "user-1" }, [{ name: "sb-test-auth-token", value: "rotated" }]);
     const res = await updateSession(req("/sunrise/classes"));
     expect(location(res)).toBeNull();
+    expect(res.cookies.get("sb-test-auth-token")?.value).toBe("rotated");
+  });
+
+  it("keeps a renewed session on a phone page too", async () => {
+    // A member of staff reading the website on their phone: the renewed
+    // session travels with the phone page, as it does with any other.
+    wire({ id: "user-1" }, [{ name: "sb-test-auth-token", value: "rotated" }]);
+    const res = await updateSession(req("/"), new URL("http://localhost/marketing/phone"));
+    expect(res.headers.get("x-middleware-rewrite")).toBe("http://localhost/marketing/phone");
     expect(res.cookies.get("sb-test-auth-token")?.value).toBe("rotated");
   });
 });

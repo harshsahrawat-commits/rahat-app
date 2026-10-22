@@ -2,12 +2,7 @@
 
 // Equal grid tracks preserve the page position when visitors compare planned school outcomes.
 import { useRef, useState } from "react";
-
-const outcomes = [
-  { key: "progress", label: "Academic progress", title: "Understand each child’s progress.", description: "Assignments and exams should help teachers see more than a final mark. Rahat is being designed to identify what a child understands and which subtopics need more attention.", note: "Teachers review feedback before it reaches parents.", items: ["Bring assignments, exam results and teacher observations together.", "Follow progress over time, with feedback specific to the child.", "Keep parents informed about strengths and where their child needs support."] },
-  { key: "operations", label: "Daily operations", title: "Keep work moving across the school.", description: "A request from the principal should reach the right person, carry the right context and stay visible until it is done.", note: "Staff review important requests and decisions.", items: ["Coordinate tasks between school leaders, teachers and office staff.", "Answer routine parent questions from approved information and route sensitive or urgent matters to a person.", "Prepare forms and track government submissions, required documents and deadlines for staff to review."] },
-  { key: "finances", label: "Admissions & finances", title: "Keep admissions and payments in view.", description: "Give the office a clear picture of what has arrived, what is missing and who needs a follow-up.", note: "Office staff verify exceptions and payment records.", items: ["Track admission enquiries, applications and missing documents.", "Monitor recorded payments and pending fees together.", "Prepare appropriate follow-ups and show school leaders what still needs attention."] },
-];
+import { outcomes } from "./outcomes";
 
 export default function SchoolOutcomes() {
   const [active, setActive] = useState(0);

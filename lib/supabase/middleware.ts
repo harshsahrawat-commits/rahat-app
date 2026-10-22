@@ -69,8 +69,14 @@ function signInAddress(request: NextRequest, why: string | null): URL {
  *
  * The Supabase docs are emphatic: do not skip this. Without it, server
  * components see stale cookies after the access token rotates.
+ *
+ * `showPage`, when given, is the page shown at this address instead of the
+ * one it names: the website's phone design (lib/website-design.ts). Every
+ * response that lets the request through shows it, so a renewed session
+ * travels with the phone page exactly as it does with any other.
  */
-export async function updateSession(request: NextRequest) {
+export async function updateSession(request: NextRequest, showPage?: URL) {
+  const pass = () => (showPage ? NextResponse.rewrite(showPage, { request }) : NextResponse.next({ request }));
   // A deployment with no Supabase settings cannot tell who is asking. Every
   // Vercel Preview is one, on purpose (docs/operations.md, "Deployments": every
   // variable is scoped to Production). Making the client would throw, and a
@@ -80,11 +86,11 @@ export async function updateSession(request: NextRequest) {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !supabaseKey) {
     return isPublicPath(request.nextUrl.pathname)
-      ? NextResponse.next({ request })
+      ? pass()
       : NextResponse.redirect(signInAddress(request, null));
   }
 
-  let response = NextResponse.next({ request });
+  let response = pass();
 
   // "Remember this device" (session-cookies.ts). Read ONCE, from what the
   // browser sent: whether this sign-in has outlived what the device was given
@@ -112,7 +118,7 @@ export async function updateSession(request: NextRequest) {
             secure,
           });
           shaped.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = pass();
           shaped.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
@@ -141,7 +147,7 @@ export async function updateSession(request: NextRequest) {
     // Whatever signOut managed, nothing downstream of this request (an /api
     // route passes through) may still see the session.
     sentNames.filter(isAuthCookieName).forEach((name) => request.cookies.delete(name));
-    response = NextResponse.next({ request });
+    response = pass();
   }
   const user = ended ? null : sessionUser;
   const leftovers = user
