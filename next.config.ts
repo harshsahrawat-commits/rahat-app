@@ -25,6 +25,15 @@ const nextConfig: NextConfig = {
       { source: "/register", destination: "/sign-up", permanent: false },
     ];
   },
+  // The website's drawings rarely change. Next.js sends files in public/ with
+  // max-age=0, so every visit asked the server again (#341); browsers now keep
+  // them for a day and may show the kept copy for a week while checking for a
+  // newer one. A replaced drawing reaches returning visitors within a day.
+  async headers() {
+    return [
+      { source: "/marketing/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    ];
+  },
 };
 
 export default nextConfig;

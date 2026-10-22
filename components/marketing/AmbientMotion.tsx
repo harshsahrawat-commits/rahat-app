@@ -1,10 +1,11 @@
 "use client";
 
 // One lifecycle owns the scenery and section entrances, including route-change cleanup.
+// Motion follows the visitor's own "reduce motion" setting; the site has no switch of its own.
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-export default function AmbientMotion({ enabled }: { enabled: boolean }) {
+export default function AmbientMotion() {
   const pathname = usePathname();
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".marketing-site");
@@ -14,7 +15,7 @@ export default function AmbientMotion({ enabled }: { enabled: boolean }) {
     const visible = new Set<Element>();
     const started = new Set<SVGSVGElement>();
     const update = () => {
-      const allowed = enabled && !media.matches;
+      const allowed = !media.matches;
       scenes.forEach(scene => {
         const running = allowed && visible.has(scene) && !document.hidden;
         scene.dataset.animated = String(running);
@@ -42,11 +43,17 @@ export default function AmbientMotion({ enabled }: { enabled: boolean }) {
     const sections = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
-        if (enabled && !media.matches) entry.target.classList.add("section-arrived");
+        if (!media.matches) entry.target.classList.add("section-arrived");
         sections.unobserve(entry.target);
       });
     }, { threshold: 0.08 });
-    root.querySelectorAll("main > section, .policy-content > section").forEach(section => sections.observe(section));
+    root.querySelectorAll("main > section, .policy-content > section").forEach(section => {
+      // A section already on screen when the page appears is left alone: animating it once this code
+      // had loaded made text the visitor was reading fade and drop (#341). The first section's entrance
+      // runs in CSS instead, with the first paint (marketing.css).
+      if (section.getBoundingClientRect().top < innerHeight) return;
+      sections.observe(section);
+    });
     return () => {
       observer.disconnect();
       sections.disconnect();
@@ -54,6 +61,6 @@ export default function AmbientMotion({ enabled }: { enabled: boolean }) {
       media.removeEventListener("change", update);
       scenes.forEach(scene => { scene.dataset.animated = "false"; scene.pauseAnimations(); });
     };
-  }, [enabled, pathname]);
+  }, [pathname]);
   return null;
 }
