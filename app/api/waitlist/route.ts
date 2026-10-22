@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientIp } from "@/lib/client-ip";
 import { classifyContact, EMAIL_REGEX, canonicalizePhone } from "@/lib/contact";
+import { isJsonRequest } from "@/lib/json-request";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { passesRobotCheck } from "@/lib/robot-check";
 import { isWaitlistRole } from "@/lib/waitlist";
 import { sendWaitlistConfirmation } from "@/lib/waitlist-email";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,8 +34,7 @@ function capField(value: unknown): string {
 }
 
 export async function POST(req: NextRequest) {
-  const contentType = req.headers.get("content-type") ?? "";
-  if (!contentType.toLowerCase().includes("application/json")) {
+  if (!isJsonRequest(req.headers)) {
     return NextResponse.json(
       { ok: false, error: "invalid_request" },
       { status: 415 },
@@ -52,10 +53,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "too_large" }, { status: 413 });
   }
 
-  let body: Record<string, unknown>;
+  let body: unknown;
   try {
     body = JSON.parse(raw);
   } catch {
+    return NextResponse.json(
+      { ok: false, error: "invalid_request" },
+      { status: 400 },
+    );
+  }
+  // Valid JSON that is not an object (null, a number, a list) has no fields to
+  // read; refuse it here rather than fail reading them (#353).
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json(
       { ok: false, error: "invalid_request" },
       { status: 400 },
@@ -80,10 +89,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // The "I'm not a robot" check (#349, lib/robot-check.ts): a script must not
+  // send Rahat's email to address after address. Before the limiter, so a
+  // request without a pass never spends a slot.
+  const ip = getClientIp(req);
+  if (!(await passesRobotCheck(req, ip))) {
+    return NextResponse.json(
+      { ok: false, error: "robot_check" },
+      { status: 403 },
+    );
+  }
+
   // Record the slot at admission so concurrent bursts from one IP are blocked
   // immediately (not after an async round-trip). If the save later fails, we
   // forget() this slot below so a genuine retry isn't locked out for 30s.
-  const ip = getClientIp(req);
   if (!waitlistLimiter.check(ip).ok) {
     return NextResponse.json(
       { ok: false, error: "rate_limited" },
@@ -143,10 +162,11 @@ export async function POST(req: NextRequest) {
   // contracted no-throw (this is belt-and-suspenders) and skips phone contacts.
   if (isNewSignup) {
     try {
+      // The typed school name stays out of the email (#349): it would let a
+      // stranger put their own sentence and link into an email from Rahat.
       await sendWaitlistConfirmation({
         to: row.contact,
         name: row.name,
-        school: row.school,
       });
     } catch (err) {
       console.error("[waitlist] Confirmation email failed (signup still saved):", err);

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { DocumentKind } from "@/lib/admissions/documents";
 import { getClientIp } from "@/lib/client-ip";
+import { isJsonRequest } from "@/lib/json-request";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { SLUG_PATTERN } from "@/lib/school/reserved-slugs";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -35,7 +36,7 @@ const answer = (body: Answer, status = 200) => NextResponse.json(body, { status 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   if (!SLUG_PATTERN.test(school) || school.length > 63) return answer({ ok: false, error: "not_found" }, 404);
-  if (!(req.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
+  if (!isJsonRequest(req.headers)) {
     return answer({ ok: false, error: "invalid_request" }, 415);
   }
   const raw = await req.text();

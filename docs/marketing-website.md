@@ -2,7 +2,7 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing) or its phone design under app/(website-phone), the waitlist or the Trust page
 kind: living
-verified: 2026-10-22 at 12f5583
+verified: 2026-10-23 at edf1c7b
 ---
 # The public Rahat website
 
@@ -18,7 +18,7 @@ The founder approved the paper-and-chalk design for publication on 27 September 
 - Motion follows the visitor's own reduce-motion setting; the site has no switch of its own, since the owner removed Display options on 22 October 2026. The site's own arrow, 22 by 28 pixels (about an ordinary pointer's size), follows a mouse and is always on; touch screens keep their own behaviour. Scenery pauses offscreen, in background tabs and with reduced motion. Every route change cleans up observers and animation frames. The text remains readable without JavaScript.
 - A page never moves what is already on screen once its code has loaded (#341). The first section's entrance runs in CSS with the first paint; later sections animate as they scroll into view, and a section already on screen when the page appears is left alone. The drawings carry no preload hint: the header links make Next.js fetch the other pages ahead of time, and their hints would download every page's drawing on whichever page is open. `next.config.ts` lets browsers keep the picture files in `public/marketing/` (`.webp`, `.jpg`, `.png`) for a day, then show the kept copy for up to a week while checking for a newer one. The rule names picture files only, because the phone pages also live under `/marketing` and must never be kept like a picture.
 - Capability tabs reserve the tallest panel's natural height. Selection does not change the font weight or move the section below. Keyboard arrows, Home and End move between tabs; inactive panels are hidden and inert.
-- Join Waitlist opens a native dialog over the current page, centred on the screen: the site's dialogs set `margin:auto` themselves, because Tailwind's base styles reset every element's margin to 0 and pinned them to the top left (#227). Role options and contact validation use `lib/waitlist.ts` and `lib/contact.ts`. The existing `/api/waitlist` handler remains the persistence boundary. Success is shown only after its successful reply, including duplicate signups. Confirmation copy states development status and does not promise free migration or lossless switching.
+- Join Waitlist opens a native dialog over the current page, centred on the screen: the site's dialogs set `margin:auto` themselves, because Tailwind's base styles reset every element's margin to 0 and pinned them to the top left (#227). Role options and contact validation use `lib/waitlist.ts` and `lib/contact.ts`. The existing `/api/waitlist` handler remains the persistence boundary. Success is shown only after its successful reply, including duplicate signups. Confirmation copy states development status and does not promise free migration or lossless switching. The form carries the "I'm not a robot" check (#349): it starts when the form is first touched, so Cloudflare's script loads only for someone joining, and `/api/waitlist` refuses a sign-up without its pass (`lib/robot-check.ts`). The confirmation email never repeats the school typed into the form, which would let a stranger put their own sentence and link into an email from Rahat, and greets by the first word of the typed name only when it reads as a name (letters, an apostrophe or a hyphen), else "Hi there" (the owner, 23 October 2026).
 
 ## Phones
 

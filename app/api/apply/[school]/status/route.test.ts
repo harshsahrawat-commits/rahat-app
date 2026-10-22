@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { accessCodeHash } from "@/lib/admissions/access-code";
 import { sendStatusCode } from "@/lib/email/status-code";
+import { passesRobotCheck } from "@/lib/robot-check";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { POST as code } from "./code/route";
 import { POST as question } from "./question/route";
@@ -13,8 +14,11 @@ import { POST as status } from "./route";
 // and that they never tell a stranger whether a reference exists.
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/email/status-code", () => ({ sendStatusCode: vi.fn() }));
+// The check itself is tested in lib/robot-check.test.ts; here, what the route does with its answer.
+vi.mock("@/lib/robot-check", () => ({ passesRobotCheck: vi.fn(async () => true) }));
 const mockedAdmin = vi.mocked(createAdminClient);
 const mockedEmail = vi.mocked(sendStatusCode);
+const mockedRobotCheck = vi.mocked(passesRobotCheck);
 
 function wire(result: { data?: unknown; error?: unknown }) {
   const rpc = vi.fn(async (fn: string, args?: unknown) => {
@@ -28,11 +32,11 @@ function wire(result: { data?: unknown; error?: unknown }) {
 
 let ip = 0;
 type Route = (req: NextRequest, ctx: { params: Promise<{ school: string }> }) => Promise<Response>;
-const call = (route: Route, body: unknown, school = "sunrise") => {
+const call = (route: Route, body: unknown, school = "sunrise", contentType = "application/json") => {
   ip += 1;
   const req = new NextRequest(`http://localhost/api/apply/${school}/status`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-real-ip": `10.2.0.${ip}` },
+    headers: { "content-type": contentType, "x-real-ip": `10.2.0.${ip}` },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
   return route(req, { params: Promise.resolve({ school }) });
@@ -76,6 +80,18 @@ describe("POST /api/apply/<school>/status", () => {
   });
 });
 
+describe("the requests of an application's own page (#353)", () => {
+  it("take only the JSON media type, not a type that merely contains the words", async () => {
+    const rpc = wire({ data: null });
+    for (const route of [status, code, question]) {
+      const res = await call(route, { reference: "ADM-7F3A-91C2", code: "K7QM-2XDP", question: "Why?" }, "sunrise", "application/x-www-form-urlencoded; x=application/json");
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, error: "invalid_request" });
+    }
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST /api/apply/<school>/status/code", () => {
   it("makes a new code, keeps its hash, emails the code to the family, and says nothing about the reference", async () => {
     const rpc = wire({
@@ -92,6 +108,16 @@ describe("POST /api/apply/<school>/status/code", () => {
       p_replace: true,
     });
     expect(mockedEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "neha@example.test", reference: "ADM-7F3A-91C2", childName: "Aarav Sharma" }));
+  });
+
+  it("refuses a request without the robot check's pass, and makes and sends no code (#349)", async () => {
+    const rpc = wire({ data: { set: true, family: { name: "Neha Sharma", email: "neha@example.test" } } });
+    mockedRobotCheck.mockResolvedValueOnce(false);
+    const res = await call(code, { reference: "ADM-7F3A-91C2" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: "robot_check" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(mockedEmail).not.toHaveBeenCalled();
   });
 
   it("answers the same when there is no such application, or the code changed a moment ago, and sends nothing", async () => {

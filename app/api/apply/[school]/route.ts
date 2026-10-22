@@ -4,9 +4,11 @@ import { checkApplication, type WaitReason } from "@/lib/admissions/application"
 import { checkDocuments, documentPath, DOCUMENTS_BUCKET, type DocumentKind } from "@/lib/admissions/documents";
 import { proofsOfClaims } from "@/lib/admissions/entry-claims";
 import { getClientIp } from "@/lib/client-ip";
+import { isJsonRequest } from "@/lib/json-request";
 import { istToday } from "@/lib/dates";
 import { sendApplicationReceived } from "@/lib/email/application-received";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { passesRobotCheck } from "@/lib/robot-check";
 import { SLUG_PATTERN } from "@/lib/school/reserved-slugs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
@@ -16,8 +18,9 @@ import type { Json } from "@/lib/supabase/database.types";
  * joins its waiting list (docs/admissions.md, step 3). Public: no sign-in.
  *
  * The route checks the size, a hidden trap field, the shape and every rule
- * that does not depend on the Class (checkApplication), and soft limits per
- * network address and per school, as the waitlist does. Then the database
+ * that does not depend on the Class (checkApplication), the "I'm not a robot"
+ * check (#349, lib/robot-check.ts), and soft limits per network address and
+ * per school, as the waitlist does. Then the database
  * function submit_admission_application, which only Rahat's server may run,
  * checks the Class's own rules, decides between the application and the
  * waiting list from the Class's state at that moment, and saves it. A
@@ -75,7 +78,7 @@ type Answer =
     }
   | {
       ok: false;
-      error: "invalid_request" | "too_large" | "not_found" | "invalid" | "class_unavailable" | "entry_closed" | "rate_limited" | "save_failed";
+      error: "invalid_request" | "too_large" | "not_found" | "invalid" | "robot_check" | "class_unavailable" | "entry_closed" | "rate_limited" | "save_failed";
     };
 
 const answer = (body: Answer, status = 200) => NextResponse.json(body, { status });
@@ -92,7 +95,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   const { school } = await params;
   if (!SLUG_PATTERN.test(school) || school.length > 63) return answer({ ok: false, error: "not_found" }, 404);
 
-  if (!(req.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
+  if (!isJsonRequest(req.headers)) {
     return answer({ ok: false, error: "invalid_request" }, 415);
   }
   const declared = Number(req.headers.get("content-length") ?? 0);
@@ -122,6 +125,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   if (!documents) return answer({ ok: false, error: "invalid" }, 400);
 
   const ip = getClientIp(req);
+  // Before the limits, so a request without a pass never spends a family's slot.
+  if (!(await passesRobotCheck(req, ip))) return answer({ ok: false, error: "robot_check" }, 403);
   if (!perAddress.check(ip).ok) return answer({ ok: false, error: "rate_limited" }, 429);
   if (!perSchool.check(school).ok) {
     perAddress.forget(ip);

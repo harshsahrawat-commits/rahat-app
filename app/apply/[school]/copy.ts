@@ -310,6 +310,8 @@ export function applyCopy(t: Terms) {
       classUnavailable: `This ${t.Class} has just stopped taking applications. Go back to the first step and choose again.`,
       entryClosed: `Forms for this ${t.Class} aren't open now. Go back to the first step to see the dates.`,
       rateLimited: "Too many forms from this phone just now. Wait a few minutes and send again.",
+      // The "I'm not a robot" check could not finish, or the server refused its pass (#349).
+      robotCheck: "We couldn't check that you're a person. Try again in a moment, or use another browser; what you typed is kept.",
       notFound: "We couldn't find this school any more. Check the address on the school's poster.",
       failed: "Couldn't send just now. Check your connection and try again; what you typed is kept.",
     },

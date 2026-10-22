@@ -11,7 +11,7 @@ import CustomPointer from "./CustomPointer";
 import { MAIN_PAGES } from "./website-pages";
 
 
-export default function MarketingSite({ children }: { children: ReactNode }) {
+export default function MarketingSite({ children, robotCheckSiteKey }: { children: ReactNode; robotCheckSiteKey: string | null }) {
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -46,7 +46,7 @@ export default function MarketingSite({ children }: { children: ReactNode }) {
     </header>
     {children}
     <footer className="site-footer"><div className="footer-top"><Link className="wordmark" href="/" aria-label="Rahat home">Rahat</Link></div><div className="footer-bottom"><div className="footer-company"><p>Rahat is a product of TaskOrbit Technologies Private Limited.</p><p className="copyright">© 2026 Rahat. All rights reserved.</p></div><div className="footer-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div></div><p className="footer-note">Illustrations do not show the product interface.</p></footer>
-    <WaitlistDialog dialogRef={dialog} onClose={() => opener.current?.focus()} />
+    <WaitlistDialog dialogRef={dialog} onClose={() => opener.current?.focus()} robotCheckSiteKey={robotCheckSiteKey} />
     <AmbientMotion />
     <CustomPointer root={root} />
   </div>;

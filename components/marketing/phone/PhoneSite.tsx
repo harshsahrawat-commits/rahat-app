@@ -14,7 +14,7 @@ import Icon, { type IconName } from "./Icon";
 
 const PAGE_ICONS: Record<(typeof MAIN_PAGES)[number][0], IconName> = { "/": "house", "/meet-rahat": "layout-grid", "/our-journey": "route", "/trust": "shield-check" };
 
-export default function PhoneSite({ children }: { children: ReactNode }) {
+export default function PhoneSite({ children, robotCheckSiteKey }: { children: ReactNode; robotCheckSiteKey: string | null }) {
   // A phone page is built under /marketing/phone but shown at the website's own address, so either may
   // arrive here; both name the same page.
   const pathname = usePathname();
@@ -65,6 +65,6 @@ export default function PhoneSite({ children }: { children: ReactNode }) {
     <nav className="phone-tabs" aria-label="Main navigation">
       {MAIN_PAGES.map(([href, label]) => <Link key={href} href={href} aria-current={page === href ? "page" : undefined}><Icon name={PAGE_ICONS[href]} />{label}</Link>)}
     </nav>
-    <WaitlistDialog dialogRef={dialog} onClose={() => opener.current?.focus()} />
+    <WaitlistDialog dialogRef={dialog} onClose={() => opener.current?.focus()} robotCheckSiteKey={robotCheckSiteKey} />
   </div>;
 }
