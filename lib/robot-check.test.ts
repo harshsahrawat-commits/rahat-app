@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ROBOT_CHECK_HEADER, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
-import { passesRobotCheck, robotCheckEnforced, robotCheckSecret, TURNSTILE_TEST_SECRET } from "./robot-check";
+import { formsRobotCheckSiteKey, passesRobotCheck, robotCheckEnforced, robotCheckSecret, TURNSTILE_TEST_SECRET } from "./robot-check";
 
 const HOSTED = "https://buyjohsdepphcghazcdj.supabase.co";
 const LOCAL = "http://127.0.0.1:54321";
@@ -38,6 +38,16 @@ describe("robotCheckEnforced", () => {
 
   it("is on against the local stack, with Cloudflare's test keys", () => {
     expect(robotCheckEnforced({ NEXT_PUBLIC_SUPABASE_URL: LOCAL })).toBe(true);
+  });
+});
+
+describe("formsRobotCheckSiteKey", () => {
+  it("shows the forms' check only while the server checks it, so one key alone never holds a form up (found in review)", () => {
+    expect(formsRobotCheckSiteKey(BOTH)).toBe("0x4AAA-site");
+    // Only the site key: sign-in shows its check, the forms do not.
+    expect(formsRobotCheckSiteKey({ ...BOTH, TURNSTILE_SECRET_KEY: "" })).toBeNull();
+    expect(formsRobotCheckSiteKey({ ...BOTH, TURNSTILE_SITE_KEY: "" })).toBeNull();
+    expect(formsRobotCheckSiteKey({ NEXT_PUBLIC_SUPABASE_URL: LOCAL })).toBe(TURNSTILE_TEST_SITE_KEY);
   });
 });
 

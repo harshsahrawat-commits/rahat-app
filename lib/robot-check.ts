@@ -13,12 +13,12 @@ import { isLocalSupabase, robotCheckSiteKey, ROBOT_CHECK_HEADER } from "@/lib/fe
  * fresh and unused (Turnstile docs, "Server-side validation").
  *
  * A form is checked only while BOTH keys are set: the site key, which puts the
- * check on the page, and the secret, which lets the server ask Cloudflare. So
- * neither can be set "too early": with only the site key the token is sent
- * and not checked, and with only the secret there is no check on the page and
- * none on the server. Against the local stack both fall back to Cloudflare's
- * always-pass test keys, as sign-in's do, so a request with no token is
- * refused there too.
+ * check on the page, and the secret, which lets the server ask Cloudflare. The
+ * pages show the check on these forms only then too (formsRobotCheckSiteKey),
+ * so with one key alone a form neither waits for Cloudflare nor is refused,
+ * and deleting the secret puts the forms back as they were. Against the local
+ * stack both fall back to Cloudflare's always-pass test keys, as sign-in's do,
+ * so a request with no token is refused there too.
  *
  * Read on the server only. The secret comes from the environment at request
  * time and is never in a browser file (only NEXT_PUBLIC_ values are).
@@ -46,6 +46,16 @@ export function robotCheckSecret(env: Env = process.env): string | null {
 /** Whether the forms are checked: only with both keys (see above). */
 export function robotCheckEnforced(env: Env = process.env): boolean {
   return robotCheckSiteKey(env) !== null && robotCheckSecret(env) !== null;
+}
+
+/**
+ * The site key a public form's page shows the check with: the site key while
+ * the forms are checked, and none otherwise, so a form never waits for
+ * Cloudflare when its server would not ask (found in review). Sign-in uses
+ * robotCheckSiteKey alone, because Supabase, not Rahat, checks its token.
+ */
+export function formsRobotCheckSiteKey(env: Env = process.env): string | null {
+  return robotCheckEnforced(env) ? robotCheckSiteKey(env) : null;
 }
 
 /**
