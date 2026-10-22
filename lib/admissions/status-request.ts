@@ -7,13 +7,14 @@
  */
 
 import type { NextRequest } from "next/server";
+import { isJsonRequest } from "@/lib/json-request";
 import { readAccessCode, readReference } from "./access-code";
 
 export type StatusRequest = { reference: string; code: string | null; question: string | null };
 
 /** The body as the routes take it, or why not: not JSON, too large, or no reference that can be one. */
 export async function readStatusRequest(req: NextRequest, maxBytes = 4_096): Promise<StatusRequest | "invalid_request" | "too_large" | "invalid"> {
-  if (!(req.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) return "invalid_request";
+  if (!isJsonRequest(req.headers)) return "invalid_request";
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (Number.isFinite(declared) && declared > maxBytes) return "too_large";
   const raw = await req.text();

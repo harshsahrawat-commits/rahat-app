@@ -393,7 +393,7 @@
     "'About these numbers' pop-up: a table of national totals for 2024–25, how the 1:14 was worked out, page references and a link to the official report",
     "'Introducing Rahat, an AI-native operating system for your school to run on.' and 'Currently in development.', with 'Join Waitlist' and 'Meet Rahat →'",
     "Join Waitlist pop-up: 'Rahat is in development. Leave your details and we’ll let you know when your school can try it.' The fields are Your name, Your role (Teacher, Principal / Head, Admin / Office staff, Trustee / Owner, Parent, Other), Email, School and City (optional).",
-    "Field problems: 'Please add your name.', 'Pick a role.', 'Enter a valid email.', 'Which school?'. Form problems: 'Please wait a moment before trying again.', 'Couldn’t save your details. Please try again in a moment.', 'Couldn’t connect. Check your connection and try again.'",
+    "Field problems: 'Please add your name.', 'Pick a role.', 'Enter a valid email.', 'Which school?'. Form problems: 'Please wait a moment before trying again.', 'Couldn’t save your details. Please try again in a moment.', 'Couldn’t connect. Check your connection and try again.', 'We couldn’t check that you’re a person. Please try again in a moment, or use another browser.' The 'I'm not a robot' check starts when the form is first touched and shows a box only when Cloudflare is unsure.",
     "After joining: 'You’re on the waitlist, [first name].' with the email it was saved under and a 'Back to the website' button",
     "Footer: the wordmark, Privacy, Terms, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.' and 'Illustrations do not show the product interface.'"
    ],
@@ -412,9 +412,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     },
     {
      "label": "Close waitlist (× button)",
@@ -5857,7 +5857,7 @@
     "Step 6, Documents (all optional; 'you can also bring them to the school'; files aren't kept if you leave the page): the child's photo, the birth certificate (up to two pages) and, for a child who has been to school, the latest report card (up to three) and the Transfer Certificate (up to two, 'it can come later'); each with 'Choose a file' (then 'Add a page'), the file's name and size, and 'Remove'; a file that isn't JPEG, PNG or PDF, or is over 10 MB, is refused at once in words; for an entry-level form, 'Proof for your points': proof of address, of a parent's studies, of first or second child, of single parenthood or of community, for each claim made, with the originals to bring later",
     "Step 7: APAAR ID, PEN and Aadhaar, all optional, each with 'I'd rather not give this'; the child, Class and session to check ('This is a waiting-list entry.' when it is), and how many documents will upload; the declaration; 'Send the application' or 'Join the waiting list' ('Uploading documents (1 of 3)…' while the files go); for an entry-level form, 'Points claimed: 90 of 95, in the seats for brothers and sisters.'",
     "After sending: 'Application sent.' or 'You're on the waiting list.' with why, the reference number (ADM-XXXX-XXXX) to keep, whether a confirmation email went to the family's sign-in email, what happens next, a note when the age is outside the rule, 'Documents received: …' (or that some didn't upload, with 'Try the uploads again', or that they couldn't be taken and should be brought to the school), and 'Apply for another child'; for an entry-level application, that the school checks each claim against the originals and the day of the first list",
-    "Problems beside each field, such as 'Enter a 10-digit Indian mobile number.', 'Enter the 6-digit pincode.', 'Add an email for this person, or choose someone else.'; and after sending, 'Something in the form needs another look…', 'This Class has just stopped taking applications…', 'Too many forms from this phone just now…' or 'Couldn't send just now…'",
+    "Problems beside each field, such as 'Enter a 10-digit Indian mobile number.', 'Enter the 6-digit pincode.', 'Add an email for this person, or choose someone else.'; and after sending, 'Something in the form needs another look…', 'This Class has just stopped taking applications…', 'Too many forms from this phone just now…', 'We couldn't check that you're a person…' or 'Couldn't send just now…'. On the last step, the 'I'm not a robot' check shows a box only when Cloudflare is unsure.",
     "No header and no links. For an unknown school, the app's 'page not found'; if the form can't be read, 'The form isn't available just now.'; with no session at all, 'The school isn't taking applications here yet.'",
     "Under the heading, 'Applied already? Check your application →'. On the confirmation, the reference and, once, the private code ('Your private code K7QM-2XDP: with the reference number, it opens your application's own page. Keep it to yourself.') with 'Check your application →'; for an entry Class, that the school checks each claim against the proof uploaded and the originals come when a child offered a seat is admitted"
    ],
@@ -5912,9 +5912,9 @@
     },
     {
      "label": "Send the application / Join the waiting list",
-     "does": "Checks every step, then sends the form; the server decides between the application and the waiting list from the Class's state at that moment, saves it, emails the family's sign-in address, and gives one-time upload links; the phone then uploads each chosen file straight to the private bucket and has what arrived recorded",
+     "does": "Checks every step, then sends the form; the server decides between the application and the waiting list from the Class's state at that moment, saves it, emails the family's sign-in address, and gives one-time upload links; the phone then uploads each chosen file straight to the private bucket and has what arrived recorded. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/apply/[school], then app/api/apply/[school]/documents",
-     "at": "app/apply/[school]/ApplyForm.tsx:744"
+     "at": "app/apply/[school]/ApplyForm.tsx:786"
     },
     {
      "label": "Start again",
@@ -6065,7 +6065,7 @@
    "shows": [
     "The school's name, the heading 'Check your application', what opens it and '← Apply for admission'",
     "'Reference number' (filled in when the page is opened from the confirmation) and 'Private code', then 'Show my application'; 'That reference number and code don't match an application at this school. Check both, or ask for a new code below.' when they don't",
-    "'Lost the code?': 'Email me a new code', then always 'If that reference number is right, a new code is on its way to the family's email. It replaces the old one.'",
+    "'Lost the code?': 'Email me a new code', then always 'If that reference number is right, a new code is on its way to the family's email. It replaces the old one.' The 'I'm not a robot' check runs when the button is pressed and shows a box only when Cloudflare is unsure; if it cannot finish: 'We couldn't check that you're a person. Try again in a moment, or use another browser.'",
     "Opened: the child's name, the Class and session, the reference and how it stands ('Received on 5 Dec 2026. The school's office will look at it.', 'On the waiting list.…', 'Offered a seat.…', 'The school is not able to offer a place.' with the school's note, 'Admitted.…')",
     "For an entry Class: 'Your child's points': the seats applied for, each claim with the school's check ('Accepted', 'Not accepted: the address doesn't match the form', 'Being checked') and its points, 'Points as they stand: 75.'; the first list's day, or the place on it once up ('On the first list: waiting list 3 for the general seats.') with 'See the lists →'",
     "'Questions about the points': the days for them ('You can ask between 24 Jan 2027 and 3 Feb 2027.', 'You can ask now, until 3 Feb 2027.'), each question with the school's answer or 'Waiting for the school's answer.', and in a window 'Your question' with 'Send the question' (three waiting at most)",
@@ -6082,9 +6082,9 @@
     },
     {
      "label": "Email me a new code",
-     "does": "Makes a new code and emails it to the family's sign-in address, replacing the old one (at most every ten minutes); says the same whatever the reference",
+     "does": "Makes a new code and emails it to the family's sign-in address, replacing the old one (at most every ten minutes); says the same whatever the reference. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/apply/[school]/status/code/route.POST",
-     "at": "app/apply/[school]/status/StatusCheck.tsx:109"
+     "at": "app/apply/[school]/status/StatusCheck.tsx:131"
     },
     {
      "label": "Send the question",
@@ -6172,9 +6172,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     },
     {
      "label": "Close waitlist (× button)",
@@ -6304,9 +6304,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     },
     {
      "label": "Close waitlist (× button)",
@@ -6430,9 +6430,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     },
     {
      "label": "Close waitlist (× button)",
@@ -6551,9 +6551,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     },
     {
      "label": "Close waitlist (× button)",
@@ -6697,9 +6697,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     },
     {
      "label": "Close waitlist (× button)",
@@ -6829,9 +6829,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist",
+     "does": "Checks the fields, then saves name, role, email, school and city to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     },
     {
      "label": "Close waitlist (× button)",
@@ -6964,9 +6964,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves the person to the waitlist",
+     "does": "Checks the fields, then saves the person to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     }
    ],
    "leadsTo": [
@@ -7070,9 +7070,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves the person to the waitlist",
+     "does": "Checks the fields, then saves the person to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     }
    ],
    "leadsTo": [
@@ -7699,9 +7699,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves the person to the waitlist",
+     "does": "Checks the fields, then saves the person to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     }
    ],
    "leadsTo": [
@@ -7976,9 +7976,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves the person to the waitlist",
+     "does": "Checks the fields, then saves the person to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     }
    ],
    "leadsTo": [
@@ -8076,9 +8076,9 @@
     },
     {
      "label": "Join Waitlist (in the form; shows 'Joining…' while saving)",
-     "does": "Checks the fields, then saves the person to the waitlist",
+     "does": "Checks the fields, then saves the person to the waitlist. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45"
+     "at": "components/marketing/WaitlistDialog.tsx:62"
     }
    ],
    "leadsTo": [

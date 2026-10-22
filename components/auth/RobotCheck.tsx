@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { ROBOT_CHECK_HEADER } from "@/lib/feature-flags";
 
 /**
  * The "I'm not a robot" check on the sign-in page: a Cloudflare Turnstile widget
@@ -16,6 +17,11 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref
  * "Send a new code" is pressed (`onDemand`): a box appearing there by itself,
  * under "Sign in", would look like part of signing in. A token works once and
  * for five minutes, so each one is fetched afresh.
+ *
+ * Rahat's own public forms use it too (#349): the website's waitlist, a
+ * school's admission form and a new private code. Their token goes to Rahat's
+ * server in a header (robotCheckHeaders, below), which asks Cloudflare
+ * (lib/robot-check.ts).
  *
  * Cloudflare's own script, loaded from Cloudflare's address as its documentation
  * requires, with no npm package in between.
@@ -66,6 +72,17 @@ export type RobotCheckHandle = {
 };
 
 type Waiter = { resolve: (token: string) => void; reject: (error: Error) => void };
+
+/**
+ * The header that carries a fresh token to one of Rahat's own forms, or none
+ * where the page shows no check. Rejects when the check cannot finish; the form
+ * then says so and sends nothing.
+ */
+export async function robotCheckHeaders(siteKey: string | null, check: RobotCheckHandle | null): Promise<Record<string, string>> {
+  if (!siteKey) return {};
+  if (!check) throw new Error("turnstile_missing");
+  return { [ROBOT_CHECK_HEADER]: await check.takeToken() };
+}
 
 export default function RobotCheck({
   siteKey,

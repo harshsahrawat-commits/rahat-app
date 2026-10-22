@@ -71,7 +71,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -146,7 +146,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -221,7 +221,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -296,7 +296,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -371,7 +371,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -498,7 +498,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -573,7 +573,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -648,7 +648,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -723,7 +723,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -798,7 +798,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -873,7 +873,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -964,7 +964,7 @@
    "api": [
     {
      "route": "/api/waitlist",
-     "at": "components/marketing/WaitlistDialog.tsx:45",
+     "at": "components/marketing/WaitlistDialog.tsx:62",
      "from": "layout"
     }
    ]
@@ -9902,7 +9902,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}/status?reference=${encodeURIComponent(sent.reference)}",
      "pattern": "/apply/*/status",
-     "at": "app/apply/[school]/ApplyForm.tsx:412",
+     "at": "app/apply/[school]/ApplyForm.tsx:435",
      "from": "screen",
      "targets": [
       "/apply/[school]/status"
@@ -9912,7 +9912,7 @@
      "kind": "link",
      "written": "/apply/${slug}/lists?class=${klass.id}",
      "pattern": "/apply/*/lists",
-     "at": "app/apply/[school]/ApplyForm.tsx:1051",
+     "at": "app/apply/[school]/ApplyForm.tsx:1075",
      "from": "screen",
      "targets": [
       "/apply/[school]/lists"
@@ -9922,7 +9922,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}/status",
      "pattern": "/apply/*/status",
-     "at": "app/apply/[school]/page.tsx:60",
+     "at": "app/apply/[school]/page.tsx:61",
      "from": "screen",
      "targets": [
       "/apply/[school]/status"
@@ -9932,12 +9932,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/apply/[school]/page.tsx:34",
+     "at": "app/apply/[school]/page.tsx:35",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/apply/[school]/page.tsx:46",
+     "at": "app/apply/[school]/page.tsx:47",
      "from": "screen"
     }
    ],
@@ -9945,12 +9945,12 @@
    "api": [
     {
      "route": "/api/apply/*/documents",
-     "at": "app/apply/[school]/ApplyForm.tsx:262",
+     "at": "app/apply/[school]/ApplyForm.tsx:276",
      "from": "screen"
     },
     {
      "route": "/api/apply/*",
-     "at": "app/apply/[school]/ApplyForm.tsx:295",
+     "at": "app/apply/[school]/ApplyForm.tsx:317",
      "from": "screen"
     }
    ]
@@ -9966,7 +9966,7 @@
      "kind": "link",
      "written": "/apply/${view.school.slug}/lists",
      "pattern": "/apply/*/lists",
-     "at": "app/apply/[school]/status/StatusCheck.tsx:265",
+     "at": "app/apply/[school]/status/StatusCheck.tsx:292",
      "from": "screen",
      "targets": [
       "/apply/[school]/lists"
@@ -9976,7 +9976,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}",
      "pattern": "/apply/*",
-     "at": "app/apply/[school]/status/page.tsx:71",
+     "at": "app/apply/[school]/status/page.tsx:72",
      "from": "screen",
      "targets": [
       "/apply/[school]"
@@ -9986,12 +9986,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/apply/[school]/status/page.tsx:39",
+     "at": "app/apply/[school]/status/page.tsx:40",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/apply/[school]/status/page.tsx:58",
+     "at": "app/apply/[school]/status/page.tsx:59",
      "from": "screen"
     }
    ],
@@ -9999,7 +9999,7 @@
    "api": [
     {
      "route": "/api/apply/*/status*",
-     "at": "app/apply/[school]/status/StatusCheck.tsx:32",
+     "at": "app/apply/[school]/status/StatusCheck.tsx:46",
      "from": "screen"
     }
    ]
