@@ -2,7 +2,7 @@
 purpose: What the product map is, where its facts come from, and how it stays true to the code
 read_when: Adding, removing or changing a screen, a link between screens, or who can open a screen; or working from a change request made on the map
 kind: living
-verified: 2026-10-07 at 6371419
+verified: 2026-10-22 at 12f5583
 ---
 # The product map
 
@@ -37,13 +37,13 @@ So a change that adds, removes or rewires a screen updates both files in the sam
 
 ## The screenshots
 
-`scripts/product-map/capture.mjs` opens every screen as every kind of person on the local stack and photographs it, 1440 px wide and full length. The local seed has one sample person of each kind (`supabase/seed.sql`, its opening comment): the admin, principal, teacher, office, counsellor and Accounts accounts at Dev School, the parent, and `staff@other-school.test`, a principal at a second local school who stands for staff of another school. Each signs in through `/sign-in` with the code from Mailpit, as a person does. The ids a screen's address needs (a Class, the teacher's Section, the parent's child) are read from the links on the screens themselves.
+`scripts/product-map/capture.mjs` opens every screen as every kind of person on the local stack and photographs it, 1440 px wide and full length. The website's six phone screens are the exception (#346): a phone is shown them at the website's own addresses, and opened at their own `/marketing/phone` address they send the visitor on, so each is opened at the address it belongs to (`/trust` for `/marketing/phone/trust`), 360 by 800, in a phone browser that carries the person's sign-in. `openingOf` makes that choice with `websiteAddressOf` from `lib/website-design.ts`, which the script reads directly, so it needs Node 22.18 or newer. The local seed has one sample person of each kind (`supabase/seed.sql`, its opening comment): the admin, principal, teacher, office, counsellor and Accounts accounts at Dev School, the parent, and `staff@other-school.test`, a principal at a second local school who stands for staff of another school. Each signs in through `/sign-in` with the code from Mailpit, as a person does. The ids a screen's address needs (a Class, the teacher's Section, the parent's child) are read from the links on the screens themselves.
 
 Every visit is recorded as what really happened, in `screens.json`'s words: the screen opened, it sent the person on (the first place it sent them), it said who the page is for (`refused`: the honest refusal of #228, such as "This page is for the school's admin.", recognised by `REFUSAL` in the script, which a test keeps equal to `lib/school/refusal.ts`), or it said "This page doesn't exist." (`not-found`, now only for an address that names nothing). The script compares that with the screen's `access` list, exits 1 when they differ, and also lists any outcome `screens.json` expects that no visit produced. A few screens are opened a second time with an address that names nothing (`not-an-id`, an id no Class, Section, child or application has, a child of the school who is not the parent's), because `access` says what happens then too.
 
 The script drives the Google Chrome installed on the computer through `playwright-core`, which is not one of Rahat's dependencies: it is installed in a folder outside the repository, named in `PLAYWRIGHT_CORE_DIR`. The screenshots and `results.json` are written outside the repository too (by default `~/rahat-map-screenshots/<date>`), because they change with every run and the page is where they are shown. The commands are at the top of the script. Run it on a production build (`npm run build && npm start`) after `supabase db reset`; it refuses any address that is not this computer.
 
-`scripts/product-map/capture.test.ts` checks, in `npm test`, the part that needs no browser: matching an address to its screen and reading a visit's outcome.
+`scripts/product-map/capture.test.ts` checks, in `npm test`, the part that needs no browser: matching an address to its screen, reading a visit's outcome, and opening each phone screen at the address the middleware shows it at, in a window Next.js reads as a phone.
 
 ## The page
 
