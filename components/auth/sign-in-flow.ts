@@ -39,15 +39,21 @@ export const SIGN_IN_COPY = {
   whoParent: "Parent",
   send: "Send code",
   sending: "Sending…",
+  // Only for the limit on one network's requests, which every address meets
+  // alike; the limits on emails to one account are answered as a code sent.
   sendRateLimited: "Too many sign-in requests right now. Try again in a minute.",
-  // Public sign-ups are off (issue #59), and with them off Supabase refuses a
-  // code to an account that exists but was never confirmed. That is a setting-up
-  // mistake on our side, not the person's, and "couldn't find an account" would
-  // send them, and the office, looking in the wrong place.
-  accountNotReady: "This account isn't ready to sign in yet. Ask your school's office to check it.",
+  // The "I'm not a robot" check (components/auth/RobotCheck.tsx) could not
+  // finish, or Supabase refused its token. Usually a moment's wait fixes it; a
+  // browser Cloudflare cannot run needs another one.
+  robotCheckFailed: "We couldn't check that you're a person. Try again in a moment, or use another browser.",
   sendFailed: "Couldn't send the code. Try again in a moment.",
   codeHeading: "Enter your code.",
-  codeSentTo: "We sent a six-digit code to",
+  // The same words whether or not the address has an account (issue #352):
+  // "We sent a code" would be untrue for one that has none, and "no account"
+  // would tell a stranger which addresses belong to a school. The sentence is
+  // "If <address> has a Rahat account, a six-digit code is on its way."
+  codeSentIf: "If",
+  codeSentIfAccount: "has a Rahat account, a six-digit code is on its way.",
   codeFormLabel: "Enter your sign-in code",
   codeLabel: "Six-digit code",
   codeIncomplete: "Enter all six digits of the code.",
@@ -55,10 +61,9 @@ export const SIGN_IN_COPY = {
   verifying: "Signing in…",
   verifyRateLimited: "Too many tries. Wait a minute, then send a new code.",
   verifyFailed: "Couldn't check the code. Check your connection and try again.",
-  notArrived: "Didn't arrive?",
   resend: "Send a new code",
   resending: "Sending…",
-  resent: "We sent a new code. Only the newest one works.",
+  resent: "If there's a Rahat account, a new code is on its way. Only the newest one works.",
   // Unticked by default (owner's decision, 21 Sept 2026): the safe answer on the
   // shared computer in the staff room is the one nobody has to remember to give.
   remember: `Remember this device for ${REMEMBER_DAYS} days`,
@@ -73,14 +78,14 @@ export const SIGN_IN_COPY = {
     label: "Email",
     placeholder: "name@example.com",
     invalid: "That doesn't look like an email. Try again?",
-    // Nobody can make their own account (issue #59), so this sentence says who
-    // does, instead of a "Create an account" link to a door that is shut (#132).
-    unknownAccount:
-      "Couldn't find an account for that email. Accounts are made by your school or by the Rahat team. Ask your school's office.",
     howLong: `It works for ${TTL_MINUTES} minutes. You can read the email on any phone or computer.`,
     // Supabase answers a wrong code and an expired one identically, so one
     // sentence has to be true of both and say what to do about either.
     codeRejected: `That code didn't work. Check the digits, and make sure it's from the newest email. Codes last ${TTL_MINUTES} minutes.`,
+    // What a typo, or an address the school does not have, looks like now that
+    // the page no longer says "no account". Nobody can make their own account
+    // (issue #59), so it says who to ask, never "Create an account" (#132).
+    notArrived: "Didn't get it in two minutes? Check the spelling, or ask your school's office.",
     different: "Use a different email",
   },
   sms: {
@@ -88,11 +93,11 @@ export const SIGN_IN_COPY = {
     label: "Mobile number",
     placeholder: "98765 43210",
     invalid: "That doesn't look like a mobile number. Enter all 10 digits.",
-    unknownAccount: "Couldn't find an account for that number. Ask your school's office which number they have for you.",
     // How long a texted code lasts is the provider's and the dashboard's setting,
     // not ours, so the screen does not promise a number of minutes.
     howLong: "It works for a few minutes.",
     codeRejected: "That code didn't work. Check the digits, and make sure it's from the newest message.",
+    notArrived: "Didn't get it in two minutes? Check the number, or ask your school's office which number they have for you.",
     different: "Use a different number",
   },
 } as const;
@@ -168,17 +173,46 @@ function isRateLimit(err: AuthErrorLike): boolean {
   return err.status === 429 || /rate limit/i.test(err.message ?? "");
 }
 
-/** Asking for a code failed. */
-export function sendErrorMessage(err: AuthErrorLike, channel: Channel = "email"): string {
-  if (isRateLimit(err)) return SIGN_IN_COPY.sendRateLimited;
-  if (err.code === "signup_disabled") return SIGN_IN_COPY.accountNotReady;
-  // With shouldCreateUser false, an address or number with no account is refused
-  // rather than quietly signed up, so a typo never makes a junk account.
-  const unknownAccount =
-    err.status === 422 ||
+/**
+ * The refusals the page answers exactly as a code sent, because each one tells
+ * a stranger something about an address (issue #352):
+ *
+ * - otp_disabled: no account has this email or number. Rahat asks with
+ *   shouldCreateUser false, so a typo never quietly makes a junk account.
+ * - signup_disabled: an account exists but was never confirmed, which Supabase
+ *   refuses while public sign-ups are off (#59). Rahat's own screens make every
+ *   account confirmed, so only an account added by hand in the dashboard
+ *   without "Auto Confirm User" gets here; telling the person "not ready" would
+ *   tell a stranger the address is in Rahat (the owner's decision, 23 October
+ *   2026). docs/operations.md, "Adding a person by hand", gives the fix.
+ * - over_email_send_rate_limit and over_sms_send_rate_limit: a code went to
+ *   this account a moment ago (one a minute), or the hour's emails are spent.
+ *   Supabase checks these only once it has found an account, so "Too many
+ *   requests" for one address and the code step for another would tell, to
+ *   anyone who asks twice (found in review). The earlier code still works.
+ *
+ * Nothing else: any other refusal is a real failure, and a person with an
+ * account must not be left waiting for a code that is not coming. The limit on
+ * one network's requests (over_request_rate_limit) is met by every address
+ * alike, so it keeps its own sentence.
+ */
+export function answeredAsSent(err: AuthErrorLike): boolean {
+  return (
     err.code === "otp_disabled" ||
-    /signups? not allowed|not found/i.test(err.message ?? "");
-  return unknownAccount ? SIGN_IN_COPY[channel].unknownAccount : SIGN_IN_COPY.sendFailed;
+    err.code === "signup_disabled" ||
+    err.code === "over_email_send_rate_limit" ||
+    err.code === "over_sms_send_rate_limit" ||
+    /signups not allowed for (otp|this instance)|for security purposes, you can only request this after|email rate limit exceeded/i.test(
+      err.message ?? "",
+    )
+  );
+}
+
+/** Asking for a code failed, for any reason but the two answeredAsSent hides. */
+export function sendErrorMessage(err: AuthErrorLike): string {
+  if (isRateLimit(err)) return SIGN_IN_COPY.sendRateLimited;
+  if (err.code === "captcha_failed") return SIGN_IN_COPY.robotCheckFailed;
+  return SIGN_IN_COPY.sendFailed;
 }
 
 /** Checking a typed code failed. */

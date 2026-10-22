@@ -189,7 +189,7 @@ begin
   -- 1b. The parent's auth user: an email AND a phone, both confirmed, with one
   --     identity for each. Same rule for the token columns as above. Confirmed
   --     matters: with public sign-ups off, an unconfirmed account is refused a
-  --     code ("This account isn't ready to sign in yet").
+  --     code (the page moves on to the code step, but no email comes).
   insert into auth.users (
     instance_id, id, aud, role, email, email_confirmed_at, phone, phone_confirmed_at,
     raw_app_meta_data, raw_user_meta_data, created_at, updated_at,

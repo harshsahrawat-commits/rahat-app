@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
-import { phoneSignInEnabled } from "@/lib/feature-flags";
+import { phoneSignInEnabled, robotCheckSiteKey } from "@/lib/feature-flags";
 import { signInFailureMessage } from "@/lib/sign-in-failures";
 
 export const metadata: Metadata = {
@@ -29,6 +29,7 @@ export default async function SignInPage({
             next={next}
             initialError={signInFailureMessage(error)}
             phoneSignIn={phoneSignInEnabled()}
+            robotCheckSiteKey={robotCheckSiteKey()}
           />
         </div>
       </div>

@@ -6,6 +6,7 @@ import {
   SIGN_IN_COPY,
   initialState,
   isCompleteCode,
+  answeredAsSent,
   normaliseCode,
   normaliseEmail,
   parsePending,
@@ -96,30 +97,57 @@ describe("resendWaitSentence", () => {
   });
 });
 
-describe("sendErrorMessage", () => {
-  it("says the account is unknown when Supabase refuses to sign a stranger up", () => {
-    expect(sendErrorMessage({ status: 422, code: "otp_disabled" })).toBe(SIGN_IN_COPY.email.unknownAccount);
-    expect(sendErrorMessage({ message: "Signups not allowed for otp" })).toBe(SIGN_IN_COPY.email.unknownAccount);
+describe("answeredAsSent", () => {
+  it("hides an address with no account behind the code step (issue #352)", () => {
+    // What the local stack answered on 23 October 2026 for an address with no account.
+    expect(answeredAsSent({ status: 422, code: "otp_disabled", message: "Signups not allowed for otp" })).toBe(true);
+    expect(answeredAsSent({ message: "Signups not allowed for otp" })).toBe(true);
   });
 
-  it("tells an account that exists but was never confirmed that it is not ready — not that it does not exist", () => {
-    // What Supabase answers once public sign-ups are off (issue #59). It also
-    // arrives as a 422, so it has to be recognised before the unknown-account rule.
-    const refused = { status: 422, code: "signup_disabled", message: "Signups not allowed for this instance" };
-    expect(sendErrorMessage(refused)).toBe(SIGN_IN_COPY.accountNotReady);
-    expect(sendErrorMessage(refused, "sms")).toBe(SIGN_IN_COPY.accountNotReady);
-    expect(SIGN_IN_COPY.accountNotReady).toMatch(/school's office/);
+  it("hides an account that exists but was never confirmed the same way (the owner, 23 October 2026)", () => {
+    // What Supabase answers for one while public sign-ups are off (issue #59).
+    expect(answeredAsSent({ status: 422, code: "signup_disabled", message: "Signups not allowed for this instance" })).toBe(true);
+    expect(answeredAsSent({ message: "Signups not allowed for this instance" })).toBe(true);
+  });
+
+  it("hides the limits on codes to one account, which only an address with an account can meet (found in review)", () => {
+    // Asking twice within a minute: a real address got "Too many requests", an
+    // unknown one the code step, so asking twice told which was which.
+    expect(answeredAsSent({ status: 429, code: "over_email_send_rate_limit", message: "For security purposes, you can only request this after 52 seconds." })).toBe(true);
+    expect(answeredAsSent({ status: 429, code: "over_email_send_rate_limit", message: "Email rate limit exceeded" })).toBe(true);
+    expect(answeredAsSent({ status: 429, code: "over_sms_send_rate_limit" })).toBe(true);
+    expect(answeredAsSent({ status: 429, message: "For security purposes, you can only request this after 52 seconds." })).toBe(true);
+  });
+
+  it("hides nothing else, so a person with an account is never left waiting for a code that is not coming", () => {
+    expect(answeredAsSent({ status: 422, code: "validation_failed" })).toBe(false);
+    expect(answeredAsSent({ status: 400, code: "captcha_failed" })).toBe(false);
+    // One network asking too often: every address meets it alike, so it tells nothing.
+    expect(answeredAsSent({ status: 429, code: "over_request_rate_limit", message: "Request rate limit reached" })).toBe(false);
+    expect(answeredAsSent({ status: 500, message: "Error sending magic link email" })).toBe(false);
+    expect(answeredAsSent({ status: 0, message: "Failed to fetch" })).toBe(false);
+    expect(answeredAsSent({})).toBe(false);
+  });
+});
+
+describe("sendErrorMessage", () => {
+  it("asks the person to try again when the robot check fails, or Supabase refuses its token", () => {
+    // Supabase's answer to a request with no token, or a spent or forged one.
+    expect(sendErrorMessage({ status: 400, code: "captcha_failed" })).toBe(SIGN_IN_COPY.robotCheckFailed);
+    expect(SIGN_IN_COPY.robotCheckFailed).toMatch(/try again/i);
   });
 
   it("asks for patience on a rate limit, and checks that before anything else", () => {
-    expect(sendErrorMessage({ status: 429, code: "over_email_send_rate_limit" })).toBe(SIGN_IN_COPY.sendRateLimited);
-    expect(sendErrorMessage({ message: "email rate limit exceeded" })).toBe(SIGN_IN_COPY.sendRateLimited);
+    expect(sendErrorMessage({ status: 429, code: "over_request_rate_limit", message: "Request rate limit reached" })).toBe(SIGN_IN_COPY.sendRateLimited);
+    expect(sendErrorMessage({ status: 429 })).toBe(SIGN_IN_COPY.sendRateLimited);
   });
 
   it("falls back to a calm sentence for anything else, including no network", () => {
     expect(sendErrorMessage({})).toBe(SIGN_IN_COPY.sendFailed);
     expect(sendErrorMessage({ status: 500 })).toBe(SIGN_IN_COPY.sendFailed);
     expect(sendErrorMessage({ status: 0, message: "Failed to fetch" })).toBe(SIGN_IN_COPY.sendFailed);
+    // A 422 is no longer read as "no account": only answeredAsSent decides that.
+    expect(sendErrorMessage({ status: 422, code: "validation_failed" })).toBe(SIGN_IN_COPY.sendFailed);
   });
 });
 
@@ -200,9 +228,9 @@ describe("reduce", () => {
   it("stays on the email step with the sentence when asking fails", () => {
     const failed = reduce(reduce(initialState(null), { type: "send_started" }), {
       type: "failed",
-      message: SIGN_IN_COPY.email.unknownAccount,
+      message: SIGN_IN_COPY.sendFailed,
     });
-    expect(failed).toMatchObject({ step: "identify", busy: null, error: SIGN_IN_COPY.email.unknownAccount });
+    expect(failed).toMatchObject({ step: "identify", busy: null, error: SIGN_IN_COPY.sendFailed });
   });
 
   it("normalises the code as it is typed and clears the last error", () => {
@@ -286,13 +314,11 @@ describe("the second channel — a parent's mobile number", () => {
     expect(initialChannel(undefined, true)).toBe("email");
   });
 
-  it("has its own sentences for an unknown number and a refused code", () => {
-    expect(sendErrorMessage({ status: 422, code: "otp_disabled" }, "sms")).toBe(SIGN_IN_COPY.sms.unknownAccount);
-    expect(SIGN_IN_COPY.sms.unknownAccount).toMatch(/school's office/);
+  it("has its own sentences for a code that never came and a refused code", () => {
+    expect(SIGN_IN_COPY.sms.notArrived).toMatch(/Check the number, or ask your school's office/);
     expect(verifyErrorMessage({ status: 403, code: "otp_expired" }, "sms")).toBe(SIGN_IN_COPY.sms.codeRejected);
     expect(SIGN_IN_COPY.sms.codeRejected).toMatch(/newest message/);
     // The shared ones do not depend on the channel.
-    expect(sendErrorMessage({ status: 429 }, "sms")).toBe(SIGN_IN_COPY.sendRateLimited);
     expect(verifyErrorMessage({}, "sms")).toBe(SIGN_IN_COPY.verifyFailed);
   });
 
@@ -344,15 +370,32 @@ describe("the first step's words", () => {
     expect(SIGN_IN_COPY.email.placeholder).toBe("name@example.com");
   });
 
-  it("says who makes accounts when an email has none, and where to ask", () => {
-    expect(SIGN_IN_COPY.email.unknownAccount).toBe(
-      "Couldn't find an account for that email. Accounts are made by your school or by the Rahat team. Ask your school's office.",
+  it("says where to ask when a code never comes, without saying whether the address has an account (issue #352)", () => {
+    expect(SIGN_IN_COPY.email.notArrived).toBe(
+      "Didn't get it in two minutes? Check the spelling, or ask your school's office.",
     );
   });
 
   it("offers no way to make an account, because nobody can make their own", () => {
     const all = JSON.stringify(SIGN_IN_COPY);
     expect(all).not.toMatch(/create an account|new to rahat|sign up/i);
+  });
+});
+
+// ── The same answer for every address (issue #352) ───────────────────────────
+describe("an address with no account", () => {
+  const all = JSON.stringify(SIGN_IN_COPY);
+
+  it("is never named as one: no sentence tells a stranger which addresses have an account", () => {
+    expect(all).not.toMatch(/couldn't find|no account|not found|doesn't exist|isn't registered|isn't ready/i);
+  });
+
+  it("gets the code step like any other, which promises a code only if the account exists", () => {
+    expect(`${SIGN_IN_COPY.codeSentIf} priya@school.in ${SIGN_IN_COPY.codeSentIfAccount}`).toBe(
+      "If priya@school.in has a Rahat account, a six-digit code is on its way.",
+    );
+    expect(SIGN_IN_COPY.resent).toMatch(/^If there's a Rahat account/);
+    expect(all).not.toMatch(/We sent/);
   });
 });
 

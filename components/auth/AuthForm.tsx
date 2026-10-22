@@ -3,11 +3,13 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import RobotCheck, { type RobotCheckHandle } from "./RobotCheck";
 import { createClient, rememberNextSignIn } from "@/lib/supabase/client";
 import { viaEntry } from "@/lib/redirects";
 import {
   PENDING_STORAGE_KEY,
   SIGN_IN_COPY as COPY,
+  answeredAsSent,
   displayIdentifier,
   initialChannel,
   initialState,
@@ -55,11 +57,17 @@ export default function AuthForm({
   next,
   initialError,
   phoneSignIn = false,
+  robotCheckSiteKey = null,
 }: {
   next?: string;
   initialError: string | null;
   /** Offer parents' phone sign-in. Decided on the server (lib/feature-flags.ts). */
   phoneSignIn?: boolean;
+  /**
+   * The Cloudflare Turnstile site key, from the server (lib/feature-flags.ts).
+   * Without one there is no robot check and no token, exactly as before it.
+   */
+  robotCheckSiteKey?: string | null;
 }) {
   const [state, dispatch] = useReducer(reduce, null, () =>
     initialState(initialError, initialChannel(next, phoneSignIn)),
@@ -73,6 +81,8 @@ export default function AuthForm({
   // field re-sending a code Supabase has just refused.
   const verifying = useRef(false);
   const lastAutoTried = useRef("");
+  // The robot check shown on the current step; each step has its own.
+  const robotCheck = useRef<RobotCheckHandle>(null);
 
   // Coming back after the phone reloaded the tab: return to the code step. Never
   // when the page was opened with an error to read.
@@ -126,6 +136,19 @@ export default function AuthForm({
 
   async function requestCode(channel: Channel, identifier: string, resend: boolean) {
     dispatch({ type: resend ? "resend_started" : "send_started" });
+    // With the robot check on, Supabase refuses a request without a fresh token
+    // from it, the first code and every new one alike. Without a site key there
+    // is no check and no token, and Supabase must not be asking for one either
+    // (docs/operations.md, "The robot check on sign-in", says in what order).
+    let captchaToken: string | undefined;
+    if (robotCheckSiteKey) {
+      try {
+        captchaToken = await robotCheck.current?.takeToken();
+      } catch {
+        dispatch({ type: "failed", message: COPY.robotCheckFailed });
+        return;
+      }
+    }
     const supabase = createClient();
     // An unknown email or number is refused instead of silently signed up — a
     // typo never quietly makes a junk account. Accounts are made by the school.
@@ -136,10 +159,15 @@ export default function AuthForm({
     const emailRedirectTo = `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`;
     const { error } =
       channel === "sms"
-        ? await supabase.auth.signInWithOtp({ phone: identifier, options: { shouldCreateUser } })
-        : await supabase.auth.signInWithOtp({ email: identifier, options: { emailRedirectTo, shouldCreateUser } });
-    if (error) {
-      dispatch({ type: "failed", message: sendErrorMessage(error, channel) });
+        ? await supabase.auth.signInWithOtp({ phone: identifier, options: { shouldCreateUser, captchaToken } })
+        : await supabase.auth.signInWithOtp({
+            email: identifier,
+            options: { emailRedirectTo, shouldCreateUser, captchaToken },
+          });
+    // An address with no account, or one never confirmed, is answered as a code
+    // sent, so the page never tells a stranger which addresses have one (#352).
+    if (error && !answeredAsSent(error)) {
+      dispatch({ type: "failed", message: sendErrorMessage(error) });
       return;
     }
     const at = Date.now();
@@ -224,10 +252,10 @@ export default function AuthForm({
           {COPY.codeHeading}
         </h2>
         <p id="code-help" className="mt-3 text-muted text-[18px] leading-[1.6]">
-          {COPY.codeSentTo}{" "}
-          {/* One unit with its full stop: the address moves to the next line whole, and only one longer than a line is split. */}
-          <span className="inline-block max-w-full wrap-anywhere"><span className="text-text">{displayIdentifier(state.channel, state.identifier)}</span>.</span>{" "}
-          {COPY[state.channel].howLong}
+          {COPY.codeSentIf}{" "}
+          {/* One unit: the address moves to the next line whole, and only one longer than a line is split. */}
+          <span className="inline-block max-w-full wrap-anywhere text-text">{displayIdentifier(state.channel, state.identifier)}</span>{" "}
+          {COPY.codeSentIfAccount} {COPY[state.channel].howLong}
         </p>
 
         <form
@@ -288,8 +316,9 @@ export default function AuthForm({
           </Button>
         </form>
 
-        <p className="mt-8 text-muted text-[15px]">
-          {COPY.notArrived}{" "}
+        <p className="mt-8 text-muted text-[15px]">{COPY[state.channel].notArrived}</p>
+        {robotCheckSiteKey ? <RobotCheck ref={robotCheck} siteKey={robotCheckSiteKey} onDemand /> : null}
+        <p className="mt-3 text-muted text-[15px]">
           {wait > 0 ? (
             resendWaitSentence(wait)
           ) : (
@@ -406,6 +435,7 @@ export default function AuthForm({
 
         {errorLine}
         {rememberBox}
+        {robotCheckSiteKey ? <RobotCheck ref={robotCheck} siteKey={robotCheckSiteKey} /> : null}
 
         <Button type="submit" fullWidth size="large" disabled={busy} className="mt-6">
           <span className="transition-opacity duration-150">
