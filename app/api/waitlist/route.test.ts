@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { POST } from "./route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendWaitlistConfirmation } from "@/lib/waitlist-email";
+import { passesRobotCheck } from "@/lib/robot-check";
 
 // The route persists via the service-role Supabase client and sends a
 // best-effort confirmation email. Both are mocked here so the suite stays a
@@ -10,9 +11,12 @@ import { sendWaitlistConfirmation } from "@/lib/waitlist-email";
 // integration suite, and the real email by lib/waitlist-email.test.ts.
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/waitlist-email", () => ({ sendWaitlistConfirmation: vi.fn() }));
+// The check itself is tested in lib/robot-check.test.ts; here, what the route does with its answer.
+vi.mock("@/lib/robot-check", () => ({ passesRobotCheck: vi.fn() }));
 
 const mockedCreateAdmin = vi.mocked(createAdminClient);
 const mockedSendEmail = vi.mocked(sendWaitlistConfirmation);
+const mockedRobotCheck = vi.mocked(passesRobotCheck);
 
 // Wire createAdminClient() to a fake client whose .from("waitlist").insert()
 // resolves to `result`. Returns the insert spy for asserting the stored row.
@@ -53,6 +57,7 @@ beforeEach(() => {
   // Default: a fresh successful insert and a no-op email.
   wireInsert({ error: null });
   mockedSendEmail.mockResolvedValue({ ok: false, skipped: true });
+  mockedRobotCheck.mockResolvedValue(true);
 });
 
 describe("POST /api/waitlist", () => {
@@ -75,6 +80,27 @@ describe("POST /api/waitlist", () => {
   it("rejects malformed JSON with 400", async () => {
     const res = await POST(makeReq("{not json", { "x-real-ip": "10.0.0.3" }));
     expect(res.status).toBe(400);
+  });
+
+  it("answers JSON that is not an object (null, a number, a list) with 400, not a crash (#353)", async () => {
+    const insert = wireInsert({ error: null });
+    for (const [i, raw] of ["null", "42", '"text"', "[]", '[{"contact":"a@b.com"}]'].entries()) {
+      const res = await POST(makeReq(raw, { "x-real-ip": `10.0.3.${i}` }));
+      expect(res.status, raw).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, error: "invalid_request" });
+    }
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("takes only the JSON media type, not a type that merely contains the words (#353)", async () => {
+    const loose = await POST(
+      makeReq({ contact: "a@b.com" }, { "content-type": "application/x-www-form-urlencoded; x=application/json", "x-real-ip": "10.0.4.1" }),
+    );
+    expect(loose.status).toBe(415);
+    const withCharset = await POST(
+      makeReq({ contact: "charset@example.com" }, { "content-type": "application/json; charset=utf-8", "x-real-ip": "10.0.4.2" }),
+    );
+    expect(withCharset.status).toBe(200);
   });
 
   it("rejects an invalid contact with 400 (shared classifyContact)", async () => {
@@ -124,11 +150,26 @@ describe("POST /api/waitlist", () => {
         { "x-real-ip": "10.0.0.13" },
       ),
     );
+    // The school is saved, but never put into the email (#349).
     expect(mockedSendEmail).toHaveBeenCalledWith({
       to: "asha@example.com",
       name: "Asha",
-      school: "Green Valley",
     });
+  });
+
+  it("refuses a signup without the robot check's pass: nothing saved, no email, no slot spent (#349)", async () => {
+    const insert = wireInsert({ error: null });
+    mockedRobotCheck.mockResolvedValue(false);
+    const ip = { "x-real-ip": "10.0.0.40" };
+    const res = await POST(makeReq({ contact: "bot@example.com" }, ip));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, error: "robot_check" });
+    expect(insert).not.toHaveBeenCalled();
+    expect(mockedSendEmail).not.toHaveBeenCalled();
+    expect(mockedRobotCheck).toHaveBeenCalledWith(expect.anything(), "10.0.0.40");
+    // The refused try did not take the 30-second slot.
+    mockedRobotCheck.mockResolvedValue(true);
+    expect((await POST(makeReq({ contact: "person@example.com" }, ip))).status).toBe(200);
   });
 
   it("treats a duplicate contact (23505) as success without re-sending the email", async () => {

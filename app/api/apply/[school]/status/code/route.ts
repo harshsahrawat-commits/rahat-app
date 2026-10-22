@@ -4,6 +4,7 @@ import { readStatusRequest } from "@/lib/admissions/status-request";
 import { getClientIp } from "@/lib/client-ip";
 import { sendStatusCode } from "@/lib/email/status-code";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { passesRobotCheck } from "@/lib/robot-check";
 import { SLUG_PATTERN } from "@/lib/school/reserved-slugs";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -14,7 +15,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * its sign-in; this answer never says whether the reference exists or where
  * the email went, so it can't be used to learn either. The database changes a
  * code at most every ten minutes (set_admission_code), so nobody can keep a
- * family's code changing; three asks an hour from one address are plenty.
+ * family's code changing; three asks an hour from one address are plenty. The
+ * "I'm not a robot" check (#349, lib/robot-check.ts) keeps a script from
+ * sending these emails at all.
  */
 
 export const runtime = "nodejs";
@@ -22,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 const perAddress = createRateLimiter({ windowMs: 60 * 60_000, max: 3 });
 
-type Answer = { ok: true } | { ok: false; error: "invalid_request" | "too_large" | "not_found" | "invalid" | "rate_limited" };
+type Answer = { ok: true } | { ok: false; error: "invalid_request" | "too_large" | "not_found" | "invalid" | "robot_check" | "rate_limited" };
 const answer = (body: Answer, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } });
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ school: string }> }) {
@@ -33,7 +36,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   if (asked === "invalid_request") return answer({ ok: false, error: "invalid_request" }, 400);
   if (asked === "invalid") return answer({ ok: false, error: "invalid" }, 400);
 
-  if (!perAddress.check(getClientIp(req)).ok) return answer({ ok: false, error: "rate_limited" }, 429);
+  const ip = getClientIp(req);
+  // Before the limit, so a request without a pass never spends a family's ask.
+  if (!(await passesRobotCheck(req, ip))) return answer({ ok: false, error: "robot_check" }, 403);
+  if (!perAddress.check(ip).ok) return answer({ ok: false, error: "rate_limited" }, 429);
 
   try {
     const code = newAccessCode();

@@ -23,6 +23,11 @@ export function phoneSignInEnabled(env: Env = process.env): boolean {
 // "Testing"). supabase/config.toml pairs it with the matching test secret.
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 
+// The request header that carries the check's token to Rahat's own public forms
+// (the waitlist, the admission form, a new private code), which check it on the
+// server (lib/robot-check.ts). Sign-in sends its token to Supabase instead.
+export const ROBOT_CHECK_HEADER = "x-turnstile-token";
+
 /**
  * The site key of the "I'm not a robot" check on the sign-in page, a Cloudflare
  * Turnstile widget (issue #352), or null for no check.
@@ -41,7 +46,8 @@ export function robotCheckSiteKey(env: Env = process.env): string | null {
   return isLocalSupabase(env.NEXT_PUBLIC_SUPABASE_URL) ? TURNSTILE_TEST_SITE_KEY : null;
 }
 
-function isLocalSupabase(url: string | undefined): boolean {
+/** Whether the app talks to the local Supabase stack, not a hosted project. */
+export function isLocalSupabase(url: string | undefined): boolean {
   try {
     const { hostname } = new URL(url ?? "");
     return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]";

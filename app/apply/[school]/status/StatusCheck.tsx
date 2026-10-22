@@ -10,7 +10,8 @@
  * with a box to ask while the school takes questions.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import RobotCheck, { robotCheckHeaders, type RobotCheckHandle } from "@/components/auth/RobotCheck";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
 import { istDayOf, laterList, nextQueryWindow, standingPoints, stepOf, waitingQuestions, type StatusView } from "@/lib/admissions/status-view";
@@ -18,7 +19,18 @@ import { formatDate } from "@/lib/dates";
 import type { Terms } from "@/lib/terms";
 import { statusCopy, type StatusCopy } from "./copy";
 
-export default function StatusCheck({ slug, initialReference, terms }: { slug: string; initialReference: string; terms: Terms }) {
+export default function StatusCheck({
+  slug,
+  initialReference,
+  terms,
+  robotCheckSiteKey,
+}: {
+  slug: string;
+  initialReference: string;
+  terms: Terms;
+  /** The "I'm not a robot" check's site key, from the server (#349); none, no check. */
+  robotCheckSiteKey: string | null;
+}) {
   const copy = statusCopy(terms);
   const [reference, setReference] = useState(initialReference);
   const [code, setCode] = useState("");
@@ -27,11 +39,13 @@ export default function StatusCheck({ slug, initialReference, terms }: { slug: s
   const [busy, setBusy] = useState(false);
   const [lostDone, setLostDone] = useState<string | null>(null);
   const [lostBusy, setLostBusy] = useState(false);
+  // Only a new code is emailed, so only that asks for the check, and only when pressed.
+  const robotCheck = useRef<RobotCheckHandle>(null);
 
-  const post = async (path: string, body: Record<string, string>) => {
+  const post = async (path: string, body: Record<string, string>, headers: Record<string, string> = {}) => {
     const res = await fetch(`/api/apply/${slug}/status${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
     return { status: res.status, body: (await res.json().catch(() => null)) as { ok: boolean; status?: StatusView; error?: string } | null };
@@ -57,9 +71,17 @@ export default function StatusCheck({ slug, initialReference, terms }: { slug: s
       return;
     }
     setLostBusy(true);
+    let check: Record<string, string>;
     try {
-      const { status } = await post("/code", { reference });
-      setLostDone(status === 429 ? copy.rateLimited : status === 400 ? copy.unknown : copy.lost.done);
+      check = await robotCheckHeaders(robotCheckSiteKey, robotCheck.current);
+    } catch {
+      setLostDone(copy.robotCheck);
+      setLostBusy(false);
+      return;
+    }
+    try {
+      const { status } = await post("/code", { reference }, check);
+      setLostDone(status === 429 ? copy.rateLimited : status === 403 ? copy.robotCheck : status === 400 ? copy.unknown : copy.lost.done);
     } catch {
       setLostDone(copy.failed);
     } finally {
@@ -109,6 +131,11 @@ export default function StatusCheck({ slug, initialReference, terms }: { slug: s
         <SecondaryButton type="button" busy={lostBusy} onClick={() => void askForCode()}>
           {lostBusy ? copy.lost.sending : copy.lost.button}
         </SecondaryButton>
+        {robotCheckSiteKey ? (
+          <div className="w-full max-w-[400px]">
+            <RobotCheck ref={robotCheck} siteKey={robotCheckSiteKey} onDemand />
+          </div>
+        ) : null}
         <FormMessage done={lostDone} />
       </section>
     </div>

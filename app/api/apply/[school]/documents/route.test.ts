@@ -16,11 +16,11 @@ function wire(result: { data?: unknown; error?: unknown }) {
 }
 
 let ip = 0;
-function post(body: unknown, school = "sunrise") {
+function post(body: unknown, school = "sunrise", contentType = "application/json") {
   ip += 1;
   const req = new NextRequest(`http://localhost/api/apply/${school}/documents`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-real-ip": `10.2.0.${ip}` },
+    headers: { "content-type": contentType, "x-real-ip": `10.2.0.${ip}` },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
   return POST(req, { params: Promise.resolve({ school }) });
@@ -37,6 +37,14 @@ describe("POST /api/apply/<school>/documents", () => {
     const res = await post({ reference: "ADM-7F3A-91C2" });
     expect(await res.json()).toEqual({ ok: true, received: [{ kind: "photo", n: 1 }] });
     expect(rpc).toHaveBeenCalledWith("record_application_documents", { p_slug: "sunrise", p_reference: "ADM-7F3A-91C2" });
+  });
+
+  it("takes only the JSON media type, not a type that merely contains the words (#353)", async () => {
+    const rpc = wire({ data: [] });
+    expect((await post({ reference: "ADM-7F3A-91C2" }, "sunrise", "application/x-www-form-urlencoded; x=application/json")).status).toBe(415);
+    expect(rpc).not.toHaveBeenCalled();
+    wire({ data: [{ kind: "photo", n: 1 }] });
+    expect((await post({ reference: "ADM-7F3A-91C2" }, "sunrise", "application/json; charset=utf-8")).status).toBe(200);
   });
 
   it("refuses anything that isn't a reference, and an unknown one", async () => {

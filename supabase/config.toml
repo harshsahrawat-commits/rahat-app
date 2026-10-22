@@ -175,7 +175,14 @@ site_url = "http://127.0.0.1:3000"
 # path and query under that origin.
 additional_redirect_urls = ["http://localhost:3000/**", "http://127.0.0.1:3000/**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
-jwt_expiry = 3600
+# Rahat: 15 minutes (#354, the owner's decision, 23 October 2026). Signing out,
+# and the 12-hour and 90-day limits, end the session, but an access token
+# already copied keeps working against the database until it runs out, so it
+# should run out soon. The browser renews it silently. Supabase advises staying
+# above 5 minutes (supabase.com/docs/guides/auth/sessions). Hosted must say the
+# same: Authentication -> Sessions, access token expiry 900 seconds
+# (docs/operations.md, "Hosted settings read in the dashboard").
+jwt_expiry = 900
 # JWT issuer URL. If not set, defaults to auth.external_url.
 # jwt_issuer = ""
 # Path to JWT signing key. DO NOT commit your signing keys file to git.
