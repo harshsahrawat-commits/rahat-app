@@ -41,7 +41,10 @@ export async function middleware(request: NextRequest) {
   const phonePage = phonePageFor(path, userAgent(request).device.type);
   const response = await updateSession(request, phonePage ? new URL(phonePage + request.nextUrl.search, request.url) : undefined);
   // The same address answers a phone and a computer differently, so a shared
-  // cache must keep the two apart.
+  // cache must keep the two apart. Next.js 15.5 sets the Vary of its own pages
+  // itself (next/dist/build/templates/app-page.js), so `next start` drops this;
+  // Vercel's cache does not depend on it, because this runs before that cache
+  // and each design is kept under its own path.
   if (isWebsitePage(path)) response.headers.set("Vary", "User-Agent");
   return response;
 }

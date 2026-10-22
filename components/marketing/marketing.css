@@ -171,7 +171,7 @@
     @media(prefers-reduced-motion:reduce) { .marketing-site *,.marketing-site *:before,.marketing-site *:after { animation:none!important; transition:none!important; } .marketing-site .action:hover,.marketing-site .action:active,.marketing-site .change-note:hover,.marketing-site .text-link:hover .arrow,.marketing-site .cursor-arrow svg { transform:none!important; } }
     @media(min-width:1750px) { .marketing-site .hero { padding-block:95px; } }
     @media(max-width:1100px) { .marketing-site .site-header { gap:20px; } .marketing-site .hero { gap:30px; } .marketing-site h1 { font-size:clamp(42px,4.6vw,54px); } .marketing-site .change { gap:30px; } .marketing-site .change-note { padding:28px; } }
-    @media(max-width:760px) { .marketing-site .site-header { padding-block:24px; } .marketing-site .wordmark { font-size:32px; } .marketing-site .header-action { display:none; } .marketing-site .hero,.marketing-site .change { grid-template-columns:1fr; } .marketing-site .hero { padding-block:42px 45px; gap:30px; } .marketing-site h1 { font-size:clamp(38px,6.8vw,52px); line-height:1.2; } .marketing-site .hero-art { max-width:640px; } .marketing-site .change { padding-block:42px 50px; gap:30px; } .marketing-site .change-art { order:2; } .marketing-site .change-note { order:1; } .marketing-site h2 { font-size:31px; } .marketing-site .introduction { font-size:20px; } .marketing-site .actions { gap:12px 22px; } .marketing-site .review-bar { font-size:12px; } .marketing-site footer { padding-top:22px; } }
+    @media(max-width:760px) { .marketing-site .site-header { padding-block:24px; } .marketing-site .wordmark { font-size:32px; } .marketing-site .hero,.marketing-site .change { grid-template-columns:1fr; } .marketing-site .hero { padding-block:42px 45px; gap:30px; } .marketing-site h1 { font-size:clamp(38px,6.8vw,52px); line-height:1.2; } .marketing-site .hero-art { max-width:640px; } .marketing-site .change { padding-block:42px 50px; gap:30px; } .marketing-site .change-art { order:2; } .marketing-site .change-note { order:1; } .marketing-site h2 { font-size:31px; } .marketing-site .introduction { font-size:20px; } .marketing-site .actions { gap:12px 22px; } .marketing-site .review-bar { font-size:12px; } .marketing-site footer { padding-top:22px; } }
     /* One continuous material sits behind text, controls and transparent drawings. */
     .marketing-site { background-image:var(--canvas-image); background-size:820px 820px; }
     .marketing-site:before { display:none; }
@@ -215,7 +215,9 @@
     .marketing-site .site-nav { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px clamp(24px,2.6vw,50px); }
     .marketing-site .site-header > .header-action { justify-self:end; }
     @media(max-width:1100px) { .marketing-site .site-header { grid-template-columns:1fr auto; row-gap:8px; } .marketing-site .site-nav { grid-column:1 / -1; grid-row:2; } }
-    @media(max-width:760px) { .marketing-site .site-header { grid-template-columns:1fr; } .marketing-site .site-nav { justify-content:flex-start; gap:0 22px; } }
+    /* Join Waitlist stays on the wordmark's row at every width, so a page without one of its own (Trust & data) can
+       still be joined from (#344); a phone gets the phone design, so this is a narrow desktop window. */
+    @media(max-width:760px) { .marketing-site .site-header { grid-template-columns:1fr auto; } .marketing-site .site-nav { justify-content:flex-start; gap:0 22px; } .marketing-site .site-header > .header-action { font-size:17px; min-height:46px; padding:10px 16px 8px; } }
     /* The header stays at the top of the screen while the page scrolls (the owner, 22 October 2026, who also chose the
        lighter 80% paper). It keeps one height, so nothing below it jumps, and once the page has moved it gains a paper
        background and a hairline so text passing under it stays out of the way. Phones keep it unpinned. */
