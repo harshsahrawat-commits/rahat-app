@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-23 at edf1c7b
+verified: 2026-10-23 at c1c951b
 ---
 
 # Operations
@@ -307,6 +307,7 @@ The read-only connection cannot see these, so the owner read them in the Supabas
 | Supabase: emails per hour | 150 (raised from 30 on 23 September 2026) |
 | Resend plan | Free: 100 emails a day, 3,000 a month, 10 requests a second |
 | Email OTP Expiration and length | 600 seconds, 6 digits (Sign In / Providers → Email; set on 21 September 2026) |
+| Access token expiry | 900 seconds (Authentication → Sessions), matching `jwt_expiry = 900` locally (#354, the owner's decision, 23 October 2026). How long a copied pass keeps working after its person signs out. **Not yet confirmed on production**: the owner sets it, then this line records the date. Only passes made afterwards are affected |
 | Email templates | The files in `supabase/email-templates/`, pasted by hand into Emails: Magic Link, Confirm signup, and, since My details (#225), Change email address (`email-change.html`, subject "Your code to change your Rahat email"). Hosted does not read `supabase/config.toml`, so a change to any of them is pasted again. **Not yet done for Change email address**: until it is, a person changing their email on production gets Supabase's default email, which carries a link, not the code the page asks for. |
 | Secure email change | **Must be Off** (Sign In / Providers → Email), matching `double_confirm_changes = false` locally: the code goes to the new address only, and Rahat itself tells the old address (#225). Not yet set on production. |
 | Allow new users to sign up | Off (Sign In / Providers), matching `enable_signup = false` locally (#59) |
