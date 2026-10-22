@@ -39,6 +39,8 @@ export const SIGN_IN_COPY = {
   whoParent: "Parent",
   send: "Send code",
   sending: "Sending…",
+  // Only for the limit on one network's requests, which every address meets
+  // alike; the limits on emails to one account are answered as a code sent.
   sendRateLimited: "Too many sign-in requests right now. Try again in a minute.",
   // The "I'm not a robot" check (components/auth/RobotCheck.tsx) could not
   // finish, or Supabase refused its token. Usually a moment's wait fixes it; a
@@ -172,8 +174,8 @@ function isRateLimit(err: AuthErrorLike): boolean {
 }
 
 /**
- * The two refusals the page answers exactly as a code sent, because either one
- * tells a stranger something about an address (issue #352):
+ * The refusals the page answers exactly as a code sent, because each one tells
+ * a stranger something about an address (issue #352):
  *
  * - otp_disabled: no account has this email or number. Rahat asks with
  *   shouldCreateUser false, so a typo never quietly makes a junk account.
@@ -183,15 +185,26 @@ function isRateLimit(err: AuthErrorLike): boolean {
  *   without "Auto Confirm User" gets here; telling the person "not ready" would
  *   tell a stranger the address is in Rahat (the owner's decision, 23 October
  *   2026). docs/operations.md, "Adding a person by hand", gives the fix.
+ * - over_email_send_rate_limit and over_sms_send_rate_limit: a code went to
+ *   this account a moment ago (one a minute), or the hour's emails are spent.
+ *   Supabase checks these only once it has found an account, so "Too many
+ *   requests" for one address and the code step for another would tell, to
+ *   anyone who asks twice (found in review). The earlier code still works.
  *
  * Nothing else: any other refusal is a real failure, and a person with an
- * account must not be left waiting for a code that is not coming.
+ * account must not be left waiting for a code that is not coming. The limit on
+ * one network's requests (over_request_rate_limit) is met by every address
+ * alike, so it keeps its own sentence.
  */
 export function answeredAsSent(err: AuthErrorLike): boolean {
   return (
     err.code === "otp_disabled" ||
     err.code === "signup_disabled" ||
-    /signups not allowed for (otp|this instance)/i.test(err.message ?? "")
+    err.code === "over_email_send_rate_limit" ||
+    err.code === "over_sms_send_rate_limit" ||
+    /signups not allowed for (otp|this instance)|for security purposes, you can only request this after|email rate limit exceeded/i.test(
+      err.message ?? "",
+    )
   );
 }
 

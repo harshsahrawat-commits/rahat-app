@@ -110,10 +110,20 @@ describe("answeredAsSent", () => {
     expect(answeredAsSent({ message: "Signups not allowed for this instance" })).toBe(true);
   });
 
+  it("hides the limits on codes to one account, which only an address with an account can meet (found in review)", () => {
+    // Asking twice within a minute: a real address got "Too many requests", an
+    // unknown one the code step, so asking twice told which was which.
+    expect(answeredAsSent({ status: 429, code: "over_email_send_rate_limit", message: "For security purposes, you can only request this after 52 seconds." })).toBe(true);
+    expect(answeredAsSent({ status: 429, code: "over_email_send_rate_limit", message: "Email rate limit exceeded" })).toBe(true);
+    expect(answeredAsSent({ status: 429, code: "over_sms_send_rate_limit" })).toBe(true);
+    expect(answeredAsSent({ status: 429, message: "For security purposes, you can only request this after 52 seconds." })).toBe(true);
+  });
+
   it("hides nothing else, so a person with an account is never left waiting for a code that is not coming", () => {
     expect(answeredAsSent({ status: 422, code: "validation_failed" })).toBe(false);
     expect(answeredAsSent({ status: 400, code: "captcha_failed" })).toBe(false);
-    expect(answeredAsSent({ status: 429, code: "over_email_send_rate_limit" })).toBe(false);
+    // One network asking too often: every address meets it alike, so it tells nothing.
+    expect(answeredAsSent({ status: 429, code: "over_request_rate_limit", message: "Request rate limit reached" })).toBe(false);
     expect(answeredAsSent({ status: 500, message: "Error sending magic link email" })).toBe(false);
     expect(answeredAsSent({ status: 0, message: "Failed to fetch" })).toBe(false);
     expect(answeredAsSent({})).toBe(false);
@@ -128,8 +138,8 @@ describe("sendErrorMessage", () => {
   });
 
   it("asks for patience on a rate limit, and checks that before anything else", () => {
-    expect(sendErrorMessage({ status: 429, code: "over_email_send_rate_limit" })).toBe(SIGN_IN_COPY.sendRateLimited);
-    expect(sendErrorMessage({ message: "email rate limit exceeded" })).toBe(SIGN_IN_COPY.sendRateLimited);
+    expect(sendErrorMessage({ status: 429, code: "over_request_rate_limit", message: "Request rate limit reached" })).toBe(SIGN_IN_COPY.sendRateLimited);
+    expect(sendErrorMessage({ status: 429 })).toBe(SIGN_IN_COPY.sendRateLimited);
   });
 
   it("falls back to a calm sentence for anything else, including no network", () => {
