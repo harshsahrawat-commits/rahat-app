@@ -10,8 +10,10 @@
 .phone-site :focus-visible { outline:3px solid var(--wine); outline-offset:3px; }
 .phone-site .icon { width:24px; height:24px; flex:none; }
 
-/* Rahat and Join Waitlist, pinned; the header gains its paper background once the page has moved. */
-.phone-site .phone-top { position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; padding:10px var(--gutter); border-bottom:1px solid transparent; transition:background-color .2s ease,border-color .2s ease; }
+/* Rahat and Join Waitlist, pinned; the header gains its paper background once the page has moved. The phone pages ask for
+   viewport-fit=cover (app/(website-phone)/layout.tsx), so on an iPhone the top also makes room for the status bar and
+   the camera (env(safe-area-inset-top), 0 where there is nothing to avoid). */
+.phone-site .phone-top { position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; padding:calc(10px + env(safe-area-inset-top)) var(--gutter) 10px; border-bottom:1px solid transparent; transition:background-color .2s ease,border-color .2s ease; }
 .phone-site .phone-top[data-scrolled="true"] { background:rgba(251,241,241,.8); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-bottom-color:var(--rule); }
 .phone-site .phone-wordmark { font:600 28px/1 var(--font-newsreader),Georgia,serif; text-decoration:none; }
 .phone-site .phone-join, .phone-site .phone-cta, .phone-site dialog .action { position:relative; display:inline-flex; align-items:center; justify-content:center; padding:9px 16px 7px; min-height:44px; border:0; background:transparent; color:var(--wine); font:500 15px/1 var(--font-lexend),sans-serif; text-decoration:none; }
