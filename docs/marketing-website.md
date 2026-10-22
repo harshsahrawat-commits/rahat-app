@@ -2,7 +2,7 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing) or its phone design under app/(website-phone), the waitlist or the Trust page
 kind: living
-verified: 2026-10-23 at 08ec17f
+verified: 2026-10-23 at edf1c7b
 ---
 # The public Rahat website
 
