@@ -7206,7 +7206,7 @@
     "The shared site header, footer and Join Waitlist form (same as the home page)",
     "Label 'Trust & data', heading 'Your school’s information deserves care.', the line 'We don’t sell school data or use it to train AI models. School records are kept private.' and an 'In development' tag, over a drawing",
     "'Our approach to your data.' with 'Not for sale.', 'Not used to train AI.' and 'Kept private.', plus a note that some information is processed by service providers",
-    "'The services behind Rahat.' with outside links: Supabase, Anthropic, OpenAI, Google Cloud, Vercel, Supermemory",
+    "'The services behind Rahat.' with outside links: Supabase, Anthropic, OpenAI, Vercel, Supermemory, Resend",
     "'Read the details.' with two cards: Privacy and Terms",
     "'A question about your information?' with 'Write to Harsh ↗'"
    ],
@@ -7245,7 +7245,7 @@
      "toNote": "mailto:harsh@userahat.com"
     },
     {
-     "label": "Supabase / Anthropic / OpenAI / Google Cloud / Vercel / Supermemory ↗",
+     "label": "Supabase / Anthropic / OpenAI / Vercel / Supermemory / Resend ↗",
      "to": null,
      "when": "opens in a new tab",
      "at": "components/marketing/TrustContent.tsx:105",
