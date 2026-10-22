@@ -64,6 +64,14 @@ Public sign-ups are off (`enable_signup = false` under `[auth]` in
 `supabase/config.toml` says why), so an account added by hand must be created
 already confirmed, or it is refused a code.
 
+**The robot check.** The local stack refuses a request for a code without a token
+from the sign-in page's "I'm not a robot" check (`[auth.captcha]` in
+`supabase/config.toml`), as production will. It uses Cloudflare's always-pass test
+keys, so it never asks you anything and needs no Cloudflare account or `.env.local`
+line, but it does need the internet. The sign-in page answers every address the
+same way, so a mistyped address also moves on to the code step and simply gets no
+email. See `docs/operations.md`, "The robot check on sign-in".
+
 **Remember this device.** Ticking "Remember this device for 90 days" keeps a person
 signed in on that browser for 90 days. Unticked (the default, right for a shared
 staff-room computer), the session ends when the browser closes, and after 12 hours

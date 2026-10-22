@@ -245,10 +245,21 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-# [auth.captcha]
-# enabled = true
-# provider = "hcaptcha"
-# secret = ""
+# Rahat: ON, with Cloudflare Turnstile, the "I'm not a robot" check on the
+# sign-in page (issue #352). Auth then refuses a request for a code that carries
+# no valid token, which is what stops a script asking for codes by the thousand:
+# the page's neutral answer hides whether an address has an account, but Auth's
+# own reply to a direct request still tells (200 or otp_disabled). Checking a
+# typed code needs no token. The secret is Cloudflare's published always-pass
+# test secret, not a real one; the app pairs it with the test site key against
+# this stack (robotCheckSiteKey in lib/feature-flags.ts). Auth asks Cloudflare
+# to check every token, so signing in locally needs the internet. Hosted is set
+# in the dashboard, in the order docs/operations.md, "The robot check on
+# sign-in", gives.
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "1x0000000000000000000000000000000AA"
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.

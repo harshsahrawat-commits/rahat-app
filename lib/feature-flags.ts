@@ -18,3 +18,34 @@ type Env = Record<string, string | undefined>;
 export function phoneSignInEnabled(env: Env = process.env): boolean {
   return env.PHONE_SIGN_IN?.trim().toLowerCase() === "on";
 }
+
+// Cloudflare's published test site key that always passes (Turnstile docs,
+// "Testing"). supabase/config.toml pairs it with the matching test secret.
+export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
+
+/**
+ * The site key of the "I'm not a robot" check on the sign-in page, a Cloudflare
+ * Turnstile widget (issue #352), or null for no check.
+ *
+ * TURNSTILE_SITE_KEY when it is set. Otherwise, against the local Supabase
+ * stack, Cloudflare's test key, because supabase/config.toml switches the check
+ * on locally and every existing .env.local predates it. Otherwise none: the page
+ * shows no check and sends no token, as before. That is only safe while
+ * Supabase's own CAPTCHA switch is off too, which is why production gets the
+ * key first and the switch second (docs/operations.md, "The robot check on
+ * sign-in").
+ */
+export function robotCheckSiteKey(env: Env = process.env): string | null {
+  const key = env.TURNSTILE_SITE_KEY?.trim();
+  if (key) return key;
+  return isLocalSupabase(env.NEXT_PUBLIC_SUPABASE_URL) ? TURNSTILE_TEST_SITE_KEY : null;
+}
+
+function isLocalSupabase(url: string | undefined): boolean {
+  try {
+    const { hostname } = new URL(url ?? "");
+    return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]";
+  } catch {
+    return false;
+  }
+}

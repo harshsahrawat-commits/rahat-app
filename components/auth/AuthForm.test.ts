@@ -60,6 +60,25 @@ describe("the two Supabase calls", () => {
   });
 });
 
+describe("the robot check (issue #352)", () => {
+  it("sends its token with every request for a code, the first and every new one", () => {
+    expect(code.match(/signInWithOtp\(\{[^)]*captchaToken \}/g)).toHaveLength(2);
+    expect(code).toMatch(/captchaToken = await robotCheck\.current\?\.takeToken\(\)/);
+  });
+
+  it("is on both steps, and only where the server gave a site key", () => {
+    expect(code).toMatch(/robotCheckSiteKey = null/);
+    expect(code.match(/\{robotCheckSiteKey \? <RobotCheck ref=\{robotCheck\} siteKey=\{robotCheckSiteKey\}( onDemand)? \/> : null\}/g)).toHaveLength(2);
+    // On the code step it waits for "Send a new code", so no box appears under "Sign in".
+    expect(code.match(/<RobotCheck [^>]*onDemand/g)).toHaveLength(1);
+    expect(code).toMatch(/if \(robotCheckSiteKey\) \{\s*try \{\s*captchaToken = /);
+  });
+
+  it("answers an address with no account exactly as one that was sent a code", () => {
+    expect(code).toMatch(/if \(error && !answeredAsSent\(error\)\) \{/);
+  });
+});
+
 describe("Remember this device", () => {
   it("tells the cookie writer the choice BEFORE the code is checked — the session is written inside that call", () => {
     const told = code.indexOf("rememberNextSignIn(state.remember)");

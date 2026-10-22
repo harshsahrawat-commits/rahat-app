@@ -17,7 +17,9 @@ import localFont from "next/font/local";
 
 // Lexend, one variable file. The weights the type scale uses are 400, 500 and
 // 600; declaring that range makes any other request land on the nearest of
-// them, as it did when Google served the three as separate faces.
+// them, as it did when Google served the three as separate faces. The file
+// holds 400 to 900: build-fonts.py drops the lighter weights, which nothing
+// asks for, so a weight below 400 would need the script changed first.
 export const lexend = localFont({
   src: "../fonts/lexend.woff2",
   weight: "400 600",
@@ -28,7 +30,8 @@ export const lexend = localFont({
 
 // Newsreader 500 and 600, normal only: the wordmark and website headlines. The
 // stand-in font shown while it loads is sized from Times New Roman, a serif
-// like Newsreader; the default would be Arial.
+// like Newsreader; the default would be Arial. Its file holds 400 to 800, for
+// the same reason as Lexend's.
 export const newsreader = localFont({
   src: "../fonts/newsreader.woff2",
   weight: "500 600",

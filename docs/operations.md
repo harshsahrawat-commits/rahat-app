@@ -1,5 +1,5 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets, the robot check on sign-in)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
 verified: 2026-10-23 at f745e39
@@ -311,13 +311,37 @@ The read-only connection cannot see these, so the owner read them in the Supabas
 | Email templates | The files in `supabase/email-templates/`, pasted by hand into Emails: Magic Link, Confirm signup, and, since My details (#225), Change email address (`email-change.html`, subject "Your code to change your Rahat email"). Hosted does not read `supabase/config.toml`, so a change to any of them is pasted again. **Not yet done for Change email address**: until it is, a person changing their email on production gets Supabase's default email, which carries a link, not the code the page asks for. |
 | Secure email change | **Must be Off** (Sign In / Providers → Email), matching `double_confirm_changes = false` locally: the code goes to the new address only, and Rahat itself tells the old address (#225). Not yet set on production. |
 | Allow new users to sign up | Off (Sign In / Providers), matching `enable_signup = false` locally (#59) |
+| CAPTCHA protection | **Off**, as Supabase ships it (Attack Protection). Switched on with Cloudflare Turnstile only by step 3 of "The robot check on sign-in", below; locally it is already on (`[auth.captcha]` in `supabase/config.toml`) |
 | Site URL and redirect list | Never recorded (#4) |
 
 Every sign-in sends one email, so the limit that applies first is Resend's 100 a day. That is enough for the demo and for staff, most of whom stay signed in through "Remember this device". It is not enough for a real school's parents or for a first morning when every teacher signs in at once, so Resend's paid plan (or another provider) is on the first-school checklist, #135.
 
-**Adding a person by hand.** With sign-ups off, Supabase also refuses a code to an account that exists but has never confirmed its address. So when adding someone in the dashboard, always tick **Auto Confirm User** (in code: `email_confirm` or `phone_confirm` true). The symptom of forgetting is "This account isn't ready to sign in yet" on the sign-in page; the fix is to confirm the user in the dashboard. Invitations and "Add user" are not affected by the sign-up switch.
+**Adding a person by hand.** With sign-ups off, Supabase also refuses a code to an account that exists but has never confirmed its address. So when adding someone in the dashboard, always tick **Auto Confirm User** (in code: `email_confirm` or `phone_confirm` true). The symptom of forgetting: the sign-in page moves on to the code step, as it does for every address (#352), but no email ever arrives. The fix is to confirm the user in the dashboard. Invitations and "Add user" are not affected by the sign-up switch.
 
-**Parents' phone sign-in** is built and off on production: `PHONE_SIGN_IN` is unset there and `/sign-in` does not mention it (the free local recipe is in `README.md`). Before switching it on (#135, from #60): a provider and its adapter in `lib/sms/providers.ts`, the Send SMS hook and `SEND_SMS_HOOK_SECRET` set together, a CAPTCHA (#58) so nobody can make Rahat pay for messages, the hosted SMS code life raised from its 60-second default, and a way for a school to create a parent's account from a phone number (#3).
+**Parents' phone sign-in** is built and off on production: `PHONE_SIGN_IN` is unset there and `/sign-in` does not mention it (the free local recipe is in `README.md`). Before switching it on (#135, from #60): a provider and its adapter in `lib/sms/providers.ts`, the Send SMS hook and `SEND_SMS_HOOK_SECRET` set together, the robot check switched on ("The robot check on sign-in", below) so nobody can make Rahat pay for messages, the hosted SMS code life raised from its 60-second default, and a way for a school to create a parent's account from a phone number (#3).
+
+## The robot check on sign-in
+
+**In plain terms.** The sign-in page has an "I'm not a robot" check, Cloudflare Turnstile (#352, researched in #58). A person rarely sees it: it works in the background and shows a box to tick only when Cloudflare is unsure about the visitor. What it stops is a script asking Supabase for sign-in codes by the thousand, to find out which emails belong to a school or to spend the day's 100 emails (#349). The page answers every address the same way ("If that email has a Rahat account, a six-digit code is on its way"), but Supabase's own reply to a direct request still differs, so the check is what closes the gap.
+
+**Two halves, switched on in this order and no other.** The site key goes in the app, and the secret key goes in Supabase. Once Supabase has the secret it refuses every request for a code without a fresh token from the check (checking a typed code needs none). So the app must already be sending tokens: switching Supabase on first would refuse every sign-in, the owner's included, until it is switched off again. The Supabase dashboard is not behind Rahat's sign-in, so it can always be switched back off.
+
+1. **Cloudflare (the owner).** Make a free Cloudflare account, open Turnstile, and add a widget: name it Rahat sign-in, add the hostnames `app.userahat.com` and `userahat.com` (where the website may move, #201), and choose the widget mode **Managed** with no pre-clearance. Cloudflare shows a **site key** (public, it is sent to every browser) and a **secret key** (keep it out of every chat, issue and file).
+2. **Vercel, then the merge (the owner).** In Vercel → the `rahat` project → Settings → Environment Variables, add `TURNSTILE_SITE_KEY` with the site key, type Config, **Production only**. Merge the pull request that added the check, or redeploy Production if it is already merged, because a variable reaches only the next build. Then open `app.userahat.com/sign-in` and sign in once: the check now runs and its token is sent, and Supabase still ignores it.
+3. **Supabase, last (the owner).** Authentication → Attack Protection → CAPTCHA protection on, provider Turnstile by Cloudflare, paste the secret key, save. From now on a request with no token is refused.
+4. **Check (the owner, or an agent).** Sign in on `app.userahat.com` again: it must still work. Then this request, which asks for a code with no token, for an address that has no account, must answer `400`:
+
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://buyjohsdepphcghazcdj.supabase.co/auth/v1/otp" -H "apikey: <publishable key>" -H "Content-Type: application/json" -d '{"email":"nobody@example.com","create_user":false}'
+   ```
+
+   Put the publishable key (Supabase → Settings → API keys; it is public by design, and the sign-in page sends it to every browser) in place of `<publishable key>`. The command prints only the status code. `422` means Supabase is not checking yet (step 3 is not saved); `400` means it is (its answer is `captcha_failed`). Record the date in "Hosted settings read in the dashboard" and on #58.
+
+**If sign-in breaks after step 3**, switch CAPTCHA protection off in Supabase first; sign-in then works as before, without the check. The usual cause is step 2 not live yet, or a hostname missing from the widget.
+
+**Locally** the check is on all the time: `supabase/config.toml` holds Cloudflare's published always-pass test secret, and against the local stack the app uses the matching test site key by itself (`robotCheckSiteKey` in `lib/feature-flags.ts`), so `.env.local` needs nothing new. Supabase asks Cloudflare to check each token, so signing in locally needs the internet. A pull request that reaches the sign-in page is checked on a local production build as usual, and a code request without a token must be refused there too (400 `captcha_failed`).
+
+**Later.** A Content-Security-Policy (#351) must allow `https://challenges.cloudflare.com` as a script and a frame source, or the check stops loading and nobody can sign in.
 
 ## Deployments
 
@@ -329,6 +353,7 @@ Every environment variable is scoped to Production only. Preview and Development
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Config |
 | `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY` | Secret |
+| `TURNSTILE_SITE_KEY`, once step 2 of "The robot check on sign-in" is done | Config |
 | `GOOGLE_DOCAI_*` (seven) | Secret |
 
 So a Preview shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up; `isPublicPath` in `lib/supabase/middleware.ts`; a school's admission form under `/apply` opens too, and says it isn't available), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`AGENTS.md`, "Tests and checks").
