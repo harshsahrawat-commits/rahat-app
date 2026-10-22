@@ -1,39 +1,32 @@
 "use client";
 
-// The public website owns its preferences; its styles and state do not alter school screens.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+// The public website's shared header, footer and waitlist dialog; its styles and state do not alter school screens.
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ButtonOutline from "./ButtonOutline";
 import WaitlistDialog from "./WaitlistDialog";
 import AmbientMotion from "./AmbientMotion";
-import DrawingLayer from "./DrawingLayer";
+import CustomPointer from "./CustomPointer";
 
 const pages = [["/", "Why Rahat"], ["/meet-rahat", "Meet Rahat"], ["/our-journey", "Our Journey"], ["/trust", "Trust & data"]] as const;
 
 export default function MarketingSite({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [drawing, setDrawing] = useState(false);
-  const [motion, setMotion] = useState(true);
-  const [pointer, setPointer] = useState(true);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
 
-  // Rahat is light only (the owner, 7 October 2026): the website keeps just its
-  // motion and pointer preferences, for this visit.
+  // The pinned header gains its background once the page has moved.
   useEffect(() => {
-    try { setMotion(sessionStorage.getItem("rahat-motion") !== "false"); setPointer(sessionStorage.getItem("rahat-pointer") !== "false"); } catch { /* Defaults still work without storage. */ }
+    const mark = () => { if (header.current) header.current.dataset.scrolled = String(scrollY > 4); };
+    mark();
+    addEventListener("scroll", mark, { passive: true });
+    return () => removeEventListener("scroll", mark);
   }, []);
 
-  function closeMenu() { setMenuOpen(false); setDrawing(false); }
-  function savePreference(name: string, value: boolean) { try { sessionStorage.setItem(name, String(value)); } catch { /* Controls work without persistence. */ } }
-
-  return <div ref={root} className={`marketing-site${motion ? "" : " still"}`} onKeyDown={event => {
-    if (event.key === "Escape" && !dialog.current?.open) { closeMenu(); menuButton.current?.focus(); }
-  }} onClick={event => {
+  return <div ref={root} className="marketing-site" onClick={event => {
     if (event.target instanceof Element && event.target.closest("#statistics-source-button")) {
       root.current?.classList.remove("arrow-active");
       root.current?.querySelector<HTMLDialogElement>("#statistics-source-dialog")?.showModal();
@@ -42,22 +35,19 @@ export default function MarketingSite({ children }: { children: ReactNode }) {
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-waitlist]") : null;
     if (!target) return;
     opener.current = target;
-    closeMenu();
     root.current?.classList.remove("arrow-active");
     dialog.current?.showModal();
     dialog.current?.querySelector<HTMLInputElement>("#wl-name")?.focus();
   }}>
-    <header className="site-header"><Link className="wordmark" href="/" aria-label="Rahat home" onClick={closeMenu}>Rahat</Link><div className="site-tools">
-      <button className="text-link draw-tool" type="button" aria-pressed={drawing} onClick={() => setDrawing(!drawing)}>{drawing ? "Stop drawing" : "Draw"}</button>
-      <button ref={menuButton} className="text-link menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="site-navigation" onClick={() => setMenuOpen(!menuOpen)}><span>{menuOpen ? "Close menu" : "Menu"}</span><span className="menu-mark" aria-hidden="true"><svg className="menu-icon" viewBox="0 0 28 28"><path d="M4 7Q14 6 24 7"/><path d="M4 14Q14 15 24 14"/><path d="M4 21Q14 20 24 21"/></svg></span></button>
+    {/* The four pages are always in view, in the middle of a header pinned to the top of the screen; there is no menu button (the owner, 22 October 2026). */}
+    <header ref={header} className="site-header"><Link className="wordmark" href="/" aria-label="Rahat home">Rahat</Link>
+      <nav className="site-nav" aria-label="Main navigation">{pages.map(([href, label]) => <Link className="nav-link" href={href} key={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}</nav>
       <button className="action hand-outline header-action" type="button" data-waitlist aria-haspopup="dialog"><ButtonOutline />Join Waitlist</button>
-    </div></header>
-    <div className="nav-drawer" id="site-navigation" data-open={menuOpen} aria-hidden={!menuOpen} inert={!menuOpen}><div className="nav-drawer-inner"><nav className="drawer-links" aria-label="Main navigation">{pages.map(([href, label], index) => <Link className="nav-link" href={href} key={href} onClick={closeMenu} aria-current={pathname === href ? "page" : undefined} style={{ "--link-order": index } as CSSProperties}>{label}</Link>)}</nav><svg className="menu-rule" viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 7Q250 3 500 7T998 7"/></svg></div></div>
-    <p className="draw-hint" role="status">{drawing ? "Click and drag on the page. Your chalk marks will fade away." : ""}</p>
+    </header>
     {children}
-    <footer className="site-footer"><div className="footer-top"><Link className="wordmark" href="/" aria-label="Rahat home" onClick={closeMenu}>Rahat</Link><nav className="footer-navigation" aria-label="Footer navigation">{pages.map(([href, label]) => <Link href={href} key={href} onClick={closeMenu}>{label}</Link>)}</nav></div><div className="footer-bottom"><div className="footer-company"><p>Rahat is a product of TaskOrbit Technologies Private Limited.</p><p className="copyright">© 2026 Rahat. All rights reserved.</p></div><div className="footer-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><div className="preferences"><details><summary>Display options</summary><label><input type="checkbox" checked={motion} onChange={event => { setMotion(event.target.checked); savePreference("rahat-motion", event.target.checked); }} />Enable motion</label><label><input type="checkbox" checked={pointer} onChange={event => { setPointer(event.target.checked); savePreference("rahat-pointer", event.target.checked); }} />Larger pointer</label></details></div></div></div><p className="footer-note">Illustrations do not show the product interface.</p></footer>
-    <WaitlistDialog dialogRef={dialog} onClose={() => { if (opener.current?.closest(".nav-drawer")) menuButton.current?.focus(); else opener.current?.focus(); }} />
-    <AmbientMotion enabled={motion} />
-    <DrawingLayer root={root} drawing={drawing} motion={motion} pointer={pointer} />
+    <footer className="site-footer"><div className="footer-top"><Link className="wordmark" href="/" aria-label="Rahat home">Rahat</Link></div><div className="footer-bottom"><div className="footer-company"><p>Rahat is a product of TaskOrbit Technologies Private Limited.</p><p className="copyright">© 2026 Rahat. All rights reserved.</p></div><div className="footer-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div></div><p className="footer-note">Illustrations do not show the product interface.</p></footer>
+    <WaitlistDialog dialogRef={dialog} onClose={() => opener.current?.focus()} />
+    <AmbientMotion />
+    <CustomPointer root={root} />
   </div>;
 }
