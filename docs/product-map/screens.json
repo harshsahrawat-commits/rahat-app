@@ -7784,13 +7784,14 @@
    "purpose": "Lets school staff and parents sign in with a six-digit code sent to their email. When phone sign-in is switched on, parents can use a mobile number instead.",
    "shows": [
     "Heading 'Sign in to Rahat.'",
-    "Step one: an 'Email' box (placeholder name@example.com), a 'Remember this device for 90 days' tick box with the hint 'Don't tick this on a shared computer.', and a 'Send code' button ('Sending…' while working)",
+    "Step one: an 'Email' box (placeholder name@example.com), a 'Remember this device for 90 days' tick box with the hint 'Don't tick this on a shared computer.', and a 'Send code' button ('Sending…' while working, including while the robot check finishes)",
     "With phone sign-in off (the default), the instruction line reads: 'Enter the email your school has for you and we'll send you a six-digit code. School staff and parents both sign in with email.'",
     "With phone sign-in on: 'I am signing in as' with 'School staff' and 'Parent' choices. Staff see 'Enter your school email and we'll send you a six-digit code.' Parent switches the box to 'Mobile number' (placeholder 98765 43210).",
-    "Step two: 'Enter your code.' and 'We sent a six-digit code to [address].' plus 'It works for 10 minutes. You can read the email on any phone or computer.' (for a text: 'It works for a few minutes.'). Below are a 'Six-digit code' box, the remember tick box and a 'Sign in' button ('Signing in…' while working).",
-    "'Didn't arrive?' followed by either 'Send a new code' or the countdown 'You can ask for a new code in N seconds.'. After a resend: 'We sent a new code. Only the newest one works.'",
+    "Step two: 'Enter your code.' and 'If [address] has a Rahat account, a six-digit code is on its way.' plus 'It works for 10 minutes. You can read the email on any phone or computer.' (for a text: 'It works for a few minutes.'). The same words whether or not the address has an account (#352). Below are a 'Six-digit code' box, the remember tick box and a 'Sign in' button ('Signing in…' while working).",
+    "'Didn't get it in two minutes? Check the spelling, or ask your school's office.' (for a number: 'Didn't get it in two minutes? Check the number, or ask your school's office which number they have for you.'), then either 'Send a new code' or the countdown 'You can ask for a new code in N seconds.'. After a resend: 'If there's a Rahat account, a new code is on its way. Only the newest one works.'",
     "'Use a different email' or 'Use a different number'",
-    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'Couldn't find an account for that email. Accounts are made by your school or by the Rahat team. Ask your school's office.', 'This account isn't ready to sign in yet. Ask your school's office to check it.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then send a new code.', 'Couldn't check the code. Check your connection and try again.'",
+    "The robot check: Cloudflare's 'I'm not a robot' check. On step one it runs as the page opens, above 'Send code'; on step two it runs only when 'Send a new code' is pressed, under the 'Didn't get it' line. Invisible unless Cloudflare is unsure about the visitor, when it shows a 'Verify you are human' box to tick. Only where a site key is set (always on the local stack; on production once TURNSTILE_SITE_KEY is set).",
+    "Problems: 'That doesn't look like an email. Try again?', 'That doesn't look like a mobile number. Enter all 10 digits.', 'We couldn't check that you're a person. Try again in a moment, or use another browser.', 'Too many sign-in requests right now. Try again in a minute.', 'Couldn't send the code. Try again in a moment.', 'Enter all six digits of the code.', 'That code didn't work. Check the digits, and make sure it's from the newest email. Codes last 10 minutes.', 'Too many tries. Wait a minute, then send a new code.', 'Couldn't check the code. Check your connection and try again.' An address with no account, or one never confirmed, gets no problem sentence: it moves on to step two like any other (#352).",
     "Messages carried in the address. For a failed emailed link: already used or expired, opened in a different window or device, or not accepted, each ending 'Enter your email and we'll send you a six-digit code to type here.' For an ended session: signed out because this device isn't remembered, or signed out after 90 days on this device."
    ],
    "actions": [
@@ -7798,49 +7799,49 @@
      "label": "School staff / Parent",
      "does": "Chooses between signing in by email and by mobile number. Only shown when phone sign-in is switched on.",
      "calls": null,
-     "at": "components/auth/AuthForm.tsx:371"
+     "at": "components/auth/AuthForm.tsx:398"
     },
     {
      "label": "Email / Mobile number (box)",
      "does": "Where the person types where the code should go",
      "calls": null,
-     "at": "components/auth/AuthForm.tsx:385"
+     "at": "components/auth/AuthForm.tsx:419"
     },
     {
      "label": "Remember this device for 90 days",
      "does": "Keeps the sign-in for 90 days instead of 12 hours. Unticked at first.",
      "calls": null,
-     "at": "components/auth/AuthForm.tsx:185"
+     "at": "components/auth/AuthForm.tsx:214"
     },
     {
      "label": "Send code",
-     "does": "Checks the email or number and asks for a six-digit code. An unknown account is refused, not created.",
+     "does": "Checks the email or number, waits for the robot check's token, and asks for a six-digit code with it. An address with no account is not created, and the page moves on to step two just the same.",
      "calls": "Supabase Auth signInWithOtp, called from the browser (no app route)",
-     "at": "components/auth/AuthForm.tsx:409"
+     "at": "components/auth/AuthForm.tsx:442"
     },
     {
      "label": "Six-digit code (box)",
      "does": "Signs in by itself as soon as the sixth digit is typed or pasted",
      "calls": "Supabase Auth verifyOtp, called from the browser",
-     "at": "components/auth/AuthForm.tsx:261"
+     "at": "components/auth/AuthForm.tsx:275"
     },
     {
      "label": "Sign in",
      "does": "Checks the typed code and signs the person in",
      "calls": "Supabase Auth verifyOtp, called from the browser",
-     "at": "components/auth/AuthForm.tsx:283"
+     "at": "components/auth/AuthForm.tsx:314"
     },
     {
      "label": "Send a new code",
-     "does": "Sends a fresh code. Only after a 60-second wait.",
+     "does": "Sends a fresh code, with a fresh robot-check token. Only after a 60-second wait.",
      "calls": "Supabase Auth signInWithOtp, called from the browser",
-     "at": "components/auth/AuthForm.tsx:298"
+     "at": "components/auth/AuthForm.tsx:331"
     },
     {
      "label": "Use a different email / Use a different number",
      "does": "Goes back to step one and keeps what was typed",
      "calls": null,
-     "at": "components/auth/AuthForm.tsx:309"
+     "at": "components/auth/AuthForm.tsx:345"
     }
    ],
    "leadsTo": [
@@ -7848,7 +7849,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "after the code is accepted; carries the remembered address as /app?next=… when there is one",
-     "at": "components/auth/AuthForm.tsx:176"
+     "at": "components/auth/AuthForm.tsx:204"
     },
     {
      "label": "automatic redirect",
@@ -7885,7 +7886,7 @@
     }
    ],
    "differences": "Only signed-out people see it. With phone sign-in on, someone sent here from a parent page (the remembered address starts with /parent) starts on the 'Parent' choice. Everyone else starts on email.",
-   "asBuilt": "Parents' mobile-number sign-in is built but hidden unless the PHONE_SIGN_IN setting is 'on' (lib/feature-flags.ts:19). With it off, parents sign in by email too. A code request never creates an account. This page has no link to sign up. A code that was just asked for is remembered for this browser tab, so after a reload the page goes back to the code step. Without the remember tick, the sign-in ends after 12 hours."
+   "asBuilt": "Parents' mobile-number sign-in is built but hidden unless the PHONE_SIGN_IN setting is 'on' (lib/feature-flags.ts:19). With it off, parents sign in by email too. A code request never creates an account, and the page answers every address the same way, so it never says whether one has an account (#352). Supabase refuses a code request without the robot check's token where its CAPTCHA protection is on: always on the local stack, on production from the owner's switch (docs/operations.md, \"The robot check on sign-in\"). This page has no link to sign up. A code that was just asked for is remembered for this browser tab, so after a reload the page goes back to the code step. Without the remember tick, the sign-in ends after 12 hours."
   },
   {
    "route": "/sign-up",
