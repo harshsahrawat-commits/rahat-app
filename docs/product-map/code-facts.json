@@ -10424,6 +10424,24 @@
    "api": []
   },
   {
+   "route": "/sign-in/team",
+   "file": "app/sign-in/team/page.tsx",
+   "layouts": [
+    "app/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "assign",
+     "computed": "viaEntry(next)",
+     "at": "components/auth/AuthForm.tsx:204",
+     "from": "screen"
+    }
+   ],
+   "gates": [],
+   "actions": [],
+   "api": []
+  },
+  {
    "route": "/sign-up",
    "file": "app/sign-up/page.tsx",
    "layouts": [
@@ -10433,7 +10451,7 @@
     {
      "kind": "link",
      "computed": "signInHref",
-     "at": "app/sign-up/page.tsx:48",
+     "at": "app/sign-up/page.tsx:56",
      "from": "screen"
     }
    ],

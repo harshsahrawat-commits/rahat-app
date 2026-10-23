@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import LaunchingSoon, { LAUNCHING_SOON_METADATA } from "@/components/auth/LaunchingSoon";
+import { signInOpen } from "@/lib/feature-flags";
 
-export const metadata: Metadata = {
+const SIGN_UP_METADATA: Metadata = {
   title: "Getting an account — Rahat",
   robots: { index: false, follow: false },
 };
+
+// Until launch this says "Launching soon", as /sign-in does, because its one
+// link leads there (lib/feature-flags.ts, signInOpen).
+export async function generateMetadata(): Promise<Metadata> {
+  return signInOpen() ? SIGN_UP_METADATA : LAUNCHING_SOON_METADATA;
+}
 
 /**
  * The public sign-up door, closed. Rahat is invite-only: accounts are created
@@ -30,7 +38,7 @@ export default async function SignUpPage({
     ? `/sign-in?next=${encodeURIComponent(next)}`
     : "/sign-in";
 
-  return (
+  return signInOpen() ? (
     <main className="min-h-[100dvh] flex items-center justify-center px-6 py-16">
       <div className="w-full max-w-[420px]">
         <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
@@ -53,5 +61,7 @@ export default async function SignUpPage({
         </p>
       </div>
     </main>
+  ) : (
+    <LaunchingSoon />
   );
 }

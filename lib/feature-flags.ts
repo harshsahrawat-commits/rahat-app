@@ -46,6 +46,31 @@ export function robotCheckSiteKey(env: Env = process.env): string | null {
   return isLocalSupabase(env.NEXT_PUBLIC_SUPABASE_URL) ? TURNSTILE_TEST_SITE_KEY : null;
 }
 
+/**
+ * The team's own sign-in address. Until launch the public is shown "Launching
+ * soon" at /sign-in, and the Rahat team signs in here (the owner, 24 October
+ * 2026). Linked from nowhere and kept out of search engines. Knowing it lets no
+ * one in: sign-ups are off, so only an account the Rahat team made is sent a
+ * code (docs/operations.md, "Launching soon and the team's sign-in").
+ */
+export const TEAM_SIGN_IN = "/sign-in/team";
+
+/**
+ * Whether /sign-in and /sign-up are open to everyone. When they are not, both
+ * say "Launching soon" and the team signs in at TEAM_SIGN_IN.
+ *
+ * SIGN_IN_OPEN=on or off when it is set; on launch day the owner sets it to on
+ * in Vercel. Otherwise open against the local Supabase stack, so local work and
+ * the product map's screenshots sign in at /sign-in as before, and closed
+ * everywhere else: production and every Preview.
+ */
+export function signInOpen(env: Env = process.env): boolean {
+  const value = env.SIGN_IN_OPEN?.trim().toLowerCase();
+  if (value === "on") return true;
+  if (value === "off") return false;
+  return isLocalSupabase(env.NEXT_PUBLIC_SUPABASE_URL);
+}
+
 /** Whether the app talks to the local Supabase stack, not a hosted project. */
 export function isLocalSupabase(url: string | undefined): boolean {
   try {

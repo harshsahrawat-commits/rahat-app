@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets, the robot check on sign-in and the public forms)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-23 at c1c951b
+verified: 2026-10-24 at ecb73db
 ---
 
 # Operations
@@ -111,7 +111,7 @@ For a real recovery, after "Restore to new project" (same region, Mumbai). Each 
 10. **Missing migrations.** The owner, in a terminal: `supabase login`, then `supabase link --project-ref <new-ref>`, then `supabase db push --dry-run`. Every migration applied after the backup is missing (the drill had 37 of production's 39), and the dry run must list exactly those. Apply them through "Promoting a migration", then `supabase logout`.
 11. **Vercel, Production only.** Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (type Config) and `SUPABASE_SECRET_KEY` (type Secret, which cannot be edited: delete it and create it again) to the new project's values. Never on Preview ("Deployments").
 12. **Redeploy Production**, because a changed variable reaches only the next build.
-13. **Verify.** `GET https://app.userahat.com/api/health` answers 200 with both checks `ok`. `production-explorer` compares the migrations and row counts with the last known numbers, and a second `supabase db push --dry-run` answers "Remote database is up to date." Then sign in on `app.userahat.com` with an account the backup holds, which tests the email, the templates and the sign-up switch together. If the backup holds no account (any backup taken after the wipe of 30 September 2026 and before the first school is loaded, #8), skip the sign-in and say so on the issue: the health check and the read-only comparison are then the evidence, and steps 2 to 4 stay untested. Never create an account on production just to test it; that is a production write and needs its own approval. Record the restore and its timings on an issue.
+13. **Verify.** `GET https://app.userahat.com/api/health` answers 200 with both checks `ok`. `production-explorer` compares the migrations and row counts with the last known numbers, and a second `supabase db push --dry-run` answers "Remote database is up to date." Then sign in at `app.userahat.com/sign-in/team` (or `/sign-in`, once Rahat has launched) with an account the backup holds, which tests the email, the templates and the sign-up switch together. If the backup holds no account (any backup taken after the wipe of 30 September 2026 and before the first school is loaded, #8), skip the sign-in and say so on the issue: the health check and the read-only comparison are then the evidence, and steps 2 to 4 stay untested. Never create an account on production just to test it; that is a production write and needs its own approval. Record the restore and its timings on an issue.
 
 **What cannot be recovered.** Uploaded files: their entries come back but the files do not, so those documents must be uploaded again (#42, now on #135). Everything written after the backup, up to a school day (#43). Keep the old project until the new one is verified and the owner agrees: its own backups are deleted with it.
 
@@ -320,6 +320,23 @@ Every sign-in sends one email, so the limit that applies first is Resend's 100 a
 
 **Parents' phone sign-in** is built and off on production: `PHONE_SIGN_IN` is unset there and `/sign-in` does not mention it (the free local recipe is in `README.md`). Before switching it on (#135, from #60): a provider and its adapter in `lib/sms/providers.ts`, the Send SMS hook and `SEND_SMS_HOOK_SECRET` set together, the robot check switched on ("The robot check on sign-in", below) so nobody can make Rahat pay for messages, the hosted SMS code life raised from its 60-second default, and a way for a school to create a parent's account from a phone number (#3).
 
+## Launching soon and the team's sign-in
+
+**In plain terms.** Until Rahat launches, the public sees one line, "Launching soon.", where the sign-in page would be, and the Rahat team signs in at its own address (the owner, 24 October 2026). The team's address is linked from nowhere and kept out of search engines. Knowing it lets no one in: sign-ups are off ("Hosted settings read in the dashboard"), so only an account the Rahat team made is sent a code.
+
+| Address | Until launch | After launch |
+| --- | --- | --- |
+| `/sign-in`, and `/login`, `/signin`, `/log-in` that forward to it | "Launching soon." | The sign-in page |
+| `/sign-up`, and `/signup`, `/register` | "Launching soon." | "Rahat accounts are created for you." |
+| Any private page, opened signed out | Sent to `/sign-in`, so "Launching soon." | Sent to `/sign-in` |
+| `/sign-in/team` | The sign-in page | The sign-in page |
+
+A team member whose sign-in has ended (12 hours, or 90 days on a remembered device) meets "Launching soon." on the next private page, and opens `app.userahat.com/sign-in/team` themselves. Welcome emails say "open app.userahat.com", so until launch anyone added on production would meet "Launching soon." too.
+
+**The switch is `SIGN_IN_OPEN`** (`signInOpen` in `lib/feature-flags.ts`). `on` opens `/sign-in` and `/sign-up` to everyone; `off` closes them; unset, they are open against the local Supabase stack and closed everywhere else, production and every Preview. So nothing is set on Vercel today, and local work, the tests and the product map's screenshots sign in at `/sign-in` as before. To see the public's page on the local stack, put `SIGN_IN_OPEN=off` in `.env.local`.
+
+**Launch day (the owner).** In Vercel → the `rahat` project → Settings → Environment Variables, add `SIGN_IN_OPEN` with the value `on`, type Config, **Production only**, then redeploy Production, because a variable reaches only the next build. Check that `app.userahat.com/sign-in` shows the sign-in page. `/sign-in/team` keeps working, so nothing that points at it breaks.
+
 ## The robot check on sign-in
 
 **In plain terms.** The sign-in page has an "I'm not a robot" check, Cloudflare Turnstile (#352, researched in #58). A person rarely sees it: it works in the background and shows a box to tick only when Cloudflare is unsure about the visitor. What it stops is a script asking Supabase for sign-in codes by the thousand, to find out which emails belong to a school or to spend the day's 100 emails (#349). The page answers every address the same way ("If that email has a Rahat account, a six-digit code is on its way"), but Supabase's own reply to a direct request still differs, so the check is what closes the gap.
@@ -327,9 +344,9 @@ Every sign-in sends one email, so the limit that applies first is Resend's 100 a
 **Two halves, switched on in this order and no other.** The site key goes in the app, and the secret key goes in Supabase (and in Vercel for the public forms, next section). Once Supabase has the secret it refuses every request for a code without a fresh token from the check (checking a typed code needs none). So the app must already be sending tokens: switching Supabase on first would refuse every sign-in, the owner's included, until it is switched off again. The Supabase dashboard is not behind Rahat's sign-in, so it can always be switched back off.
 
 1. **Cloudflare (the owner).** Make a free Cloudflare account, open Turnstile, and add a widget: name it Rahat, add the hostnames `app.userahat.com` and `userahat.com` (where the website may move, #201), and choose the widget mode **Managed** with no pre-clearance. Cloudflare shows a **site key** (public, it is sent to every browser) and a **secret key** (keep it out of every chat, issue and file).
-2. **Vercel, then the merge (the owner).** In Vercel → the `rahat` project → Settings → Environment Variables, add `TURNSTILE_SITE_KEY` with the site key, type Config, **Production only**. Merge the pull request that added the check, or redeploy Production if it is already merged, because a variable reaches only the next build. Then open `app.userahat.com/sign-in` and sign in once: the check now runs and its token is sent, and Supabase still ignores it.
+2. **Vercel, then the merge (the owner).** In Vercel → the `rahat` project → Settings → Environment Variables, add `TURNSTILE_SITE_KEY` with the site key, type Config, **Production only**. Merge the pull request that added the check, or redeploy Production if it is already merged, because a variable reaches only the next build. Then open `app.userahat.com/sign-in/team` (`/sign-in` once Rahat has launched, "Launching soon and the team's sign-in") and sign in once: the check now runs and its token is sent, and Supabase still ignores it.
 3. **Supabase, last (the owner).** Authentication → Attack Protection → CAPTCHA protection on, provider Turnstile by Cloudflare, paste the secret key, save. From now on a request with no token is refused.
-4. **Check (the owner, or an agent).** Sign in on `app.userahat.com` again: it must still work. Then this request, which asks for a code with no token, for an address that has no account, must answer `400`:
+4. **Check (the owner, or an agent).** Sign in at `app.userahat.com/sign-in/team` again: it must still work. Then this request, which asks for a code with no token, for an address that has no account, must answer `400`:
 
    ```bash
    curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://buyjohsdepphcghazcdj.supabase.co/auth/v1/otp" -H "apikey: <publishable key>" -H "Content-Type: application/json" -d '{"email":"nobody@example.com","create_user":false}'
@@ -374,9 +391,10 @@ Every environment variable is scoped to Production only. Preview and Development
 | `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY` | Secret |
 | `TURNSTILE_SITE_KEY`, once step 2 of "The robot check on sign-in" is done | Config |
 | `TURNSTILE_SECRET_KEY`, once step 1 of "The robot check on the public forms" is done | Secret |
+| `SIGN_IN_OPEN`, only from launch day ("Launching soon and the team's sign-in") | Config |
 | `GOOGLE_DOCAI_*` (seven) | Secret |
 
-So a Preview shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up; `isPublicPath` in `lib/supabase/middleware.ts`; a school's admission form under `/apply` opens too, and says it isn't available), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`AGENTS.md`, "Tests and checks").
+So a Preview shows that a branch builds and that its public pages open (home, Meet Rahat, Our Journey, Trust, Privacy, Terms, sign-in and sign-up, which say "Launching soon." there, and the team's sign-in page; `isPublicPath` in `lib/supabase/middleware.ts`; a school's admission form under `/apply` opens too, and says it isn't available), and nothing more. It cannot reach any database: every other page sends the visitor to sign in, and signing in cannot work. The middleware steps aside when there are no Supabase settings, which is what lets the public pages open; before 23 September 2026 it failed every page on a Preview with `MIDDLEWARE_INVOCATION_FAILED`. Changes are therefore checked on a local production build before merging and on `app.userahat.com` after (`AGENTS.md`, "Tests and checks").
 
 Having no values on a Preview is deliberate: until 20 September 2026 one set of values served both environments, so every Preview, including those built from Dependabot branches, held the secret key, which bypasses RLS. Never add a production value to Preview. Previews that work need a second Supabase project holding made-up data, with its own values scoped to Preview.
 

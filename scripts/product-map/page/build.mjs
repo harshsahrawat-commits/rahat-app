@@ -52,6 +52,7 @@ const SHORT = {
   "/privacy": "Privacy",
   "/terms": "Terms",
   "/sign-in": "Sign in",
+  "/sign-in/team": "Team sign-in",
   "/sign-up": "Getting an account",
   "/app": "After sign-in",
   "/parent": "Parent home",

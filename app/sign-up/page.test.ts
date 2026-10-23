@@ -63,8 +63,11 @@ describe("the /sign-up route no longer creates accounts", () => {
 
   it("keeps the route indexable-never and the metadata shape intact", () => {
     // The route stays (old links must not 404) but stays out of search.
-    expect(code).toMatch(/export const metadata: Metadata/);
+    // Until launch the page may say "Launching soon" instead, which is noindex
+    // too (components/auth/LaunchingSoon.tsx), so the title is chosen per request.
+    expect(code).toMatch(/const SIGN_UP_METADATA: Metadata/);
     expect(code).toMatch(/robots:\s*\{\s*index:\s*false/);
+    expect(code).toMatch(/signInOpen\(\) \? SIGN_UP_METADATA : LAUNCHING_SOON_METADATA/);
   });
 
   it("holds the voice rules: no exclamation marks, no emoji", () => {
