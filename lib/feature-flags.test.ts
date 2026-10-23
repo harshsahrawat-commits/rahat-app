@@ -1,6 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { phoneSignInEnabled, robotCheckSiteKey, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
+import { phoneSignInEnabled, robotCheckSiteKey, signInOpen, TEAM_SIGN_IN, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
+
+describe("signInOpen", () => {
+  const HOSTED = "https://buyjohsdepphcghazcdj.supabase.co";
+  const LOCAL = "http://127.0.0.1:54321";
+
+  it("is closed on production and every Preview until the variable says on", () => {
+    expect(signInOpen({ NEXT_PUBLIC_SUPABASE_URL: HOSTED })).toBe(false);
+    expect(signInOpen({})).toBe(false);
+    for (const value of ["", "  ", "true", "1", "yes", "open"]) {
+      expect(signInOpen({ SIGN_IN_OPEN: value, NEXT_PUBLIC_SUPABASE_URL: HOSTED }), value).toBe(false);
+    }
+  });
+
+  it("opens on launch day, when the variable says on, however it was typed", () => {
+    for (const value of ["on", "ON", " on "]) {
+      expect(signInOpen({ SIGN_IN_OPEN: value, NEXT_PUBLIC_SUPABASE_URL: HOSTED }), value).toBe(true);
+    }
+  });
+
+  it("is open against the local stack, so local work signs in at /sign-in as before", () => {
+    expect(signInOpen({ NEXT_PUBLIC_SUPABASE_URL: LOCAL })).toBe(true);
+    expect(signInOpen({ NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321" })).toBe(true);
+  });
+
+  it("can be closed locally to see what the public sees", () => {
+    expect(signInOpen({ SIGN_IN_OPEN: "off", NEXT_PUBLIC_SUPABASE_URL: LOCAL })).toBe(false);
+    expect(signInOpen({ SIGN_IN_OPEN: " OFF ", NEXT_PUBLIC_SUPABASE_URL: LOCAL })).toBe(false);
+  });
+
+  it("sends the team to an address under /sign-in, which no school may take", () => {
+    // Under a reserved name, so the team's address needs no change to the
+    // database's list of reserved school addresses (lib/school/reserved-slugs.ts).
+    expect(TEAM_SIGN_IN).toBe("/sign-in/team");
+  });
+});
 
 describe("phoneSignInEnabled", () => {
   it("is off unless the variable says exactly on", () => {

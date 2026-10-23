@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
+import { TEAM_SIGN_IN } from "@/lib/feature-flags";
 import { viaEntry } from "@/lib/redirects";
 import {
   MARKER_COOKIE,
@@ -39,6 +40,7 @@ function isPublicPath(path: string): boolean {
     path === "/terms" ||
     path === "/sign-in" ||
     path === "/sign-up" ||
+    path === TEAM_SIGN_IN ||
     // A school's public admission form, opened from its QR code
     // (docs/admissions.md, step 3).
     isUnderPath(path, "/apply") ||
@@ -179,7 +181,7 @@ export async function updateSession(request: NextRequest, showPage?: URL) {
   // view; nothing here looks a school up.
   const path = request.nextUrl.pathname;
   const isProtected = !isPublicPath(path);
-  const isAuthPage = path === "/sign-in" || path === "/sign-up";
+  const isAuthPage = path === "/sign-in" || path === "/sign-up" || path === TEAM_SIGN_IN;
 
   if (isProtected && !user) {
     // Say why, when it was us who signed them out a moment ago. A remembered
