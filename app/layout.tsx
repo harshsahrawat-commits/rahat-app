@@ -23,7 +23,8 @@ export const metadata: Metadata = {
         url: "/marketing/social.jpg",
         width: 1200,
         height: 630,
-        alt: SITE_TITLE,
+        // The picture is the wordmark alone (scripts/build-social-image.mjs).
+        alt: "Rahat",
       },
     ],
     locale: "en_IN",
