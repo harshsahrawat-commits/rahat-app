@@ -2,7 +2,7 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing) or its phone design under app/(website-phone), the waitlist or the Trust page
 kind: living
-verified: 2026-10-23 at edf1c7b
+verified: 2026-10-24 at ecb73db
 ---
 # The public Rahat website
 
@@ -58,7 +58,9 @@ The four page drawings are 2880 pixels wide, enough for a 1440-pixel laptop scre
 
 ## Website asset sources
 
-The original logo is `brand/Rahat_final_logo.png`. `scripts/build-favicons.js` builds the favicon set in `public/` from the source in `scripts/og-source/`, which also holds its previews; `scripts/compare-favicons.js` draws the candidate favicon lettering side by side, into the same folder. Both are run by hand only: no install, development, test or build command runs them. The link preview's picture is `public/marketing/social.jpg`; no script builds it (the old `scripts/build-og-image.js`, whose source was never in the repository, was removed, #189).
+The original logo is `brand/Rahat_final_logo.png`. `scripts/build-favicons.js` builds the favicon set in `public/` from the source in `scripts/og-source/`, which also holds its previews; `scripts/compare-favicons.js` draws the candidate favicon lettering side by side, into the same folder. Both are run by hand only: no install, development, test or build command runs them.
+
+**One mark, two shapes** (the owner, 24 October 2026, #370). Wherever Rahat is shown as a square (the browser tab, Google's results, a phone's home screen) it is the Hindi रा of that favicon set. Where it is shown wide, as the link preview WhatsApp, iMessage, Slack or LinkedIn draw for a shared link, it is the Rahat wordmark from the website's header (Newsreader 600, ink `#2A1518`) on the website's paper: `public/marketing/social.jpg`, 1200 by 630, named by `app/layout.tsx` and `components/marketing/page-metadata.ts`. `scripts/build-social-image.mjs` builds it by hand from the repository's own font and paper with the Google Chrome on the computer; the wordmark is kept inside the centre square, because WhatsApp sometimes shows only that. (The older `scripts/build-og-image.js`, whose source was never in the repository, was removed in #189.)
 
 ## Release checks
 
