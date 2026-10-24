@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-24 at 4682808
+verified: 2026-10-24 at 8278f2c
 ---
 
 # Operations
@@ -408,18 +408,22 @@ To check the scoping again, `vercel env ls` lists names, types and environments 
 
 The website lives at `userahat.com` and the product at `app.userahat.com`, both answered by the `rahat` project; which address serves what is in `docs/marketing-website.md`, "Two addresses", and `lib/site-address.ts`. The domain's DNS is at Hostinger (its nameservers are `dns-parking.com`), where the owner changes it. Mail for `userahat.com` runs through Google, and Rahat's own email through Resend from `mail.userahat.com`, so only the two web records below may ever change.
 
-**Connecting `userahat.com` (the owner, once).** Done in one sitting, just before the pull request that added `lib/site-address.ts` merges: before then, the old website pages on `app.userahat.com` would be sent to an address that does not answer yet.
+**Connecting `userahat.com` (the owner).** Done on 24 October 2026, in one sitting, just before the pull request that added `lib/site-address.ts` (#376) merged: before then, the old website pages on `app.userahat.com` would have been sent to an address that did not answer yet. The steps are kept for reconnecting the domain, for example to a new Vercel project.
 
-1. **Vercel.** The `rahat` project → Settings → Domains → Add Domain: `userahat.com`, Environment Production. Accept the offer to add `www.userahat.com` too, and choose the option that sends `www.userahat.com` to `userahat.com` (Vercel suggests the opposite by default). Both lines then say "Invalid Configuration" and show the two records Vercel wants; use exactly those values, which are this project's own.
+1. **Vercel.** The `rahat` project → Settings → Domains → **Add Domain**, which opens "Add Domains":
+   - Type `userahat.com`, **untick "Redirect apex domains to www (recommended)"** (ticked, it would make `www.userahat.com` the main address), keep **Connect to an environment: Production**, and click **Add Domain**.
+   - **Add Domain** again: type `www.userahat.com`, choose **Redirect to Another Domain**, pick **308 Permanent Redirect** and **userahat.com**, and click **Add Domain**.
+
+   Both lines then say "Invalid Configuration" and show the record each wants; use exactly those values, which are this project's own. On 24 October 2026 they were an **A** record `@` → `216.198.79.1` and a **CNAME** `www` → `9e8799ed3192d912.vercel-dns-017.com`, the same name `app` points to.
 2. **Hostinger.** Domains → `userahat.com` → DNS / Nameservers → DNS records. Change only:
-   - the **A** record named `@` (Hostinger's parking server, `2.57.91.91`, until then) to Vercel's value for `userahat.com`;
+   - the **A** record named `@` (Hostinger's parking server, `2.57.91.91`, until 24 October 2026) to Vercel's value for `userahat.com`;
    - the **CNAME** named `www` (`userahat.com` until then) to Vercel's value for `www`.
 
    Leave every other record exactly as it is: `MX` and the `TXT` records at `@` (Google mail and its site verification), `_dmarc`, `google._domainkey`, `send.mail` and `resend._domainkey.mail` (Rahat's email), and `app` (the product).
-3. **Wait** about five minutes (the records live for five minutes), until both lines in Vercel are green; Vercel issues the HTTPS certificate itself. `https://userahat.com` then shows the website, and briefly every other page of Rahat too, which is harmless.
+3. **Wait** about five minutes (the records live for one to five minutes; on 24 October 2026 the change was seen everywhere at once), until both lines in Vercel are green; Vercel issues the HTTPS certificate itself (Let's Encrypt). `https://userahat.com` then shows the website, and briefly every other page of Rahat too, which is harmless.
 4. **Merge** the pull request, and check as in "Release checks" in `docs/marketing-website.md`, plus: `www.userahat.com/trust` and `app.userahat.com/trust` arrive at `userahat.com/trust`; `app.userahat.com/` arrives at sign-in; `app.userahat.com/apply/…` stays put; the waitlist saves from `userahat.com`; an email to the owner still arrives.
 
-**Undoing it.** Put the `A` record at `@` back to `2.57.91.91`, and revert the pull request; `app.userahat.com` was never touched, so the product and signing in keep working throughout.
+**Undoing it.** Put the `A` record at `@` back to `2.57.91.91` (and `www` back to a `CNAME` for `userahat.com`), and revert #376; `app.userahat.com` was never touched, so the product and signing in keep working throughout.
 
 ### The protective headers
 
