@@ -1,13 +1,13 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-24 at ecb73db
+verified: 2026-10-24 at 4682808
 ---
 
 # Operations
 
-How Rahat's hosted services are read, changed, backed up and recovered, and the development chores that touch them. Every step that changes production follows `AGENTS.md`, "How a change moves": this file says how, never whether. Production is the Supabase project `buyjohsdepphcghazcdj` (Mumbai), served by Vercel at `app.userahat.com`.
+How Rahat's hosted services are read, changed, backed up and recovered, and the development chores that touch them. Every step that changes production follows `AGENTS.md`, "How a change moves": this file says how, never whether. Production is the Supabase project `buyjohsdepphcghazcdj` (Mumbai), served by Vercel at `userahat.com` (the website) and `app.userahat.com` (the product).
 
 ## Reading production
 
@@ -343,7 +343,7 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
 
 **Two halves, switched on in this order and no other.** The site key goes in the app, and the secret key goes in Supabase (and in Vercel for the public forms, next section). Once Supabase has the secret it refuses every request for a code without a fresh token from the check (checking a typed code needs none). So the app must already be sending tokens: switching Supabase on first would refuse every sign-in, the owner's included, until it is switched off again. The Supabase dashboard is not behind Rahat's sign-in, so it can always be switched back off.
 
-1. **Cloudflare (the owner).** Make a free Cloudflare account, open Turnstile, and add a widget: name it Rahat, add the hostnames `app.userahat.com` and `userahat.com` (where the website may move, #201), and choose the widget mode **Managed** with no pre-clearance. Cloudflare shows a **site key** (public, it is sent to every browser) and a **secret key** (keep it out of every chat, issue and file).
+1. **Cloudflare (the owner).** Make a free Cloudflare account, open Turnstile, and add a widget: name it Rahat, add the hostnames `app.userahat.com` and `userahat.com` (where the website lives, #201), and choose the widget mode **Managed** with no pre-clearance. Cloudflare shows a **site key** (public, it is sent to every browser) and a **secret key** (keep it out of every chat, issue and file).
 2. **Vercel, then the merge (the owner).** In Vercel → the `rahat` project → Settings → Environment Variables, add `TURNSTILE_SITE_KEY` with the site key, type Config, **Production only**. Merge the pull request that added the check, or redeploy Production if it is already merged, because a variable reaches only the next build. Then open `app.userahat.com/sign-in/team` (`/sign-in` once Rahat has launched, "Launching soon and the team's sign-in") and sign in once: the check now runs and its token is sent, and Supabase still ignores it.
 3. **Supabase, last (the owner).** Authentication → Attack Protection → CAPTCHA protection on, provider Turnstile by Cloudflare, paste the secret key, save. From now on a request with no token is refused.
 4. **Check (the owner, or an agent).** Sign in at `app.userahat.com/sign-in/team` again: it must still work. Then this request, which asks for a code with no token, for an address that has no account, must answer `400`:
@@ -367,7 +367,7 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
 **One more key, in any order.** The forms use the same Cloudflare widget and site key as sign-in (steps 1 and 2 above). The server also needs the widget's **secret key**, the one pasted into Supabase in step 3. A form shows the check and is checked only while **both** keys are in the deployment (`robotCheckEnforced` and `formsRobotCheckSiteKey` in `lib/robot-check.ts`); with either key alone the forms work exactly as before (sign-in still shows its own check with the site key). So, unlike Supabase's switch, this key cannot lock anyone out by being added early.
 
 1. **Vercel (the owner).** Vercel → the `rahat` project → Settings → Environment Variables: add `TURNSTILE_SECRET_KEY` with the widget's secret key, type **Secret**, **Production only**. Then redeploy Production, because a variable reaches only the next build.
-2. **Check (the owner, or an agent).** Join the waitlist once on `app.userahat.com` with a real address: it must still work. Then this request, which asks for a new private code with no pass, for a school and an application that do not exist, must answer `403`:
+2. **Check (the owner, or an agent).** Join the waitlist once on `userahat.com` with a real address: it must still work. Then this request, which asks for a new private code with no pass, for a school and an application that do not exist, must answer `403`:
 
    ```bash
    curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://app.userahat.com/api/apply/no-such-school/status/code" -H "Content-Type: application/json" -d '{"reference":"ADM-0000-0000"}'
@@ -381,7 +381,7 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
 
 ## Deployments
 
-The Vercel project `rahat` is connected to this repository. A pull request branch builds a Preview; a merge to `main` builds Production, which serves `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
+The Vercel project `rahat` is connected to this repository. A pull request branch builds a Preview; a merge to `main` builds Production, which serves `userahat.com` and `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
 
 Every environment variable is scoped to Production only. Preview and Development hold none:
 
@@ -403,6 +403,23 @@ A `NEXT_PUBLIC_` variable has to be of type Config: the prefix ships the value t
 Vercel Authentication covers every deployment except the custom domain, so a Preview URL opens only for a signed-in member of the Vercel team.
 
 To check the scoping again, `vercel env ls` lists names, types and environments without showing a value.
+
+### The two addresses
+
+The website lives at `userahat.com` and the product at `app.userahat.com`, both answered by the `rahat` project; which address serves what is in `docs/marketing-website.md`, "Two addresses", and `lib/site-address.ts`. The domain's DNS is at Hostinger (its nameservers are `dns-parking.com`), where the owner changes it. Mail for `userahat.com` runs through Google, and Rahat's own email through Resend from `mail.userahat.com`, so only the two web records below may ever change.
+
+**Connecting `userahat.com` (the owner, once).** Done in one sitting, just before the pull request that added `lib/site-address.ts` merges: before then, the old website pages on `app.userahat.com` would be sent to an address that does not answer yet.
+
+1. **Vercel.** The `rahat` project → Settings → Domains → Add Domain: `userahat.com`, Environment Production. Accept the offer to add `www.userahat.com` too, and choose the option that sends `www.userahat.com` to `userahat.com` (Vercel suggests the opposite by default). Both lines then say "Invalid Configuration" and show the two records Vercel wants; use exactly those values, which are this project's own.
+2. **Hostinger.** Domains → `userahat.com` → DNS / Nameservers → DNS records. Change only:
+   - the **A** record named `@` (Hostinger's parking server, `2.57.91.91`, until then) to Vercel's value for `userahat.com`;
+   - the **CNAME** named `www` (`userahat.com` until then) to Vercel's value for `www`.
+
+   Leave every other record exactly as it is: `MX` and the `TXT` records at `@` (Google mail and its site verification), `_dmarc`, `google._domainkey`, `send.mail` and `resend._domainkey.mail` (Rahat's email), and `app` (the product).
+3. **Wait** about five minutes (the records live for five minutes), until both lines in Vercel are green; Vercel issues the HTTPS certificate itself. `https://userahat.com` then shows the website, and briefly every other page of Rahat too, which is harmless.
+4. **Merge** the pull request, and check as in "Release checks" in `docs/marketing-website.md`, plus: `www.userahat.com/trust` and `app.userahat.com/trust` arrive at `userahat.com/trust`; `app.userahat.com/` arrives at sign-in; `app.userahat.com/apply/…` stays put; the waitlist saves from `userahat.com`; an email to the owner still arrives.
+
+**Undoing it.** Put the `A` record at `@` back to `2.57.91.91`, and revert the pull request; `app.userahat.com` was never touched, so the product and signing in keep working throughout.
 
 ### The protective headers
 

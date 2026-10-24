@@ -517,7 +517,7 @@
     }
    ],
    "differences": "None. Everyone sees the same page. Being signed in changes nothing, and the page shows no sign-in or account link.",
-   "asBuilt": "No page on the public website links to sign in. The numbers are fixed text. The waitlist API accepts one try per network address every 30 seconds (app/api/waitlist/route.ts:14). If the same contact joins again, it counts as a success (route.ts:140). A confirmation email goes only to a new entry, and only when the email service key is set (lib/waitlist-email.ts). The root layout loads the Plausible visit counter on every page (app/layout.tsx:98)."
+   "asBuilt": "No page on the public website links to sign in. The numbers are fixed text. The waitlist API accepts one try per network address every 30 seconds (app/api/waitlist/route.ts:14). If the same contact joins again, it counts as a success (route.ts:140). A confirmation email goes only to a new entry, and only when the email service key is set (lib/waitlist-email.ts). The root layout loads the Plausible visit counter on every page (app/layout.tsx:98). The website lives at userahat.com and the product at app.userahat.com (lib/site-address.ts, #201). This page is served at userahat.com/; app.userahat.com/ is the product's front door and sends people to /app (sign-in, or their home when signed in), because welcome emails say 'open app.userahat.com'. On the laptop and a Preview, one address serves everything, as before."
   },
   {
    "route": "/[school]",
@@ -636,7 +636,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to the sign-in page, which keeps this address to return to after signing in",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -729,7 +729,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -838,7 +838,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1014,7 +1014,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1159,7 +1159,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1385,7 +1385,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1579,7 +1579,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1791,7 +1791,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -1971,7 +1971,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2148,7 +2148,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2466,7 +2466,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2616,7 +2616,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -2836,7 +2836,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3040,7 +3040,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3262,7 +3262,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in, so sent to sign in, with this address kept to return to.",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3426,7 +3426,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3580,7 +3580,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3773,7 +3773,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -3947,7 +3947,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4136,7 +4136,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4284,7 +4284,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4432,7 +4432,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4589,7 +4589,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4730,7 +4730,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4844,7 +4844,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -4964,7 +4964,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5096,7 +5096,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5198,7 +5198,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5329,7 +5329,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5517,7 +5517,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5668,7 +5668,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not signed in. Sent to sign in, with this address kept",
-     "at": "lib/supabase/middleware.ts:191",
+     "at": "lib/supabase/middleware.ts:194",
      "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
     },
     {
@@ -5800,7 +5800,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and /app is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:186",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -6266,7 +6266,7 @@
      ],
      "result": "opens",
      "note": "Shown at / to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone, it sends the visitor to /.",
-     "at": "middleware.ts:41",
+     "at": "middleware.ts:47",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6392,7 +6392,7 @@
      ],
      "result": "opens",
      "note": "Shown at /meet-rahat to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/meet-rahat, it sends the visitor to /meet-rahat.",
-     "at": "middleware.ts:41",
+     "at": "middleware.ts:47",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6518,7 +6518,7 @@
      ],
      "result": "opens",
      "note": "Shown at /our-journey to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/our-journey, it sends the visitor to /our-journey.",
-     "at": "middleware.ts:41",
+     "at": "middleware.ts:47",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6659,7 +6659,7 @@
      ],
      "result": "opens",
      "note": "Shown at /trust to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/trust, it sends the visitor to /trust.",
-     "at": "middleware.ts:41",
+     "at": "middleware.ts:47",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6792,7 +6792,7 @@
      ],
      "result": "opens",
      "note": "Shown at /privacy to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/privacy, it sends the visitor to /privacy.",
-     "at": "middleware.ts:41",
+     "at": "middleware.ts:47",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6924,7 +6924,7 @@
      ],
      "result": "opens",
      "note": "Shown at /terms to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/terms, it sends the visitor to /terms.",
-     "at": "middleware.ts:41",
+     "at": "middleware.ts:47",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -7039,7 +7039,7 @@
     }
    ],
    "differences": "None. Everyone sees the same page.",
-   "asBuilt": "Everything on this page is presented as planned. The tab panels say 'Planned capability'. Nothing here links into the app."
+   "asBuilt": "Everything on this page is presented as planned. The tab panels say 'Planned capability'. Nothing here links into the app. Served at userahat.com/meet-rahat; the old address app.userahat.com/meet-rahat sends visitors there for good, keeping the query (lib/site-address.ts, #201). On the laptop and a Preview, one address serves everything, as before."
   },
   {
    "route": "/our-journey",
@@ -7145,7 +7145,7 @@
     }
    ],
    "differences": "None. Everyone sees the same page.",
-   "asBuilt": null
+   "asBuilt": "Served at userahat.com/our-journey; the old address app.userahat.com/our-journey sends visitors there for good, keeping the query (lib/site-address.ts, #201). On the laptop and a Preview, one address serves everything, as before."
   },
   {
    "route": "/parent",
@@ -7290,7 +7290,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and /parent is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:186",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -7378,7 +7378,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in.",
-     "at": "lib/supabase/middleware.ts:186",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -7514,7 +7514,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:186",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -7624,7 +7624,7 @@
      ],
      "result": "redirect:/sign-in",
      "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
-     "at": "lib/supabase/middleware.ts:186",
+     "at": "lib/supabase/middleware.ts:189",
      "text": "if (isProtected && !user) {"
     },
     {
@@ -7775,7 +7775,7 @@
     }
    ],
    "differences": "None. Everyone sees the same page.",
-   "asBuilt": "It covers only the website and waitlist. The page itself says the full privacy policy is still being finalised."
+   "asBuilt": "It covers only the website and waitlist. The page itself says the full privacy policy is still being finalised. Served at userahat.com/privacy; the old address app.userahat.com/privacy sends visitors there for good, keeping the query (lib/site-address.ts, #201). On the laptop and a Preview, one address serves everything, as before."
   },
   {
    "route": "/sign-in",
@@ -7856,7 +7856,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when a signed-in person opens this page",
-     "at": "lib/supabase/middleware.ts:195"
+     "at": "lib/supabase/middleware.ts:198"
     }
    ],
    "access": [
@@ -7882,7 +7882,7 @@
      ],
      "result": "redirect:/app",
      "note": "A signed-in person has no use for this page, so it sends them to /app with any remembered address. /app then sends them to their own home.",
-     "at": "lib/supabase/middleware.ts:198",
+     "at": "lib/supabase/middleware.ts:201",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -7967,7 +7967,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when a signed-in person opens this page",
-     "at": "lib/supabase/middleware.ts:195"
+     "at": "lib/supabase/middleware.ts:198"
     }
    ],
    "access": [
@@ -7993,7 +7993,7 @@
      ],
      "result": "redirect:/app",
      "note": "It counts as a sign-in page, so a signed-in person is sent to /app with any remembered address, and on to their own home.",
-     "at": "lib/supabase/middleware.ts:198",
+     "at": "lib/supabase/middleware.ts:201",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -8030,7 +8030,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when a signed-in person opens this page",
-     "at": "lib/supabase/middleware.ts:195"
+     "at": "lib/supabase/middleware.ts:198"
     }
    ],
    "access": [
@@ -8056,7 +8056,7 @@
      ],
      "result": "redirect:/app",
      "note": "It counts as a sign-in page, so a signed-in person is sent to /app and then on to their own home.",
-     "at": "lib/supabase/middleware.ts:198",
+     "at": "lib/supabase/middleware.ts:201",
      "text": "if (isAuthPage && user) {"
     }
    ],
@@ -8165,7 +8165,7 @@
     }
    ],
    "differences": "None. Everyone sees the same page.",
-   "asBuilt": "It covers only the website and waitlist. The page itself says full terms will be provided before onboarding."
+   "asBuilt": "It covers only the website and waitlist. The page itself says full terms will be provided before onboarding. Served at userahat.com/terms; the old address app.userahat.com/terms sends visitors there for good, keeping the query (lib/site-address.ts, #201). On the laptop and a Preview, one address serves everything, as before."
   },
   {
    "route": "/trust",
@@ -8284,7 +8284,7 @@
     }
    ],
    "differences": "None. Everyone sees the same page.",
-   "asBuilt": null
+   "asBuilt": "Served at userahat.com/trust; the old address app.userahat.com/trust sends visitors there for good, keeping the query (lib/site-address.ts, #201). On the laptop and a Preview, one address serves everything, as before."
   }
  ]
 }

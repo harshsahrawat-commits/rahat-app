@@ -1,6 +1,7 @@
 import { NextResponse, userAgent, type NextRequest } from "next/server";
 import { isUnderPath, updateSession } from "@/lib/supabase/middleware";
 import { crossSiteOrigin } from "@/lib/origin-guard";
+import { addressRedirect } from "@/lib/site-address";
 import { isWebsitePage, phonePageFor, websiteAddressOf } from "@/lib/website-design";
 
 // The methods that can change something. A cross-site GET is not a write, and
@@ -27,9 +28,14 @@ export async function middleware(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "invalid_request" }, { status: 403 });
   }
 
+  // The website lives at userahat.com and the product at app.userahat.com: a
+  // request that arrived at the other one is sent on (lib/site-address.ts).
+  const path = request.nextUrl.pathname;
+  const moved = addressRedirect(request.headers.get("host"), path, request.nextUrl.search);
+  if (moved) return NextResponse.redirect(moved.url, moved.status);
+
   // The website's phone pages are shown only behind the website's own
   // addresses; opened directly, they send the visitor to the one they belong to.
-  const path = request.nextUrl.pathname;
   const address = websiteAddressOf(path);
   if (address) {
     const url = request.nextUrl.clone();

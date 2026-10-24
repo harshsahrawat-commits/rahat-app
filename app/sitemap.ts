@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
+import { WEBSITE_ORIGIN } from "@/lib/site-address";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://app.userahat.com";
+  // The website's own address (lib/site-address.ts).
+  const base = WEBSITE_ORIGIN;
   const lastModified = new Date();
 
   return [
