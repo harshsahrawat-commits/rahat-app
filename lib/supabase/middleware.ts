@@ -60,7 +60,10 @@ function signInAddress(request: NextRequest, why: string | null): URL {
   url.pathname = "/sign-in";
   url.search = "";
   if (why) url.searchParams.set("error", why);
-  url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+  // /app is where every sign-in goes anyway, and where app.userahat.com/ sends
+  // people (lib/site-address.ts), so it is not worth remembering.
+  const next = request.nextUrl.pathname + request.nextUrl.search;
+  if (next !== "/app") url.searchParams.set("next", next);
   return url;
 }
 

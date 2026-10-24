@@ -130,6 +130,17 @@ describe("updateSession — a signed-out visitor", () => {
     expect(res.headers.get("x-middleware-rewrite")).toBe("http://localhost/marketing/phone/trust");
   });
 
+  it("does not remember /app, where every sign-in goes anyway", async () => {
+    // app.userahat.com/ sends people to /app (lib/site-address.ts), so a
+    // signed-out visitor meets a plain /sign-in, not /sign-in?next=%2Fapp.
+    wire(null);
+    expect(location(await updateSession(req("/app")))).toBe("http://localhost/sign-in");
+    wire(null);
+    expect(location(await updateSession(req("/app?next=%2Fsunrise")))).toBe(
+      "http://localhost/sign-in?next=%2Fapp%3Fnext%3D%252Fsunrise",
+    );
+  });
+
   it("treats a path that only LOOKS public as private", async () => {
     // /authors starts with "/auth" and /apiary with "/api"; neither is public.
     for (const path of ["/authors", "/apiary", "/auth-settings", "/trust/students", "/meet-rahat-school", "/our-journey/admin", "/sign-in/teams", "/sign-in/team/x"]) {

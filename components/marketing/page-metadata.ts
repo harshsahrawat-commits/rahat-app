@@ -1,9 +1,10 @@
 // Each website page's title, description and link preview, shared by the laptop
 // and phone designs of the same address so the two can never describe it differently.
 import type { Metadata } from "next";
+import { WEBSITE_ORIGIN } from "@/lib/site-address";
 
 function page(path: string, title: string, description: string): Metadata {
-  const url = `https://app.userahat.com${path === "/" ? "" : path}`;
+  const url = `${WEBSITE_ORIGIN}${path === "/" ? "" : path}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, images: ["/marketing/social.jpg"] } };
 }
 

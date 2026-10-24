@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { lexend, newsreader } from "./fonts";
 import "./globals.css";
+import { WEBSITE_ORIGIN } from "@/lib/site-address";
 
 // One constant so the positioning is attested once, not per metadata field.
 const SITE_TITLE = "Rahat — one system for the whole school";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://app.userahat.com"),
+  // The website's address (lib/site-address.ts): link previews and search
+  // engines are given userahat.com, wherever the page is served from.
+  metadataBase: new URL(WEBSITE_ORIGIN),
   title: SITE_TITLE,
   description:
     "Rahat is being built to bring schoolwork, communication and administration together for Indian schools. Join the waitlist.",
@@ -16,7 +19,7 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description:
       "Rahat is being built to bring schoolwork, communication and administration together for Indian schools. Join the waitlist.",
-    url: "https://app.userahat.com",
+    url: WEBSITE_ORIGIN,
     siteName: "Rahat",
     images: [
       {
@@ -46,9 +49,9 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
   manifest: "/manifest.webmanifest",
-  alternates: {
-    canonical: "https://app.userahat.com",
-  },
+  // No canonical here: each website page names its own (components/marketing/
+  // page-metadata.ts), and one set here would tell search engines that every
+  // other page, a school's admission form included, is a copy of the home page.
 };
 
 // Rahat is light only (the owner, 7 October 2026), so the browser's bar takes
@@ -64,7 +67,7 @@ const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Rahat",
-  url: "https://app.userahat.com",
+  url: WEBSITE_ORIGIN,
   parentOrganization: { "@type": "Organization", name: "TaskOrbit Technologies Private Limited" },
   founder: {
     "@type": "Person",

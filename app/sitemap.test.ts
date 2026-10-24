@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import sitemap from "./sitemap";
 
 describe("sitemap.xml", () => {
-  it("lists every public page on the app host, not the parked apex", () => {
+  it("lists every website page at the website's own address, userahat.com", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
-      "https://app.userahat.com/",
-      "https://app.userahat.com/meet-rahat",
-      "https://app.userahat.com/our-journey",
-      "https://app.userahat.com/trust",
-      "https://app.userahat.com/privacy",
-      "https://app.userahat.com/terms",
+      "https://userahat.com/",
+      "https://userahat.com/meet-rahat",
+      "https://userahat.com/our-journey",
+      "https://userahat.com/trust",
+      "https://userahat.com/privacy",
+      "https://userahat.com/terms",
     ]);
   });
 
