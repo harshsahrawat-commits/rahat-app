@@ -1,6 +1,7 @@
 // Approved public copy and artwork, rendered on the server for accessible first paint.
 import ButtonOutline from "./ButtonOutline";
 import Link from "next/link";
+import SceneDrawing, { PANORAMA_WIDTH } from "./SceneDrawing";
 
 export default function JourneyContent() {
   return (
@@ -23,54 +24,55 @@ export default function JourneyContent() {
             </p>
           </div>
         </div>
-        <svg className="panorama" id="journey-scene" data-ambient-scene="" data-animated="false" viewBox="0 0 2048 879" width="3840" height="1648" role="img" aria-labelledby="journey-scene-title journey-scene-desc">
-          <title id="journey-scene-title">
-            {"The school day follows a teacher home"}
-          </title>
-          <desc id="journey-scene-desc">
-            {"A bag of registers hangs near a home doorway. A clock approaches midnight, lamplight glows and rain falls outside the window."}
-          </desc>
-          <image href="/marketing/journey.webp" width="2048" height="879">
-          </image>
-          <g transform="translate(984 333)" aria-hidden="true" stroke="#461d25" strokeLinecap="round" fill="none">
-            <path d="M0 5V-31" strokeWidth="5" transform="rotate(-6)">
-            </path>
-            <path d="M0 6V-45" strokeWidth="3.5" transform="rotate(-12)">
-            </path>
-            <g className="ambient-part ambient-second">
-              <path d="M0 9V-50" stroke="#a3494f" strokeWidth="1.7">
+        <div className="scene-frame">
+          <SceneDrawing name="journey" sizes={PANORAMA_WIDTH} />
+          <svg className="panorama" id="journey-scene" data-ambient-scene="" data-animated="false" viewBox="0 0 2048 879" width="3840" height="1648" role="img" aria-labelledby="journey-scene-title journey-scene-desc">
+            <title id="journey-scene-title">
+              {"The school day follows a teacher home"}
+            </title>
+            <desc id="journey-scene-desc">
+              {"A bag of registers hangs near a home doorway. A clock approaches midnight, lamplight glows and rain falls outside the window."}
+            </desc>
+            <g transform="translate(984 333)" aria-hidden="true" stroke="#461d25" strokeLinecap="round" fill="none">
+              <path d="M0 5V-31" strokeWidth="5" transform="rotate(-6)">
+              </path>
+              <path d="M0 6V-45" strokeWidth="3.5" transform="rotate(-12)">
+              </path>
+              <g className="ambient-part ambient-second">
+                <path d="M0 9V-50" stroke="#a3494f" strokeWidth="1.7">
+                </path>
+              </g>
+              <circle r="4" fill="#461d25" stroke="none">
+              </circle>
+            </g>
+            <defs>
+              <clipPath id="journey-glass">
+                <path d="M1320 257H1494V400H1320Z M1524 257H1699V400H1524Z M1320 420H1494V589H1320Z M1524 420H1699V589H1524Z">
+                </path>
+              </clipPath>
+              <pattern id="journey-rain" patternUnits="userSpaceOnUse" width="76" height="100">
+                <path d="M19 5l-3 17M59 57l-2 11" fill="none" stroke="#eee0d2" strokeWidth="1.4" strokeLinecap="round">
+                </path>
+              </pattern>
+            </defs>
+            <g clipPath="url(#journey-glass)" aria-hidden="true" opacity=".5">
+              <g className="ambient-part ambient-rain">
+                <rect x="1100" y="80" width="1000" height="700" fill="url(#journey-rain)">
+                </rect>
+              </g>
+              <g className="ambient-part ambient-rain far">
+                <rect x="1130" y="60" width="1000" height="700" fill="url(#journey-rain)">
+                </rect>
+              </g>
+            </g>
+            <g className="ambient-part ambient-lamplight" aria-hidden="true" fill="#ffc55a">
+              <path d="M239 184H253V778H233Z">
+              </path>
+              <path d="M235 789L257 789L478 879H166Z">
               </path>
             </g>
-            <circle r="4" fill="#461d25" stroke="none">
-            </circle>
-          </g>
-          <defs>
-            <clipPath id="journey-glass">
-              <path d="M1320 257H1494V400H1320Z M1524 257H1699V400H1524Z M1320 420H1494V589H1320Z M1524 420H1699V589H1524Z">
-              </path>
-            </clipPath>
-            <pattern id="journey-rain" patternUnits="userSpaceOnUse" width="76" height="100">
-              <path d="M19 5l-3 17M59 57l-2 11" fill="none" stroke="#eee0d2" strokeWidth="1.4" strokeLinecap="round">
-              </path>
-            </pattern>
-          </defs>
-          <g clipPath="url(#journey-glass)" aria-hidden="true" opacity=".5">
-            <g className="ambient-part ambient-rain">
-              <rect x="1100" y="80" width="1000" height="700" fill="url(#journey-rain)">
-              </rect>
-            </g>
-            <g className="ambient-part ambient-rain far">
-              <rect x="1130" y="60" width="1000" height="700" fill="url(#journey-rain)">
-              </rect>
-            </g>
-          </g>
-          <g className="ambient-part ambient-lamplight" aria-hidden="true" fill="#ffc55a">
-            <path d="M239 184H253V778H233Z">
-            </path>
-            <path d="M235 789L257 789L478 879H166Z">
-            </path>
-          </g>
-        </svg>
+          </svg>
+        </div>
       </section>
       <section className="journey-chapter">
         <div>

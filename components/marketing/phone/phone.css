@@ -1,8 +1,9 @@
 /* The website's phone design (the owner, 22 October 2026), scoped to .phone-site: Rahat's palette and its
    two typefaces, words only on the paper colour, no drawings. Icons are Lucide's at line weight 2, as in the
-   dashboard's side menu. Built from the approved mockup; one design for every upright phone, 360 to 432 wide. */
+   dashboard's side menu. Built from the approved mockup; one design for every upright phone, 360 to 432 wide.
+   Under the paper picture is its own average colour, #FBEBEA, so the page's tone holds while it arrives (paper.ts). */
 .phone-site { --paper:#FBF1F1; --sheet:#F6E6E8; --ink:#2A1518; --wine:#B33A5A; --tint:#F1D9DF; --muted:#5C4347; --rule:#E3C7CB; --gutter:20px;
-  min-height:100dvh; padding-bottom:76px; color:var(--ink); background:var(--paper) url("/marketing/paper.webp") 0 0/820px 820px; font:16px/1.6 var(--font-lexend),system-ui,sans-serif; color-scheme:light; -webkit-text-size-adjust:100%; }
+  min-height:100dvh; padding-bottom:76px; color:var(--ink); background:#FBEBEA url("/marketing/paper.webp") 0 0/820px 820px; font:16px/1.6 var(--font-lexend),system-ui,sans-serif; color-scheme:light; -webkit-text-size-adjust:100%; }
 .phone-site * { box-sizing:border-box; }
 .phone-site a { color:inherit; }
 .phone-site p { margin:0; }

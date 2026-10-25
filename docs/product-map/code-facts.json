@@ -13,7 +13,7 @@
      "kind": "link",
      "written": "/our-journey",
      "pattern": "/our-journey",
-     "at": "components/marketing/MeetContent.tsx:128",
+     "at": "components/marketing/MeetContent.tsx:132",
      "from": "screen",
      "targets": [
       "/our-journey"
@@ -88,7 +88,7 @@
      "kind": "link",
      "written": "/trust",
      "pattern": "/trust",
-     "at": "components/marketing/JourneyContent.tsx:203",
+     "at": "components/marketing/JourneyContent.tsx:205",
      "from": "screen",
      "targets": [
       "/trust"
@@ -388,49 +388,49 @@
      "kind": "link",
      "to": "https://supabase.com/security",
      "external": true,
-     "at": "components/marketing/TrustContent.tsx:105",
+     "at": "components/marketing/TrustContent.tsx:90",
      "from": "screen"
     },
     {
      "kind": "link",
      "to": "https://trust.anthropic.com/",
      "external": true,
-     "at": "components/marketing/TrustContent.tsx:111",
+     "at": "components/marketing/TrustContent.tsx:96",
      "from": "screen"
     },
     {
      "kind": "link",
      "to": "https://trust.openai.com/",
      "external": true,
-     "at": "components/marketing/TrustContent.tsx:117",
+     "at": "components/marketing/TrustContent.tsx:102",
      "from": "screen"
     },
     {
      "kind": "link",
      "to": "https://vercel.com/security",
      "external": true,
-     "at": "components/marketing/TrustContent.tsx:123",
+     "at": "components/marketing/TrustContent.tsx:108",
      "from": "screen"
     },
     {
      "kind": "link",
      "to": "https://supermemory.ai/privacy",
      "external": true,
-     "at": "components/marketing/TrustContent.tsx:129",
+     "at": "components/marketing/TrustContent.tsx:114",
      "from": "screen"
     },
     {
      "kind": "link",
      "to": "https://resend.com/security",
      "external": true,
-     "at": "components/marketing/TrustContent.tsx:135",
+     "at": "components/marketing/TrustContent.tsx:120",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/privacy",
      "pattern": "/privacy",
-     "at": "components/marketing/TrustContent.tsx:153",
+     "at": "components/marketing/TrustContent.tsx:138",
      "from": "screen",
      "targets": [
       "/privacy"
@@ -440,7 +440,7 @@
      "kind": "link",
      "written": "/terms",
      "pattern": "/terms",
-     "at": "components/marketing/TrustContent.tsx:164",
+     "at": "components/marketing/TrustContent.tsx:149",
      "from": "screen",
      "targets": [
       "/terms"

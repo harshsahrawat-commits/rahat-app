@@ -2,6 +2,7 @@
 import ButtonOutline from "./ButtonOutline";
 import Link from "next/link";
 import SchoolOutcomes from "./SchoolOutcomes";
+import SceneDrawing, { PANORAMA_WIDTH } from "./SceneDrawing";
 
 export default function MeetContent() {
   return (
@@ -24,50 +25,53 @@ export default function MeetContent() {
             </p>
           </div>
         </div>
-        <svg className="panorama" id="meet-scene" data-ambient-scene="" data-animated="false" viewBox="0 0 2048 879" width="3840" height="1648" role="img" aria-labelledby="meet-scene-title meet-scene-desc">
-          <title id="meet-scene-title">
-            {"One connected school day"}
-          </title>
-          <desc id="meet-scene-desc">
-            {"A school courtyard stretches across the page. Children arrive at classrooms, foliage stirs and a few leaves drift from the tree."}
-          </desc>
-          <image href="/marketing/meet.webp" width="2048" height="879">
-          </image>
-          <defs>
-            <clipPath id="meet-leafy-top">
-              <path d="M15 435Q45 291 190 253Q276 151 407 218Q600 214 671 379L649 443Q480 477 323 465Q159 517 15 435Z">
-              </path>
-            </clipPath>
-            <filter id="meet-rustle" filterUnits="userSpaceOnUse" x="0" y="150" width="720" height="430">
-              <feTurbulence type="fractalNoise" baseFrequency=".018 .025" numOctaves="2" seed="8" result="wind">
-              </feTurbulence>
-              <feDisplacementMap in="SourceGraphic" in2="wind" scale="0" xChannelSelector="R" yChannelSelector="G">
-                <animate begin="indefinite" attributeName="scale" values="0;3;0;2;0" dur="9s" repeatCount="indefinite">
-                </animate>
-              </feDisplacementMap>
-            </filter>
-          </defs>
-          <g clipPath="url(#meet-leafy-top)" aria-hidden="true">
-            <image href="/marketing/meet.webp" width="2048" height="879" filter="url(#meet-rustle)">
-            </image>
-          </g>
-          <g aria-hidden="true" fill="#b88935" stroke="#723941" strokeWidth="1.2">
-            <g transform="translate(613 409)">
-              <g className="ambient-part drifting-leaf">
-                <path d="M0 0Q16-8 20 0Q12 12 0 0Z">
+        <div className="scene-frame">
+          <SceneDrawing name="meet" sizes={PANORAMA_WIDTH} />
+          <svg className="panorama" id="meet-scene" data-ambient-scene="" data-animated="false" viewBox="0 0 2048 879" width="3840" height="1648" role="img" aria-labelledby="meet-scene-title meet-scene-desc">
+            <title id="meet-scene-title">
+              {"One connected school day"}
+            </title>
+            <desc id="meet-scene-desc">
+              {"A school courtyard stretches across the page. Children arrive at classrooms, foliage stirs and a few leaves drift from the tree."}
+            </desc>
+            <defs>
+              <clipPath id="meet-leafy-top">
+                <path d="M15 435Q45 291 190 253Q276 151 407 218Q600 214 671 379L649 443Q480 477 323 465Q159 517 15 435Z">
                 </path>
-                <path d="M1 1L17 1" fill="none">
-                </path>
+              </clipPath>
+              <filter id="meet-rustle" filterUnits="userSpaceOnUse" x="0" y="150" width="720" height="430">
+                <feTurbulence type="fractalNoise" baseFrequency=".018 .025" numOctaves="2" seed="8" result="wind">
+                </feTurbulence>
+                <feDisplacementMap in="SourceGraphic" in2="wind" scale="0" xChannelSelector="R" yChannelSelector="G">
+                  <animate begin="indefinite" attributeName="scale" values="0;3;0;2;0" dur="9s" repeatCount="indefinite">
+                  </animate>
+                </feDisplacementMap>
+              </filter>
+            </defs>
+            <g clipPath="url(#meet-leafy-top)" aria-hidden="true">
+              {/* A second copy of the drawing, for the rustle. It has no address until the scene first moves: then
+                  AmbientMotion gives it the copy the browser chose for the drawing underneath, so it is downloaded once. */}
+              <image data-drawing-copy="" width="2048" height="879" filter="url(#meet-rustle)">
+              </image>
+            </g>
+            <g aria-hidden="true" fill="#b88935" stroke="#723941" strokeWidth="1.2">
+              <g transform="translate(613 409)">
+                <g className="ambient-part drifting-leaf">
+                  <path d="M0 0Q16-8 20 0Q12 12 0 0Z">
+                  </path>
+                  <path d="M1 1L17 1" fill="none">
+                  </path>
+                </g>
+              </g>
+              <g transform="translate(174 428)">
+                <g className="ambient-part drifting-leaf leaf-later">
+                  <path d="M0 0Q14-7 18 0Q10 10 0 0Z">
+                  </path>
+                </g>
               </g>
             </g>
-            <g transform="translate(174 428)">
-              <g className="ambient-part drifting-leaf leaf-later">
-                <path d="M0 0Q14-7 18 0Q10 10 0 0Z">
-                </path>
-              </g>
-            </g>
-          </g>
-        </svg>
+          </svg>
+        </div>
       </section>
       <SchoolOutcomes />
       <section className="page-section" id="school-benefits">

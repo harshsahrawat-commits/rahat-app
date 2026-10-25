@@ -6954,7 +6954,7 @@
      "label": "Join Waitlist",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/MeetContent.tsx:134"
+     "at": "components/marketing/MeetContent.tsx:138"
     },
     {
      "label": "Join Waitlist (header)",
@@ -6974,7 +6974,7 @@
      "label": "Read our journey →",
      "to": "/our-journey",
      "when": null,
-     "at": "components/marketing/MeetContent.tsx:128"
+     "at": "components/marketing/MeetContent.tsx:132"
     },
     {
      "label": "Rahat (wordmark)",
@@ -7060,7 +7060,7 @@
      "label": "Join Waitlist",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/JourneyContent.tsx:209"
+     "at": "components/marketing/JourneyContent.tsx:211"
     },
     {
      "label": "Join Waitlist (header)",
@@ -7080,7 +7080,7 @@
      "label": "Trust & data →",
      "to": "/trust",
      "when": null,
-     "at": "components/marketing/JourneyContent.tsx:203"
+     "at": "components/marketing/JourneyContent.tsx:205"
     },
     {
      "label": "Rahat (wordmark)",
@@ -8199,26 +8199,26 @@
      "label": "Privacy (card)",
      "to": "/privacy",
      "when": null,
-     "at": "components/marketing/TrustContent.tsx:153"
+     "at": "components/marketing/TrustContent.tsx:138"
     },
     {
      "label": "Terms (card)",
      "to": "/terms",
      "when": null,
-     "at": "components/marketing/TrustContent.tsx:164"
+     "at": "components/marketing/TrustContent.tsx:149"
     },
     {
      "label": "Write to Harsh ↗",
      "to": null,
      "when": null,
-     "at": "components/marketing/TrustContent.tsx:186",
+     "at": "components/marketing/TrustContent.tsx:171",
      "toNote": "mailto:harsh@userahat.com"
     },
     {
      "label": "Supabase / Anthropic / OpenAI / Vercel / Supermemory / Resend ↗",
      "to": null,
      "when": "opens in a new tab",
-     "at": "components/marketing/TrustContent.tsx:105",
+     "at": "components/marketing/TrustContent.tsx:90",
      "toNote": "each provider's security or privacy page (outside sites)"
     },
     {
