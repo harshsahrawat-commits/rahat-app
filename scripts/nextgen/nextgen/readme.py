@@ -29,7 +29,7 @@ CHOICES = [
                   "missing-mark cases (v1 used the last session's), which moved two or three earlier corrections a session."),
     ("Language", "English only (owner, 12 October 2026): every generated document and all 240 representative fixtures are in English, "
                  "30 per format; no Hindi or mixed-language fixtures and no Devanagari fonts or name forms. Hindi and Sanskrit remain as subjects."),
-    ("Renderer", "Python 3.14.7 with fpdf2 2.8.9, python-docx 1.2.0, openpyxl 3.1.5, pypdfium2 5.14.0, Pillow 12.3.0 and fontTools 4.66.1, "
+    ("Renderer", "Python 3.14.7 with fpdf2 2.8.9, python-docx 1.2.0, openpyxl 3.1.5, pypdfium2 5.14.0, Pillow 13.0.0 and fontTools 4.66.1, "
                  "pinned by version and hash in scripts/nextgen/requirements.txt. No text-shaping engine is needed for English."),
     ("Fonts", "Noto Sans Regular and Bold for every document; Patrick Hand only for handwritten-looking entries in synthetic scans and photos. "
               "Pinned by URL and SHA-256 in scripts/nextgen/pins.json; every string is checked against the font's character map before drawing."),
