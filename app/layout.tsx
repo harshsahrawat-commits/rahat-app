@@ -94,12 +94,9 @@ export default function RootLayout({
             __html: JSON.stringify(organizationJsonLd),
           }}
         />
-        {/* Preserve the existing cookieless analytics integration. */}
-        <script
-          defer
-          data-domain="userahat.com"
-          src="https://plausible.io/js/script.js"
-        />
+        {/* No outside visitor counter on any page (the owner, 25 October 2026,
+            #329): if Rahat ever counts visits, it does so itself, into its own
+            database. */}
       </head>
       <body>
         <a href="#main" className="skip-link">

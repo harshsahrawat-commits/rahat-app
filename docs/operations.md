@@ -454,10 +454,10 @@ In plain terms: the browser is given the list of what a Rahat page may load and 
 
 | What | Allowed from |
 | --- | --- |
-| Scripts | Rahat's own address; a script written into the page only with this visit's stamp (a nonce), except on the website's pages (below); `https://challenges.cloudflare.com`; `https://plausible.io` |
+| Scripts | Rahat's own address; a script written into the page only with this visit's stamp (a nonce), except on the website's pages (below); `https://challenges.cloudflare.com` |
 | Frames | Rahat's own address, Supabase, `https://challenges.cloudflare.com` |
 | Pictures | Rahat's own address, Supabase |
-| Connections | Rahat's own address, Supabase, `https://plausible.io` |
+| Connections | Rahat's own address, Supabase |
 | Fonts | Rahat's own address |
 | Styles | Rahat's own address, and styles written into the page (React writes some) |
 | Plugins | none |
@@ -467,7 +467,8 @@ Supabase is the address in `NEXT_PUBLIC_SUPABASE_URL`: sign-in calls and uploads
 - **Two forms.** Next.js stamps only a page it renders for the visit: it finds the stamp in the request's own copy of the policy, which the middleware sets (Next.js 15.5 reads `Content-Security-Policy` or `Content-Security-Policy-Report-Only`, `next/dist/server/app-render/app-render.js`). The website's six pages, in both designs, are built ahead of any visit and cannot be stamped, so there a script written into the page is allowed as written (`'unsafe-inline'`): Next.js's own, and the first-visit loader's. A hash would not do: Next.js's own inline scripts differ from page to page and from build to build, and a hash makes the browser ignore `'unsafe-inline'`. Scripts from any other address are still refused there, and the website holds no sign-in. Rendering those pages per visit, so they too take the stamp, would cost the website its speed; that choice comes with making the rule block.
 - **Nothing is sent anywhere.** The policy names no `report-to`, so the browser writes what it would have blocked in its developer console, and nowhere else.
 - **Checked on 25 October 2026** on a local production build at 1440 px, signed in in turn as a teacher, the principal, the admin and a parent: the website's six pages with the first-visit loader and the waitlist's robot check; sign-in with its robot check and code; the home pages, Students, the register and My details; Admissions, the claims board and the QR poster; all seven School set-up pages; the parent's child page, guide and details; and moving between pages without a reload. Nothing was reported. A script written into a page without the stamp was reported, and so were a frame and a picture from another site, while a frame and a picture from the Supabase storage address were not. The claims board had no proof to show, because the seed holds no files.
-- **Next.** When #329 takes Plausible off the product's pages, `https://plausible.io` comes off the product's list in the same pull request. Making the rule block is a step of its own, with the owner's yes: the header becomes `Content-Security-Policy`, and the `frame-ancestors 'self'` one in `next.config.ts` folds into it.
+- **No outside visitor counter.** Plausible is off every page, website included (the owner, 25 October 2026, #329), so neither list names it. If Rahat ever counts visits, it does so itself, into its own database (`docs/habits-plan.md`, decision 3).
+- **Next.** Making the rule block is a step of its own, with the owner's yes: the header becomes `Content-Security-Policy`, and the `frame-ancestors 'self'` one in `next.config.ts` folds into it.
 - **Anything new loaded from another address** (a script, a frame, a picture, a connection) goes on the list in `lib/content-security-policy.ts` in the same pull request, or it will be refused once the rule blocks.
 
 ## Knowing when production is down

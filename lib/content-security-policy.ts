@@ -28,8 +28,6 @@
  * Besides Rahat's own address, both forms allow:
  * - Cloudflare's robot check (components/auth/RobotCheck.tsx): its script and
  *   the frame it shows its box in, the two Cloudflare's CSP page names.
- * - Plausible's visitor counter (app/layout.tsx): its script and the address it
- *   sends each visit to, until #329 takes it off the product's pages.
  * - Supabase: sign-in calls and file uploads from the browser, and a claim's
  *   proof on the claims board, shown as a picture or a framed PDF.
  * Styles written into a page are allowed, because React writes some
@@ -39,7 +37,6 @@
 export const POLICY_HEADER = "Content-Security-Policy-Report-Only";
 
 const ROBOT_CHECK = "https://challenges.cloudflare.com";
-const VISITOR_COUNTER = "https://plausible.io";
 
 /** A fresh stamp for one visit: 16 random bytes, in base64. */
 export function makeNonce(): string {
@@ -60,11 +57,11 @@ export function contentSecurityPolicy({ nonce, supabaseUrl, development }: Polic
   const written = nonce ? `'nonce-${nonce}'` : "'unsafe-inline'";
   const directives = [
     ["default-src", "'self'"],
-    ["script-src", "'self'", written, ROBOT_CHECK, VISITOR_COUNTER, ...(development ? ["'unsafe-eval'"] : [])],
+    ["script-src", "'self'", written, ROBOT_CHECK, ...(development ? ["'unsafe-eval'"] : [])],
     ["style-src", "'self'", "'unsafe-inline'"],
     ["img-src", "'self'", ...supabase],
     ["font-src", "'self'"],
-    ["connect-src", "'self'", ...supabase, VISITOR_COUNTER],
+    ["connect-src", "'self'", ...supabase],
     // 'self' keeps Rahat free to frame its own pages, as frame-ancestors does
     // (next.config.ts); no page does today.
     ["frame-src", "'self'", ...supabase, ROBOT_CHECK],

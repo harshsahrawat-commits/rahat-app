@@ -15,16 +15,16 @@ describe("contentSecurityPolicy", () => {
   });
 
   it("lets a page rendered for the visit run only stamped scripts and the named addresses", () => {
-    expect(directives()["script-src"]).toEqual(["'self'", "'nonce-c3RhbXA='", "https://challenges.cloudflare.com", "https://plausible.io"]);
+    expect(directives()["script-src"]).toEqual(["'self'", "'nonce-c3RhbXA='", "https://challenges.cloudflare.com"]);
   });
 
   it("lets a page built ahead run the scripts written into it, and still no other address", () => {
-    expect(directives({ nonce: null })["script-src"]).toEqual(["'self'", "'unsafe-inline'", "https://challenges.cloudflare.com", "https://plausible.io"]);
+    expect(directives({ nonce: null })["script-src"]).toEqual(["'self'", "'unsafe-inline'", "https://challenges.cloudflare.com"]);
   });
 
   it("names Supabase for sign-in calls, uploads and a claim's proof", () => {
     const d = directives();
-    expect(d["connect-src"]).toEqual(["'self'", SUPABASE, "https://plausible.io"]);
+    expect(d["connect-src"]).toEqual(["'self'", SUPABASE]);
     expect(d["img-src"]).toEqual(["'self'", SUPABASE]);
     expect(d["frame-src"]).toEqual(["'self'", SUPABASE, "https://challenges.cloudflare.com"]);
   });
@@ -36,7 +36,7 @@ describe("contentSecurityPolicy", () => {
   it("names no Supabase address where there is none, as on a Preview", () => {
     for (const supabaseUrl of [undefined, "", "not a url"]) {
       const d = directives({ supabaseUrl });
-      expect(d["connect-src"]).toEqual(["'self'", "https://plausible.io"]);
+      expect(d["connect-src"]).toEqual(["'self'"]);
       expect(d["frame-src"]).toEqual(["'self'", "https://challenges.cloudflare.com"]);
     }
   });
