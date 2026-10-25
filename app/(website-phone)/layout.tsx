@@ -2,6 +2,7 @@
 // in a frame of their own. The laptop design keeps its layout in app/(marketing).
 import type { Viewport } from "next";
 import PhoneSite from "@/components/marketing/phone/PhoneSite";
+import { preloadPaper } from "@/components/marketing/paper";
 import { formsRobotCheckSiteKey } from "@/lib/robot-check";
 import "@/components/marketing/phone/phone.css";
 
@@ -11,6 +12,9 @@ import "@/components/marketing/phone/phone.css";
 export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function PhoneLayout({ children }: { children: React.ReactNode }) {
+  // The paper is asked for at once, as on the laptop design (#362); phones get no first-visit loader, having no
+  // drawings to wait for.
+  preloadPaper();
   // The waitlist's "I'm not a robot" check (#349), as on the laptop design.
   return <PhoneSite robotCheckSiteKey={formsRobotCheckSiteKey()}>{children}</PhoneSite>;
 }

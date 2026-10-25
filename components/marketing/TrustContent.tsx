@@ -1,5 +1,6 @@
 // Approved public copy and artwork, rendered on the server for accessible first paint.
 import Link from "next/link";
+import SceneDrawing, { PANORAMA_WIDTH } from "./SceneDrawing";
 
 export default function TrustContent() {
   return (
@@ -22,36 +23,20 @@ export default function TrustContent() {
             </p>
           </div>
         </div>
-        <svg className="panorama" id="trust-scene" data-ambient-scene="" data-animated="false" viewBox="0 0 2048 879" width="3840" height="1648" role="img" aria-labelledby="trust-scene-title trust-scene-desc">
-          <title id="trust-scene-title">
-            {"School records handled with care"}
-          </title>
-          <desc id="trust-scene-desc">
-            {"Separate closed registers, an envelope and a key lie across the paper canvas. The loose end of the key ribbon moves gently."}
-          </desc>
-          <defs>
-            <clipPath id="trust-ribbon">
-              <path d="M1903 477H2048V827H1858V565L1903 522Z">
-              </path>
-            </clipPath>
-            <mask id="trust-static" maskUnits="userSpaceOnUse" x="0" y="0" width="2048" height="879">
-              <rect width="2048" height="879" fill="white">
-              </rect>
-              <path d="M1903 477H2048V827H1858V565L1903 522Z" fill="black">
-              </path>
-            </mask>
-          </defs>
-          <image href="/marketing/trust.webp" width="2048" height="879" mask="url(#trust-static)">
-          </image>
-          <g transform="translate(1903 495)" aria-hidden="true">
-            <g className="ambient-part ambient-ribbon" style={{"transformOrigin": "0 0"}}>
-              <g transform="translate(-1903 -495)">
-                <image href="/marketing/trust.webp" width="2048" height="879" clipPath="url(#trust-ribbon)">
-                </image>
-              </g>
-            </g>
-          </g>
-        </svg>
+        <div className="scene-frame">
+          {/* The ribbon tied to the key stirs: the drawing is laid twice, once without the ribbon and once as the ribbon
+              alone, which turns (marketing.css). Both are the same file, so it is downloaded once. */}
+          <SceneDrawing name="trust" sizes={PANORAMA_WIDTH} className="trust-static" />
+          <svg className="panorama" id="trust-scene" data-ambient-scene="" data-animated="false" viewBox="0 0 2048 879" width="3840" height="1648" role="img" aria-labelledby="trust-scene-title trust-scene-desc">
+            <title id="trust-scene-title">
+              {"School records handled with care"}
+            </title>
+            <desc id="trust-scene-desc">
+              {"Separate closed registers, an envelope and a key lie across the paper canvas. The loose end of the key ribbon moves gently."}
+            </desc>
+          </svg>
+          <SceneDrawing name="trust" sizes={PANORAMA_WIDTH} className="trust-ribbon ambient-part" />
+        </div>
       </section>
       <section className="page-section" aria-labelledby="privacy-promises">
         <div className="section-heading">

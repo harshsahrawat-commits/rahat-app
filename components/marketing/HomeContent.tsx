@@ -1,6 +1,7 @@
 // Approved public copy and artwork, rendered on the server for accessible first paint.
 import ButtonOutline from "./ButtonOutline";
 import StatisticsSource from "./StatisticsSource";
+import SceneDrawing, { FULL_WIDTH } from "./SceneDrawing";
 import Link from "next/link";
 
 export default function HomeContent() {
@@ -15,7 +16,8 @@ export default function HomeContent() {
           </span>
           {" and are drowning in paperwork."}
         </h1>
-        <figure className="hero-art">
+        <figure className="hero-art scene-frame">
+          <SceneDrawing name="home" sizes={FULL_WIDTH} />
           <svg className="school-scene" id="school-scene" viewBox="0 0 2048 879" width="3840" height="1648" role="img" aria-labelledby="scene-title scene-description" data-animated="false">
             <title id="scene-title">Teaching AI, working through paperwork</title> {/* brand-ai-allow: The illustration depicts a school lesson, not an unbuilt product feature. */}
             <desc id="scene-description">
@@ -31,8 +33,6 @@ export default function HomeContent() {
                 </path>
               </pattern>
             </defs>
-            <image id="hero-illustration" href="/marketing/home.webp" width="2048" height="879">
-            </image>
             <g clipPath="url(#window-panes)" aria-hidden="true">
               <g className="rain-far">
                 <g className="rain-fall">
