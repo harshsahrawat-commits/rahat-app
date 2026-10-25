@@ -118,7 +118,6 @@
 .phone-site .phone-footer p + p { margin-top:0; }
 .phone-site .phone-footer nav { display:flex; gap:22px; margin-top:8px; }
 .phone-site .phone-footer nav a { display:inline-flex; min-height:44px; align-items:center; }
-.phone-site .phone-footer .phone-footer-note { margin-top:4px; font-size:12px; }
 
 /* The waitlist form and the "About these numbers" box, sized for a phone. Tailwind's base styles set every
    margin to 0; margin:auto puts back the browser's centring of a modal dialog (#227). */

@@ -60,7 +60,6 @@ export default function PhoneSite({ children, robotCheckSiteKey }: { children: R
       <p>{"Rahat is a product of TaskOrbit Technologies Private Limited."}</p>
       <p>{"© 2026 Rahat. All rights reserved."}</p>
       <nav aria-label="Policies"><Link href="/privacy">{"Privacy"}</Link><Link href="/terms">{"Terms"}</Link></nav>
-      <p className="phone-footer-note">{"Illustrations do not show the product interface."}</p>
     </footer>
     <nav className="phone-tabs" aria-label="Main navigation">
       {MAIN_PAGES.map(([href, label]) => <Link key={href} href={href} aria-current={page === href ? "page" : undefined}><Icon name={PAGE_ICONS[href]} />{label}</Link>)}
