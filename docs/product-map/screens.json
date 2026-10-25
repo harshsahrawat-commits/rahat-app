@@ -5837,7 +5837,7 @@
     }
    ],
    "differences": "Admins go to their school's set-up area, other staff to their school's home, parents to /parent. A remembered address is used only when it is inside the person's own school or under /parent. Anything else goes home. A staff member sent with a /parent address goes to the parent pages. A person who is both staff and a parent goes to the staff side.",
-   "asBuilt": "It never shows a screen of its own. Only the first school a staff member belongs to is used. If that school's own record can't be found, the person is treated as a parent and sent to /parent (lib/supabase/access.ts:171). On a deployment with no Supabase settings, every non-public page, this one included, sends people to sign in (lib/supabase/middleware.ts:77)."
+   "asBuilt": "It never shows a screen of its own. Only the first school a staff member belongs to is used. If that school's own record can't be found, the person is treated as a parent and sent to /parent (lib/supabase/access.ts:155). On a deployment with no Supabase settings, every non-public page, this one included, sends people to sign in (lib/supabase/middleware.ts:77)."
   },
   {
    "route": "/apply/[school]",
