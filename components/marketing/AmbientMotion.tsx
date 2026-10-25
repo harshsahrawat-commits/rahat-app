@@ -23,9 +23,16 @@ export default function AmbientMotion() {
           scene.unpauseAnimations();
           if (!started.has(scene)) {
             // Meet Rahat's rustle is a second copy of the drawing, given the copy the browser chose for the drawing
-            // underneath (SceneDrawing.tsx), so the picture is downloaded once.
+            // underneath (SceneDrawing.tsx), so the picture is downloaded once. While the drawing is still arriving
+            // the browser may not say yet which copy it chose, so the rustle waits for it: falling back to the
+            // drawing's plain address fetched the 1920-pixel copy as well on sharp screens (#383).
             const drawing = scene.parentElement?.querySelector<HTMLImageElement>(".scene-drawing");
-            if (drawing) scene.querySelectorAll("image[data-drawing-copy]").forEach(copy => copy.setAttribute("href", drawing.currentSrc || drawing.src));
+            const copies = scene.querySelectorAll("image[data-drawing-copy]");
+            if (drawing && copies.length) {
+              const fill = () => copies.forEach(copy => copy.setAttribute("href", drawing.currentSrc));
+              if (drawing.complete && drawing.currentSrc) fill();
+              else drawing.addEventListener("load", fill, { once: true });
+            }
             scene.querySelectorAll<SVGAnimateElement>("animate").forEach(animation => animation.beginElement());
             started.add(scene);
           }
