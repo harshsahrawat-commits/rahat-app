@@ -305,6 +305,7 @@ The read-only connection cannot see these, so the owner read them in the Supabas
 | --- | --- |
 | Custom SMTP | On, through Resend, from `no-reply@mail.userahat.com` |
 | Supabase: emails per hour | 150 (raised from 30 on 23 September 2026) |
+| Supabase: code checks and refreshes | Token verifications 30 and token refreshes 150, each per 5 minutes per network (IP) address (Rate Limits; read on 25 October 2026), the same as `token_verifications` and `token_refresh` in `supabase/config.toml`. The verification limit is the only brake on guessing a typed code, because the robot check guards asking for a code, not typing one, and wrong guesses never cancel a code (#58): one network gets about 60 guesses in a code's 10 minutes, out of a million possible codes |
 | Resend plan | Free: 100 emails a day, 3,000 a month, 10 requests a second |
 | Email OTP Expiration and length | 600 seconds, 6 digits (Sign In / Providers → Email; set on 21 September 2026) |
 | Access token expiry | 900 seconds (Authentication → Sessions → Access Tokens, "Access token expiry time"), matching `jwt_expiry = 900` locally (#354, the owner's decision, 23 October 2026). How long a copied pass keeps working after its person signs out. Set on production by the owner on 25 October 2026, down from Supabase's default of 3600; only passes made from then on are affected |
