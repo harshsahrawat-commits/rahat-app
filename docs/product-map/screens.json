@@ -230,25 +230,25 @@
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Rahat (footer wordmark)",
@@ -6143,7 +6143,7 @@
     "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
     "No drawings anywhere: words only, on the paper colour",
     "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
-    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy and Terms"
    ],
    "actions": [
     {
@@ -6212,25 +6212,25 @@
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Rahat (footer wordmark)",
@@ -6271,7 +6271,7 @@
     }
    ],
    "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
-   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The numbers are fixed text, the same as the laptop page's."
+   "asBuilt": "The words are the laptop page's, word for word, less the laptop's words about its drawings, which phones do not show (#369): components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The numbers are fixed text, the same as the laptop page's."
   },
   {
    "route": "/marketing/phone/meet-rahat",
@@ -6287,7 +6287,7 @@
     "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
     "No drawings anywhere: words only, on the paper colour",
     "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
-    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy and Terms"
    ],
    "actions": [
     {
@@ -6338,25 +6338,25 @@
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Rahat (footer wordmark)",
@@ -6397,7 +6397,7 @@
     }
    ],
    "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
-   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The three outcomes come from components/marketing/outcomes.ts, which the laptop page's tabs use too."
+   "asBuilt": "The words are the laptop page's, word for word, less the laptop's words about its drawings, which phones do not show (#369): components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The three outcomes come from components/marketing/outcomes.ts, which the laptop page's tabs use too."
   },
   {
    "route": "/marketing/phone/our-journey",
@@ -6413,7 +6413,7 @@
     "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
     "No drawings anywhere: words only, on the paper colour",
     "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
-    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy and Terms"
    ],
    "actions": [
     {
@@ -6464,25 +6464,25 @@
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Rahat (footer wordmark)",
@@ -6523,7 +6523,7 @@
     }
    ],
    "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
-   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The survey is the founder's 26 responses, as on the laptop page."
+   "asBuilt": "The words are the laptop page's, word for word, less the laptop's words about its drawings, which phones do not show (#369): components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The survey is the founder's 26 responses, as on the laptop page."
   },
   {
    "route": "/marketing/phone/trust",
@@ -6540,7 +6540,7 @@
     "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
     "No drawings anywhere: words only, on the paper colour",
     "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
-    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy and Terms"
    ],
    "actions": [
     {
@@ -6605,25 +6605,25 @@
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Rahat (footer wordmark)",
@@ -6664,7 +6664,7 @@
     }
    ],
    "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
-   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The page itself has no Join Waitlist button; the one pinned at the top is always in view (#344)."
+   "asBuilt": "The words are the laptop page's, word for word, less the laptop's words about its drawings, which phones do not show (#369): components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). The page itself has no Join Waitlist button; the one pinned at the top is always in view (#344)."
   },
   {
    "route": "/marketing/phone/privacy",
@@ -6680,7 +6680,7 @@
     "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
     "No drawings anywhere: words only, on the paper colour",
     "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
-    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy and Terms"
    ],
    "actions": [
     {
@@ -6738,25 +6738,25 @@
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Rahat (footer wordmark)",
@@ -6797,7 +6797,7 @@
     }
    ],
    "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
-   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). It covers only the website and waitlist, as the laptop page does."
+   "asBuilt": "The words are the laptop page's, word for word, less the laptop's words about its drawings, which phones do not show (#369): components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). It covers only the website and waitlist, as the laptop page does."
   },
   {
    "route": "/marketing/phone/terms",
@@ -6806,20 +6806,20 @@
    "purpose": "Terms as a phone shows it, at /terms: what using the website and joining the waitlist means.",
    "shows": [
     "Label 'Terms', heading 'Rahat is still being built.' and the opening line",
-    "Sections divided by a line: 'Joining the waitlist.', 'Planned capabilities.', 'Illustrations.', 'Before your school starts.' (with the email harsh@userahat.com)",
+    "Sections divided by a line: 'Joining the waitlist.', 'Planned capabilities.', 'Before your school starts.' (with the email harsh@userahat.com)",
     "'Get to know Rahat.' with 'Meet Rahat →' and 'Join Waitlist'",
     "Pinned at the top on every phone page: the 'Rahat' wordmark on the left and 'Join Waitlist' on the right; once the page has moved it gains a paper background and a hairline",
     "A bar fixed at the bottom with the four pages, each with its icon (Why Rahat, Meet Rahat, Our Journey, Trust & data); the current page is in wine",
     "No drawings anywhere: words only, on the paper colour",
     "The same Join Waitlist form as the laptop design (fields, problems and the 'You’re on the waitlist' message)",
-    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy, Terms and 'Illustrations do not show the product interface.'"
+    "Footer: the wordmark, 'Rahat is a product of TaskOrbit Technologies Private Limited.', '© 2026 Rahat. All rights reserved.', Privacy and Terms"
    ],
    "actions": [
     {
      "label": "Join Waitlist",
      "does": "Opens the waitlist form",
      "calls": null,
-     "at": "components/marketing/phone/PhoneTerms.tsx:23"
+     "at": "components/marketing/phone/PhoneTerms.tsx:22"
     },
     {
      "label": "Join Waitlist (top)",
@@ -6851,13 +6851,13 @@
      "label": "Meet Rahat →",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneTerms.tsx:22"
+     "at": "components/marketing/phone/PhoneTerms.tsx:21"
     },
     {
      "label": "harsh@userahat.com",
      "to": null,
      "when": null,
-     "at": "components/marketing/phone/PhoneTerms.tsx:17",
+     "at": "components/marketing/phone/PhoneTerms.tsx:16",
      "toNote": "mailto:harsh@userahat.com"
     },
     {
@@ -6870,25 +6870,25 @@
      "label": "Why Rahat (bottom bar)",
      "to": "/marketing/phone",
      "when": "a phone stays in this design: the link opens /, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Meet Rahat (bottom bar)",
      "to": "/marketing/phone/meet-rahat",
      "when": "a phone stays in this design: the link opens /meet-rahat, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Our Journey (bottom bar)",
      "to": "/marketing/phone/our-journey",
      "when": "a phone stays in this design: the link opens /our-journey, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Trust & data (bottom bar)",
      "to": "/marketing/phone/trust",
      "when": "a phone stays in this design: the link opens /trust, which shows a phone the phone page",
-     "at": "components/marketing/phone/PhoneSite.tsx:66"
+     "at": "components/marketing/phone/PhoneSite.tsx:65"
     },
     {
      "label": "Rahat (footer wordmark)",
@@ -6929,7 +6929,7 @@
     }
    ],
    "differences": "None between people. Only a phone sees this design; every other device gets the laptop page at the same address.",
-   "asBuilt": "The words are the laptop page's, word for word: components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). Full terms come before onboarding, as the laptop page says."
+   "asBuilt": "The words are the laptop page's, word for word, less the laptop's words about its drawings, which phones do not show (#369): components/marketing/phone/phone-words.test.ts fails otherwise. Its title and description are the laptop page's too (components/marketing/page-metadata.ts). Full terms come before onboarding, as the laptop page says."
   },
   {
    "route": "/meet-rahat",

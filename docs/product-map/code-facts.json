@@ -564,7 +564,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "at": "components/marketing/phone/PhoneSite.tsx:65",
      "from": "layout"
     }
    ],
@@ -639,7 +639,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "at": "components/marketing/phone/PhoneSite.tsx:65",
      "from": "layout"
     }
    ],
@@ -714,7 +714,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "at": "components/marketing/phone/PhoneSite.tsx:65",
      "from": "layout"
     }
    ],
@@ -789,7 +789,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "at": "components/marketing/phone/PhoneSite.tsx:65",
      "from": "layout"
     }
    ],
@@ -815,7 +815,7 @@
      "kind": "link",
      "written": "/meet-rahat",
      "pattern": "/meet-rahat",
-     "at": "components/marketing/phone/PhoneTerms.tsx:22",
+     "at": "components/marketing/phone/PhoneTerms.tsx:21",
      "from": "screen",
      "targets": [
       "/meet-rahat"
@@ -864,7 +864,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "at": "components/marketing/phone/PhoneSite.tsx:65",
      "from": "layout"
     }
    ],
@@ -955,7 +955,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/marketing/phone/PhoneSite.tsx:66",
+     "at": "components/marketing/phone/PhoneSite.tsx:65",
      "from": "layout"
     }
    ],
