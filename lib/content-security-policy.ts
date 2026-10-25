@@ -8,9 +8,10 @@
  * It is on trial (the owner, 25 October 2026): middleware.ts sends it as
  * Content-Security-Policy-Report-Only, so the browser blocks nothing and lists
  * in its console what it would have blocked. It names no report-to, so nothing
- * is sent anywhere. Making it block is a later step, with the owner's yes. The
- * one rule that does block today, frame-ancestors 'self', stays in
- * next.config.ts.
+ * is sent anywhere. Making it block is a later step, with the owner's yes.
+ * Until then no enforced Content-Security-Policy is sent at all, because
+ * Next.js would read its stamp from that one first (next.config.ts), and
+ * framing is refused by X-Frame-Options.
  *
  * Two forms, because Next.js can stamp only a page it renders for the visit:
  * - A page rendered for each visit (the product, sign-in, a school's admission
@@ -62,8 +63,8 @@ export function contentSecurityPolicy({ nonce, supabaseUrl, development }: Polic
     ["img-src", "'self'", ...supabase],
     ["font-src", "'self'"],
     ["connect-src", "'self'", ...supabase],
-    // 'self' keeps Rahat free to frame its own pages, as frame-ancestors does
-    // (next.config.ts); no page does today.
+    // 'self' keeps Rahat free to frame its own pages, as frame-ancestors and
+    // X-Frame-Options do (next.config.ts); no page does today.
     ["frame-src", "'self'", ...supabase, ROBOT_CHECK],
     ["object-src", "'none'"],
     ["base-uri", "'self'"],

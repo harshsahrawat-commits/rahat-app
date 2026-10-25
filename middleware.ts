@@ -54,6 +54,9 @@ export async function middleware(request: NextRequest) {
     development: process.env.NODE_ENV === "development",
   });
   request.headers.set(POLICY_HEADER, policy);
+  // Next.js reads the stamp from an enforced policy first, so one that came
+  // with the request must not stand in for this one.
+  request.headers.delete("Content-Security-Policy");
 
   // A phone gets the website's phone design at the same address (lib/website-design.ts).
   const phonePage = phonePageFor(path, userAgent(request).device.type);
