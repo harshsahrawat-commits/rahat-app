@@ -11,6 +11,7 @@ import {
   currentSchool,
   currentStaff,
   schoolBySlug,
+  schoolExists,
 } from "./access";
 import {
   createMockSupabase,
@@ -76,6 +77,25 @@ describe("schoolBySlug", () => {
   it("answers the school", async () => {
     signedIn({ "schools.select": { data: { id: "school-1", slug: "dev-school" }, error: null } });
     expect(await schoolBySlug("dev-school")).toEqual({ id: "school-1", slug: "dev-school" });
+  });
+});
+
+describe("schoolExists", () => {
+  it("answers whether the address is a school, for a signed-in person", async () => {
+    signedIn({ "rpc.school_exists": { data: true, error: null } });
+    expect(await schoolExists("other-school")).toBe(true);
+  });
+
+  it("answers false when the read fails, which reveals nothing", async () => {
+    signedIn({ "rpc.school_exists": DOWN });
+    expect(await schoolExists("other-school")).toBe(false);
+  });
+
+  it("answers false when nobody is signed in, without asking the database (#373)", async () => {
+    const supabase = createMockSupabase({ user: null });
+    mockCreateClient.mockResolvedValue(supabase as never);
+    expect(await schoolExists("apply")).toBe(false);
+    expect(supabase.callsFor("rpc.school_exists")).toHaveLength(0);
   });
 });
 

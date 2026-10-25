@@ -163,9 +163,18 @@ export async function currentSchool(): Promise<{ id: string; slug: string; role:
  * one question and nothing else about the school (school_exists(), migration
  * 20261003120000). A failed read answers false: the page then says it doesn't
  * exist, which reveals nothing.
+ *
+ * Nobody signed in answers false without asking: only signed-in people may run
+ * school_exists(), so the database would refuse and log it (#373), and the
+ * layout sends a signed-out visitor to sign-in anyway. With no session,
+ * getUser() answers from the cookies without a call to the Auth server.
  */
 export const schoolExists = cache(async (slug: string): Promise<boolean> => {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
   const res = await supabase.rpc("school_exists", { p_slug: slug });
   return !res.error && res.data === true;
 });
