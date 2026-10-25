@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-25 at f239ccd
+verified: 2026-10-25 at 4298943
 ---
 
 # Operations
@@ -363,7 +363,7 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
 
 **Locally** the check is on all the time: `supabase/config.toml` holds Cloudflare's published always-pass test secret, and against the local stack the app uses the matching test site key by itself (`robotCheckSiteKey` in `lib/feature-flags.ts`), so `.env.local` needs nothing new. Supabase asks Cloudflare to check each token, so signing in locally needs the internet. A pull request that reaches the sign-in page is checked on a local production build as usual, and a code request without a token must be refused there too (400 `captcha_failed`).
 
-**Later.** A Content-Security-Policy (#351) must allow `https://challenges.cloudflare.com` as a script and a frame source, or the check stops loading and nobody can sign in. Rahat's server also calls `https://challenges.cloudflare.com/turnstile/v0/siteverify` for the public forms (below).
+**The script rule** (#351, "The script rule, on trial") allows `https://challenges.cloudflare.com` as a script and a frame source. Taken off that list, the check would stop loading once the rule blocks, and nobody could sign in. Rahat's server also calls `https://challenges.cloudflare.com/turnstile/v0/siteverify` for the public forms (below).
 
 ## The robot check on the public forms
 
@@ -446,7 +446,30 @@ In plain terms: every page tells the browser not to let another site show Rahat 
 
 They are set once, as `SECURITY_HEADERS` in `next.config.ts`, with `poweredByHeader: false` so `X-Powered-By: Next.js` is gone; `next.config.test.ts` pins them. Next.js applies config headers before redirects and middleware, which is why one entry covers every response. The one exception, under `next start`, is the forwards listed in `next.config.ts` itself (`/login` → `/sign-in`): Next.js answers them before it adds config headers (`resolve-routes.js`). They have no page to frame or misread, and the page they lead to carries all five. Vercel adds `Strict-Transport-Security` itself. A page that starts using the camera, microphone or location must change `Permissions-Policy` first, or the browser refuses it silently. To see them: `curl -sI https://app.userahat.com/sign-in`.
 
-The policy holds `frame-ancestors` alone, so it blocks no script. The full Content-Security-Policy, which decides which scripts and frames may load, is still to come (#351): Rahat's own scripts with a nonce, Supabase, Plausible, Cloudflare Turnstile on the sign-in and public forms, and Supabase storage as a frame source for the claims board's PDFs, tried in report-only mode first.
+The policy holds `frame-ancestors` alone, so it blocks no script. The full policy, which decides which scripts and frames may load, is on trial (below).
+
+### The script rule, on trial
+
+In plain terms: the browser is given the list of what a Rahat page may load and run, and for now only notes what falls outside it, blocking nothing (the owner, 25 October 2026, #351 step 2). `middleware.ts` sends it with every page as `Content-Security-Policy-Report-Only`, built by `lib/content-security-policy.ts` and pinned by its test:
+
+| What | Allowed from |
+| --- | --- |
+| Scripts | Rahat's own address; a script written into the page only with this visit's stamp (a nonce), except on the website's pages (below); `https://challenges.cloudflare.com` |
+| Frames | Rahat's own address, Supabase, `https://challenges.cloudflare.com` |
+| Pictures | Rahat's own address, Supabase |
+| Connections | Rahat's own address, Supabase |
+| Fonts | Rahat's own address |
+| Styles | Rahat's own address, and styles written into the page (React writes some) |
+| Plugins | none |
+
+Supabase is the address in `NEXT_PUBLIC_SUPABASE_URL`: sign-in calls and uploads from the browser, and a claim's proof on the claims board, shown as a picture or a framed PDF. A Preview has none, so its policy names none.
+
+- **Two forms.** Next.js stamps only a page it renders for the visit: it finds the stamp in the request's own copy of the policy, which the middleware sets (Next.js 15.5 reads `Content-Security-Policy` or `Content-Security-Policy-Report-Only`, `next/dist/server/app-render/app-render.js`). The website's six pages, in both designs, are built ahead of any visit and cannot be stamped, so there a script written into the page is allowed as written (`'unsafe-inline'`): Next.js's own, and the first-visit loader's. A hash would not do: Next.js's own inline scripts differ from page to page and from build to build, and a hash makes the browser ignore `'unsafe-inline'`. Scripts from any other address are still refused there, and the website holds no sign-in. Rendering those pages per visit, so they too take the stamp, would cost the website its speed; that choice comes with making the rule block.
+- **Nothing is sent anywhere.** The policy names no `report-to`, so the browser writes what it would have blocked in its developer console, and nowhere else.
+- **Checked on 25 October 2026** on a local production build at 1440 px, signed in in turn as a teacher, the principal, the admin and a parent: the website's six pages with the first-visit loader and the waitlist's robot check; sign-in with its robot check and code; the home pages, Students, the register and My details; Admissions, the claims board and the QR poster; all seven School set-up pages; the parent's child page, guide and details; and moving between pages without a reload. Nothing was reported. A script written into a page without the stamp was reported, and so were a frame and a picture from another site, while a frame and a picture from the Supabase storage address were not. The claims board had no proof to show, because the seed holds no files.
+- **No outside visitor counter.** Plausible is off every page, website included (the owner, 25 October 2026, #329), so neither list names it. If Rahat ever counts visits, it does so itself, into its own database (`docs/habits-plan.md`, decision 3).
+- **Next.** Making the rule block is a step of its own, with the owner's yes: the header becomes `Content-Security-Policy`, and the `frame-ancestors 'self'` one in `next.config.ts` folds into it.
+- **Anything new loaded from another address** (a script, a frame, a picture, a connection) goes on the list in `lib/content-security-policy.ts` in the same pull request, or it will be refused once the rule blocks.
 
 ## Knowing when production is down
 

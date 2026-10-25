@@ -2,7 +2,7 @@
 purpose: The design and operation of Rahat's public website
 read_when: Changing a public page under app/(marketing) or its phone design under app/(website-phone), the waitlist or the Trust page
 kind: living
-verified: 2026-10-25 at 9e51512
+verified: 2026-10-25 at 4298943
 ---
 # The public Rahat website
 
@@ -39,7 +39,7 @@ Pictures, fonts, icons, `robots.txt` and `sitemap.xml` never reach the middlewar
   - React must never bring it back: the script marks the element itself (`data-state`), which React leaves alone. If the script stopped after showing it, its styles lift it at the same cap.
   - With reduced motion the word is shown still, and the page appears as soon as it is ready, without fading.
   - Phones get no loader: their design has no drawings to wait for.
-  - The page's script is inline in pages that are built ahead, so the content security policy still to come (#351) must allow it; its text is fixed, so it can be allowed by its hash.
+  - The page's script is written into pages that are built ahead, which cannot carry a visit's stamp, so the script rule (#351; `docs/operations.md`, "The script rule, on trial") allows the scripts written into the website's pages as they are. A hash would not do: Next.js's own inline scripts on the same pages change with every build.
 - **The paper arrives early.** Both designs ask for `paper.webp` as soon as the browser reads the page (`components/marketing/paper.ts`), not once it has read the styles: on slow 4G it arrived at 1.1 s instead of 2 s. Until it arrives the page shows its average colour, `#FBEBEA`, rather than the lighter `--paper`, so its arrival never changes the page's tone.
 - Capability tabs reserve the tallest panel's natural height. Selection does not change the font weight or move the section below. Keyboard arrows, Home and End move between tabs; inactive panels are hidden and inert.
 - Join Waitlist opens a native dialog over the current page, centred on the screen: the site's dialogs set `margin:auto` themselves, because Tailwind's base styles reset every element's margin to 0 and pinned them to the top left (#227). Role options and contact validation use `lib/waitlist.ts` and `lib/contact.ts`. The existing `/api/waitlist` handler remains the persistence boundary. Success is shown only after its successful reply, including duplicate signups. Confirmation copy states development status and does not promise free migration or lossless switching. The form carries the "I'm not a robot" check (#349): it starts when the form is first touched, so Cloudflare's script loads only for someone joining, and `/api/waitlist` refuses a sign-up without its pass (`lib/robot-check.ts`). The confirmation email never repeats the school typed into the form, which would let a stranger put their own sentence and link into an email from Rahat, and greets by the first word of the typed name only when it reads as a name (letters, an apostrophe or a hyphen), else "Hi there" (the owner, 23 October 2026).
