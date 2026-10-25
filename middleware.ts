@@ -1,5 +1,6 @@
 import { NextResponse, userAgent, type NextRequest } from "next/server";
 import { isUnderPath, updateSession } from "@/lib/supabase/middleware";
+import { POLICY_HEADER, contentSecurityPolicy, makeNonce } from "@/lib/content-security-policy";
 import { crossSiteOrigin } from "@/lib/origin-guard";
 import { addressRedirect } from "@/lib/site-address";
 import { isWebsitePage, phonePageFor, websiteAddressOf } from "@/lib/website-design";
@@ -43,9 +44,21 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // The browser's script rule, on trial (lib/content-security-policy.ts). The
+  // website's pages are built ahead of any visit and cannot carry a stamp. The
+  // request carries the rule too, because that is where Next.js finds the stamp
+  // to put on the scripts of a page it renders now.
+  const policy = contentSecurityPolicy({
+    nonce: isWebsitePage(path) ? null : makeNonce(),
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    development: process.env.NODE_ENV === "development",
+  });
+  request.headers.set(POLICY_HEADER, policy);
+
   // A phone gets the website's phone design at the same address (lib/website-design.ts).
   const phonePage = phonePageFor(path, userAgent(request).device.type);
   const response = await updateSession(request, phonePage ? new URL(phonePage + request.nextUrl.search, request.url) : undefined);
+  response.headers.set(POLICY_HEADER, policy);
   // The same address answers a phone and a computer differently, so a shared
   // cache must keep the two apart. Next.js 15.5 sets the Vary of its own pages
   // itself (next/dist/build/templates/app-page.js), so `next start` drops this;

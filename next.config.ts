@@ -16,8 +16,8 @@ import type { NextConfig } from "next";
 //   frame Rahat, not what Rahat frames: Turnstile's box on /sign-in and a
 //   claim's PDF from Supabase storage are untouched.
 // The policy holds frame-ancestors alone on purpose. The full policy, which
-// decides which scripts may run, is the next step of #351 and starts in
-// report-only mode.
+// decides which scripts may run, is on trial in report-only mode, sent by
+// middleware.ts (lib/content-security-policy.ts, #351 step 2).
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

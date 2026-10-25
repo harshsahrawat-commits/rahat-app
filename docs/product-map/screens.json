@@ -6266,7 +6266,7 @@
      ],
      "result": "opens",
      "note": "Shown at / to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone, it sends the visitor to /.",
-     "at": "middleware.ts:47",
+     "at": "middleware.ts:59",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6392,7 +6392,7 @@
      ],
      "result": "opens",
      "note": "Shown at /meet-rahat to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/meet-rahat, it sends the visitor to /meet-rahat.",
-     "at": "middleware.ts:47",
+     "at": "middleware.ts:59",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6518,7 +6518,7 @@
      ],
      "result": "opens",
      "note": "Shown at /our-journey to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/our-journey, it sends the visitor to /our-journey.",
-     "at": "middleware.ts:47",
+     "at": "middleware.ts:59",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6659,7 +6659,7 @@
      ],
      "result": "opens",
      "note": "Shown at /trust to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/trust, it sends the visitor to /trust.",
-     "at": "middleware.ts:47",
+     "at": "middleware.ts:59",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6792,7 +6792,7 @@
      ],
      "result": "opens",
      "note": "Shown at /privacy to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/privacy, it sends the visitor to /privacy.",
-     "at": "middleware.ts:47",
+     "at": "middleware.ts:59",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
@@ -6924,7 +6924,7 @@
      ],
      "result": "opens",
      "note": "Shown at /terms to anyone, signed in or not, whose browser reports a phone: the server reads the device and shows this page in place of the laptop one, at the same address. A tablet, laptop or desktop gets the laptop page. Opened directly at /marketing/phone/terms, it sends the visitor to /terms.",
-     "at": "middleware.ts:47",
+     "at": "middleware.ts:59",
      "text": "const phonePage = phonePageFor(path, userAgent(request).device.type);"
     }
    ],
