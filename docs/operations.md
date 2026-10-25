@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-24 at 8278f2c
+verified: 2026-10-25 at f239ccd
 ---
 
 # Operations
@@ -285,7 +285,7 @@ select policyname from pg_policies where schemaname = 'storage';
 
 ## Hosted settings read in the dashboard
 
-The read-only connection cannot see these, so the owner read them in the Supabase and Resend dashboards on 23 September 2026 (#7, #4). Read them again there if any of them matters to a change. After a restore they are the list to re-apply ("Making a restored project production").
+The read-only connection cannot see these, so the owner read them in the Supabase and Resend dashboards on 23 September 2026 (#7, #4); the robot check and the sign-in pass's length were set and read there on 25 October 2026 (#58, #349, #354). Read them again there if any of them matters to a change. After a restore they are the list to re-apply ("Making a restored project production").
 
 **Data API and connections** (Supabase → Project Settings → Data API, and Database → Connection pooling):
 
@@ -307,18 +307,20 @@ The read-only connection cannot see these, so the owner read them in the Supabas
 | Supabase: emails per hour | 150 (raised from 30 on 23 September 2026) |
 | Resend plan | Free: 100 emails a day, 3,000 a month, 10 requests a second |
 | Email OTP Expiration and length | 600 seconds, 6 digits (Sign In / Providers → Email; set on 21 September 2026) |
-| Access token expiry | 900 seconds (Authentication → Sessions), matching `jwt_expiry = 900` locally (#354, the owner's decision, 23 October 2026). How long a copied pass keeps working after its person signs out. **Not yet confirmed on production**: the owner sets it, then this line records the date. Only passes made afterwards are affected |
+| Access token expiry | 900 seconds (Authentication → Sessions → Access Tokens, "Access token expiry time"), matching `jwt_expiry = 900` locally (#354, the owner's decision, 23 October 2026). How long a copied pass keeps working after its person signs out. Set on production by the owner on 25 October 2026, down from Supabase's default of 3600; only passes made from then on are affected |
+| Session limits | Time-box and inactivity timeout both 0, never, and "Detect and revoke potentially compromised refresh tokens" on (Authentication → Sessions; read on 25 October 2026). Rahat ends a sign-in itself after 12 hours, or 90 days on a remembered device (`lib/supabase/middleware.ts`) |
 | Email templates | The files in `supabase/email-templates/`, pasted by hand into Emails: Magic Link, Confirm signup, and, since My details (#225), Change email address (`email-change.html`, subject "Your code to change your Rahat email"). Hosted does not read `supabase/config.toml`, so a change to any of them is pasted again. **Not yet done for Change email address**: until it is, a person changing their email on production gets Supabase's default email, which carries a link, not the code the page asks for. |
 | Secure email change | **Must be Off** (Sign In / Providers → Email), matching `double_confirm_changes = false` locally: the code goes to the new address only, and Rahat itself tells the old address (#225). Not yet set on production. |
 | Allow new users to sign up | Off (Sign In / Providers), matching `enable_signup = false` locally (#59) |
-| CAPTCHA protection | **Off**, as Supabase ships it (Attack Protection). Switched on with Cloudflare Turnstile only by step 3 of "The robot check on sign-in", below; locally it is already on (`[auth.captcha]` in `supabase/config.toml`) |
+| CAPTCHA protection | **On** since 25 October 2026 (Attack Protection → Bot and Abuse Protection): Turnstile by Cloudflare, with the Rahat widget's secret key ("The robot check on sign-in", below). That day a code request with no token answered `400 captcha_failed`, and the team sign-in page, which sends a token, still reached the code step. Locally it is on too (`[auth.captcha]` in `supabase/config.toml`) |
+| Cloudflare Turnstile widget | "Rahat", in the owner's Cloudflare account, made on 25 October 2026: hostnames `app.userahat.com` and `userahat.com`, mode Managed, no pre-clearance. Its site key is `TURNSTILE_SITE_KEY` in Vercel; its secret key is in Supabase (above) and is `TURNSTILE_SECRET_KEY` in Vercel |
 | Site URL and redirect list | Never recorded (#4) |
 
 Every sign-in sends one email, so the limit that applies first is Resend's 100 a day. That is enough for the demo and for staff, most of whom stay signed in through "Remember this device". It is not enough for a real school's parents or for a first morning when every teacher signs in at once, so Resend's paid plan (or another provider) is on the first-school checklist, #135.
 
 **Adding a person by hand.** With sign-ups off, Supabase also refuses a code to an account that exists but has never confirmed its address. So when adding someone in the dashboard, always tick **Auto Confirm User** (in code: `email_confirm` or `phone_confirm` true). The symptom of forgetting: the sign-in page moves on to the code step, as it does for every address (#352), but no email ever arrives. The fix is to confirm the user in the dashboard. Invitations and "Add user" are not affected by the sign-up switch.
 
-**Parents' phone sign-in** is built and off on production: `PHONE_SIGN_IN` is unset there and `/sign-in` does not mention it (the free local recipe is in `README.md`). Before switching it on (#135, from #60): a provider and its adapter in `lib/sms/providers.ts`, the Send SMS hook and `SEND_SMS_HOOK_SECRET` set together, the robot check switched on ("The robot check on sign-in", below) so nobody can make Rahat pay for messages, the hosted SMS code life raised from its 60-second default, and a way for a school to create a parent's account from a phone number (#3).
+**Parents' phone sign-in** is built and off on production: `PHONE_SIGN_IN` is unset there and `/sign-in` does not mention it (the free local recipe is in `README.md`). Before switching it on (#135, from #60): a provider and its adapter in `lib/sms/providers.ts`, the Send SMS hook and `SEND_SMS_HOOK_SECRET` set together, the robot check (on since 25 October 2026, "The robot check on sign-in", below), which keeps a script from making Rahat pay for messages, the hosted SMS code life raised from its 60-second default, and a way for a school to create a parent's account from a phone number (#3).
 
 ## Launching soon and the team's sign-in
 
@@ -341,12 +343,14 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
 
 **In plain terms.** The sign-in page has an "I'm not a robot" check, Cloudflare Turnstile (#352, researched in #58). A person rarely sees it: it works in the background and shows a box to tick only when Cloudflare is unsure about the visitor. What it stops is a script asking Supabase for sign-in codes by the thousand, to find out which emails belong to a school or to spend the day's 100 emails (#349). The page answers every address the same way ("If that email has a Rahat account, a six-digit code is on its way"), but Supabase's own reply to a direct request still differs, so the check is what closes the gap.
 
+**On in production since 25 October 2026.** The owner did steps 1 to 3 that day and the checks in step 4 passed (#58, #352). The steps are kept for doing it again, for example after a restore or with a new key.
+
 **Two halves, switched on in this order and no other.** The site key goes in the app, and the secret key goes in Supabase (and in Vercel for the public forms, next section). Once Supabase has the secret it refuses every request for a code without a fresh token from the check (checking a typed code needs none). So the app must already be sending tokens: switching Supabase on first would refuse every sign-in, the owner's included, until it is switched off again. The Supabase dashboard is not behind Rahat's sign-in, so it can always be switched back off.
 
 1. **Cloudflare (the owner).** Make a free Cloudflare account, open Turnstile, and add a widget: name it Rahat, add the hostnames `app.userahat.com` and `userahat.com` (where the website lives, #201), and choose the widget mode **Managed** with no pre-clearance. Cloudflare shows a **site key** (public, it is sent to every browser) and a **secret key** (keep it out of every chat, issue and file).
 2. **Vercel, then the merge (the owner).** In Vercel → the `rahat` project → Settings → Environment Variables, add `TURNSTILE_SITE_KEY` with the site key, type Config, **Production only**. Merge the pull request that added the check, or redeploy Production if it is already merged, because a variable reaches only the next build. Then open `app.userahat.com/sign-in/team` (`/sign-in` once Rahat has launched, "Launching soon and the team's sign-in") and sign in once: the check now runs and its token is sent, and Supabase still ignores it.
 3. **Supabase, last (the owner).** Authentication → Attack Protection → CAPTCHA protection on, provider Turnstile by Cloudflare, paste the secret key, save. From now on a request with no token is refused.
-4. **Check (the owner, or an agent).** Sign in at `app.userahat.com/sign-in/team` again: it must still work. Then this request, which asks for a code with no token, for an address that has no account, must answer `400`:
+4. **Check (the owner, or an agent).** Sign in at `app.userahat.com/sign-in/team` again: it must still work. While production has no accounts, ask for a code for a made-up address there instead: "If … has a Rahat account, a six-digit code is on its way" means Supabase accepted the page's token, and "We couldn't check that you're a person" means it refused it (`sendErrorMessage` in `components/auth/sign-in-flow.ts`). Cloudflare shows an automated browser the box to tick, which an agent must not tick, so this part is the owner's. Then this request, which asks for a code with no token, for an address that has no account, must answer `400`:
 
    ```bash
    curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://buyjohsdepphcghazcdj.supabase.co/auth/v1/otp" -H "apikey: <publishable key>" -H "Content-Type: application/json" -d '{"email":"nobody@example.com","create_user":false}'
@@ -363,6 +367,8 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
 ## The robot check on the public forms
 
 **In plain terms.** Three public forms email an address a visitor types: the website's waitlist, a school's admission form, and "Email me a new code" on an application's own page. They send from the same Resend account as the sign-in codes, which allows 100 emails a day, so a script filling them in could use up the day and stop sign-in (#349). Each now carries the same "I'm not a robot" check as sign-in, and Rahat's own server asks Cloudflare whether the pass is real before it saves or emails anything. Supabase's switch does not cover these: they are Rahat's routes, not Supabase's sign-in.
+
+**On in production since 25 October 2026.** The owner added `TURNSTILE_SECRET_KEY` with the site key and redeployed; the request in step 2 answered `403 robot_check`, and the owner's own waitlist sign-up went through and its email arrived (#349).
 
 **One more key, in any order.** The forms use the same Cloudflare widget and site key as sign-in (steps 1 and 2 above). The server also needs the widget's **secret key**, the one pasted into Supabase in step 3. A form shows the check and is checked only while **both** keys are in the deployment (`robotCheckEnforced` and `formsRobotCheckSiteKey` in `lib/robot-check.ts`); with either key alone the forms work exactly as before (sign-in still shows its own check with the site key). So, unlike Supabase's switch, this key cannot lock anyone out by being added early.
 
@@ -389,8 +395,8 @@ Every environment variable is scoped to Production only. Preview and Development
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Config |
 | `SUPABASE_SECRET_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY` | Secret |
-| `TURNSTILE_SITE_KEY`, once step 2 of "The robot check on sign-in" is done | Config |
-| `TURNSTILE_SECRET_KEY`, once step 1 of "The robot check on the public forms" is done | Secret |
+| `TURNSTILE_SITE_KEY`, since 25 October 2026 (step 2 of "The robot check on sign-in") | Config |
+| `TURNSTILE_SECRET_KEY`, since 25 October 2026 (step 1 of "The robot check on the public forms") | Secret |
 | `SIGN_IN_OPEN`, only from launch day ("Launching soon and the team's sign-in") | Config |
 | `GOOGLE_DOCAI_*` (seven) | Secret |
 
