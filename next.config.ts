@@ -9,20 +9,23 @@ import type { NextConfig } from "next";
 //   never the page address (which can hold a school's name or a child's id).
 // - Permissions-Policy: no page uses the camera, microphone or location, so a
 //   script that got in cannot ask for them either.
-// - frame-ancestors and X-Frame-Options (for old browsers): no other site may
-//   show Rahat inside a frame and trick a click. 'self', not 'none': it keeps
-//   out every other site just the same, and leaves Rahat free to frame its own
-//   pages (printing a document from a hidden frame, say). It controls who may
-//   frame Rahat, not what Rahat frames: Turnstile's box on /sign-in and a
-//   claim's PDF from Supabase storage are untouched.
-// The policy holds frame-ancestors alone on purpose. The full policy, which
-// decides which scripts may run, is on trial in report-only mode, sent by
-// middleware.ts (lib/content-security-policy.ts, #351 step 2).
+// - X-Frame-Options: no other site may show Rahat inside a frame and trick a
+//   click. SAMEORIGIN, not DENY: it keeps out every other site just the same,
+//   and leaves Rahat free to frame its own pages (printing a document from a
+//   hidden frame, say). It controls who may frame Rahat, not what Rahat frames:
+//   Turnstile's box on /sign-in and a claim's PDF from Supabase storage are
+//   untouched.
+// No Content-Security-Policy here while the script rule is on trial in
+// report-only mode (middleware.ts, lib/content-security-policy.ts, #351 step 2;
+// the owner, 25 October 2026). Next.js reads a page's stamp (nonce) from the
+// request's Content-Security-Policy before its report-only copy, and on Vercel
+// this header, which has no stamp, reached the page in its place, so no script
+// was stamped. The framing rule, frame-ancestors 'self', is in the trial policy
+// and blocks again when that policy is made to block.
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
 ];
 

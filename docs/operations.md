@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-25 at 4298943
+verified: 2026-10-25 at f877e95
 ---
 
 # Operations
@@ -441,12 +441,11 @@ In plain terms: every page tells the browser not to let another site show Rahat 
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
-| `Content-Security-Policy` | `frame-ancestors 'self'` |
 | `X-Frame-Options` | `SAMEORIGIN` |
 
-They are set once, as `SECURITY_HEADERS` in `next.config.ts`, with `poweredByHeader: false` so `X-Powered-By: Next.js` is gone; `next.config.test.ts` pins them. Next.js applies config headers before redirects and middleware, which is why one entry covers every response. The one exception, under `next start`, is the forwards listed in `next.config.ts` itself (`/login` → `/sign-in`): Next.js answers them before it adds config headers (`resolve-routes.js`). They have no page to frame or misread, and the page they lead to carries all five. Vercel adds `Strict-Transport-Security` itself. A page that starts using the camera, microphone or location must change `Permissions-Policy` first, or the browser refuses it silently. To see them: `curl -sI https://app.userahat.com/sign-in`.
+They are set once, as `SECURITY_HEADERS` in `next.config.ts`, with `poweredByHeader: false` so `X-Powered-By: Next.js` is gone; `next.config.test.ts` pins them. Next.js applies config headers before redirects and middleware, which is why one entry covers every response. The one exception, under `next start`, is the forwards listed in `next.config.ts` itself (`/login` → `/sign-in`): Next.js answers them before it adds config headers (`resolve-routes.js`). They have no page to frame or misread, and the page they lead to carries all four. Vercel adds `Strict-Transport-Security` itself. A page that starts using the camera, microphone or location must change `Permissions-Policy` first, or the browser refuses it silently. To see them: `curl -sI https://app.userahat.com/sign-in`.
 
-The policy holds `frame-ancestors` alone, so it blocks no script. The full policy, which decides which scripts and frames may load, is on trial (below).
+Until 25 October 2026 a fifth header, `Content-Security-Policy: frame-ancestors 'self'`, refused framing as well. It was dropped while the script rule is on trial (below), because on Vercel it hid the trial's stamp from Next.js. `X-Frame-Options: SAMEORIGIN`, which every current browser honours, keeps other sites from framing Rahat in the meantime, and `frame-ancestors 'self'` returns as part of the script rule when that rule blocks (the owner, 25 October 2026).
 
 ### The script rule, on trial
 
@@ -468,7 +467,8 @@ Supabase is the address in `NEXT_PUBLIC_SUPABASE_URL`: sign-in calls and uploads
 - **Nothing is sent anywhere.** The policy names no `report-to`, so the browser writes what it would have blocked in its developer console, and nowhere else.
 - **Checked on 25 October 2026** on a local production build at 1440 px, signed in in turn as a teacher, the principal, the admin and a parent: the website's six pages with the first-visit loader and the waitlist's robot check; sign-in with its robot check and code; the home pages, Students, the register and My details; Admissions, the claims board and the QR poster; all seven School set-up pages; the parent's child page, guide and details; and moving between pages without a reload. Nothing was reported. A script written into a page without the stamp was reported, and so were a frame and a picture from another site, while a frame and a picture from the Supabase storage address were not. The claims board had no proof to show, because the seed holds no files.
 - **No outside visitor counter.** Plausible is off every page, website included (the owner, 25 October 2026, #329), so neither list names it. If Rahat ever counts visits, it does so itself, into its own database (`docs/habits-plan.md`, decision 3).
-- **Next.** Making the rule block is a step of its own, with the owner's yes: the header becomes `Content-Security-Policy`, and the `frame-ancestors 'self'` one in `next.config.ts` folds into it.
+- **No enforced policy beside it.** Next.js reads a page's stamp from the request's `Content-Security-Policy` before its report-only copy (`app-render.js`, as above). On Vercel, step 1's enforced `Content-Security-Policy: frame-ancestors 'self'` reached the page in its place, so on 25 October 2026 no script on `app.userahat.com` was stamped and the browser reported Next.js's own scripts, though a local `next start` build stamped them (the same trap as vercel/next.js#99360). So `next.config.ts` sends no `Content-Security-Policy` during the trial (`next.config.test.ts` checks it), and the middleware drops one that arrives with the request. Framing is refused by `X-Frame-Options` meanwhile.
+- **Next.** Making the rule block is a step of its own, with the owner's yes: the header becomes `Content-Security-Policy`, with `frame-ancestors 'self'` already in it.
 - **Anything new loaded from another address** (a script, a frame, a picture, a connection) goes on the list in `lib/content-security-policy.ts` in the same pull request, or it will be refused once the rule blocks.
 
 ## Knowing when production is down

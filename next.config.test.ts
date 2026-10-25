@@ -42,19 +42,23 @@ describe("next.config redirects — habitual sign-in addresses", () => {
 describe("next.config headers — protection on every address", () => {
   const everyAddress = async () => (await nextConfig.headers!()).find((h) => h.source === "/:path*");
 
-  it("sends the five protective headers on every address", async () => {
+  it("sends the four protective headers on every address", async () => {
     expect((await everyAddress())?.headers).toEqual([
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-      { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
     ]);
   });
 
-  it("holds only frame-ancestors in the policy, so it can never block a script", async () => {
-    const policy = (await everyAddress())?.headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
-    expect(policy.split(";").map((d) => d.trim().split(/\s+/)[0]).filter(Boolean)).toEqual(["frame-ancestors"]);
+  // The script rule is on trial in report-only mode (#351, step 2). Next.js
+  // reads a page's stamp from an enforced policy first, so an enforced one
+  // without the stamp, as frame-ancestors alone was, leaves every script
+  // unstamped on Vercel.
+  it("sends no enforced Content-Security-Policy while the script rule is on trial", async () => {
+    for (const entry of await nextConfig.headers!()) {
+      expect(entry.headers.map((h) => h.key.toLowerCase()), entry.source).not.toContain("content-security-policy");
+    }
   });
 
   it("has no condition, so no request can step around it", async () => {
