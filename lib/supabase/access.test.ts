@@ -5,20 +5,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { mockCreateClient } = vi.hoisted(() => ({ mockCreateClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
 
-import {
-  COULDNT_REACH,
-  actorForAction,
-  currentSchool,
-  currentStaff,
-  schoolBySlug,
-  schoolExists,
-} from "./access";
+import { COULDNT_REACH, mySchools, schoolBySlug, schoolExists } from "./access";
 import {
   createMockSupabase,
   type MockResponses,
 } from "@/lib/test-utils/supabase-mock";
 
-// The session-bound helpers (currentStaff, schoolBySlug, …) get their client
+// The session-bound helpers (schoolBySlug, mySchools, …) get their client
 // from createClient(), mocked per test below.
 
 beforeEach(() => {
@@ -31,37 +24,20 @@ beforeEach(() => {
 // "couldn't load" screen, actions answer COULDNT_REACH.
 
 const DOWN = { data: null, error: { message: "connection refused", code: "08006" } };
-const STAFF_ROW = { id: "st1", school_id: "school-1", role: "teacher" };
+const MY_SCHOOL = {
+  school_id: "school-1",
+  slug: "dev-school",
+  name: "Dev School",
+  role: "teacher",
+  left_on: null,
+  has_left: false,
+};
 
 function signedIn(responses: MockResponses) {
   const supabase = createMockSupabase({ user: { id: "u1" }, responses });
   mockCreateClient.mockResolvedValue(supabase as never);
   return supabase;
 }
-
-describe("currentStaff", () => {
-  it("throws when the read fails, instead of answering 'no school'", async () => {
-    signedIn({ "staff.select": DOWN });
-    await expect(currentStaff()).rejects.toThrow(/read failed/);
-  });
-
-  it("answers [] for a person with no school (a parent)", async () => {
-    signedIn({ "staff.select": { data: [], error: null } });
-    expect(await currentStaff()).toEqual([]);
-  });
-
-  it("answers the membership rows", async () => {
-    signedIn({ "staff.select": { data: [STAFF_ROW], error: null } });
-    expect(await currentStaff()).toEqual([STAFF_ROW]);
-  });
-
-  it("answers [] when nobody is signed in, without reading", async () => {
-    const supabase = createMockSupabase({ user: null });
-    mockCreateClient.mockResolvedValue(supabase as never);
-    expect(await currentStaff()).toEqual([]);
-    expect(supabase.callsFor("staff")).toHaveLength(0);
-  });
-});
 
 describe("schoolBySlug", () => {
   it("throws when the read fails, so it never shows 'Page not found' on your own school", async () => {
@@ -99,70 +75,40 @@ describe("schoolExists", () => {
   });
 });
 
-describe("currentSchool", () => {
-  it("throws when the membership read fails, so /app never sends a teacher to the parent page", async () => {
-    signedIn({ "staff.select": DOWN });
-    await expect(currentSchool()).rejects.toThrow(/read failed/);
+describe("mySchools — every school the person is on the staff of (#312)", () => {
+  it("throws when the read fails, so /app never sends a teacher to the parent page", async () => {
+    signedIn({ "rpc.my_schools": DOWN });
+    await expect(mySchools()).rejects.toThrow(/read failed/);
   });
 
-  it("throws when the school's own read fails", async () => {
-    signedIn({ "staff.select": { data: [STAFF_ROW], error: null }, "schools.select": DOWN });
-    await expect(currentSchool()).rejects.toThrow(/read failed/);
+  it("answers [] for a person with no school (a parent)", async () => {
+    signedIn({ "rpc.my_schools": { data: [], error: null } });
+    expect(await mySchools()).toEqual([]);
   });
 
-  it("answers null for a person with no school", async () => {
-    signedIn({ "staff.select": { data: [], error: null } });
-    expect(await currentSchool()).toBeNull();
-  });
-
-  it("answers the school with the person's account kind there", async () => {
+  it("answers each school with the person's account kind and whether they have left it", async () => {
     signedIn({
-      "staff.select": { data: [STAFF_ROW], error: null },
-      "schools.select": { data: { slug: "dev-school" }, error: null },
+      "rpc.my_schools": {
+        data: [MY_SCHOOL, { ...MY_SCHOOL, school_id: "school-2", slug: "old-school", name: "Old School", left_on: "2026-05-31", has_left: true }],
+        error: null,
+      },
     });
-    expect(await currentSchool()).toEqual({ id: "school-1", slug: "dev-school", role: "teacher" });
+    expect(await mySchools()).toEqual([
+      { id: "school-1", slug: "dev-school", name: "Dev School", role: "teacher", leftOn: null, hasLeft: false },
+      { id: "school-2", slug: "old-school", name: "Old School", role: "teacher", leftOn: "2026-05-31", hasLeft: true },
+    ]);
+  });
+
+  it("answers [] when nobody is signed in, without asking", async () => {
+    const supabase = createMockSupabase({ user: null });
+    mockCreateClient.mockResolvedValue(supabase as never);
+    expect(await mySchools()).toEqual([]);
+    expect(supabase.callsFor("rpc.my_schools")).toHaveLength(0);
   });
 });
 
-describe("actorForAction — what a server action hears", () => {
-  beforeEach(() => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-  });
-
-  it("a failed read is 'try again', never 'sign in again'", async () => {
-    signedIn({ "staff.select": DOWN });
-    expect(await actorForAction()).toEqual({ ok: false, error: COULDNT_REACH });
+describe("COULDNT_REACH", () => {
+  it("is what an action says when it could not read who is asking", () => {
     expect(COULDNT_REACH).toBe("Couldn't reach Rahat just now. Try again.");
-  });
-
-  it("no school is 'sign in again', in the caller's own words when given", async () => {
-    signedIn({ "staff.select": { data: [], error: null } });
-    expect(await actorForAction()).toEqual({ ok: false, error: "Sign in again." });
-    expect(await actorForAction({ signInAgain: "Please sign in again." })).toEqual({
-      ok: false,
-      error: "Please sign in again.",
-    });
-  });
-
-  it("checks the roles first, as the requireRole() calls it replaced did", async () => {
-    signedIn({ "staff.select": { data: [STAFF_ROW], error: null } });
-    expect(
-      await actorForAction({ roles: ["principal", "office"], notAllowed: "Only the office can do this." }),
-    ).toEqual({ ok: false, error: "Only the office can do this." });
-  });
-
-  it("lets an admin through every role list, as the database does", async () => {
-    signedIn({ "staff.select": { data: [{ ...STAFF_ROW, role: "admin" }], error: null } });
-    expect(await actorForAction({ roles: ["principal", "office"] })).toEqual({
-      ok: true,
-      schoolId: "school-1",
-      staffId: "st1",
-      role: "admin",
-    });
-  });
-
-  it("answers the school, staff row and role", async () => {
-    signedIn({ "staff.select": { data: [STAFF_ROW], error: null } });
-    expect(await actorForAction()).toEqual({ ok: true, schoolId: "school-1", staffId: "st1", role: "teacher" });
   });
 });

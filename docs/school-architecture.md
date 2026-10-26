@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-25 at 6340e86
+verified: 2026-10-26 at ca75158
 ---
 
 # How Rahat understands a school
@@ -1008,16 +1008,20 @@ Screens (5b, except where a line says otherwise):
   names nothing about that school.
 - **Staff who have left.** From the day after a person's "left on" date, every
   page of that school tells them "Your time at <school> ended on <date>."
-  instead of showing it (the owner, 3 October 2026); since #64 the database
-  gives them nothing from the same day, and still lets them read their own
-  school and staff row so the page can say so. School set-up already reads and writes the
+  instead of showing it (the owner, 3 October 2026). Since #64 the database
+  gives them no child's record from that day, and since #307 (26 October
+  2026) nothing of the school either: not its own row, its staff list or its
+  lists, and no line in the ledger. They still read their own staff row, and
+  `my_schools()` names the school, so the page can say so. School set-up already reads and writes the
   school in its address. Step 5 makes every other staff page and action do
   the same, never using the signed-in person's first school, with a test of
   one person in two schools (#34). The home page, the attendance register and
   their actions do since PR #199 (`lib/school/staff-actor.ts`, tested with one
   person in two schools), and the list of children and a child's page since
   #209. Documents and Tasks went with the parked paperwork pipeline (#210), so
-  no staff page uses the person's first school any more.
+  no staff page uses the person's first school any more. Since #312 the
+  `/app` entry does not either: a person on the staff of several schools goes
+  to the one a remembered address names, or chooses (`app/app/entry.ts`).
 - **Reads that cannot be cut short.** A page reads only what it shows (a
   child's page reads that child's marks, not the whole school's), so the
   database's 1,000-row limit on one request never quietly cuts a list short, and every

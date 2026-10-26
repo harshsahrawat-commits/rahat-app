@@ -981,7 +981,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -1101,27 +1101,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -1132,16 +1132,6 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
-     "from": "layout"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "layout"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
      "from": "layout"
     }
    ],
@@ -1193,7 +1183,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -1362,16 +1352,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -1398,27 +1378,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -1502,7 +1482,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -1686,16 +1666,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -1722,27 +1692,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -1847,7 +1817,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2021,16 +1991,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -2057,27 +2017,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -2160,7 +2120,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2329,16 +2289,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -2365,27 +2315,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -2469,7 +2419,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2628,16 +2578,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -2664,27 +2604,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -2736,7 +2676,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2905,16 +2845,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -2941,27 +2871,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -3053,7 +2983,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -3222,16 +3152,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -3258,27 +3178,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -3385,7 +3305,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -3569,16 +3489,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -3605,27 +3515,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -3773,7 +3683,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -3942,16 +3852,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -3978,27 +3878,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -4213,7 +4113,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -4397,16 +4297,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -4433,27 +4323,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -4551,7 +4441,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -4720,16 +4610,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -4756,27 +4636,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -4899,7 +4779,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -5068,16 +4948,6 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "isAdminOf",
      "at": "app/[school]/admin/layout.tsx:27",
      "from": "layout"
@@ -5104,27 +4974,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -5285,7 +5155,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -5404,38 +5274,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -5587,7 +5447,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -5711,38 +5571,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -5872,7 +5722,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -5986,38 +5836,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -6120,7 +5960,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -6234,38 +6074,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -6356,7 +6186,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -6480,38 +6310,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -6591,7 +6411,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -6715,38 +6535,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -6854,7 +6664,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -6968,38 +6778,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -7144,7 +6944,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -7263,38 +7063,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -7412,7 +7202,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -7526,38 +7316,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -7670,7 +7450,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -7784,38 +7564,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -7890,7 +7660,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -8009,38 +7779,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -8145,7 +7905,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -8264,38 +8024,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -8384,7 +8134,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -8513,38 +8263,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -8640,7 +8380,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -8774,38 +8514,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -8899,7 +8629,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9018,38 +8748,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -9104,7 +8824,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9248,38 +8968,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -9395,7 +9105,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9504,38 +9214,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     }
    ],
@@ -9611,7 +9311,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9740,38 +9440,28 @@
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
-    {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:53",
+     "at": "app/[school]/layout.tsx:62",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:130",
+     "at": "app/[school]/layout.tsx:135",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:24",
+     "at": "app/[school]/layout.tsx:23",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:76",
+     "at": "app/[school]/layout.tsx:87",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:129",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -9813,35 +9503,50 @@
    "links": [
     {
      "kind": "redirect",
-     "computed": "destinationFor(next, school?.slug ?? null, school?.role === \"admin\")",
-     "at": "app/app/page.tsx:40",
+     "computed": "entry.goTo",
+     "at": "app/app/page.tsx:43",
      "from": "screen"
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "screen",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "screen",
+     "targets": [
+      "/app"
+     ]
     }
    ],
    "gates": [
     {
-     "gate": "redirect",
-     "at": "app/app/page.tsx:40",
-     "from": "screen"
-    },
-    {
-     "gate": "currentSchool",
-     "at": "app/app/page.tsx:38",
+     "gate": "destinationFor",
+     "at": "app/app/entry.ts:27",
      "from": "screen"
     },
     {
      "gate": "destinationFor",
-     "at": "app/app/page.tsx:40",
+     "at": "app/app/entry.ts:31",
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
+     "gate": "destinationFor",
+     "at": "app/app/entry.ts:34",
      "from": "screen"
     },
     {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
+     "gate": "redirect",
+     "at": "app/app/page.tsx:43",
      "from": "screen"
     }
    ],
@@ -10242,16 +9947,6 @@
     }
    ],
    "gates": [
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:67",
-     "from": "screen"
-    },
-    {
-     "gate": "roleSatisfies",
-     "at": "lib/supabase/access.ts:85",
-     "from": "screen"
-    },
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",

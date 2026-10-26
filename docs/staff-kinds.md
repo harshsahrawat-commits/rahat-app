@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-06 at 4293aea
+verified: 2026-10-26 at ca75158
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -283,9 +283,11 @@ the signed-in person by `assessments_guard`; `marks_published_guard` keeps a pub
 marks. The attendance, test and mark guards now run for anyone who holds the ability, not only
 the five original kinds. The older role checks (`is_admin`, `has_role`, `is_school_staff`,
 and until the tidy-up dropped them `has_original_kind`, `sees_every_child`, `is_teacher_in`
-and `in_division`) give a person who has left nothing; `is_member` still admits them, so the
-page can tell them their time there has ended. The tenant-isolation suite proves the rule
-("the access rule in force (#64)").
+and `in_division`) give a person who has left nothing. Since 26 October 2026 (#307) the
+school's own row, its staff list, its lists and the ledger ask `is_school_staff` too, so a
+leaver reads only their own staff row; `is_member` itself is unchanged, and no rule asks it
+alone any more. The page that tells them their time there has ended finds the school through
+`my_schools()`. The tenant-isolation suite proves the rule ("the access rule in force (#64)").
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table

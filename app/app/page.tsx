@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
-import { destinationFor } from "@/lib/redirects";
-import { currentSchool } from "@/lib/supabase/access";
+import { mySchools } from "@/lib/supabase/access";
+import { entryFor } from "./entry";
+import SchoolChooser from "./SchoolChooser";
 
 // /app is the stable entry point — sign-in, the auth callback, and the header
 // logo all point here. Middleware already enforces auth, so everyone arriving
@@ -18,8 +19,9 @@ import { currentSchool } from "@/lib/supabase/access";
 // A user who is BOTH staff and parent lands on the staff dashboard. Accepted
 // for this slice — /parent stays reachable directly.
 //
-// In M1 every staff user belongs to exactly one school, so this always lands
-// directly. (Multi-school users — founder/support, post-M1 — will get a picker.)
+// WHICH SCHOOL (#312, #307): entryFor() in ./entry.ts. One school, straight
+// there; several, the one a remembered address names or a choice; a school
+// they have left, only when they work nowhere else, for its farewell.
 //
 // A REMEMBERED ADDRESS. The auth callback and middleware hand over the address
 // a person was heading for as ?next. This is the one place that knows their
@@ -35,7 +37,8 @@ export default async function AppEntry({
   const params = await searchParams;
   // A repeated ?next param arrives as an array — take the first string.
   const next = Array.isArray(params.next) ? params.next[0] : params.next;
-  const school = await currentSchool();
+  const entry = entryFor(next, await mySchools());
+  if ("choose" in entry) return <SchoolChooser schools={entry.choose} />;
   // An admin's home is the school's set-up area (lib/redirects.ts).
-  redirect(destinationFor(next, school?.slug ?? null, school?.role === "admin"));
+  redirect(entry.goTo);
 }

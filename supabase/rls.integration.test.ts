@@ -12169,10 +12169,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a member of staff whose last day has passed gets nothing, and still reads their own school and staff row", async () => {
+    it("a member of staff whose last day has passed gets nothing: no school, staff list or lists, no ledger line; only their own staff row (#307)", async () => {
       for (const table of ["marks", "assessments", "attendance", "student_health"]) {
         expect(await visibleIds(LEFT, table), table).toEqual([]);
       }
+      // is_member() still answers true on purpose (the owner's option (a),
+      // 26 October 2026); no rule that matters asks it alone any more.
       const who = one(
         await asUser(LEFT, (c) =>
           c.query<{ staff: boolean; member: boolean; teaches: boolean }>(
@@ -12182,7 +12184,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ),
       );
       expect(who).toEqual({ staff: false, member: true, teaches: false });
-      expect(await visibleIds(LEFT, "schools")).toEqual([S1]);
+      expect(await visibleIds(LEFT, "schools")).toEqual([]);
+      expect(await visibleIds(LEFT, "staff")).toEqual([await staffOf(LEFT)]);
+      const lists = one(
+        await asUser(LEFT, (c) =>
+          c.query<{ school: number; rahat: number }>(
+            "select count(*) filter (where school_id = $1)::int as school, count(*) filter (where school_id is null)::int as rahat from vocab",
+            [S1],
+          ),
+        ),
+      );
+      expect(lists.school).toBe(0);
+      expect(lists.rahat).toBeGreaterThan(0);
       await expect(
         asUser(LEFT, (c) =>
           c.query(
@@ -12191,6 +12204,59 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ),
         ),
       ).rejects.toThrow(/row-level security/i);
+      await expect(
+        asUser(LEFT, (c) =>
+          c.query("insert into events (school_id, entity_type, action) values ($1, 'student', 'student.updated')", [S1]),
+        ),
+      ).rejects.toThrow(/row-level security/i);
+      // What the app still needs to say goodbye: their own school, by name, and
+      // that their last day has passed.
+      const mine = await asUser(LEFT, (c) =>
+        c.query<{ school_id: string; slug: string; name: string; role: string; has_left: boolean; left_yesterday: boolean }>(
+          `select school_id, slug, name, role, has_left, left_on = ${TODAY} - 1 as left_yesterday from my_schools()`,
+        ),
+      );
+      expect(mine.rows).toEqual([
+        { school_id: S1, slug: "s1", name: "School One", role: "teacher", has_left: true, left_yesterday: true },
+      ]);
+    });
+
+    it("on their last day a member of staff still reads the school, its staff and its lists; my_schools lists every school a person works at (#312)", async () => {
+      await inTx(async (as) => {
+        await client.query(`update staff set left_on = ${TODAY} where user_id = $1`, [LEFT]);
+        await as(LEFT);
+        expect(await idsNow("schools")).toEqual([S1]);
+        expect((await idsNow("staff")).length).toBeGreaterThan(1);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from vocab where school_id = $1", [S1])).n).toBeGreaterThan(0);
+        expect(
+          await attempt("insert into events (school_id, entity_type, action) values ($1, 'student', 'student.updated')", [S1]),
+        ).toBeNull();
+        expect(one(await client.query<{ has_left: boolean }>("select has_left from my_schools()")).has_left).toBe(false);
+
+        // One person on the staff of two schools sees both, each with their
+        // own account kind there, and nobody else's.
+        await as(null);
+        await client.query(
+          "insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'office', 'tpri', 'tpri@example.test')",
+          [S2, TPRI],
+        );
+        await as(TPRI);
+        const both = await client.query<{ school_id: string; role: string; has_left: boolean }>(
+          "select school_id, role, has_left from my_schools()",
+        );
+        expect(both.rows).toEqual([
+          { school_id: S1, role: "teacher", has_left: false },
+          { school_id: S2, role: "office", has_left: false },
+        ]);
+      });
+      // Nobody signed in may ask at all.
+      await client.query("begin");
+      try {
+        await client.query("set local role anon");
+        await expect(client.query("select * from public.my_schools()")).rejects.toThrow(/permission denied/i);
+      } finally {
+        await client.query("rollback");
+      }
     });
 
     it("a child's details and family are read through the rule: each part only to whoever it reaches, no row for a stranger", async () => {
