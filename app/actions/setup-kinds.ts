@@ -34,7 +34,7 @@ import { z } from "zod";
 import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
-import { DEFAULT_MODEL } from "@/lib/ai-models";
+import { DEFAULT_EFFORT, DEFAULT_MODEL } from "@/lib/ai-models";
 import { recordEvent } from "@/lib/events";
 import {
   PERMISSIONS,
@@ -160,7 +160,11 @@ export async function proposeKind(slug: string, input: KindDraft): Promise<Propo
       const client = new Anthropic();
       const response = await client.messages.parse({
         model: DEFAULT_MODEL,
-        max_tokens: 1200,
+        // Room for every catalogue entry with its reason in Sonnet 5.5's
+        // tokens (about 30% more than Sonnet 4.6's for the same text) and any
+        // brief thinking: an answer cut short does not parse, and the admin
+        // would get no suggestion.
+        max_tokens: 4000,
         system: SYSTEM_PROMPT,
         messages: [
           {
@@ -168,7 +172,7 @@ export async function proposeKind(slug: string, input: KindDraft): Promise<Propo
             content: `Kind of account: ${draft.name}\n\nWhat this person does:\n${draft.description}\n\nThe catalogue:\n${catalogueForModel()}`,
           },
         ],
-        output_config: { format: zodOutputFormat(ProposalSchema) },
+        output_config: { effort: DEFAULT_EFFORT, format: zodOutputFormat(ProposalSchema) },
       });
       const proposed = response.parsed_output?.codes ?? [];
       // The model's answer is checked, never trusted: an unknown or admin-only

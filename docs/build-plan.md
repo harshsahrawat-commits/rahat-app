@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-26 at 7d02931
+verified: 2026-10-26 at 5f3f2ac
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -82,7 +82,7 @@ the side menu (#272).
 **Facts the build leans on.**
 
 - One bounded model call exists (`app/actions/setup-kinds.ts`); model ids live
-  in `lib/ai-models.ts`, which still names a legacy model (#284).
+  in `lib/ai-models.ts`, which names Claude Sonnet 5.5 since step 0 (#284).
 - No scheduled job exists anywhere (`vercel.json` names only the Mumbai region).
 - Three settings exist (`lib/settings/registry.ts`); the validity function
   `school_setting_is_valid` has not been widened since September.
@@ -100,8 +100,8 @@ the side menu (#272).
   the recorded ruleset applies again; #319 stays open for the two items its
   comment of 16 October lists (the recorded file brought level with the live
   ruleset, and the merge rule's wording).
-- Local lint and tests fail on a machine holding the NextGen worktree inside
-  the repository folder (#294).
+- Local lint and tests skip `.claude/`, so a worktree inside the repository
+  folder no longer makes them fail (step 0, #294).
 - NextGen, the fictional CBSE school made as demo and test data (11.2 million
   records, generated 12-13 October 2026), is not in Rahat's database; the
   loading dock is not started (`docs/school-onboarding-plan.md`, phases 7 and 8).
@@ -390,7 +390,7 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
   checkout", so "edits in one session never touch files in another" (Claude
   Code's worktree page; Claude Code starts one with `claude --worktree <name>`).
   The first build step (#294) stops the local checks reading another
-  worktree's files, which makes them fail today.
+  worktree's files, which made them fail before it.
 - **One database change at a time, queued.** A lane that needs a migration
   waits its turn; the other lane carries on with work that needs none. Each
   migration still reaches the hosted database only with the owner's approval of

@@ -99,7 +99,7 @@ export function settingsCopy(t: Terms) {
       hint: "A whole number from 1 to 100, as a percentage.",
       /** Beside the box; hidden from screen readers, as the hint says it. */
       suffix: "%",
-      note: "Rahat does not use this yet. Until results pages are rebuilt, the analysis page still lists students below 40%, and remark drafts still use 33%. After that, they use this pass mark, and show no pass line while none is set.",
+      note: "Rahat does not use this yet. Results pages will use it once they are built, and show no pass line while none is set.",
       remove: "Remove the pass mark",
       removing: "Removing…",
       removed: "Pass mark removed.",
