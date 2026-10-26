@@ -5,8 +5,9 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
 /**
  * One row in the append-only `events` ledger. `schoolId` is the tenancy anchor;
- * RLS requires the caller be a member of it. `actorId` is the staff.id of who
- * did this (resolve it with `actorForAction()` in the action). `entityId` is the
+ * RLS requires the caller be on its staff, up to their last day (#307).
+ * `actorId` is the staff.id of who did this (the `staffId` that
+ * `staffForAction()` gives the action). `entityId` is the
  * affected row's id, or null for an aggregate action (e.g. a roster import).
  * `payload` carries the action's salient detail (new values, a count) — keep PII
  * to what the audit genuinely needs.

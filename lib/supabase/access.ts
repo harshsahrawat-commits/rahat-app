@@ -1,97 +1,22 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { roleSatisfies } from "@/lib/roles";
 import { readData } from "@/lib/supabase/read-guard";
 
-export type StaffMembership = {
-  id: string;
-  school_id: string;
-  role: string;
-};
-
 /**
- * The signed-in user's staff memberships — one row per school they belong to.
- * Returns [] when not signed in, or signed in with no school (a parent).
- *
- * A FAILED READ THROWS (issue #33). It used to come back as [], "this person
- * has no school", so a teacher caught by a database hiccup was sent to the
- * parent page or shown "Page not found" on her own school's address. On a page
- * the throw reaches the "couldn't load, try again" screen (app/error.tsx and
- * app/[school]/error.tsx); a server action uses actorForAction() below, which
- * turns it into a calm "try again" answer instead.
- *
- * Not wrapped in `cache()` because it runs in the server-action path
- * (unit-tested), where React's request-scoped cache can leak across tests; the
- * duplicate query cost in a render is negligible.
+ * What a server action answers when it could not read who is asking (#33).
+ * Actions find who is asking in the school named in the address
+ * (staffForAction in lib/school/staff-actor.ts), never from a person's first
+ * staff row (#312).
  */
-export async function currentStaff(): Promise<StaffMembership[]> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return [];
-
-  const rows = readData(
-    await supabase.from("staff").select("id, school_id, role").eq("user_id", user.id),
-  );
-  return rows ?? [];
-}
-
-/** What a server action answers when it could not read who is asking (#33). */
 export const COULDNT_REACH = "Couldn't reach Rahat just now. Try again.";
-
-export type ActionActor =
-  | { ok: true; schoolId: string; staffId: string; role: string }
-  | { ok: false; error: string };
-
-/**
- * The signed-in person's school and staff row, for a server action, with its
- * refusals already in words: every action returns { ok: false, error } rather
- * than throwing (issue #33).
- *   - the read failed → COULDNT_REACH ("try again"), never "sign in again";
- *   - `roles` given and the person holds none of them → `notAllowed`;
- *   - no school at all → `signInAgain`.
- * The role check comes first, as the requireRole() calls it replaces did.
- */
-export async function actorForAction(
-  options: { roles?: string[]; notAllowed?: string; signInAgain?: string } = {},
-): Promise<ActionActor> {
-  let staff: StaffMembership[];
-  try {
-    staff = await currentStaff();
-  } catch (e) {
-    console.error("[access] could not read the staff membership:", e);
-    return { ok: false, error: COULDNT_REACH };
-  }
-  const { roles } = options;
-  if (roles && !staff.some((s) => roleSatisfies(s.role, roles))) {
-    return { ok: false, error: options.notAllowed ?? "You can't do this." };
-  }
-  const active = staff[0];
-  if (!active) return { ok: false, error: options.signInAgain ?? "Sign in again." };
-  return { ok: true, schoolId: active.school_id, staffId: active.id, role: active.role };
-}
-
-/**
- * Whether the signed-in user holds one of the given roles in their active
- * school: a clean-error layer in front of RLS for a role-gated page (none
- * calls it today); a failed read throws to the "couldn't load" screen. A
- * server action passes `roles` to actorForAction(), which answers in words.
- * An admin passes every list, as has_role() does in the database
- * (lib/roles.ts). Health is the health.manage ability's, never a role's.
- */
-export async function requireRole(roles: string[]): Promise<boolean> {
-  const staff = await currentStaff();
-  return staff.some((s) => roleSatisfies(s.role, roles));
-}
 
 /**
  * The signed-in user's account kind (staff.role) in one school, or null when
- * they have no staff row there. Scoped to the school in the address, unlike
- * requireRole(), which looks at every membership. A failed read THROWS (to the
+ * they have no staff row there. Scoped to the school in the address, never
+ * any school the person belongs to (#312). A failed read THROWS (to the
  * "couldn't load" boundary) instead of passing for "no role": the admin's
  * set-up area is gated on this, and a database hiccup must not look like
- * "this page doesn't exist" (issue #33 is the same trap in currentStaff()).
+ * "this page doesn't exist" (issue #33).
  */
 export async function staffRoleIn(schoolId: string): Promise<string | null> {
   const supabase = await createClient();
@@ -112,10 +37,10 @@ export async function staffRoleIn(schoolId: string): Promise<string | null> {
 
 /**
  * Resolve a /[school] route slug to its id, scoped to the signed-in user's
- * membership. `schools` RLS is `is_member(id)`, so a slug the user does not
- * belong to (or a forged/typo slug) returns null — a wrong school in the address
- * yields nothing rather than another school's data, and never reveals whether
- * that school exists. A failed read throws instead of returning null, so it
+ * membership. `schools` RLS is `is_school_staff(id)`, so a slug the user does
+ * not belong to, a school whose staff they have left (#307), or a forged/typo
+ * slug returns null — a wrong school in the address yields nothing rather than
+ * another school's data, and never reveals whether that school exists. A failed read throws instead of returning null, so it
  * shows "couldn't load, try again", not "Page not found" on the person's own
  * school (issue #33). Cached per request so the layout's guard and a page's
  * read share one query (RSC-only; not used in the action path, so the
@@ -136,24 +61,48 @@ export const schoolBySlug = cache(
   },
 );
 
+export type MySchool = {
+  id: string;
+  slug: string;
+  name: string;
+  /** staff.role there: the person's account kind in that school. */
+  role: string;
+  /** Their last day there, or null while no last day is set. */
+  leftOn: string | null;
+  /** Whether that last day has passed, by the date in India. */
+  hasLeft: boolean;
+};
+
 /**
- * The signed-in user's active school as { id, slug, role } — used where an
- * action or the /app entry point needs to BUILD a /[school] URL
- * (redirect/revalidate), not just scope a query. `role` is the person's account
- * kind there, so /app can send an admin to the school's set-up area. In M1
- * every user has exactly one school. A failed read throws (issue #33): /app
- * must not send a teacher to the parent page because the database hiccupped.
+ * Every school the signed-in person has a staff row in, by name, with their
+ * account kind there and whether their last day has passed (my_schools(),
+ * migration 20261026120000). It reads only the person's own rows, so it still
+ * finds a school they have left, which the schools rule no longer shows them
+ * (#307): /app sends a person to the right school or lets them choose (#312),
+ * and the school layout tells a leaver their time there has ended.
+ *
+ * [] when nobody is signed in, or for a parent. A failed read THROWS (issue
+ * #33): /app must not send a teacher to the parent page because the database
+ * hiccupped. Cached per request, so the layout's checks share one call
+ * (RSC-only, like schoolBySlug).
  */
-export async function currentSchool(): Promise<{ id: string; slug: string; role: string } | null> {
-  const staff = await currentStaff();
-  const active = staff[0];
-  if (!active) return null;
+export const mySchools = cache(async (): Promise<MySchool[]> => {
   const supabase = await createClient();
-  const row = readData(
-    await supabase.from("schools").select("slug").eq("id", active.school_id).maybeSingle(),
-  );
-  return row ? { id: active.school_id, slug: row.slug, role: active.role } : null;
-}
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const rows = readData(await supabase.rpc("my_schools"));
+  return (rows ?? []).map((r) => ({
+    id: r.school_id,
+    slug: r.slug,
+    name: r.name,
+    role: r.role,
+    leftOn: r.left_on,
+    hasLeft: r.has_left,
+  }));
+});
 
 /**
  * Whether a school address exists at all, whoever runs it (#228). Only asked

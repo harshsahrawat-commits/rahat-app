@@ -37,6 +37,17 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     expect(check).toBeLessThan(layout.indexOf("<AppHeader"));
   });
 
+  it("tells a person whose last day has passed so, by the school's name, before asking whether the address is a school (#307)", () => {
+    // The database shows a leaver nothing of the school, so schoolBySlug()
+    // finds nothing; their own row, through my_schools(), still names it.
+    const branch = layout.indexOf("if (!found)");
+    const left = layout.indexOf("await schoolLeft(school)", branch);
+    expect(left).toBeGreaterThan(branch);
+    expect(left).toBeLessThan(layout.indexOf("schoolExists(school)", branch));
+    expect(layout).toMatch(/s\.slug === slug && s\.hasLeft/);
+    expect(layout).toMatch(/why: "left_school", school: left\.name/);
+  });
+
   it("asks for the admin role in the school from the address, not any school", () => {
     expect(layout).toMatch(/staffRoleIn\(found\.id\)/);
   });

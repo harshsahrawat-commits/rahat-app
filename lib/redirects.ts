@@ -38,6 +38,21 @@ function parseInApp(next: string): URL | null {
 }
 
 /**
+ * A remembered address as the in-app URL a browser would go to, or null when
+ * it is never honoured: off our origin, or carrying a backslash or an encoded
+ * slash or backslash in the PATH, which is a segment boundary in disguise. The
+ * query is left alone: `?day=2026%2F09` is nobody's business.
+ */
+function rememberedUrl(raw: string | null | undefined): URL | null {
+  const next = safeNext(raw, "");
+  if (!next || next.includes("\\")) return null;
+  const url = parseInApp(next);
+  if (!url) return null;
+  if (url.pathname.includes("//") || /%2f|%5c/i.test(url.pathname)) return null;
+  return url;
+}
+
+/**
  * Where a signed-in person lands, given the address that was remembered for
  * them (`next`) and their own school's slug (null for a parent).
  *
@@ -68,16 +83,10 @@ export function destinationFor(
 ): string {
   const home = schoolSlug ? (isAdmin ? `/${schoolSlug}/admin` : `/${schoolSlug}`) : "/parent";
 
-  const next = safeNext(raw, "");
-  if (!next || next.includes("\\")) return home;
-  const url = parseInApp(next);
+  const url = rememberedUrl(raw);
   if (!url) return home;
 
   const path = url.pathname;
-  // An encoded slash or backslash in the PATH is a segment boundary in disguise.
-  // The query is left alone: `?day=2026%2F09` is nobody's business.
-  if (path.includes("//") || /%2f|%5c/i.test(path)) return home;
-
   if (path === "/parent" || path.startsWith("/parent/")) return path + url.search;
 
   if (schoolSlug) {
@@ -103,4 +112,17 @@ export function viaEntry(raw: string | null | undefined): string {
   // Already the entry point (possibly carrying its own ?next): leave it be.
   if (url.pathname === "/app") return url.pathname + url.search;
   return `/app?next=${encodeURIComponent(url.pathname + url.search)}`;
+}
+
+/**
+ * Which of a person's schools a remembered address lies beneath, for someone
+ * on the staff of more than one (#312): /app then goes there instead of asking
+ * them to choose. Null when it names none of them. Read the way
+ * destinationFor() reads it, so the two never disagree about an address.
+ */
+export function schoolOfNext(raw: string | null | undefined, slugs: readonly string[]): string | null {
+  const url = rememberedUrl(raw);
+  if (!url) return null;
+  const first = (url.pathname.split("/")[1] ?? "").toLowerCase();
+  return slugs.find((slug) => slug.toLowerCase() === first) ?? null;
 }

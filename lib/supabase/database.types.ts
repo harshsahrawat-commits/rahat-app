@@ -4250,6 +4250,19 @@ export type Database = {
           subject_id: string | null
         }[]
       }
+      // Kept by hand: left_on is empty while no last day is set; Postgres
+      // records no nullability for a RETURNS TABLE column.
+      my_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          has_left: boolean
+          left_on: string | null
+          name: string
+          role: string
+          school_id: string
+          slug: string
+        }[]
+      }
       // Kept by hand as nullable: no staff row in the school, or the person
       // has left it, gives no id (migration 20261003120000).
       my_staff_id: { Args: { s: string }; Returns: string | null }

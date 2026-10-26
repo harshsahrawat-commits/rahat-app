@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-26 at 5f3f2ac
+verified: 2026-10-26 at ca75158
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -90,10 +90,11 @@ the side menu (#272).
 - The microphone is switched off on every page:
   `Permissions-Policy: camera=(), microphone=(), geolocation=()`
   (`next.config.ts:28`).
-- Staff who have left still read the school, the staff list and the school's
-  lists through `is_member` (#307), and keep their Class teacher and teaching
-  assignments open (#323); parents are absent from the per-child functions
-  (#308); actions take a person's first school (#312).
+- Staff who have left read nothing of their old school from the day after
+  their last day, and `/app` no longer takes a person's first school (step 0,
+  #307 and #312). Leavers still keep their Class teacher and teaching
+  assignments open (#323), and parents are absent from the per-child functions
+  (#308).
 - `main`'s merge rules were not enforced on 25 October (#387 merged while a
   required check was still running; GitHub answered the ruleset with "Upgrade
   to GitHub Pro"). The owner turned GitHub Pro back on on 26 October 2026, so
@@ -361,7 +362,7 @@ A dependency order, with no dates.
 
 | Step | What | Why here |
 | --- | --- | --- |
-| 0. Clear the ground | The #294 and #284 fix (no migration); then one access fix with a migration: leavers (#307, #323), parents in the per-child functions (#308), actions taking the right school (#312) | Every later step relies on local checks telling the truth, on leavers being shut out, and on parents being in the per-child check |
+| 0. Clear the ground | The #294 and #284 fix (no migration); then one access fix with a migration: leavers shut out (#307) and the right school (#312). Leavers' open assignments (#323) and parents in the per-child functions (#308) moved out on 26 October 2026 (section 7) | Every later step relies on local checks telling the truth and on leavers being shut out |
 | 1. Group 1 | The side menu; home pages for every kind with the waiting list, the card, the bell and the per-person row; the school calendar; marks and tests; remarks; notices with "who is responsible" and the JEV connection | The five capabilities sit on this work; habits needs a fixed home page before most people have anything to adapt |
 | 2. The loader's first half | Section 4.4, with the test-bank format | Every gate runs on NextGen in the local database |
 | 3. Memory | The memory plan's steps, bringing the clock; its gate | The helper's one hard dependency |
@@ -427,6 +428,19 @@ worktree (#294), and bring `lib/ai-models.ts` and the stale model descriptions
 up to date after checking each id against Anthropic's documentation (#284).
 Every later step relies on local checks that tell the truth.
 
+**The access fix**: one pull request with one migration, scoped by the owner on
+26 October 2026. Staff whose last day has passed read nothing of their old
+school (#307): the rules on the school's own row, its staff list, its lists and
+the ledger ask `is_school_staff()`, which already keeps to the last day, and
+`is_member()` stays as it is, so the page that tells a leaver their time has
+ended keeps working (the owner's option (a)). `/app` sends a person on the
+staff of several schools to the one a remembered address names, or lets them
+choose, instead of taking their first school (#312). Two things moved out:
+parents in the per-child functions (#308) wait for the first feature that
+needs them, as the issue itself says, and leavers' open Class teacher and
+teaching assignments (#323) become a step of their own, because they bring a
+new School set-up screen.
+
 ## 8. Issues the build leans on
 
 | Issue | What it blocks |
@@ -434,9 +448,8 @@ Every later step relies on local checks that tell the truth.
 | #319 Main is not protected | GitHub Pro is back on (26 October 2026); the recorded ruleset file and the merge rule's wording remain |
 | #294 Local checks fail on the NextGen worktree | Every step's local checks |
 | #284 Stale model ids | The Rahat bar; the first step |
-| #307, #323 Leavers still read and keep assignments | The leaver rule; "who is responsible"; the helper |
-| #308 Parents missing from the per-child check | Memory's retrieval for parents |
-| #312 Actions take the first school | The helper's tools |
+| #323 Leavers keep their assignments | The leaver rule; "who is responsible"; the helper |
+| #308 Parents missing from the per-child check | Memory's retrieval for parents; done with the first feature that needs it |
 | #122 A set-up action can stop half way | The helper's 60 set-up tools and its rewind |
 | #126 Work lost on a reload | The editor and the bar's drafts |
 | #135 Before the first real school | The second copy of files; the email plan for signing codes |

@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-05 at ecb69ab
+verified: 2026-10-26 at ca75158
 ---
 
 # Database decisions
@@ -340,5 +340,7 @@ admitted them (#187). Step 5a closed it the first way: those surfaces asked
 `has_original_kind()`, which only the admin, principal, teacher, office and
 counsellor passed. Since the paperwork was parked (#210) they are granted to
 no one signed in, and the access rule's tidy-up dropped their rules with
-`has_original_kind()`. What still asks only `is_member()`: adding to the
-ledger and reading the school, the staff list and vocab.
+`has_original_kind()`. Adding to the ledger and reading the school, the staff
+list and vocab asked only `is_member()` until 26 October 2026, when they moved
+to `is_school_staff()` so that staff who have left are shut out too (#307,
+migration `20261026120000`); no rule asks `is_member()` alone any more.
