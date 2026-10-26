@@ -550,7 +550,7 @@
     "Teachers only: a 'Take attendance' button under each of their own classes",
     "Teachers only: a 'Take attendance for another class' block with the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.' These lines are not links",
-    "On a wide screen 'Your responsibilities' is a column on the right, beside the class blocks and 'New in your classes'. A person with no class, no attendance to take and no new children sees the list alone",
+    "On a wide screen 'Your responsibilities' is a column on the right, beside the class blocks and 'New in your classes'; the class blocks and 'Take attendance for another class' sit side by side only where there is room for both. A person with no class, no attendance to take and no new children sees the list alone",
     "The side menu down the left: the Rahat name and the button that collapses the menu to its icons, then Home, Students and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment\u2026' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button"
    ],
@@ -559,7 +559,7 @@
      "label": "Take attendance",
      "does": "Opens the register for that class",
      "calls": null,
-     "at": "app/[school]/page.tsx:153"
+     "at": "app/[school]/page.tsx:156"
     },
     {
      "label": "Class (Choose a class)",
@@ -603,13 +603,13 @@
      "label": "[a new child's name] (New in your classes)",
      "to": "/[school]/students/[studentId]",
      "when": "a child who joined the school in the last 30 days is in the person's class or teaching groups",
-     "at": "app/[school]/page.tsx:190"
+     "at": "app/[school]/page.tsx:193"
     },
     {
      "label": "Take attendance",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Teacher, under each class they are Class teacher of",
-     "at": "app/[school]/page.tsx:154"
+     "at": "app/[school]/page.tsx:157"
     },
     {
      "label": "Open the register",

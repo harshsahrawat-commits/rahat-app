@@ -142,7 +142,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
         {hasMain ? (
           <div className="min-w-0 space-y-12">
             {todays.length > 0 || teacher ? (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-12">
+              // Side by side only where the column is wide enough for both, so
+              // "Today's attendance: not taken yet" keeps to one line beside
+              // "Your responsibilities" at 1440px.
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,400px),1fr))] gap-x-16 gap-y-12">
                 {todays.length > 0 ? (
                   <div className="space-y-10">
                     {todays.map((c) => (
