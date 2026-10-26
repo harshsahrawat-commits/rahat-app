@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-26 at 6340e86
+verified: 2026-10-26 at 7d02931
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -288,10 +288,11 @@ mapping from the package's ids to Rahat's so a re-run is safe
 - **Second half** (step 6): each remaining family as its screens arrive: clubs
   and houses (NextGen has four houses), timetable, leave, PTM, fees, transport,
   reports.
-- **Open: where the test database lives.** The loads and the gates run on the
-  local database today; whether the full NextGen load needs a second,
-  non-production database instead of the owner's laptop is being decided (the
-  owner, 26 October 2026).
+- **Where the tests run.** The loads and the gates run in the local Docker
+  stack on the owner's Mac; there is no second hosted database (the owner,
+  26 October 2026). The 26 October research puts a full NextGen load at about
+  25 to 30 GB of free disk and 30 to 90 minutes. The hosted production project
+  is never a test target, and NextGen sign-ins stay local-only (decision 2).
 
 ### 4.5 Keys, accounts and settings the owner provides
 
