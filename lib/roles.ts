@@ -4,15 +4,15 @@
  *
  * THE ADMIN (docs/school-architecture.md, part 10) is a separate kind of staff
  * account: the school's control centre in Rahat. It is never a power added to
- * another account (owner's decision, 22 September 2026). Until the access rule
- * is rebuilt (#64), an admin passes every role list a principal, office member
- * or counsellor would pass, so no existing screen locks the admin out.
+ * another account (owner's decision, 22 September 2026). An admin passes every
+ * role list a principal, office member or counsellor would pass, so no screen
+ * locks the admin out.
  *
- * This mirrors has_role() in the database (migration 20260922120000), which
- * admits an admin to every list. Health information is the one exception, and
- * it is enforced in the database (student_health_rw), not here: no screen reads
- * health yet. A future health screen must NOT gate on roleSatisfies(); it needs
- * an exact role check.
+ * This mirrors has_role() in the database (migration 20261003180000), which
+ * admits an admin to every list. Health is not a role's: since 3 October 2026
+ * the admin sees every child's health and records none, and other staff see
+ * it through the health.manage ability (student_health_read). A screen that
+ * shows health checks that ability, as the child's page does, not this rule.
  */
 
 /** The admin account kind, as stored in staff.role. */

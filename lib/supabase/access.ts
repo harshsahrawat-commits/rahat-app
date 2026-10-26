@@ -74,11 +74,11 @@ export async function actorForAction(
 
 /**
  * Whether the signed-in user holds one of the given roles in their active
- * school. Used by role-gated pages as a clean-error layer in front of RLS; a
- * failed read throws to the "couldn't load" screen. A server action passes
- * `roles` to actorForAction() instead, which answers in words. An admin passes every list, exactly as has_role() does in the database
- * (lib/roles.ts). Health is the database's one exception and has no screen
- * yet: a health screen must check the role exactly, not through this.
+ * school: a clean-error layer in front of RLS for a role-gated page (none
+ * calls it today); a failed read throws to the "couldn't load" screen. A
+ * server action passes `roles` to actorForAction(), which answers in words.
+ * An admin passes every list, as has_role() does in the database
+ * (lib/roles.ts). Health is the health.manage ability's, never a role's.
  */
 export async function requireRole(roles: string[]): Promise<boolean> {
   const staff = await currentStaff();
