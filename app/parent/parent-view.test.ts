@@ -12,7 +12,9 @@ import {
   guideParts,
   homeModel,
   identityFields,
+  menuChildren,
   opensAfterConfirming,
+  parentPlace,
   pendingCard,
   uploadedOn,
   type ChildRow,
@@ -286,6 +288,36 @@ describe("grouping confirmed children by school", () => {
   it("leaves the label off rather than inventing one when the school is unknown", () => {
     const groups = groupChildren([childRow({ schoolName: null })]);
     expect(groups[0]!.schoolName).toBeNull();
+  });
+});
+
+describe("the side menu", () => {
+  it("raises Home, the Welcome guide and My details on their own pages, with or without a closing slash", () => {
+    expect(parentPlace("/parent")).toEqual({ kind: "home" });
+    expect(parentPlace("/parent/")).toEqual({ kind: "home" });
+    expect(parentPlace("/parent/guide")).toEqual({ kind: "guide" });
+    expect(parentPlace("/parent/me")).toEqual({ kind: "me" });
+  });
+
+  it("raises a child on their own page, by the id in its address", () => {
+    expect(parentPlace(childPath("c1"))).toEqual({ kind: "child", id: "c1" });
+    expect(parentPlace(childPath("a b/c"))).toEqual({ kind: "child", id: "a b/c" });
+  });
+
+  it("raises nothing for a page that belongs to no place, or an address it cannot read", () => {
+    expect(parentPlace("/parent/children")).toBeNull();
+    expect(parentPlace("/parent/children/c1/more")).toBeNull();
+    expect(parentPlace("/parent/children/%E0%A4")).toBeNull();
+    expect(parentPlace("/parents")).toBeNull();
+  });
+
+  it("lists the children in the family list's order: grouped by school", () => {
+    const rows = [
+      childRow({ id: "c1" }),
+      childRow({ id: "c2", schoolId: SCHOOL_B.schoolId, schoolName: SCHOOL_B.schoolName }),
+      childRow({ id: "c3" }),
+    ];
+    expect(menuChildren(rows).map((c) => c.id)).toEqual(["c1", "c3", "c2"]);
   });
 });
 

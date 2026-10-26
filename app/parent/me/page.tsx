@@ -4,7 +4,7 @@ import MyDetailsForm from "@/components/app/MyDetailsForm";
 import { MY_DETAILS_COPY as COPY } from "@/components/app/my-details-copy";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 
-// "My details" on the parent side (#225), from the menu under their name: the
+// "My details" on the parent side (#225), from the side menu's foot: the
 // address they sign in with. A parent's name
 // and phone are the school's record; the page says so. The parent layout above
 // sends anyone not signed in to sign in. Like every parent page it reads

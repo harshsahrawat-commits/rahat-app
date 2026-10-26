@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchChild } from "./parent-api";
-import { childPath, type ChildRecord, type Loaded } from "./parent-view";
+import type { ChildRecord, Loaded } from "./parent-view";
 import { useFamily } from "./FamilyGate";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -22,6 +22,9 @@ import DetailsSection from "./DetailsSection";
  *
  * Each section then loads on its own, so a slow or failed one never blanks its
  * neighbours.
+ *
+ * A brother or sister is one row away in the side menu (ParentSideMenu.tsx),
+ * which lists each child by name, so the page carries no row of its own.
  *
  * THE PAGE USES THE WHOLE SCREEN (lib/page-frame.ts). Wide screens get what the
  * school records on the left, taking all the room there is, and the child's
@@ -48,30 +51,6 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
   return (
     <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
       <div>
-        {family.total > 1 ? (
-          <nav aria-label={PARENT_COPY.family.switcher} className="-mx-1 mb-8 flex flex-wrap gap-2">
-            {family.children.map((child) =>
-              child.id === studentId ? (
-                <span
-                  key={child.id}
-                  aria-current="page"
-                  className="inline-flex items-center min-h-[44px] px-4 rounded-md bg-text text-bg text-[15px]"
-                >
-                  {child.fullName}
-                </span>
-              ) : (
-                <Link
-                  key={child.id}
-                  href={childPath(child.id)}
-                  className="inline-flex items-center min-h-[44px] px-4 rounded-md border border-border text-text text-[15px] hover:border-edge transition-colors"
-                >
-                  {child.fullName}
-                </Link>
-              ),
-            )}
-          </nav>
-        ) : null}
-
         {record === null ? (
           <p role="status" aria-live="polite" className="text-muted text-[18px]">
             {PARENT_COPY.loading}

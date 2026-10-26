@@ -1,8 +1,9 @@
 /**
- * The words and rules of the side menu down the left of every staff page
- * (components/app/SideMenu.tsx). Decided by the owner on 7 October 2026, with
- * the bell's place, beside the Rahat name, decided on 26 October 2026; the
- * whole design is docs/product-look.md, "The side menu".
+ * The words and rules of the side menu down the left of every page, staff and
+ * parent alike (components/app/MenuFrame.tsx). Decided by the owner on 7
+ * October 2026, with the bell's place, beside the Rahat name, and the parents'
+ * same menu decided on 26 October 2026; the whole design is
+ * docs/product-look.md, "The side menu".
  *
  * Kept out of the component so a test can read them: vitest here cannot render
  * a component. Plain strings, written out in full, so Tailwind's source scan

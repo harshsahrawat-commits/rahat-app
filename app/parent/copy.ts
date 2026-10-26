@@ -19,9 +19,7 @@
  * A sentence that needs a school's name is split at the seam and joined in JSX.
  */
 export const PARENT_COPY = {
-  /** The wordmark, as the brand renders it in-product: text, Newsreader. */
-  wordmark: "Rahat",
-  /** The name menu's button when a parent's sign-in has no email (a phone sign-in). */
+  /** The name at the foot of the side menu when a parent's sign-in has no email (a phone sign-in). */
   menuName: "Your account",
   signOut: "Sign out",
 
@@ -72,8 +70,6 @@ export const PARENT_COPY = {
     heading: "Your children",
     /** The way out of a child's page that would not open. */
     home: "Go to your children",
-    /** Names the row of links between brothers and sisters, for a screen reader. */
-    switcher: "Your children",
     details: "Details",
     correction:
       "Something wrong here? Your school can fix it — corrections from this screen come in a later update.",

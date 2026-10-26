@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-26 at 5e62413
+verified: 2026-10-26 at c3d86e1
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -468,4 +468,5 @@ with the owner's go-ahead; none is fixed here.
 3. Three stale lines: the product map says the My details pages offer light or
    dark, a parent-layout comment says the staff header shows "Students, Tasks",
    and the map document's verified stamp predates the last route change
-   (#331).
+   (#331). The parent-layout comment was rewritten on 26 October 2026 with the
+   parents' side menu.

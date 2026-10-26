@@ -1,15 +1,10 @@
 "use client";
 
 /**
- * The menu under the person's name, top right of the parent header (the
- * owner, 3 October 2026, #202 and #225): "My details", "Switch to staff side"
- * for someone who is both, and sign out, as a choice (issue #61). "My memory"
- * joins it when it is built. Without a name it is the plain "Sign out" choice
- * it began as.
- *
- * In the staff side menu (components/app/SideMenu.tsx) it is the menu's last
- * row, "Sign out", and its panel opens beside the menu; My details and the
- * switch are rows of the menu itself there.
+ * The last row of the side menu, staff and parent alike
+ * (components/app/MenuFrame.tsx): "Sign out", as a choice (issue #61), whose
+ * panel opens beside the menu. My details and the switch between the staff and
+ * parent sides are rows of the menu itself, above it.
  *
  * Pressing it opens a small panel with two answers. "Sign out on this device"
  * is the everyday one: a teacher on the shared staff-room computer must not
@@ -23,7 +18,6 @@
  * ignores presses instead of being disabled, so the keyboard keeps its place.
  */
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { LogOut } from "lucide-react";
 import { signOut, signOutOtherDevices } from "@/app/actions/auth";
@@ -34,20 +28,12 @@ import { SIGN_OUT_COPY as COPY } from "./sign-out-copy";
 const BUTTON =
   "inline-flex w-full items-center justify-center font-medium rounded-md transition-colors duration-150 cursor-pointer min-h-[44px] px-4 py-2 text-[15px] text-center leading-snug aria-disabled:opacity-70 aria-disabled:cursor-not-allowed";
 
-export type MenuLink = { href: string; label: string };
-
 export default function SignOutButton({
-  name,
-  links = [],
-  inMenu,
+  collapsed,
 }: {
-  /** The person's name: the menu's button. Without it the button says "Sign out". */
-  name?: string;
-  /** Above the sign-out choices: My details, and the switch for someone who is both. */
-  links?: readonly MenuLink[];
-  /** The Sign out row of the staff side menu, collapsed to its icon or not. */
-  inMenu?: { collapsed: boolean };
-} = {}) {
+  /** The menu is collapsed to its icons. */
+  collapsed: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<"done" | "failed" | null>(null);
   const [pending, startTransition] = useTransition();
@@ -89,17 +75,6 @@ export default function SignOutButton({
     });
   }
 
-  const triggerClass = inMenu
-    ? rowClass(false, inMenu.collapsed)
-    : name
-      ? "inline-flex items-center gap-1.5 min-h-[44px] max-w-[16rem] whitespace-nowrap text-text hover:text-primary font-medium text-[18px] cursor-pointer"
-      : "inline-flex items-center min-h-[44px] whitespace-nowrap text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[15px] cursor-pointer";
-  // In the side menu the panel opens beside the menu, level with the row's
-  // foot, so it covers the page rather than the menu, 16px clear of the
-  // menu's edge (the row stops 14px short of it, then its 1px line); in a
-  // header it drops below the name.
-  const panelPlace = inMenu ? "left-full bottom-0 ml-[31px]" : "right-0 top-full mt-2";
-
   return (
     <div ref={wrapperRef} className="relative">
       <button
@@ -112,45 +87,20 @@ export default function SignOutButton({
           if (!open) setResult(null);
           setOpen(!open);
         }}
-        aria-label={name && !inMenu ? COPY.menuAria(name) : undefined}
-        data-menu-row={inMenu ? "" : undefined}
-        className={triggerClass}
+        data-menu-row=""
+        className={rowClass(false, collapsed)}
       >
-        {inMenu ? (
-          <MenuRow icon={LogOut} move="slide" label={COPY.open} collapsed={inMenu.collapsed} />
-        ) : name ? (
-          <>
-            <span className="truncate">{name}</span>
-            <span aria-hidden="true" className="text-[15px] text-muted">
-              ▾
-            </span>
-          </>
-        ) : (
-          COPY.open
-        )}
+        <MenuRow icon={LogOut} move="slide" label={COPY.open} collapsed={collapsed} />
       </button>
 
+      {/* Beside the menu, level with the row's foot, so it covers the page
+          rather than the menu, 16px clear of the menu's edge (the row stops
+          14px short of it, then its 1px line). */}
       <div
         id={panelId}
         hidden={!open}
-        className={`absolute ${panelPlace} z-50 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-edge bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]`}
+        className="absolute left-full bottom-0 z-50 ml-[31px] w-[min(22rem,calc(100vw-2rem))] rounded-md border border-edge bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
       >
-        {links.length > 0 ? (
-          <ul className="mb-4 flex flex-col gap-1 border-b border-border pb-3">
-            {links.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  prefetch={false}
-                  onClick={() => setOpen(false)}
-                  className="flex min-h-[44px] items-center rounded-md px-2 text-[15px] text-text hover:bg-surface"
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
         <form action={signOut}>
           <button type="submit" className={`${BUTTON} bg-primary text-on-primary hover:bg-primary-hover`}>
             {COPY.here}

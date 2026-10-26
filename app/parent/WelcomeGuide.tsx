@@ -13,7 +13,7 @@ import { PAGE_GUTTER } from "@/lib/page-frame";
  * the school's admin wrote (timings, the first day, the uniform, whom to
  * contact) and, for each child, their Class teacher and the book list of their
  * Class. It opens by itself once, after the parent says yes to a newly admitted
- * child (ParentHome), and from the menu under the parent's name.
+ * child (ParentHome), and from the side menu (ParentSideMenu.tsx).
  *
  * One page for the whole family, a school at a time: brothers and sisters at
  * one school share its guide and each has their own book list. Everything

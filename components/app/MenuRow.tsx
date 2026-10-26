@@ -1,8 +1,9 @@
 /**
  * What sits inside a row of the side menu: its icon, its word, and, when the
  * menu is collapsed, the name that appears beside the icon. Shared by the
- * menu's links (components/app/SideMenu.tsx) and its Sign out button
- * (components/app/SignOutButton.tsx), so every row looks and behaves alike.
+ * menu's links (MenuLink in components/app/MenuFrame.tsx) and its Sign out
+ * button (components/app/SignOutButton.tsx), so every row looks and behaves
+ * alike.
  */
 
 import type { LucideIcon } from "lucide-react";

@@ -1,13 +1,12 @@
 /**
- * The words of the sign-out choice in the staff and parent headers (issue #61).
+ * The words of the sign-out choice at the foot of the side menu, staff and
+ * parent alike, and of the rows above it (issue #61).
  * Kept out of SignOutButton.tsx so a test can read every one of them: vitest
  * here cannot render a component.
  */
 export const SIGN_OUT_COPY = {
-  /** The header's button, which opens the choice. */
+  /** The menu's last row, which opens the choice. */
   open: "Sign out",
-  /** The name menu's button, read by a screen reader (#225). */
-  menuAria: (name: string) => `${name}: your details and sign out`,
   myDetails: "My details",
   toParent: "Switch to parent side",
   toStaff: "Switch to staff side",
