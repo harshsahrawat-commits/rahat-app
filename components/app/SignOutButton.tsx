@@ -95,9 +95,10 @@ export default function SignOutButton({
       ? "inline-flex items-center gap-1.5 min-h-[44px] max-w-[16rem] whitespace-nowrap text-text hover:text-primary font-medium text-[18px] cursor-pointer"
       : "inline-flex items-center min-h-[44px] whitespace-nowrap text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[15px] cursor-pointer";
   // In the side menu the panel opens beside the menu, level with the row's
-  // foot, so it covers the page rather than the menu; in a header it drops
-  // below the name.
-  const panelPlace = inMenu ? "left-full bottom-0 ml-5" : "right-0 top-full mt-2";
+  // foot, so it covers the page rather than the menu, 16px clear of the
+  // menu's edge (the row stops 14px short of it, then its 1px line); in a
+  // header it drops below the name.
+  const panelPlace = inMenu ? "left-full bottom-0 ml-[31px]" : "right-0 top-full mt-2";
 
   return (
     <div ref={wrapperRef} className="relative">

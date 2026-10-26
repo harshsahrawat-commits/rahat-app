@@ -363,7 +363,7 @@
      "label": "My details, the Welcome guide and Switch to staff side (the links the parent header gives it)",
      "to": "/parent/me",
      "when": "The parent header gives My details (/parent/me), the Welcome guide once a child is linked, and, for someone also on a school's staff, /app. In the staff side menu it is the Sign out row alone, and the menu has its own rows for the rest",
-     "at": "components/app/SignOutButton.tsx:142",
+     "at": "components/app/SignOutButton.tsx:143",
      "toNote": "/parent/me, /parent/guide or /app"
     }
    ]
@@ -571,19 +571,19 @@
      "label": "Sign out",
      "does": "Opens a small panel with two choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:107"
+     "at": "components/app/SignOutButton.tsx:108"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out on this device only and goes to the sign-in page",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one. Then says 'Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.'",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     },
     {
      "label": "Try again",
@@ -797,13 +797,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in (staff only, in the side menu)",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     }
    ],
    "leadsTo": [
@@ -3372,13 +3372,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     },
     {
      "label": "Try again",
@@ -4082,13 +4082,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     },
     {
      "label": "Try again",
@@ -5288,13 +5288,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     },
     {
      "label": "Try again",
@@ -5452,13 +5452,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     },
     {
      "label": "Try again",
@@ -5627,13 +5627,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     },
     {
      "label": "Try again",
@@ -7256,19 +7256,19 @@
      "label": "Sign out (header)",
      "does": "Opens the sign-out choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:107"
+     "at": "components/app/SignOutButton.tsx:108"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     },
     {
      "label": "[child's name and class] (card)",
@@ -7306,7 +7306,7 @@
      "label": "Sign out on this device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "automatic redirect",
@@ -7492,19 +7492,19 @@
      "label": "Sign out (header)",
      "does": "Opens the sign-out choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:107"
+     "at": "components/app/SignOutButton.tsx:108"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:164"
+     "at": "components/app/SignOutButton.tsx:165"
     }
    ],
    "leadsTo": [
@@ -7536,7 +7536,7 @@
      "label": "Sign out on this device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     }
    ],
    "access": [
@@ -7646,7 +7646,7 @@
      "label": "Sign out on this device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:153"
+     "at": "components/app/SignOutButton.tsx:154"
     }
    ],
    "access": [

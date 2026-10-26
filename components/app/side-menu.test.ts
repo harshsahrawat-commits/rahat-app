@@ -135,7 +135,7 @@ describe("what the menu holds", () => {
 
   it("ends with Sign out, whose panel opens beside the menu", () => {
     expect(menu).toMatch(/<SignOutButton inMenu=\{row\} \/>/);
-    expect(signOut).toMatch(/inMenu \? "left-full bottom-0 ml-5"/);
+    expect(signOut).toMatch(/inMenu \? "left-full bottom-0 ml-\[31px\]"/);
   });
 
   it("is named for a screen reader, and stays off a printed page", () => {
