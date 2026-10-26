@@ -99,8 +99,8 @@ export default async function SchoolLayout({
 
   // A member of staff whose last day has passed (left_on, by the date in
   // India) is told so, by name of the school, instead of shown its pages (the
-  // owner, 3 October 2026). The database stops their reads from the same day
-  // once the access rule is rebuilt (#64).
+  // owner, 3 October 2026). The database already shows them no child, but
+  // still lets them read the school, its staff and lists (is_member, #307).
   const mine = await supabase
     .from("staff")
     .select("left_on")

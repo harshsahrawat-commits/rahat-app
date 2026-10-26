@@ -8,9 +8,9 @@
  * from a date the admin picks, today by default. An ability ends on a date;
  * nothing is deleted.
  *
- * Recorded now, in force when the access rule is rebuilt (#64): until then
- * no page or database rule reads staff_abilities, and the person's page says
- * so. Every action re-checks the admin (gateAdmin) and writes through the
+ * In force from its start date: the access rule reads staff_abilities through
+ * my_abilities() (migration 20261003180000). Every action re-checks the admin
+ * (gateAdmin) and writes through the
  * admin's own session, so the table's rules and its guard
  * (migration 20261003120000) decide too: never the admin, never someone who
  * cannot sign in, only this school's Classes and Sections, and once recorded

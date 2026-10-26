@@ -10,8 +10,8 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 
 /**
  * The single answer a denial ever gives. It asks the parent to tell the office,
- * because nothing here does: the answer is recorded, and no staff screen reads
- * it yet (#108; the office's view is part of #3).
+ * because nothing here does: the answer is recorded and shows on the child's
+ * record and the application's page, but nobody is told of it (#3).
  */
 const MESSAGE = "Done. Nothing about this family is visible to you. Please let the school's office know.";
 
