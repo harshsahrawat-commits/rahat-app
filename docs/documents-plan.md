@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat (the Workspace
 read_when: Planning the other capabilities, combining the five plans, or building capability 5
 kind: plan
 delete_when: The Workspace, templates, issuing and signing are built and a living document describes documents in Rahat as they are
-verified: 2026-10-25 at 6340e86
+verified: 2026-10-26 at 5e62413
 ---
 # Capability 5: documents inside Rahat
 
@@ -261,9 +261,9 @@ removed with the person, unlike the private diary (the memory plan, decision 3).
 text pages, 50 to 120 scanned pages, or 5 to 12 phone photos. Today's two
 upload buckets take JPEG, PNG and PDF up to 10 MB.
 
-**In the design system's fixed frame.** One "Workspace" entry in the menu: the
-side menu when it exists, the header until then
-([AppHeader.tsx](../components/app/AppHeader.tsx); the side menu is #272). A
+**In the design system's fixed frame.** One "Workspace" entry in the side
+menu ([SideMenu.tsx](../components/app/SideMenu.tsx), built on 26 October
+2026). A
 Documents section on each child's page and each application. The viewer and
 the editor inside the page: an A4 page in the school's chosen font, the
 toolbar and the rest of the chrome in Lexend, light only, words beside the

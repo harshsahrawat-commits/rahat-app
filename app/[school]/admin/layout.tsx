@@ -28,11 +28,11 @@ export async function generateMetadata({
   };
 }
 
-// The admin's control centre (docs/school-architecture.md, part 10): a menu on
-// the left and the chosen part of the set-up beside it, across the whole width
-// of the screen. The [school] layout above supplies the header and <main>, and
-// has already turned away anyone who is not of this school. The menu's words
-// follow the school's own words for Class and Section.
+// The admin's control centre (docs/school-architecture.md, part 10): a list of
+// the set-up's areas on the left and the chosen part beside it, across the
+// whole width of the screen. The [school] layout above supplies the side menu
+// and <main>, and has already turned away anyone who is not of this school.
+// The list's words follow the school's own words for Class and Section.
 //
 // The school's other staff are told the area is the admin's, and who they are
 // signed in as (#228, the owner, 3 October 2026), instead of "This page

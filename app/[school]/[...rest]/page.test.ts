@@ -8,7 +8,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, "..", "..");
 
 describe("app/[school]/[...rest] — a mistyped address inside a school", () => {
-  it("raises not-found, so the school's own boundary shows it under the app header", () => {
+  it("raises not-found, so the school's own boundary shows it beside the side menu", () => {
     let thrown: unknown;
     try {
       UnknownPageInSchool();
@@ -21,7 +21,7 @@ describe("app/[school]/[...rest] — a mistyped address inside a school", () => 
 
   it("has a boundary to land on inside the school layout", () => {
     // Without app/[school]/not-found.tsx the throw would climb to the root
-    // boundary and tear the app header away, which is the very thing this fixes.
+    // boundary and tear the side menu away, which is the very thing this fixes.
     expect(existsSync(path.join(APP, "[school]", "not-found.tsx"))).toBe(true);
   });
 

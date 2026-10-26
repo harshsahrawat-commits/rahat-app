@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-26 at ca75158
+verified: 2026-10-26 at 5e62413
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -77,7 +77,8 @@ account; attendance across Sections for the principal and the office; screens
 for moving and withdrawing children (the database functions exist); timetable,
 substitution, leave, PTM, clubs and houses (designed in
 `docs/school-architecture.md`, not built), fees, transport, homework, trips;
-the side menu (#272).
+the parents' side menu (the staff side menu was built on 26 October 2026, step
+1; `docs/product-look.md`, "The side menu").
 
 **Facts the build leans on.**
 

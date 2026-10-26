@@ -1,0 +1,123 @@
+/**
+ * The words and rules of the side menu down the left of every staff page
+ * (components/app/SideMenu.tsx). Decided by the owner on 7 October 2026, with
+ * the bell's place, beside the Rahat name, decided on 26 October 2026; the
+ * whole design is docs/product-look.md, "The side menu".
+ *
+ * Kept out of the component so a test can read them: vitest here cannot render
+ * a component. Plain strings, written out in full, so Tailwind's source scan
+ * sees every class.
+ */
+
+export const MENU_COPY = {
+  /** The menu's name, read by a screen reader. */
+  label: "Main menu",
+  /** The Rahat name at the top, which leads home, read by a screen reader. */
+  wordmark: "Rahat — home",
+  home: "Home",
+  students: "Students",
+  admissions: "Admissions",
+  setUp: "School set-up",
+  collapse: "Collapse menu",
+  expand: "Expand menu",
+} as const;
+
+/**
+ * The cookie that remembers, on this computer, that the person collapsed the
+ * menu (the owner: "Rahat remembers it on that computer"). A cookie and not
+ * local storage, because the server reads it before it draws the page: the
+ * menu then arrives already collapsed instead of jumping shut after load.
+ * Expanded is the default, so expanding clears it.
+ */
+export const MENU_COOKIE = "rahat_menu";
+const COLLAPSED = "collapsed";
+const ONE_YEAR = 60 * 60 * 24 * 365;
+
+/** Whether the stored choice is a collapsed menu. Anything else, or nothing, opens it expanded. */
+export function menuCollapsed(value: string | undefined): boolean {
+  return value === COLLAPSED;
+}
+
+/** What the browser is told to store when the person collapses or expands the menu. */
+export function menuCookie(collapsed: boolean): string {
+  return collapsed
+    ? `${MENU_COOKIE}=${COLLAPSED}; path=/; max-age=${ONE_YEAR}; samesite=lax`
+    : `${MENU_COOKIE}=; path=/; max-age=0; samesite=lax`;
+}
+
+/** The places in the menu a page can belong to. */
+export type MenuPlace = "home" | "students" | "admissions" | "setUp" | "me";
+
+/**
+ * Which place in the menu the page at this address belongs to, so the menu
+ * can raise it as the current page. A register belongs to Home, where a
+ * teacher opens it. A page that belongs to no place raises none.
+ */
+export function currentPlace(pathname: string, school: string): MenuPlace | null {
+  const base = `/${school}`;
+  const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  const under = (part: string) => path === `${base}/${part}` || path.startsWith(`${base}/${part}/`);
+  if (path === base || under("sections")) return "home";
+  if (under("students")) return "students";
+  if (under("admissions")) return "admissions";
+  if (under("admin")) return "setUp";
+  if (under("me")) return "me";
+  return null;
+}
+
+/**
+ * A row of the menu: an icon and its word, 44px tall, with 8px corners
+ * (docs/product-look.md). An idle row takes ink at 6% on hover and 12% when
+ * pressed, in 150 ms; the current page is raised on the deeper wine tint, in
+ * bold, and keeps its tint under the pointer. Collapsed, the row is the icon
+ * alone, centred.
+ */
+export function rowClass(current: boolean, collapsed: boolean): string {
+  const base =
+    "group/row relative flex min-h-[44px] w-full items-center gap-3 rounded-lg text-left text-[18px] leading-[1.2] text-text transition-colors duration-150 cursor-pointer";
+  const shape = collapsed ? "justify-center px-0" : "px-3";
+  const state = current
+    ? "bg-current-page shadow-current-page font-semibold"
+    : "font-medium hover:bg-text/[0.06] active:bg-text/[0.12]";
+  return `${base} ${shape} ${state}`;
+}
+
+/**
+ * Each icon's small move when the pointer reaches its row (the owner, 7
+ * October 2026): the house hops, the people lean in, the clipboard tilts, the
+ * gear turns, the person grows a little, the arrows slide. Once, in about a
+ * third of a second; the row itself never moves. motion-safe: when the
+ * computer asks for less motion, nothing moves.
+ */
+export const ICON_MOVES = {
+  hop: "motion-safe:group-hover/row:-translate-y-[3px]",
+  lean: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-rotate-6",
+  tilt: "motion-safe:group-hover/row:-rotate-10",
+  turn: "motion-safe:group-hover/row:rotate-90",
+  grow: "motion-safe:group-hover/row:scale-112",
+  slide: "motion-safe:group-hover/row:translate-x-1",
+} as const;
+
+export type IconMove = keyof typeof ICON_MOVES;
+
+/** A menu icon: Lucide at 22px and line weight 2; wine on the current page and under the pointer. */
+export function iconClass(move: IconMove, current: boolean): string {
+  const colour = current ? "text-primary" : "text-text group-hover/row:text-primary";
+  return `shrink-0 transition-[color,translate,rotate,scale] duration-[320ms] ease-[cubic-bezier(.2,.8,.2,1)] ${colour} ${ICON_MOVES[move]}`;
+}
+
+/**
+ * The name beside an icon when the menu is collapsed (the owner, 7 October
+ * 2026, after WCAG 1.4.13 and NN/g's advice to wait 0.3 to 0.5 seconds): it
+ * appears after 0.3 seconds on hover and on keyboard focus, stays while the
+ * pointer is on it (the transparent left padding bridges the gap from the
+ * icon), and Escape hides it at once (the row is then marked data-hush). It
+ * also stays out of the way of the sign-out panel its row has opened. A screen
+ * reader hears the row's own hidden word instead, so this is aria-hidden.
+ */
+export const TIP =
+  "pointer-events-none invisible absolute left-full top-1/2 z-50 -translate-y-1/2 pl-4 opacity-0 transition-[opacity,visibility] duration-150 group-hover/row:pointer-events-auto group-hover/row:visible group-hover/row:opacity-100 group-hover/row:delay-300 group-focus-visible/row:visible group-focus-visible/row:opacity-100 group-focus-visible/row:delay-300 group-data-[hush]/row:invisible! group-data-[hush]/row:opacity-0! group-data-[hush]/row:transition-none! group-aria-expanded/row:invisible! group-aria-expanded/row:opacity-0! group-aria-expanded/row:transition-none!";
+
+/** The dark bubble inside the tip, with its small point towards the icon. */
+export const TIP_BUBBLE =
+  "relative block whitespace-nowrap rounded-md bg-text px-3 py-[7px] text-[15px] font-medium leading-[1.2] text-bg shadow-[0_6px_16px_rgba(42,21,24,0.18)] before:absolute before:-left-[5px] before:top-1/2 before:size-2.5 before:-translate-y-1/2 before:rotate-45 before:bg-text";

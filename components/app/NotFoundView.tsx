@@ -40,8 +40,8 @@ export default function NotFoundView({
 }
 
 /**
- * The header for a not-found page that has no school to hang the app header on:
- * the wordmark alone, styled like AppHeader's, leading to /app.
+ * The header for a not-found page that has no school to hang the side menu
+ * on: the wordmark alone, leading to /app.
  */
 export function NotFoundHeader() {
   return (

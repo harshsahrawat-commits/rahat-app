@@ -1,11 +1,15 @@
 "use client";
 
 /**
- * The menu under the person's name, top right of the staff and parent headers
- * (the owner, 3 October 2026, #202 and #225): "My details", "Switch to parent
- * side" (or back) for someone who is both, and sign out, as a choice (issue
- * #61). "My memory" joins it when it is built. Without a name it is the plain
- * "Sign out" choice it began as.
+ * The menu under the person's name, top right of the parent header (the
+ * owner, 3 October 2026, #202 and #225): "My details", "Switch to staff side"
+ * for someone who is both, and sign out, as a choice (issue #61). "My memory"
+ * joins it when it is built. Without a name it is the plain "Sign out" choice
+ * it began as.
+ *
+ * In the staff side menu (components/app/SideMenu.tsx) it is the menu's last
+ * row, "Sign out", and its panel opens beside the menu; My details and the
+ * switch are rows of the menu itself there.
  *
  * Pressing it opens a small panel with two answers. "Sign out on this device"
  * is the everyday one: a teacher on the shared staff-room computer must not
@@ -21,7 +25,10 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { LogOut } from "lucide-react";
 import { signOut, signOutOtherDevices } from "@/app/actions/auth";
+import MenuRow from "./MenuRow";
+import { rowClass } from "./side-menu";
 import { SIGN_OUT_COPY as COPY } from "./sign-out-copy";
 
 const BUTTON =
@@ -32,11 +39,14 @@ export type MenuLink = { href: string; label: string };
 export default function SignOutButton({
   name,
   links = [],
+  inMenu,
 }: {
   /** The person's name: the menu's button. Without it the button says "Sign out". */
   name?: string;
   /** Above the sign-out choices: My details, and the switch for someone who is both. */
   links?: readonly MenuLink[];
+  /** The Sign out row of the staff side menu, collapsed to its icon or not. */
+  inMenu?: { collapsed: boolean };
 } = {}) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<"done" | "failed" | null>(null);
@@ -79,6 +89,16 @@ export default function SignOutButton({
     });
   }
 
+  const triggerClass = inMenu
+    ? rowClass(false, inMenu.collapsed)
+    : name
+      ? "inline-flex items-center gap-1.5 min-h-[44px] max-w-[16rem] whitespace-nowrap text-text hover:text-primary font-medium text-[18px] cursor-pointer"
+      : "inline-flex items-center min-h-[44px] whitespace-nowrap text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[15px] cursor-pointer";
+  // In the side menu the panel opens beside the menu, level with the row's
+  // foot, so it covers the page rather than the menu; in a header it drops
+  // below the name.
+  const panelPlace = inMenu ? "left-full bottom-0 ml-5" : "right-0 top-full mt-2";
+
   return (
     <div ref={wrapperRef} className="relative">
       <button
@@ -91,14 +111,13 @@ export default function SignOutButton({
           if (!open) setResult(null);
           setOpen(!open);
         }}
-        aria-label={name ? COPY.menuAria(name) : undefined}
-        className={
-          name
-            ? "inline-flex items-center gap-1.5 min-h-[44px] max-w-[16rem] whitespace-nowrap text-text hover:text-primary font-medium text-[18px] cursor-pointer"
-            : "inline-flex items-center min-h-[44px] whitespace-nowrap text-muted hover:text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted transition-colors text-[15px] cursor-pointer"
-        }
+        aria-label={name && !inMenu ? COPY.menuAria(name) : undefined}
+        data-menu-row={inMenu ? "" : undefined}
+        className={triggerClass}
       >
-        {name ? (
+        {inMenu ? (
+          <MenuRow icon={LogOut} move="slide" label={COPY.open} collapsed={inMenu.collapsed} />
+        ) : name ? (
           <>
             <span className="truncate">{name}</span>
             <span aria-hidden="true" className="text-[15px] text-muted">
@@ -113,7 +132,7 @@ export default function SignOutButton({
       <div
         id={panelId}
         hidden={!open}
-        className="absolute right-0 top-full mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-edge bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
+        className={`absolute ${panelPlace} z-50 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-edge bg-bg p-4 shadow-[0_12px_32px_rgba(42,21,24,0.14)]`}
       >
         {links.length > 0 ? (
           <ul className="mb-4 flex flex-col gap-1 border-b border-border pb-3">

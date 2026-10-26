@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-10-25 at 6340e86
+verified: 2026-10-26 at 5e62413
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -118,8 +118,9 @@ later the agent.
   rule and a memory never grants authority; rows are closed, never overwritten;
   entries are sent in time order.
 - **Screens**: "My memory" under the person's name on the staff side
-  (`/[school]/memory`) and the parent side (`/parent/memory`), from the menus at
-  `components/app/AppHeader.tsx:34-37` and `app/parent/ParentMenu.tsx:40-45`; on a
+  (`/[school]/memory`) and the parent side (`/parent/memory`), from the staff
+  side menu's rows under the name (`components/app/SideMenu.tsx`) and the
+  parent's name menu (`app/parent/ParentMenu.tsx:40-45`); on a
   child's page a note box with "Only I see this" or "For the record", then "Your
   notes", "For the record", "What changed" and an "as of" date; on the home page
   "Since you last looked" and "Coming up"; the same note box on an application;

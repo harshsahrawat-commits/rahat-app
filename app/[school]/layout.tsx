@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import AppHeader from "@/components/app/AppHeader";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
+import SideMenu from "@/components/app/SideMenu";
+import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
 import { formatIndianMobile } from "@/lib/contact";
 import { dayInWords } from "@/lib/school/dates";
 import { refusalWords } from "@/lib/school/refusal";
@@ -129,34 +131,42 @@ export default async function SchoolLayout({
   }
 
   // One read of this person's account kind in THIS school (the one in the
-  // address), after the membership check above: the admin gets the link to
-  // the school's set-up area.
+  // address), after the membership check above: the admin gets School set-up
+  // in the side menu.
   const role = await staffRoleIn(found.id);
   const isAdmin = isAdminRole(role);
-  // The name menu shows the person's name, and the parent side to someone who
+  // The side menu shows the person's name, and the parent side to someone who
   // is also a parent (never the admin). A failed read of either only leaves
   // the menu plainer; the page is not stopped for it.
   const [me, family, codes] = await Promise.all([
     supabase.from("staff").select("full_name").eq("school_id", found.id).eq("user_id", user.id).maybeSingle(),
     isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
     // Admissions (docs/admissions.md) are set up by the admin and whoever
-    // holds "admit children": they get the header's Admissions link. A failed
-    // read only leaves the link out.
+    // holds "admit children": they get the menu's Admissions row. A failed
+    // read only leaves the row out.
     isAdmin ? Promise.resolve(null) : supabase.rpc("my_codes", { s: found.id }),
   ]);
   const runsAdmissions = isAdmin || Boolean(codes && !codes.error && (codes.data ?? []).includes("pupils.admit"));
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
+  // Whether the person left the menu collapsed on this computer, read here so
+  // the menu is drawn that way from the start.
+  const startCollapsed = menuCollapsed((await cookies()).get(MENU_COOKIE)?.value);
 
+  // The menu down the left and the page beside it, across the whole width of
+  // the screen (the owner, 7 October 2026, and 21 September 2026).
   return (
-    <>
-      <AppHeader
+    <div className="flex min-h-dvh">
+      <SideMenu
         name={me.data?.full_name || fallbackName}
         school={school}
         isAdmin={isAdmin}
         runsAdmissions={runsAdmissions}
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
+        startCollapsed={startCollapsed}
       />
-      <main id="main">{children}</main>
-    </>
+      <main id="main" className="min-w-0 flex-1">
+        {children}
+      </main>
+    </div>
   );
 }
