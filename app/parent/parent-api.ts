@@ -79,17 +79,30 @@ export function fetchPending(): Promise<Loaded<PendingRow[]>> {
   return request("/api/parent/pending", (b) => (b.pending ?? []) as PendingRow[]);
 }
 
+/** What a read of the family answers: the children, and whether the person is also staff. */
+export type FamilyRead = Loaded<ChildRow[]> & { staff: boolean };
+
+/**
+ * The browser event each read of the family is announced with, so the side
+ * menu (ParentSideMenu.tsx) shows the children as soon as a page knows them: a
+ * parent who has just said yes sees each child appear in the menu without
+ * reloading. It carries the read itself, so nothing is asked twice.
+ */
+export const FAMILY_READ = "rahat:family-read";
+
 /** Every child this parent has already confirmed, across every school, and
  *  whether the person is also on a school's staff (the parent pages send a
  *  member of staff with no family here to their own home, #202). */
-export async function fetchChildren(): Promise<Loaded<ChildRow[]> & { staff: boolean }> {
+export async function fetchChildren(): Promise<FamilyRead> {
   const answer = await request("/api/parent/children", (b) => ({
     children: (b.children ?? []) as ChildRow[],
     staff: b.staff === true,
   }));
-  return answer.ok
+  const read: FamilyRead = answer.ok
     ? { ok: true, value: answer.value.children, staff: answer.value.staff }
     : { ...answer, staff: false };
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FAMILY_READ, { detail: read }));
+  return read;
 }
 
 /** One child's identity record. 404s for anyone else's child and for an id

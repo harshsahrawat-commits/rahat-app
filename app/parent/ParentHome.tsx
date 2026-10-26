@@ -27,7 +27,7 @@ import FamilyHome from "./FamilyHome";
  * the last question is answered, the children the parent has just said yes to
  * decide, through `opensAfterConfirming`, whether the school's guide comes
  * first. The yes is given once per child, so the guide opens once; afterwards
- * it is in the menu under the parent's name.
+ * it is in the side menu, as "Welcome guide".
  */
 export default function ParentHome() {
   const router = useRouter();

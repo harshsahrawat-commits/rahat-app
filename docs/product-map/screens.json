@@ -67,57 +67,100 @@
  ],
  "layouts": [
   {
-   "file": "components/app/SideMenu.tsx",
-   "name": "Staff side menu, down the left of every staff page",
+   "file": "components/app/MenuFrame.tsx",
+   "name": "Side menu frame, staff and parent alike: the Rahat name at the top, the rows each side gives it, Sign out at the foot",
    "leadsTo": [
     {
      "label": "Rahat (the name at the top)",
      "to": "/[school]",
-     "when": "Every member of staff, while the menu is expanded",
-     "at": "components/app/SideMenu.tsx:103"
+     "when": "Everyone, while the menu is expanded",
+     "at": "components/app/MenuFrame.tsx:93",
+     "toNote": "/[school] on the staff side, /parent on the parent side"
     },
+    {
+     "label": "Each row of the menu (the places each side gives it)",
+     "to": "/[school]",
+     "when": "Everyone",
+     "at": "components/app/MenuFrame.tsx:144",
+     "toNote": "the rows of the staff side menu or of the parent side menu, below"
+    }
+   ]
+  },
+  {
+   "file": "components/app/SideMenu.tsx",
+   "name": "Staff side menu, down the left of every staff page",
+   "leadsTo": [
     {
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:124"
+     "at": "components/app/SideMenu.tsx:45"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:131"
+     "at": "components/app/SideMenu.tsx:52"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:145"
+     "at": "components/app/SideMenu.tsx:65"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:150"
+     "at": "components/app/SideMenu.tsx:70"
+    }
+   ]
+  },
+  {
+   "file": "app/parent/ParentSideMenu.tsx",
+   "name": "Parent side menu, down the left of every parent page",
+   "leadsTo": [
+    {
+     "label": "Home",
+     "to": "/parent",
+     "when": "Everyone on the parent side",
+     "at": "app/parent/ParentSideMenu.tsx:57"
     },
     {
-     "label": "Each row of the menu (the places above)",
-     "to": "/[school]",
-     "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:178",
-     "toNote": "/[school], /[school]/students, /[school]/admissions, /[school]/admin, /[school]/me or /parent"
+     "label": "[each child's full name]",
+     "to": "/parent/children/[studentId]",
+     "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
+     "at": "app/parent/ParentSideMenu.tsx:62"
+    },
+    {
+     "label": "Welcome guide",
+     "to": "/parent/guide",
+     "when": "A parent with at least one confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:72"
+    },
+    {
+     "label": "My details",
+     "to": "/parent/me",
+     "when": "Everyone on the parent side",
+     "at": "app/parent/ParentSideMenu.tsx:80"
+    },
+    {
+     "label": "Switch to staff side",
+     "to": "/app",
+     "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
+     "at": "app/parent/ParentSideMenu.tsx:84"
     }
    ]
   },
@@ -303,7 +346,7 @@
      "label": "automatic redirect",
      "to": "/sign-in",
      "when": "Nobody is signed in",
-     "at": "app/parent/layout.tsx:37"
+     "at": "app/parent/layout.tsx:40"
     }
    ]
   },
@@ -352,43 +395,6 @@
      "to": "/app",
      "when": "Anyone a page refuses (#228), except someone whose time at the school has ended, who is offered Sign out instead",
      "at": "components/app/RefusalView.tsx:31"
-    }
-   ]
-  },
-  {
-   "file": "components/app/SignOutButton.tsx",
-   "name": "The sign-out choice: the menu under the parent's name, and the staff side menu's Sign out row",
-   "leadsTo": [
-    {
-     "label": "My details, the Welcome guide and Switch to staff side (the links the parent header gives it)",
-     "to": "/parent/me",
-     "when": "The parent header gives My details (/parent/me), the Welcome guide once a child is linked, and, for someone also on a school's staff, /app. In the staff side menu it is the Sign out row alone, and the menu has its own rows for the rest",
-     "at": "components/app/SignOutButton.tsx:143",
-     "toNote": "/parent/me, /parent/guide or /app"
-    }
-   ]
-  },
-  {
-   "file": "app/parent/ParentMenu.tsx",
-   "name": "The parent side's menu under the person's name",
-   "leadsTo": [
-    {
-     "label": "My details",
-     "to": "/parent/me",
-     "when": "Everyone on the parent side",
-     "at": "app/parent/ParentMenu.tsx:41"
-    },
-    {
-     "label": "Welcome guide",
-     "to": "/parent/guide",
-     "when": "A parent with at least one confirmed child (the parent endpoint's children)",
-     "at": "app/parent/ParentMenu.tsx:43"
-    },
-    {
-     "label": "Switch to staff side",
-     "to": "/app",
-     "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentMenu.tsx:44"
     }
    ]
   }
@@ -571,19 +577,19 @@
      "label": "Sign out",
      "does": "Opens a small panel with two choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:108"
+     "at": "components/app/SignOutButton.tsx:83"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out on this device only and goes to the sign-in page",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one. Then says 'Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.'",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     },
     {
      "label": "Try again",
@@ -615,19 +621,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     },
     {
      "label": "Sign out on this device",
@@ -797,13 +803,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in (staff only, in the side menu)",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     }
    ],
    "leadsTo": [
@@ -829,19 +835,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Staff, side menu",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -1005,19 +1011,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -1150,19 +1156,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -1376,19 +1382,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -1570,19 +1576,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -1782,19 +1788,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -1962,19 +1968,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -2139,19 +2145,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -2457,19 +2463,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -2827,19 +2833,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -3031,19 +3037,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -3253,19 +3259,19 @@
      "label": "Rahat (side menu)",
      "to": "/[school]",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     }
    ],
    "access": [
@@ -3372,13 +3378,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     },
     {
      "label": "Try again",
@@ -3405,13 +3411,13 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     },
     {
      "label": "Back to your home page",
@@ -4082,13 +4088,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     },
     {
      "label": "Try again",
@@ -5288,13 +5294,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     },
     {
      "label": "Try again",
@@ -5320,13 +5326,13 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Go to your Rahat home",
@@ -5452,13 +5458,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     },
     {
      "label": "Try again",
@@ -5490,19 +5496,19 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:127"
+     "at": "components/app/SideMenu.tsx:48"
     },
     {
      "label": "Go to your home",
@@ -5627,13 +5633,13 @@
      "label": "Sign out on this device",
      "does": "Signs out here and goes to sign-in",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     },
     {
      "label": "Try again",
@@ -5653,13 +5659,13 @@
      "label": "Rahat (wordmark)",
      "to": "/[school]",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/MenuFrame.tsx:93"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:57"
     },
     {
      "label": "Back to your home page",
@@ -7185,7 +7191,6 @@
    "area": "Parents",
    "purpose": "A parent's home: confirm the children a school has linked to them, then open each child's page.",
    "shows": [
-    "Header: the 'Rahat' wordmark (plain text, not a link) and 'Sign out'",
     "'One moment.' while loading",
     "'Couldn't load' with the server's own message (for example 'Couldn't load right now. Try again in a moment.' or 'Couldn't reach Rahat. Check your connection and try again.') and 'Try again'",
     "When a school is waiting for an answer, one school at a time: 'You've been invited as a parent at [school name].' and 'Is this your child's school?' with 'That's the school' and 'This isn't right'",
@@ -7253,22 +7258,22 @@
      "at": "app/parent/DeniedScreen.tsx:33"
     },
     {
-     "label": "Sign out (header)",
+     "label": "Sign out (side menu)",
      "does": "Opens the sign-out choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:108"
+     "at": "components/app/SignOutButton.tsx:83"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     },
     {
      "label": "[child's name and class] (card)",
@@ -7306,7 +7311,7 @@
      "label": "Sign out on this device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "automatic redirect",
@@ -7331,7 +7336,7 @@
      ],
      "result": "opens",
      "note": "With two or more confirmed children, a school waiting for an answer, or nothing linked, the page opens and shows that. Being signed in is the only check.",
-     "at": "app/parent/layout.tsx:37",
+     "at": "app/parent/layout.tsx:40",
      "text": "if (!user) redirect(\"/sign-in\");"
     },
     {
@@ -7367,7 +7372,7 @@
      "text": "if (isStaff) router.replace(\"/app\");"
     }
    ],
-   "differences": "A parent with a school waiting for an answer sees only the confirmation questions, one school at a time. With one confirmed child they go straight to that child's page. With two or more they see the list grouped by school. With nothing linked they see 'Nothing linked yet'. A member of staff with no family here is taken to their own home; a member of staff who is also a parent sees only their own children, and has no switch between the two sides yet.",
+   "differences": "A parent with a school waiting for an answer sees only the confirmation questions, one school at a time. With one confirmed child they go straight to that child's page. With two or more they see the list grouped by school. With nothing linked they see 'Nothing linked yet'. A member of staff with no family here is taken to their own home; a member of staff who is also a parent sees only their own children, and has 'Switch to staff side' in the side menu.",
    "asBuilt": "The list is the person's own confirmed children only (parent_children_display), never everyone their rules let them read; a member of staff with no family here is sent to /app (#202, gap 5). The 'switch account type' between the staff and parent sides is decided but not built. A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. A parent gets a sign-in, and a pending link to the child, when the office accepts the child's application (docs/admissions.md, step 9); a child admitted directly ('Admit a child') gives no parent a sign-in yet. The header wordmark is not a link."
   },
   {
@@ -7426,7 +7431,7 @@
      ],
      "result": "opens",
      "note": "Anyone signed in opens it: it shows only their own sign-in email and this device's look. Staff reach their own details from the staff side.",
-     "at": "app/parent/layout.tsx:37",
+     "at": "app/parent/layout.tsx:40",
      "text": "if (!user) redirect(\"/sign-in\");"
     }
    ],
@@ -7439,9 +7444,7 @@
    "area": "Parents",
    "purpose": "One child's page for a parent, showing the attendance register and the child's recorded details.",
    "shows": [
-    "Header: the 'Rahat' wordmark (plain text) and 'Sign out'",
     "'One moment.' while the family and the child load",
-    "With more than one child: a row of the children's names to switch between them, with the current one highlighted",
     "The child's full name as the heading, with class and school name under it when known",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
@@ -7457,12 +7460,6 @@
      "does": "Loads the child's details, then the attendance for the newest school year",
      "calls": "app/api/parent/children/[studentId] and app/api/parent/children/[studentId]/attendance",
      "at": "app/parent/ChildDashboard.tsx:38"
-    },
-    {
-     "label": "[brother's or sister's name]",
-     "does": "Opens that child's page",
-     "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:63"
     },
     {
      "label": "School year",
@@ -7486,39 +7483,33 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:86"
+     "at": "app/parent/ChildDashboard.tsx:65"
     },
     {
-     "label": "Sign out (header)",
+     "label": "Sign out (side menu)",
      "does": "Opens the sign-out choices",
      "calls": null,
-     "at": "components/app/SignOutButton.tsx:108"
+     "at": "components/app/SignOutButton.tsx:83"
     },
     {
      "label": "Sign out on this device",
      "does": "Signs out here only",
      "calls": "app/actions/auth.signOut",
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     },
     {
      "label": "Sign out of all my other devices",
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:165"
+     "at": "components/app/SignOutButton.tsx:115"
     }
    ],
    "leadsTo": [
     {
-     "label": "[brother's or sister's name]",
-     "to": "/parent/children/[studentId]",
-     "when": "the parent has more than one confirmed child",
-     "at": "app/parent/ChildDashboard.tsx:63"
-    },
-    {
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:87"
+     "at": "app/parent/ChildDashboard.tsx:66"
     },
     {
      "label": "automatic redirect",
@@ -7536,7 +7527,7 @@
      "label": "Sign out on this device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     }
    ],
    "access": [
@@ -7591,7 +7582,7 @@
      "text": "if (leaveFor) router.replace(leaveFor);"
     }
    ],
-   "differences": "The row of children's names shows only with two or more children. The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
+   "differences": "The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
    "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202)."
   },
   {
@@ -7600,7 +7591,6 @@
    "area": "Parents",
    "purpose": "The school's welcome guide, for a parent: what the school's admin wrote (timings, the first day, the uniform, whom to contact) and, for each of their children, the Class teacher and the book list of the child's Class. It opens by itself once, right after the parent says yes to a newly admitted child, and from the menu under their name.",
    "shows": [
-    "Header: the 'Rahat' wordmark and the menu under the parent's name",
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the guide can't be read",
     "With one school: 'Welcome to [school name].'; with children at two or more schools: 'Welcome guides', then each school's name over its own guide",
     "'What your school wants every new family to know, and the books for your child's Class.'",
@@ -7646,7 +7636,7 @@
      "label": "Sign out on this device",
      "to": "/sign-in",
      "when": null,
-     "at": "components/app/SignOutButton.tsx:154"
+     "at": "components/app/SignOutButton.tsx:104"
     }
    ],
    "access": [

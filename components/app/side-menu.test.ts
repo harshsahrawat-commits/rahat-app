@@ -1,8 +1,9 @@
-// The side menu down the left of every staff page (the owner, 7 October 2026;
-// docs/product-look.md, "The side menu"). Its rules are read from
-// side-menu.ts; what the components do with them is a property of their
-// source, scanned here because vitest in this repository has no DOM (see
-// app/sign-up/page.test.ts).
+// The side menu down the left of every page, staff and parent alike (the
+// owner, 7 and 26 October 2026; docs/product-look.md, "The side menu"). Its
+// rules are read from side-menu.ts; what the components do with them is a
+// property of their source, scanned here because vitest in this repository has
+// no DOM (see app/sign-up/page.test.ts). Which parent page raises which row is
+// tested with parentPlace in app/parent/parent-view.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -16,7 +17,12 @@ function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\/[^\n]*/g, "");
 }
 
+const frame = stripComments(readFileSync(path.join(here, "MenuFrame.tsx"), "utf8"));
 const menu = stripComments(readFileSync(path.join(here, "SideMenu.tsx"), "utf8"));
+const parentMenu = stripComments(readFileSync(path.join(here, "../../app/parent/ParentSideMenu.tsx"), "utf8"));
+const layouts = ["../../app/[school]/layout.tsx", "../../app/parent/layout.tsx"].map((file) =>
+  stripComments(readFileSync(path.join(here, file), "utf8")),
+);
 const row = stripComments(readFileSync(path.join(here, "MenuRow.tsx"), "utf8"));
 const signOut = stripComments(readFileSync(path.join(here, "SignOutButton.tsx"), "utf8"));
 
@@ -63,8 +69,15 @@ describe("remembering a collapsed menu on this computer", () => {
   });
 
   it("writes the choice when the person collapses or expands it, and the menu starts from what the layout read", () => {
-    expect(menu).toMatch(/document\.cookie = menuCookie\(next\)/);
-    expect(menu).toMatch(/useState\(startCollapsed\)/);
+    expect(frame).toMatch(/document\.cookie = menuCookie\(next\)/);
+    expect(frame).toMatch(/useState\(startCollapsed\)/);
+  });
+
+  it("is read by both layouts, so the menu arrives as it was left on either side", () => {
+    for (const layout of layouts) {
+      expect(layout).toMatch(/menuCollapsed\(\(await cookies\(\)\)\.get\(MENU_COOKIE\)\?\.value\)/);
+      expect(layout).toMatch(/startCollapsed=\{startCollapsed\}/);
+    }
   });
 });
 
@@ -108,9 +121,9 @@ describe("the name beside an icon when the menu is collapsed", () => {
 
   it("hides on Escape, and comes back when the pointer or the keyboard next arrives", () => {
     expect(TIP).toMatch(/group-data-\[hush\]\/row:invisible!/);
-    expect(menu).toMatch(/e\.key !== "Escape"/);
-    expect(menu).toMatch(/row\.setAttribute\("data-hush", ""\)/);
-    expect(menu).toMatch(/row\.removeAttribute\("data-hush"\)/);
+    expect(frame).toMatch(/e\.key !== "Escape"/);
+    expect(frame).toMatch(/row\.setAttribute\("data-hush", ""\)/);
+    expect(frame).toMatch(/row\.removeAttribute\("data-hush"\)/);
   });
 
   it("is shown on screen only: a screen reader hears the row's own word", () => {
@@ -119,7 +132,7 @@ describe("the name beside an icon when the menu is collapsed", () => {
   });
 });
 
-describe("what the menu holds", () => {
+describe("what the staff menu holds", () => {
   it("shows only the places a person can use", () => {
     expect(menu).toMatch(/\{runsAdmissions \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admissions`\}/);
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);
@@ -129,22 +142,48 @@ describe("what the menu holds", () => {
     expect(menu).toMatch(/\{isParent && !isAdmin \? \(\s*<li>\s*<MenuLink href="\/parent"/);
   });
 
+  it("leads home from the Rahat name", () => {
+    expect(menu).toMatch(/home=\{`\/\$\{school\}`\}/);
+  });
+});
+
+describe("the frame both sides share", () => {
   it("marks the current page for a screen reader too", () => {
-    expect(menu).toMatch(/aria-current=\{current \? "page" : undefined\}/);
+    expect(frame).toMatch(/aria-current=\{current \? "page" : undefined\}/);
   });
 
-  it("ends with Sign out, whose panel opens beside the menu", () => {
-    expect(menu).toMatch(/<SignOutButton inMenu=\{row\} \/>/);
-    expect(signOut).toMatch(/inMenu \? "left-full bottom-0 ml-\[31px\]"/);
+  it("ends with Sign out, whose panel opens beside the menu, 16px clear of it", () => {
+    expect(frame).toMatch(/<SignOutButton collapsed=\{collapsed\} \/>/);
+    expect(signOut).toMatch(/className="absolute left-full bottom-0 z-50 ml-\[31px\]/);
   });
 
   it("is named for a screen reader, and stays off a printed page", () => {
-    expect(menu).toMatch(/aria-label=\{MENU_COPY\.label\}/);
-    expect(menu).toMatch(/print:hidden/);
+    expect(frame).toMatch(/aria-label=\{MENU_COPY\.label\}/);
+    expect(frame).toMatch(/print:hidden/);
   });
 
   it("says what its collapse button will do", () => {
-    expect(menu).toMatch(/aria-label=\{collapsed \? MENU_COPY\.expand : MENU_COPY\.collapse\}/);
+    expect(frame).toMatch(/aria-label=\{collapsed \? MENU_COPY\.expand : MENU_COPY\.collapse\}/);
+  });
+});
+
+describe("what the parents' menu holds", () => {
+  it("leads home to /parent, and lists each child by name, each leading to their own page", () => {
+    expect(parentMenu).toMatch(/home="\/parent"/);
+    expect(parentMenu).toMatch(/family\.children\.map\(\(child\) => \(\s*<li key=\{child\.id\}>\s*<MenuLink\s+href=\{childPath\(child\.id\)\}/);
+    expect(parentMenu).toMatch(/label=\{child\.fullName\}/);
+    expect(parentMenu).toMatch(/current=\{place\?\.kind === "child" && place\.id === child\.id\}/);
+  });
+
+  it("offers the Welcome guide once there is a child, and the staff side only to someone who is also staff", () => {
+    expect(parentMenu).toMatch(/\{family\.children\.length > 0 \? \(\s*<li>\s*<MenuLink href=\{GUIDE_PATH\}/);
+    expect(parentMenu).toMatch(/\{family\.staff \? \(\s*<li>\s*<MenuLink href="\/app"/);
+  });
+
+  it("learns the family only from the parent endpoint, takes every read a page makes, and keeps what it shows when a read fails", () => {
+    expect(parentMenu).toMatch(/window\.addEventListener\(FAMILY_READ, onRead\)/);
+    expect(parentMenu).toMatch(/void fetchChildren\(\)/);
+    expect(parentMenu).toMatch(/if \(read\.ok\) setFamily\(/);
   });
 
   it("carries no exclamation marks, no emoji and no curly apostrophes", () => {

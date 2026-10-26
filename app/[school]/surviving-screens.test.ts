@@ -116,7 +116,7 @@ describe("the keyboard keeps its place (issue #121)", () => {
 describe("the side menu", () => {
   it("gives every row, the Rahat name and the collapse button a 44px tap height (issue #123)", () => {
     expect(code("components/app/side-menu.ts")).toMatch(/"group\/row relative flex min-h-\[44px\]/);
-    const menu = code("components/app/SideMenu.tsx");
+    const menu = code("components/app/MenuFrame.tsx");
     expect(menu).toMatch(/aria-label=\{MENU_COPY\.wordmark\}\s+className="inline-flex min-h-\[44px\]/);
     expect(menu).toMatch(/className="inline-flex size-11 /);
     expect(code("components/app/SignOutButton.tsx")).toMatch(/min-h-\[44px\]/);

@@ -152,8 +152,8 @@ export function groupChildren(rows: ChildRow[]): ChildGroup[] {
  *
  * The school name comes from the LIST endpoint rather than this one: the
  * single-child response carries a school id and no name, and resolving an id to
- * a name is exactly the read a parent has no policy for. The switcher already
- * holds the name, so it is passed in.
+ * a name is exactly the read a parent has no policy for. The family list
+ * (useFamily in FamilyGate.tsx) already holds the name, so it is passed in.
  */
 export function identityFields(
   child: ChildRecord,
@@ -250,6 +250,38 @@ export function gateDecision(model: HomeModel): GateDecision {
 /** Where a child's page lives. Encoded for the same reason parent-api encodes. */
 export function childPath(studentId: string): string {
   return `/parent/children/${encodeURIComponent(studentId)}`;
+}
+
+// ── The side menu ────────────────────────────────────────────────────────────
+
+/** The places in the parent's side menu a page can belong to. */
+export type ParentPlace = { kind: "home" } | { kind: "child"; id: string } | { kind: "guide" } | { kind: "me" };
+
+/**
+ * Which place in the side menu (ParentSideMenu.tsx) the page at this address
+ * belongs to, so the menu can raise it as the current page. A child's page
+ * belongs to that child, by the id in its address. A page that belongs to no
+ * place raises none.
+ */
+export function parentPlace(pathname: string): ParentPlace | null {
+  const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  if (path === "/parent") return { kind: "home" };
+  if (path === GUIDE_PATH) return { kind: "guide" };
+  if (path === "/parent/me") return { kind: "me" };
+  const child = /^\/parent\/children\/([^/]+)$/.exec(path);
+  if (child) {
+    try {
+      return { kind: "child", id: decodeURIComponent(child[1]!) };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** The children in the side menu: grouped by school, in the order the family list shows them. */
+export function menuChildren(rows: ChildRow[]): ChildRow[] {
+  return groupChildren(rows).flatMap((group) => group.children);
 }
 
 // ── The end of a denial ──────────────────────────────────────────────────────

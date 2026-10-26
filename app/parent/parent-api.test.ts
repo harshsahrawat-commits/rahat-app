@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  FAMILY_READ,
   UNREACHABLE,
   confirmChild,
   denyInvitation,
@@ -98,7 +99,7 @@ describe("reading the family", () => {
     expect(calls[0]!.url).toBe("/api/parent/pending");
   });
 
-  it("asks /api/parent/children for the switcher", async () => {
+  it("asks /api/parent/children for the family", async () => {
     respond({ ok: true, children: [] });
     expect(await fetchChildren()).toEqual({ ok: true, value: [], staff: false });
     expect(calls[0]!.url).toBe("/api/parent/children");
@@ -107,6 +108,22 @@ describe("reading the family", () => {
   it("passes on whether the person is also on a school's staff (#202)", async () => {
     respond({ ok: true, staff: true, children: [] });
     expect(await fetchChildren()).toEqual({ ok: true, value: [], staff: true });
+  });
+
+  it("announces each read in the browser, so the side menu shows a child the moment a page knows them", async () => {
+    const page = new EventTarget();
+    vi.stubGlobal("window", page);
+    const heard: unknown[] = [];
+    page.addEventListener(FAMILY_READ, (e) => heard.push((e as CustomEvent).detail));
+    try {
+      const child = { id: "c1", fullName: "Aarav Sharma" };
+      respond({ ok: true, staff: false, children: [child] });
+      const read = await fetchChildren();
+      expect(heard).toEqual([read]);
+      expect(read).toEqual({ ok: true, value: [child], staff: false });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("asks /api/parent/children/<id> for one child's record", async () => {

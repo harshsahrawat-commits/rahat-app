@@ -1,16 +1,19 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import ParentMenu from "./ParentMenu";
+import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
+import ParentSideMenu from "./ParentSideMenu";
 import { PARENT_COPY } from "./copy";
-import { PAGE_GUTTER } from "@/lib/page-frame";
 
 /**
- * The parent surface's own chrome.
+ * The parent surface's own frame: the side menu down the left, the same menu
+ * as the staff side's (the owner, 26 October 2026), with the parent's own
+ * places in it (ParentSideMenu.tsx), and the page beside it.
  *
- * The staff layout and AppHeader are deliberately NOT reused: both assume a
- * school membership the parent does not have, and AppHeader renders staff
- * navigation — Students, Tasks — into a school a parent has no policy to read.
- * What a parent needs at the top of the screen is the wordmark and a way out.
+ * The staff layout and the staff side menu are deliberately NOT reused: both
+ * assume a school membership the parent does not have, and the staff menu
+ * leads to Students and the school's other places, which a parent has no
+ * policy to read. Only the frame is shared (components/app/MenuFrame.tsx).
  *
  * Not indexed: this is one family's register behind a session.
  *
@@ -36,23 +39,18 @@ export default async function ParentLayout({
 
   if (!user) redirect("/sign-in");
 
+  // Collapsed or not, as the person left it on this computer, on either side.
+  const startCollapsed = menuCollapsed((await cookies()).get(MENU_COOKIE)?.value);
+
+  // A parent's name is the school's record, which the parent side does not
+  // read, so the menu shows the address they sign in with. min-w-0 lets a wide
+  // page shrink beside the menu instead of pushing it away.
   return (
-    <>
-      <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
-        {/* Edge to edge, on the same gutters as the pages beneath it, so the
-            wordmark and a page's first heading share one left edge. */}
-        <div className={`${PAGE_GUTTER} h-16 flex items-center justify-between gap-4`}>
-          <span className="font-wordmark font-semibold text-[24px] text-text leading-none tracking-tight">
-            {PARENT_COPY.wordmark}
-          </span>
-          {/* The same menu as the staff header: My details, the staff side for
-              someone who is both, and the sign-out choice (#61). A parent's
-              name is the school's record, which the parent side does not
-              read, so the menu shows the address they sign in with. */}
-          <ParentMenu name={user.email || PARENT_COPY.menuName} />
-        </div>
-      </header>
-      <main id="main">{children}</main>
-    </>
+    <div className="flex min-h-dvh">
+      <ParentSideMenu name={user.email || PARENT_COPY.menuName} startCollapsed={startCollapsed} />
+      <main id="main" className="min-w-0 flex-1">
+        {children}
+      </main>
+    </div>
   );
 }
