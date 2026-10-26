@@ -112,10 +112,11 @@ describe("the Settings page's words", () => {
     expect(choiceHeading(["Class"])).toBe("Class");
   });
 
-  it("says plainly that the pass mark is not used yet, and what is used instead", () => {
+  it("says plainly that the pass mark is not used yet, and names no screen the admin cannot open", () => {
     const note = settingsCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).passMark.note;
     expect(note).toMatch(/does not use this yet/);
-    expect(note).toMatch(/40%/);
-    expect(note).toMatch(/33%/);
+    // The analysis page and remark drafts left with the old class pages in
+    // step 5a (#284); the note no longer describes them.
+    expect(note).not.toMatch(/analysis page|remark draft|40%|33%/);
   });
 });
