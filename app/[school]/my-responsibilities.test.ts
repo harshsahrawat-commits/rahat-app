@@ -1,0 +1,158 @@
+// "Your responsibilities" on the staff home page (the owner, 26 October 2026):
+// what the person holds today, in the owner's order, read from the same
+// assignments School set-up shows. The page's own source is scanned for the
+// rules the list depends on, because vitest in this repository has no DOM
+// (see app/sign-up/page.test.ts).
+
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type { DutyItem, StaffWork, TeachingItem } from "./admin/staff/work-read";
+import { homeCopy } from "./home-copy";
+import { responsibilityLines } from "./my-responsibilities";
+import { termsFor } from "@/lib/terms";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const TODAY = "2026-10-26";
+const words = homeCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).responsibilities;
+
+let n = 0;
+function teaching(subject: string, sections: [string, number][], extra: Partial<TeachingItem> = {}): TeachingItem {
+  n += 1;
+  return {
+    id: `t${n}`,
+    groupId: `g${n}`,
+    subject,
+    sections: sections.map(([label]) => label).join(" and "),
+    sectionList: sections.map(([label, place]) => ({ label, place })),
+    groupName: null,
+    from: "2026-04-01",
+    to: null,
+    ...extra,
+  };
+}
+
+function duty(code: string, label: string, where: string | null, extra: Partial<DutyItem> = {}): DutyItem {
+  n += 1;
+  return { id: `d${n}`, code, label, where, sectionId: null, from: "2026-04-01", to: null, ...extra };
+}
+
+describe("the owner's example: Class teacher of 8-B who teaches Mathematics and runs the Robotics Club", () => {
+  const work: StaffWork = {
+    // Newest first, as the assignments are read: 8-B before the Classes below it.
+    teaching: [
+      teaching("Mathematics", [["8-B", 30]]),
+      teaching("Mathematics", [["7-E", 24]]),
+      teaching("Mathematics", [["6-A", 10]]),
+      teaching("Mathematics", [["6-C", 12]]),
+    ],
+    duties: [
+      duty("robotics_club", "In charge of the Robotics Club", null),
+      duty("class_teacher", "Class teacher", "8-B", { sectionId: "s-8b" }),
+    ],
+  };
+  const lines = responsibilityLines(work, words, new Map([["robotics_club", 40]]), TODAY);
+
+  it("lists the Class teacher first, then the subject with its Sections, then the school's own responsibility", () => {
+    expect(lines.map((l) => [l.what, l.where])).toEqual([
+      ["Class teacher of 8-B", null],
+      ["Subject teacher, Mathematics", "6-A, 6-C, 7-E and 8-B"],
+      ["In charge of the Robotics Club", null],
+    ]);
+  });
+
+  it("gives every line its own key", () => {
+    expect(new Set(lines.map((l) => l.key)).size).toBe(lines.length);
+  });
+});
+
+describe("only what holds today is listed", () => {
+  it("leaves out what ended yesterday and what starts tomorrow, and keeps what ends today", () => {
+    const work: StaffWork = {
+      teaching: [
+        teaching("English", [["4-A", 1]], { to: "2026-10-25" }),
+        teaching("Science", [["5-A", 2]], { from: "2026-10-27" }),
+        teaching("Hindi", [["6-A", 3]], { to: TODAY }),
+      ],
+      duties: [
+        duty("class_teacher", "Class teacher", "7-B", { from: "2025-04-01", to: "2026-03-31" }),
+        duty("class_teacher", "Class teacher", "8-B", { from: "2026-04-01" }),
+      ],
+    };
+    expect(responsibilityLines(work, words, new Map(), TODAY).map((l) => l.what)).toEqual([
+      "Class teacher of 8-B",
+      "Subject teacher, Hindi",
+    ]);
+  });
+
+  it("says nothing when the person holds nothing today", () => {
+    expect(responsibilityLines({ teaching: [], duties: [] }, words, new Map(), TODAY)).toEqual([]);
+  });
+});
+
+describe("subjects", () => {
+  it("names a group of the school's own with its Sections, in the order of Classes, and a Section once", () => {
+    const work: StaffWork = {
+      teaching: [
+        teaching("Physics", [["11-B", 41]]),
+        teaching("Physics", [["11-A", 40], ["11-B", 41]], { groupName: "Physics practical, batch 2" }),
+        teaching("Physics", [["11-B", 41]]),
+        teaching("Physics", [["9-A", 20]]),
+      ],
+      duties: [],
+    };
+    expect(responsibilityLines(work, words, new Map(), TODAY)).toEqual([
+      {
+        key: "subject:Physics",
+        what: "Subject teacher, Physics",
+        where: "9-A, Physics practical, batch 2 (11-A and 11-B) and 11-B",
+      },
+    ]);
+  });
+
+  it("gives each subject its own line, in alphabetical order", () => {
+    const work: StaffWork = {
+      teaching: [teaching("Science", [["6-A", 1]]), teaching("English", [["6-A", 1]])],
+      duties: [],
+    };
+    expect(responsibilityLines(work, words, new Map(), TODAY).map((l) => l.what)).toEqual([
+      "Subject teacher, English",
+      "Subject teacher, Science",
+    ]);
+  });
+});
+
+describe("other responsibilities", () => {
+  it("follow the school's own order and say where they apply", () => {
+    const work: StaffWork = {
+      teaching: [],
+      duties: [
+        duty("head_of_department", "Head of department", "English"),
+        duty("in_charge", "In charge of a part of the school", "Class I, Class II and Class III"),
+      ],
+    };
+    const order = new Map([
+      ["in_charge", 1],
+      ["head_of_department", 5],
+    ]);
+    expect(responsibilityLines(work, words, order, TODAY).map((l) => [l.what, l.where])).toEqual([
+      ["In charge of a part of the school", "Class I, Class II and Class III"],
+      ["Head of department", "English"],
+    ]);
+  });
+});
+
+describe("the home page", () => {
+  const page = readFileSync(path.join(here, "page.tsx"), "utf8");
+
+  it("reads the person's own work, as School set-up shows it, and nobody else's", () => {
+    expect(page).toMatch(/readStaffWork\(supabase, schoolId, .*, actor\.staffId\),\n/);
+    expect(page).toMatch(/responsibilityLines\(mine, words\.responsibilities/);
+  });
+
+  it("always tells the person how to put right what is missing", () => {
+    expect(page).toMatch(/words\.responsibilities\.check/);
+    expect(words.check).toBe("Something missing or wrong? Ask the admin to update it in School set-up.");
+  });
+});

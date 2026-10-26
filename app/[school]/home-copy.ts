@@ -38,18 +38,13 @@ export function homeCopy(t: Terms) {
     moved: (from: string, date: string) => (from ? `Moved from ${from} on ${date}` : `Moved here on ${date}`),
     midSession: "joined mid-session",
     yourClassTag: "your class",
-    teachHeading: "What you teach",
-    /** "Mathematics for 8-B", or "Mathematics for 9-A and 9-B" */
-    wholeGroup: (subject: string, sections: readonly string[]) =>
-      sections.length === 0 ? subject : `${subject} for ${andList(sections)}`,
-    /** "Physics practical, batch 2 (Physics)" */
-    customGroup: (name: string, subject: string) => (subject && subject !== name ? `${name} (${subject})` : name),
-    nothingYet:
-      `Nothing is assigned to you today. The admin chooses who teaches each subject, and who is Class teacher of each ${t.Section}, in School set-up.`,
+    /** Your responsibilities (the owner, 26 October 2026): what the person holds today, to check. */
+    responsibilities: {
+      heading: "Your responsibilities",
+      classTeacherOf: (section: string) => `Class teacher of ${section}`,
+      subjectTeacher: (subject: string) => `Subject teacher, ${subject}`,
+      none: "Nothing is recorded for you yet.",
+      check: "Something missing or wrong? Ask the admin to update it in School set-up.",
+    },
   };
-}
-
-function andList(items: readonly string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }

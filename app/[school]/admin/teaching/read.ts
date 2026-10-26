@@ -84,17 +84,20 @@ export type AssignmentRow = {
 /**
  * Every teaching assignment of the school, newest first. Assignments carry
  * no session of their own, and a list of group ids would not fit in a
- * request, so the page keeps the ones for the groups it shows.
+ * request, so the page keeps the ones for the groups it shows. Given a member
+ * of staff, only theirs (admin/staff/work-read.ts).
  */
-export async function readAssignments(supabase: ServerSupabase, schoolId: string): Promise<AssignmentRow[]> {
+export async function readAssignments(supabase: ServerSupabase, schoolId: string, staffId?: string): Promise<AssignmentRow[]> {
   const rows: AssignmentRow[] = [];
   for (let from = 0; ; ) {
+    let query = supabase
+      .from("teaching_assignments")
+      .select("id, staff_id, teaching_group_id, valid_from, valid_to")
+      .eq("school_id", schoolId);
+    if (staffId) query = query.eq("staff_id", staffId);
     const page =
       readData(
-        await supabase
-          .from("teaching_assignments")
-          .select("id, staff_id, teaching_group_id, valid_from, valid_to")
-          .eq("school_id", schoolId)
+        await query
           .order("valid_from", { ascending: false })
           .order("id", { ascending: true })
           .range(from, from + PAGE_SIZE - 1),

@@ -69,17 +69,24 @@ export type ResponsibilityRow = {
 /**
  * Every responsibility the school has ever assigned, newest first, page by
  * page for the same reason as readAllStaff: years of Class teachers pass
- * 1,000 rows in a large school.
+ * 1,000 rows in a large school. Given a member of staff, only theirs (a
+ * person's own page, and their home page's "Your responsibilities").
  */
-export async function readResponsibilities(supabase: ServerSupabase, schoolId: string): Promise<ResponsibilityRow[]> {
+export async function readResponsibilities(
+  supabase: ServerSupabase,
+  schoolId: string,
+  staffId?: string,
+): Promise<ResponsibilityRow[]> {
   const rows: ResponsibilityRow[] = [];
   for (let from = 0; ; ) {
+    let query = supabase
+      .from("responsibility_assignments")
+      .select("id, staff_id, code, section_id, class_level_id, subject_id, class_level_ids, valid_from, valid_to")
+      .eq("school_id", schoolId);
+    if (staffId) query = query.eq("staff_id", staffId);
     const page =
       readData(
-        await supabase
-          .from("responsibility_assignments")
-          .select("id, staff_id, code, section_id, class_level_id, subject_id, class_level_ids, valid_from, valid_to")
-          .eq("school_id", schoolId)
+        await query
           .order("valid_from", { ascending: false })
           .order("id", { ascending: true })
           .range(from, from + PAGE_SIZE - 1),

@@ -28,6 +28,12 @@ export type TeachingItem = {
   subject: string;
   /** "8-A" or "8-A and 8-B" for a group drawn from several Sections. */
   sections: string;
+  /**
+   * The same Sections one by one, in the school's order of Classes, each with
+   * its place in that order across the school, so lists drawn from several
+   * groups can be put in order too: [{ label: "8-A", place: 14 }, …].
+   */
+  sectionList: { label: string; place: number }[];
   /** A custom group's own name ("Physics practical, batch 2"); null for Rahat's whole-Section group. */
   groupName: string | null;
   from: string;
@@ -55,7 +61,11 @@ async function inBatches<T>(ids: string[], read: (batch: string[]) => Promise<T[
   return out;
 }
 
-/** Everyone's teaching and responsibilities, or one person's, keyed by staff id. */
+/**
+ * Everyone's teaching and responsibilities, or one person's, keyed by staff id.
+ * For one person only their own assignments are read: the person's page in
+ * School set-up, and their home page's "Your responsibilities".
+ */
 export async function readStaffWork(
   supabase: ServerSupabase,
   schoolId: string,
@@ -63,8 +73,8 @@ export async function readStaffWork(
   onlyStaffId?: string,
 ): Promise<Map<string, StaffWork>> {
   const [allAssignments, allDuties] = await Promise.all([
-    readAssignments(supabase, schoolId),
-    readResponsibilities(supabase, schoolId),
+    readAssignments(supabase, schoolId, onlyStaffId),
+    readResponsibilities(supabase, schoolId, onlyStaffId),
   ]);
   const assignments = onlyStaffId ? allAssignments.filter((a) => a.staff_id === onlyStaffId) : allAssignments;
   const duties = onlyStaffId ? allDuties.filter((d) => d.staff_id === onlyStaffId) : allDuties;
@@ -99,20 +109,34 @@ export async function readStaffWork(
   const classes = readData(classesRes) ?? [];
   const classOf = new Map(classes.map((c) => [c.id, c] as const));
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
+  const classOrder = new Map(classes.map((c, i) => [c.id, i] as const));
   const labelOfSection = new Map<string, string>();
+  // Where a Section comes in the school's order: its Class, then its name ("8-A" before "8-B").
+  const placeOfSection = new Map<string, { order: number; name: string }>();
   for (const s of sections) {
     const k = classOf.get(s.class_level_id);
-    if (k) labelOfSection.set(s.id, sectionLabel({ name: k.name, shortName: k.short_name }, s.name));
+    if (!k) continue;
+    labelOfSection.set(s.id, sectionLabel({ name: k.name, shortName: k.short_name }, s.name));
+    placeOfSection.set(s.id, { order: classOrder.get(k.id) ?? 0, name: s.name ?? "" });
   }
   const groupOf = new Map(groups.map((g) => [g.id, g] as const));
-  const sectionsOfGroup = new Map<string, string[]>();
+  const sectionIdsOfGroup = new Map<string, string[]>();
   for (const gs of groupSections) {
-    const list = sectionsOfGroup.get(gs.teaching_group_id) ?? [];
-    const label = labelOfSection.get(gs.section_id);
-    if (label) list.push(label);
-    sectionsOfGroup.set(gs.teaching_group_id, list);
+    if (!labelOfSection.has(gs.section_id)) continue;
+    sectionIdsOfGroup.set(gs.teaching_group_id, [...(sectionIdsOfGroup.get(gs.teaching_group_id) ?? []), gs.section_id]);
   }
-  const classOrder = new Map(classes.map((c, i) => [c.id, i] as const));
+  const ranked = [...placeOfSection.entries()].sort(
+    ([, a], [, b]) => a.order - b.order || a.name.localeCompare(b.name, "en", { numeric: true }),
+  );
+  const rankOfSection = new Map(ranked.map(([id], i) => [id, i] as const));
+  const sectionsOfGroup = new Map<string, { label: string; place: number }[]>();
+  for (const [groupId, ids] of sectionIdsOfGroup) {
+    const ordered = [...ids].sort((a, b) => rankOfSection.get(a)! - rankOfSection.get(b)!);
+    sectionsOfGroup.set(
+      groupId,
+      ordered.map((id) => ({ label: labelOfSection.get(id)!, place: rankOfSection.get(id)! })),
+    );
+  }
   const classesInWords = (ids: string[]) => {
     const names = [...ids].sort((a, b) => (classOrder.get(a) ?? 0) - (classOrder.get(b) ?? 0)).map((id) => classOf.get(id)?.name ?? "");
     return andList(names.filter(Boolean));
@@ -135,7 +159,8 @@ export async function readStaffWork(
       id: a.id,
       groupId: g.id,
       subject: subjectName.get(g.subject_id) ?? "",
-      sections: andList(sectionsOfGroup.get(g.id) ?? []),
+      sections: andList((sectionsOfGroup.get(g.id) ?? []).map((x) => x.label)),
+      sectionList: sectionsOfGroup.get(g.id) ?? [],
       groupName: g.kind === "custom" ? g.name : null,
       from: a.valid_from,
       to: a.valid_to,

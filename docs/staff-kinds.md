@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-26 at ca75158
+verified: 2026-10-26 at 28edb20
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -353,7 +353,10 @@ their own name, phone and, to their sign-in address, email (`staff_email_not_sig
 The owner planned the staff set-up on 3 October 2026
 ([#225](https://github.com/harshsahrawat-commits/rahat-app/issues/225)). The owner wants the
 admin's screens finished first, starting with this one, and then each kind's home screen,
-which varies by post title.
+which varies by post title. On 26 October 2026 the owner settled the home differently: one
+home page for every member of staff, which Rahat fills from what the person holds (their
+responsibilities, what they teach and their abilities), the same in every school, and not
+from the post title ([build plan](build-plan.md), step 1).
 
 **Built.** Migration `20261003120000_staff_presets_and_abilities.sql` seeds the presets
 below into every school, new and existing, and lays down the Classes an in-charge covers,
