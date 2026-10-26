@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat (the Workspace
 read_when: Planning the other capabilities, combining the five plans, or building capability 5
 kind: plan
 delete_when: The Workspace, templates, issuing and signing are built and a living document describes documents in Rahat as they are
-verified: 2026-10-22 at be33b02
+verified: 2026-10-25 at 6340e86
 ---
 # Capability 5: documents inside Rahat
 
@@ -34,6 +34,16 @@ shared file reads "Rahat prepared this", and a card a person tapped reads
 and "Shared with me" inside it (the owner, 21 October 2026). A school's
 reusable layout is a "template" on screen; it becomes a "format" only if the
 owner confirms that word.
+
+**Changed on 25 October 2026**, when the five plans were put together in the
+[build plan](build-plan.md), with the owner: a deadline item such as a consent
+never expires by itself, Rahat brings it back once two school days before its
+deadline, it shows "Overdue" after, and its sender may nudge once (decision 11
+below); the helper is the Rahat bar, called Rahat; this plan's file store holds
+every upload in Rahat, a request's attachment and a photo given to Rahat
+included, with the second copy of files (#135); its per-person markers use the
+one per-person row; the Deleted list and the lock run on the one clock. Nothing
+else here changes.
 
 ## 1. What this is for a school in daily use
 
@@ -381,7 +391,7 @@ of step 7.
 | 8 | Issuing | The school's header marks an official document. A working document that must go out or carry the header is sent for review to the admin or the principal, who edits, sends back with a note, or taps Issue. Issue adds the header, number and date, prints the PDF once, freezes and files it, tells the parent inside Rahat and writes one ledger line; a document that needs signatures gets all of that when the issuer sends it for signing, and the issuer's own signature or final tap completes the issue. Whoever's kind holds `reports.issue` may issue, any kind the admin ticks, and the admin too (21 October 2026: issuing adds a document to a child's record and edits no field of it, beside the admin's rule of 3 October 2026). A correction is a new issued version naming the old |
 | 9 | Signing | Rahat's own click-to-sign for everyone, parents included, the DocuSign way: signed in, the exact words shown, the typed name and a fresh emailed six-digit code, a signing order, every signer signing the final headed, numbered PDF with each signature appended to it, a certificate of completion as rows and on the frozen PDF, a verification code and QR on every page, a verification page with no child's details that says "waiting for signatures" or "withdrawn" until the issue is complete and "valid" only after, an issued PDF that never changes, each signature after issue making a new signed copy with its own fingerprint listed beside it, the code stored as a hash; an optional photo of one's handwritten signature under My details; "I do not give consent" is an answer, never a decline. No government-grade signature anywhere in Rahat (no Aadhaar eSign, no DSC), not even on transfer certificates: what a government office wants in ink or by Aadhaar is signed on paper and uploaded. Rahat never calls its signature equivalent to a handwritten one or Aadhaar-verified |
 | 10 | A seal | No cryptographic seal in version 1: the verification code only, as DigiLocker and CBSE do; a later seal is the school's own, in the school's name, not Rahat's |
-| 11 | Parents | They receive documents inside Rahat on the child's page, with a download, never as an email attachment; a deadline item stays visible under "Waiting for you" and on the child's page until done; follow-up nudges are settled with capability 3 in the combined session |
+| 11 | Parents | They receive documents inside Rahat on the child's page, with a download, never as an email attachment; a deadline item stays visible under "Waiting for you" and on the child's page until done; Rahat brings it back once, two school days before its deadline, "Overdue" after, and the sender may nudge once (settled 25 October 2026 in the [build plan](build-plan.md), decision 5) |
 | 12 | Fonts in documents | Never Lexend or Newsreader forced on a school's documents; the free metric twins Tinos (default), Carlito, Arimo and Caladea, chosen once by the admin and per template; the real font on screen where the computer has it, the twin embedded in Rahat's PDFs, the real font named in Word, Excel and PowerPoint exports; the Monotype quote decides whether licensed originals replace the twins in PDFs before the pilot. Hindi in documents: Noto Sans Devanagari by default and Tiro Devanagari Hindi for exam papers; Word exports name Mangal |
 | 13 | Exports | PDF, Word and plain text made by Rahat (headless Chromium, the `docx` package, the document's own JSON); Excel with charts and PowerPoint through Claude's file skills via Anthropic's API as a bounded call, with an honest message when it fails, rather than Rahat's own converters. Every file kind is built together with its export: PDF and Word with the document, Excel with the sheet, PowerPoint with the slides; a sheet or slides whose export fails the gate is cut from the version with it |
 | 14 | The AI-workspace startups and ProseMirror's sponsorship | Nothing adopted from the startups and nothing watched; the sponsorship decision deferred |
@@ -497,7 +507,8 @@ capabilities for the session that puts the five plans together.
    on capability 3's request and capability 2's proposals inbox.
 3. Follow-up nudges for deadline items, against capability 3's decision 11 (no
    reminders), with the owner's view of 21 October 2026 that a deadline item
-   stays visible until done and that follow-ups exist.
+   stays visible until done and that follow-ups exist. **Settled 25 October
+   2026** in the [build plan](build-plan.md), decision 5.
 4. "Since you last looked" on issued documents is capability 1's.
 5. The home page's blocks, "Waiting for you" among them, are laid out with
    capability 4's slots.
@@ -508,10 +519,13 @@ capabilities for the session that puts the five plans together.
    video, and the file-skills exports that send a document to Anthropic's
    sandbox.
 8. The blob's name: capability 2's "Your agent" must change; the Workspace's
-   own words are settled.
+   own words are settled. **Settled:** the Rahat bar, called Rahat.
 9. Whether capability 5's per-person state (pins, the Deleted list) shares
-   capability 1's per-person row.
-10. The second copy of files (#135) before go-live.
+   capability 1's per-person row. **Settled:** one per-person row for markers
+   and switches; the Deleted list is the files' own (the build plan, section
+   4.2).
+10. The second copy of files (#135) before go-live. **Settled:** part of the
+    file store, before the first pilot.
 
 ## 7. Found on the way, filed as issues
 

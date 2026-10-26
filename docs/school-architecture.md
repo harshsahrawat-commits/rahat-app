@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-15 at 985bba4
+verified: 2026-10-25 at 6340e86
 ---
 
 # How Rahat understands a school
@@ -1112,7 +1112,7 @@ and news chosen for the child's Class.
 | 2 | "Share with parents" for tests, and each child's results | Waits for step 5 |
 | 3 | The performance chart | Waits for step 5 |
 | 4 | Remarks, permanent once shared | Waits for step 5. The remark drafter already leaves out a child's rank (#96, PR #140) |
-| 5 | Notices from the admin to the whole school | Waits for step 5. The admin account it needs came with step 2 |
+| 5 | Notices to parents, from whoever is responsible for the audience | Group 1 of the [build plan](build-plan.md) (25 October 2026) |
 | Then | News from hand-picked, trusted sources, refreshed every day. It starts with a research step; nothing is designed yet | Not started |
 
 Builds 2 to 5 wait for step 5 because tests then belong to teaching groups and
@@ -1128,7 +1128,15 @@ The owner's decisions:
   presses "Share with parents". Before that it can be changed or deleted.
   Once shared it is never edited, withdrawn or un-shared, and the database
   will enforce this.
-- **Notices.** At first only the admin posts them, to the whole school.
+- **Notices** (the owner, 25 October 2026, replacing "at first only the admin
+  posts them, to the whole school"). One tick, "Send notices to parents", whose
+  reach follows responsibility: the whole school for the Principal kind (the
+  Vice Principal included) and the office; a group for whoever is responsible
+  for it (an in-charge's Classes, a Class teacher's Section, a subject teacher's
+  teaching group, a club or house in-charge once those exist); one child's
+  parents for anyone whose work reaches the child. The audience is a group
+  Rahat records, never a hand-typed list. Detail in the
+  [build plan](build-plan.md), decisions 6 and 6a.
 - **Signing in.** Parents sign in with their email and a six-digit code, as
   staff do, until WhatsApp codes are switched on for a school (#60).
 - **Defaults shown at approval on 21 September 2026, not objected to:** the

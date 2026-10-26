@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-15 at 985bba4
+verified: 2026-10-25 at 6340e86
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -181,9 +181,17 @@ before the loading dock is designed, for the later session the founder will call
   separately, later.
 - Load everything up to 31 March 2027, including records dated after the day of
   loading (the data is made up), even though Rahat runs on the real calendar.
-- Create no sign-ins for NextGen's staff and parents until the five demo features
-  are built; the only sign-in is the admin's, which `school:create` makes. The
-  people who then get sign-ins are chosen by working backwards from those features.
+- Sign-ins (changed by the founder on 25 October 2026, in the
+  [build plan](build-plan.md)): local-only sign-ins for a handful of NextGen
+  staff, chosen by working backwards from the five capabilities' gates, so their
+  walkthroughs and the habits trial can run; the admin's sign-in, which
+  `school:create` makes; no parent sign-ins yet. This replaces "no sign-ins for
+  NextGen's staff and parents until the five demo features are built".
+- When it is built (the founder, 25 October 2026): its own track in two halves.
+  The first half (the loading dock, the mini fixture package and the records
+  Rahat can hold once group 1 of the build plan is built) comes after group 1
+  and before memory's gate; the remaining families load flow by flow as their
+  screens arrive (the build plan, section 4.4).
 - Which package records go where in Rahat is decided in that loading session.
 
 The loader is the "apply" step of item 9: it takes an already-reviewed package and writes
