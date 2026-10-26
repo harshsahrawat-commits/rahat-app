@@ -12,8 +12,11 @@ const compat = new FlatCompat({
 const eslintConfig = [
   // `next lint` skipped build output on its own; the ESLint CLI lints whatever
   // it is pointed at, so the generated directories are named here instead.
+  // `.claude/` holds Claude Code's worktrees, each a second copy of the
+  // repository with its own build output; nothing under it is Rahat's code
+  // to lint here (#294).
   {
-    ignores: [".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"],
+    ignores: [".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", ".claude/**"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {

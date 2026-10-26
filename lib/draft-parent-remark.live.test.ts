@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { DEFAULT_MODEL, REMARK_MAX_TOKENS } from "./ai-models";
+import { DEFAULT_EFFORT, DEFAULT_MODEL, REMARK_MAX_TOKENS } from "./ai-models";
 import {
   DraftSchema,
   SYSTEM_PROMPT,
@@ -21,11 +21,13 @@ import { checkVoice } from "./draft-parent-remark-voice";
  *
  *   npm run test:voice
  *
- * Run them BEFORE and AFTER bumping the model in
- * app/api/draft-parent-remark/route.ts — to catch a model change that keeps
- * the facts correct but drifts the calm, plain "kind colleague" voice the
+ * Run them BEFORE and AFTER bumping the model in lib/ai-models.ts, the only
+ * place model ids live — to catch a model change that keeps the facts
+ * correct but drifts the calm, plain "kind colleague" voice the
  * SYSTEM_PROMPT defines. Each test prints the generated remark so a human
- * can make the final tone judgment the checker can't.
+ * can make the final tone judgment the checker can't. No screen drafts
+ * remarks today; the drafter is kept for the remarks flow
+ * (docs/build-plan.md, section 4.1).
  */
 
 // Let `npm run test:voice` pick the key up from .env.local without the
@@ -47,9 +49,9 @@ if (!process.env.ANTHROPIC_API_KEY) {
 
 const SKIP = process.env.SKIP_LLM !== "0" || !process.env.ANTHROPIC_API_KEY;
 
-// Same shared constants the route uses (lib/ai-models.ts), so a model or
-// max_tokens change automatically flows into these tests — which is exactly
-// the kind of change they exist to vet.
+// The shared constants (lib/ai-models.ts), so a model, effort or max_tokens
+// change automatically flows into these tests — which is exactly the kind of
+// change they exist to vet.
 const MODEL = DEFAULT_MODEL;
 const MAX_TOKENS = REMARK_MAX_TOKENS;
 
@@ -65,7 +67,7 @@ async function draftRemark(input: DraftInput): Promise<string> {
         content: `<data>\n${JSON.stringify(input, null, 2)}\n</data>\n\nDraft the parent remark.`,
       },
     ],
-    output_config: { format: zodOutputFormat(DraftSchema) },
+    output_config: { effort: DEFAULT_EFFORT, format: zodOutputFormat(DraftSchema) },
   });
   if (!response.parsed_output) {
     throw new Error("model returned no parsed output");
