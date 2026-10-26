@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-10-15 at e257c50
+verified: 2026-10-25 at 6340e86
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -17,6 +17,14 @@ built. So **nothing here is built yet**, and this plan deliberately says nothing
 about how capability 1 relates to the other four: that belongs to the combined
 session. The code facts below were checked at `e257c50`; check them again
 before building.
+
+**Changed on 25 October 2026**, when the five plans were put together in the
+[build plan](build-plan.md), with the owner: a leaver's diary and its copy are
+hidden the day after the last day and removed for good seven days later, the
+admin able to restore them in between (decision 3); the copy lives in the
+existing Supermemory account, with guard rails (decision 4); the per-person row
+is built with group 1's home page and this plan uses it; the clock is built in
+this plan's operations step, its first user. Nothing else here changes.
 
 ## 1. What capability 1 is, for a school in daily use
 
@@ -92,8 +100,9 @@ later the agent.
   is a new row pointing at the old one, which is closed. Deletion removes the
   whole chain, deletes the documents in Supermemory and forgets their derived
   memories.
-- **The copy in Supermemory**: a product account separate from the coding
-  agents' one (which account is decision 4, still open). One namespace per
+- **The copy in Supermemory**: in the existing account, beside the coding
+  agents' space and apart from it, with a product key of its own (decision 4,
+  25 October 2026). One namespace per
   school–person for diaries (`school-<id>-staff-<id>`, `school-<id>-parent-<id>`)
   and one per school for shared files (`school-<id>-shared`, the child in
   metadata), because Supermemory v5 reads one namespace per call and a
@@ -219,7 +228,7 @@ About nine pull requests in all.
 | --- | --- | --- |
 | 1 | Do parents see the shared file on their child? | No. Parents see what a teacher deliberately shares, as with marks |
 | 2 | A note about a child the writer no longer reaches | Kept in the diary, the child masked on My memory, hidden from the child's page, search and the agent until reached again; never passed to the next Class teacher |
-| 3 | Who may remove a person's memory, and when it ends | Nobody reads a diary but its owner, the admin included; the admin removes a person's memory with the person, copy included; retrieval stops the day after a leaver's last day; shared entries are closed by the writer and removed only by the admin |
-| 4 | Which Supermemory account | **Open.** The existing Pro account (the coding agents') or a new free one, pending Supermemory's reply to the startup-programme application. Either way product memory stays apart from the coding agents' memory; if the Pro account is used, a key limited to the school namespaces. Needed only when the test runs |
+| 3 | Who may remove a person's memory, and when it ends | Nobody reads a diary but its owner, the admin included; retrieval stops the day after a leaver's last day; seven days later the diary and its copy are removed for good, and in between the admin can restore them, never read them, in case the leaving date was wrong (25 October 2026, replacing removal by the admin with the person); shared entries are closed by the writer and removed only by the admin |
+| 4 | Which Supermemory account | The existing account, on the Scale plan through Supermemory's startup programme (25 October 2026). Guard rails: a product key that is not the coding agents' key; every school space named `school-<id>-…` so all school memory can be exported, deleted or moved to its own account in one sweep; the clock reads the credit balance daily and warns well before it runs out, and reminds before the Scale period ends; the risk accepted is the 29 September outage, when credits ran out and both stop together, and only search and "Related" go quiet |
 | 5 | Do parents write entries? | Yes: notes and preferences, on the parent side, private to them |
 | 6 | Commitments with dates | Yes, a kind of diary entry, shown under "Coming up" |

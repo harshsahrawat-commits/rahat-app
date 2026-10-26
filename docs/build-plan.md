@@ -1,0 +1,496 @@
+---
+purpose: The agreed plan that puts the five capability plans together, lists everything still to build for them and orders it, with the first build step
+read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
+kind: plan
+delete_when: Every step in section 6 is built and each capability's living document describes it as it is
+verified: 2026-10-26 at 6340e86
+---
+# The build plan: five capabilities and the school work under them
+
+Agreed with the owner on 25 October 2026, eleven sub-points one at a time,
+after a fresh read of the five capability plans against `main` at `6340e86`.
+It puts together:
+
+1. [Memory](memory-plan.md): persistent, dated memory for every person.
+2. [The Rahat bar](agent-plan.md): each person asks Rahat in ordinary words
+   (planned as "an agent for every user").
+3. [Requests](communication-plan.md): one person's Rahat carrying a message to
+   another's (planned as "agents talking to each other").
+4. [Habits](habits-plan.md): screens that learn each person's usual work.
+5. [Documents](documents-plan.md): the school's files made, worked on, issued
+   and signed inside Rahat.
+
+Each capability plan stays the detail for its own capability. This plan says
+what they share, what the everyday school work under them is, what changed on
+25 October, the order of the work, and the first step. Where this plan changed
+a capability's decision, that plan file changed in the same pull request
+(section 9).
+
+**Nothing here is built.** The owner builds from this plan in a later project.
+
+## 1. The picture
+
+A teacher opens Rahat in the morning. The home page leads with what matters to
+her today and lists, in one place, everything waiting for her: a parent's
+question about yesterday's absence with a reply already drafted, a consent form
+two school days from its deadline, a document the principal sent back with a
+note. A bell at the top of every page holds the same list, so nothing has to be
+looked for. She presses one key, types "who in 8-B hasn't returned the trip
+form?", and Rahat answers in a small bar over the page, with a card she taps to
+send the reminder through the Class teacher's own request. Her private diary
+remembers that Aarav's mother asked for calls after 6 pm. Her Quick links have
+already moved the register to the top, because she opens it at 8.10 every day.
+The report she is writing lives in her Workspace, in the school's own font,
+and goes out with the school's header once the principal taps Issue.
+
+A parent opens the child's page. On top is what waits for them: the consent to
+sign, the reply to the teacher's question. Below are the notices, the shared
+marks and remarks, and what changed since they last looked.
+
+To everyone, Rahat is one system. No separate "agent" or chat bubble appears on
+any screen; whatever Rahat does is signed "Rahat".
+
+**The owner's yardstick** (25 October 2026): "very simple and easy to operate
+software for all users, whether they be the employees of the school or the
+parents. We bring the items that require their attention to them, so they don't
+have to look around or find out. We are trying to cater to their user
+experience while also making Rahat an intelligent system."
+
+## 2. Where Rahat stands today
+
+Checked against `main` at `6340e86` on 25 October 2026.
+
+**Built.** Attendance (the register, any teacher of a Section, seven days
+open); admissions from the QR page to the entry-level lists and draws; a
+child's record with family and health; parents' sign-ins and their side
+(`/parent`); School set-up (60 of the 97 server actions); the welcome guide; the
+dated access rule (`codes_for_child`, `codes_for_section`, `my_staff_id`) and the
+permission catalogue (`lib/permissions/catalogue.ts`); event emails
+(`lib/email/`: welcomes, the new child to the Class teacher, draw notices,
+application decisions, an offer ended).
+
+**Not built, and every capability plan waits for some of it.** Marks and tests
+(the `assessments` and `marks` tables and their publish and share rules exist,
+no screen does, #330); remarks (no table); notices (none); a school calendar
+(none: holidays and exam weeks exist nowhere); a home page for most kinds of
+account; attendance across Sections for the principal and the office; screens
+for moving and withdrawing children (the database functions exist); timetable,
+substitution, leave, PTM, clubs and houses (designed in
+`docs/school-architecture.md`, not built), fees, transport, homework, trips;
+the side menu (#272).
+
+**Facts the build leans on.**
+
+- One bounded model call exists (`app/actions/setup-kinds.ts`); model ids live
+  in `lib/ai-models.ts`, which still names a legacy model (#284).
+- No scheduled job exists anywhere (`vercel.json` names only the Mumbai region).
+- Three settings exist (`lib/settings/registry.ts`); the validity function
+  `school_setting_is_valid` has not been widened since September.
+- The ledger (`events`) is written from thirteen files and read by no screen.
+- The microphone is switched off on every page:
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+  (`next.config.ts:28`).
+- Staff who have left still read the school, the staff list and the school's
+  lists through `is_member` (#307), and keep their Class teacher and teaching
+  assignments open (#323); parents are absent from the per-child functions
+  (#308); actions take a person's first school (#312).
+- `main`'s merge rules were not enforced on 25 October (#387 merged while a
+  required check was still running; GitHub answered the ruleset with "Upgrade
+  to GitHub Pro"). The owner turned GitHub Pro back on on 26 October 2026, so
+  the recorded ruleset applies again; #319 stays open for the two items its
+  comment of 16 October lists (the recorded file brought level with the live
+  ruleset, and the merge rule's wording).
+- Local lint and tests fail on a machine holding the NextGen worktree inside
+  the repository folder (#294).
+- NextGen, the fictional CBSE school made as demo and test data (11.2 million
+  records, generated 12-13 October 2026), is not in Rahat's database; the
+  loading dock is not started (`docs/school-onboarding-plan.md`, phases 7 and 8).
+
+## 3. Decisions agreed on 25 and 26 October 2026
+
+| # | Decision | The owner's answer | Plan files changed |
+| --- | --- | --- | --- |
+| Scope | What this plan covers | Everything to build, front end, back end and everyday flows, for capabilities 1 to 5, with Rahat built alongside, and when NextGen is loaded. Planning only | This file |
+| 1 | The everyday school work under the five | Three groups, each flow planned with the owner in its own short session first. Group 1: the side menu, a home page for every kind of account, marks and tests with Publish and Share, remarks, notices, the school calendar. Group 2: moving and withdrawing children with promotion, attendance across Sections, teaching-group pages, timetable and substitution, leave, PTM, and clubs, houses and teams ("an important part of a school"). Later in version 1: fees, transport, homework, trips | This file |
+| 2 | NextGen data | Made-up demo and test data, not a way to onboard a real school. The loader is its own track in two halves: the mini fixture package and the records Rahat can hold today, right after group 1 and before memory's gate; the remaining families flow by flow as their screens arrive. Local-only sign-ins for a handful of NextGen staff, so the gates' walkthroughs and the habits trial can run | `school-onboarding-plan.md` |
+| 3 | The home page | Five blocks in a fixed order: the lead, "Waiting for you" (one merged list), "Today for you", "Since you last looked", Quick links (moving into the side menu once it exists). Parents keep the child's page with "Waiting for you" on top; the admin's waiting items go at the top of School set-up | `habits-plan.md` |
+| 4 | How a person talks to Rahat | The Rahat bar: no movable bubble. One key (chosen in a short trial on Windows and Mac laptops in Chrome; the first candidate is Ctrl+K, ⌘K on a Mac) or "Ask Rahat" in the side menu opens a bar at the top centre of the page: a quick press to type, a hold to speak. Rahat answers in the bar with a sentence or two and cards; Esc closes it; "Continue" widens it into a panel on the right. It is called Rahat. Typed first; voice is its own later step. On the phone apps, later: a centred button, tapped or held, perhaps a 3D ball with an R | `agent-plan.md`, `communication-plan.md`, `documents-plan.md`, `habits-plan.md` |
+| 4a | Speech | Spoken Hindi and English first, Hinglish later; Rahat's screens stay English. What the bar shows after Hindi speech is settled in the voice step | `agent-plan.md` |
+| 5 | Reminders | Two kinds of item. A question between people gets no reminders and expires on day seven, or at the sender's later deadline, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee) never expires by itself: it stays at the top of "Waiting for you" and on the child's page; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders for now | `communication-plan.md`, `documents-plan.md` |
+| 6 | Notices | One tick, "Send notices to parents", whose reach follows responsibility: the whole school for the Principal kind (the Vice Principal included) and the office; a group for whoever is responsible for it (an in-charge's Classes, a Class teacher's Section, a subject teacher's teaching group, a club or house in-charge once those exist); one child's parents for anyone whose work reaches the child. The audience is a group Rahat records, with members and dates, never a hand-typed list. An "Ask for a reply" switch turns a one-child notice into a request | `school-architecture.md`, `communication-plan.md` |
+| 6a | Notifications | Every notice and waiting item is a notification. One bell on every page, staff and parent side, holds the same list as the home page ("Needs you", "For your information"), each item dated and timed; its count, which counts only what needs the person, also shows in the browser tab's title. Three levels: Urgent (a small red dot, pinned on top), Due soon (the date in amber), For information (nothing extra). JEV decides the level from the start, from the notice's summary, sender, date, deadline and the sender's own "Urgent" tick; a low-confidence answer falls back to For information; each notice is scored once, when it is sent | `rahat-product-architecture.md`, `communication-plan.md` |
+| 7 | Delivery | In-app only on the web app: the bell, the home page, the child's page and the tab title. Phone notifications come with the Android and iOS apps, Urgent first. The event emails Rahat already sends stay; they are not reminders | `communication-plan.md` |
+| 8 | When a member of staff leaves | The rules already in the plans stand (memory decision 3, the helper's never-list and away switch, requests decision 14 and their re-routing on the handover date, the habits default, documents decision 19). Added: chats with Rahat and personal skills go with the diary; scheduled tasks and the cards still waiting for the person stop and are cancelled after the last day; notices they sent stay as sent; open deadline items pass, like requests, to whoever takes the responsibility. A grace period of about seven days after the last day, in which the personal pieces (diary and its Supermemory copy, habit summary, chats, skills) are hidden from everyone and the admin can restore them, never read them, in case the leaving date was wrong; then they are removed for good | `memory-plan.md`, `habits-plan.md`, `agent-plan.md` |
+| 9 | Which Supermemory account | The existing account, now on Supermemory's Scale plan through its startup programme (about $600 of credit a month for three months), holds school memory too, kept apart so it can be split out later. Guard rails in section 4.5 | `memory-plan.md` |
+| 10 | Pieces built once | Seven, in section 4.2 | All five |
+| 11 | Build order and the first step | Section 6 and section 7, agreed on 26 October 2026. Claude Code runs both lanes for now; the owner decides later whether Codex takes one (section 6.1) | This file |
+
+## 4. Everything to build
+
+### 4.1 The everyday school work (front end and back end)
+
+Each flow is planned with the owner in a short session of its own before it is
+built, the way the five capabilities were. What follows is what each needs,
+not its design.
+
+**Group 1**
+
+| Flow | Front end | Back end |
+| --- | --- | --- |
+| The side menu | The design system's left column, collapsible, icons with their labels on hover (#272 for the drift it settles); holds "Ask Rahat", Quick links, My memory and the Workspace as they arrive | None |
+| A home page for every kind of account | Rahat's own fixed home page per kind (principal, vice principal, teacher, office, accounts and the rest), the same in every school (habits decision 15), with the five blocks of decision 3; the bell on every page | The one waiting list and the card (section 4.2); the per-person row and its "last looked" marker |
+| Marks and tests | Enter marks for a test, Publish, Share with parents; the parent's view | The tables and rules exist (`assessments`, `marks`, `test_published`, `share_needs_publish`, `parent_child_marks`); a release history so unpublishing no longer wipes the publish and share dates (memory plan); #330's two catalogue lines become true |
+| Remarks | Write, change, share; permanent once shared (`docs/school-architecture.md`, "Remarks are permanent once shared") | A remarks table with that rule enforced in the database; the existing tone check (`lib/draft-parent-remark-voice.ts`) |
+| Notices | Write a notice, choose the audience from recorded groups, the "Urgent" tick, "Ask for a reply" for one child; notices on the bell, the home page and the child's page | A notices table and its audience rows; the reach-by-responsibility tick in the catalogue; the "who is responsible" lookup and the JEV connection (section 4.2) |
+| The school calendar | The session's working days, holidays and exam weeks, set by the admin (the configuration model's F1, `docs/school-configuration-model.md`) | A calendar table read by everything that counts school days: deadlines, the bring-back two school days before, habits' 20 school days, the helper's quiet periods |
+
+**Group 2**
+
+| Flow | Front end | Back end |
+| --- | --- | --- |
+| Moving and withdrawing children, with year-end promotion | The screens the database already allows | `move_student`, `withdraw_student`, `end_enrollment` exist; promotion in one pass for a Class |
+| Attendance across Sections | The principal's and the office's view | The tick exists in the catalogue; a read across Sections |
+| Teaching-group pages | A group's own page | Reads over `teaching_groups` and their assignments |
+| Timetable and substitution | The week's periods; a substitute for an absent teacher | New tables, dated |
+| Leave | Apply, approve, and what it changes (a substitute, the Class teacher's day duty) | New tables |
+| PTM | Slots, bookings, the day's list | New tables; a notice and a deadline item for families |
+| Clubs, houses and teams | Membership pages; the in-charge's notices | One table of groups with dated memberships (`student_groups`, designed in `docs/school-architecture.md`); the existing "Club or activity in-charge" responsibility (`club_in_charge`, migration `20261003120000`); NextGen's four houses load in the loader's second half |
+
+**Later in version 1:** fees, transport, homework, trips, each planned with the
+owner first.
+
+### 4.2 The pieces built once
+
+Five capabilities and the flows under them each need a waiting list, a clock,
+small facts about a person, settings and files. Built five times, they would
+disagree. Each is built once, in the first step that needs it, and later steps
+plug in (the owner, 25 October 2026). Microsoft does the same: Teams has one
+activity feed that "notifies users of changes to enable them to triage items
+that require attention", which other apps feed through Microsoft Graph, and
+Adaptive Cards give "a single format, minimizing the cost of creating a card
+and maximizing the number of places it can be used"; Slack apps build every
+card from the same Block Kit blocks.
+
+| Piece | What it is | First built in | Then used by |
+| --- | --- | --- | --- |
+| The waiting list | One list per person of everything that needs them: the home page's "Waiting for you" and the bell are the same list | Group 1, the home page | Every capability and flow |
+| The card | One shape for every waiting item: what, about whom, from whom, by when, how urgent, and its buttons | Group 1, the home page and notices | The helper's proposals, requests ("Send this?", "From Ritu Sharma"), share, review and sign, consents, notices |
+| The per-person row | Small markers and switches: "last looked", the helper's switches. Habits' arrangement and history keep their own table, because they keep a history | Group 1, the home page | Memory, the helper, habits, documents |
+| The school calendar | Working days, holidays, exam weeks. Quiet hours stay a setting | Group 1 | Requests, deadline items, habits, the helper |
+| "Who is responsible" | One database function that resolves an audience to people on a date, skipping leavers: a Section's Class teacher, a child's confirmed parents, the office, the teachers of some Classes, a group's in-charge (the requests plan's address book, which admissions already does inline in `lib/admissions/tell-class-teacher.ts:54-77`) | Group 1, notices | Requests, the helper's briefing, documents' share picker, habits' re-check |
+| The JEV connection | One adapter to TypeSafe's JEV, with a stand-in for tests | Group 1, notices (urgency) | Requests' standing answers, habits' trial |
+| The clock | One scheduled database job (`pg_cron` with `pg_net`) calling one Rahat route, a cheap check before any run, a heartbeat the admin sees (the helper plan's design) | Step 3, memory: the leaver's seventh-day removal and the credit check need it first | Habits' nightly summary, documents' 30-day Deleted list and lock, deadline items coming back, request expiry and re-routing, the helper's scheduled tasks and away mode |
+| The settings list | `school_setting_is_valid` opened once into a list each capability adds a line to | The first step that adds a setting | Every capability with a setting |
+| The file store | Documents' store, for every upload: request attachments and photos given to Rahat too; a second copy of files before the first pilot, because Supabase backs up only the database (#135) | Step 4, documents' first step | Requests, the helper |
+| The test bank | One format and one runner for every gate's bank, on NextGen | Step 2, with the loader | All five gates |
+
+### 4.3 The five capabilities
+
+Each plan holds its own design, gate and steps; this is the list of what each
+builds, with what changed on 25 October.
+
+**1. Memory** ([plan](memory-plan.md); about nine pull requests, one migration)
+
+- Back end: the diary (`personal_memory`) and the shared file on a child
+  (`record_notes`), one row per version; the test release history; the
+  database functions the screens ask (`my_memory_list`, `memory_about`,
+  `child_timeline`, `changes_since`, `place_as_of`); the operations; the copy in
+  Supermemory behind an interface with a stand-in for tests; the clock, first
+  used here.
+- Front end: My memory (staff and parent); notes on the child's page and the
+  application; "Since you last looked", "Coming up" and the parent's "What
+  changed"; the search box and "Related".
+- Gate: the hypothesis test on NextGen (the memory plan, section 3).
+- Changed: the grace period for a leaver (decision 8); the account and its guard
+  rails (decision 9); the per-person row is built in group 1 and reused.
+
+**2. The Rahat bar** ([plan](agent-plan.md); two migrations)
+
+- Back end: runs and steps with the 30-minute rewind; proposals, which are
+  cards on the one waiting list; saved and scheduled tasks; skills and their
+  versions; each person's switches; the admin's quiet hours; the thin loop on
+  Vercel's AI SDK with two model adapters behind Rahat's own socket; one tool
+  per screen operation, flow by flow, including the group 1 flows built by
+  then; away mode on the clock.
+- Front end: the Rahat bar (decision 4); "What Rahat did for you"; the saved and
+  scheduled tasks page; the switches; the admin's quiet hours.
+- Words on screen: "Ask Rahat" for the entry and the bar's prompt; "Rahat can't
+  answer right now. Everything else works." when no model answers; "What Rahat
+  did for you" for the log; "Noted by Rahat" in the diary. The words agent,
+  assistant and AI stay off the screens, so the away switch's words change by
+  the same rule when it is built ("Let my agent work while I'm gone" today).
+- Voice, its own step after the typed bar: the microphone allowed for Rahat's
+  own pages (`next.config.ts:28`); a speech service and its key, chosen by a
+  one-day spoken trial (the 25 October research leads with Sarvam's Saaras V4,
+  India-hosted, then ElevenLabs' Scribe v2, then Google's Gemini 3.5
+  Transcribe; each re-checked through Context7 when built); each person's list
+  of names sent with each recording, which also carries "Rahat"; a bank of
+  spoken requests in Hindi and Indian English with Indian names, run like the
+  task bank.
+- Gate: the task bank (the agent plan, section 3).
+- Changed: the bar replaces the movable bubble (decisions 1 and 13); holidays
+  and exam weeks come from the calendar; the clock is built earlier, with
+  memory, and the helper adds away mode to it; the card and the waiting list
+  come from group 1; the leaver additions of decision 8.
+
+**3. Requests** ([plan](communication-plan.md); about seventeen pull requests, one migration)
+
+- Back end: the request, its recipients (one row each), its messages and
+  standing answers; the person's space; delivery, expiry and re-routing on the
+  clock; closing by the record; the office queue.
+- Front end: the two cards on the waiting list; the thread on the record's page
+  and in the Rahat bar; the sender's report; the parent side.
+- Gate: the plan's bank, the address book's zero misroutes among it.
+- Changed: reminders follow decision 5 (questions expire; deadline items come
+  back once and show Overdue); the "who is responsible" lookup and the JEV
+  connection arrive from group 1's notices; the thread shows in the Rahat bar,
+  not a bubble's chat.
+
+**4. Habits** ([plan](habits-plan.md); about twelve pull requests, one migration)
+
+- Back end: the visit record; the nightly summary, on the one clock; the
+  person's arrangement and its undo; the no-names view for the Rahat team.
+- Front end: the home page's lead and "Today for you"; Quick links, in the side
+  menu; Recent; remembered choices; the habits page, "How Rahat arranges your
+  screens".
+- Gate: the fixture on simulated NextGen visits, then a week with a few teachers
+  on NextGen data (their local sign-ins come from decision 2).
+- Changed: the nightly job runs on the one clock; a leaver's summary follows the
+  grace period; the spoken door ("pin the register for me") arrives with the
+  voice step.
+
+**5. Documents** ([plan](documents-plan.md); about twenty pull requests, one migration)
+
+- Back end: the file store for every upload; documents as Rahat's own JSON
+  with versions; the lock; shares; templates and official layouts; issuing
+  with hashed verification codes; Rahat's own signing; the exports.
+- Front end: the Workspace (My documents, Shared with me, Deleted); the editor;
+  documents on the child's page and the application; the parent's documents and
+  signing card; the verification page.
+- Gate: the plan's fidelity and access banks.
+- Changed: follow-ups for deadline items are decision 5's; the helper's name is
+  settled; documents' per-person markers use the shared row; the second copy of
+  files is part of the file store.
+
+### 4.4 Loading NextGen
+
+The loader is a Rahat-team tool that writes an already-validated package
+through the same checks the screens use, never updating or deleting, with a
+mapping from the package's ids to Rahat's so a re-run is safe
+(`docs/school-onboarding-plan.md`, phase 7).
+
+- **First half** (step 2): `import_records`, `school:create`, `school:import`,
+  the import format and the mini fixture package; then the families Rahat can
+  hold once group 1 is built (staff, sessions, Classes, Sections, subjects,
+  teaching, children and their places, families, attendance, tests and marks,
+  remarks, notices, the calendar); local-only sign-ins for a handful of NextGen
+  staff; the test-bank format the five gates share.
+- **Second half** (step 6): each remaining family as its screens arrive: clubs
+  and houses (NextGen has four houses), timetable, leave, PTM, fees, transport,
+  reports.
+- **Open: where the test database lives.** The loads and the gates run on the
+  local database today; whether the full NextGen load needs a second,
+  non-production database instead of the owner's laptop is being decided (the
+  owner, 26 October 2026).
+
+### 4.5 Keys, accounts and settings the owner provides
+
+The owner places every key in the environment themselves; none is asked for in
+a conversation or written to a file in the repository.
+
+| What | Needed by | Note |
+| --- | --- | --- |
+| A Supermemory product key | Memory's gate | In the existing account (decision 9), and not the coding agents' key; the coding agents never hold it |
+| A JEV key from TypeSafe | Group 1's notices | Not in `.env.example` yet |
+| A speech service's key | The voice step | After the spoken trial picks the service |
+| An OpenAI key for the helper's second model | The Rahat bar's gate | Not in `.env.example` yet |
+| The away mode's signing key | The Rahat bar's away step | Set up on the hosted project with the owner |
+| GitHub Pro | Before two lanes merge in parallel | Turned back on by the owner on 26 October 2026 (#319) |
+| An email plan sized for signing codes | Documents' signing, before parents sign | #4 on #135 |
+
+**Guard rails for one Supermemory account** (decision 9):
+
+1. **A product key of its own.** Rahat's server uses a key that is not the
+   coding agents' key.
+2. **School spaces named as a unit.** Every school space starts `school-<id>-`
+   (the memory plan's names), apart from the coding agents' `repo_rahat_app_…`
+   space, so all school memory can be exported, deleted or moved to an account
+   of its own in one sweep. Supermemory's own advice is one organisation with a
+   namespace per tenant: "A namespace is a hard boundary."
+3. **A credit warning before it runs out.** The clock reads the credit balance
+   once a day and warns the owner well before it runs out, so a heavy coding
+   session cannot silently stop schools' search; and a reminder before the
+   three months of the Scale plan end, to choose the plan after.
+4. **The risk accepted.** On 29 September 2026 the credits ran out and saving
+   failed for two days. With one account the coding agents and the schools stop
+   together. The memory plan limits the damage: every page keeps working, and
+   only search and "Related" go quiet.
+
+Supermemory's pages on 25 October 2026: one account is one organisation with
+one bill and one credit balance; when credits run out, metered calls "may block
+(e.g. 402) until top-up or period reset"; keys can be limited to "one namespace
+... or to a fixed list of namespaces", which does not suit Rahat, because every
+new member of staff or parent adds a space.
+
+## 5. How the work moves
+
+- **One migration at a time.** Well over ten migrations across the whole build
+  (one per capability and two for the helper, one for the access fix, one for
+  the loader, and each flow's own). Each touches the same shared files (the tenant-isolation suite, the
+  checksum manifest, the generated types) and reaches the hosted database in
+  order with the owner's approval of one exact commit (`AGENTS.md`, "How a
+  change moves"). So migrations queue across all lanes; everything without a
+  migration runs side by side.
+- **Two lanes.** Two lanes of work that share no files run side by side
+  (section 6.1). Inside a capability, the plan's side-by-side steps split
+  between the two.
+- **The same shape for every capability:** interfaces (its migration, alone,
+  first), operations, the gate on NextGen, the screens side by side, the
+  finish: a walkthrough in Chrome as each kind of person on a local production
+  build, then promotion.
+- **Never down in school time.** Releases ship overnight in Indian time (the
+  owner's standing rule; each plan's finish step).
+- **Every library through Context7** before it is used, as `AGENTS.md` says.
+- **Every version does less and does it perfectly.** A piece that fails its
+  gate is cut from the version, as each plan's cut rule says.
+
+## 6. The build order
+
+A dependency order, with no dates.
+
+| Step | What | Why here |
+| --- | --- | --- |
+| 0. Clear the ground | The #294 and #284 fix (no migration); then one access fix with a migration: leavers (#307, #323), parents in the per-child functions (#308), actions taking the right school (#312) | Every later step relies on local checks telling the truth, on leavers being shut out, and on parents being in the per-child check |
+| 1. Group 1 | The side menu; home pages for every kind with the waiting list, the card, the bell and the per-person row; the school calendar; marks and tests; remarks; notices with "who is responsible" and the JEV connection | The five capabilities sit on this work; habits needs a fixed home page before most people have anything to adapt |
+| 2. The loader's first half | Section 4.4, with the test-bank format | Every gate runs on NextGen in the local database |
+| 3. Memory | The memory plan's steps, bringing the clock; its gate | The helper's one hard dependency |
+| 4. Habits and documents' core | Beside step 3, in the other lane | Both stand alone; documents brings the file store |
+| 5. The Rahat bar, then requests | The typed bar after memory's gate; requests after the bar's interfaces, loop and tools | Requests stand on the bar's waiting list, tools and away switch |
+| 6. Group 2 and after | Group 2 flows with clubs and houses; the loader's second half flow by flow; the voice step; then the later-in-version-1 flows | Each new flow brings its NextGen family and its Rahat bar tools |
+
+The owner can change the order at any step; the dependencies above are what
+cannot move.
+
+### 6.1 The lanes: who builds what at the same time
+
+Picture two cooks in one kitchen. Each has a station of their own, so neither
+reaches into the other's pan, but they share one oven, and one dish goes in at
+a time. A cook is a builder, a station is a lane, and the oven is the database.
+
+- **Two lanes, one builder each.** Each lane has one builder at a time. Two
+  lanes share no files, so one builder's work never overwrites the other's.
+- **Claude Code builds both lanes for now.** Each lane is a thread of its own
+  in Claude Code. The owner decides later, around three quarters of a week's
+  Claude Code usage, whether Codex takes over a lane (the owner, 26 October
+  2026).
+- **Each lane on its own branch, in its own worktree, with its own small pull
+  request.** A worktree is "a separate working directory with its own files and
+  branch, sharing the same repository history and remote as your main
+  checkout", so "edits in one session never touch files in another" (Claude
+  Code's worktree page; Claude Code starts one with `claude --worktree <name>`).
+  The first build step (#294) stops the local checks reading another
+  worktree's files, which makes them fail today.
+- **One database change at a time, queued.** A lane that needs a migration
+  waits its turn; the other lane carries on with work that needs none. Each
+  migration still reaches the hosted database only with the owner's approval of
+  one exact commit (section 5).
+- **The other agent reviews.** Every pull request gets the other agent's
+  review under `AGENTS.md`'s rules: Codex's automatic review on GitHub for what
+  Claude Code builds, and Claude's review for what Codex builds.
+- **One Claude Code project per build step**, with a thread for each lane.
+
+**One after another**
+
+| First | Then |
+| --- | --- |
+| Step 0, the #294 and #284 fix and the access fix | Everything else |
+| A flow's migration pull request | That flow's operations and screens |
+| Group 1's tables | The loader's first half |
+| Memory, through its gate | The typed Rahat bar |
+| The Rahat bar's interfaces, loop and tools | Requests |
+| The typed Rahat bar and the one-day speech trial | Voice |
+
+**Side by side, one in each lane**
+
+| One lane | The other lane |
+| --- | --- |
+| A group 1 flow, after its planning session with the owner | A second group 1 flow, after its own, when neither needs a piece the other is still building |
+| Memory | Habits, then documents' core |
+| Group 2's flows | Voice, and the loader's second half |
+
+## 7. The first build step
+
+**The #294 and #284 fix**: one small pull request, no migration. Exclude
+`.claude/**` from Vitest and ESLint so local checks stop failing on the NextGen
+worktree (#294), and bring `lib/ai-models.ts` and the stale model descriptions
+up to date after checking each id against Anthropic's documentation (#284).
+Every later step relies on local checks that tell the truth.
+
+## 8. Issues the build leans on
+
+| Issue | What it blocks |
+| --- | --- |
+| #319 Main is not protected | GitHub Pro is back on (26 October 2026); the recorded ruleset file and the merge rule's wording remain |
+| #294 Local checks fail on the NextGen worktree | Every step's local checks |
+| #284 Stale model ids | The Rahat bar; the first step |
+| #307, #323 Leavers still read and keep assignments | The leaver rule; "who is responsible"; the helper |
+| #308 Parents missing from the per-child check | Memory's retrieval for parents |
+| #312 Actions take the first school | The helper's tools |
+| #122 A set-up action can stop half way | The helper's 60 set-up tools and its rewind |
+| #126 Work lost on a reload | The editor and the bar's drafts |
+| #135 Before the first real school | The second copy of files; the email plan for signing codes |
+| #325 Stale lines about the access rule | Fixed for the agents plan in this pull request |
+
+## 9. What changed in each capability plan
+
+Made in this pull request, so no plan contradicts this one.
+
+- **`agent-plan.md`:** decisions 1 and 13 (the Rahat bar and its name), "Where
+  the person meets it", the door row, the fallback test, build step 5(a), the
+  away switch's words, voice as its own step, holidays and exam weeks from the
+  calendar, the clock built with memory, the leaver additions.
+- **`communication-plan.md`:** decision 11 (two kinds of item), decision 15
+  (the name settled), the thread in the Rahat bar, who may send notices.
+- **`documents-plan.md`:** decision 11 (follow-ups settled) and the open items
+  for the combined session (section 6) marked settled.
+- **`habits-plan.md`:** the leaver default (the grace period), the nightly job on
+  the one clock, the per-person row, the spoken door.
+- **`memory-plan.md`:** decisions 3 and 4, the copy's account.
+- **`school-architecture.md`:** the notices rule.
+- **`school-onboarding-plan.md`:** the sign-ins rule for NextGen.
+- **`rahat-product-architecture.md`:** notification urgency as the owner's JEV
+  decision.
+- **`agents-memory-learning-proactive-plan.md`:** the pointer to the capability 2
+  specification (#325).
+
+## 10. Sources
+
+- The five capability plans and `docs/school-architecture.md`, read at
+  `6340e86`.
+- Supermemory: [pricing](https://supermemory.ai/pricing.md),
+  [billing](https://supermemory.ai/docs/overview/billing),
+  [authentication](https://supermemory.ai/docs/authentication.md),
+  [multi-tenancy](https://supermemory.ai/docs/concepts/multi-tenancy.md),
+  [startup programme](https://supermemory.ai/blog/empowering-the-next-generation-of-founders-supermemory-startup-program.md),
+  read 25 October 2026.
+- JEV: [models](https://docs.typesafe.ai/models),
+  [introduction](https://docs.typesafe.ai/introduction), read 25 October 2026.
+- Separate accounts for products: Anthropic,
+  [workspaces](https://platform.claude.com/docs/en/manage-claude/workspaces.md);
+  OpenAI, [production best practices](https://developers.openai.com/api/docs/guides/production-best-practices).
+- One feed and one card format: [Teams activity feed](https://learn.microsoft.com/en-us/graph/teams-send-activityfeednotifications),
+  [Adaptive Cards](https://learn.microsoft.com/en-us/adaptive-cards/),
+  [Block Kit](https://docs.slack.dev/block-kit/).
+- The Rahat bar's comparison (ChatGPT's Chat Bar, Claude's Quick Entry, Gemini in
+  Chrome and for Windows, Raycast, Wispr Flow, Apple Dictation): [ChatGPT](https://help.openai.com/en/articles/9295241-how-to-launch-the-chat-bar),
+  [Claude](https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac),
+  [Gemini in Chrome](https://support.google.com/gemini/answer/16283624),
+  [Raycast](https://manual.raycast.com/ai/quick-ai),
+  [Wispr Flow](https://docs.wisprflow.ai/articles/2612050838-supported-unsupported-keyboard-hotkey-shortcuts),
+  [MDN SpeechRecognition](https://developer.mozilla.org/docs/Web/API/SpeechRecognition).
+- Notifications: [Slack VIPs](https://slack.com/intl/en-in/help/articles/34963579361683-Add-contacts-as-VIPs),
+  [Teams Important and Urgent](https://support.microsoft.com/office/mark-a-message-as-important-or-urgent-in-teams-ea99d5b6-1317-4550-8d75-86ff14cd4462),
+  [Android conversations](https://developer.android.com/social-and-messaging/guides/communication/notifications-conversations).
+- Lanes and worktrees: Claude Code, [worktrees](https://code.claude.com/docs/en/worktrees.md);
+  git, [git worktree](https://git-scm.com/docs/git-worktree), read 26 October
+  2026.

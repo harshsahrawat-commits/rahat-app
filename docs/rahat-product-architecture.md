@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-21 at be33b02
+verified: 2026-10-25 at 6340e86
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -232,6 +232,19 @@ deterministic. Each trial runs beside the baseline on Rahat's own examples, in E
 with confidence thresholds set from the consequences of a wrong
 answer, as [onboarding plan item 10](school-onboarding-plan.md#10-connect-persistent-knowledge-and-selective-ai-assistance)
 already requires. Adopt only where the measurement shows a gain.
+
+**One decision taken without a trial first** (the owner, 25 October 2026, in the
+[build plan](build-plan.md), decision 6a): how urgent a notice or a waiting item is
+(Urgent, Due soon, or For information) is JEV's choice from the start, from the
+notice's summary, its sender, its date and deadline and the sender's own "Urgent"
+tick; a low-confidence answer falls back to For information, and each notice is
+scored once, when it is sent, never once per parent. The owner chose it over
+plain rules because rules could not weigh what a notice says. JEV's documentation
+read that day: version 1.14 from 14 October 2026, 64k tokens a request, "English
+is the primary training language and where accuracy is currently best", Hindi
+not mentioned; a DigitalOcean article on JEV notes it "can still be
+confidently wrong". So group 1's notices measure it on English and Hindi
+notices, and report how often it falls back, before they ship.
 
 ## 8. Personalised without per-school code
 

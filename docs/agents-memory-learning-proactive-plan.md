@@ -3,7 +3,7 @@ purpose: What the industry does for agents' memory, self-improvement and proacti
 read_when: Planning or building capability 2 (an agent for every user) or capability 3 (agents acting ahead of time), or combining the five capability plans
 kind: plan
 delete_when: The agents are built and a living document describes their memory, learning and proactive behaviour as they are
-verified: 2026-10-21 at e1dba4a
+verified: 2026-10-25 at 6340e86
 ---
 # Capabilities 2 and 3: the agents' memory, learning and proactive behaviour
 
@@ -18,9 +18,10 @@ capabilities 2 and 3 are one system, and asked for proper research on three
 things before fixing the agents' memory arrangement: what the industry does
 about an agent's memory, what "self-improvement" should mean, and what
 "proactive" should mean inside a school. This document is that research and
-the decisions it led to. **Nothing here is built.** The combined session puts
-it together with the memory plan; the full capability 2 specification (the
-blob, the chat, the tools, the agent log) is written there.
+the decisions it led to. **Nothing here is built.** The full capability 2
+specification (the Rahat bar, the tools, the log of what Rahat did) is the
+[agent plan](agent-plan.md), and the [build plan](build-plan.md) puts it
+together with the memory plan and the other three (#325).
 
 Decisions taken before this research, which it respects and does not reopen:
 capability 1 as written in the memory plan (Rahat's rows are the record,

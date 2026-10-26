@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-25 at 4298943
+verified: 2026-10-25 at 6340e86
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -35,6 +35,14 @@ Rahat's screens the words agent, assistant and AI do not appear (the owner,
 17 October 2026); what Rahat did by itself reads "Rahat put this here because
 you open it most mornings", and the page under a person's name is called "How
 Rahat arranges your screens".
+
+**Changed on 25 October 2026**, when the five plans were put together in the
+[build plan](build-plan.md), with the owner: the home page has five blocks in a
+fixed order (the lead, "Waiting for you", "Today for you", "Since you last
+looked", Quick links), built for every kind of account in group 1 before this
+capability; the nightly summary runs on the one clock; a leaver's summary
+follows the grace period of the build plan's decision 8; the arrangement keeps
+its own table. Nothing else here changes.
 
 ## 1. What this is for a school in daily use
 
@@ -179,8 +187,8 @@ capability 4 needs against the code at `78fc873`.
 | **The usage record** | Nothing of Rahat's own. The ledger records actions with actor and time, is write-only for signed-in people (its read grant was revoked, [20260801220000](../supabase/migrations/20260801220000_provenance_and_ledger_floors.sql)) and is read by no screen; `middleware.ts` refreshes the session and logs nothing; the only browser-stored state is the public apply form's draft, the sign-in's pending code and the remembered-device cookie that sets the session's length. No outside counter either: Plausible, which the root layout loaded on every page, the signed-in app included, so that page addresses carrying a school's slug and a child's id left Rahat, is off every page since 25 October 2026 (#329, step 0) | One table of screen visits: school, person, the screen's address pattern, the Section, child, application, staff member or Class id in it (the last two for the admin's Recent, from `/admin/staff/[staffId]` and `/admin/classes/[classId]`), the screen it came from, the time. Written only once the person has really opened the page: a small client part on each staff page reports the visit after the page is shown, because Next.js may render a page or layout in advance when a link to it comes near the screen, and a write from the page itself would then record screens the person only saw a link to (Next.js 15 prefetching guide, "Triggering unwanted side effects during prefetching", which recommends this client pattern; Context7, 20 October 2026). The page is already on screen, so no page gets slower; best-effort like the ledger, so a failed write never breaks a page. Row rule: the person's own rows only, the pattern `staff_update_self` already uses ([20261003120000](../supabase/migrations/20261003120000_staff_presets_and_abilities.sql)), with `my_staff_id`. A person at two schools has two records. Nothing for parents. The ledger is left alone |
 | **The rules, and the nightly summary** | Indian time is fixed throughout ([dates.ts](../lib/dates.ts); `todayInIndia()` in [register.ts](../lib/attendance/register.ts)); no scheduled job anywhere | Every night in Indian time, for each person, the last 20 school days on which they opened Rahat: which screens, on which weekdays, at which hours. A habit is a screen opened on at least 60% of those days in that hour, 12 of 20 mornings or 3 of 4 Tuesdays. The pages everyone lands on after signing in, the home page and the admin's School set-up ([redirects.ts](../lib/redirects.ts)), are never habits themselves; the home lead is scored on the first screen opened from them. The slots read that one summary row, so drawing a page costs one small read. Each summary is kept, not overwritten, as the person's habit history (decision 4), so the seasonal shifts that history promises survive the 90-day deletion of raw visits; the slots read the latest. Steadiness: a habit holds four weeks before it shows and is absent four weeks before it goes, so a holiday or an exam week flips nothing; a suggestion put back stays away four weeks; "Forget this" removes that habit from the kept summaries and records when it was forgotten, so the next night ignores the earlier visits for that habit alone; the visits stay for Recent and for any other habit they support, and a habit formed again from later visits takes the usual four weeks to show; the home lead changes at most once a day and a suggested Quick link at most once a week. Remembered choices are "your last choice on this screen", kept as the control's value in "The person's arrangement, and undo" below, not read back from the visit record, which holds only the address pattern and the id in its path. Zero model calls. The job runs under Supabase Cron (`pg_cron`; at most eight concurrent jobs and ten minutes each, deletions in batches of five thousand; Context7, 19 October 2026) |
 | **The silent month, scored per person** | Nothing | A person's month is 20 school days on which they opened Rahat, not calendar days; a new teacher's month starts at her first sign-in; holidays do not count. Rahat has no school calendar yet (calendars are planned, [product architecture](rahat-product-architecture.md)), so a school day here is a day on which the person opened Rahat: holidays and leave, when they do not open it, do not count, and someone who works through a break, as the office does in admission season, keeps learning. During it Rahat records what each guessing slot would have shown and whether the person went there, and scores plain recency the same way as the baseline the home lead and a pre-fill by habit must beat (decision 8; a suggested Quick link has its own bar of 50%). A slot appears for a person only when their own score passes (section 3); some people wait longer for some slots, and a person with no routine may never see a lead block, which is correct for them. Recent and remembered choices need no month |
-| **The person's arrangement, and undo** | No per-person state (the memory plan plans a `last_seen_at` row) | A second table: each person's pins, remembered choices, dismissed suggestions, items removed from Recent with the time of removal (one returns only when the person opens it again after that), habits forgotten with "Forget this" and when, the two exits and every change Rahat made, with the rule and the evidence in words ("shown because you opened it on 17 of 20 mornings"). Undo marks the change reverted and keeps the line, so the page can show the history. When a rule changes between releases, the adaptations a person has already seen stay as they were and the change is recorded on their page. Whether this shares a home with capability 1's per-person state row is for the combined session |
-| **Three tiers of keeping** (decision 4) | Nothing | Raw visit rows for 90 days, deleted nightly in batches. The person's habit summary for as long as they are at the school, so that after two years Rahat knows that Ritu's rhythm shifts in exam weeks and in March; removed with the person when the admin removes them. A no-names view by school and by kind of account ("office accounts open Applications most between 10 and 12 in April"), kept for good, readable by the Rahat team only (decision 12), never naming a person. All three tiers, and the person's arrangement, are kept in Rahat's database only, with no copy in Supermemory (the owner, 20 October 2026) |
+| **The person's arrangement, and undo** | No per-person state (the memory plan plans a `last_seen_at` row) | A second table: each person's pins, remembered choices, dismissed suggestions, items removed from Recent with the time of removal (one returns only when the person opens it again after that), habits forgotten with "Forget this" and when, the two exits and every change Rahat made, with the rule and the evidence in words ("shown because you opened it on 17 of 20 mornings"). Undo marks the change reverted and keeps the line, so the page can show the history. When a rule changes between releases, the adaptations a person has already seen stay as they were and the change is recorded on their page. It keeps its own table, because it keeps a history; the small markers and switches live in the one per-person row (the build plan, section 4.2) |
+| **Three tiers of keeping** (decision 4) | Nothing | Raw visit rows for 90 days, deleted nightly in batches. The person's habit summary for as long as they are at the school, so that after two years Rahat knows that Ritu's rhythm shifts in exam weeks and in March; removed seven days after the person's last day, hidden from everyone in between and restorable by the admin in case the leaving date was wrong (the [build plan](build-plan.md), decision 8, 25 October 2026). A no-names view by school and by kind of account ("office accounts open Applications most between 10 and 12 in April"), kept for good, readable by the Rahat team only (decision 12), never naming a person. All three tiers, and the person's arrangement, are kept in Rahat's database only, with no copy in Supermemory (the owner, 20 October 2026) |
 | **The slot contract and the recorder** | Cards, lists and empty states are written inline in Tailwind; no shared card, list or table part ([product look](product-look.md), #272) | One function per slot that the pages call (what leads, quick links, recent of a kind, the remembered value of a control, today's work), each returning items already re-checked against the person's reach through `codes_for_child` and `codes_for_section` and against the destination screen's own check (Applications asks for `pupils.admit`, [admissions/page.tsx](../app/[school]/admissions/page.tsx)); a pin to a screen the person can no longer open is set aside, not deleted, and returns if they can open it again; the recorder's single call; the "because" sentence templates; the fixture format. Fixed in step 1 so that the screens in step 4 share no files |
 | **Where a model earns its place** | One bounded Claude call in the product ([setup-kinds.ts](../app/actions/setup-kinds.ts)) | Nowhere in version 1. The "because" sentences come from templates; noticing that a person repeats the same steps is counting, and proposing it as a skill is capability 2's flow. One bounded JEV judgement, "is this borderline pattern worth suggesting?", is measured against the plain threshold at the gate, as section 7 of the [product architecture](rahat-product-architecture.md) requires; if it is measurably better it is adopted from a later version, never in version 1, so version 1 has no model spend. Capability 2's agent is the spoken door to the same arrangement operations ("pin the register for me", "why is this here?"), a relation for the combined session |
 | **What is measured from day one** | Nothing | Per person and per slot: occasions (a chance for a slot to help); would-have-been-right, against plain recency; the person's own revisit ceiling; hits and utilisation once live; time to target; reversals ("Put it back", "Forget this", the exits, an unpinned suggestion, a pre-fill changed at once). Plus the owner's measure of the whole: taps to reach today's work, and the share of work started from the home page or a Quick link rather than by hunting through the menu. Withdraw a slot for a person if, after four live weeks, its hit rate is below half its silent-month score |
@@ -265,10 +273,10 @@ screens and run as the first part of step 5.
 
 Defaults applied without asking, changeable later: a person's habits about a
 Section are dropped the day they stop reaching it and never pass to the next
-Class teacher (the memory plan's decision 2, applied here); the admin removes
-a leaver's summary with the person and the no-names counts stay; the admin's
-own screens adapt like anyone's; habits follow the person, not the device; the
-first time a slot changes for a person Rahat says so once, with a link to
+Class teacher (the memory plan's decision 2, applied here); a leaver's summary
+is removed seven days after the last day (the build plan's grace period, 25
+October 2026) and the no-names counts stay; the admin's own screens adapt
+like anyone's; habits follow the person, not the device; the first time a slot changes for a person Rahat says so once, with a link to
 their page; after two reversals of the same slot that person's bar for it
 rises; a rule change between releases leaves the adaptations a person has
 already seen as they were and is recorded on their page; adaptation is on by
@@ -423,19 +431,25 @@ capabilities for the session that puts the five plans together.
    looked" and "Coming up" (capability 1), "while you were away" and the
    proposals (capability 2), "Waiting for you" (capability 3), the lead block,
    Quick links and "Today, for you" (this plan). One layout, decided together.
+   **Settled 25 October 2026:** five blocks in a fixed order (the build plan,
+   decision 3).
 2. The fixed home page per kind of account (decision 15) is the manual flow
    this capability learns on top of; today every non-teacher sees "Nothing is
    assigned to you today". Where it falls in the order decides when most
-   people have anything to adapt.
+   people have anything to adapt. **Settled:** in group 1, before this
+   capability (the build plan, section 6).
 3. Whether this capability's arrangement state shares capability 1's
-   per-person state row.
+   per-person state row. **Settled:** its own table (the build plan,
+   section 4.2).
 4. The side menu of the design system (#272) is the Quick slot's final home;
-   the home page carries it until then.
+   the home page carries it until then. **Settled:** the side menu is built
+   in group 1.
 5. Capability 2's agent as the spoken door to the arrangement operations ("pin
    the register for me", "why is this here?", "stop suggesting Students"), and
    this capability's usage record as the evidence for capability 2's "Rahat
    noticed you repeat these steps; keep it as a skill?" (the
    [product architecture](rahat-product-architecture.md), section 6, Learning).
+   **Settled:** the spoken door arrives with the Rahat bar's voice step.
 6. Step 0, taking Plausible off, landed on 25 October 2026 (#329), off every
    page rather than only the signed-in ones, before any usage record is written.
 

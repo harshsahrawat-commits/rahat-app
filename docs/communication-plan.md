@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 3, people reaching each other through Ra
 read_when: Planning the other capabilities, combining the five plans, or building capability 3
 kind: plan
 delete_when: Requests between people are built and a living document describes them as they are
-verified: 2026-10-21 at e1dba4a
+verified: 2026-10-25 at 6340e86
 ---
 # Capability 3: people reach each other through Rahat
 
@@ -38,6 +38,19 @@ thing that works for a person. On Rahat's screens neither word appears, nor
 "assistant" nor "AI" (the owner, 17 October 2026): a message a person tapped
 reads "From Ritu Sharma", and what Rahat did by itself reads "Rahat found
 this" or "Rahat prepared this".
+
+**Changed on 25 October 2026**, when the five plans were put together in the
+[build plan](build-plan.md), with the owner. Reminders: a question between
+people still has none and expires on day seven, but a deadline item (a consent,
+a form, a document to sign, later a fee) never expires by itself and Rahat
+brings it back once, two school days before its deadline (decision 11 below).
+Notices to parents are their own flow, one-way, sent by whoever is responsible
+for the audience (the build plan, decision 6); an "Ask for a reply" switch turns
+a notice to one child's parents into a request of this plan. Delivery stays
+inside Rahat, on one waiting list that the home page and a bell on every page
+both show. The helper is the Rahat bar, called Rahat (decision 15). The
+address book ("who is responsible") and the JEV connection are built earlier,
+with group 1's notices, and this plan uses them. Nothing else here changes.
 
 ## 1. What this is for a school in daily use
 
@@ -130,7 +143,7 @@ card kinds: "Send this?" at the sender, with the words, the audience line ("to
 Ritu Sharma, Class teacher of 8-B"; "to 23 teachers of Classes 1 to 5") and
 needed by; and "From Principal Iyer" at the recipient, with the words and a
 prepared reply, and buttons by kind: Reply, "I'll do it", Done, "Not now",
-Decline with a reason. The thread shows in the blob's chat and on the record's
+Decline with a reason. The thread shows in the Rahat bar and on the record's
 page, the child, the register day or the application. The home page gets
 "Waiting for you"; "Since you last looked" from capability 1 lists replies. On
 the parent side the card sits on the child's page and a parent answers with
@@ -312,11 +325,11 @@ the screens and runs after step 5, as the first part of step 6.
 | 8 | Standing answers | Only for answers a person typed; found by "look first" for 36 hours; two automatic judgements, same question and does the answer fit this asker; no tap; the author and date named; "Not what you asked? Ask Ritu"; one wrong reuse fails the gate and the feature is cut. JEV is tried against the baseline and the bank picks |
 | 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks; the admin and the principal see none; rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
 | 10 | An email nudge to parents | No. Web first; the native apps bring notifications |
-| 11 | Reminders | None, from Rahat or from the sender; a request nobody answers expires on day seven, or at the sender's deadline when that is later, and the sender is told |
+| 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders |
 | 12 | Read status | None, for anyone; the report shows sent and done |
 | 13 | Can a teacher switch off parents' questions | No; the school's admin sets who may start a message to each audience; a teacher's own hours sit within the school's; the office is the fallback route |
 | 14 | How long conversations are kept | For good; neither side can delete a request or a message; the admin removes a leaver's diary (capability 1) but not their requests, which belong to two people |
-| 15 | Who speaks when nobody did | Rahat, as "Rahat", with no persona name; capability 2's blob name "Your agent" goes to the combined session for a new word |
+| 15 | Who speaks when nobody did | Rahat, as "Rahat", with no persona name; the helper itself is the Rahat bar, called Rahat (25 October 2026) |
 | 16 | Which model does the matching | Not the owner's: the task bank decides, as capability 2's decision 14 says for models; the 36-hour window's length is measured at the gate |
 
 Defaults applied without asking, changeable later: a decline offers a short
@@ -429,17 +442,22 @@ capabilities for the session that puts the five plans together.
 
 1. Capability 2's decision 13 names the blob "Your agent" and "Your agent is
    resting"; since 17 October 2026 the word agent stays off the screens, so
-   the blob needs another word.
+   the blob needs another word. **Settled 25 October 2026:** the Rahat bar,
+   called Rahat ([build plan](build-plan.md), decision 4).
 2. The [agents plan](agents-memory-learning-proactive-plan.md), lines 22 and
    23, says the capability 2 specification "is written there", meaning the
-   combined session; it is the [agent plan](agent-plan.md) (#325).
+   combined session; it is the [agent plan](agent-plan.md) (#325). **Fixed**
+   in the build plan's pull request.
 3. A standing answer and a reply are facts noted on a date for a period, the
    diary's shape; whether they live beside capability 1's tables or in their
-   own.
+   own. Left to this plan's interfaces step, as a technical choice.
 4. Capability 2's away switch covers the recipient's reply preparation; its
    clock covers expiry and re-routing; its settings page gains two settings.
+   **Settled:** one clock and one settings list for everything (the build
+   plan, section 4.2).
 5. Where this capability's steps fall against capability 1's and 2's, and
-   against the flows in section 1 that do not exist.
+   against the flows in section 1 that do not exist. **Settled:** the build
+   plan, section 6.
 
 ## 7. Found on the way, filed as issues
 
