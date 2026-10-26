@@ -6,10 +6,12 @@ import { useEffect, useRef } from "react";
 import { ADMIN_COPY } from "./copy";
 
 /**
- * The set-up area's menu. On a wide screen it is a column on the left that
- * stays in view, the current page raised on a deeper wine tint (no coloured
- * bar: the owner, 7 October 2026); on a phone it becomes one row that scrolls
- * sideways, like the class tabs, so the page below keeps the full width.
+ * The set-up area's menu. On a wide screen it is a column beside the side
+ * menu that stays in view, the page's own list of areas as on GitHub's
+ * settings pages (the owner, 26 October 2026), the current page raised on a
+ * deeper wine tint (no coloured bar: the owner, 7 October 2026); on a phone it
+ * becomes one row that scrolls sideways, like the class tabs, so the page
+ * below keeps the full width.
  */
 export default function AdminRail({
   school,
@@ -39,7 +41,7 @@ export default function AdminRail({
   return (
     <nav
       aria-label={ADMIN_COPY.railLabel}
-      className="lg:sticky lg:top-24 lg:self-start -mx-1 lg:mx-0"
+      className="lg:sticky lg:top-12 lg:self-start -mx-1 lg:mx-0"
     >
       <ul
         ref={listRef}

@@ -113,11 +113,12 @@ describe("the keyboard keeps its place (issue #121)", () => {
   });
 });
 
-describe("the header", () => {
-  it("gives every header link a 44px tap height (issue #123)", () => {
-    const header = code("components/app/AppHeader.tsx");
-    expect(header).toMatch(/linkClass =\s*"inline-flex items-center min-h-\[44px\]/);
-    expect(header).toMatch(/aria-label="Rahat — dashboard"\s+className="inline-flex items-center min-h-\[44px\]/);
+describe("the side menu", () => {
+  it("gives every row, the Rahat name and the collapse button a 44px tap height (issue #123)", () => {
+    expect(code("components/app/side-menu.ts")).toMatch(/"group\/row relative flex min-h-\[44px\]/);
+    const menu = code("components/app/SideMenu.tsx");
+    expect(menu).toMatch(/aria-label=\{MENU_COPY\.wordmark\}\s+className="inline-flex min-h-\[44px\]/);
+    expect(menu).toMatch(/className="inline-flex size-11 /);
     expect(code("components/app/SignOutButton.tsx")).toMatch(/min-h-\[44px\]/);
   });
 });

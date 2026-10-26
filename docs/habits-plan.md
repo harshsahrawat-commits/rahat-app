@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-25 at 6340e86
+verified: 2026-10-26 at 5e62413
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -137,15 +137,15 @@ Pins a person made by hand are never touched. During the silent month the page
 carries one line: "Rahat is learning how you use it; nothing changes for about
 a month." Nothing about it appears on the home page.
 
-**How it sits in the fixed frame.** Staff today have a top header: the
-wordmark to the home page, School set-up for the admin, Admissions for whoever
-admits children, Students, and the name menu
-([AppHeader.tsx](../components/app/AppHeader.tsx)); parents have only the name
-menu. The side menu of the design system is not built
-([product look](product-look.md), #272). So the Quick slot sits on the home
-page until the side menu exists, then moves to the menu's top group, where
-Slack keeps Starred and Notion keeps Favorites; the fixed groups below it never
-change. The slots use what the design system has: the card, the 15px muted
+**How it sits in the fixed frame.** Staff have the side menu down the left
+since 26 October 2026: the Rahat name to the home page, Home, Students,
+Admissions for whoever admits children, School set-up for the admin, then the
+person's name, My details and Sign out
+([SideMenu.tsx](../components/app/SideMenu.tsx);
+[product look](product-look.md), "The side menu"); parents have only the name
+menu until their side menu is built. The Quick slot's home is the menu's top
+group, where Slack keeps Starred and Notion keeps Favorites; the fixed groups
+below it never change. The slots use what the design system has: the card, the 15px muted
 line, a text button, no new colour, no badge, Lucide icons when they arrive.
 
 **Five people, on the screens that exist at `78fc873`.**

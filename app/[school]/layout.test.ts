@@ -28,13 +28,22 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     expect(layout).toMatch(/<NotFoundView\b/);
   });
 
-  it("decides before it asks for a role or draws the app header", () => {
-    // The app header links to /<slug>/students; it must never be built from a
+  it("decides before it asks for a role or draws the side menu", () => {
+    // The side menu links to /<slug>/students; it must never be built from a
     // slug that is not this person's.
     const check = layout.indexOf("if (!found)");
     expect(check).toBeGreaterThan(-1);
     expect(check).toBeLessThan(layout.indexOf("staffRoleIn("));
-    expect(check).toBeLessThan(layout.indexOf("<AppHeader"));
+    expect(check).toBeLessThan(layout.indexOf("<SideMenu"));
+  });
+
+  it("draws the menu as this computer left it, from the cookie, before the page arrives", () => {
+    expect(layout).toMatch(/menuCollapsed\(\(await cookies\(\)\)\.get\(MENU_COOKIE\)\?\.value\)/);
+    expect(layout).toMatch(/startCollapsed=\{startCollapsed\}/);
+  });
+
+  it("puts the page beside the menu, with room to shrink, so a wide table cannot push the menu away", () => {
+    expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">/);
   });
 
   it("tells a person whose last day has passed so, by the school's name, before asking whether the address is a school (#307)", () => {
@@ -65,7 +74,7 @@ describe("app/[school]/layout — a wrong school in the address", () => {
 });
 
 describe("app/[school]/not-found — a missing page inside the school", () => {
-  it("shows the shared view and nothing else, so the app header above it stays", () => {
+  it("shows the shared view and nothing else, so the side menu beside it stays", () => {
     expect(boundary).toMatch(/<NotFoundView\b/);
     expect(boundary).not.toMatch(/layout\/Header|layout\/Footer|NotFoundHeader|<main\b/);
   });

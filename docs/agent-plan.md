@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 2, an agent for every user, before it is
 read_when: Planning the other capabilities, combining the five plans, or building capability 2
 kind: plan
 delete_when: The agent is built and a living document describes it as it is
-verified: 2026-10-26 at 5f3f2ac
+verified: 2026-10-26 at 5e62413
 ---
 # Capability 2: an agent for every user
 
@@ -128,7 +128,7 @@ diary. This section lists what each part needs that the code does not have.
 | **The record of what the agent did** | The append-only ledger (`lib/events.ts`), which signed-in people cannot read | Four tables: runs, steps with before-state and undone-at, the proposals inbox (approved, edited, declined, expired, counted), and saved and scheduled tasks; conversations in Rahat's own format; one ledger line per confirmed write naming the person and the run; the 30-minute rewind, run from the steps table through the same operations, as the person; nothing durable with a vendor |
 | **The clock** | Nothing: no scheduled jobs anywhere | A scheduled job in the database (`pg_cron` with `pg_net`) calling one Rahat route with a secret, to the minute on any Vercel plan; a cheap non-model check first; a run started only when there is work; idempotent run keys; a heartbeat row the admin's gaps list shows |
 | **Cost and observability** | `console.error` and the ledger | Cost and reason recorded on every run; a frozen bank of real tasks run as a paid test on demand, like the voice test; the heartbeat. Cost is tokens only, a few cents a task; a per-run budget of about a quarter of a dollar |
-| **The door** | A top header on the staff side, a menu on the parent side | The Rahat bar in both layouts (one key, or "Ask Rahat" in the side menu that group 1 of the build plan builds), proposal cards, "What Rahat did for you", the saved and scheduled tasks page, the admin's quiet-hours setting, each person's switches, the Rahat-team pause. Voice, its own later step: the microphone allowed for Rahat's own pages (`next.config.ts:28` blocks it today), a speech service and its key chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests in Hindi and Indian English |
+| **The door** | The side menu on the staff side (since 26 October 2026), a menu under the name on the parent side | The Rahat bar in both layouts (one key, or "Ask Rahat" in the side menu that group 1 of the build plan builds), proposal cards, "What Rahat did for you", the saved and scheduled tasks page, the admin's quiet-hours setting, each person's switches, the Rahat-team pause. Voice, its own later step: the microphone allowed for Rahat's own pages (`next.config.ts:28` blocks it today), a speech service and its key chosen by a spoken trial, each person's list of names sent with each recording, and a bank of spoken requests in Hindi and Indian English |
 
 Facts that bound the design: a Vercel Function runs 300 seconds by default
 and 800 on the Pro plan, so long work is saved in pieces (the agents plan,

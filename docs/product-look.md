@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-10-23 at 48dbcd0
+verified: 2026-10-26 at 5e62413
 ---
 # How Rahat's screens look
 
@@ -47,6 +47,20 @@ The owner keeps a visual version of these rules, with live previews of each comp
 | `current-page` | `#E6BFC6` | The current page in a menu, with `shadow-current-page` (edge `current-page-edge`, `#C76D83`) |
 | `error` | `#A61B1B` | Deep red, as a solid fill with white text (7.5 : 1) |
 
+## The side menu
+
+Built for staff on 26 October 2026 (step 1 of the [build plan](build-plan.md)), as the owner decided it on 7 October 2026 and drew it on the design page. It replaced the header across the top of every staff page. The code is `components/app/SideMenu.tsx`, its rows' look and rules `components/app/side-menu.ts`, and what sits inside a row `components/app/MenuRow.tsx`.
+
+- **What it holds, top to bottom.** The Rahat name, which leads home, with the collapse button beside it. Then the person's places, each an icon and its word: Home, Students, Admissions for the admin and whoever admits children, School set-up for the admin. At the foot, the person's name in small grey text, My details, "Switch to parent side" for someone who is also a parent (never the admin), and Sign out, whose two choices open in a panel beside the menu. Only the places a person can use appear.
+- **The bell** goes at the top, beside the Rahat name, with its count (the owner, 26 October 2026). There is no top bar. It arrives with the home pages.
+- **Size.** 280px wide expanded and 76px collapsed (the drawing was 248px wide with 16px words; at Rahat's 18px the longest row, "Switch to parent side", needs 280), on the sheet colour (`surface`) with a dividing line on its right. It stays in view while the page scrolls, and it is left off a printed page.
+- **Collapsing.** It opens expanded. Collapsing is each person's choice, and Rahat remembers it on that computer in the `rahat_menu` cookie, which the server reads so the page arrives with the menu as it was left. Collapsed, the menu shows only the icons; a row's name appears beside its icon after 0.3 seconds on hover and when the keyboard reaches it, stays while the pointer is on it, and Escape hides it (WCAG 1.4.13; NN/g's advice to wait 0.3 to 0.5 seconds).
+- **The rows.** 44px tall, 8px corners, 18px words. An idle row takes ink at 6% on hover and 12% when pressed, in 150 ms. The current page is raised on the deeper wine tint (`current-page` with `shadow-current-page`), in bold, with a wine icon, and is also marked for a screen reader. A register counts as Home, where a teacher opens it.
+- **The icons** are Lucide (`lucide-react`) at 22px and line weight 2. Each makes one small move when the pointer reaches its row, in about 320 ms, and turns wine: the house hops, the people lean in, the clipboard tilts, the gear turns, the person grows a little, the arrows slide. The row itself never moves, and nothing moves when the computer asks for less motion.
+- **School set-up** keeps its own list (its overview, then its seven areas) as the page's column beside the menu, as GitHub's settings pages do (the owner, 26 October 2026), so the main menu is the same on every page.
+- **Parents** get the same menu, with each child by name, the guide and the bell (the owner, 26 October 2026). Until it is built they keep their header with the menu under their name.
+- **Phones** are not designed for yet: phones get their own apps once the web app is finished (`AGENTS.md`).
+
 ## What is not built yet
 
-These parts of the design system arrive in later pull requests, page by page: the side menu in place of the header, the solid error bar and red field labels, the quiet "Saved" tick, the Lucide icons, the soft corners (screens still use 6px corners), the tinted hover on rows, chips and menu links, and one shared button and field (#272). Until then a screen keeps its present shapes in the new colours and type.
+These parts of the design system arrive in later pull requests, page by page: the parents' side menu, the solid error bar and red field labels, the quiet "Saved" tick, the Lucide icons inside pages (the side menu has them), the soft corners (screens still use 6px corners), the tinted hover on rows, chips and links inside pages, and one shared button and field (#272). Until then a screen keeps its present shapes in the new colours and type.
