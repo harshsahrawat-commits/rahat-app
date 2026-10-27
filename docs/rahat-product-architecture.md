@@ -340,7 +340,7 @@ responsibilities since step 4b; nothing else uses them
 flags are one environment variable for every school at once ([flags](../lib/feature-flags.ts#L18)).
 Designations are stored and read only in School set-up; responsibilities and teaching groups
 are read outside it since step 5a and the access rule, by the staff home page
-([home](../app/[school]/page.tsx#L55)), by admissions telling a Section's Class teacher and by the
+([home](../app/[school]/page.tsx#L57)), by admissions telling a Section's Class teacher and by the
 database's reach functions (section 2); no school type or assessment scheme is stored.
 
 The AI in the product today is one bounded call, checked against a schema and started from a

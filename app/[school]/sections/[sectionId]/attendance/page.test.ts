@@ -21,6 +21,7 @@ const PAGE = "app/[school]/sections/[sectionId]/attendance/page.tsx";
 const REGISTER = "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx";
 const HOME = "app/[school]/page.tsx";
 const HOME_COPY = "app/[school]/home-copy.ts";
+const REGISTER_ITEM = "lib/waiting/register-item.ts";
 const ACTIONS = "app/actions/attendance.ts";
 
 describe("the school comes from the address (#34)", () => {
@@ -54,8 +55,10 @@ describe("the owner's decisions of 1 October 2026", () => {
   });
 
   it("the home page says 'Your class: 8-B' and knows no co-class teacher", () => {
-    expect(code(HOME_COPY)).toMatch(/`Your class: \$\{section\}`/);
-    for (const file of [HOME, HOME_COPY]) expect(code(file), file).not.toMatch(/co_class_teacher|co-class|coClass/i);
+    // Today's register is an item of "Waiting for you" on the home page, named
+    // with the owner's heading (the owner, 26 October 2026).
+    expect(code(REGISTER_ITEM)).toMatch(/`Your class: \$\{section\}`/);
+    for (const file of [HOME, HOME_COPY, REGISTER_ITEM]) expect(code(file), file).not.toMatch(/co_class_teacher|co-class|coClass/i);
   });
 
   it("never sends who marked a child: the database records it", () => {

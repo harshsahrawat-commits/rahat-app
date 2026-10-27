@@ -12,21 +12,39 @@ import { signedInAs } from "@/lib/school/signed-in-as";
 import { createClient } from "@/lib/supabase/server";
 import { mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
 import { isAdminRole } from "@/lib/roles";
+import { BELL_COPY, bellCount } from "@/lib/waiting/items";
+import { staffWaiting } from "./waiting";
 
 // The tab title follows what the layout shows. schoolBySlug() is cached per
 // request, so this shares the layout's one query. A page beneath may still set
 // its own title.
+//
+// Staff see the bell's count before it, "(2) Rahat", on every page beneath as
+// well ("(2) Students — Rahat"), so a tab left open says that work waits (the
+// owner, 26 October 2026). staffWaiting() is cached per request too, so the
+// title, the bell and the home page share one read. A failed read leaves the
+// count out of the title; the bell itself says it couldn't load.
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ school: string }>;
 }): Promise<Metadata> {
   const { school } = await params;
-  const found = (await schoolBySlug(school)) ?? (await schoolLeft(school));
   return {
-    title: found ? "Rahat" : (await schoolExists(school)) ? "Not for you — Rahat" : "Page not found — Rahat",
+    title: await titleFor(school),
     robots: { index: false, follow: false },
   };
+}
+
+async function titleFor(school: string): Promise<Metadata["title"]> {
+  if (await schoolBySlug(school)) {
+    const waiting = await staffWaiting(school).catch(() => null);
+    const count = waiting ? bellCount(waiting.items, waiting.today) : 0;
+    // A template, so the pages beneath that set their own title carry it too.
+    return count > 0 ? { default: BELL_COPY.title(count, "Rahat"), template: BELL_COPY.title(count, "%s") } : "Rahat";
+  }
+  if (await schoolLeft(school)) return "Rahat";
+  return (await schoolExists(school)) ? "Not for you — Rahat" : "Page not found — Rahat";
 }
 
 /**
@@ -151,6 +169,10 @@ export default async function SchoolLayout({
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
   const startCollapsed = menuCollapsed((await cookies()).get(MENU_COOKIE)?.value);
+  // What is waiting for the person, for the bell (./waiting.ts). A failed read
+  // shows the bell as "Couldn't load", never as nothing waiting, and does not
+  // stop the page.
+  const waiting = await staffWaiting(school).catch(() => null);
 
   // The menu down the left and the page beside it, across the whole width of
   // the screen (the owner, 7 October 2026, and 21 September 2026).
@@ -163,6 +185,7 @@ export default async function SchoolLayout({
         runsAdmissions={runsAdmissions}
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
         startCollapsed={startCollapsed}
+        bell={waiting}
       />
       <main id="main" className="min-w-0 flex-1">
         {children}

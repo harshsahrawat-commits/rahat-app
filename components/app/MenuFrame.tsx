@@ -4,10 +4,12 @@
  * The side menu down the left of every page, staff and parent alike (the
  * owner, 7 October 2026; parents get the same menu, 26 October 2026;
  * docs/product-look.md, "The side menu"). This is its frame: at the top, the
- * Rahat name, which leads home, and the button that collapses the menu to its
+ * Rahat name, which leads home, the bell for a side that has one
+ * (components/app/Bell.tsx), and the button that collapses the menu to its
  * icons; then the places each side gives it; at the bottom, the person's name,
  * the rows each side gives it there, and Sign out. The staff side fills it in
  * components/app/SideMenu.tsx, the parent side in app/parent/ParentSideMenu.tsx.
+ * Collapsed, the bell sits under the button that expands the menu.
  *
  * It opens expanded. Collapsing is each person's choice, remembered on that
  * computer in a cookie both layouts read (components/app/side-menu.ts), so the
@@ -31,6 +33,7 @@ export default function MenuFrame({
   startCollapsed,
   places,
   foot,
+  bell = null,
 }: {
   /** Where the Rahat name at the top leads: the person's home on this side. */
   home: string;
@@ -42,6 +45,8 @@ export default function MenuFrame({
   places: React.ReactNode;
   /** The rows at the foot above Sign out, as list items of MenuLink. */
   foot: React.ReactNode;
+  /** The bell beside the Rahat name, on a side that has one. */
+  bell?: React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(startCollapsed);
   const navRef = useRef<HTMLElement>(null);
@@ -78,6 +83,17 @@ export default function MenuFrame({
     };
   }, [collapsed]);
 
+  const toggleButton = (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={collapsed ? MENU_COPY.expand : MENU_COPY.collapse}
+      className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-text/[0.06] hover:text-text active:bg-text/[0.12] cursor-pointer"
+    >
+      {collapsed ? <PanelLeftOpen size={22} strokeWidth={2} /> : <PanelLeftClose size={22} strokeWidth={2} />}
+    </button>
+  );
+
   return (
     <Collapsed.Provider value={collapsed}>
       <nav
@@ -87,8 +103,13 @@ export default function MenuFrame({
           collapsed ? "w-[76px]" : "w-[280px]"
         }`}
       >
-        <div className={`flex min-h-[44px] items-center gap-2 pb-4 ${collapsed ? "justify-center" : "justify-between pl-2.5"}`}>
-          {collapsed ? null : (
+        {/* The panel the bell opens is placed from this row, so it is relative. */}
+        <div
+          className={`relative flex gap-1 pb-4 ${collapsed ? "flex-col items-center" : "min-h-[44px] items-center justify-between pl-2.5"}`}
+        >
+          {collapsed ? (
+            toggleButton
+          ) : (
             <Link
               href={home}
               aria-label={MENU_COPY.wordmark}
@@ -97,16 +118,14 @@ export default function MenuFrame({
               Rahat
             </Link>
           )}
-          {/* The bell, with its count, goes here beside the Rahat name (the owner,
-              26 October 2026). It arrives with the home pages. */}
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={collapsed ? MENU_COPY.expand : MENU_COPY.collapse}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-text/[0.06] hover:text-text active:bg-text/[0.12] cursor-pointer"
-          >
-            {collapsed ? <PanelLeftOpen size={22} strokeWidth={2} /> : <PanelLeftClose size={22} strokeWidth={2} />}
-          </button>
+          {collapsed ? (
+            bell
+          ) : (
+            <div className="flex items-center gap-1">
+              {bell}
+              {toggleButton}
+            </div>
+          )}
         </div>
 
         <ul className="flex flex-col gap-1">{places}</ul>
