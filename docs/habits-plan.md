@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-26 at c3d86e1
+verified: 2026-10-27 at 177c7d5
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -43,6 +43,16 @@ looked", Quick links), built for every kind of account in group 1 before this
 capability; the nightly summary runs on the one clock; a leaver's summary
 follows the grace period of the build plan's decision 8; the arrangement keeps
 its own table. Nothing else here changes.
+
+**Changed on 26 and 27 October 2026**, with the owner, while the home pages
+were built: one home page for every member of staff, which Rahat fills from
+what the person holds (decision 15), with two sections, "Waiting for you" and
+"For your information", beside "Your responsibilities" (the build plan,
+decision 3). Slot 5, "Today, for you", is part of "Waiting for you": the day's
+register is an item there until every child is marked
+([register-item.ts](../lib/waiting/register-item.ts)). The lead (slot 1) is
+not on the page today; where it fits the two sections is for this capability's
+own planning. Quick links go into the side menu.
 
 ## 1. What this is for a school in daily use
 
@@ -93,7 +103,7 @@ them: counting by weekday and hour, recency and "your last choice" are enough.
 | 2. Quick links | "Pin this page" on any screen, up to four pins | A suggested link fills an empty place among the four, marked "Suggested", one tap to keep or remove; a pin is never replaced; at most one suggestion changes a week | Pins from day one; suggestions after the month |
 | 3. Recent | Nothing needed | A "Recent" block above long lists: the Students list (today every child of the school as one grid with no search, [students/page.tsx](../app/[school]/students/page.tsx)) and the "another class" chooser (every Section in the school's order, [AnotherClass.tsx](../app/[school]/AnotherClass.tsx)). Plain recency, duplicates removed, about five to ten items, each removable; the list below keeps the school's order | Day one |
 | 4. Remembered choices | Nothing needed | A picker or filter opens on the person's last choice, shown as the chosen value, reset in one step: the applications list's filters (today only in the address, [admissions/page.tsx](../app/[school]/admissions/page.tsx)), the entry Class on the claims page, the Section in the chooser. A pre-fill by habit (a different Section by weekday) is a guess and waits for the month. Precedent: the Admit form already suggests the Section with the most free seats, "(suggested)", by a rule ([AdmitForm.tsx](../app/[school]/students/admit/AdmitForm.tsx)) | Last choice from day one |
-| 5. "Today, for you" | Nothing needed | The person's work for the day, ordered by rules about the work (what is due today, overdue, their own Sections), fixed for the day, each item marked done or not from the records; habit breaks ties only, and never hides an item. "8-B register, not marked yet", "Applications, 4 waiting" | Day one, from the records |
+| 5. "Today, for you" | Nothing needed | The person's work for the day, ordered by rules about the work (what is due today, overdue, their own Sections), fixed for the day, each item marked done or not from the records; habit breaks ties only, and never hides an item. "8-B register, not marked yet", "Applications, 4 waiting". Since 26 October 2026 part of "Waiting for you" (above) | Day one, from the records |
 
 Capability 1's "Since you last looked" and "Coming up", capability 2's "while
 you were away" and capability 3's "Waiting for you" are blocks of their own and
@@ -152,17 +162,18 @@ line, a text button, no new colour, no badge, Lucide icons when they arrive.
 
 | Person | Exists today | Adapts first, on today's screens | Waits for a flow that does not exist |
 | --- | --- | --- | --- |
-| Class teacher of 8-B, teaches Maths to 7-C | The home page with "Your class: 8-B", today's count and Take attendance ([page.tsx](../app/[school]/page.tsx)); the another-class chooser; Students; a child's page by the access rule; New in your classes | 8-B's register leads at 8:10; 7-C first in the chooser on Tuesdays; Recent children; a pinned register | Remarks after the last bell, the owner's own example: no remarks table or screen exists. Marks entry and Publish at the usual time: the database is complete ([access rule](../supabase/migrations/20261003180000_access_rule_in_force.sql)), no screen reads or writes it. Her teaching-group pages |
+| Class teacher of 8-B, teaches Maths to 7-C | The home page with "Your class: 8-B" in "Waiting for you", today's count and Take attendance ([page.tsx](../app/[school]/page.tsx), [register-item.ts](../lib/waiting/register-item.ts)); the another-class chooser; Students; a child's page by the access rule; New in your classes | 8-B's register leads at 8:10; 7-C first in the chooser on Tuesdays; Recent children; a pinned register | Remarks after the last bell, the owner's own example: no remarks table or screen exists. Marks entry and Publish at the usual time: the database is complete ([access rule](../supabase/migrations/20261003180000_access_rule_in_force.sql)), no screen reads or writes it. Her teaching-group pages |
 | The office | Applications with filters, each application, Accept, claims, lists, draws, questions; Admit a child; Students; a child's record with the parent's sign-in | Filters remembered; in season Quick holds Applications, Questions and Admit a child, and the day's work says "4 waiting"; out of season those fade and Students leads. Season is read from the usage itself, not from a setting | Moving or withdrawing a child (database functions, no screen); documents on a child; notices; fees |
-| The principal | Find a child; details, family and health. The home page says "Nothing is assigned to you today" ([home-copy.ts](../app/[school]/home-copy.ts)) | Recent children; a pin or two. Thin | A principal's fixed home page (decision 15); attendance across Sections (the "see any Section's attendance" tick is used by no screen); published marks |
+| The principal | Find a child; details, family and health. The home page says "Nothing is waiting for you today." and lists what they hold under "Your responsibilities" ([page.tsx](../app/[school]/page.tsx)) | Recent children; a pin or two. Thin | What the principal's responsibilities bring to the home page (decision 15); attendance across Sections (the "see any Section's attendance" tick is used by no screen); published marks |
 | A parent | Confirm the children, each child's page (register and details), the welcome guide, My details | Nothing (decision 13) | Results, remarks and notices (the parents' dashboard builds 2 to 5); then this capability returns to the parent side |
 | The admin | School set-up (11 screens), Students, Admissions | Recent staff and Classes; Quick holds Staff and Who teaches what around a session's start; the session and Class last viewed are remembered in Subjects. The admin sees nobody else's habits | Nothing in particular; the gaps list is capability 2's |
 
 **The flows that must exist for the full picture.** Remarks; the tests and
-marks screens; a fixed home page for every kind of account (decision 15:
-Rahat's own arrangement per kind, the same in every school, which is the
-manual flow this capability learns on top of; today every non-teacher sees
-"Nothing is assigned to you today"); attendance across Sections for the
+marks screens; Rahat's own home page for every member of staff (decision 15:
+one home, filled from what the person holds, the same in every school, which
+is the manual flow this capability learns on top of; since 27 October 2026 it
+has "Waiting for you" and "Your responsibilities", and "For your information"
+comes next); attendance across Sections for the
 principal and the office; placing, moving and withdrawing children; notices;
 homework; timetable and periods; fees; leave; PTM; the parents' results,
 remarks and notices; and the side menu that should hold the Quick slot. None
@@ -268,7 +279,7 @@ screens and run as the first part of step 5.
 | 12 | Who sees the no-names usage view | The Rahat team only; in a small school a count by kind is a count by person |
 | 13 | Parents in version 1 | Out entirely: nothing adapts on the parent side and nothing is recorded about a parent's visits; revisit when results, remarks and notices exist |
 | 14 | Telling people during the month | One line on the habits page only; nothing on the home page |
-| 15 | Default arrangement | Rahat's own fixed home page per kind of account, the same in every school (principal, vice principal, teacher, office, accounts, and the rest); no admin-set default pins in version 1. That fixed home is the manual flow this capability learns on top of |
+| 15 | Default arrangement | Rahat's own fixed home page, the same in every school; no admin-set default pins in version 1. Changed on 26 October 2026 (the owner): one home for every member of staff, not one per kind of account, which Rahat fills from what the person holds (their responsibilities, their teaching and their kind's ticks); Rahat decides what each responsibility brings, and the admin only assigns them. That home is the manual flow this capability learns on top of |
 | 16 | The page's name | "How Rahat arranges your screens" |
 
 Defaults applied without asking, changeable later: a person's habits about a
@@ -434,8 +445,8 @@ capabilities for the session that puts the five plans together.
    **Settled 25 October 2026:** five blocks in a fixed order (the build plan,
    decision 3).
 2. The fixed home page per kind of account (decision 15) is the manual flow
-   this capability learns on top of; today every non-teacher sees "Nothing is
-   assigned to you today". Where it falls in the order decides when most
+   this capability learns on top of; since 26 October 2026 it is one home for
+   every member of staff, filled from what the person holds. Where it falls in the order decides when most
    people have anything to adapt. **Settled:** in group 1, before this
    capability (the build plan, section 6).
 3. Whether this capability's arrangement state shares capability 1's

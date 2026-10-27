@@ -1,0 +1,128 @@
+"use client";
+
+/**
+ * The bell at the top of the side menu, beside the Rahat name (the owner, 26
+ * October 2026; docs/product-look.md, "The side menu"). Its count is what in
+ * "Waiting for you" has reached its start-by day, the same list the home page
+ * shows (lib/waiting/items.ts): today plus the next two days, an undated item
+ * a person sent from the day it arrived, and anything urgent.
+ *
+ * Pressing it opens a panel beside the menu with those items, each of which
+ * opens where it is done, the number of the rest not due yet, and the way to
+ * the home page, where the whole list is. A disclosure, as Sign out's panel is
+ * (components/app/SignOutButton.tsx): Escape closes it and puts the focus back
+ * on the bell, and a press outside it closes it too.
+ *
+ * A list that could not be read shows "Couldn't load", never a bell with
+ * nothing in it: a teacher must not be told nothing waits when Rahat does not
+ * know.
+ */
+
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
+import { Bell as BellIcon } from "lucide-react";
+import { BELL_COPY, bellCount, inBell, type WaitingItem } from "@/lib/waiting/items";
+import { WaitingRow } from "./WaitingCard";
+
+export type BellList = { today: string; items: WaitingItem[] };
+
+export default function Bell({
+  list,
+  home,
+}: {
+  /** What waits for the person, in its order; null when it could not be read. */
+  list: BellList | null;
+  /** The person's home page, where the whole list is. */
+  home: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const headingId = `${panelId}-heading`;
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+    function onPointer(e: PointerEvent) {
+      if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  const count = list ? bellCount(list.items, list.today) : 0;
+  const due = list ? list.items.filter((i) => inBell(i, list.today)) : [];
+  const later = list ? list.items.length - due.length : 0;
+
+  return (
+    <div ref={wrapperRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={list ? BELL_COPY.label(count) : BELL_COPY.labelFailed}
+        onClick={() => setOpen(!open)}
+        className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-text/[0.06] hover:text-text active:bg-text/[0.12] aria-expanded:bg-text/[0.06] aria-expanded:text-text cursor-pointer"
+      >
+        <BellIcon aria-hidden="true" size={22} strokeWidth={2} />
+        {count > 0 ? (
+          <span
+            aria-hidden="true"
+            className="absolute right-0.5 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[12px] font-semibold leading-none text-on-primary tabular-nums"
+          >
+            {count > 99 ? "99+" : count}
+          </span>
+        ) : null}
+      </button>
+
+      {/* Beside the menu, level with its top, so it covers the page rather
+          than the menu, 16px clear of the menu's edge: the menu's top row,
+          which positions it, stops 14px short of the edge, then its 1px line
+          (as Sign out's panel does). */}
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={headingId}
+        hidden={!open}
+        className="absolute left-full top-0 z-50 ml-[31px] flex max-h-[calc(100dvh-36px)] w-[min(26rem,calc(100vw-2rem))] flex-col rounded-md border border-edge bg-bg shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
+      >
+        <h2 id={headingId} className="px-5 pt-4 pb-2 font-heading font-semibold text-text text-[18px]">
+          {BELL_COPY.heading}
+        </h2>
+        <div className="min-h-0 overflow-y-auto px-2">
+          {!list ? (
+            <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{BELL_COPY.failed}</p>
+          ) : due.length > 0 ? (
+            <ul className="flex flex-col gap-0.5 pb-2">
+              {due.map((item) => (
+                <WaitingRow key={item.key} item={item} today={list.today} onOpen={() => setOpen(false)} />
+              ))}
+            </ul>
+          ) : (
+            <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{BELL_COPY.none}</p>
+          )}
+          {later > 0 ? <p className="px-3 pb-3 text-muted text-[15px] leading-[1.5]">{BELL_COPY.later(later)}</p> : null}
+        </div>
+        <div className="border-t border-border px-5 py-3">
+          <Link
+            href={home}
+            onClick={() => setOpen(false)}
+            className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+          >
+            {BELL_COPY.home}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

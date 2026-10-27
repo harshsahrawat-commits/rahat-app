@@ -569,8 +569,9 @@ next Section. A year-end promotion screen is designed but not built yet
   a tap never wipes it.
 - Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
-  `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" on
-  the home page or from "Take attendance for another class".
+  `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" in
+  "Waiting for you" on the home page, or from the bell, or from "Take
+  attendance for another class".
 
 ### Tests
 
@@ -1044,7 +1045,10 @@ Screens (5b, except where a line says otherwise):
   teaching-group pages. On 26 October 2026 it became part of "Your
   responsibilities" on every staff home page: "Subject teacher, Mathematics"
   with the Sections taught, beside "Class teacher of 8-B" and the person's
-  other responsibilities (`app/[school]/my-responsibilities.ts`).
+  other responsibilities (`app/[school]/my-responsibilities.ts`). On 27
+  October 2026 "Your class: 8-B" became an item of "Waiting for you", until
+  every child is marked, and "Take attendance for another class" a small
+  action under it (`lib/waiting/register-item.ts`; the build plan, decision 3).
 - **The old class screens go**, with their untrue sentences and the old
   new-class form that let a Class number be left blank (#85, #79). Done in
   5a: the owner decided on 1 October 2026 that 5a's pull request removes the

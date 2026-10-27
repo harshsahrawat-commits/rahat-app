@@ -25,6 +25,7 @@ const layouts = ["../../app/[school]/layout.tsx", "../../app/parent/layout.tsx"]
 );
 const row = stripComments(readFileSync(path.join(here, "MenuRow.tsx"), "utf8"));
 const signOut = stripComments(readFileSync(path.join(here, "SignOutButton.tsx"), "utf8"));
+const bell = stripComments(readFileSync(path.join(here, "Bell.tsx"), "utf8"));
 
 describe("which place the menu raises as the current page", () => {
   it("raises Home on the school's home page, with or without a closing slash", () => {
@@ -164,6 +165,39 @@ describe("the frame both sides share", () => {
 
   it("says what its collapse button will do", () => {
     expect(frame).toMatch(/aria-label=\{collapsed \? MENU_COPY\.expand : MENU_COPY\.collapse\}/);
+  });
+});
+
+describe("the bell beside the Rahat name (the owner, 26 October 2026)", () => {
+  it("sits beside the Rahat name on the staff side, and under the expand button when the menu is collapsed", () => {
+    expect(menu).toMatch(/bell=\{<Bell list=\{bell\} home=\{`\/\$\{school\}`\} \/>\}/);
+    expect(frame).toMatch(/\{collapsed \? \(\s*bell\s*\) : \(\s*<div className="flex items-center gap-1">\s*\{bell\}\s*\{toggleButton\}/);
+  });
+
+  it("is read for the bell after the school in the address is known to be the person's, and a failed read shows Couldn't load, never nothing waiting", () => {
+    const layout = layouts[0]!;
+    const read = layout.lastIndexOf("const waiting = await staffWaiting(school).catch(() => null);");
+    expect(read).toBeGreaterThan(layout.indexOf("if (!found)"));
+    expect(layout).toMatch(/bell=\{waiting\}/);
+    expect(bell).toMatch(/aria-label=\{list \? BELL_COPY\.label\(count\) : BELL_COPY\.labelFailed\}/);
+    expect(bell).toMatch(/\{!list \? \(\s*<p[^>]*>\{BELL_COPY\.failed\}/);
+  });
+
+  it("counts only what has reached its start-by day, and lists those, with the number of the rest", () => {
+    expect(bell).toMatch(/bellCount\(list\.items, list\.today\)/);
+    expect(bell).toMatch(/list\.items\.filter\(\(i\) => inBell\(i, list\.today\)\)/);
+    expect(bell).toMatch(/BELL_COPY\.later\(later\)/);
+  });
+
+  it("opens its panel beside the menu, 16px clear of it, and Escape or a press outside closes it", () => {
+    expect(bell).toMatch(/aria-expanded=\{open\}/);
+    expect(bell).toMatch(/absolute left-full top-0 z-50 ml-\[31px\]/);
+    expect(bell).toMatch(/e\.key !== "Escape"/);
+    expect(bell).toMatch(/document\.addEventListener\("pointerdown", onPointer\)/);
+  });
+
+  it("puts the count before the tab title on every staff page", () => {
+    expect(layouts[0]).toMatch(/template: BELL_COPY\.title\(count, "%s"\)/);
   });
 });
 

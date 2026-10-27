@@ -3,10 +3,11 @@
 /**
  * The side menu on the staff side, in place of the old header (the owner, 7
  * October 2026; docs/product-look.md, "The side menu"), in the frame both
- * sides share (components/app/MenuFrame.tsx). The person's places: Home,
- * Students, and, for those who use them, Admissions and School set-up. At the
- * foot: My details, the parent side for someone who is both (never the
- * admin), then Sign out.
+ * sides share (components/app/MenuFrame.tsx). Beside the Rahat name, the bell
+ * with what is waiting for the person (components/app/Bell.tsx). The person's
+ * places: Home, Students, and, for those who use them, Admissions and School
+ * set-up. At the foot: My details, the parent side for someone who is both
+ * (never the admin), then Sign out.
  *
  * Only the places a person can use appear, as in the header before it; the
  * pages themselves still refuse whoever is not theirs.
@@ -14,6 +15,7 @@
 
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, CircleUserRound, ClipboardList, House, Settings, Users } from "lucide-react";
+import Bell, { type BellList } from "./Bell";
 import MenuFrame, { MenuLink } from "./MenuFrame";
 import { SIGN_OUT_COPY } from "./sign-out-copy";
 import { currentPlace, MENU_COPY } from "./side-menu";
@@ -30,15 +32,18 @@ type SideMenuProps = {
   isParent: boolean;
   /** The menu was left collapsed on this computer. */
   startCollapsed: boolean;
+  /** What is waiting for the person, for the bell; null when it could not be read. */
+  bell: BellList | null;
 };
 
-export default function SideMenu({ name, school, isAdmin, runsAdmissions, isParent, startCollapsed }: SideMenuProps) {
+export default function SideMenu({ name, school, isAdmin, runsAdmissions, isParent, startCollapsed, bell }: SideMenuProps) {
   const place = currentPlace(usePathname() ?? "", school);
   return (
     <MenuFrame
       home={`/${school}`}
       name={name}
       startCollapsed={startCollapsed}
+      bell={<Bell list={bell} home={`/${school}`} />}
       places={
         <>
           <li>

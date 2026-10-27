@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { isSunday, registerItem, type RegisterToday } from "./register-item";
+
+// A Tuesday, inside the session.
+const TODAY = "2026-11-10";
+const SESSION = { startsOn: "2026-04-01", endsOn: "2027-03-31" };
+
+function register(over: Partial<RegisterToday> = {}): RegisterToday {
+  return { sectionId: "s1", label: "8-B", children: 35, marked: 0, session: SESSION, ...over };
+}
+
+describe("today's register in Waiting for you", () => {
+  it("waits, due today, until every child is marked", () => {
+    const item = registerItem("dev-school", register(), TODAY);
+    expect(item).toMatchObject({
+      key: "register:s1:2026-11-10",
+      what: "Your class: 8-B",
+      detail: "Today's attendance: not taken yet",
+      dueOn: TODAY,
+      href: "/dev-school/sections/s1/attendance",
+      action: "Take attendance",
+      urgent: false,
+      arrived: null,
+    });
+    expect(registerItem("dev-school", register({ marked: 12 }), TODAY)?.detail).toBe("Today's attendance: 12 of 35 marked");
+  });
+
+  it("leaves the list once every child is marked", () => {
+    expect(registerItem("dev-school", register({ marked: 35 }), TODAY)).toBeNull();
+  });
+
+  it("isn't there for a Section with no children placed today", () => {
+    expect(registerItem("dev-school", register({ children: 0 }), TODAY)).toBeNull();
+  });
+
+  it("isn't there outside the Section's session, or without one", () => {
+    expect(registerItem("dev-school", register({ session: { startsOn: "2027-04-01", endsOn: "2028-03-31" } }), TODAY)).toBeNull();
+    expect(registerItem("dev-school", register({ session: { startsOn: "2025-04-01", endsOn: "2026-03-31" } }), TODAY)).toBeNull();
+    expect(registerItem("dev-school", register({ session: null }), TODAY)).toBeNull();
+  });
+
+  it("isn't there on a Sunday, and is on a Saturday", () => {
+    expect(isSunday("2026-11-15")).toBe(true);
+    expect(isSunday("2026-11-14")).toBe(false);
+    expect(registerItem("dev-school", register(), "2026-11-15")).toBeNull();
+    expect(registerItem("dev-school", register(), "2026-11-14")).not.toBeNull();
+  });
+});

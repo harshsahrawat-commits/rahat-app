@@ -1,0 +1,140 @@
+/**
+ * The waiting list: everything that needs a person, as one kind of item, so
+ * the home page's "Waiting for you" and the bell beside the Rahat name read
+ * the same list and never disagree (docs/build-plan.md, step 1, section 4.2;
+ * the owner, 26 and 27 October 2026).
+ *
+ * WHAT IS IN IT: everything that needs the person, their routine work
+ * included (today's register), and later what a person or the school sends
+ * them. Each source reads its own records and returns these items
+ * (app/[school]/waiting.ts for staff); notices, requests and documents add
+ * theirs later.
+ *
+ * THE ORDER (the owner, 26 October 2026): Urgent first, pinned; then Due soon;
+ * then the rest; each by its date, the nearest first.
+ *
+ * THE BELL counts an item once its "start by" day has come: the deadline less
+ * the time the job takes. For now that time is the same for every item, so an
+ * item counts from two days before its deadline, which is today plus the
+ * next two (the owner, 27 October 2026: due Thursday enters on Tuesday). An
+ * item with no deadline that a person sent counts from the day it arrived,
+ * and its card says how long it has waited ("Asked 3 days ago"), never "Due
+ * today". An urgent item always counts. Rahat's own estimate of how long a
+ * job takes comes later (#398).
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import { addDays } from "@/lib/attendance/register";
+import { formatDate } from "@/lib/dates";
+
+/** How many days the bell looks ahead, counting today. */
+export const BELL_DAYS = 3;
+
+/** What the card says about how long an undated item has waited. */
+export type ArrivedVerb = "Asked" | "Sent" | "Applied";
+
+export type WaitingItem = {
+  /** Stable for the same piece of work, so a person's clearing can name it. */
+  key: string;
+  /** What it is, in a line: "Your class: 8-B". */
+  what: string;
+  /** A second line, when there is more to say: "12 of 35 marked". */
+  detail: string | null;
+  /** The deadline, YYYY-MM-DD in India, or null. */
+  dueOn: string | null;
+  /** When it reached the person, YYYY-MM-DD in India: for an undated item's card and the order. */
+  arrivedOn: string;
+  /** An undated item a person sent counts in the bell from arrival; Rahat's own reminders don't. */
+  arrived: ArrivedVerb | null;
+  /** Marked urgent by whoever sent it: pinned on top. */
+  urgent: boolean;
+  /** Where it is done. */
+  href: string;
+  /** The button's words: "Take attendance". */
+  action: string;
+};
+
+/** The day the work should start: the deadline less the bell's window. */
+export function startBy(item: Pick<WaitingItem, "dueOn">): string | null {
+  return item.dueOn ? addDays(item.dueOn, -(BELL_DAYS - 1)) : null;
+}
+
+/** Whether the item counts in the bell today. */
+export function inBell(item: WaitingItem, today: string): boolean {
+  if (item.urgent) return true;
+  const start = startBy(item);
+  if (start) return start <= today;
+  return item.arrived !== null && item.arrivedOn <= today;
+}
+
+/** Where the item falls in the order: Urgent, Due soon, then the rest. */
+export type Standing = "urgent" | "soon" | "later";
+
+export function standing(item: WaitingItem, today: string): Standing {
+  if (item.urgent) return "urgent";
+  return inBell(item, today) ? "soon" : "later";
+}
+
+const RANK: Record<Standing, number> = { urgent: 0, soon: 1, later: 2 };
+
+/** An item's date for the order: its deadline, or the day it arrived. */
+const dateOf = (item: WaitingItem) => item.dueOn ?? item.arrivedOn;
+
+/** The list in its order, a new array. */
+export function inOrder(items: readonly WaitingItem[], today: string): WaitingItem[] {
+  return [...items].sort(
+    (a, b) =>
+      RANK[standing(a, today)] - RANK[standing(b, today)] ||
+      dateOf(a).localeCompare(dateOf(b)) ||
+      a.what.localeCompare(b.what, "en", { numeric: true }) ||
+      a.key.localeCompare(b.key),
+  );
+}
+
+/** How many count in the bell. */
+export function bellCount(items: readonly WaitingItem[], today: string): number {
+  return items.filter((i) => inBell(i, today)).length;
+}
+
+/** Whole days from one YYYY-MM-DD to another. */
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * When, in words, for the card: "Due today", "Due tomorrow", "Due in 2 days",
+ * "Due 14 Nov 2026", "Overdue: due 12 Nov 2026"; for an undated item a person
+ * sent, how long it has waited ("Asked today", "Asked yesterday", "Asked 3
+ * days ago"). Null when there is nothing to say.
+ */
+export function whenWords(item: WaitingItem, today: string): string | null {
+  if (item.dueOn) {
+    const days = daysBetween(today, item.dueOn);
+    if (days < 0) return `Overdue: due ${formatDate(item.dueOn)}`;
+    if (days === 0) return "Due today";
+    if (days === 1) return "Due tomorrow";
+    if (days < BELL_DAYS) return `Due in ${days} days`;
+    return `Due ${formatDate(item.dueOn)}`;
+  }
+  if (!item.arrived) return null;
+  const ago = daysBetween(item.arrivedOn, today);
+  if (ago <= 0) return `${item.arrived} today`;
+  if (ago === 1) return `${item.arrived} yesterday`;
+  return `${item.arrived} ${ago} days ago`;
+}
+
+/** The bell's name for a screen reader, and its count in the tab title. */
+export const BELL_COPY = {
+  heading: "Waiting for you",
+  label: (count: number) => (count === 0 ? "Waiting for you: nothing today" : `Waiting for you: ${count}`),
+  /** The bell's name when the list could not be read: never "nothing today". */
+  labelFailed: "Waiting for you: couldn't load",
+  none: "Nothing is waiting for you today.",
+  later: (count: number) => (count === 1 ? "1 more, not due yet" : `${count} more, not due yet`),
+  failed: "Couldn't load what's waiting for you. Reload the page to try again.",
+  home: "Go to your home page",
+  urgent: "Urgent",
+  /** The tab title: "(2) Rahat". */
+  title: (count: number, title: string) => (count > 0 ? `(${count}) ${title}` : title),
+} as const;
