@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-26 at c3d86e1
+verified: 2026-10-26 at 28edb20
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -140,7 +140,7 @@ not its design.
 | Flow | Front end | Back end |
 | --- | --- | --- |
 | The side menu | The design system's left column, collapsible, icons with their labels on hover (#272 for the drift it settles); holds "Ask Rahat", Quick links, My memory and the Workspace as they arrive | None |
-| A home page for every kind of account | Rahat's own fixed home page per kind (principal, vice principal, teacher, office, accounts and the rest), the same in every school (habits decision 15), with the five blocks of decision 3; the bell on every page | The one waiting list and the card (section 4.2); the per-person row and its "last looked" marker |
+| A home page for every kind of account | One home page for every member of staff (the owner, 26 October 2026): a common foundation that Rahat fills from what the person holds, their responsibilities, their teaching and their abilities, the same in every school; the admin only assigns responsibilities (habits decision 15). Its "Your responsibilities" lists everything the person holds today ("Class teacher of 8-B", "Subject teacher, Mathematics" with the Sections taught, "In charge of the Robotics Club") so they can ask the admin to put right anything missing. With the blocks of decision 3; the bell on every page | The one waiting list and the card (section 4.2); the per-person row and its "last looked" marker |
 | Marks and tests | Enter marks for a test, Publish, Share with parents; the parent's view | The tables and rules exist (`assessments`, `marks`, `test_published`, `share_needs_publish`, `parent_child_marks`); a release history so unpublishing no longer wipes the publish and share dates (memory plan); #330's two catalogue lines become true |
 | Remarks | Write, change, share; permanent once shared (`docs/school-architecture.md`, "Remarks are permanent once shared") | A remarks table with that rule enforced in the database; the existing tone check (`lib/draft-parent-remark-voice.ts`) |
 | Notices | Write a notice, choose the audience from recorded groups, the "Urgent" tick, "Ask for a reply" for one child; notices on the bell, the home page and the child's page | A notices table and its audience rows; the reach-by-responsibility tick in the catalogue; the "who is responsible" lookup and the JEV connection (section 4.2) |

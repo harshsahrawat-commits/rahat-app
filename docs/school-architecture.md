@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-26 at ca75158
+verified: 2026-10-26 at 28edb20
 ---
 
 # How Rahat understands a school
@@ -85,7 +85,7 @@ Nearly everything Rahat is building next depends on getting this right:
 - teachers' remarks about a child;
 - notices sent to chosen Classes or Sections;
 - the rule that a Class teacher sees their own Section's records;
-- the staff dashboard ("Class teacher of 8-B", "What you teach").
+- the staff home page ("Class teacher of 8-B", "Subject teacher, Mathematics").
 
 Getting it wrong later would mean rebuilding on top of real schools' records.
 Today every record in Rahat is made up, so now is the cheapest moment to lay the
@@ -1041,7 +1041,10 @@ Screens (5b, except where a line says otherwise):
   "Your class: 8-B" (the owner's heading) with today's attendance so far and
   "Take attendance"; for every teacher, "Take attendance for another class";
   no co-class teacher. "What you teach" stays plain text until the
-  teaching-group pages.
+  teaching-group pages. On 26 October 2026 it became part of "Your
+  responsibilities" on every staff home page: "Subject teacher, Mathematics"
+  with the Sections taught, beside "Class teacher of 8-B" and the person's
+  other responsibilities (`app/[school]/my-responsibilities.ts`).
 - **The old class screens go**, with their untrue sentences and the old
   new-class form that let a Class number be left blank (#85, #79). Done in
   5a: the owner decided on 1 October 2026 that 5a's pull request removes the

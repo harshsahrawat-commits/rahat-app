@@ -542,15 +542,15 @@
    "route": "/[school]",
    "name": "Hello, [name] (tab title: Rahat)",
    "area": "Staff",
-   "purpose": "A staff member's start page. It shows what they are responsible for today and, for a teacher, the way into the attendance register.",
+   "purpose": "A staff member's start page, the same for every member of staff. It shows what they hold today and, for a teacher, the way into the attendance register.",
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
     "'New in your classes', shown when a child new to the person's classes is in a Section they are Class teacher of or in a group they teach: 'Children who joined the school, or moved into your class, in the last 30 days. Help them settle in, and catch up with what the class has already done.', then a card per child with their name (a link to their record), their Section and 'your class' for the person's own, and 'Joined 6 Oct 2026' (with ', joined mid-session' after the session began) or 'Moved from 4-B on 3 Oct 2026'",
     "One block for each Section the person is Class teacher of today: 'Your class: 8-B' with one line about today's attendance. The line reads 'No children are placed in this class today.', 'Today's attendance: not taken yet', 'Today's attendance: 3 of 40 marked' or 'Today's attendance: all 40 marked'",
     "Teachers only: a 'Take attendance' button under each of their own classes",
     "Teachers only: a 'Take attendance for another class' block with the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
-    "'What you teach', shown when the person teaches anything today: plain lines such as 'Mathematics for 9-A and 9-B' or 'Physics practical, batch 2 (Physics)'. These lines are not links",
-    "For a non-teacher with no class and no teaching: 'Nothing is assigned to you today. The admin chooses who teaches each subject, and who is Class teacher of each Section, in School set-up.'",
+    "'Your responsibilities', for everyone: a list of what the person holds today, in this order: 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.' These lines are not links",
+    "On a wide screen 'Your responsibilities' is a column on the right, beside the class blocks and 'New in your classes'; the class blocks and 'Take attendance for another class' sit side by side only where there is room for both. A person with no class, no attendance to take and no new children sees the list alone",
     "The side menu down the left: the Rahat name and the button that collapses the menu to its icons, then Home, Students and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment\u2026' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button"
    ],
@@ -559,7 +559,7 @@
      "label": "Take attendance",
      "does": "Opens the register for that class",
      "calls": null,
-     "at": "app/[school]/page.tsx:161"
+     "at": "app/[school]/page.tsx:156"
     },
     {
      "label": "Class (Choose a class)",
@@ -603,13 +603,13 @@
      "label": "[a new child's name] (New in your classes)",
      "to": "/[school]/students/[studentId]",
      "when": "a child who joined the school in the last 30 days is in the person's class or teaching groups",
-     "at": "app/[school]/page.tsx:166"
+     "at": "app/[school]/page.tsx:193"
     },
     {
      "label": "Take attendance",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Teacher, under each class they are Class teacher of",
-     "at": "app/[school]/page.tsx:198"
+     "at": "app/[school]/page.tsx:157"
     },
     {
      "label": "Open the register",
@@ -682,7 +682,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): 'Take attendance' under their own classes and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:49",
+     "at": "app/[school]/page.tsx:59",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -694,13 +694,13 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Opens without any attendance buttons and without the 'another class' block. They see their class lines, what they teach, or the 'Nothing is assigned to you today' line",
-     "at": "app/[school]/page.tsx:49",
+     "note": "Opens without any attendance buttons and without the 'another class' block. They see their class lines, 'New in your classes' and 'Your responsibilities'",
+     "at": "app/[school]/page.tsx:59",
      "text": "const teacher = takesAttendance(actor);"
     }
    ],
-   "differences": "Those who take attendance (teachers, by default; #64) get the attendance buttons and the 'Take attendance for another class' block. Every other kind of account sees only their own class lines (today's attendance count, no button) and what they teach, or the 'Nothing is assigned to you today' line. Header links: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark.",
-   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, so a principal, counselor, custom account or admin can see 'Your class: 8-B' with today's count but no button, and cannot open that register. An admin without assignments is told 'The admin chooses ... in School set-up'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own."
+   "differences": "Those who take attendance (teachers, by default; #64) get the attendance buttons and the 'Take attendance for another class' block. Every other kind of account sees only their own class lines (today's attendance count, no button). Everyone sees 'Your responsibilities' with what they hold. Header links: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark.",
+   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, so a principal, counselor, custom account or admin can see 'Your class: 8-B' with today's count but no button, and cannot open that register. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own."
   },
   {
    "route": "/[school]/me",

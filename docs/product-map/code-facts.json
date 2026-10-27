@@ -9059,23 +9059,23 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/students/${c.studentId}",
-     "pattern": "/*/students/*",
-     "at": "app/[school]/page.tsx:166",
+     "written": "/${school}/sections/${c.sectionId}/attendance",
+     "pattern": "/*/sections/*/attendance",
+     "at": "app/[school]/page.tsx:157",
      "from": "screen",
      "targets": [
-      "/[school]/students/[studentId]",
-      "/[school]/students/admit"
+      "/[school]/sections/[sectionId]/attendance"
      ]
     },
     {
      "kind": "link",
-     "written": "/${school}/sections/${c.sectionId}/attendance",
-     "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/page.tsx:198",
+     "written": "/${school}/students/${c.studentId}",
+     "pattern": "/*/students/*",
+     "at": "app/[school]/page.tsx:193",
      "from": "screen",
      "targets": [
-      "/[school]/sections/[sectionId]/attendance"
+      "/[school]/students/[studentId]",
+      "/[school]/students/admit"
      ]
     },
     {
@@ -9224,17 +9224,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:47",
+     "at": "app/[school]/page.tsx:57",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:46",
+     "at": "app/[school]/page.tsx:56",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:49",
+     "at": "app/[school]/page.tsx:59",
      "from": "screen"
     },
     {
