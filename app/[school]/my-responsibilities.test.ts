@@ -27,6 +27,7 @@ function teaching(subject: string, sections: [string, number][], extra: Partial<
     sections: sections.map(([label]) => label).join(" and "),
     sectionList: sections.map(([label, place]) => ({ label, place })),
     groupName: null,
+    closedOn: null,
     from: "2026-04-01",
     to: null,
     ...extra,
@@ -84,6 +85,19 @@ describe("only what holds today is listed", () => {
       "Class teacher of 8-B",
       "Subject teacher, Hindi",
     ]);
+  });
+
+  it("leaves out a closed group, even when its assignment was given a later end date", () => {
+    // Closing a group ends only its open assignments in the database, so this
+    // one keeps its 31 October end after the group closed on 27 October.
+    const work: StaffWork = {
+      teaching: [
+        teaching("Music", [["5-B", 2]], { closedOn: "2026-10-26", to: "2026-10-31" }),
+        teaching("Art", [["5-B", 2]]),
+      ],
+      duties: [],
+    };
+    expect(responsibilityLines(work, words, new Map(), TODAY).map((l) => l.what)).toEqual(["Subject teacher, Art"]);
   });
 
   it("says nothing when the person holds nothing today", () => {

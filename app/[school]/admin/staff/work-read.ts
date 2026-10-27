@@ -36,6 +36,8 @@ export type TeachingItem = {
   sectionList: { label: string; place: number }[];
   /** A custom group's own name ("Physics practical, batch 2"); null for Rahat's whole-Section group. */
   groupName: string | null;
+  /** The day the group was closed; null while it runs. */
+  closedOn: string | null;
   from: string;
   to: string | null;
 };
@@ -83,7 +85,7 @@ export async function readStaffWork(
   const [groups, groupSections] = await Promise.all([
     inBatches(groupIds, async (batch) =>
       readData(
-        await supabase.from("teaching_groups").select("id, name, kind, subject_id").eq("school_id", schoolId).in("id", batch),
+        await supabase.from("teaching_groups").select("id, name, kind, subject_id, closed_on").eq("school_id", schoolId).in("id", batch),
       ) ?? [],
     ),
     inBatches(groupIds, async (batch) =>
@@ -162,6 +164,7 @@ export async function readStaffWork(
       sections: andList((sectionsOfGroup.get(g.id) ?? []).map((x) => x.label)),
       sectionList: sectionsOfGroup.get(g.id) ?? [],
       groupName: g.kind === "custom" ? g.name : null,
+      closedOn: g.closed_on,
       from: a.valid_from,
       to: a.valid_to,
     });

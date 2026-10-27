@@ -10,8 +10,9 @@
  * person's own page (admin/staff/work-read.ts), so the two never disagree.
  * Only what holds today is listed: the dates the admin gives decide it, so a
  * Class teacher of 8-B this year is Class teacher of 7-B next year with no
- * change here. Closing a teaching group ends its assignments in the database,
- * so a closed group drops off by its dates too.
+ * change here. A closed teaching group drops off at once, as it did before:
+ * closing a group ends only its open assignments in the database, so one the
+ * admin had already given a later end date would otherwise stay until then.
  *
  * Kept out of the page so a test can read it: vitest here cannot render a
  * component.
@@ -51,7 +52,7 @@ export function responsibilityLines(
   // a group of the school's own by its name and its Sections, all in the
   // school's order of Classes.
   const bySubject = new Map<string, { text: string; place: number }[]>();
-  for (const t of work.teaching.filter((x) => isCurrent(x, today))) {
+  for (const t of work.teaching.filter((x) => isCurrent(x, today) && !x.closedOn)) {
     if (!t.subject) continue;
     const first = t.sectionList[0]?.place ?? Number.MAX_SAFE_INTEGER;
     const places = t.groupName
