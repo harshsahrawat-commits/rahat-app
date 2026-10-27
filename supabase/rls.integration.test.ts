@@ -12396,6 +12396,185 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  // 20261027120000: each person's own row (person_state, with when they last
+  // looked) and the items they cleared (cleared_items), for the home page's
+  // "New" tags and Clear (the owner, 27 October 2026). Each person reaches only
+  // their own rows, and only at a school where they are current staff or a
+  // parent with a confirmed link.
+  describe("each person's own row and cleared items (20261027120000)", () => {
+    const rows = async (table: "person_state" | "cleared_items") =>
+      (await client.query<{ user_id: string; school_id: string }>(`select user_id, school_id from ${table} order by user_id, school_id`)).rows;
+
+    it("note_visit keeps one row per person per school and moves the start of the New tags only after an hour away", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        // The first visit: nothing has ended yet, so everything counts as new.
+        expect(one(await client.query<{ n: string | null }>("select note_visit($1) as n", [S1])).n).toBeNull();
+        expect(await rows("person_state")).toEqual([{ user_id: TPRI, school_id: S1 }]);
+
+        // Back after two hours: the New tags start where that visit ended.
+        await as(null);
+        await client.query(
+          "update person_state set last_seen_at = now() - interval '2 hours' where user_id = $1 and school_id = $2",
+          [TPRI, S1],
+        );
+        const ended = one(
+          await client.query<{ at: string }>("select last_seen_at::text as at from person_state where user_id = $1", [TPRI]),
+        ).at;
+        await as(TPRI);
+        const start = one(await client.query<{ n: string }>("select note_visit($1)::text as n", [S1])).n;
+        expect(start).toBe(ended);
+
+        // Within the hour the start stays where it is, however often they look.
+        await as(null);
+        await client.query(
+          "update person_state set last_seen_at = now() - interval '30 minutes' where user_id = $1 and school_id = $2",
+          [TPRI, S1],
+        );
+        await as(TPRI);
+        expect(one(await client.query<{ n: string }>("select note_visit($1)::text as n", [S1])).n).toBe(start);
+        expect(one(await client.query<{ n: string }>("select note_visit($1)::text as n", [S1])).n).toBe(start);
+
+        // Seen less than a minute ago: nothing is written again.
+        await as(null);
+        await client.query(
+          "update person_state set last_seen_at = now() - interval '30 seconds' where user_id = $1 and school_id = $2",
+          [TPRI, S1],
+        );
+        await as(TPRI);
+        expect(one(await client.query<{ n: string }>("select note_visit($1)::text as n", [S1])).n).toBe(start);
+        const seen = one(
+          await client.query<{ unchanged: boolean }>(
+            "select last_seen_at = now() - interval '30 seconds' as unchanged from person_state where user_id = $1",
+            [TPRI],
+          ),
+        );
+        expect(seen.unchanged).toBe(true);
+      });
+    });
+
+    it("a person reads only their own row and cleared items, never a colleague's, the principal included", async () => {
+      await inTx(async (as) => {
+        for (const uid of [TPRI, TSEC, GPAR]) {
+          await as(uid);
+          await client.query("select note_visit($1)", [S1]);
+          await client.query("insert into cleared_items (school_id, item_key) values ($1, 'new-child:one')", [S1]);
+        }
+        await as(P2);
+        await client.query("select note_visit($1)", [S2]);
+        for (const uid of [TPRI, TSEC, GPAR, P2]) {
+          await as(uid);
+          const school = uid === P2 ? S2 : S1;
+          expect(await rows("person_state"), uid).toEqual([{ user_id: uid, school_id: school }]);
+          expect(await rows("cleared_items"), uid).toEqual(uid === P2 ? [] : [{ user_id: uid, school_id: S1 }]);
+        }
+        // The principal and the admin of the school see nobody's.
+        for (const uid of [P1, ADM]) {
+          await as(uid);
+          expect(await rows("person_state"), uid).toEqual([]);
+          expect(await rows("cleared_items"), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("nobody writes a row for someone else, or at a school they do not belong to", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        for (const sql of [
+          "insert into person_state (user_id, school_id) values ($2, $1)",
+          "insert into cleared_items (user_id, school_id, item_key) values ($2, $1, 'new-child:one')",
+        ]) {
+          expect(await attempt(sql, [S1, TSEC]), sql).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+        }
+        // Their own row, but at the other school.
+        expect(await attempt("select note_visit($1)", [S2])).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+        expect(
+          await attempt("insert into cleared_items (school_id, item_key) values ($1, 'new-child:one')", [S2]),
+        ).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+
+        // A colleague's row cannot be moved, even to the person themselves.
+        await as(TSEC);
+        await client.query("select note_visit($1)", [S1]);
+        await as(TPRI);
+        const moved = await client.query("update person_state set user_id = $1 where user_id = $2", [TPRI, TSEC]);
+        expect(moved.rowCount).toBe(0);
+      });
+    });
+
+    it("a member of staff whose last day has passed, a parent who has not confirmed, and a stranger keep no row", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query(
+          `update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2`,
+          [TSEC, S1],
+        );
+        for (const uid of [TSEC, GPAR3, GPAR4]) {
+          await as(uid);
+          expect(await attempt("select note_visit($1)", [S1]), uid).toMatchObject({
+            message: expect.stringMatching(/row-level security/i),
+          });
+          expect(
+            await attempt("insert into cleared_items (school_id, item_key) values ($1, 'new-child:one')", [S1]),
+            uid,
+          ).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+          expect(one(await client.query<{ b: boolean }>("select belongs_to_school($1) as b", [S1])).b, uid).toBe(false);
+        }
+        // On their last day a member of staff still belongs.
+        await as(null);
+        await client.query(
+          `update staff set left_on = (now() at time zone 'Asia/Kolkata')::date where user_id = $1 and school_id = $2`,
+          [TSEC, S1],
+        );
+        await as(TSEC);
+        expect(await attempt("select note_visit($1)", [S1])).toBeNull();
+        // A parent with children at two schools belongs to both.
+        await as(GPAR2);
+        expect(await attempt("select note_visit($1)", [S1])).toBeNull();
+        expect(await attempt("select note_visit($1)", [S2])).toBeNull();
+      });
+    });
+
+    it("a cleared item stays cleared: it cannot be changed or taken back, and its key has no spaces", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        await client.query("insert into cleared_items (school_id, item_key) values ($1, 'new-child:one')", [S1]);
+        expect(
+          await attempt("insert into cleared_items (school_id, item_key) values ($1, 'new-child:one')", [S1]),
+        ).toMatchObject({ code: "23505" });
+        for (const key of ["", "new child", "x".repeat(201)]) {
+          expect(
+            await attempt("insert into cleared_items (school_id, item_key) values ($1, $2)", [S1, key]),
+            JSON.stringify(key),
+          ).toMatchObject({ code: "23514" });
+        }
+        for (const sql of [
+          "update cleared_items set item_key = 'new-child:two'",
+          "delete from cleared_items",
+          "delete from person_state",
+        ]) {
+          expect(await attempt(sql), sql).toMatchObject({ message: expect.stringMatching(/permission denied/i) });
+        }
+      });
+    });
+
+    it("nobody signed in reaches the rows or the functions", async () => {
+      for (const sql of [
+        "select * from person_state",
+        "select * from cleared_items",
+        `select note_visit('${S1}')`,
+        `select belongs_to_school('${S1}')`,
+      ]) {
+        await client.query("begin");
+        try {
+          await client.query("set local role anon");
+          await expect(client.query(sql), sql).rejects.toThrow(/permission denied/i);
+        } finally {
+          await client.query("rollback");
+        }
+      }
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
