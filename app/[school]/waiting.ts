@@ -233,21 +233,34 @@ async function admissionsItems(actor: StaffActor, slug: string, today: string): 
   return items;
 }
 
-/** Every question from parents still to answer at the school, with the scheme it was asked under. */
+/**
+ * Every question from parents still to answer at the school, with the scheme
+ * it was asked under. Each page starts at the time of the last question read,
+ * not at an offset, so a question answered between two reads can't move
+ * another out of the next page; one on the boundary comes back twice and is
+ * kept once.
+ */
 async function openQuestions({ supabase, schoolId }: StaffActor) {
-  const read = (from: number) =>
-    supabase
+  const read = (from: string | null) => {
+    const open = supabase
       .from("admission_questions")
       .select("id, round, asked_at, admission_applications(entry_scheme_id)")
       .eq("school_id", schoolId)
-      .is("answered_at", null)
-      .order("asked_at")
-      .order("id")
-      .range(from, from + PAGE_SIZE - 1);
+      .is("answered_at", null);
+    return (from ? open.gte("asked_at", from) : open).order("asked_at").order("id").limit(PAGE_SIZE);
+  };
   const rows: NonNullable<Awaited<ReturnType<typeof read>>["data"]> = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const page = readData(await read(from)) ?? [];
-    rows.push(...page);
+  const seen = new Set<string>();
+  for (let from: string | null = null; ; ) {
+    const page: typeof rows = readData(await read(from)) ?? [];
+    const fresh = page.filter((q) => !seen.has(q.id));
+    for (const q of fresh) {
+      seen.add(q.id);
+      rows.push(q);
+    }
     if (page.length < PAGE_SIZE) return rows;
+    // A full page asked at one moment would be read again for ever.
+    if (fresh.length === 0) throw new Error("Couldn't read the open questions: a whole page was asked at one moment.");
+    from = page[page.length - 1]!.asked_at;
   }
 }
