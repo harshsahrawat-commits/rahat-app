@@ -1170,6 +1170,35 @@ export type Database = {
           },
         ]
       }
+      cleared_items: {
+        Row: {
+          cleared_at: string
+          item_key: string
+          school_id: string
+          user_id: string
+        }
+        Insert: {
+          cleared_at?: string
+          item_key: string
+          school_id: string
+          user_id?: string
+        }
+        Update: {
+          cleared_at?: string
+          item_key?: string
+          school_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cleared_items_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consents: {
         Row: {
           captured_by: string | null
@@ -2426,6 +2455,41 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      person_state: {
+        Row: {
+          created_at: string
+          last_seen_at: string
+          new_since: string | null
+          school_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          last_seen_at?: string
+          new_since?: string | null
+          school_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          last_seen_at?: string
+          new_since?: string | null
+          school_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "person_state_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4073,6 +4137,7 @@ export type Database = {
       auth_account_exists: { Args: { addr: string }; Returns: boolean }
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
+      belongs_to_school: { Args: { s: string }; Returns: boolean }
       // Kept by hand: a child may have no relation, phone or email recorded;
       // Postgres records no nullability for a RETURNS TABLE column.
       build_entry_list: {
@@ -4294,6 +4359,9 @@ export type Database = {
         Args: { p_failed: number; p_list_id: string; p_sent: number }
         Returns: undefined
       }
+      // Kept by hand as nullable: before a person's first visit has ended
+      // there is no start for the "New" tags (migration 20261027120000).
+      note_visit: { Args: { p_school_id: string }; Returns: string | null }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
