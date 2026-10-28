@@ -1,8 +1,10 @@
 /**
- * "New in your classes" (docs/admissions.md, step 12): the children who joined
- * the school in the last 30 days (the owner, 6 October 2026) and are today in
- * a Section the person is Class teacher of, or in a teaching group they teach,
- * so their teachers can help them settle in and catch up.
+ * The children new to a person's classes (docs/admissions.md, step 12), shown
+ * in "For your information" on their home page (lib/waiting/new-child-item.ts):
+ * the children who joined the school in the last 30 days (the owner, 6 October
+ * 2026) and are today in a Section the person is Class teacher of, or in a
+ * teaching group they teach, so their teachers can help them settle in and
+ * catch up.
  *
  * Nothing new is stored. A child is new to the school when the first place of
  * their admission began within the 30 days; their first day is that place's
@@ -40,6 +42,16 @@ export function isNew(firstDay: string, today: string): boolean {
   return firstDay <= today && firstDay >= newSince(today);
 }
 
+/**
+ * When a child's place reached their teachers, for the "New" tag in "For
+ * your information" (lib/waiting/information.ts): the moment it was recorded,
+ * or the start of its first day in India when it was recorded ahead of it,
+ * since a place shows only from its first day. An ISO time.
+ */
+export function arrivalOf(firstDay: string, recordedAt: string): string {
+  return new Date(Math.max(Date.parse(`${firstDay}T00:00:00+05:30`), Date.parse(recordedAt))).toISOString();
+}
+
 export type NewChild = {
   studentId: string;
   name: string;
@@ -54,9 +66,11 @@ export type NewChild = {
   movedFrom: string | null;
   /** The child is in a Section the person is Class teacher of. */
   yourClass: boolean;
+  /** When the child's place here reached the person (arrivalOf), an ISO time. */
+  arrivedAt: string;
 };
 
-type Place = { student_id: string; admission_id: string; section_id: string; valid_from: string };
+type Place = { student_id: string; admission_id: string; section_id: string; valid_from: string; created_at: string };
 type AdmissionPlace = { admission_id: string; section_id: string; session_id: string; valid_from: string; status: string };
 export type FreshPlace = Place &
   ({ kind: "joined"; since: string; sessionId: string } | { kind: "moved"; since: string; fromSection: string });
@@ -154,7 +168,7 @@ export async function readNewInMyClasses(
   const placesQuery = () =>
     supabase
       .from("enrollments")
-      .select("student_id, admission_id, section_id, valid_from")
+      .select("student_id, admission_id, section_id, valid_from, created_at")
       .eq("school_id", schoolId)
       .gte("valid_from", since)
       .lte("valid_from", today)
@@ -219,6 +233,7 @@ export async function readNewInMyClasses(
         midSession: startsOn !== undefined && p.since > startsOn,
         movedFrom: p.kind === "moved" ? (labels.get(p.fromSection) ?? "") : null,
         yourClass: classSections.has(p.section_id),
+        arrivedAt: arrivalOf(p.valid_from, p.created_at),
       };
     })
     .sort((a, b) => b.since.localeCompare(a.since) || a.name.localeCompare(b.name));

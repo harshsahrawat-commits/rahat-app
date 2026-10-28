@@ -4,9 +4,10 @@
  * class: 8-B", now the name of the register's item in "Waiting for you",
  * lib/waiting/register-item.ts); "Class teacher" stays "Class teacher"
  * whatever the school calls a Class (docs/school-architecture.md, part 13,
- * open question 3). "Waiting for you" shares its words with the bell
- * (lib/waiting/items.ts, BELL_COPY). Plain apostrophes, sentence case, no
- * exclamation marks.
+ * open question 3). "Waiting for you" and "For your information" share their
+ * words with the bell (lib/waiting/items.ts, BELL_COPY; lib/waiting/
+ * information.ts, INFO_COPY; a new child's in lib/waiting/new-child-item.ts).
+ * Plain apostrophes, sentence case, no exclamation marks.
  */
 
 import type { Terms } from "@/lib/terms";
@@ -22,13 +23,6 @@ export function homeCopy(t: Terms) {
       open: "Open the register",
       none: `No ${t.Sections} are set up for this session yet.`,
     },
-    /** New in your classes (docs/admissions.md, step 12): children who joined in the last 30 days. */
-    newHeading: "New in your classes",
-    newIntro: "Children who joined the school, or moved into your class, in the last 30 days. Help them settle in, and catch up with what the class has already done.",
-    joined: (date: string) => `Joined ${date}`,
-    moved: (from: string, date: string) => (from ? `Moved from ${from} on ${date}` : `Moved here on ${date}`),
-    midSession: "joined mid-session",
-    yourClassTag: "your class",
     /** Your responsibilities (the owner, 26 October 2026): what the person holds today, to check. */
     responsibilities: {
       heading: "Your responsibilities",

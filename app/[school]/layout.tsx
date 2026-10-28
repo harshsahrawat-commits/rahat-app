@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
 import { isAdminRole } from "@/lib/roles";
 import { BELL_COPY, bellCount } from "@/lib/waiting/items";
+import { staffInformation } from "./information";
 import { staffWaiting } from "./waiting";
 
 // The tab title follows what the layout shows. schoolBySlug() is cached per
@@ -169,10 +170,15 @@ export default async function SchoolLayout({
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
   const startCollapsed = menuCollapsed((await cookies()).get(MENU_COOKIE)?.value);
-  // What is waiting for the person, for the bell (./waiting.ts). A failed read
-  // shows the bell as "Couldn't load", never as nothing waiting, and does not
-  // stop the page.
-  const waiting = await staffWaiting(school).catch(() => null);
+  // What is waiting for the person, and what is new for them, for the bell
+  // (./waiting.ts, ./information.ts); reading the second records the visit, so
+  // every page counts as being in Rahat. A failed read shows that part of the
+  // bell as "Couldn't load", never as nothing there, and does not stop the
+  // page.
+  const [waiting, information] = await Promise.all([
+    staffWaiting(school).catch(() => null),
+    staffInformation(school).catch(() => null),
+  ]);
 
   // The menu down the left and the page beside it, across the whole width of
   // the screen (the owner, 7 October 2026, and 21 September 2026).
@@ -186,6 +192,7 @@ export default async function SchoolLayout({
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
         startCollapsed={startCollapsed}
         bell={waiting}
+        information={information}
       />
       <main id="main" className="min-w-0 flex-1">
         {children}

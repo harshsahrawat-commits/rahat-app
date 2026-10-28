@@ -1,0 +1,68 @@
+/**
+ * "For your information" for the signed-in member of staff in this school,
+ * for the home page's second section and the bell's list, which read this
+ * one list (lib/waiting/information.ts). Cached per request, so the layout and
+ * the page share one set of reads.
+ *
+ * Reading it also records the visit: note_visit() marks that the person is in
+ * Rahat at this school now, at most once a minute, and answers where their
+ * "New" tags start (migration 20261027120000). The layout reads it on every
+ * page, so any page counts as being in Rahat.
+ *
+ * The source, from its own records: the children new to the person's classes
+ * (lib/school/new-in-my-classes.ts). Marks, remarks and notices add theirs in
+ * later pull requests. The items the person cleared are left out.
+ *
+ * A failed read throws, as every page read does (readData): a list that
+ * silently came back empty would tell a teacher nothing is new.
+ */
+
+import { cache } from "react";
+import { readData } from "@/lib/supabase/read-guard";
+import { staffForPage } from "@/lib/school/staff-actor";
+import { todayInIndia } from "@/lib/attendance/register";
+import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
+import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
+import { newChildItem } from "@/lib/waiting/new-child-item";
+
+export type StaffInformation = {
+  /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
+  newSince: string | null;
+  /** Not cleared, the newest first. */
+  items: InfoItem[];
+};
+
+/** Keys per read of what was cleared, so a long list never makes an address too long to send. */
+const KEYS_PER_READ = 50;
+
+/** The list for the person at the school in the address, or null when they are not its staff. */
+export const staffInformation = cache(async (slug: string): Promise<StaffInformation | null> => {
+  const actor = await staffForPage(slug);
+  if (!actor) return null;
+  const { supabase, schoolId } = actor;
+  const today = todayInIndia();
+
+  const [visit, children] = await Promise.all([
+    supabase.rpc("note_visit", { p_school_id: schoolId }),
+    readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
+  ]);
+  const newSince = readData(visit) ?? null;
+  const items = children.map((c) => newChildItem(slug, c));
+
+  // What the person cleared, among these items only: cleared_items keeps
+  // every clear for ever, and row-level security shows each person their own.
+  const keys = items.map((i) => i.key);
+  const cleared = new Set<string>();
+  for (let i = 0; i < keys.length; i += KEYS_PER_READ) {
+    const rows =
+      readData(
+        await supabase
+          .from("cleared_items")
+          .select("item_key")
+          .eq("school_id", schoolId)
+          .in("item_key", keys.slice(i, i + KEYS_PER_READ)),
+      ) ?? [];
+    for (const r of rows) cleared.add(r.item_key);
+  }
+  return { newSince, items: infoInOrder(items, cleared) };
+});

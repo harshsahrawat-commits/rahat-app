@@ -161,7 +161,7 @@ describe("the home page", () => {
   const page = readFileSync(path.join(here, "page.tsx"), "utf8");
 
   it("reads the person's own work, as School set-up shows it, and nobody else's", () => {
-    expect(page).toMatch(/readStaffWork\(supabase, schoolId, .*, actor\.staffId\),\n/);
+    expect(page).toMatch(/readStaffWork\(supabase, schoolId, .*, actor\.staffId\);\n/);
     expect(page).toMatch(/responsibilityLines\(mine, words\.responsibilities/);
   });
 

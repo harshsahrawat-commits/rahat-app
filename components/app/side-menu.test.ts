@@ -170,17 +170,24 @@ describe("the frame both sides share", () => {
 
 describe("the bell beside the Rahat name (the owner, 26 October 2026)", () => {
   it("sits beside the Rahat name on the staff side, and under the expand button when the menu is collapsed", () => {
-    expect(menu).toMatch(/bell=\{<Bell list=\{bell\} home=\{`\/\$\{school\}`\} \/>\}/);
+    expect(menu).toMatch(/bell=\{<Bell list=\{bell\} information=\{information\} home=\{`\/\$\{school\}`\} school=\{school\} \/>\}/);
     expect(frame).toMatch(/\{collapsed \? \(\s*bell\s*\) : \(\s*<div className="flex items-center gap-1">\s*\{bell\}\s*\{toggleButton\}/);
   });
 
   it("is read for the bell after the school in the address is known to be the person's, and a failed read shows Couldn't load, never nothing waiting", () => {
     const layout = layouts[0]!;
-    const read = layout.lastIndexOf("const waiting = await staffWaiting(school).catch(() => null);");
+    const read = layout.lastIndexOf("staffWaiting(school).catch(() => null),");
     expect(read).toBeGreaterThan(layout.indexOf("if (!found)"));
-    expect(layout).toMatch(/bell=\{waiting\}/);
+    expect(layout.lastIndexOf("staffInformation(school).catch(() => null),")).toBeGreaterThan(layout.indexOf("if (!found)"));
+    expect(layout).toMatch(/bell=\{waiting\}\s*information=\{information\}/);
     expect(bell).toMatch(/aria-label=\{list \? BELL_COPY\.label\(count\) : BELL_COPY\.labelFailed\}/);
     expect(bell).toMatch(/\{!list \? \(\s*<p[^>]*>\{BELL_COPY\.failed\}/);
+  });
+
+  it("lists For your information under what is waiting, never in the count, and says when it couldn't be read", () => {
+    expect(bell).toMatch(/\{!information \? \(\s*<p[^>]*>\{INFO_COPY\.failed\}/);
+    expect(bell).toMatch(/isNew=\{isNewTo\(item, information\.newSince\)\}/);
+    expect(bell).not.toMatch(/bellCount\([^)]*information/);
   });
 
   it("counts only what has reached its start-by day, and lists those, with the number of the rest", () => {

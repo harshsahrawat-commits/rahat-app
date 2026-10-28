@@ -22,7 +22,7 @@ describe("the Class teacher's note about a new child", () => {
     expect(text).toContain("Hi Tarun,");
     expect(text).toContain("Riya Newfamily has joined 4-A at Dev School, from 6 Oct 2026, partway through the session.");
     expect(text).toContain("You are 4-A's Class teacher, so the office has let you know.");
-    expect(text).toContain('For 30 days you\'ll see Riya under "New in your classes" on your Rahat home, at app.userahat.com.');
+    expect(text).toContain('For 30 days you\'ll see Riya under "For your information" on your Rahat home, at app.userahat.com.');
     expect(text).toContain("Please help Riya settle in and catch up with what the class has already done.");
   });
 
