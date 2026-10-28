@@ -6,8 +6,8 @@
  *     (Urgent, Due soon, then the rest), the list the bell in the side menu
  *     counts (./waiting.ts, lib/waiting/items.ts). Today it holds the day's
  *     register of each class they are Class teacher of ("Your class: 8-B",
- *     the owner's heading of 1 October 2026), until every child is marked;
- *     the admissions items, notices and requests join it later;
+ *     the owner's heading of 1 October 2026), until every child is marked,
+ *     and the admissions work; notices and requests join it later;
  *   - "Take attendance for another class", a small action under it: any
  *     teacher takes any class's attendance, such as the teacher who has 8-B
  *     in the first period when its Class teacher is away;

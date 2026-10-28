@@ -4,11 +4,14 @@
  * this one list (lib/waiting/items.ts). Cached per request, so the layout,
  * its tab title and the page share one set of reads.
  *
- * The sources, each from its own records:
+ * The sources, each from its own records, read side by side:
  *   - today's register of each Section the person is Class teacher of, for
- *     someone who takes attendance (lib/waiting/register-item.ts).
- * The admissions items, notices and requests add theirs in later pull
- * requests (docs/build-plan.md, step 1).
+ *     someone who takes attendance (lib/waiting/register-item.ts);
+ *   - the admissions work, for whoever holds "admit children": new
+ *     applications, parents' questions and claims to check
+ *     (lib/waiting/admissions-items.ts).
+ * Notices and requests add theirs in later pull requests (docs/build-plan.md,
+ * step 1).
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is waiting.
@@ -16,12 +19,25 @@
 
 import { cache } from "react";
 import { readCount, readData } from "@/lib/supabase/read-guard";
-import { staffForPage } from "@/lib/school/staff-actor";
+import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { can } from "@/lib/permissions/check";
 import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
+import { istDayOf } from "@/lib/admissions/status-view";
+import type { StepCode, StepDate } from "@/lib/admissions/entry-scheme-rules";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { registerItem } from "@/lib/waiting/register-item";
+import {
+  claimsItem,
+  newApplicationsItem,
+  nextList,
+  queryWindowEnd,
+  questionsItem,
+  type ListRound,
+  type OpenQuestions,
+  type QueryRound,
+} from "@/lib/waiting/admissions-items";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -34,72 +50,217 @@ export type StaffWaiting = {
 export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | null> => {
   const actor = await staffForPage(slug);
   if (!actor) return null;
-  const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const items: WaitingItem[] = [];
+  const [registers, admissions] = await Promise.all([
+    takesAttendance(actor) ? registerItems(actor, slug, today) : [],
+    can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
+  ]);
+  return { today, items: inOrder([...registers, ...admissions], today) };
+});
 
-  if (takesAttendance(actor)) {
-    // The Sections the person is Class teacher of today.
-    const duties =
-      readData(
-        await supabase
-          .from("responsibility_assignments")
-          .select("section_id")
-          .eq("school_id", schoolId)
-          .eq("staff_id", actor.staffId)
-          .in("code", [...BUILT_IN_RESPONSIBILITIES])
-          .not("section_id", "is", null)
-          .lte("valid_from", today)
-          .or(`valid_to.is.null,valid_to.gte.${today}`),
-      ) ?? [];
-    const sectionIds = [...new Set(duties.map((d) => d.section_id).filter((id): id is string => id !== null))];
+/** Today's register of each Section the person is Class teacher of, until it is complete. */
+async function registerItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
+  const { supabase, schoolId } = actor;
+  // The Sections the person is Class teacher of today.
+  const duties =
+    readData(
+      await supabase
+        .from("responsibility_assignments")
+        .select("section_id")
+        .eq("school_id", schoolId)
+        .eq("staff_id", actor.staffId)
+        .in("code", [...BUILT_IN_RESPONSIBILITIES])
+        .not("section_id", "is", null)
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`),
+    ) ?? [];
+  const sectionIds = [...new Set(duties.map((d) => d.section_id).filter((id): id is string => id !== null))];
+  if (sectionIds.length === 0) return [];
 
-    if (sectionIds.length > 0) {
-      const sections =
-        readData(
-          await supabase
-            .from("sections")
-            .select("id, name, class_levels(name, short_name), academic_sessions(starts_on, ends_on)")
+  const sections =
+    readData(
+      await supabase
+        .from("sections")
+        .select("id, name, class_levels(name, short_name), academic_sessions(starts_on, ends_on)")
+        .eq("school_id", schoolId)
+        .in("id", sectionIds),
+    ) ?? [];
+  const registers = await Promise.all(
+    sections
+      .filter((s) => s.class_levels)
+      .map(async (s) => {
+        const [children, marked] = await Promise.all([
+          supabase
+            .from("enrollments")
+            .select("id", { count: "exact", head: true })
             .eq("school_id", schoolId)
-            .in("id", sectionIds),
-        ) ?? [];
-      const registers = await Promise.all(
-        sections
-          .filter((s) => s.class_levels)
-          .map(async (s) => {
-            const [children, marked] = await Promise.all([
-              supabase
-                .from("enrollments")
-                .select("id", { count: "exact", head: true })
-                .eq("school_id", schoolId)
-                .eq("section_id", s.id)
-                .lte("valid_from", today)
-                .or(`valid_to.is.null,valid_to.gte.${today}`),
-              supabase
-                .from("attendance")
-                .select("id", { count: "exact", head: true })
-                .eq("school_id", schoolId)
-                .eq("section_id", s.id)
-                .eq("day", today),
-            ]);
-            return registerItem(
-              slug,
-              {
-                sectionId: s.id,
-                label: sectionLabel({ name: s.class_levels!.name, shortName: s.class_levels!.short_name }, s.name),
-                children: readCount(children),
-                marked: readCount(marked),
-                session: s.academic_sessions
-                  ? { startsOn: s.academic_sessions.starts_on, endsOn: s.academic_sessions.ends_on }
-                  : null,
-              },
-              today,
-            );
-          }),
-      );
-      items.push(...registers.filter((r): r is WaitingItem => r !== null));
+            .eq("section_id", s.id)
+            .lte("valid_from", today)
+            .or(`valid_to.is.null,valid_to.gte.${today}`),
+          supabase
+            .from("attendance")
+            .select("id", { count: "exact", head: true })
+            .eq("school_id", schoolId)
+            .eq("section_id", s.id)
+            .eq("day", today),
+        ]);
+        return registerItem(
+          slug,
+          {
+            sectionId: s.id,
+            label: sectionLabel({ name: s.class_levels!.name, shortName: s.class_levels!.short_name }, s.name),
+            children: readCount(children),
+            marked: readCount(marked),
+            session: s.academic_sessions
+              ? { startsOn: s.academic_sessions.starts_on, endsOn: s.academic_sessions.ends_on }
+              : null,
+          },
+          today,
+        );
+      }),
+  );
+  return registers.filter((r): r is WaitingItem => r !== null);
+}
+
+/** Rows per read of the open questions: PostgREST stops an unpaged read silently at its cap. */
+const PAGE_SIZE = 1000;
+
+/**
+ * The admissions work for whoever holds "admit children". Everything is read
+ * through the person's own client, which row-level security lets read the
+ * admissions tables (docs/admissions.md, "Who may do what"). The counts are
+ * the ones the pages they open show.
+ */
+async function admissionsItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
+  const { supabase, schoolId } = actor;
+  // Each table read by itself, by the school: the entry-level tables are
+  // linked to each other more than one way, so a nested read could be
+  // ambiguous.
+  const [fresh, schemeRows, stepRows, schemeClassRows, listRows, classRows, questionRows] = await Promise.all([
+    // The applications still to look at, and the oldest of them; an
+    // entry-level application waits for its lists instead.
+    supabase
+      .from("admission_applications")
+      .select("submitted_at", { count: "exact" })
+      .eq("school_id", schoolId)
+      .eq("status", "submitted")
+      .is("entry_scheme_id", null)
+      .order("submitted_at")
+      .limit(1),
+    // Every entry-level scheme, with its dates, its Classes and the lists already up.
+    supabase.from("entry_schemes").select("id, session_id, status").eq("school_id", schoolId),
+    supabase.from("entry_scheme_steps").select("scheme_id, step, starts_on, ends_on").eq("school_id", schoolId),
+    supabase.from("entry_scheme_classes").select("scheme_id, class_level_id").eq("school_id", schoolId),
+    supabase.from("entry_lists").select("scheme_id, class_level_id, round").eq("school_id", schoolId).eq("status", "published"),
+    supabase.from("class_levels").select("id, name").eq("school_id", schoolId),
+    openQuestions(actor),
+  ]);
+
+  const items: WaitingItem[] = [];
+  const oldest = readData(fresh)?.[0]?.submitted_at;
+  const applications = newApplicationsItem(slug, { count: readCount(fresh), oldestOn: oldest ? istDayOf(oldest) : null });
+  if (applications) items.push(applications);
+
+  const steps = readData(stepRows) ?? [];
+  const schemeClasses = readData(schemeClassRows) ?? [];
+  const lists = readData(listRows) ?? [];
+  const classNames = new Map((readData(classRows) ?? []).map((c) => [c.id, c.name]));
+  const schemes = (readData(schemeRows) ?? []).map((s) => ({
+    ...s,
+    steps: steps
+      .filter((d) => d.scheme_id === s.id)
+      .map((d): StepDate => ({ step: d.step as StepCode, startsOn: d.starts_on, endsOn: d.ends_on })),
+  }));
+
+  // Questions, a card for each window they were asked in.
+  const windows = new Map<string, OpenQuestions>();
+  for (const q of questionRows) {
+    const schemeId = q.admission_applications?.entry_scheme_id ?? "";
+    const round = q.round as QueryRound;
+    const key = `${schemeId}:${round}`;
+    const asked = istDayOf(q.asked_at);
+    const known = windows.get(key);
+    if (known) {
+      known.count += 1;
+      if (asked < known.oldestOn) known.oldestOn = asked;
+    } else {
+      const steps = schemes.find((s) => s.id === schemeId)?.steps ?? [];
+      windows.set(key, { schemeId, round, count: 1, oldestOn: asked, dueOn: queryWindowEnd(steps, round) });
     }
   }
+  for (const w of windows.values()) {
+    const item = questionsItem(slug, w);
+    if (item) items.push(item);
+  }
 
-  return { today, items: inOrder(items, today) };
-});
+  // Claims, a card for each entry Class of a published scheme with a list still to put up.
+  const toCount = schemes
+    .filter((s) => s.status === "published")
+    .flatMap((s) =>
+      schemeClasses
+        .filter((c) => c.scheme_id === s.id)
+        .flatMap((c) => {
+          const published = lists
+            .filter((l) => l.scheme_id === s.id && l.class_level_id === c.class_level_id)
+            .map((l) => l.round as ListRound);
+          const list = nextList(s.steps, published, today);
+          return list ? [{ scheme: s, classLevelId: c.class_level_id, className: classNames.get(c.class_level_id) ?? "", list }] : [];
+        }),
+    );
+  const claims = await Promise.all(
+    toCount.map(async (c) => {
+      const unchecked = await supabase
+        .from("admission_application_claims")
+        .select("id, admission_applications!inner(class_level_id)", { count: "exact", head: true })
+        .eq("scheme_id", c.scheme.id)
+        .eq("status", "unchecked")
+        .eq("admission_applications.class_level_id", c.classLevelId);
+      return claimsItem(
+        slug,
+        {
+          schemeId: c.scheme.id,
+          sessionId: c.scheme.session_id,
+          classLevelId: c.classLevelId,
+          className: c.className,
+          count: readCount(unchecked),
+          list: c.list,
+        },
+        today,
+      );
+    }),
+  );
+  items.push(...claims.filter((c): c is WaitingItem => c !== null));
+  return items;
+}
+
+/**
+ * Every question from parents still to answer at the school, with the scheme
+ * it was asked under. Each page starts at the time of the last question read,
+ * not at an offset, so a question answered between two reads can't move
+ * another out of the next page; one on the boundary comes back twice and is
+ * kept once.
+ */
+async function openQuestions({ supabase, schoolId }: StaffActor) {
+  const read = (from: string | null) => {
+    const open = supabase
+      .from("admission_questions")
+      .select("id, round, asked_at, admission_applications(entry_scheme_id)")
+      .eq("school_id", schoolId)
+      .is("answered_at", null);
+    return (from ? open.gte("asked_at", from) : open).order("asked_at").order("id").limit(PAGE_SIZE);
+  };
+  const rows: NonNullable<Awaited<ReturnType<typeof read>>["data"]> = [];
+  const seen = new Set<string>();
+  for (let from: string | null = null; ; ) {
+    const page: typeof rows = readData(await read(from)) ?? [];
+    const fresh = page.filter((q) => !seen.has(q.id));
+    for (const q of fresh) {
+      seen.add(q.id);
+      rows.push(q);
+    }
+    if (page.length < PAGE_SIZE) return rows;
+    // A full page asked at one moment would be read again for ever.
+    if (fresh.length === 0) throw new Error("Couldn't read the open questions: a whole page was asked at one moment.");
+    from = page[page.length - 1]!.asked_at;
+  }
+}
