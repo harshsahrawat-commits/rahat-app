@@ -11,19 +11,20 @@
  *   - "Take attendance for another class", a small action under it: any
  *     teacher takes any class's attendance, such as the teacher who has 8-B
  *     in the first period when its Class teacher is away;
- *   - "New in your classes" (docs/admissions.md, step 12): the children who
- *     joined the school, or moved into the class, in the last 30 days, in
- *     their classes or their groups (lib/school/new-in-my-classes.ts);
+ *   - "For your information" (./information.ts, lib/waiting/information.ts):
+ *     anything new related to the person, the newest first, for 30 days or
+ *     until they clear it, with a "New" tag on what arrived since their
+ *     previous visit (the owner, 26 and 27 October 2026). Today it holds the
+ *     children who joined the school, or moved into the class, in the last
+ *     30 days, in their classes or their groups (docs/admissions.md, step
+ *     12), in place of the old "New in your classes";
  *   - "Your responsibilities" (./my-responsibilities.ts): everything they
  *     hold today, the subjects they teach with their Sections among them, so
  *     they can ask the admin to put right anything missing.
- * "For your information" takes the place of "New in your classes" next (the
- * owner, 26 and 27 October 2026; docs/build-plan.md, step 1). There is no
- * co-class teacher (the owner, 1 October 2026), and no tour (#81). The school
- * comes from the address (#34).
+ * There is no co-class teacher (the owner, 1 October 2026), and no tour
+ * (#81). The school comes from the address (#34).
  */
 
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readData } from "@/lib/supabase/read-guard";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -32,14 +33,15 @@ import { sectionLabel } from "@/lib/school/labels";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
-import { formatDate } from "@/lib/dates";
-import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
 import { BELL_COPY } from "@/lib/waiting/items";
+import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import WaitingCard from "@/components/app/WaitingCard";
+import InformationCard from "@/components/app/InformationCard";
 import { readResponsibilityKinds } from "./admin/staff/read";
 import { readStaffWork } from "./admin/staff/work-read";
 import AnotherClass, { type ClassChoice } from "./AnotherClass";
 import { homeCopy } from "./home-copy";
+import { staffInformation } from "./information";
 import { responsibilityLines } from "./my-responsibilities";
 import { staffWaiting } from "./waiting";
 
@@ -63,18 +65,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   const today = todayInIndia();
 
-  // The same list the bell counts, read once for the request (./waiting.ts).
-  const [settings, kinds, schoolRow, waiting] = await Promise.all([
+  // The same lists the bell shows, read once for the request (./waiting.ts,
+  // ./information.ts).
+  const [settings, kinds, schoolRow, waiting, information] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
     staffWaiting(school),
+    staffInformation(school),
   ]);
-  if (!waiting) notFound();
-  const [work, fresh] = await Promise.all([
-    readStaffWork(supabase, schoolId, new Map(kinds.map((k) => [k.code, k.label] as const)), actor.staffId),
-    readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
-  ]);
+  if (!waiting || !information) notFound();
+  const work = await readStaffWork(supabase, schoolId, new Map(kinds.map((k) => [k.code, k.label] as const)), actor.staffId);
   const mine = work.get(actor.staffId) ?? { teaching: [], duties: [] };
 
   const words = homeCopy(termsFor(settings));
@@ -144,35 +145,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             ) : null}
           </section>
 
-          {fresh.length > 0 ? (
-            <section aria-labelledby="new-children">
-              <h2 id="new-children" className="font-heading font-semibold text-text text-[26px]">
-                {words.newHeading}
-              </h2>
-              <p className={`mt-2 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{words.newIntro}</p>
-              <ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-3">
-                {fresh.map((c) => (
-                  <li key={c.studentId} className="rounded-md border border-border bg-surface px-5 py-4">
-                    <Link
-                      href={`/${school}/students/${c.studentId}`}
-                      className="font-medium text-text text-[18px] underline underline-offset-4 decoration-muted/50 hover:decoration-text"
-                    >
-                      {c.name}
-                    </Link>
-                    <p className="mt-1 text-muted text-[15px]">
-                      {c.sectionLabel}
-                      {c.yourClass ? ` · ${words.yourClassTag}` : ""}
-                    </p>
-                    <p className="mt-1 text-text text-[15px]">
-                      {c.kind === "moved"
-                        ? words.moved(c.movedFrom ?? "", formatDate(c.since))
-                        : `${words.joined(formatDate(c.since))}${c.midSession ? `, ${words.midSession}` : ""}`}
-                    </p>
-                  </li>
+          <section aria-labelledby="for-your-information">
+            <h2 id="for-your-information" className="font-heading font-semibold text-text text-[26px]">
+              {INFO_COPY.heading}
+            </h2>
+            {information.items.length > 0 ? (
+              <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
+                {information.items.map((item) => (
+                  <InformationCard key={item.key} item={item} isNew={isNewTo(item, information.newSince)} school={school} />
                 ))}
               </ul>
-            </section>
-          ) : null}
+            ) : (
+              <p className="mt-3 text-text text-[18px] leading-[1.55]">{INFO_COPY.none}</p>
+            )}
+          </section>
         </div>
 
         <section aria-labelledby="your-responsibilities" className="min-w-0">

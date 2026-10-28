@@ -39,7 +39,7 @@ export function buildNewChildEmail(input: NewChildEmailInput): { subject: string
   const when = input.later ? `joins ${input.section} at ${input.school} on ${input.firstDay}` : `has joined ${input.section} at ${input.school}, from ${input.firstDay}`;
   const partway = input.midSession ? ", partway through the session" : "";
   const home = input.signsIn
-    ? `For ${NEW_FOR_DAYS} days you'll see ${child} under "New in your classes" on your Rahat home, at ${host}.\n\n`
+    ? `For ${NEW_FOR_DAYS} days you'll see ${child} under "For your information" on your Rahat home, at ${host}.\n\n`
     : "";
   const text = `Hi ${firstNameOf(input.teacherName)},
 

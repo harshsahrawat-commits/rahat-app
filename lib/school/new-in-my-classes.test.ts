@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { NEW_FOR_DAYS, isNew, newPlaces, newSince } from "./new-in-my-classes";
+import { NEW_FOR_DAYS, arrivalOf, isNew, newPlaces, newSince } from "./new-in-my-classes";
 
 /**
- * "New in your classes" (docs/admissions.md, step 12): the rules that decide
+ * The children new to a person's classes (docs/admissions.md, step 12): the rules that decide
  * who is new, without a database. Who may read the places they are worked out
  * from is the tenant-isolation suite's business; the browser run walks the
  * whole thing on a real home page.
@@ -29,6 +29,15 @@ describe("how long a child is new", () => {
   });
 });
 
+describe("when a new child reached their teachers", () => {
+  it("is when the place was recorded, or the start of its first day in India when it was recorded ahead", () => {
+    // Recorded at 10:30 in India on the first day.
+    expect(arrivalOf("2026-10-06", "2026-10-06T05:00:00.000Z")).toBe("2026-10-06T05:00:00.000Z");
+    // Recorded a week ahead: it shows from midnight in India on the first day.
+    expect(arrivalOf("2026-10-06", "2026-09-29T09:00:00+00:00")).toBe("2026-10-05T18:30:00.000Z");
+  });
+});
+
 describe("who is new to the class", () => {
   const MINE = new Set(["sec-4a"]);
   const place = (student: string, admission: string, section: string, from: string) => ({
@@ -36,6 +45,7 @@ describe("who is new to the class", () => {
     admission_id: admission,
     section_id: section,
     valid_from: from,
+    created_at: `${from}T04:00:00+00:00`,
   });
   const held = (admission: string, section: string, from: string, status = "active", session = "2026-27") => ({
     admission_id: admission,

@@ -5,9 +5,11 @@
  * register among it). It is due today, so it counts in the bell.
  *
  * A day outside the Section's session has no register, and neither does a
- * Sunday: Rahat has no school calendar yet to tell a working day from a
- * holiday, and Saturdays count because many schools work them. The register
- * page itself stays open on any day (lib/attendance/register.ts).
+ * Sunday (the owner's choice, 28 October 2026): Rahat has no school calendar
+ * yet to tell a working day from a holiday, and Saturdays count because many
+ * schools work them. Once the admin uploads the school's calendar for the
+ * year in School set-up, its working days decide instead. The register page
+ * itself stays open on any day (lib/attendance/register.ts).
  *
  * Pure: no Supabase, no React.
  */

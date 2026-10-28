@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-27 at 1a22acd
+verified: 2026-10-28 at fd05a76
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -162,7 +162,7 @@ line, a text button, no new colour, no badge, Lucide icons when they arrive.
 
 | Person | Exists today | Adapts first, on today's screens | Waits for a flow that does not exist |
 | --- | --- | --- | --- |
-| Class teacher of 8-B, teaches Maths to 7-C | The home page with "Your class: 8-B" in "Waiting for you", today's count and Take attendance ([page.tsx](../app/[school]/page.tsx), [register-item.ts](../lib/waiting/register-item.ts)); the another-class chooser; Students; a child's page by the access rule; New in your classes | 8-B's register leads at 8:10; 7-C first in the chooser on Tuesdays; Recent children; a pinned register | Remarks after the last bell, the owner's own example: no remarks table or screen exists. Marks entry and Publish at the usual time: the database is complete ([access rule](../supabase/migrations/20261003180000_access_rule_in_force.sql)), no screen reads or writes it. Her teaching-group pages |
+| Class teacher of 8-B, teaches Maths to 7-C | The home page with "Your class: 8-B" in "Waiting for you", today's count and Take attendance ([page.tsx](../app/[school]/page.tsx), [register-item.ts](../lib/waiting/register-item.ts)); the another-class chooser; Students; a child's page by the access rule; "For your information" with the children new to her classes | 8-B's register leads at 8:10; 7-C first in the chooser on Tuesdays; Recent children; a pinned register | Remarks after the last bell, the owner's own example: no remarks table or screen exists. Marks entry and Publish at the usual time: the database is complete ([access rule](../supabase/migrations/20261003180000_access_rule_in_force.sql)), no screen reads or writes it. Her teaching-group pages |
 | The office | Applications with filters, each application, Accept, claims, lists, draws, questions; Admit a child; Students; a child's record with the parent's sign-in; the home page's "Waiting for you" with "New applications", "Questions from parents" and "Checking claims" for each entry Class ([admissions-items.ts](../lib/waiting/admissions-items.ts)) | Filters remembered; in season Quick holds Applications, Questions and Admit a child, and the day's work says "4 waiting"; out of season those fade and Students leads. Season is read from the usage itself, not from a setting | Moving or withdrawing a child (database functions, no screen); documents on a child; notices; fees |
 | The principal | Find a child; details, family and health. The home page says "Nothing is waiting for you today." and lists what they hold under "Your responsibilities" ([page.tsx](../app/[school]/page.tsx)) | Recent children; a pin or two. Thin | What the principal's responsibilities bring to the home page (decision 15); attendance across Sections (the "see any Section's attendance" tick is used by no screen); published marks |
 | A parent | Confirm the children, each child's page (register and details), the welcome guide, My details | Nothing (decision 13) | Results, remarks and notices (the parents' dashboard builds 2 to 5); then this capability returns to the parent side |
@@ -172,8 +172,7 @@ line, a text button, no new colour, no badge, Lucide icons when they arrive.
 marks screens; Rahat's own home page for every member of staff (decision 15:
 one home, filled from what the person holds, the same in every school, which
 is the manual flow this capability learns on top of; since 27 October 2026 it
-has "Waiting for you" and "Your responsibilities", and "For your information"
-comes next); attendance across Sections for the
+has "Waiting for you", "For your information" and "Your responsibilities"); attendance across Sections for the
 principal and the office; placing, moving and withdrawing children; notices;
 homework; timetable and periods; fees; leave; PTM; the parents' results,
 remarks and notices; and the side menu that should hold the Quick slot. None

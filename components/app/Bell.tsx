@@ -8,32 +8,43 @@
  * a person sent from the day it arrived, and anything urgent.
  *
  * Pressing it opens a panel beside the menu with those items, each of which
- * opens where it is done, the number of the rest not due yet, and the way to
- * the home page, where the whole list is. A disclosure, as Sign out's panel is
+ * opens where it is done, the number of the rest not due yet, then "For your
+ * information" (lib/waiting/information.ts), which never adds to the count,
+ * with its "New" tags and Clear, and the way to the home page, where the
+ * whole list is. A disclosure, as Sign out's panel is
  * (components/app/SignOutButton.tsx): Escape closes it and puts the focus back
  * on the bell, and a press outside it closes it too.
  *
  * A list that could not be read shows "Couldn't load", never a bell with
- * nothing in it: a teacher must not be told nothing waits when Rahat does not
- * know.
+ * nothing in it: a teacher must not be told nothing waits, or nothing is new,
+ * when Rahat does not know.
  */
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Bell as BellIcon } from "lucide-react";
 import { BELL_COPY, bellCount, inBell, type WaitingItem } from "@/lib/waiting/items";
+import { INFO_COPY, isNewTo, type InfoItem } from "@/lib/waiting/information";
 import { WaitingRow } from "./WaitingCard";
+import { InformationRow } from "./InformationCard";
 
 export type BellList = { today: string; items: WaitingItem[] };
+export type BellInformation = { newSince: string | null; items: InfoItem[] };
 
 export default function Bell({
   list,
+  information,
   home,
+  school,
 }: {
   /** What waits for the person, in its order; null when it could not be read. */
   list: BellList | null;
+  /** "For your information", the newest first; null when it could not be read. */
+  information: BellInformation | null;
   /** The person's home page, where the whole list is. */
   home: string;
+  /** The school in the address, for Clear. */
+  school: string;
 }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -112,6 +123,26 @@ export default function Bell({
             <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{BELL_COPY.none}</p>
           )}
           {later > 0 ? <p className="px-3 pb-3 text-muted text-[15px] leading-[1.5]">{BELL_COPY.later(later)}</p> : null}
+          <div className="border-t border-border pt-2">
+            <h2 className="px-3 pt-1 pb-2 font-heading font-semibold text-text text-[18px]">{INFO_COPY.heading}</h2>
+            {!information ? (
+              <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{INFO_COPY.failed}</p>
+            ) : information.items.length > 0 ? (
+              <ul className="flex flex-col gap-0.5 pb-2">
+                {information.items.map((item) => (
+                  <InformationRow
+                    key={item.key}
+                    item={item}
+                    isNew={isNewTo(item, information.newSince)}
+                    school={school}
+                    onOpen={() => setOpen(false)}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{INFO_COPY.none}</p>
+            )}
+          </div>
         </div>
         <div className="border-t border-border px-5 py-3">
           <Link
