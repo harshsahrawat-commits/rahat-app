@@ -55,6 +55,22 @@ export function infoInOrder(items: readonly InfoItem[], cleared: ReadonlySet<str
     );
 }
 
+/** A part of an item's line: `whole` when it is a word to keep on one line. */
+export type LinePart = { text: string; whole: boolean };
+
+/**
+ * An item's line in parts, each word with a hyphen inside it ("mid-session",
+ * "4-A") marked to be kept whole, so a narrow row, as in the bell's panel,
+ * never breaks it at the hyphen across two lines (the owner, 28 October
+ * 2026). The parts join back into the line unchanged.
+ */
+export function keepHyphenatedWhole(text: string): LinePart[] {
+  return text
+    .split(/(\S+-\S+)/)
+    .filter((part) => part !== "")
+    .map((part) => ({ text: part, whole: /\S-\S/.test(part) }));
+}
+
 /** The section's words, shared by the home page and the bell. */
 export const INFO_COPY = {
   heading: "For your information",

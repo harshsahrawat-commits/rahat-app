@@ -168,14 +168,14 @@
      "label": "Open the record (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
      "when": "On the home page, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:39",
+     "at": "components/app/InformationCard.tsx:59",
      "toNote": "each item leads where there is more to see: today, a new child's record"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Every page of the staff side, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:66",
+     "at": "components/app/InformationCard.tsx:86",
      "toNote": "each item leads where there is more to see: today, a new child's record"
     }
    ]
@@ -616,7 +616,7 @@
      "label": "Open the record (an item in For your information)",
      "does": "Opens the new child's record",
      "calls": null,
-     "at": "components/app/InformationCard.tsx:39"
+     "at": "components/app/InformationCard.tsx:59"
     },
     {
      "label": "Clear (an item in For your information, on the home page and in the bell's panel)",
@@ -672,13 +672,13 @@
      "label": "Open the record (an item in For your information)",
      "to": "/[school]/students/[studentId]",
      "when": "a child who joined the school, or moved into the person's class or teaching groups, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:39"
+     "at": "components/app/InformationCard.tsx:59"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Side menu, from the bell, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:66"
+     "at": "components/app/InformationCard.tsx:86"
     },
     {
      "label": "Take attendance (a card in Waiting for you)",

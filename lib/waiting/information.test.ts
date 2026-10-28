@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NewChild } from "@/lib/school/new-in-my-classes";
-import { INFO_DAYS, infoInOrder, isNewTo, type InfoItem } from "./information";
+import { INFO_DAYS, infoInOrder, isNewTo, keepHyphenatedWhole, type InfoItem } from "./information";
 import { newChildItem } from "./new-child-item";
 
 const item = (key: string, arrivedAt: string, what = key): InfoItem => ({
@@ -69,5 +69,28 @@ describe("a child new to the person's classes", () => {
     const joined = newChildItem("dev-school", riya).key;
     const moved = newChildItem("dev-school", { ...riya, kind: "moved", since: "2026-10-20", movedFrom: "4-B" }).key;
     expect(moved).not.toBe(joined);
+  });
+});
+
+describe("an item's line in a narrow row", () => {
+  it("keeps a hyphenated word whole and the rest free to wrap (the owner, 28 October 2026)", () => {
+    expect(keepHyphenatedWhole("Your class · Joined 25 Oct 2026, mid-session")).toEqual([
+      { text: "Your class · Joined 25 Oct 2026, ", whole: false },
+      { text: "mid-session", whole: true },
+    ]);
+    expect(keepHyphenatedWhole("From 4-B on 3 Oct 2026")).toEqual([
+      { text: "From ", whole: false },
+      { text: "4-B", whole: true },
+      { text: " on 3 Oct 2026", whole: false },
+    ]);
+  });
+
+  it("gives back the line unchanged when joined, and a line with no hyphenated word as one free part", () => {
+    for (const line of ["Riya Newchild joined 4-A", "Ira Rao moved into 10-C", "a - b", "Your class", "4-A", ""]) {
+      expect(keepHyphenatedWhole(line).map((p) => p.text).join("")).toBe(line);
+    }
+    expect(keepHyphenatedWhole("Your class")).toEqual([{ text: "Your class", whole: false }]);
+    expect(keepHyphenatedWhole("a - b")).toEqual([{ text: "a - b", whole: false }]);
+    expect(keepHyphenatedWhole("")).toEqual([]);
   });
 });

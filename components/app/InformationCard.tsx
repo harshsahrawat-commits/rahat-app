@@ -11,9 +11,23 @@
  * bell's panel in the browser; Clear is its own small client part.
  */
 
+import { Fragment } from "react";
 import Link from "next/link";
-import { INFO_COPY, type InfoItem } from "@/lib/waiting/information";
+import { INFO_COPY, keepHyphenatedWhole, type InfoItem } from "@/lib/waiting/information";
 import ClearButton from "./ClearButton";
+
+/** A line whose hyphenated words never break at the hyphen: "mid-session", "4-A". */
+function Line({ text }: { text: string }) {
+  return keepHyphenatedWhole(text).map((part, i) =>
+    part.whole ? (
+      <span key={i} className="whitespace-nowrap">
+        {part.text}
+      </span>
+    ) : (
+      <Fragment key={i}>{part.text}</Fragment>
+    ),
+  );
+}
 
 function NewTag() {
   return (
@@ -30,9 +44,15 @@ export default function InformationCard({ item, isNew, school }: { item: InfoIte
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {isNew ? <NewTag /> : null}
-          <span className="font-medium text-text text-[18px] leading-[1.4]">{item.what}</span>
+          <span className="font-medium text-text text-[18px] leading-[1.4]">
+            <Line text={item.what} />
+          </span>
         </p>
-        {item.detail ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{item.detail}</p> : null}
+        {item.detail ? (
+          <p className="mt-1 text-muted text-[15px] leading-[1.5]">
+            <Line text={item.detail} />
+          </p>
+        ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <Link
@@ -69,9 +89,15 @@ export function InformationRow({
       >
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {isNew ? <NewTag /> : null}
-          <span className="font-medium text-text text-[16px] leading-[1.4]">{item.what}</span>
+          <span className="font-medium text-text text-[16px] leading-[1.4]">
+            <Line text={item.what} />
+          </span>
         </span>
-        {item.detail ? <span className="block text-muted text-[15px] leading-[1.5]">{item.detail}</span> : null}
+        {item.detail ? (
+          <span className="block text-muted text-[15px] leading-[1.5]">
+            <Line text={item.detail} />
+          </span>
+        ) : null}
       </Link>
       <ClearButton school={school} itemKey={item.key} what={item.what} />
     </li>
