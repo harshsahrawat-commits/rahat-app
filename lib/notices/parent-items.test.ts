@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import {
+  familyNotices,
+  joinNames,
+  noticeKey,
+  PARENT_NOTICE_COPY,
+  parentNoticeInformation,
+  parentNoticeWaiting,
+  type ParentNoticeRow,
+} from "./parent-items";
+
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const RIYA = "11111111-2222-3333-4444-555555555555";
+const ARJUN = "99999999-8888-7777-6666-555555555555";
+const TODAY = "2026-10-29";
+
+/** In the family list's order: Arjun first, as the names sort. */
+const NAMES = new Map([
+  [ARJUN, "Arjun Sharma"],
+  [RIYA, "Riya Sharma"],
+]);
+
+function row(over: Partial<ParentNoticeRow> = {}): ParentNoticeRow {
+  return {
+    notice_id: "n1",
+    school_id: SCHOOL,
+    student_id: RIYA,
+    audience_label: "Parents of the whole school",
+    sender_name: "Priya Principal",
+    title: "Sports day on Saturday",
+    body: "Children come in sports uniform.",
+    sent_at: "2026-10-28T04:30:00Z",
+    due_on: null,
+    lead_days: null,
+    level: "waiting",
+    asks_reply: false,
+    replies_close_on: null,
+    withdrawn_at: null,
+    done_at: null,
+    reply_text: null,
+    replied_at: null,
+    ...over,
+  };
+}
+
+describe("the family's notices", () => {
+  it("folds a notice that reached two of the children into one, naming both in the family's order", () => {
+    const [n, ...rest] = familyNotices([row({ student_id: RIYA }), row({ student_id: ARJUN })], NAMES);
+    expect(rest).toEqual([]);
+    expect(n!.children).toEqual([
+      { id: ARJUN, name: "Arjun Sharma" },
+      { id: RIYA, name: "Riya Sharma" },
+    ]);
+  });
+
+  it("is done only once every child's row is, from the first press", () => {
+    expect(familyNotices([row({ done_at: "2026-10-29T05:00:00Z" }), row({ student_id: ARJUN })], NAMES)[0]!.doneAt).toBeNull();
+    expect(
+      familyNotices([row({ done_at: "2026-10-29T06:00:00Z" }), row({ student_id: ARJUN, done_at: "2026-10-29T05:00:00Z" })], NAMES)[0]!
+        .doneAt,
+    ).toBe("2026-10-29T05:00:00Z");
+  });
+
+  it("leaves out a child the family list doesn't name, and the newest comes first", () => {
+    const notices = familyNotices(
+      [row({ notice_id: "old", sent_at: "2026-10-01T04:00:00Z" }), row({ notice_id: "new" }), row({ notice_id: "other", student_id: "x" })],
+      NAMES,
+    );
+    expect(notices.map((n) => n.id)).toEqual(["new", "old"]);
+  });
+
+  it("drops the text of a withdrawn notice, and reads a level it doesn't know as information", () => {
+    const [n] = familyNotices([row({ withdrawn_at: "2026-10-29T05:00:00Z" })], NAMES);
+    expect(n!.body).toBeNull();
+    expect(familyNotices([row({ level: "shouting" })], NAMES)[0]!.level).toBe("information");
+  });
+});
+
+describe("in Waiting for you", () => {
+  it("holds a notice that needs the family, with its children and school, until a parent presses it", () => {
+    const items = parentNoticeWaiting(familyNotices([row({ student_id: RIYA }), row({ student_id: ARJUN })], NAMES));
+    expect(items).toEqual([
+      {
+        key: "notice:n1",
+        what: "Sports day on Saturday",
+        detail: "From Priya Principal · For Arjun Sharma and Riya Sharma",
+        dueOn: null,
+        arrivedOn: "2026-10-28",
+        arrived: "Sent",
+        urgent: false,
+        href: "/parent/notices/n1",
+        action: "Read the notice",
+        studentId: ARJUN,
+        studentIds: [ARJUN, RIYA],
+        schoolId: SCHOOL,
+      },
+    ]);
+    expect(parentNoticeWaiting(familyNotices([row({ done_at: "2026-10-29T05:00:00Z" })], NAMES))).toEqual([]);
+  });
+
+  it("pins an urgent one, and starts a deadline's the days of work before it", () => {
+    const [urgent] = parentNoticeWaiting(familyNotices([row({ level: "urgent" })], NAMES));
+    expect(urgent!.urgent).toBe(true);
+    const [due] = parentNoticeWaiting(familyNotices([row({ due_on: "2026-11-14", lead_days: 6 })], NAMES));
+    expect(due!.startsBefore).toBe(6);
+    expect(due!.detail).toBe("From Priya Principal · For Riya Sharma · About 6 days of work");
+  });
+
+  it("never holds one for information, or one that was withdrawn", () => {
+    expect(parentNoticeWaiting(familyNotices([row({ level: "information" })], NAMES))).toEqual([]);
+    expect(parentNoticeWaiting(familyNotices([row({ withdrawn_at: "2026-10-29T05:00:00Z" })], NAMES))).toEqual([]);
+  });
+});
+
+describe("in For your information", () => {
+  it("holds a notice for information for 30 days, with the same key a clear names", () => {
+    const notices = familyNotices(
+      [
+        row({ notice_id: "recent", level: "information" }),
+        row({ notice_id: "stale", level: "information", sent_at: "2026-09-28T04:00:00Z" }),
+        row({ notice_id: "asks", level: "waiting" }),
+      ],
+      NAMES,
+    );
+    const items = parentNoticeInformation(notices, TODAY);
+    expect(items.map((i) => i.key)).toEqual([noticeKey("recent")]);
+    expect(items[0]).toMatchObject({ arrivedAt: "2026-10-28T04:30:00Z", href: "/parent/notices/recent", studentIds: [RIYA] });
+  });
+});
+
+describe("the words", () => {
+  it("names the children as a parent would", () => {
+    expect(joinNames(["Riya"])).toBe("Riya");
+    expect(joinNames(["Arjun", "Riya"])).toBe("Arjun and Riya");
+    expect(joinNames(["Arjun", "Riya", "Kabir"])).toBe("Arjun, Riya and Kabir");
+  });
+
+  it("says one day of work as a parent would", () => {
+    expect(PARENT_NOTICE_COPY.page.dueWithLead("14 November 2026", 1)).toBe("Deadline: 14 November 2026, about 1 day of work");
+    expect(PARENT_NOTICE_COPY.lead(6)).toBe("About 6 days of work");
+  });
+
+  it("carries no exclamation mark", () => {
+    const strings = Object.values(PARENT_NOTICE_COPY.page).flatMap((v) =>
+      typeof v === "string" ? [v] : typeof v === "object" ? Object.values(v) : [],
+    );
+    expect(strings.length).toBeGreaterThan(8);
+    expect(strings.filter((s) => s.includes("!"))).toEqual([]);
+  });
+});

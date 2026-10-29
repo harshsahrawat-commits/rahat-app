@@ -1,0 +1,122 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+const { mockResolveApiSession } = vi.hoisted(() => ({
+  mockResolveApiSession: vi.fn(),
+}));
+vi.mock("@/lib/supabase/api-session", () => ({
+  resolveApiSession: mockResolveApiSession,
+}));
+
+import { GET } from "./route";
+
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const RIYA = "11111111-2222-3333-4444-555555555555";
+const ARJUN = "99999999-8888-7777-6666-555555555555";
+const NOTICE = "dddddddd-0000-4000-8000-000000000001";
+const OTHER = "dddddddd-0000-4000-8000-000000000002";
+
+function row(over: Record<string, unknown> = {}) {
+  return {
+    notice_id: NOTICE,
+    school_id: SCHOOL,
+    student_id: RIYA,
+    audience_label: "Parents of the whole school",
+    sender_name: "Priya Principal",
+    title: "Sports day on Saturday",
+    body: "Sports uniform.",
+    sent_at: "2026-10-28T04:30:00Z",
+    due_on: "2026-10-31",
+    lead_days: 2,
+    level: "waiting",
+    asks_reply: false,
+    replies_close_on: null,
+    withdrawn_at: null,
+    done_at: null,
+    reply_text: null,
+    replied_at: null,
+    ...over,
+  };
+}
+
+const NAMES: MockResponses = {
+  "students.select": {
+    data: [
+      { id: ARJUN, full_name: "Arjun Sharma" },
+      { id: RIYA, full_name: "Riya Sharma" },
+    ],
+  },
+};
+
+function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
+  const supabase = createMockSupabase({ user: { id: userId }, responses });
+  mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "cookie" });
+  return supabase;
+}
+
+const req = (id = NOTICE) => new Request(`http://localhost/api/parent/notices/${id}`);
+const params = (noticeId: string) => ({ params: Promise.resolve({ noticeId }) });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("GET /api/parent/notices/[noticeId]", () => {
+  it("401s when signed out", async () => {
+    mockResolveApiSession.mockResolvedValue(null);
+    const res = await GET(req(), params(NOTICE));
+    expect(res.status).toBe(401);
+  });
+
+  it("gives the notice once for the family, with every child it reached", async () => {
+    signedIn({ ...NAMES, "rpc.parent_notices": { data: [row(), row({ student_id: ARJUN }), row({ notice_id: OTHER, title: "Other" })] } });
+    const res = await GET(req(), params(NOTICE));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await res.json()).toEqual({
+      ok: true,
+      notice: {
+        id: NOTICE,
+        schoolId: SCHOOL,
+        title: "Sports day on Saturday",
+        body: "Sports uniform.",
+        senderName: "Priya Principal",
+        audienceLabel: "Parents of the whole school",
+        sentAt: "2026-10-28T04:30:00Z",
+        dueOn: "2026-10-31",
+        leadDays: 2,
+        level: "waiting",
+        withdrawnAt: null,
+        children: [
+          { id: ARJUN, name: "Arjun Sharma" },
+          { id: RIYA, name: "Riya Sharma" },
+        ],
+        doneAt: null,
+      },
+    });
+  });
+
+  it("answers a stranger's notice, a made-up id and a malformed one with the same 404", async () => {
+    for (const id of [OTHER, "not-an-id"]) {
+      signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()].filter(() => id !== OTHER) } });
+      const res = await GET(req(id), params(id));
+      expect(res.status, id).toBe(404);
+      expect(await res.json()).toEqual({ ok: false, error: "That notice wasn't sent to your family." });
+    }
+  });
+
+  it("never hands on the text of a withdrawn notice", async () => {
+    signedIn({ ...NAMES, "rpc.parent_notices": { data: [row({ withdrawn_at: "2026-10-29T05:00:00Z", body: "SECRET-TEXT" })] } });
+    const text = await (await GET(req(), params(NOTICE))).text();
+    expect(text).not.toContain("SECRET-TEXT");
+  });
+
+  it("is a 502 when a read fails", async () => {
+    for (const broken of ["rpc.parent_notices", "students.select"]) {
+      signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()] }, [broken]: { error: { message: "boom" } } });
+      const res = await GET(req(), params(NOTICE));
+      expect(res.status, broken).toBe(502);
+    }
+  });
+});

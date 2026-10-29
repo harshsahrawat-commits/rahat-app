@@ -1,0 +1,182 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { dayInWords } from "@/lib/school/dates";
+import { sentInWords } from "@/lib/notices/compose";
+import { noticeKey, PARENT_NOTICE_COPY, type FamilyNotice } from "@/lib/notices/parent-items";
+import { fetchNotice, markNoticeDone } from "./parent-api";
+import type { Loaded } from "./parent-view";
+import { PARENT_COPY } from "./copy";
+import { useParentLists } from "./ParentLists";
+
+const COPY = PARENT_NOTICE_COPY.page;
+
+/** The day of an ISO time in India, in words: "30 October 2026". */
+const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
+
+/** The one thing the page asks, filled, as a card's button is (components/app/WaitingCard.tsx). */
+const PRESS =
+  "inline-flex shrink-0 items-center justify-center min-h-[44px] px-5 rounded-md bg-primary text-on-primary text-[15px] font-medium hover:bg-primary-hover cursor-pointer disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+
+/**
+ * One notice the school sent the family, opened from "Waiting for you", "For
+ * your information" or the bell (docs/build-plan.md, decisions 6 and 6a; the
+ * owner's answers of 29 October 2026): its words, from whom, to whom and
+ * when, which of the children it is for, its deadline, and how urgent it is.
+ *
+ * A notice that needs the family carries Done (with a deadline) or "I know"
+ * (without) until a parent presses it, then the day it was pressed. The first
+ * press counts for the whole family: every child it reached, and their other
+ * parent too (POST /api/parent/notices/[noticeId]/done). The item then leaves
+ * the lists and the bell at once (ParentLists.tsx). A withdrawn notice says
+ * so, without its text. Nobody is told who has read it.
+ *
+ * Everything arrives through GET /api/parent/notices/[noticeId], like every
+ * other parent page; an id that isn't the family's is answered in the
+ * endpoint's own words. The page uses the whole screen (lib/page-frame.ts):
+ * the words on the left, what it asks on the right.
+ */
+export default function ParentNotice({ noticeId }: { noticeId: string }) {
+  const [notice, setNotice] = useState<Loaded<FamilyNotice> | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setNotice(null);
+    void fetchNotice(noticeId).then((result) => {
+      if (live) setNotice(result);
+    });
+    return () => {
+      live = false;
+    };
+  }, [noticeId]);
+
+  return (
+    <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
+      <Link href="/parent" className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+        {COPY.back}
+      </Link>
+
+      {notice === null ? (
+        <p role="status" aria-live="polite" className="mt-6 text-muted text-[18px]">
+          {PARENT_COPY.loading}
+        </p>
+      ) : !notice.ok ? (
+        <div className="mt-6 max-w-[720px]">
+          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
+            {PARENT_COPY.failed.heading}
+          </h1>
+          {/* The endpoint's own words, unrewritten. */}
+          <p className="mt-4 text-muted text-[18px] leading-[1.6]">{notice.error}</p>
+        </div>
+      ) : (
+        <Notice notice={notice.value} onChange={(n) => setNotice({ ok: true, value: n })} />
+      )}
+    </section>
+  );
+}
+
+function Notice({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: FamilyNotice) => void }) {
+  const due = n.dueOn ? (dayInWords(n.dueOn) ?? n.dueOn) : null;
+  return (
+    <>
+      <h1 className="mt-6 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{n.title}</h1>
+      <div className="mt-3 space-y-1 text-[15px] leading-[1.5] text-muted">
+        <p>{COPY.from(n.senderName, n.audienceLabel, sentInWords(n.sentAt))}</p>
+        <p>{COPY.for(n.children.map((c) => c.name))}</p>
+        {due ? <p>{n.leadDays ? COPY.dueWithLead(due, n.leadDays) : COPY.due(due)}</p> : null}
+      </div>
+
+      {n.withdrawnAt ? (
+        <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
+          {COPY.withdrawn(n.senderName, dayOf(n.withdrawnAt))}
+        </p>
+      ) : null}
+
+      <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-10 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
+        <div className="min-w-0">
+          {n.withdrawnAt ? null : n.body ? (
+            <p className={`whitespace-pre-line text-[18px] leading-[1.6] text-text [overflow-wrap:anywhere] ${PROSE}`}>{n.body}</p>
+          ) : (
+            <p className="text-[18px] text-muted">{COPY.noText}</p>
+          )}
+        </div>
+
+        {n.withdrawnAt ? null : (
+          <aside aria-label={COPY.aside} className="min-w-0">
+            <div className="rounded-md border border-border bg-surface p-5 sm:p-6 space-y-3">
+              <p className="text-[15px] font-medium">
+                {n.level === "urgent" ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-error">
+                    <span aria-hidden="true" className="size-2 rounded-full bg-error" />
+                    {COPY.levels.urgent}
+                  </span>
+                ) : (
+                  <span className="text-text">{COPY.levels[n.level]}</span>
+                )}
+              </p>
+              <DoneOrKnown notice={n} onChange={onChange} />
+            </div>
+          </aside>
+        )}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Done or "I know" until a parent presses it, then the day they did; nothing
+ * on a notice for information.
+ */
+function DoneOrKnown({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: FamilyNotice) => void }) {
+  const { drop } = useParentLists();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const withDeadline = n.dueOn !== null;
+
+  if (n.doneAt) {
+    return (
+      <p className="text-[18px] leading-[1.5] text-text">
+        {withDeadline ? COPY.doneOn(dayOf(n.doneAt)) : COPY.knownOn(dayOf(n.doneAt))}
+      </p>
+    );
+  }
+  if (n.level === "information") return null;
+
+  async function press() {
+    setPending(true);
+    setError(null);
+    const done = await markNoticeDone(n.id);
+    if (!done.ok) {
+      setError(done.error);
+      setPending(false);
+      return;
+    }
+    drop({ schoolId: n.schoolId, key: noticeKey(n.id) });
+    // Read it again, so the page says where it stands: done, or withdrawn meanwhile.
+    const again = await fetchNotice(n.id);
+    onChange(again.ok ? again.value : { ...n, doneAt: new Date().toISOString() });
+  }
+
+  const words = withDeadline ? COPY.done : COPY.know;
+  return (
+    <div className="space-y-3">
+      <p className="text-[15px] leading-[1.5] text-muted">{withDeadline ? COPY.doneHint : COPY.knowHint}</p>
+      <button
+        type="button"
+        disabled={pending}
+        aria-label={`${words}: ${n.title}`}
+        onClick={() => void press()}
+        className={PRESS}
+      >
+        {pending ? COPY.saving : words}
+      </button>
+      {error ? (
+        <p role="alert" className="text-[15px] leading-[1.5] text-primary-hover">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

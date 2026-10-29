@@ -284,6 +284,12 @@ async function sampleIds(contexts, args) {
   ids.childId = straight
     ? straight[1]
     : (await findLink(parentPage, `${args.base}/parent`, /^\/parent\/children\/[0-9a-f-]{36}$/)).pick.split("/").pop();
+  // A notice sent to the family, if one is in their lists (the seed has none: send one first to see it).
+  await parentPage.goto(`${args.base}/parent/children/${ids.childId}`);
+  await settle(parentPage);
+  ids.parentNoticeAddress = await parentPage.$$eval("a[href^='/parent/notices/']", (as) =>
+    as.map((a) => a.getAttribute("href") ?? "").find((h) => /^\/parent\/notices\/[0-9a-f-]{36}$/.test(h)) ?? null,
+  );
   await parentPage.close();
   const principalPage = await open("principal");
   const students = await findLink(principalPage, `${args.base}/${SCHOOL}/students`, new RegExp(`^/${SCHOOL}/students/[0-9a-f-]{36}$`));
@@ -317,6 +323,7 @@ function visitsFor(routes, ids) {
     "/[school]/admin/staff/[staffId]": `/${SCHOOL}/admin/staff/${ids.staffId}`,
     "/[school]/admissions/entry-level/draws/slips": ids.slipsAddress ?? `/${SCHOOL}/admissions/entry-level/draws/slips`,
     "/[school]/notices/[noticeId]": ids.noticeAddress ?? `/${SCHOOL}/notices/${NOWHERE}`,
+    "/parent/notices/[noticeId]": ids.parentNoticeAddress ?? `/parent/notices/${NOWHERE}`,
   };
   const fill = (route) =>
     sample[route] ??
@@ -347,6 +354,7 @@ function visitsFor(routes, ids) {
     ["/[school]/notices/[noticeId]", "not-an-id", `/${SCHOOL}/notices/not-an-id`],
     ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
     ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
+    ["/parent/notices/[noticeId]", "not-an-id", "/parent/notices/not-an-id"],
   ];
   for (const [route, variant, address] of extra) visits.push({ route, variant, address, window: "desktop" });
   return visits;

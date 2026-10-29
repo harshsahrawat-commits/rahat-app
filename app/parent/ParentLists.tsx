@@ -10,7 +10,8 @@
  * A read that failed is kept as a failure, never as empty lists: a parent
  * must not be told nothing waits when Rahat does not know. "I know" and Clear
  * take the item out here as soon as the endpoint has stored the clear, so the
- * bell and the page drop it together.
+ * bell and the page drop it together; so does Done on a notice's own page,
+ * which stores itself (ParentNotice.tsx).
  *
  * The tab title carries the bell's count, as on the staff side: "(1) Rahat".
  */
@@ -26,9 +27,11 @@ type ListsContext = {
   lists: Loaded<ParentLists> | null;
   /** Stores the clear; the endpoint's refusal in its own words, or null once done. */
   clear: (item: { schoolId: string; key: string }) => Promise<string | null>;
+  /** Takes an item out of both lists once something else has stored that it is done. */
+  drop: (item: { schoolId: string; key: string }) => void;
 };
 
-const Context = createContext<ListsContext>({ lists: null, clear: async () => null });
+const Context = createContext<ListsContext>({ lists: null, clear: async () => null, drop: () => {} });
 
 /** The lists and the way to clear an item, for any part of a parent page. */
 export function useParentLists(): ListsContext {
@@ -58,9 +61,7 @@ export default function ParentListsProvider({ children }: { children: React.Reac
     document.title = BELL_COPY.title(count, base);
   }, [count, pathname]);
 
-  const clear = useCallback(async (item: { schoolId: string; key: string }) => {
-    const done = await clearListItem(item.schoolId, item.key);
-    if (!done.ok) return done.error;
+  const drop = useCallback((item: { schoolId: string; key: string }) => {
     const gone = (i: { schoolId: string; key: string }) => i.schoolId === item.schoolId && i.key === item.key;
     setLists((now) =>
       now?.ok
@@ -74,8 +75,17 @@ export default function ParentListsProvider({ children }: { children: React.Reac
           }
         : now,
     );
-    return null;
   }, []);
 
-  return <Context.Provider value={{ lists, clear }}>{children}</Context.Provider>;
+  const clear = useCallback(
+    async (item: { schoolId: string; key: string }) => {
+      const done = await clearListItem(item.schoolId, item.key);
+      if (!done.ok) return done.error;
+      drop(item);
+      return null;
+    },
+    [drop],
+  );
+
+  return <Context.Provider value={{ lists, clear, drop }}>{children}</Context.Provider>;
 }

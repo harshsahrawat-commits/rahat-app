@@ -105,6 +105,7 @@ const SHORT = {
   "/[school]/notices": "Notices",
   "/[school]/notices/new": "Write a notice",
   "/[school]/notices/[noticeId]": "A notice",
+  "/parent/notices/[noticeId]": "A notice, for a parent",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },

@@ -1,3 +1,4 @@
+import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
@@ -190,4 +191,14 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
 /** The parent has seen an item ("I know", or Clear), so it leaves their lists for good. */
 export function clearListItem(schoolId: string, key: string): Promise<Loaded<null>> {
   return request("/api/parent/cleared", () => null, post({ schoolId, key }));
+}
+
+/** One notice the school sent the family. 404s for anyone else's and for an id that never existed, identically. */
+export function fetchNotice(noticeId: string): Promise<Loaded<FamilyNotice>> {
+  return request(`/api/parent/notices/${encodeURIComponent(noticeId)}`, (b) => b.notice as FamilyNotice);
+}
+
+/** Done, or "I know": the notice leaves the family's lists, for every child it reached. */
+export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
+  return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/done`, () => null, post({}));
 }

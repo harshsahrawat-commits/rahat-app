@@ -176,6 +176,18 @@
      "when": "Every page of the parent side, a parent whose child was marked absent today (on the page, 'I know' takes the card's button's place)",
      "at": "components/app/WaitingCard.tsx:86",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "Read the notice (the card's button, on a parent's pages)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "A parent sent a notice that needs the family (Urgent, or Needs you), until a parent presses Done or I know on it",
+     "at": "components/app/WaitingCard.tsx:63"
+    },
+    {
+     "label": "[a notice] (a row in the bell's panel, on the parent side)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Every page of the parent side, a parent sent a notice that needs the family",
+     "at": "components/app/WaitingCard.tsx:86"
     }
    ]
   },
@@ -210,6 +222,18 @@
      "when": "Every page of the parent side, a parent whose child was absent on an earlier day in the last 30 days",
      "at": "components/app/InformationCard.tsx:87",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "Read the notice (the card's button, on a parent's pages)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "A parent sent a notice for information in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[a notice] (a row of For your information in the bell's panel, on the parent side)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Every page of the parent side, a parent sent a notice for information in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ]
   },
@@ -432,6 +456,24 @@
      "to": "/sign-in",
      "when": "Nobody is signed in",
      "at": "app/parent/layout.tsx:45"
+    }
+   ]
+  },
+  {
+   "file": "app/parent/FamilyGate.tsx",
+   "name": "Family gate, in front of every parent page but the home: it lets in a parent with a confirmed child and nothing waiting for their answer",
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
     }
    ]
   },
@@ -7837,8 +7879,8 @@
     "Pop-up 'This isn't your family?' with 'You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.' and 'Go back' / 'Yes, this isn't my family'. An error line appears if the answer can't be saved.",
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. With nothing there, a muted tick and 'Nothing new'",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
     "Sign-out panel: 'Sign out on this device' and 'Sign out of all my other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
    ],
@@ -7853,7 +7895,7 @@
      "label": "(page opens, the lists)",
      "does": "Reads 'Waiting for you' and 'For your information' for every child, and records the visit at each child's school (what came after the previous one is New). The bell and the page share this one read",
      "calls": "app/api/parent/waiting",
-     "at": "app/parent/ParentLists.tsx:46"
+     "at": "app/parent/ParentLists.tsx:49"
     },
     {
      "label": "I know (a child marked absent today, on the page and in the bell's panel)",
@@ -7978,11 +8020,10 @@
      "at": "app/parent/ParentHome.tsx:51"
     },
     {
-     "label": "[an item] (a card in Waiting for you)",
-     "to": "/parent/children/[studentId]",
-     "when": "never today: the one item a parent has, a child marked absent today, carries 'I know' in place of this link",
-     "at": "components/app/WaitingCard.tsx:63",
-     "toNote": "the child's page, at the register (#register)"
+     "label": "Read the notice (a card in Waiting for you)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "a notice the school sent that needs the family (Urgent, or Needs you)",
+     "at": "components/app/WaitingCard.tsx:63"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
@@ -7990,6 +8031,12 @@
      "when": "Side menu, from the bell, a parent whose child was marked absent today",
      "at": "components/app/WaitingCard.tsx:86",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[a notice] (a row in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Side menu, from the bell, a parent sent a notice that needs the family",
+     "at": "components/app/WaitingCard.tsx:86"
     },
     {
      "label": "See the register (an item in For your information)",
@@ -8004,6 +8051,18 @@
      "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
      "at": "components/app/InformationCard.tsx:87",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "Read the notice (an item in For your information)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "a notice for information sent in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[a notice] (a row of For your information in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -8133,8 +8192,8 @@
     "'One moment.' while the family and the child load",
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'. None on a Sunday",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. With nothing there, a muted tick and 'Nothing new'. This child's items only",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -8154,7 +8213,7 @@
      "label": "(page opens, the lists)",
      "does": "Reads 'Waiting for you' and 'For your information' for every child, and records the visit at each child's school (what came after the previous one is New). The bell and the page share this one read",
      "calls": "app/api/parent/waiting",
-     "at": "app/parent/ParentLists.tsx:46"
+     "at": "app/parent/ParentLists.tsx:49"
     },
     {
      "label": "I know (a child marked absent today, on the page and in the bell's panel)",
@@ -8237,11 +8296,10 @@
      "at": "components/app/SignOutButton.tsx:104"
     },
     {
-     "label": "[an item] (a card in Waiting for you)",
-     "to": "/parent/children/[studentId]",
-     "when": "never today: the one item a parent has, a child marked absent today, carries 'I know' in place of this link",
-     "at": "components/app/WaitingCard.tsx:63",
-     "toNote": "the child's page, at the register (#register)"
+     "label": "Read the notice (a card in Waiting for you)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "a notice the school sent that needs the family (Urgent, or Needs you)",
+     "at": "components/app/WaitingCard.tsx:63"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
@@ -8249,6 +8307,12 @@
      "when": "Side menu, from the bell, a parent whose child was marked absent today",
      "at": "components/app/WaitingCard.tsx:86",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[a notice] (a row in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Side menu, from the bell, a parent sent a notice that needs the family",
+     "at": "components/app/WaitingCard.tsx:86"
     },
     {
      "label": "See the register (an item in For your information)",
@@ -8263,6 +8327,18 @@
      "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
      "at": "components/app/InformationCard.tsx:87",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "Read the notice (an item in For your information)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "a notice for information sent in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[a notice] (a row of For your information in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -8428,6 +8504,122 @@
    ],
    "differences": "A parent sees only the guides of the schools where they have said yes to a child, and only their own children's cards. The Class teacher is named only for a child placed in a Section that has one; a child not placed yet shows their Class and its book list. With children at two schools, each school's guide is shown under its name.",
    "asBuilt": "Everything comes from GET /api/parent/guide, which reads parent_welcome_guides() (migration 20261006160000), self-scoped to the parent's own confirmed children. Only the newest book list of a Class is shown; the earlier ones stay with the school. The guide opens by itself only after a yes given in Rahat, so a parent who confirmed before step 11 finds it in the menu instead."
+  },
+  {
+   "route": "/parent/notices/[noticeId]",
+   "name": "The notice's title (the page heading)",
+   "area": "Parents",
+   "purpose": "One notice the school sent the family, opened from 'Waiting for you', 'For your information' or the bell: its words, who sent it and to whom, which of the children it is for, its deadline, how urgent it is, and Done or 'I know' when it needs the family.",
+   "shows": [
+    "'Home', back to the parent's home",
+    "'One moment.' while the notice loads",
+    "The notice's title as the heading; under it 'From Priya Principal Test, to Parents of 4-A \u00b7 29 October 2026 at 2:30 pm', 'For Aarav Test' (each child of the family it reached: 'For Arjun Sharma and Riya Sharma'), and with a deadline 'Deadline: 14 November 2026' or 'Deadline: 14 November 2026, about 6 days of work'",
+    "The notice's text, or 'No text beyond the title.'",
+    "Beside it, under 'What it asks of you': 'Urgent' with a small deep-red dot, 'Needs you' or 'For information'",
+    "A notice that needs the family, with a deadline: 'Press Done once you've done what it asks. It counts for your whole family.' and 'Done'; without one: 'Press I know once you've read it. It counts for your whole family.' and 'I know' ('Saving\u2026' while saving). Once a parent has pressed it, this one or the other: 'Done on 30 October 2026.' or 'Seen on 30 October 2026.' A notice for information has nothing to press",
+    "A withdrawn notice: 'Withdrawn by Priya Principal Test on 30 October 2026. Its text is no longer shown.', without its text or anything to press",
+    "A notice that wasn't sent to one of their children, or an address that names none: 'Couldn't load' and 'That notice wasn't sent to your family.'"
+   ],
+   "actions": [
+    {
+     "label": "(page opens)",
+     "does": "Loads the notice",
+     "calls": "app/api/parent/notices/[noticeId]",
+     "at": "app/parent/ParentNotice.tsx:47"
+    },
+    {
+     "label": "(page opens, the lists)",
+     "does": "Reads 'Waiting for you' and 'For your information' for the bell, and records the visit at each child's school",
+     "calls": "app/api/parent/waiting",
+     "at": "app/parent/ParentLists.tsx:49"
+    },
+    {
+     "label": "Done / I know",
+     "does": "Marks the notice done for the whole family: every child of the family it reached, and their other parent too. It leaves 'Waiting for you' and the bell at once, and the page says the day. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
+     "calls": "app/api/parent/notices/[noticeId]/done",
+     "at": "app/parent/ParentNotice.tsx:170"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Home",
+     "to": "/parent",
+     "when": null,
+     "at": "app/parent/ParentNotice.tsx:57"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:189",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Couldn't load' and 'That notice wasn't sent to your family.'",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5). A member of staff who is also a parent sees only the notices sent to their own children; the notices their school sent read on the staff side.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only the notices sent to their own confirmed children. A notice that reached two of their children is one notice, naming both, and one press counts for both and for the other parent. A notice for information has nothing to press, and a withdrawn one shows only that it was withdrawn.",
+   "asBuilt": "Everything comes from GET /api/parent/notices/[noticeId], which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds the notice's rows for each child into one (lib/notices/parent-items.ts). Done and 'I know' go to POST /api/parent/notices/[noticeId]/done, which runs mark_notice_done() for every child of the family it reached. Notices are text only until the file store (step 4), and in English. The sender is never told who has read it. Asking for a reply comes in the next part of the notices flow; nothing goes to a parent's phone or email until the phone apps."
   },
   {
    "route": "/privacy",
