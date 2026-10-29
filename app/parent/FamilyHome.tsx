@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { childPath, type ChildGroup } from "./parent-view";
 import { PARENT_COPY } from "./copy";
+import FamilyLists from "./FamilyLists";
 
 /**
  * The family, once the parent has confirmed it: each child is a door to their
@@ -18,6 +19,9 @@ import { PARENT_COPY } from "./copy";
  * Children are links, not buttons, now that each has an address: a parent can
  * keep their child's page open, send it to the other parent, or come back to it
  * from the browser's history.
+ *
+ * Above the list, "Waiting for you" and "For your information" for every child
+ * (FamilyLists.tsx; the owner, 29 October 2026), each item naming its child.
  */
 export default function FamilyHome({
   groups,
@@ -47,7 +51,11 @@ export default function FamilyHome({
         {PARENT_COPY.family.heading}
       </h1>
 
-      <div className="mt-8 flex flex-col gap-8">
+      <div className="mt-10">
+        <FamilyLists />
+      </div>
+
+      <div className="mt-14 flex flex-col gap-8">
         {groups.map((group) => (
           <section key={group.schoolId}>
             {/* No label at all when the school is unknown — never invented copy. */}

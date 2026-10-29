@@ -18,6 +18,11 @@
  * A list that could not be read shows "Couldn't load", never a bell with
  * nothing in it: a teacher must not be told nothing waits, or nothing is new,
  * when Rahat does not know.
+ *
+ * The same bell is on the parent side (app/parent/ParentSideMenu.tsx), which
+ * hands in its own Clear and "I know" (`clearFor`), because a parent clears
+ * through the parent endpoints, and its own "New" rule (`isNew`), because a
+ * family's children can be at more than one school.
  */
 
 import Link from "next/link";
@@ -27,6 +32,7 @@ import { BELL_COPY, bellCount, inBell, type WaitingItem } from "@/lib/waiting/it
 import { INFO_COPY, isNewTo, type InfoItem } from "@/lib/waiting/information";
 import { WaitingRow } from "./WaitingCard";
 import { InformationRow } from "./InformationCard";
+import ClearButton from "./ClearButton";
 import QuietLine from "./QuietLine";
 
 export type BellList = { today: string; items: WaitingItem[] };
@@ -37,6 +43,8 @@ export default function Bell({
   information,
   home,
   school,
+  clearFor,
+  isNew,
 }: {
   /** What waits for the person, in its order; null when it could not be read. */
   list: BellList | null;
@@ -44,8 +52,12 @@ export default function Bell({
   information: BellInformation | null;
   /** The person's home page, where the whole list is. */
   home: string;
-  /** The school in the address, for Clear. */
-  school: string;
+  /** The school in the address, for the staff side's Clear. */
+  school?: string;
+  /** The parent side's Clear, and its "I know" on an item that `clears`. */
+  clearFor?: (item: WaitingItem | InfoItem) => React.ReactNode;
+  /** Whether an item carries a "New" tag, when the start is not one time for every item. */
+  isNew?: (item: InfoItem) => boolean;
 }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -70,6 +82,9 @@ export default function Bell({
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [open]);
+
+  const clear = (item: WaitingItem | InfoItem) =>
+    clearFor ? clearFor(item) : school ? <ClearButton school={school} itemKey={item.key} what={item.what} /> : null;
 
   const count = list ? bellCount(list.items, list.today) : 0;
   const due = list ? list.items.filter((i) => inBell(i, list.today)) : [];
@@ -117,7 +132,7 @@ export default function Bell({
           ) : due.length > 0 ? (
             <ul className="flex flex-col gap-0.5 pb-2">
               {due.map((item) => (
-                <WaitingRow key={item.key} item={item} today={list.today} onOpen={() => setOpen(false)} />
+                <WaitingRow key={item.key} item={item} today={list.today} onOpen={() => setOpen(false)} clear={clear(item)} />
               ))}
             </ul>
           ) : (
@@ -134,8 +149,8 @@ export default function Bell({
                   <InformationRow
                     key={item.key}
                     item={item}
-                    isNew={isNewTo(item, information.newSince)}
-                    school={school}
+                    isNew={isNew ? isNew(item) : isNewTo(item, information.newSince)}
+                    clear={clear(item)}
                     onOpen={() => setOpen(false)}
                   />
                 ))}

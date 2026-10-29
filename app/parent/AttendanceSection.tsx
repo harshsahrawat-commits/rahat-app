@@ -56,7 +56,8 @@ export default function AttendanceSection({ studentId }: { studentId: string }) 
   }, [studentId, year]);
 
   return (
-    <section aria-labelledby="attendance-heading">
+    // "register" is where every item about the child's attendance opens (lib/waiting/child-attendance.ts).
+    <section id="register" aria-labelledby="attendance-heading" className="scroll-mt-6">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h2
           id="attendance-heading"

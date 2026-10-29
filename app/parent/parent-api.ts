@@ -1,3 +1,4 @@
+import type { FamilyLists } from "@/lib/parent/waiting";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -166,4 +167,27 @@ export function denyInvitation(schoolId: string): Promise<Loaded<string>> {
     (b) => String(b.message ?? ""),
     post({ schoolId }),
   );
+}
+
+/** The parent's two lists, as GET /api/parent/waiting answers them, with where each school's "New" tags start. */
+export type ParentLists = FamilyLists & { newSince: Record<string, string | null> };
+
+/**
+ * "Waiting for you" and "For your information", for every child, across every
+ * school (lib/parent/waiting.ts). Asking records the visit, so each page asks
+ * once as it opens (ParentLists.tsx).
+ */
+export function fetchWaiting(): Promise<Loaded<ParentLists>> {
+  return request("/api/parent/waiting", (b) => ({
+    today: String(b.today ?? ""),
+    children: (b.children ?? []) as ParentLists["children"],
+    waiting: (b.waiting ?? []) as ParentLists["waiting"],
+    information: (b.information ?? []) as ParentLists["information"],
+    newSince: (b.newSince ?? {}) as ParentLists["newSince"],
+  }));
+}
+
+/** The parent has seen an item ("I know", or Clear), so it leaves their lists for good. */
+export function clearListItem(schoolId: string, key: string): Promise<Loaded<null>> {
+  return request("/api/parent/cleared", () => null, post({ schoolId, key }));
 }

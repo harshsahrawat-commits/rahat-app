@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
 import ParentSideMenu from "./ParentSideMenu";
+import ParentListsProvider from "./ParentLists";
 import { PARENT_COPY } from "./copy";
 
 /**
@@ -14,6 +15,10 @@ import { PARENT_COPY } from "./copy";
  * assume a school membership the parent does not have, and the staff menu
  * leads to Students and the school's other places, which a parent has no
  * policy to read. Only the frame is shared (components/app/MenuFrame.tsx).
+ *
+ * The bell in the menu and the page beside it share one read of the
+ * parent's "Waiting for you" and "For your information" (ParentLists.tsx),
+ * made in the browser through /api/parent/waiting like every other fact.
  *
  * Not indexed: this is one family's register behind a session.
  *
@@ -46,11 +51,13 @@ export default async function ParentLayout({
   // read, so the menu shows the address they sign in with. min-w-0 lets a wide
   // page shrink beside the menu instead of pushing it away.
   return (
-    <div className="flex min-h-dvh">
-      <ParentSideMenu name={user.email || PARENT_COPY.menuName} startCollapsed={startCollapsed} />
-      <main id="main" className="min-w-0 flex-1">
-        {children}
-      </main>
-    </div>
+    <ParentListsProvider>
+      <div className="flex min-h-dvh">
+        <ParentSideMenu name={user.email || PARENT_COPY.menuName} startCollapsed={startCollapsed} />
+        <main id="main" className="min-w-0 flex-1">
+          {children}
+        </main>
+      </div>
+    </ParentListsProvider>
   );
 }

@@ -7,6 +7,10 @@
  * wine with a clock (Q3, option (a): three colour families, no amber). Every
  * state is also a word, never a colour alone (docs/product-look.md).
  *
+ * An item that asks only to be known, such as a child marked absent today,
+ * carries "I know" in place of its link (`clears`): the side drawing it hands
+ * that button in, as it does Clear (./InformationCard.tsx).
+ *
  * No hooks, so the home page draws it on the server and the bell's panel in
  * the browser.
  */
@@ -14,6 +18,10 @@
 import Link from "next/link";
 import { Clock } from "lucide-react";
 import { BELL_COPY, standing, whenWords, type WaitingItem } from "@/lib/waiting/items";
+
+/** The card's button: filled, as the one thing the card asks. */
+export const ACTION =
+  "inline-flex shrink-0 items-center justify-center min-h-[44px] px-5 rounded-md bg-primary text-on-primary text-[15px] font-medium hover:bg-primary-hover focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 function When({ item, today }: { item: WaitingItem; today: string }) {
   const place = standing(item, today);
@@ -41,7 +49,7 @@ function When({ item, today }: { item: WaitingItem; today: string }) {
 }
 
 /** The card on the home page: what, when, and its button. */
-export default function WaitingCard({ item, today }: { item: WaitingItem; today: string }) {
+export default function WaitingCard({ item, today, clear }: { item: WaitingItem; today: string; clear?: React.ReactNode }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
       <div className="min-w-0">
@@ -49,30 +57,41 @@ export default function WaitingCard({ item, today }: { item: WaitingItem; today:
         {item.detail ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{item.detail}</p> : null}
         <When item={item} today={today} />
       </div>
-      <Link
-        href={item.href}
-        aria-label={`${item.action}: ${item.what}`}
-        className="inline-flex shrink-0 items-center justify-center min-h-[44px] px-5 rounded-md bg-primary text-on-primary text-[15px] font-medium hover:bg-primary-hover focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-      >
-        {item.action}
-      </Link>
+      {item.clears ? (
+        clear
+      ) : (
+        <Link href={item.href} aria-label={`${item.action}: ${item.what}`} className={ACTION}>
+          {item.action}
+        </Link>
+      )}
     </li>
   );
 }
 
-/** The same item in the bell's list: the whole row opens it. */
-export function WaitingRow({ item, today, onOpen }: { item: WaitingItem; today: string; onOpen?: () => void }) {
+/** The same item in the bell's list: the whole row opens it, and "I know" sits beside an item that has one. */
+export function WaitingRow({
+  item,
+  today,
+  onOpen,
+  clear,
+}: {
+  item: WaitingItem;
+  today: string;
+  onOpen?: () => void;
+  clear?: React.ReactNode;
+}) {
   return (
-    <li>
+    <li className="flex items-start gap-1">
       <Link
         href={item.href}
         onClick={onOpen}
-        className="block rounded-lg px-3 py-2.5 transition-colors duration-150 hover:bg-text/[0.06] active:bg-text/[0.12] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+        className="block min-w-0 flex-1 rounded-lg px-3 py-2.5 transition-colors duration-150 hover:bg-text/[0.06] active:bg-text/[0.12] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       >
         <span className="block font-medium text-text text-[16px] leading-[1.4]">{item.what}</span>
         {item.detail ? <span className="block text-muted text-[14px] leading-[1.5]">{item.detail}</span> : null}
         <When item={item} today={today} />
       </Link>
+      {item.clears ? clear : null}
     </li>
   );
 }

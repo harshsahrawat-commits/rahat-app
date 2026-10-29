@@ -1,0 +1,81 @@
+"use client";
+
+/**
+ * The parent's "Waiting for you" and "For your information", read once as
+ * each page opens and shared by the bell in the side menu and the page
+ * itself, so the two never disagree (the staff side shares one read per
+ * request the same way, app/[school]/waiting.ts). Asking records the visit,
+ * as any staff page does (GET /api/parent/waiting).
+ *
+ * A read that failed is kept as a failure, never as empty lists: a parent
+ * must not be told nothing waits when Rahat does not know. "I know" and Clear
+ * take the item out here as soon as the endpoint has stored the clear, so the
+ * bell and the page drop it together.
+ *
+ * The tab title carries the bell's count, as on the staff side: "(1) Rahat".
+ */
+
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { BELL_COPY, bellCount } from "@/lib/waiting/items";
+import { clearListItem, fetchWaiting, type ParentLists } from "./parent-api";
+import type { Loaded } from "./parent-view";
+
+type ListsContext = {
+  /** Null while the first read is on its way. */
+  lists: Loaded<ParentLists> | null;
+  /** Stores the clear; the endpoint's refusal in its own words, or null once done. */
+  clear: (item: { schoolId: string; key: string }) => Promise<string | null>;
+};
+
+const Context = createContext<ListsContext>({ lists: null, clear: async () => null });
+
+/** The lists and the way to clear an item, for any part of a parent page. */
+export function useParentLists(): ListsContext {
+  return useContext(Context);
+}
+
+export default function ParentListsProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [lists, setLists] = useState<Loaded<ParentLists> | null>(null);
+
+  // Each page asks as it opens, so moving between a family's pages counts as
+  // being in Rahat and picks up a mark made in the meantime.
+  useEffect(() => {
+    let live = true;
+    void fetchWaiting().then((read) => {
+      if (live) setLists(read);
+    });
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
+
+  const count = lists?.ok ? bellCount(lists.value.waiting, lists.value.today) : 0;
+  useEffect(() => {
+    // The page's own title, without a count an earlier page left on it.
+    const base = document.title.replace(/^\(\d+\) /, "");
+    document.title = BELL_COPY.title(count, base);
+  }, [count, pathname]);
+
+  const clear = useCallback(async (item: { schoolId: string; key: string }) => {
+    const done = await clearListItem(item.schoolId, item.key);
+    if (!done.ok) return done.error;
+    const gone = (i: { schoolId: string; key: string }) => i.schoolId === item.schoolId && i.key === item.key;
+    setLists((now) =>
+      now?.ok
+        ? {
+            ok: true,
+            value: {
+              ...now.value,
+              waiting: now.value.waiting.filter((i) => !gone(i)),
+              information: now.value.information.filter((i) => !gone(i)),
+            },
+          }
+        : now,
+    );
+    return null;
+  }, []);
+
+  return <Context.Provider value={{ lists, clear }}>{children}</Context.Provider>;
+}

@@ -186,7 +186,7 @@ describe("the bell beside the Rahat name (the owner, 26 October 2026)", () => {
 
   it("lists For your information under what is waiting, never in the count, and says when it couldn't be read", () => {
     expect(bell).toMatch(/\{!information \? \(\s*<p[^>]*>\{INFO_COPY\.failed\}/);
-    expect(bell).toMatch(/isNew=\{isNewTo\(item, information\.newSince\)\}/);
+    expect(bell).toMatch(/isNew=\{isNew \? isNew\(item\) : isNewTo\(item, information\.newSince\)\}/);
     expect(bell).not.toMatch(/bellCount\([^)]*information/);
   });
 
@@ -225,6 +225,13 @@ describe("what the parents' menu holds", () => {
     expect(parentMenu).toMatch(/window\.addEventListener\(FAMILY_READ, onRead\)/);
     expect(parentMenu).toMatch(/void fetchChildren\(\)/);
     expect(parentMenu).toMatch(/if \(read\.ok\) setFamily\(/);
+  });
+
+  it("carries the bell too, read with the page's own lists, New by each school's last visit, cleared through the parent endpoint", () => {
+    expect(parentMenu).toMatch(/const \{ lists \} = useParentLists\(\)/);
+    expect(parentMenu).toMatch(/lists === null \? null : \(\s*<Bell/);
+    expect(parentMenu).toMatch(/isNew=\{\(item\) => isNewTo\(item, read\?\.newSince\[schoolOf\(item\)\] \?\? null\)\}/);
+    expect(parentMenu).toMatch(/clearFor=\{\(item\) => \(\s*<ListClearButton/);
   });
 
   it("carries no exclamation marks, no emoji and no curly apostrophes", () => {

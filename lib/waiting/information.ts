@@ -44,7 +44,7 @@ export function isNewTo(item: Pick<InfoItem, "arrivedAt">, newSince: string | nu
 }
 
 /** The items the person has not cleared, the newest first, a new array. */
-export function infoInOrder(items: readonly InfoItem[], cleared: ReadonlySet<string>): InfoItem[] {
+export function infoInOrder<T extends InfoItem>(items: readonly T[], cleared: ReadonlySet<string>): T[] {
   return items
     .filter((i) => !cleared.has(i.key))
     .sort(

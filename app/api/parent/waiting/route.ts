@@ -1,0 +1,125 @@
+import { NextResponse } from "next/server";
+import { resolveApiSession } from "@/lib/supabase/api-session";
+import { createRateLimiter } from "@/lib/rate-limit";
+import { addDays, todayInIndia } from "@/lib/attendance/register";
+import { clearedName, familyLists, possibleKeys, type FamilyChild } from "@/lib/parent/waiting";
+import type { ChildMark } from "@/lib/waiting/child-attendance";
+import { INFO_DAYS } from "@/lib/waiting/information";
+
+export const runtime = "nodejs";
+
+// Every parent page asks once as it opens (the bell is on all of them), so
+// it is sized like the attendance endpoint's, not like a write's.
+const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
+
+/** Keys per read of what was cleared, so a long list never makes an address too long to send. */
+const KEYS_PER_READ = 50;
+
+/**
+ * GET /api/parent/waiting — the parent's "Waiting for you" and "For your
+ * information", for every child they have confirmed, across every school,
+ * with each child's mark today (lib/parent/waiting.ts). The bell and every
+ * parent page read it; Android and iOS will too.
+ *
+ * WHOSE CHILDREN: the ones `parent_children_display()` names, as GET
+ * /api/parent/children lists them, read through the caller's own client, so
+ * row-level security still applies underneath. Their registers come from
+ * `parent_child_attendance()`, which carries the confirmation gate and never
+ * the teacher's note.
+ *
+ * READING IT RECORDS THE VISIT, as the staff side's layout does: note_visit()
+ * marks the parent as in Rahat at each of their children's schools now, and
+ * answers where that school's "New" tags start (migration 20261027120000).
+ *
+ * A failed read is a 502, never empty lists: a parent must not be told
+ * nothing waits when Rahat does not know.
+ */
+export async function GET(req: Request) {
+  const session = await resolveApiSession(req);
+  if (!session) {
+    return json({ ok: false, error: "Sign in again." }, 401);
+  }
+
+  const limit = limiter.check(session.user.id);
+  if (!limit.ok) {
+    const retryAfterSec = Math.max(1, Math.ceil(limit.retryAfterMs / 1000));
+    return json({ ok: false, error: "Too many at once. Wait a moment." }, 429, {
+      "Retry-After": String(retryAfterSec),
+    });
+  }
+
+  const { supabase } = session;
+  const today = todayInIndia();
+
+  const display = await supabase.rpc("parent_children_display");
+  if (display.error) return failed(session.user.id, display.error);
+  const ids = [...new Set((display.data ?? []).map((row) => row.student_id))];
+  if (ids.length === 0) return json({ ok: true, today, children: [], waiting: [], information: [], newSince: {} });
+
+  const students = await supabase
+    .from("students")
+    .select("id, full_name, school_id")
+    .in("id", ids)
+    .is("archived_at", null)
+    .order("full_name", { ascending: true });
+  if (students.error) return failed(session.user.id, students.error);
+  const children: FamilyChild[] = (students.data ?? []).map((s) => ({ id: s.id, fullName: s.full_name, schoolId: s.school_id }));
+  const schools = [...new Set(children.map((c) => c.schoolId))];
+
+  // Only the days the lists can hold: today and the 30 days of "For your information".
+  const first = addDays(today, -(INFO_DAYS - 1));
+  const [registers, visits] = await Promise.all([
+    Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
+    Promise.all(schools.map((s) => supabase.rpc("note_visit", { p_school_id: s }))),
+  ]);
+  const broken = [...registers, ...visits].find((r) => r.error);
+  if (broken) return failed(session.user.id, broken.error);
+
+  const marks = new Map<string, ChildMark[]>(
+    children.map((c, i) => [
+      c.id,
+      (registers[i]!.data ?? [])
+        .filter((row) => row.day >= first && row.day <= today)
+        .map((row) => ({ day: row.day, status: row.status, classLabel: row.class_label, markedAt: row.marked_at })),
+    ]),
+  );
+
+  // What the parent cleared, among these items only: cleared_items keeps
+  // every clear for ever, and row-level security shows each person their own.
+  const cleared = new Set<string>();
+  const keys = possibleKeys(children, marks, today);
+  for (const school of schools) {
+    const own = keys.filter((k) => k.schoolId === school).map((k) => k.key);
+    for (let i = 0; i < own.length; i += KEYS_PER_READ) {
+      const rows = await supabase
+        .from("cleared_items")
+        .select("item_key")
+        .eq("school_id", school)
+        .in("item_key", own.slice(i, i + KEYS_PER_READ));
+      if (rows.error) return failed(session.user.id, rows.error);
+      for (const r of rows.data ?? []) cleared.add(clearedName(school, r.item_key));
+    }
+  }
+
+  return json({
+    ok: true,
+    ...familyLists(children, marks, cleared, today),
+    newSince: Object.fromEntries(schools.map((s, i) => [s, visits[i]!.data ?? null])),
+  });
+}
+
+/** A read failed: never the parent's fault, so the rate slot goes back and the
+ *  answer is "couldn't load", never empty lists. */
+function failed(userId: string, error: unknown) {
+  limiter.forget(userId);
+  console.error("[parent/waiting] read failed:", error);
+  return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
+}
+
+/** Every parent response is private and uncacheable — one family's register. */
+function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "private, no-store", ...headers },
+  });
+}

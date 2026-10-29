@@ -63,6 +63,12 @@ export type WaitingItem = {
   href: string;
   /** The button's words: "Take attendance". */
   action: string;
+  /**
+   * The button says the person has seen it ("I know") and clears the item,
+   * instead of opening `href`: news that asks only to be known, such as a
+   * child marked absent today (./child-attendance.ts).
+   */
+  clears?: boolean;
 };
 
 /** The day the work should start: the deadline less the bell's window, or less the item's own lead. */
@@ -92,7 +98,7 @@ const RANK: Record<Standing, number> = { urgent: 0, soon: 1, later: 2 };
 const dateOf = (item: WaitingItem) => item.dueOn ?? item.arrivedOn;
 
 /** The list in its order, a new array. */
-export function inOrder(items: readonly WaitingItem[], today: string): WaitingItem[] {
+export function inOrder<T extends WaitingItem>(items: readonly T[], today: string): T[] {
   return [...items].sort(
     (a, b) =>
       RANK[standing(a, today)] - RANK[standing(b, today)] ||

@@ -587,6 +587,9 @@ describe("the parent surface's data path", () => {
       "parent_children_display",
       "parent_confirm_child",
       "parent_deny_links",
+      "cleared_items",
+      "person_state",
+      "note_visit",
     ];
     for (const file of files) {
       const source = readFileSync(file, "utf8");
