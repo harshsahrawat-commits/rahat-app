@@ -36,9 +36,10 @@
 --      hidden below five, for staff who read the test.
 --   §5 parent_child_results(child): a confirmed parent's shared results, as
 --      parent_child_marks gives them, with the class average (hidden below
---      five), when parents first saw the test, when a correction to this
---      child's mark reached them, and the test's session and term, for the
---      parent's chart and its every-session switch. parent_child_marks stays as it is: nothing
+--      five), the part of assessment in the school's words, when parents
+--      first saw the test, when a correction to this child's mark reached
+--      them, and the test's session and term, for the parent's chart and its
+--      every-session switch. parent_child_marks stays as it is: nothing
 --      calls it, and it is retired once the screens read this one.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. One new table, two new nullable
@@ -284,7 +285,7 @@ returns table (
 )
 language sql stable security definer set search_path = '' as $$
   with mine as (
-    select a.id, a.name, sub.name as subject, a.component, a.conducted_on, a.max_marks,
+    select a.id, a.school_id, a.name, sub.name as subject, a.component, a.conducted_on, a.max_marks,
            a.shared_with_parents_at, mk.obtained_marks, mk.status, mk.mark_changed_at,
            ses.name as session_name, t.name as term_name
     from public.marks mk
@@ -306,7 +307,17 @@ language sql stable security definer set search_path = '' as $$
     where r.step = 'shared' and r.assessment_id in (select m.id from mine m)
     group by r.assessment_id
   )
-  select m.id, m.name, m.subject, m.component, m.conducted_on, m.max_marks,
+  select m.id, m.name, m.subject,
+         -- The part of assessment in the school's words: its own label for
+         -- the code, else Rahat's, as the teacher's form lists them.
+         coalesce(
+           (select v.label from public.vocab v
+             where v.domain = 'assessment_component' and v.code = m.component
+               and (v.school_id = m.school_id or v.school_id is null)
+             order by v.school_id is null
+             limit 1),
+           m.component),
+         m.conducted_on, m.max_marks,
          m.obtained_marks, m.status,
          (select case when count(*) >= 5 then round(avg(o.obtained_marks), 1) end
             from public.marks o
@@ -323,6 +334,6 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 comment on function public.parent_child_results(uuid) is
-  'A confirmed parent''s view of one child''s results: only tests the teacher published and shared with parents, never archived ones, never notes; with the class average (empty below five marks, absent children not counted), when parents first saw the test, when this child''s mark was corrected after that and the correction was shared, and the session and term the test belongs to.';
+  'A confirmed parent''s view of one child''s results: only tests the teacher published and shared with parents, never archived ones, never notes; with the part of assessment in the school''s words, the class average (empty below five marks, absent children not counted), when parents first saw the test, when this child''s mark was corrected after that and the correction was shared, and the session and term the test belongs to.';
 revoke execute on function public.parent_child_results(uuid) from public, anon;
 grant execute on function public.parent_child_results(uuid) to authenticated;

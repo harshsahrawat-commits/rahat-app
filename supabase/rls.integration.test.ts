@@ -12802,6 +12802,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(children).toContain(s.stuPriA);
         await as(TPRI);
         const test = await newTest("Parents' results");
+        await client.query("update assessments set component = 'practical' where id = $1", [test.id]);
         // Four marks and one absent: below five marks, so no average yet.
         const others = children.filter((c) => c !== s.stuPriA);
         await giveMark(test.id, s.stuPriA, 14);
@@ -12828,18 +12829,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await results(GPAR)).toEqual([
           { test_id: test.id, obtained_marks: "14.00", class_average: marked >= 5 ? expect.any(String) : null, first: true, corrected: false },
         ]);
-        // The test's session and term, for the chart's every-session switch: the test has no term.
-        await as(GPAR);
-        const placed = await client.query<{ session_name: string; term_name: string | null }>(
-          "select session_name, term_name from parent_child_results($1) where test_id = $2",
-          [s.stuPriA, test.id],
-        );
+        // The test's session and term, for the chart's every-session switch (the test has no term),
+        // and its part of assessment in Rahat's words, then in the school's own once it has them.
+        const placed = async () => {
+          await as(GPAR);
+          return (
+            await client.query<{ component: string; session_name: string; term_name: string | null }>(
+              "select component, session_name, term_name from parent_child_results($1) where test_id = $2",
+              [s.stuPriA, test.id],
+            )
+          ).rows;
+        };
         await as(null);
         const session = await client.query<{ name: string }>(
           "select ses.name from assessments a join academic_sessions ses on ses.id = a.session_id where a.id = $1",
           [test.id],
         );
-        expect(placed.rows).toEqual([{ session_name: session.rows[0]!.name, term_name: null }]);
+        expect(await placed()).toEqual([{ component: "Practical", session_name: session.rows[0]!.name, term_name: null }]);
+        await as(null);
+        await client.query("insert into vocab (school_id, domain, code, label) values ($1, 'assessment_component', 'practical', 'Lab work')", [S1]);
+        expect((await placed())[0]!.component).toBe("Lab work");
         // Another family and the staff read nothing through it.
         for (const uid of [GPAR2, GPAR3, P1, TPRI]) {
           expect(await results(uid), uid).toEqual([]);
