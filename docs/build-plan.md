@@ -341,12 +341,20 @@ new member of staff or parent adds a space.
   (one per capability and two for the helper, one for the access fix, one for
   the loader, and each flow's own). Each touches the same shared files (the tenant-isolation suite, the
   checksum manifest, the generated types) and reaches the hosted database in
-  order with the owner's approval of one exact commit (`AGENTS.md`, "How a
-  change moves"). So migrations queue across all lanes; everything without a
+  order, one exact commit at a time (`AGENTS.md`, "How a change moves"). While
+  production holds no real school data, a Claude Code thread applies it itself
+  on the owner's standing approval, after testing its reverse (`CLAUDE.md`,
+  "Claude Code projects", the owner, 29 October 2026). So migrations queue across all lanes; everything without a
   migration runs side by side.
 - **Two lanes.** Two lanes of work that share no files run side by side
   (section 6.1). Inside a capability, the plan's side-by-side steps split
   between the two.
+- **Planning runs ahead of building.** The next flow's planning session with
+  the owner starts while the current flow is still building, in the thread kept
+  for planning or review, so a finished flow is followed at once by the next
+  one's agreed plan. Its questions reach the owner in the project chat,
+  together, each with its context and a recommendation (the owner, 29 October
+  2026).
 - **The same shape for every capability:** interfaces (its migration, alone,
   first), operations, the gate on NextGen, the screens side by side, the
   finish: a walkthrough in Chrome as each kind of person on a local production
@@ -395,11 +403,14 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
   worktree's files, which made them fail before it.
 - **One database change at a time, queued.** A lane that needs a migration
   waits its turn; the other lane carries on with work that needs none. Each
-  migration still reaches the hosted database only with the owner's approval of
-  one exact commit (section 5).
+  migration still reaches the hosted database one exact commit at a time, as
+  section 5 says.
 - **The other agent reviews.** Every pull request gets the other agent's
   review under `AGENTS.md`'s rules: Codex's automatic review on GitHub for what
-  Claude Code builds, and Claude's review for what Codex builds.
+  Claude Code builds, and Claude's review for what Codex builds. A Claude Code
+  thread merges its own pull request once Codex's review of the head commit is
+  clean and both checks are green, with no "merge" from the owner (`CLAUDE.md`,
+  "Claude Code projects", the owner, 29 October 2026).
 - **One Claude Code project per build step**, with a thread for each lane.
 
 **One after another**
