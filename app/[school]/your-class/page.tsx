@@ -1,0 +1,149 @@
+/**
+ * "Your Class": a Class teacher's own place for everything about their
+ * Section, in its own row of the side menu (the owner, 29 October 2026:
+ * "being a class teacher is a big responsibility, and they have to focus on
+ * their class to ensure every student is taken care of, performance is going
+ * well, and children are disciplined").
+ *
+ * Today it holds today's attendance with the way into the register, the
+ * children, each opening their page, and the Section's results: every
+ * subject's published tests, child by child (the Class teacher sees them by
+ * the 3 October rule; #64). Remarks, notices to the Section's parents,
+ * attendance across the session and the PTM join it as their flows are built
+ * (step-1 marks plan, "Later builds").
+ *
+ * Only someone who is a Class teacher today has it; a person with two
+ * Sections picks one (?section=). The school comes from the address (#34);
+ * every read that fails reaches the "couldn't load" screen (#75).
+ */
+
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { countDay, isAttendanceStatus, takesAttendance, todayInIndia, compareRoll } from "@/lib/attendance/register";
+import { staffForPage } from "@/lib/school/staff-actor";
+import { readData } from "@/lib/supabase/read-guard";
+import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import SectionResultsView from "../marks/SectionResultsView";
+import { readSectionResults } from "../marks/results";
+import { YOUR_CLASS_COPY as COPY } from "./copy";
+import { readMyClassSections } from "./read";
+
+export const metadata: Metadata = { title: COPY.tabTitle };
+
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
+
+export default async function YourClassPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ section?: string | string[] }>;
+}) {
+  const { school } = await params;
+  const { section: asked } = await searchParams;
+  const actor = await staffForPage(school);
+  if (!actor) notFound();
+  const sections = await readMyClassSections(actor);
+
+  if (sections.length === 0) {
+    return (
+      <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.heading}</h1>
+        <div className={`mt-4 ${PROSE}`}>
+          <p className="text-text text-[18px] leading-[1.55]">{COPY.notClassTeacher}</p>
+          <p className="mt-2 text-muted text-[18px] leading-[1.55]">{COPY.notClassTeacherHint}</p>
+        </div>
+      </section>
+    );
+  }
+
+  const chosen = sections.length === 1 ? sections[0] : sections.find((s) => s.id === asked);
+  if (!chosen) {
+    return (
+      <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.heading}</h1>
+        <p className="mt-3 text-text text-[20px]">{COPY.which}</p>
+        <ul className="mt-6 flex flex-wrap gap-3">
+          {sections.map((s) => (
+            <li key={s.id}>
+              <Link
+                href={`/${school}/your-class?section=${s.id}`}
+                className="flex min-h-[64px] min-w-[8rem] items-center rounded-md border border-border bg-bg px-4 py-3 text-[18px] font-medium text-text hover:border-muted hover:underline underline-offset-4 decoration-muted"
+              >
+                {s.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+
+  const { supabase, schoolId } = actor;
+  const today = todayInIndia();
+  const [placesRes, marksRes, results] = await Promise.all([
+    supabase
+      .from("enrollments")
+      .select("student_id, roll_no, students(full_name)")
+      .eq("school_id", schoolId)
+      .eq("section_id", chosen.id)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
+    supabase.from("attendance").select("student_id, status").eq("school_id", schoolId).eq("section_id", chosen.id).eq("day", today),
+    readSectionResults(actor, chosen.id),
+  ]);
+  const children = (readData(placesRes) ?? [])
+    .map((p) => ({ studentId: p.student_id, name: p.students?.full_name ?? "", rollNo: p.roll_no }))
+    .sort(compareRoll);
+  const statusOf = new Map((readData(marksRes) ?? []).map((m) => [m.student_id, m.status] as const));
+  const counts = countDay(
+    children.map((c) => {
+      const s = statusOf.get(c.studentId);
+      return s && isAttendanceStatus(s) ? s : null;
+    }),
+  );
+  const register = `/${school}/sections/${chosen.id}/attendance`;
+
+  return (
+    <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
+      <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.title(chosen.label)}</h1>
+
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+        <section aria-label={COPY.today}>
+          <h2 className={H2}>{COPY.today}</h2>
+          <p className="mt-3 text-text text-[18px] tabular-nums">{COPY.todayCounts(counts)}</p>
+          {children.length > 0 ? (
+            <Link
+              href={register}
+              className="mt-4 inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            >
+              {takesAttendance(actor) && counts.notMarked > 0 ? COPY.takeAttendance : COPY.seeAttendance}
+            </Link>
+          ) : null}
+        </section>
+
+        <section aria-label={COPY.children}>
+          <h2 className={H2}>{COPY.children}</h2>
+          <p className="mt-1 text-muted text-[15px]">{COPY.childrenCount(children.length)}</p>
+          <ol className="mt-3 grid gap-x-8 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+            {children.map((c) => (
+              <li key={c.studentId} className="flex min-h-[44px] items-center gap-3 text-[18px]">
+                <span className="w-10 shrink-0 text-[15px] tabular-nums text-muted">{c.rollNo ?? COPY.dash}</span>
+                <Link href={`/${school}/students/${c.studentId}`} className="text-text hover:underline underline-offset-4 decoration-muted">
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+
+      <section aria-label={COPY.results} className="mt-12">
+        <h2 className={H2}>{COPY.results}</h2>
+        <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{COPY.resultsHint}</p>
+        {results ? <SectionResultsView school={school} results={results} /> : null}
+      </section>
+    </section>
+  );
+}

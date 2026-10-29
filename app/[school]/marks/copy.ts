@@ -139,6 +139,24 @@ export const MARKS_COPY = {
     },
   },
 
+  results: {
+    heading: "Results",
+    tabTitle: (label: string) => `Results, ${label} — Rahat`,
+    hint: "Every subject's published tests. A test shows here once its teacher publishes it.",
+    noneYet: "No tests have been published for this class yet.",
+    noChildren: "No children are in this class today.",
+    roll: "Roll",
+    name: "Name",
+    outOf: (outOf: string) => `out of ${outOf}`,
+    average: "Class average",
+    averageLater: "After 5 marks",
+    absent: "Absent",
+    dash: "—",
+    childHeading: "Marks",
+    childColumns: { subject: "Subject", test: "Test", heldOn: "Held on", mark: "Mark", average: "Class average" },
+    markOutOf: (mark: string, outOf: string) => `${mark} out of ${outOf}`,
+  },
+
   refusals: {
     signIn: "Sign in again.",
     tryAgain: "Couldn't reach Rahat just now. Try again.",
