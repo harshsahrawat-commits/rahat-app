@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -27,9 +27,36 @@ const TIDY_UP = readFileSync(
   "utf8",
 );
 
-/** The SQL of one function as the migration defines it. */
+// Notices (20261029180000): "Send notices to parents", added to the
+// catalogue and to the Principal, Teacher and Office kinds after the access
+// rebuild. The rebuild's own lists are the catalogue without it.
+const NOTICES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261029180000_notices.sql"),
+  "utf8",
+);
+const ADDED_SINCE = ["notices.send"];
+const withoutAdded = (codes: readonly string[]) => codes.filter((c) => !ADDED_SINCE.includes(c));
+
+// Every migration, oldest first, to find the one that defines a function last.
+const MIGRATIONS_DIR = path.join(__dirname, "../../supabase/migrations");
+const ALL_MIGRATIONS = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"));
+
+/** The SQL of one function as the access rebuild defines it. */
 function fn(name: string, end = "\\$\\$;"): string {
   return MIGRATION.match(new RegExp(`function public\\.${name}[\\s\\S]*?${end}`))?.[0] ?? "";
+}
+
+/** The SQL of one function as the latest migration that defines it has it. */
+function latest(name: string, end = "\\$\\$;"): string {
+  const definition = new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?${end}`);
+  for (const sql of [...ALL_MIGRATIONS].reverse()) {
+    const found = sql.match(definition)?.[0];
+    if (found) return found;
+  }
+  return "";
 }
 const codesIn = (sql: string) => [...sql.matchAll(/'([a-z]+\.[a-z_]+)'/g)].map((m) => m[1]);
 
@@ -41,10 +68,11 @@ describe("the permission catalogue", () => {
 
   it("keeps exactly the codes the database knows, and none of the codes retired on 3 October", () => {
     const [current, retired] = fn("permission_code_is_known").split("Retired on 3 October 2026");
-    expect(codesIn(current ?? "")).toEqual([...PERMISSION_CODES]);
+    expect(codesIn(current ?? "")).toEqual(withoutAdded(PERMISSION_CODES));
     // Since the tidy-up the database knows the catalogue's codes and no others.
     const known = TIDY_UP.match(/function public\.permission_code_is_known[\s\S]*?\$\$;/)?.[0] ?? "";
-    expect(codesIn(known)).toEqual([...PERMISSION_CODES]);
+    expect(codesIn(known)).toEqual(withoutAdded(PERMISSION_CODES));
+    expect(codesIn(latest("permission_code_is_known"))).toEqual([...PERMISSION_CODES]);
     expect(codesIn(retired ?? "").sort()).toEqual(
       [
         "attendance.all",
@@ -62,7 +90,7 @@ describe("the permission catalogue", () => {
   });
 
   it("asks the database for the same codes, in the same order, as the screens show", () => {
-    expect(codesIn(fn("my_codes"))).toEqual([...PERMISSION_CODES]);
+    expect(codesIn(latest("my_codes"))).toEqual([...PERMISSION_CODES]);
     // The codes that reach one child or one Section are all the catalogue's.
     for (const name of ["codes_for_child", "codes_for_section"]) {
       const codes = codesIn(fn(name));
@@ -90,6 +118,7 @@ describe("the permission catalogue", () => {
     const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
     expect(notBuilt).toEqual([
       "pupils.place",
+      "notices.send",
       "documents.capture",
       "tasks.review",
       "reports.issue",
@@ -102,7 +131,7 @@ describe("the permission catalogue", () => {
   it("limits a teacher's ticks to the children in her care, except attendance", () => {
     expect(permission("attendance.mark")!.byReach).toBeUndefined();
     expect(permission("attendance.see")!.byReach).toBeUndefined();
-    for (const code of ["pupils.details", "pupils.family", "marks.see_published", "health.manage"]) {
+    for (const code of ["pupils.details", "pupils.family", "marks.see_published", "health.manage", "notices.send"]) {
       expect(permission(code)!.byReach, code).toBe(true);
     }
   });
@@ -137,7 +166,7 @@ describe("the default kinds", () => {
   });
 
   it("match the kinds the migration seeds into every school, code for code", () => {
-    const body = fn("seed_default_staff_kinds", "on conflict do nothing;");
+    const body = latest("seed_default_staff_kinds", "on conflict do nothing;");
     // One row per kind: (s, 'key', 'role', 'Name', 'description', array[...] | '{}'::text[], 'reach', bool)
     const rows = [
       ...body.matchAll(
@@ -168,10 +197,16 @@ describe("the default kinds", () => {
     expect(rows.length).toBe(DEFAULT_KINDS.length);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
-      expect(codesIn(codesSql!), key).toEqual([...kind.codes]);
+      expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes));
       expect(reach, key).toBe(kind.reach);
       expect(description!.replace(/''/g, "'"), key).toBe(kind.description);
     }
+    // Since then, every school's copy of the kinds that hold "Send notices to
+    // parents" by default gained it.
+    const added = NOTICES.match(/set codes = k\.codes \|\| array\['notices\.send'\]\s+where k\.built_in_key in \(([^)]*)\)/)?.[1] ?? "";
+    expect([...added.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(
+      DEFAULT_KINDS.filter((k) => k.codes.includes("notices.send")).map((k) => k.key),
+    );
   });
 
   it("names the five original kinds, each keeping its own role word", () => {

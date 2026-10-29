@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-26 at 28edb20
+verified: 2026-10-29 at 4e007cc
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -119,6 +119,7 @@ health from them, and the screens ask the database which codes a person holds.
 | `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
 | `marks.see_published` | See marks once the teacher has published them | by reach |
 | `health.manage` | See and record children's health information | by reach |
+| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`); no screen sends yet. Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210) |
 | `reports.issue`, `fees.manage`, `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |
 
@@ -154,10 +155,10 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Default kind | Typical designations | Ticks | Reach |
 | --- | --- | --- | --- |
 | Admin | School Administrator | set-up and staff only; see below | every child |
-| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | details, family, see attendance, see published marks, health; forms, Tasks and report cards when built | every child (an in-charge: their Classes) |
-| Teacher | PGT, TGT, PRT, NTT, PET | details, family, take and see attendance, enter marks, health; forms when built | the children they teach or look after |
+| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | details, family, see attendance, see published marks, health, send notices to parents; forms, Tasks and report cards when built | every child (an in-charge: their Classes) |
+| Teacher | PGT, TGT, PRT, NTT, PET | details, family, take and see attendance, enter marks, health, send notices to parents; forms when built | the children they teach or look after |
 | Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | details, family, see attendance, see published marks, health | every child |
-| Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks; forms and Tasks when built; no health | every child |
+| Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks, send notices to parents; forms and Tasks when built; no health | every child |
 | Accounts | Accountant, fee clerk | fees when built | every child |
 | Medical | nurse, doctor | health | every child |
 | Library and laboratory | Librarian, laboratory staff | library when built | every child |

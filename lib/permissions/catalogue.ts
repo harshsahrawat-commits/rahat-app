@@ -67,6 +67,17 @@ export const PERMISSIONS = [
   { code: "marks.enter", sentence: "Add tests and enter marks for the groups they teach, and publish them.", byReach: true },
   { code: "marks.see_published", sentence: "See marks once the teacher has published them.", byReach: true },
   { code: "health.manage", sentence: "See and record children's health information.", byReach: true },
+  // Reach follows responsibility (docs/build-plan.md, decision 6): the whole
+  // school for a kind that reaches every child, an in-charge's Classes, a
+  // Class teacher's Section, the teaching groups a teacher teaches, and one
+  // child's parents for anyone whose work reaches the child. Since migration
+  // 20261029180000; notices to staff need no tick (notice_audiences()).
+  {
+    code: "notices.send",
+    sentence: "Send notices to parents.",
+    byReach: true,
+    notBuilt: "No screen sends notices yet.",
+  },
   // The paperwork pipeline these two belong to was parked on 2 October 2026
   // (#210): the screens are gone and the database grants no one its tables.
   {
@@ -140,9 +151,11 @@ export type DefaultKind = {
 };
 
 /**
- * Rahat's ten defaults (the owner, 3 October 2026, #64). The database seeds
- * the same rows into every school (seed_default_staff_kinds), and "Back to
- * Rahat's default" on the Kinds screen writes these codes and reach back.
+ * Rahat's ten defaults (the owner, 3 October 2026, #64; "Send notices to
+ * parents" added to the Principal, Teacher and Office kinds on 29 October
+ * 2026). The database seeds the same rows into every school
+ * (seed_default_staff_kinds), and "Back to Rahat's default" on the Kinds
+ * screen writes these codes and reach back.
  *
  * The Admin holds only set-up and staff: the admin reads every record of the
  * school by being the admin (the database's schools_i_admin()) and changes
@@ -169,6 +182,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
       "attendance.see",
       "marks.see_published",
       "health.manage",
+      "notices.send",
       "documents.capture",
       "tasks.review",
       "reports.issue",
@@ -181,7 +195,16 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     name: "Teacher",
     description:
       "PGT, TGT, PRT, NTT and PET: takes any Section's attendance, enters and publishes the marks of the groups they teach, and sees the details, family and health of the children they teach or look after.",
-    codes: ["pupils.details", "pupils.family", "attendance.mark", "attendance.see", "marks.enter", "health.manage", "documents.capture"],
+    codes: [
+      "pupils.details",
+      "pupils.family",
+      "attendance.mark",
+      "attendance.see",
+      "marks.enter",
+      "health.manage",
+      "notices.send",
+      "documents.capture",
+    ],
     reach: "own",
   },
   {
@@ -199,7 +222,16 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     name: "Office",
     description:
       "Administrative officer, clerks, admissions and personnel: admits children; every child's details, family, attendance and published marks; no health.",
-    codes: ["pupils.details", "pupils.family", "pupils.admit", "attendance.see", "marks.see_published", "documents.capture", "tasks.review"],
+    codes: [
+      "pupils.details",
+      "pupils.family",
+      "pupils.admit",
+      "attendance.see",
+      "marks.see_published",
+      "notices.send",
+      "documents.capture",
+      "tasks.review",
+    ],
     reach: "school",
   },
   {

@@ -232,7 +232,16 @@ describe("the ticks of Rahat's default kinds (#64)", () => {
     });
     expect(await resetKindToDefault("sunrise", KIND)).toEqual({ ok: true, id: KIND });
     expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).toEqual({
-      codes: ["pupils.details", "pupils.family", "attendance.mark", "attendance.see", "marks.enter", "health.manage", "documents.capture"],
+      codes: [
+        "pupils.details",
+        "pupils.family",
+        "attendance.mark",
+        "attendance.see",
+        "marks.enter",
+        "health.manage",
+        "notices.send",
+        "documents.capture",
+      ],
       reach: "own",
       approved_by: STAFF,
     });
