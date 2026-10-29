@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ScrollToHash from "@/components/app/ScrollToHash";
 import { PROSE } from "@/lib/page-frame";
 import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
@@ -289,6 +290,8 @@ export default async function StaffPage({
           subjects={subjects}
         />
       </div>
+      {/* "Open Staff" on a Class teacher card names #class-teachers. */}
+      <ScrollToHash />
     </div>
   );
 }

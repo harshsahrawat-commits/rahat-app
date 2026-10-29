@@ -4439,7 +4439,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/staff/page.tsx:242",
+     "at": "app/[school]/admin/staff/page.tsx:243",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -4449,7 +4449,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/classes?session=${encodeURIComponent(shown.id)}",
      "pattern": "/*/admin/classes",
-     "at": "app/[school]/admin/staff/page.tsx:271",
+     "at": "app/[school]/admin/staff/page.tsx:272",
      "from": "screen",
      "targets": [
       "/[school]/admin/classes"
@@ -4683,12 +4683,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/page.tsx:71",
+     "at": "app/[school]/admin/staff/page.tsx:72",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/staff/page.tsx:42",
+     "at": "app/[school]/admin/staff/page.tsx:43",
      "from": "screen"
     },
     {

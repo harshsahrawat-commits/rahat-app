@@ -2619,13 +2619,13 @@
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/staff/page.tsx:240"
+     "at": "app/[school]/admin/staff/page.tsx:241"
     },
     {
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/staff/page.tsx:269",
+     "at": "app/[school]/admin/staff/page.tsx:270",
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
@@ -2718,7 +2718,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/staff/page.tsx:71",
+     "at": "app/[school]/admin/staff/page.tsx:72",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
