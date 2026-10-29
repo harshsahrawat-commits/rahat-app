@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-26 at 28edb20
+verified: 2026-10-29 at 6051f3b
 ---
 
 # How Rahat understands a school
@@ -592,6 +592,26 @@ next Section. A year-end promotion screen is designed but not built yet
   correct one. **Share with parents** comes after publishing, and unpublishing
   withdraws it ([the access rule](#the-access-rule-as-decided-on-3-october-2026);
   #64). No screen adds tests or marks yet.
+- **Publish needs every child marked** (step 1's marks flow, migration
+  `20261030120000`): a teacher's Publish is refused while a child of the group,
+  on the test's day, has neither a mark nor "absent" (`publish_needs_every_mark`).
+  Rahat's own loads of past tests are not held to it.
+- **Marks due by.** A test can carry the day its marks are due
+  (`assessments.marks_due_on`), as the principal or another authority gave it
+  to the teacher (the owner, 29 October 2026); never before the test is held,
+  frozen once published. The screens count a week after the test when it is
+  empty.
+- **Rahat keeps every release.** Each Publish, Unpublish, Share and Un-share is
+  written by the database to `assessment_releases`, with who and when, and never
+  changed, so unpublishing no longer loses when parents first saw a test.
+  When a mark (a number, or absent) last changed is stamped on it
+  (`marks.mark_changed_at`), so a parent can be told a shared mark was
+  corrected.
+- **The class average** comes from the database for the whole group:
+  `test_average(test)` for staff who read the test, and, for a confirmed parent,
+  `parent_child_results(child)`, which adds when parents first saw each test and
+  when a correction to their child's mark reached them. Both leave it empty below
+  five marks and count no absent child.
 - One mark for each child for each test: a number out of the test's maximum, or
   "absent", as today.
 - **A pass decision uses the applicable reviewed scheme.** The stored school-wide

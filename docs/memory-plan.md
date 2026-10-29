@@ -91,8 +91,11 @@ later the agent.
 - **Two new tables in Rahat**, one row per version, under the same row rules as
   marks and health: `personal_memory` (the diary) and `record_notes` (the shared
   file). Plus a per-person state row (`last_seen_at`) and a release history for
-  tests, because unpublishing a test today wipes its publish and share dates
-  (`supabase/migrations/20261003180000_access_rule_in_force.sql:767-783`).
+  tests, because unpublishing a test wiped its publish and share dates
+  (`supabase/migrations/20261003180000_access_rule_in_force.sql:767-783`). The
+  release history is built: `assessment_releases`, every Publish, Unpublish,
+  Share and Un-share with who and when, written by the database and never
+  changed (migration `20261030120000`, step 1's marks flow).
 - **Each row carries** when it was noted (set by Rahat), when it is about (the
   person picks, today by default), until when (empty while it holds), where it
   came from (the page or action; later the agent), its version links, and the
@@ -200,7 +203,8 @@ owner in the local environment.
 ## 4. Build order (a dependency order, no dates)
 
 1. **Interfaces** (one pull request, one migration): the two tables, the
-   per-person state row, the test release history, the database functions the
+   per-person state row, the test release history (both since built: #401 and
+   step 1's marks flow), the database functions the
    screens ask (`my_memory_list`, `memory_about`, `child_timeline`,
    `changes_since`, `place_as_of`), the row rules, the namespace names, and
    their tenant-isolation tests. Everything else is written against these
