@@ -8,13 +8,14 @@
  * because it asks nothing of the person (docs/product-look.md).
  *
  * No hooks of its own, so the home page draws it on the server and the
- * bell's panel in the browser; Clear is its own small client part.
+ * bell's panel in the browser. Clear is its own small client part, handed in
+ * by the side drawing it: the staff side's server action (./ClearButton.tsx)
+ * or the parent side's endpoint (app/parent/ListClearButton.tsx).
  */
 
 import { Fragment } from "react";
 import Link from "next/link";
 import { INFO_COPY, keepHyphenatedWhole, type InfoItem } from "@/lib/waiting/information";
-import ClearButton from "./ClearButton";
 
 /** A line whose hyphenated words never break at the hyphen: "mid-session", "4-A". */
 function Line({ text }: { text: string }) {
@@ -38,7 +39,7 @@ function NewTag() {
 }
 
 /** The card on the home page: what, the second line, its link and Clear. */
-export default function InformationCard({ item, isNew, school }: { item: InfoItem; isNew: boolean; school: string }) {
+export default function InformationCard({ item, isNew, clear }: { item: InfoItem; isNew: boolean; clear: React.ReactNode }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
       <div className="min-w-0">
@@ -62,7 +63,7 @@ export default function InformationCard({ item, isNew, school }: { item: InfoIte
         >
           {item.action}
         </Link>
-        <ClearButton school={school} itemKey={item.key} what={item.what} />
+        {clear}
       </div>
     </li>
   );
@@ -72,12 +73,12 @@ export default function InformationCard({ item, isNew, school }: { item: InfoIte
 export function InformationRow({
   item,
   isNew,
-  school,
+  clear,
   onOpen,
 }: {
   item: InfoItem;
   isNew: boolean;
-  school: string;
+  clear: React.ReactNode;
   onOpen?: () => void;
 }) {
   return (
@@ -99,7 +100,7 @@ export function InformationRow({
           </span>
         ) : null}
       </Link>
-      <ClearButton school={school} itemKey={item.key} what={item.what} />
+      {clear}
     </li>
   );
 }

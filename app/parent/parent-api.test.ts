@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FAMILY_READ,
   UNREACHABLE,
+  clearListItem,
   confirmChild,
   denyInvitation,
   fetchChild,
   fetchChildren,
   fetchGuide,
   fetchPending,
+  fetchWaiting,
 } from "./parent-api";
 
 /**
@@ -196,5 +198,34 @@ describe("the parent's no", () => {
       ok: false,
       error: "Couldn't save that right now. Try again in a moment.",
     });
+  });
+});
+
+describe("the parent's two lists", () => {
+  it("asks /api/parent/waiting, uncached, and hands on the lists and each school's New start", async () => {
+    const lists = {
+      today: "2026-10-29",
+      children: [{ studentId: "c1", schoolId: "s1", today: { kind: "not_marked" } }],
+      waiting: [{ key: "absent:c1:2026-10-29", schoolId: "s1", studentId: "c1" }],
+      information: [],
+      newSince: { s1: null },
+    };
+    respond({ ok: true, ...lists });
+    expect(await fetchWaiting()).toEqual({ ok: true, value: lists });
+    expect(calls[0]!.url).toBe("/api/parent/waiting");
+    expect(lastInit().cache).toBe("no-store");
+  });
+
+  it("hands back the endpoint's refusal unchanged, never empty lists", async () => {
+    respond({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
+    expect(await fetchWaiting()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+  });
+
+  it("posts the item's school and key to clear it", async () => {
+    respond({ ok: true });
+    expect(await clearListItem("s1", "absent:c1:2026-10-29")).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/cleared");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ schoolId: "s1", key: "absent:c1:2026-10-29" });
   });
 });

@@ -1010,19 +1010,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -1140,13 +1140,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -1299,19 +1299,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -1429,13 +1429,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -1685,19 +1685,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -1815,13 +1815,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -2107,19 +2107,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -2237,13 +2237,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -2497,19 +2497,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -2627,13 +2627,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -2847,13 +2847,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "screen"
     },
     {
@@ -2895,19 +2895,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -3232,19 +3232,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -3362,13 +3362,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -3626,19 +3626,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -3756,13 +3756,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -4035,19 +4035,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -4165,13 +4165,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -4500,19 +4500,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -4630,13 +4630,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -5017,19 +5017,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -5147,13 +5147,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -5432,19 +5432,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -5562,13 +5562,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -5857,19 +5857,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -5987,13 +5987,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -6300,19 +6300,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -6420,13 +6420,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -6674,19 +6674,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -6794,13 +6794,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -7031,19 +7031,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -7151,13 +7151,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -7351,19 +7351,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -7471,13 +7471,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -7659,19 +7659,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -7779,13 +7779,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -7966,19 +7966,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -8086,13 +8086,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -8301,19 +8301,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -8421,13 +8421,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -8663,19 +8663,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -8783,13 +8783,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -9003,19 +9003,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -9123,13 +9123,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -9333,19 +9333,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -9453,13 +9453,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -9625,19 +9625,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -9745,13 +9745,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -9952,19 +9952,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -10072,13 +10072,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -10283,19 +10283,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -10413,13 +10413,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -10561,7 +10561,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:189",
+     "at": "app/[school]/page.tsx:195",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -10570,25 +10570,25 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "screen"
     },
     {
@@ -10624,7 +10624,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
@@ -10748,27 +10748,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:67",
+     "at": "app/[school]/page.tsx:68",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:82",
+     "at": "app/[school]/page.tsx:83",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:66",
+     "at": "app/[school]/page.tsx:67",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:69",
+     "at": "app/[school]/page.tsx:70",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:185",
+     "at": "app/[school]/page.tsx:191",
      "from": "screen"
     },
     {
@@ -10921,19 +10921,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -11041,13 +11041,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -11218,19 +11218,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -11348,13 +11348,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -11561,19 +11561,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -11681,13 +11681,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -11869,19 +11869,19 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:150",
+     "at": "components/app/Bell.tsx:165",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "from": "layout"
     },
     {
@@ -11999,13 +11999,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -12333,7 +12333,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:66",
+     "at": "app/parent/ChildDashboard.tsx:78",
      "from": "screen",
      "targets": [
       "/parent"
@@ -12343,6 +12343,30 @@
      "kind": "push",
      "computed": "leaveFor",
      "at": "app/parent/FamilyGate.tsx:58",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:60",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:87",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:63",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "screen"
     },
     {
@@ -12369,7 +12393,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:57",
+     "at": "app/parent/ParentSideMenu.tsx:84",
      "from": "layout",
      "targets": [
       "/parent"
@@ -12379,7 +12403,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:80",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -12389,7 +12413,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:84",
+     "at": "app/parent/ParentSideMenu.tsx:111",
      "from": "layout",
      "targets": [
       "/app"
@@ -12398,18 +12422,24 @@
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:72",
+     "at": "app/parent/ParentSideMenu.tsx:99",
      "from": "layout"
     },
     {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:165",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -12437,11 +12467,21 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
     }
    ],
    "actions": [
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
     {
      "action": "auth.signOut",
      "at": "components/app/SignOutButton.tsx:23",
@@ -12500,7 +12540,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:57",
+     "at": "app/parent/ParentSideMenu.tsx:84",
      "from": "layout",
      "targets": [
       "/parent"
@@ -12510,7 +12550,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:80",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -12520,7 +12560,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:84",
+     "at": "app/parent/ParentSideMenu.tsx:111",
      "from": "layout",
      "targets": [
       "/app"
@@ -12529,18 +12569,36 @@
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:72",
+     "at": "app/parent/ParentSideMenu.tsx:99",
      "from": "layout"
     },
     {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:165",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:60",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:87",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -12552,6 +12610,18 @@
      "kind": "link",
      "computed": "href",
      "at": "components/app/MenuFrame.tsx:163",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:63",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -12568,11 +12638,21 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
     }
    ],
    "actions": [
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
     {
      "action": "auth.signOut",
      "at": "components/app/SignOutButton.tsx:23",
@@ -12628,7 +12708,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:57",
+     "at": "app/parent/ParentSideMenu.tsx:84",
      "from": "layout",
      "targets": [
       "/parent"
@@ -12638,7 +12718,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:80",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -12648,7 +12728,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:84",
+     "at": "app/parent/ParentSideMenu.tsx:111",
      "from": "layout",
      "targets": [
       "/app"
@@ -12657,18 +12737,36 @@
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:72",
+     "at": "app/parent/ParentSideMenu.tsx:99",
      "from": "layout"
     },
     {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:165",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:60",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:87",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -12680,6 +12778,18 @@
      "kind": "link",
      "computed": "href",
      "at": "components/app/MenuFrame.tsx:163",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:63",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:86",
      "from": "layout"
     }
    ],
@@ -12696,7 +12806,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
     }
    ],
@@ -12720,6 +12835,11 @@
      "action": "my-details.updateMyDetails",
      "at": "components/app/MyDetailsForm.tsx:12",
      "from": "screen"
+    },
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
     },
     {
      "action": "auth.signOut",
@@ -12765,7 +12885,7 @@
     {
      "kind": "push",
      "computed": "childPath(onlyChildId)",
-     "at": "app/parent/FamilyHome.tsx:33",
+     "at": "app/parent/FamilyHome.tsx:37",
      "from": "screen"
     },
     {
@@ -12786,9 +12906,33 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:60",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:87",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:63",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:86",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:57",
+     "at": "app/parent/ParentSideMenu.tsx:84",
      "from": "layout",
      "targets": [
       "/parent"
@@ -12798,7 +12942,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:80",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -12808,7 +12952,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:84",
+     "at": "app/parent/ParentSideMenu.tsx:111",
      "from": "layout",
      "targets": [
       "/app"
@@ -12817,18 +12961,24 @@
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:72",
+     "at": "app/parent/ParentSideMenu.tsx:99",
      "from": "layout"
     },
     {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
      "from": "layout",
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:165",
+     "from": "layout"
     },
     {
      "kind": "link",
@@ -12856,7 +13006,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
      "from": "layout"
     }
    ],
@@ -12865,6 +13020,11 @@
      "action": "auth.signOut",
      "at": "app/parent/DeniedScreen.tsx:3",
      "from": "screen"
+    },
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
     },
     {
      "action": "auth.signOut",

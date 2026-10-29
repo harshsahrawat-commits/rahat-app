@@ -41,6 +41,7 @@ import { BELL_COPY } from "@/lib/waiting/items";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import WaitingCard from "@/components/app/WaitingCard";
 import InformationCard from "@/components/app/InformationCard";
+import ClearButton from "@/components/app/ClearButton";
 import QuietLine from "@/components/app/QuietLine";
 import { readResponsibilityKinds } from "./admin/staff/read";
 import { readStaffWork } from "./admin/staff/work-read";
@@ -157,7 +158,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             {information.items.length > 0 ? (
               <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
                 {information.items.map((item) => (
-                  <InformationCard key={item.key} item={item} isNew={isNewTo(item, information.newSince)} school={school} />
+                  <InformationCard
+                    key={item.key}
+                    item={item}
+                    isNew={isNewTo(item, information.newSince)}
+                    clear={<ClearButton school={school} itemKey={item.key} what={item.what} />}
+                  />
                 ))}
               </ul>
             ) : (

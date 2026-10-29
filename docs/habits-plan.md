@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-29 at b2b75ba
+verified: 2026-10-29 at e207b6b
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -88,8 +88,9 @@ is surveillance, and the people Rahat is for would be right to distrust it.
 Who may read the record: the person alone, on their own page; not a colleague,
 not the principal, not the admin, the same rule as the diary (the memory plan,
 decision 3); the Rahat team on the database for support. Parents are outside
-this capability in its first version (decision 13): nothing is recorded about a
-parent's visits and nothing on the parent side adapts.
+this capability in its first version (decision 13): nothing on the parent side
+adapts, and the one thing kept about a parent's visits is the "last looked" mark
+that dates their "New" tags, as for staff.
 
 **The five places that may change, each with a by-hand version first.** The
 owner's intent is that every flow is designed so a person can do it by hand;
@@ -152,8 +153,9 @@ since 26 October 2026: the Rahat name to the home page, Home, Students,
 Admissions for whoever admits children, School set-up for the admin, then the
 person's name, My details and Sign out
 ([SideMenu.tsx](../components/app/SideMenu.tsx);
-[product look](product-look.md), "The side menu"); parents have only the name
-menu until their side menu is built. The Quick slot's home is the menu's top
+[product look](product-look.md), "The side menu"); parents have their own side
+menu since the same day, with Home, each child, the Welcome guide and the bell
+([ParentSideMenu.tsx](../app/parent/ParentSideMenu.tsx)), and nothing on it adapts. The Quick slot's home is the menu's top
 group, where Slack keeps Starred and Notion keeps Favorites; the fixed groups
 below it never change. The slots use what the design system has: the card, the 15px muted
 line, a text button, no new colour, no badge, Lucide icons when they arrive.
@@ -165,7 +167,7 @@ line, a text button, no new colour, no badge, Lucide icons when they arrive.
 | Class teacher of 8-B, teaches Maths to 7-C | The home page with "Your class: 8-B" in "Waiting for you", today's count and Take attendance ([page.tsx](../app/[school]/page.tsx), [register-item.ts](../lib/waiting/register-item.ts)); the another-class chooser; Students; a child's page by the access rule; "For your information" with the children new to her classes | 8-B's register leads at 8:10; 7-C first in the chooser on Tuesdays; Recent children; a pinned register | Remarks after the last bell, the owner's own example: no remarks table or screen exists. Marks entry and Publish at the usual time: the database is complete ([access rule](../supabase/migrations/20261003180000_access_rule_in_force.sql)), no screen reads or writes it. Her teaching-group pages |
 | The office | Applications with filters, each application, Accept, claims, lists, draws, questions; Admit a child; Students; a child's record with the parent's sign-in; the home page's "Waiting for you" with "New applications", "Questions from parents" and "Checking claims" for each entry Class ([admissions-items.ts](../lib/waiting/admissions-items.ts)) | Filters remembered; in season Quick holds Applications, Questions and Admit a child, and the day's work says "4 waiting"; out of season those fade and Students leads. Season is read from the usage itself, not from a setting | Moving or withdrawing a child (database functions, no screen); documents on a child; notices; fees |
 | The principal | Find a child; details, family and health. The home page shows "All clear" under "Waiting for you" and lists what they hold under "Your responsibilities" ([page.tsx](../app/[school]/page.tsx)) | Recent children; a pin or two. Thin | What the principal's responsibilities bring to the home page (decision 15); attendance across Sections (the "see any Section's attendance" tick is used by no screen); published marks |
-| A parent | Confirm the children, each child's page (register and details), the welcome guide, My details | Nothing (decision 13) | Results, remarks and notices (the parents' dashboard builds 2 to 5); then this capability returns to the parent side |
+| A parent | Confirm the children, each child's page (today's mark, "Waiting for you" with a child marked absent today, "For your information" with the absences of the last 30 days, the register and details), the bell, the welcome guide, My details | Nothing (decision 13) | Results, remarks and notices (the parents' dashboard builds 2 to 5); then this capability returns to the parent side |
 | The admin | School set-up (11 screens), with the set-up's gaps in "Waiting for you" at its top, on the home page and in the bell ([setup-items.ts](../lib/waiting/setup-items.ts)); Students, Admissions | Recent staff and Classes; Quick holds Staff and Who teaches what around a session's start; the session and Class last viewed are remembered in Subjects. The admin sees nobody else's habits | Nothing in particular; the gaps list is capability 2's |
 
 **The flows that must exist for the full picture.** Remarks; the tests and
@@ -276,7 +278,7 @@ screens and run as the first part of step 5.
 | 10 | The habits page | Two exits kept apart, "Stop changing my screens" and "Forget everything"; "Put it back" (one placement) worded apart from "Forget this" (the habit) |
 | 11 | The gate | The planted-habits fixture, then a week with a few real teachers as the simplicity check, not a study of an age group |
 | 12 | Who sees the no-names usage view | The Rahat team only; in a small school a count by kind is a count by person |
-| 13 | Parents in version 1 | Out entirely: nothing adapts on the parent side and nothing is recorded about a parent's visits; revisit when results, remarks and notices exist |
+| 13 | Parents in version 1 | Out entirely: nothing adapts on the parent side. The one record of a parent's visits is the "last looked" mark in `person_state` that dates their "New" tags, the same as staff, written when a parent page asks for its lists (`/api/parent/waiting`, the owner's approval of the parents' lists, 29 October 2026); it is not a usage record. Revisit when results, remarks and notices exist |
 | 14 | Telling people during the month | One line on the habits page only; nothing on the home page |
 | 15 | Default arrangement | Rahat's own fixed home page, the same in every school; no admin-set default pins in version 1. Changed on 26 October 2026 (the owner): one home for every member of staff, not one per kind of account, which Rahat fills from what the person holds (their responsibilities, their teaching and their kind's ticks); Rahat decides what each responsibility brings, and the admin only assigns them. That home is the manual flow this capability learns on top of |
 | 16 | The page's name | "How Rahat arranges your screens" |

@@ -130,89 +130,116 @@
   },
   {
    "file": "components/app/Bell.tsx",
-   "name": "The bell beside the Rahat name on the staff side menu: its count and the panel it opens beside the menu, with what is waiting and, under it, For your information",
+   "name": "The bell beside the Rahat name on both side menus, staff and parent: its count and the panel it opens beside the menu, with what is waiting and, under it, For your information",
    "leadsTo": [
     {
      "label": "Go to your home page (the foot of the bell's panel)",
      "to": "/[school]",
      "when": "Every member of staff, from the panel",
-     "at": "components/app/Bell.tsx:150"
+     "at": "components/app/Bell.tsx:165"
+    },
+    {
+     "label": "Go to your home page (the foot of the bell's panel)",
+     "to": "/parent",
+     "when": "Every parent, from the panel",
+     "at": "components/app/Bell.tsx:165"
     }
    ]
   },
   {
    "file": "components/app/WaitingCard.tsx",
-   "name": "An item of Waiting for you, as a card on the home page and at the top of School set-up, and as a row in the bell's panel",
+   "name": "An item of Waiting for you, as a card on the home page, at the top of School set-up and on a parent's pages, and as a row in the bell's panel",
    "leadsTo": [
     {
      "label": "Take attendance (the card's button, on the home page and School set-up's overview)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "On the home page, someone with a register, admissions work or a set-up gap waiting; on School set-up's overview, the admin with a set-up gap",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "each item leads where its work is done: a register, the new applications, the questions from parents, a Class's claims to check, or the set-up area that closes a gap"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Every page of the staff side, someone with a register, admissions work or a set-up gap waiting",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its work is done: a register, the new applications, the questions from parents, a Class's claims to check, or the set-up area that closes a gap"
+    },
+    {
+     "label": "[an item] (a row in the bell's panel, on the parent side)",
+     "to": "/parent/children/[studentId]",
+     "when": "Every page of the parent side, a parent whose child was marked absent today (on the page, 'I know' takes the card's button's place)",
+     "at": "components/app/WaitingCard.tsx:86",
+     "toNote": "the child's page, at the register (#register)"
     }
    ]
   },
   {
    "file": "components/app/InformationCard.tsx",
-   "name": "An item of For your information, as a card on the home page and as a row in the bell's panel",
+   "name": "An item of For your information, as a card on the home page and on a parent's pages, and as a row in the bell's panel",
    "leadsTo": [
     {
      "label": "Open the record (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
      "when": "On the home page, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:59",
+     "at": "components/app/InformationCard.tsx:60",
      "toNote": "each item leads where there is more to see: today, a new child's record"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Every page of the staff side, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:86",
+     "at": "components/app/InformationCard.tsx:87",
      "toNote": "each item leads where there is more to see: today, a new child's record"
+    },
+    {
+     "label": "See the register (the card's button, on a parent's pages)",
+     "to": "/parent/children/[studentId]",
+     "when": "A parent whose child was absent on an earlier day in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60",
+     "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
+     "to": "/parent/children/[studentId]",
+     "when": "Every page of the parent side, a parent whose child was absent on an earlier day in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87",
+     "toNote": "the child's page, at the register (#register)"
     }
    ]
   },
   {
    "file": "app/parent/ParentSideMenu.tsx",
-   "name": "Parent side menu, down the left of every parent page",
+   "name": "Parent side menu, down the left of every parent page, with the bell beside the Rahat name",
    "leadsTo": [
     {
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:57"
+     "at": "app/parent/ParentSideMenu.tsx:84"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:62"
+     "at": "app/parent/ParentSideMenu.tsx:89"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:72"
+     "at": "app/parent/ParentSideMenu.tsx:99"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:80"
+     "at": "app/parent/ParentSideMenu.tsx:107"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:84"
+     "at": "app/parent/ParentSideMenu.tsx:111"
     }
    ]
   },
@@ -398,7 +425,7 @@
      "label": "automatic redirect",
      "to": "/sign-in",
      "when": "Nobody is signed in",
-     "at": "app/parent/layout.tsx:40"
+     "at": "app/parent/layout.tsx:45"
     }
    ]
   },
@@ -610,13 +637,13 @@
      "label": "A card's button in Waiting for you (Take attendance, Open applications, Answer questions, Check claims)",
      "does": "Opens where that work is done: the register for that class, the new applications, the questions from parents, or that Class's claims to check",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:53"
+     "at": "components/app/WaitingCard.tsx:63"
     },
     {
      "label": "Open the record (an item in For your information)",
      "does": "Opens the new child's record",
      "calls": null,
-     "at": "components/app/InformationCard.tsx:59"
+     "at": "components/app/InformationCard.tsx:60"
     },
     {
      "label": "Clear (an item in For your information, on the home page and in the bell's panel)",
@@ -628,7 +655,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:138"
+     "at": "app/[school]/page.tsx:139"
     },
     {
      "label": "Class (Choose a class)",
@@ -672,110 +699,110 @@
      "label": "Open the record (an item in For your information)",
      "to": "/[school]/students/[studentId]",
      "when": "a child who joined the school, or moved into the person's class or teaching groups, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:59"
+     "at": "components/app/InformationCard.tsx:60"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Side menu, from the bell, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:86"
+     "at": "components/app/InformationCard.tsx:87"
     },
     {
      "label": "Take attendance (a card in Waiting for you)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Someone who takes attendance and is Class teacher of a Section whose register is not yet complete today",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "each card leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Side menu, from the bell, someone who takes attendance with a register waiting",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "Open applications (a card in Waiting for you)",
      "to": "/[school]/admissions",
      "when": "Whoever holds 'admit children', with applications not yet looked at",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "the list filtered to New (?status=submitted)"
     },
     {
      "label": "Answer questions (a card in Waiting for you)",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "Whoever holds 'admit children', with parents' questions to answer",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "each card leads where its work is done"
     },
     {
      "label": "Check claims (a card in Waiting for you)",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Whoever holds 'admit children', with an entry Class's claims to check before its next list",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "that session's Class, filtered to To check"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions",
      "when": "Side menu, from the bell, whoever holds 'admit children' with new applications",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "Side menu, from the bell, whoever holds 'admit children' with questions due within two days",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Side menu, from the bell, whoever holds 'admit children' with claims due within two days",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
      "to": "/[school]/admin/session",
      "when": "The admin, with no session running or the next one not set up",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
      "when": "The admin, with a subject nobody teaches, or a subject teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Staff (a card in Waiting for you)",
      "to": "/[school]/admin/staff",
      "when": "The admin, with a Section that has no Class teacher, or a Class teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/staff",
      "when": "Side menu, from the bell, the admin with a Class teacher gap in the bell",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/session",
      "when": "Side menu, from the bell, the admin with a session gap in the bell",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its gap is closed"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/teaching",
      "when": "Side menu, from the bell, the admin with a teaching gap in the bell",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its gap is closed"
     },
     {
@@ -788,7 +815,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:189"
+     "at": "app/[school]/page.tsx:195"
     },
     {
      "label": "Rahat (wordmark)",
@@ -855,7 +882,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:69",
+     "at": "app/[school]/page.tsx:70",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -867,7 +894,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:69",
+     "at": "app/[school]/page.tsx:70",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1145,42 +1172,42 @@
      "label": "Open Session and terms (a card in Waiting for you)",
      "to": "/[school]/admin/session",
      "when": "No session running, or the next one not set up",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
      "when": "A subject nobody teaches, or a subject teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Staff (a card in Waiting for you)",
      "to": "/[school]/admin/staff",
      "when": "A Section with no Class teacher, or a Class teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:53",
+     "at": "components/app/WaitingCard.tsx:63",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/staff",
      "when": "Side menu, from the bell, a Class teacher gap in the bell",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/session",
      "when": "Side menu, from the bell, a session gap in the bell",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its gap is closed"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/teaching",
      "when": "Side menu, from the bell, a teaching gap in the bell",
-     "at": "components/app/WaitingCard.tsx:68",
+     "at": "components/app/WaitingCard.tsx:86",
      "toNote": "each item leads where its gap is closed"
     },
     {
@@ -7422,7 +7449,9 @@
     "After the last yes: 'One moment.' while Rahat looks at the school's welcome guide, then the guide itself when there is something in it for those children, or the child's page as before",
     "Pop-up 'This isn't your family?' with 'You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.' and 'Go back' / 'Yes, this isn't my family'. An error line appears if the answer can't be saved.",
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
-    "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class",
+    "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. With nothing there, a muted tick and 'Nothing new'",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
     "Sign-out panel: 'Sign out on this device' and 'Sign out of all my other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
    ],
@@ -7432,6 +7461,24 @@
      "does": "Loads the schools waiting for an answer and the confirmed children",
      "calls": "app/api/parent/pending and app/api/parent/children",
      "at": "app/parent/ParentHome.tsx:29"
+    },
+    {
+     "label": "(page opens, the lists)",
+     "does": "Reads 'Waiting for you' and 'For your information' for every child, and records the visit at each child's school (what came after the previous one is New). The bell and the page share this one read",
+     "calls": "app/api/parent/waiting",
+     "at": "app/parent/ParentLists.tsx:46"
+    },
+    {
+     "label": "I know (a child marked absent today, on the page and in the bell's panel)",
+     "does": "Clears the item for this parent only: it leaves the page and the bell for good. From the next day the absence is under For your information. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
+     "calls": "app/api/parent/cleared",
+     "at": "app/parent/ListClearButton.tsx:50"
+    },
+    {
+     "label": "Clear (an item in For your information, on the page and in the bell's panel)",
+     "does": "Clears the item for this parent only: it leaves the page and the bell for good",
+     "calls": "app/api/parent/cleared",
+     "at": "app/parent/ListClearButton.tsx:50"
     },
     {
      "label": "Try again",
@@ -7503,7 +7550,7 @@
      "label": "[child's name and class] (card)",
      "does": "Opens that child's page",
      "calls": null,
-     "at": "app/parent/FamilyHome.tsx:62"
+     "at": "app/parent/FamilyHome.tsx:70"
     }
    ],
    "leadsTo": [
@@ -7517,13 +7564,13 @@
      "label": "automatic redirect",
      "to": "/parent/children/[studentId]",
      "when": "exactly one confirmed child and nothing waiting",
-     "at": "app/parent/FamilyHome.tsx:33"
+     "at": "app/parent/FamilyHome.tsx:37"
     },
     {
      "label": "[child's name and class] (card)",
      "to": "/parent/children/[studentId]",
      "when": "two or more confirmed children",
-     "at": "app/parent/FamilyHome.tsx:62"
+     "at": "app/parent/FamilyHome.tsx:70"
     },
     {
      "label": "Sign out (after a no)",
@@ -7542,6 +7589,34 @@
      "to": "/app",
      "when": "a member of staff with no family here (on to their own home)",
      "at": "app/parent/ParentHome.tsx:51"
+    },
+    {
+     "label": "[an item] (a card in Waiting for you)",
+     "to": "/parent/children/[studentId]",
+     "when": "never today: the one item a parent has, a child marked absent today, carries 'I know' in place of this link",
+     "at": "components/app/WaitingCard.tsx:63",
+     "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[an item] (a row in the bell's panel)",
+     "to": "/parent/children/[studentId]",
+     "when": "Side menu, from the bell, a parent whose child was marked absent today",
+     "at": "components/app/WaitingCard.tsx:86",
+     "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "See the register (an item in For your information)",
+     "to": "/parent/children/[studentId]",
+     "when": "a child was absent on an earlier day in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60",
+     "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/parent/children/[studentId]",
+     "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87",
+     "toNote": "the child's page, at the register (#register)"
     }
    ],
    "access": [
@@ -7560,7 +7635,7 @@
      ],
      "result": "opens",
      "note": "With two or more confirmed children, a school waiting for an answer, or nothing linked, the page opens and shows that. Being signed in is the only check.",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
      "text": "if (!user) redirect(\"/sign-in\");"
     },
     {
@@ -7569,7 +7644,7 @@
      ],
      "result": "redirect:/parent/children/[studentId]",
      "note": "With exactly one confirmed child and nothing waiting, the page sends them straight to that child's page. The sample parent has one child, so this is where they land.",
-     "at": "app/parent/FamilyHome.tsx:33",
+     "at": "app/parent/FamilyHome.tsx:37",
      "text": "if (onlyChildId !== null) router.replace(childPath(onlyChildId));"
     },
     {
@@ -7655,7 +7730,7 @@
      ],
      "result": "opens",
      "note": "Anyone signed in opens it: it shows only their own sign-in email and this device's look. Staff reach their own details from the staff side.",
-     "at": "app/parent/layout.tsx:40",
+     "at": "app/parent/layout.tsx:45",
      "text": "if (!user) redirect(\"/sign-in\");"
     }
    ],
@@ -7666,10 +7741,13 @@
    "route": "/parent/children/[studentId]",
    "name": "The child's full name (the page heading)",
    "area": "Parents",
-   "purpose": "One child's page for a parent, showing the attendance register and the child's recorded details.",
+   "purpose": "One child's page for a parent: today's attendance, what needs the parent and what is new about the child, then the attendance register and the child's recorded details.",
    "shows": [
     "'One moment.' while the family and the child load",
     "The child's full name as the heading, with class and school name under it when known",
+    "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'. None on a Sunday",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. With nothing there, a muted tick and 'Nothing new'. This child's items only",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -7683,19 +7761,37 @@
      "label": "(page opens)",
      "does": "Loads the child's details, then the attendance for the newest school year",
      "calls": "app/api/parent/children/[studentId] and app/api/parent/children/[studentId]/attendance",
-     "at": "app/parent/ChildDashboard.tsx:38"
+     "at": "app/parent/ChildDashboard.tsx:48"
+    },
+    {
+     "label": "(page opens, the lists)",
+     "does": "Reads 'Waiting for you' and 'For your information' for every child, and records the visit at each child's school (what came after the previous one is New). The bell and the page share this one read",
+     "calls": "app/api/parent/waiting",
+     "at": "app/parent/ParentLists.tsx:46"
+    },
+    {
+     "label": "I know (a child marked absent today, on the page and in the bell's panel)",
+     "does": "Clears the item for this parent only: it leaves the page and the bell for good. From the next day the absence is under For your information. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
+     "calls": "app/api/parent/cleared",
+     "at": "app/parent/ListClearButton.tsx:50"
+    },
+    {
+     "label": "Clear (an item in For your information, on the page and in the bell's panel)",
+     "does": "Clears the item for this parent only: it leaves the page and the bell for good",
+     "calls": "app/api/parent/cleared",
+     "at": "app/parent/ListClearButton.tsx:50"
     },
     {
      "label": "School year",
      "does": "Shows the register for the chosen year",
      "calls": "app/api/parent/children/[studentId]/attendance",
-     "at": "app/parent/AttendanceSection.tsx:71"
+     "at": "app/parent/AttendanceSection.tsx:72"
     },
     {
      "label": "Show earlier months",
      "does": "Shows every month of the year",
      "calls": null,
-     "at": "app/parent/AttendanceSection.tsx:176"
+     "at": "app/parent/AttendanceSection.tsx:177"
     },
     {
      "label": "Try again",
@@ -7707,7 +7803,7 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:65"
+     "at": "app/parent/ChildDashboard.tsx:77"
     },
     {
      "label": "Sign out (side menu)",
@@ -7733,7 +7829,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:66"
+     "at": "app/parent/ChildDashboard.tsx:78"
     },
     {
      "label": "automatic redirect",
@@ -7752,6 +7848,34 @@
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:104"
+    },
+    {
+     "label": "[an item] (a card in Waiting for you)",
+     "to": "/parent/children/[studentId]",
+     "when": "never today: the one item a parent has, a child marked absent today, carries 'I know' in place of this link",
+     "at": "components/app/WaitingCard.tsx:63",
+     "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[an item] (a row in the bell's panel)",
+     "to": "/parent/children/[studentId]",
+     "when": "Side menu, from the bell, a parent whose child was marked absent today",
+     "at": "components/app/WaitingCard.tsx:86",
+     "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "See the register (an item in For your information)",
+     "to": "/parent/children/[studentId]",
+     "when": "this child was absent on an earlier day in the last 30 days (the page itself, scrolled to the register)",
+     "at": "components/app/InformationCard.tsx:60",
+     "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/parent/children/[studentId]",
+     "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87",
+     "toNote": "the child's page, at the register (#register)"
     }
    ],
    "access": [
@@ -7807,7 +7931,7 @@
     }
    ],
    "differences": "The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
-   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202)."
+   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. 'Today's attendance isn't marked yet' also shows on a holiday until the school's calendar exists."
   },
   {
    "route": "/parent/guide",

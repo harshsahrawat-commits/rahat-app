@@ -7,8 +7,12 @@ import type { ChildRecord, Loaded } from "./parent-view";
 import { useFamily } from "./FamilyGate";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
+import ScrollToHash from "@/components/app/ScrollToHash";
+import { todayWords } from "@/lib/waiting/child-attendance";
 import AttendanceSection from "./AttendanceSection";
 import DetailsSection from "./DetailsSection";
+import FamilyLists from "./FamilyLists";
+import { useParentLists } from "./ParentLists";
 
 /**
  * One child's page: who they are, then each thing the school has shared about
@@ -22,6 +26,12 @@ import DetailsSection from "./DetailsSection";
  *
  * Each section then loads on its own, so a slow or failed one never blanks its
  * neighbours.
+ *
+ * ON TOP, what concerns the parent today (the owner, 29 October 2026): one
+ * quiet line with today's mark ("Today: Present, marked at 9:10 am in 4-A's
+ * register"), then "Waiting for you" and "For your information" for this
+ * child alone (FamilyLists.tsx), then the register. An item about the
+ * register opens it here (#register), once the page and the lists are in.
  *
  * A brother or sister is one row away in the side menu (ParentSideMenu.tsx),
  * which lists each child by name, so the page carries no row of its own.
@@ -47,6 +57,8 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
   }, [studentId]);
 
   const listRow = family.children.find((child) => child.id === studentId);
+  const { lists } = useParentLists();
+  const today = lists?.ok ? (lists.value.children.find((c) => c.studentId === studentId)?.today ?? null) : null;
 
   return (
     <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
@@ -84,11 +96,16 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 ) : null}
               </p>
             ) : null}
+            {today ? <p className="mt-4 text-muted text-[18px] leading-[1.5]">{todayWords(today)}</p> : null}
 
             <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-24">
-              <AttendanceSection studentId={studentId} />
+              <div className="min-w-0 space-y-14">
+                <FamilyLists studentId={studentId} />
+                <AttendanceSection studentId={studentId} />
+              </div>
               <DetailsSection child={record.value} schoolName={listRow?.schoolName ?? null} />
             </div>
+            {lists !== null ? <ScrollToHash /> : null}
           </>
         )}
       </div>

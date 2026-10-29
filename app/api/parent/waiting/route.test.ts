@@ -1,0 +1,171 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+const { mockResolveApiSession } = vi.hoisted(() => ({
+  mockResolveApiSession: vi.fn(),
+}));
+vi.mock("@/lib/supabase/api-session", () => ({
+  resolveApiSession: mockResolveApiSession,
+}));
+
+import { GET } from "./route";
+
+const RIYA = "11111111-2222-3333-4444-555555555555";
+const ARJUN = "99999999-8888-7777-6666-555555555555";
+const SCHOOL_A = "aaaaaaaa-0000-4000-8000-000000000001";
+const SCHOOL_B = "bbbbbbbb-0000-4000-8000-000000000002";
+
+// Thursday 29 October 2026, 2 pm in India.
+const NOW = new Date("2026-10-29T08:30:00Z");
+const TODAY = "2026-10-29";
+
+function mark(day: string, status: string, over: Record<string, unknown> = {}) {
+  return {
+    day,
+    status,
+    class_label: "4-A",
+    section: "A",
+    subject: null,
+    grade: 4,
+    academic_year: "2026-27",
+    marked_at: `${day}T03:40:00Z`,
+    ...over,
+  };
+}
+
+/** The register of whichever child the call names. */
+const registers = (byChild: Record<string, unknown[]>) => (chain: CallRecord[]) => {
+  const stu = (chain[0]?.args[0] as { stu: string }).stu;
+  return { data: byChild[stu] ?? [] };
+};
+
+function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
+  const supabase = createMockSupabase({ user: { id: userId }, responses });
+  mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "cookie" });
+  return supabase;
+}
+
+const req = () => new Request("http://localhost/api/parent/waiting");
+
+const family = {
+  "rpc.parent_children_display": {
+    data: [
+      { student_id: RIYA, school_id: SCHOOL_A, school_name: "Dev School", class_label: "4-A" },
+      { student_id: ARJUN, school_id: SCHOOL_B, school_name: "Other School", class_label: "8-B" },
+    ],
+  },
+  "students.select": {
+    data: [
+      { id: ARJUN, full_name: "Arjun Sharma", school_id: SCHOOL_B },
+      { id: RIYA, full_name: "Riya Sharma", school_id: SCHOOL_A },
+    ],
+  },
+  "rpc.note_visit": (chain: CallRecord[]) => {
+    const school = (chain[0]?.args[0] as { p_school_id: string }).p_school_id;
+    return { data: school === SCHOOL_A ? "2026-10-28T10:00:00Z" : null };
+  },
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("GET /api/parent/waiting", () => {
+  it("401s when signed out", async () => {
+    mockResolveApiSession.mockResolvedValue(null);
+    const res = await GET(req());
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: "Sign in again." });
+  });
+
+  it("answers empty lists for a parent with no confirmed child", async () => {
+    signedIn({ "rpc.parent_children_display": { data: [] } });
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, today: TODAY, children: [], waiting: [], information: [], newSince: {} });
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
+  it("gives every child's absence today, earlier absences, today's marks and each school's New start", async () => {
+    signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({
+        [RIYA]: [mark(TODAY, "absent"), mark("2026-10-27", "absent"), mark("2026-09-01", "absent")],
+        [ARJUN]: [mark(TODAY, "present", { class_label: "8-B" })],
+      }),
+    });
+
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.today).toBe(TODAY);
+    expect(body.children).toEqual([
+      { studentId: ARJUN, schoolId: SCHOOL_B, today: { kind: "marked", status: "present", time: "9:10 am", classLabel: "8-B" } },
+      { studentId: RIYA, schoolId: SCHOOL_A, today: { kind: "marked", status: "absent", time: "9:10 am", classLabel: "4-A" } },
+    ]);
+    expect(body.waiting).toEqual([
+      expect.objectContaining({
+        key: `absent:${RIYA}:${TODAY}`,
+        what: "Riya Sharma was marked absent today.",
+        urgent: true,
+        clears: true,
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+    // 1 September is more than 30 days ago.
+    expect(body.information.map((i: { key: string }) => i.key)).toEqual([`absent-on:${RIYA}:2026-10-27`]);
+    expect(body.newSince).toEqual({ [SCHOOL_A]: "2026-10-28T10:00:00Z", [SCHOOL_B]: null });
+  });
+
+  it("records a visit at each school, and reads each child's register through the gated function", async () => {
+    const supabase = signedIn({ ...family, "rpc.parent_child_attendance": registers({}) });
+    await GET(req());
+    expect(supabase.callsFor("rpc.note_visit").map((c) => c.args[0])).toEqual([
+      { p_school_id: SCHOOL_B },
+      { p_school_id: SCHOOL_A },
+    ]);
+    expect(supabase.callsFor("rpc.parent_child_attendance").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    // Only children who are not archived.
+    expect(supabase.callsFor("students")).toContainEqual(expect.objectContaining({ method: "is", args: ["archived_at", null] }));
+  });
+
+  it("leaves out what the parent cleared, at that school", async () => {
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({ [RIYA]: [mark(TODAY, "absent"), mark("2026-10-27", "absent")] }),
+      "cleared_items.select": { data: [{ item_key: `absent:${RIYA}:${TODAY}` }, { item_key: `absent-on:${RIYA}:2026-10-27` }] },
+    });
+    const body = await (await GET(req())).json();
+    expect(body.waiting).toEqual([]);
+    expect(body.information).toEqual([]);
+    expect(supabase.callsFor("cleared_items")).toContainEqual(
+      expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL_A] }),
+    );
+  });
+
+  it("is a 502, never empty lists, when any read fails", async () => {
+    for (const broken of ["rpc.parent_children_display", "students.select", "rpc.parent_child_attendance", "rpc.note_visit", "cleared_items.select"]) {
+      signedIn({
+        ...family,
+        "rpc.parent_child_attendance": registers({ [RIYA]: [mark(TODAY, "absent")] }),
+        [broken]: { error: { message: "boom" } },
+      });
+      const res = await GET(req());
+      expect(res.status, broken).toBe(502);
+      expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+    }
+  });
+
+  it("never hands on the teacher's note, even if the function were widened", async () => {
+    signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({ [RIYA]: [mark(TODAY, "absent", { notes: "STAFF-ONLY-NOTE" })] }),
+    });
+    const text = await (await GET(req())).text();
+    expect(text).not.toContain("STAFF-ONLY-NOTE");
+  });
+});

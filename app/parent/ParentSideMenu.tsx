@@ -7,8 +7,11 @@
  * children by name, then the school's Welcome guide once there is a child
  * (docs/admissions.md, step 11). At the foot, the address they sign in with,
  * My details, "Switch to staff side" for someone who is also on a school's
- * staff (never shown otherwise), and Sign out. The bell goes beside the Rahat
- * name when the home pages bring it.
+ * staff (never shown otherwise), and Sign out. The bell sits beside the
+ * Rahat name, as on the staff side, with every child's "Waiting for you" and
+ * "For your information" (ParentLists.tsx); its "I know" and Clear go through
+ * the parent endpoints, and each school's items are new from that school's
+ * visit.
  *
  * The children, and whether the person is also staff, come from GET
  * /api/parent/children, the endpoint the pages read, because the parent
@@ -23,15 +26,21 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, Backpack, BookOpen, CircleUserRound, House } from "lucide-react";
 import MenuFrame, { MenuLink } from "@/components/app/MenuFrame";
+import Bell from "@/components/app/Bell";
 import { MENU_COPY } from "@/components/app/side-menu";
 import { SIGN_OUT_COPY } from "@/components/app/sign-out-copy";
 import { PARENT_COPY } from "./copy";
 import { FAMILY_READ, fetchChildren, type FamilyRead } from "./parent-api";
 import { childPath, GUIDE_PATH, menuChildren, parentPlace, type ChildRow } from "./parent-view";
+import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
+import ListClearButton from "./ListClearButton";
+import { useParentLists } from "./ParentLists";
 
 export default function ParentSideMenu({ name, startCollapsed }: { name: string; startCollapsed: boolean }) {
   const [family, setFamily] = useState<{ children: ChildRow[]; staff: boolean }>({ children: [], staff: false });
   const place = parentPlace(usePathname() ?? "");
+  const { lists } = useParentLists();
+  const read = lists?.ok ? lists.value : null;
 
   useEffect(() => {
     // A failed read keeps what the menu already shows.
@@ -51,6 +60,24 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
       home="/parent"
       name={name}
       startCollapsed={startCollapsed}
+      bell={
+        // Nothing until the first read answers, so a bell never shows "Couldn't load" while it is on its way.
+        lists === null ? null : (
+          <Bell
+            list={read ? { today: read.today, items: read.waiting } : null}
+            information={read ? { newSince: null, items: read.information } : null}
+            home="/parent"
+            isNew={(item) => isNewTo(item, read?.newSince[schoolOf(item)] ?? null)}
+            clearFor={(item) => (
+              <ListClearButton
+                item={{ schoolId: schoolOf(item), key: item.key, what: item.what }}
+                words={"clears" in item ? item.action : INFO_COPY.clear}
+                look="quiet"
+              />
+            )}
+          />
+        )
+      }
       places={
         <>
           <li>
@@ -88,4 +115,9 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
       }
     />
   );
+}
+
+/** The school an item of the parent's lists belongs to (lib/parent/waiting.ts). */
+function schoolOf(item: object): string {
+  return "schoolId" in item && typeof item.schoolId === "string" ? item.schoolId : "";
 }
