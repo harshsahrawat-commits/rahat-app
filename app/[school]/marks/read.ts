@@ -1,0 +1,333 @@
+/**
+ * The reads behind Marks (step 1's marks flow): the groups a person keeps the
+ * marks of, a group's tests, and one test's mark sheet with its history.
+ *
+ * Who sees what is the database's answer, never this file's: groups_i_mark()
+ * names the groups whose tests the person adds and changes (they teach the
+ * group today and hold "enter marks" for one of its Sections; #64), and the
+ * table rules on assessments, marks and assessment_releases hand back only
+ * what the person may read. A failed read throws (readData), so a page never
+ * shows an empty list for a read that failed (#75).
+ *
+ * Server-only.
+ */
+
+import { sectionLabel } from "@/lib/school/labels";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { readData } from "@/lib/supabase/read-guard";
+import { compareRoll, todayInIndia } from "@/lib/attendance/register";
+import { countSheet, isReleaseStep, markValue, type MarkValue, type ReleaseStep, type SheetCounts } from "@/lib/marks/sheet";
+
+export type MarkGroup = {
+  id: string;
+  sessionId: string;
+  subjectId: string;
+  subject: string;
+  /** "Mathematics, 8-B"; a group of the school's own by its name: "Physics practical, 11-A and 11-B". */
+  label: string;
+  /** The Classes its Sections belong to, for "Also add it for" (same subject, same Class). */
+  classLevelIds: string[];
+  /** Where it comes in the school's order of Classes and Sections. */
+  place: number;
+};
+
+/** "A", "A and B", "A, B and C". */
+function andList(items: readonly string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** The groups named, with their subject, Sections and place in the school's order. */
+export async function describeGroups(actor: StaffActor, ids: readonly string[]): Promise<MarkGroup[]> {
+  if (ids.length === 0) return [];
+  const { supabase, schoolId } = actor;
+  const [groupsRes, linksRes, classesRes, subjectsRes] = await Promise.all([
+    supabase
+      .from("teaching_groups")
+      .select("id, name, kind, subject_id, session_id, closed_on")
+      .eq("school_id", schoolId)
+      .in("id", [...ids]),
+    supabase.from("teaching_group_sections").select("teaching_group_id, section_id").eq("school_id", schoolId).in("teaching_group_id", [...ids]),
+    supabase.from("class_levels").select("id, name, short_name, sort_order").eq("school_id", schoolId).order("sort_order"),
+    supabase.from("subjects").select("id, name").eq("school_id", schoolId),
+  ]);
+  const groups = readData(groupsRes) ?? [];
+  const links = readData(linksRes) ?? [];
+  const classes = readData(classesRes) ?? [];
+  const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
+  const sectionIds = [...new Set(links.map((l) => l.section_id))];
+  const sections =
+    sectionIds.length === 0
+      ? []
+      : (readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", sectionIds)) ?? []);
+  const classOf = new Map(classes.map((c, i) => [c.id, { ...c, order: i }] as const));
+  const sectionOf = new Map(
+    sections.flatMap((s) => {
+      const k = classOf.get(s.class_level_id);
+      if (!k) return [];
+      return [
+        [
+          s.id,
+          {
+            label: sectionLabel({ name: k.name, shortName: k.short_name }, s.name),
+            classLevelId: k.id,
+            rank: k.order * 1000,
+            name: s.name ?? "",
+          },
+        ] as const,
+      ];
+    }),
+  );
+  return groups
+    .filter((g) => g.closed_on === null)
+    .map((g) => {
+      const mine = links
+        .filter((l) => l.teaching_group_id === g.id)
+        .map((l) => sectionOf.get(l.section_id))
+        .filter((s): s is NonNullable<typeof s> => !!s)
+        .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "en", { numeric: true }));
+      const subject = subjectName.get(g.subject_id) ?? "";
+      const where = andList(mine.map((s) => s.label));
+      const label = g.kind === "custom" && g.name ? (where ? `${g.name}, ${where}` : g.name) : where ? `${subject}, ${where}` : subject;
+      return {
+        id: g.id,
+        sessionId: g.session_id,
+        subjectId: g.subject_id,
+        subject,
+        label,
+        classLevelIds: [...new Set(mine.map((s) => s.classLevelId))],
+        place: mine[0]?.rank ?? Number.MAX_SAFE_INTEGER,
+      };
+    })
+    .sort((a, b) => a.place - b.place || a.label.localeCompare(b.label, "en", { numeric: true }));
+}
+
+/** The groups whose tests and marks the signed-in person keeps, in the school's order. */
+export async function readMarkGroups(actor: StaffActor): Promise<MarkGroup[]> {
+  const ids = readData(await actor.supabase.rpc("groups_i_mark")) ?? [];
+  return describeGroups(actor, ids);
+}
+
+type Membership = { student_id: string; valid_from: string; valid_to: string | null };
+
+/** The children of a group on a day, from its memberships. */
+function membersOn(rows: readonly Membership[], day: string): string[] {
+  return [...new Set(rows.filter((r) => r.valid_from <= day && (r.valid_to === null || r.valid_to >= day)).map((r) => r.student_id))];
+}
+
+async function readMemberships(actor: StaffActor, groupId: string): Promise<Membership[]> {
+  return (
+    readData(
+      await actor.supabase
+        .from("subject_enrollments")
+        .select("student_id, valid_from, valid_to")
+        .eq("school_id", actor.schoolId)
+        .eq("teaching_group_id", groupId)
+        .eq("status", "active"),
+    ) ?? []
+  );
+}
+
+export type TestRow = {
+  id: string;
+  name: string;
+  conductedOn: string | null;
+  maxMarks: number;
+  marksDueOn: string | null;
+  termId: string | null;
+  component: string | null;
+  publishedAt: string | null;
+  sharedAt: string | null;
+  counts: SheetCounts;
+};
+
+/** A group's tests, newest first, each with how far its marks have got. */
+export async function readGroupTests(actor: StaffActor, groupId: string): Promise<TestRow[]> {
+  const { supabase, schoolId } = actor;
+  const [testsRes, memberships] = await Promise.all([
+    supabase
+      .from("assessments")
+      .select("id, name, conducted_on, max_marks, marks_due_on, term_id, component, published_at, shared_with_parents_at, created_at")
+      .eq("school_id", schoolId)
+      .eq("teaching_group_id", groupId)
+      .is("archived_at", null)
+      .order("conducted_on", { ascending: false, nullsFirst: true })
+      .order("created_at", { ascending: false }),
+    readMemberships(actor, groupId),
+  ]);
+  const tests = readData(testsRes) ?? [];
+  const marks =
+    tests.length === 0
+      ? []
+      : (readData(
+          await supabase
+            .from("marks")
+            .select("assessment_id, student_id, status, obtained_marks")
+            .eq("school_id", schoolId)
+            .in(
+              "assessment_id",
+              tests.map((t) => t.id),
+            ),
+        ) ?? []);
+  const today = todayInIndia();
+  return tests.map((t) => {
+    const children = membersOn(memberships, t.conducted_on ?? today);
+    const byChild = new Map(marks.filter((m) => m.assessment_id === t.id).map((m) => [m.student_id, m] as const));
+    return {
+      id: t.id,
+      name: t.name,
+      conductedOn: t.conducted_on,
+      maxMarks: Number(t.max_marks),
+      marksDueOn: t.marks_due_on,
+      termId: t.term_id,
+      component: t.component,
+      publishedAt: t.published_at,
+      sharedAt: t.shared_with_parents_at,
+      counts: countSheet(children.map((c) => markValue(byChild.get(c)))),
+    };
+  });
+}
+
+export type SheetRow = {
+  studentId: string;
+  name: string;
+  rollNo: string | null;
+  mark: MarkValue;
+  note: string | null;
+};
+
+export type ReleaseLine = { step: ReleaseStep; by: string | null; at: string };
+
+export type Choice = { value: string; label: string };
+
+export type TestPage = {
+  group: MarkGroup;
+  test: TestRow;
+  /** Whether the signed-in person keeps this group's marks (adds, changes, publishes). */
+  mine: boolean;
+  rows: SheetRow[];
+  steps: ReleaseLine[];
+  average: { entered: number; value: number | null };
+  terms: Choice[];
+  parts: Choice[];
+};
+
+/** One test's page, or null when the person may not read it. */
+export async function readTestPage(actor: StaffActor, testId: string): Promise<TestPage | null> {
+  const { supabase, schoolId } = actor;
+  const test = readData(
+    await supabase
+      .from("assessments")
+      .select("id, name, conducted_on, max_marks, marks_due_on, term_id, component, published_at, shared_with_parents_at, teaching_group_id, archived_at")
+      .eq("school_id", schoolId)
+      .eq("id", testId)
+      .maybeSingle(),
+  );
+  if (!test || test.archived_at) return null;
+  const [groups, myGroups] = await Promise.all([
+    describeGroups(actor, [test.teaching_group_id]),
+    supabase.rpc("groups_i_mark"),
+  ]);
+  const group = groups[0];
+  if (!group) return null;
+  const mine = (readData(myGroups) ?? []).includes(group.id);
+  const day = test.conducted_on ?? todayInIndia();
+
+  const [memberships, marksRes, stepsRes, averageRes, choices] = await Promise.all([
+    readMemberships(actor, group.id),
+    supabase.from("marks").select("student_id, status, obtained_marks, notes").eq("school_id", schoolId).eq("assessment_id", testId),
+    supabase.from("assessment_releases").select("step, at, by_staff").eq("school_id", schoolId).eq("assessment_id", testId).order("seq"),
+    supabase.rpc("test_average", { p_test: testId }),
+    readTestChoices(actor, group.sessionId),
+  ]);
+  const marks = readData(marksRes) ?? [];
+  const markOf = new Map(marks.map((m) => [m.student_id, m] as const));
+  // The group's children on the test's day, and anyone with a mark who has
+  // since left the group: a mark is never hidden by a later move.
+  const ids = [...new Set([...membersOn(memberships, day), ...marks.map((m) => m.student_id)])];
+  const [studentsRes, placesRes] =
+    ids.length === 0
+      ? [null, null]
+      : await Promise.all([
+          supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", ids),
+          supabase
+            .from("enrollments")
+            .select("student_id, roll_no, valid_from")
+            .eq("school_id", schoolId)
+            .in("student_id", ids)
+            .lte("valid_from", day)
+            .or(`valid_to.is.null,valid_to.gte.${day}`),
+        ]);
+  const nameOf = new Map((studentsRes ? (readData(studentsRes) ?? []) : []).map((s) => [s.id, s.full_name] as const));
+  const rollOf = new Map<string, string | null>();
+  for (const p of placesRes ? (readData(placesRes) ?? []) : []) rollOf.set(p.student_id, p.roll_no);
+  const rows: SheetRow[] = ids
+    .map((id) => ({
+      studentId: id,
+      name: nameOf.get(id) ?? "",
+      rollNo: rollOf.get(id) ?? null,
+      mark: markValue(markOf.get(id)),
+      note: markOf.get(id)?.notes ?? null,
+    }))
+    .sort(compareRoll);
+
+  const rawSteps = readData(stepsRes) ?? [];
+  const staffIds = [...new Set(rawSteps.map((s) => s.by_staff).filter((x): x is string => !!x))];
+  const staffNames =
+    staffIds.length === 0
+      ? new Map<string, string>()
+      : new Map(
+          (readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", staffIds)) ?? []).map(
+            (s) => [s.id, s.full_name] as const,
+          ),
+        );
+  const steps: ReleaseLine[] = rawSteps
+    .filter((s) => isReleaseStep(s.step))
+    .map((s) => ({ step: s.step as ReleaseStep, by: s.by_staff ? (staffNames.get(s.by_staff) ?? null) : null, at: s.at }));
+
+  const avg = (readData(averageRes) ?? [])[0];
+
+  return {
+    group,
+    mine,
+    test: {
+      id: test.id,
+      name: test.name,
+      conductedOn: test.conducted_on,
+      maxMarks: Number(test.max_marks),
+      marksDueOn: test.marks_due_on,
+      termId: test.term_id,
+      component: test.component,
+      publishedAt: test.published_at,
+      sharedAt: test.shared_with_parents_at,
+      counts: countSheet(membersOn(memberships, day).map((c) => markValue(markOf.get(c)))),
+    },
+    rows,
+    steps,
+    average: { entered: avg?.marks_entered ?? 0, value: avg?.class_average === null || avg?.class_average === undefined ? null : Number(avg.class_average) },
+    ...choices,
+  };
+}
+
+/** The terms of a session and the school's parts of assessment, for adding a test. */
+export async function readTestChoices(actor: StaffActor, sessionId: string): Promise<{ terms: Choice[]; parts: Choice[] }> {
+  const { supabase, schoolId } = actor;
+  const [termsRes, partsRes] = await Promise.all([
+    supabase.from("session_terms").select("id, name").eq("school_id", schoolId).eq("session_id", sessionId).order("starts_on"),
+    supabase
+      .from("vocab")
+      .select("code, label, school_id, sort_order")
+      .eq("domain", "assessment_component")
+      .or(`school_id.is.null,school_id.eq.${schoolId}`)
+      .order("sort_order"),
+  ]);
+  // A school's own part of assessment replaces Rahat's of the same code.
+  const parts = new Map<string, string>();
+  for (const p of readData(partsRes) ?? []) {
+    if (!parts.has(p.code) || p.school_id !== null) parts.set(p.code, p.label);
+  }
+  return {
+    terms: (readData(termsRes) ?? []).map((t) => ({ value: t.id, label: t.name })),
+    parts: [...parts.entries()].map(([value, label]) => ({ value, label })),
+  };
+}

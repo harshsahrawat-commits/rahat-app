@@ -1,0 +1,170 @@
+/**
+ * The words of Marks (app/[school]/marks) and of its actions
+ * (app/actions/marks.ts), in one place: the picker that asks which class's
+ * marks to see or edit, a group's tests, adding a test, the mark sheet,
+ * Publish and Share (step 1's marks flow; the owner, 29 October 2026).
+ *
+ * "Class" is the everyday word a teacher uses for 8-B, as the owner wrote it
+ * ("Which class's marks do you want to see or edit?"), not the school's word
+ * for a year of school. Plain apostrophes, sentence case, no exclamation
+ * marks, English only.
+ */
+
+import { formatDate } from "@/lib/dates";
+import type { SheetCounts } from "@/lib/marks/sheet";
+
+export const MARKS_COPY = {
+  title: "Marks",
+  tabTitle: "Marks — Rahat",
+  question: "Which class's marks do you want to see or edit?",
+  yourTeaching: "Your teaching",
+  yourTeachingHint: "Add tests, enter marks, publish them and share them with parents.",
+  resultsYouSee: "Results you can see",
+  resultsYouSeeHint: "Every subject's published tests.",
+  nothing: "No class's marks are yours to see or edit.",
+  nothingHint: "If that's wrong, ask the admin to update it in School set-up.",
+  testsCount: (n: number) => (n === 0 ? "No tests yet" : n === 1 ? "1 test" : `${n} tests`),
+
+  back: "Marks",
+  group: {
+    tabTitle: (label: string) => `Marks, ${label} — Rahat`,
+    tests: "Tests",
+    none: "No tests yet. Add the first one below.",
+    columns: { test: "Test", heldOn: "Held on", outOf: "Out of", dueBy: "Marks due by", stands: "Where it stands" },
+    addHeading: "Add a test",
+  },
+
+  state: {
+    working: (c: SheetCounts) => (c.total === 0 ? "No children yet" : `Marks being entered: ${c.total - c.missing} of ${c.total}`),
+    published: "Published",
+    shared: "Shared with parents",
+  },
+
+  form: {
+    name: "Name",
+    nameHint: "As your school calls it: Unit Test 1, PT-1, Half-Yearly.",
+    namePlaceholder: "Unit Test 1",
+    outOf: "Out of",
+    heldOn: "Held on",
+    dueBy: "Marks due by",
+    dueByHint: "The date your principal gave. If none was given, a week after the test.",
+    term: "Term",
+    noTerm: "No term",
+    part: "Part of assessment",
+    noPart: "None",
+    optional: "Optional",
+    also: "Also add it for",
+    alsoHint: "Each class gets its own copy, published and shared on its own.",
+    add: "Add the test",
+    adding: "Adding…",
+    save: "Save changes",
+    saving: "Saving…",
+    change: "Change the test's details",
+    cancel: "Cancel",
+    saved: "Saved.",
+  },
+
+  test: {
+    tabTitle: (name: string, label: string) => `${name}, ${label} — Rahat`,
+    facts: (f: { label: string; heldOn: string | null; outOf: string; dueBy: string | null }) =>
+      [
+        f.label,
+        f.heldOn ? `Held on ${formatDate(f.heldOn)}` : null,
+        `Out of ${f.outOf}`,
+        f.dueBy ? `Marks due by ${formatDate(f.dueBy)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    counts: (c: SheetCounts) =>
+      [
+        `${c.marked} marked`,
+        c.absent > 0 ? `${c.absent} absent` : null,
+        c.missing === 0 ? "everyone done" : `${c.missing} still to do`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    average: (avg: string, outOf: string) => `Class average: ${avg} out of ${outOf}`,
+    averageLater: "The class average shows once 5 marks are in.",
+    noChildren: "No children were in this class on the day of the test.",
+    frozen: "Published: the marks can't be changed. To correct one, unpublish the test first.",
+    readOnly: "Only the teachers of this class change its marks.",
+  },
+
+  sheet: {
+    roll: "Roll",
+    name: "Name",
+    mark: "Mark",
+    markLabel: (name: string, outOf: string) => `Mark for ${name}, out of ${outOf}`,
+    absent: "Absent",
+    absentLabel: (name: string) => `${name} was absent`,
+    none: "—",
+    note: {
+      add: "Add a note",
+      edit: "Change note",
+      label: (name: string) => `Note for ${name}`,
+      placeholder: "Left the last question",
+      hint: "Only you see it.",
+      save: "Save note",
+      saving: "Saving…",
+      cancel: "Cancel",
+      saved: "Note saved.",
+      cleared: "Note removed.",
+    },
+  },
+
+  release: {
+    publish: "Publish",
+    publishing: "Publishing…",
+    publishHint:
+      "Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.",
+    notReady: (missing: number) =>
+      missing === 1 ? "1 child has no mark yet. Give a mark or Absent to everyone to publish." : `${missing} children have no mark yet. Give a mark or Absent to everyone to publish.`,
+    share: "Share with parents",
+    sharing: "Sharing…",
+    shareHint: "Each family sees their own child's mark, with the class average once 5 marks are in.",
+    unpublish: "Unpublish to correct",
+    unpublishing: "Unpublishing…",
+    unpublishHint: "Everyone else, parents included, stops seeing the test until you publish it again.",
+    unshare: "Stop sharing with parents",
+    unsharing: "Stopping…",
+    again: "Publish and share again",
+    againHint: "Parents saw this test before. Its families see the corrected marks, with \"Corrected on\" beside any mark that changed.",
+    history: "What happened",
+    step: {
+      published: (who: string | null, when: string) => (who ? `Published by ${who}, ${when}` : `Published, ${when}`),
+      unpublished: (who: string | null, when: string) => (who ? `Unpublished by ${who}, ${when}` : `Unpublished, ${when}`),
+      shared: (who: string | null, when: string) => (who ? `Shared with parents by ${who}, ${when}` : `Shared with parents, ${when}`),
+      unshared: (who: string | null, when: string) =>
+        who ? `Stopped sharing with parents by ${who}, ${when}` : `Stopped sharing with parents, ${when}`,
+    },
+  },
+
+  refusals: {
+    signIn: "Sign in again.",
+    tryAgain: "Couldn't reach Rahat just now. Try again.",
+    notYours: "Only the teachers of this class add its tests and change its marks.",
+    noName: "Give the test a name.",
+    nameTooLong: "Keep the name under 80 characters.",
+    badOutOf: "Write what the test is out of, as a number above 0.",
+    badDate: "That date doesn't look right.",
+    noDate: "Write the day the test was held.",
+    outsideSession: "The test has to be held inside the class's session.",
+    dueBeforeTest: "Marks can't be due before the test is held.",
+    badTerm: "Choose one of the session's terms.",
+    badPart: "Choose a part of assessment from the list.",
+    notANumber: "Write the mark as a number, or press Absent.",
+    negative: "A mark can't be below 0.",
+    overMax: (outOf: string) => `The mark can't be above ${outOf}.`,
+    tooPrecise: "Use at most two decimals, like 21.5.",
+    notInClass: "That child wasn't in this class on the day of the test.",
+    maxBelowMark: "A mark already given is above that. Change that mark first.",
+    dateStrandsMarks: "A child with a mark wasn't in this class on that day.",
+    published: "The test is published. Unpublish it to correct it.",
+    notPublished: "Publish the test before sharing it with parents.",
+    missing: (missing: number) =>
+      missing === 1 ? "1 child has no mark yet." : `${missing} children have no mark yet.`,
+    markFirst: "Give a mark or Absent first, then add a note.",
+    noteTooLong: "Keep the note under 500 characters.",
+    couldntSave: "Couldn't save. Try again.",
+  },
+} as const;
