@@ -1,4 +1,5 @@
 import type { ChildResults, ResultRow } from "@/lib/parent/results";
+import { istDayOf } from "@/lib/admissions/status-view";
 import { formatDate } from "@/lib/dates";
 import { formatMarks, percentOf } from "@/lib/marks/sheet";
 import { PARENT_COPY } from "./copy";
@@ -140,13 +141,7 @@ export function trend(chart: Pick<SubjectChart, "latest" | "previous">): "up" | 
 
 /** The day a moment fell on in India: "13 Nov 2026". */
 export function dayInIndia(at: string): string {
-  const day = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(at));
-  return formatDate(day);
+  return formatDate(istDayOf(at));
 }
 
 /** "12 Nov", for the chart's axis. */
