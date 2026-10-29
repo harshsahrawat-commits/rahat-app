@@ -1160,7 +1160,10 @@ Parents read their child's attendance through a narrow database function that
 first checks the parent's confirmed link to the child (`parent_child_attendance`),
 and will read marks, results and remarks the same way. None of these record
 tables gets a rule for parents, so a teacher's own notes never reach a family.
-The child's own details on build 1's page come from `students` through the
+Since 29 October 2026 the attendance read also says when each mark was made
+(`marked_at`, empty for a mark Rahat itself wrote), never who made it, so a
+parent can be told "Marked at 9:10 in 4-A's register" (migration
+20261029120000). The child's own details on build 1's page come from `students` through the
 `students_select_parent` rule, which makes the same link check
 (`is_guardian_of`). Since 2 October 2026 the parent endpoints also ask
 `parent_children_display()` which children are the caller's own, because a
