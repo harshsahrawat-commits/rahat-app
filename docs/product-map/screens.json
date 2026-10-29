@@ -94,37 +94,43 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:53"
+     "at": "components/app/SideMenu.tsx:65"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:56"
+     "at": "components/app/SideMenu.tsx:68"
+    },
+    {
+     "label": "Notices",
+     "to": "/[school]/notices",
+     "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
+     "at": "components/app/SideMenu.tsx:72"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:60"
+     "at": "components/app/SideMenu.tsx:77"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:65"
+     "at": "components/app/SideMenu.tsx:82"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:73"
+     "at": "components/app/SideMenu.tsx:90"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:78"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ]
   },
@@ -6004,6 +6010,340 @@
    ],
    "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything; Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office), who changes it, and to the admin, who sees it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students).",
    "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
+  },
+  {
+   "route": "/[school]/notices",
+   "name": "Notices",
+   "area": "Staff",
+   "purpose": "Lets a member of staff who may write notices start a new one and see the notices they sent, each with whom it went to and how it is going. Never who has read it.",
+   "shows": [
+    "The heading 'Notices', the button 'Write a notice', and 'Notices you send reach the families and staff you choose, on their home page and in their bell.'",
+    "'Notices you sent', newest first, from the last year: each row the title, 'To Parents of 8-B' (or 'All staff', 'Aarav Sharma's parents'\u2026) \u00b7 '29 October 2026 at 4:10 pm' \u00b7 'Deadline: \u2026' when there is one; on the right 'Urgent' with a red dot, 'Needs them' or 'For information', or 'Withdrawn', and '34 families \u00b7 30 done' ('12 members of staff' for staff)",
+    "With none: 'You haven't sent a notice yet.'",
+    "The side menu, where 'Notices' is marked as the current place"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Write a notice",
+     "to": "/[school]/notices/new",
+     "when": null,
+     "at": "app/[school]/notices/page.tsx:49"
+    },
+    {
+     "label": "A notice's row",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Every notice the person sent",
+     "at": "app/[school]/notices/page.tsx:82"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who may not write a notice to anyone, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office"
+     ],
+     "result": "opens",
+     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (to all staff), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
+     "at": "app/[school]/notices/page.tsx:33",
+     "text": "if (kinds.length === 0) {"
+    },
+    {
+     "people": [
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
+     "at": "app/[school]/notices/page.tsx:38",
+     "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Everyone who may write a notice sees the same page with their own sent notices; what they may write to shows on 'Write a notice'. Everyone else on staff is told who the page is for.",
+   "asBuilt": "The person's notices come from sent_notices() (migration 20261029180000) with their counts: how many it reached, how many have no parent on Rahat, how many are done. Whether to show the page comes from notice_audiences(). Rahat keeps no read state. No database change beyond that migration."
+  },
+  {
+   "route": "/[school]/notices/new",
+   "name": "Write a notice",
+   "area": "Staff",
+   "purpose": "Lets a member of staff write one notice to a group Rahat records that they may write to, see how many it reaches today, and send it. A notice is never edited once sent.",
+   "shows": [
+    "'Notices' (back), the heading 'Write a notice', and 'Write it once, for everyone you choose. Once it's sent it can't be changed, only withdrawn.' (after 'Withdraw and correct': 'This is the notice you withdrew. Correct it, then send it again.')",
+    "'Who is it for?': the person's choices under 'Parents' ('Parents of the whole school', 'Parents of some Classes', 'Parents of a Section', 'Parents of a teaching group', 'One child's parents') and 'Staff' ('All staff', 'Teachers of some Classes', 'Teachers of a subject'), only those their work gives them, in the school's own words for Class and Section",
+    "Then the second question: 'Which Classes?' (ticks), 'Which Section?', 'Which teaching group?', 'Which subject?' (menus), or 'Find the child' (type two letters of the name or the admission number; up to 20 children within reach, each with their Section)",
+    "'Reaches 34 families today.' (or '12 members of staff'), with '2 of them have no parent on Rahat yet, so they won't see it until they sign in.'; 'Counting who it reaches\u2026' while counting, and 'Nobody is in this group today.'",
+    "'Title', 'The notice', 'Deadline' (optional), 'About how many days does this take?' once there is a deadline, and 'Urgent', with where it will land: 'It goes to their \"For your information\"\u2026', '\u2026their \"Waiting for you\"\u2026', or '\u2026top of their \"Waiting for you\", marked Urgent\u2026'",
+    "'Send' asks 'Send this to Parents of 8-B? It reaches 34 families today.' and 'Once it's sent, it can't be changed. You can withdraw it.', with 'Send now' and 'Go back'; errors in words beside their field",
+    "The side menu, where 'Notices' is marked as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Send now",
+     "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick, the deadline or a reply asked for",
+     "calls": "app/actions/notices.sendNotice",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:200"
+    },
+    {
+     "label": "Find the child (typing)",
+     "does": "Looks for children within the person's reach by name or admission number",
+     "calls": "app/api/notices/children",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:551"
+    },
+    {
+     "label": "Who it reaches (as the choice changes)",
+     "does": "Counts the families or staff the choice reaches today, before Send",
+     "calls": "app/api/notices/reach",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:138"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Notices (back)",
+     "to": "/[school]/notices",
+     "when": null,
+     "at": "app/[school]/notices/new/page.tsx:60"
+    },
+    {
+     "label": "Cancel",
+     "to": "/[school]/notices",
+     "when": null,
+     "at": "app/[school]/notices/new/NoticeForm.tsx:415"
+    },
+    {
+     "label": "Send now",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Once the notice is sent",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:202",
+     "toNote": "/[school]/notices/<the new notice>?sent=<how many it reached>"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who may not write a notice to anyone, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office"
+     ],
+     "result": "opens",
+     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (to all staff), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
+     "at": "app/[school]/notices/new/page.tsx:47",
+     "text": "if (kinds.length === 0) {"
+    },
+    {
+     "people": [
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
+     "at": "app/[school]/notices/new/page.tsx:49",
+     "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Each person is offered only the groups their work gives them: the whole school for the Principal kind and the office, an in-charge's Classes, a Class teacher's Section, a teacher's teaching groups, one child's parents for anyone whose work reaches the child; all staff for the Principal kind and the admin, the teachers of some Classes or a subject by responsibility. Everyone else is told who the page is for.",
+   "asBuilt": "The choices come from notice_audiences(), the count from notice_reach(), the child search from notice_children(), and sending from send_notice(), all in migration 20261029180000, which checks the same rules again. The level is the sender's own choices until JEV is switched on. Text only: attachments come with the file store. No database change beyond that migration."
+  },
+  {
+   "route": "/[school]/notices/[noticeId]",
+   "name": "A notice",
+   "area": "Staff",
+   "purpose": "Shows its sender (and the school's admin) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going; and lets the sender withdraw it, or withdraw it and write it again.",
+   "shows": [
+    "'Notices' (back); just after sending, 'Sent to 34 families.' with how many have no parent on Rahat yet",
+    "The title, 'To Parents of 8-B \u00b7 Sent by you on 29 October 2026 at 4:10 pm' (or 'Sent by Ritu Sharma\u2026' for the admin), and 'Deadline: 14 November 2026, about 3 days of work'",
+    "A withdrawn notice: 'Withdrawn by you on 30 October 2026.'",
+    "The text, kept as written ('No text beyond the title.' if none)",
+    "'How it's going': 'Urgent', 'Needs them' or 'For information'; 'Sent to 34 families.'; '2 of them have no parent on Rahat yet, so they can't see it yet.'; '30 of 34 done.' when there is a deadline; and 'Rahat doesn't show who has read a notice.'",
+    "For the sender, while it stands: 'Withdraw' and 'Withdraw and correct', each asking once before anything happens",
+    "The side menu, where 'Notices' is marked as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Withdraw",
+     "does": "Takes the notice out of every list; anyone who opens it sees that it was withdrawn",
+     "calls": "app/actions/notices.withdrawNotice",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:26"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Notices (back)",
+     "to": "/[school]/notices",
+     "when": null,
+     "at": "app/[school]/notices/[noticeId]/page.tsx:57"
+    },
+    {
+     "label": "Withdraw",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "The sender, once it is withdrawn: the same page, saying so",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:32"
+    },
+    {
+     "label": "Withdraw and correct",
+     "to": "/[school]/notices/new",
+     "when": "The sender, once it is withdrawn",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:32",
+     "toNote": "/[school]/notices/new?from=<the withdrawn notice>, the form filled in from it"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "The notice's sender, and the admin, who reads every notice of the school (row-level security, migration 20261029180000); only the sender sees Withdraw",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:46",
+     "text": "if (!n) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:46",
+     "text": "if (!n) notFound();"
+    }
+   ],
+   "differences": "The sender sees Withdraw and Withdraw and correct while the notice stands; the admin sees the same page without them. Everyone else on staff is told the page doesn't exist. The people a notice reached see it on their home page and in their bell, not here.",
+   "asBuilt": "Read from the notices table through the person's own client (row-level security, migration 20261029180000), with the done count from notice_recipients. Withdrawing calls withdraw_notice(). No read state is kept. No database change beyond that migration."
   },
   {
    "route": "/app",

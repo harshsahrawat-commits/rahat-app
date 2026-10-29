@@ -1,0 +1,132 @@
+/**
+ * The reads behind the Notices pages (docs/build-plan.md, decision 6): what a
+ * person may write to, the notices they sent with how each is going, and one
+ * notice with its report. Each goes through the database's own answer
+ * (migration 20261029180000) with the person's own client, and a failed read
+ * throws to the "couldn't load" screen rather than showing nothing
+ * (lib/supabase/read-guard.ts).
+ */
+
+import { cache } from "react";
+import { audienceKinds, reachesParents, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
+import type { NoticeLevel } from "@/lib/notices/level";
+import { can } from "@/lib/permissions/check";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { readCount, readData } from "@/lib/supabase/read-guard";
+
+/**
+ * What the person may write to, as the form offers it. "One child's parents"
+ * is offered to whoever holds "Send notices to parents" and writes to some
+ * parents already: a child within their reach is always among those.
+ */
+export const readAudienceKinds = cache(async (actor: StaffActor): Promise<AudienceKind[]> => {
+  const rows: AudienceRow[] = readData(await actor.supabase.rpc("notice_audiences", { s: actor.schoolId })) ?? [];
+  const writesToParents = rows.some((r) => r.audience === "school" || r.audience === "classes" || r.audience === "section" || r.audience === "group");
+  return audienceKinds(rows, writesToParents && can(actor, "notices.send"));
+});
+
+export type SentNotice = {
+  id: string;
+  audience: NoticeAudience;
+  audienceLabel: string;
+  title: string;
+  sentAt: string;
+  dueOn: string | null;
+  level: NoticeLevel;
+  withdrawnAt: string | null;
+  recipients: number;
+  noSignIn: number;
+  done: number;
+  toParents: boolean;
+};
+
+/** The notices the person sent here in the last year, the newest first, with their counts. */
+export async function readSentNotices(actor: StaffActor): Promise<SentNotice[]> {
+  const rows = readData(await actor.supabase.rpc("sent_notices", { s: actor.schoolId })) ?? [];
+  return rows.map((r) => ({
+    id: r.notice_id,
+    audience: r.audience as NoticeAudience,
+    audienceLabel: r.audience_label,
+    title: r.title,
+    sentAt: r.sent_at,
+    dueOn: r.due_on,
+    level: r.level as NoticeLevel,
+    withdrawnAt: r.withdrawn_at,
+    recipients: r.recipient_count,
+    noSignIn: r.no_sign_in_count,
+    done: r.done_count,
+    toParents: reachesParents(r.audience as NoticeAudience),
+  }));
+}
+
+export type OneNotice = SentNotice & {
+  body: string;
+  leadDays: number | null;
+  urgent: boolean;
+  senderName: string;
+  /** The signed-in person sent it: they may withdraw it. */
+  mine: boolean;
+  /** What it was sent to, so "Withdraw and correct" can fill the form in again. */
+  targets: string[];
+};
+
+/**
+ * One notice, for its sender or the school's admin: the table's own rule
+ * shows it to no one else, and null comes back (the page then says it
+ * doesn't exist).
+ */
+export async function readNotice(actor: StaffActor, id: string, userId: string): Promise<OneNotice | null> {
+  const n = readData(
+    await actor.supabase
+      .from("notices")
+      .select(
+        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id",
+      )
+      .eq("school_id", actor.schoolId)
+      .eq("id", id)
+      .maybeSingle(),
+  );
+  if (!n) return null;
+  const done = readCount(
+    await actor.supabase
+      .from("notice_recipients")
+      .select("id", { count: "exact", head: true })
+      .eq("school_id", actor.schoolId)
+      .eq("notice_id", id)
+      .not("done_at", "is", null),
+  );
+  const audience = n.audience as NoticeAudience;
+  const one = (v: string | null) => (v ? [v] : []);
+  const targets =
+    audience === "classes" || audience === "staff_classes"
+      ? (n.class_level_ids ?? [])
+      : audience === "section"
+        ? one(n.section_id)
+        : audience === "group"
+          ? one(n.teaching_group_id)
+          : audience === "child"
+            ? one(n.student_id)
+            : audience === "staff_subject"
+              ? one(n.subject_id)
+              : [];
+  return {
+    id: n.id,
+    audience,
+    audienceLabel: n.audience_label,
+    title: n.title,
+    body: n.body,
+    sentAt: n.sent_at,
+    dueOn: n.due_on,
+    leadDays: n.lead_days,
+    level: n.level as NoticeLevel,
+    urgent: n.sender_urgent,
+    withdrawnAt: n.withdrawn_at,
+    recipients: n.recipient_count,
+    noSignIn: n.no_sign_in_count,
+    done,
+    toParents: reachesParents(audience),
+    senderName: n.sender_name,
+    mine: n.sender_user_id === userId,
+    targets,
+  };
+}

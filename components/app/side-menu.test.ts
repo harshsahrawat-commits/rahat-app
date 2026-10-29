@@ -40,6 +40,8 @@ describe("which place the menu raises as the current page", () => {
   it("raises each place on its own page and every page beneath it", () => {
     expect(currentPlace("/dev-school/students", "dev-school")).toBe("students");
     expect(currentPlace("/dev-school/students/9f2a", "dev-school")).toBe("students");
+    expect(currentPlace("/dev-school/notices", "dev-school")).toBe("notices");
+    expect(currentPlace("/dev-school/notices/new", "dev-school")).toBe("notices");
     expect(currentPlace("/dev-school/admissions/entry-level/draws", "dev-school")).toBe("admissions");
     expect(currentPlace("/dev-school/admin", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/admin/classes/4a", "dev-school")).toBe("setUp");
@@ -135,6 +137,7 @@ describe("the name beside an icon when the menu is collapsed", () => {
 
 describe("what the staff menu holds", () => {
   it("shows only the places a person can use", () => {
+    expect(menu).toMatch(/\{writesNotices \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/notices`\}/);
     expect(menu).toMatch(/\{runsAdmissions \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admissions`\}/);
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);
   });

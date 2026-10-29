@@ -17,6 +17,7 @@ export const MENU_COPY = {
   wordmark: "Rahat — home",
   home: "Home",
   students: "Students",
+  notices: "Notices",
   admissions: "Admissions",
   setUp: "School set-up",
   collapse: "Collapse menu",
@@ -47,7 +48,7 @@ export function menuCookie(collapsed: boolean): string {
 }
 
 /** The places in the menu a page can belong to. */
-export type MenuPlace = "home" | "students" | "admissions" | "setUp" | "me";
+export type MenuPlace = "home" | "students" | "notices" | "admissions" | "setUp" | "me";
 
 /**
  * Which place in the menu the page at this address belongs to, so the menu
@@ -60,6 +61,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   const under = (part: string) => path === `${base}/${part}` || path.startsWith(`${base}/${part}/`);
   if (path === base || under("sections")) return "home";
   if (under("students")) return "students";
+  if (under("notices")) return "notices";
   if (under("admissions")) return "admissions";
   if (under("admin")) return "setUp";
   if (under("me")) return "me";
@@ -86,13 +88,15 @@ export function rowClass(current: boolean, collapsed: boolean): string {
 /**
  * Each icon's small move when the pointer reaches its row (the owner, 7
  * October 2026): the house hops, the people lean in, the clipboard tilts, the
- * gear turns, the person grows a little, the arrows slide. Once, in about a
- * third of a second; the row itself never moves. motion-safe: when the
+ * gear turns, the person grows a little, the arrows slide; and Notices'
+ * megaphone, added with notices on 29 October 2026, calls out. Once, in about
+ * a third of a second; the row itself never moves. motion-safe: when the
  * computer asks for less motion, nothing moves.
  */
 export const ICON_MOVES = {
   hop: "motion-safe:group-hover/row:-translate-y-[3px]",
   lean: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-rotate-6",
+  call: "motion-safe:group-hover/row:scale-110 motion-safe:group-hover/row:-rotate-12",
   tilt: "motion-safe:group-hover/row:-rotate-10",
   turn: "motion-safe:group-hover/row:rotate-90",
   grow: "motion-safe:group-hover/row:scale-112",

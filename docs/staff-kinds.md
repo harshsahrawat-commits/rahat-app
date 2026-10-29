@@ -119,7 +119,7 @@ health from them, and the screens ask the database which codes a person holds.
 | `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
 | `marks.see_published` | See marks once the teacher has published them | by reach |
 | `health.manage` | See and record children's health information | by reach |
-| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`); no screen sends yet. Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`) |
+| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), written on "Write a notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210) |
 | `reports.issue`, `fees.manage`, `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |
 

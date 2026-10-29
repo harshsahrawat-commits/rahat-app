@@ -1,0 +1,75 @@
+"use client";
+
+/**
+ * Taking a notice back, for its sender (Q4, the owner, 29 October 2026): a
+ * notice is never edited. "Withdraw" takes it out of every list; "Withdraw
+ * and correct" does the same and opens "Write a notice" filled in from it, to
+ * be sent again as a new notice. Each asks once, in plain words, before
+ * anything happens (the two-step of ../../admin/ui/buttons.tsx), and the page
+ * then loads afresh.
+ */
+
+import { useState, useTransition } from "react";
+import { withdrawNotice } from "@/app/actions/notices";
+import type { noticesCopy } from "@/lib/notices/compose";
+import { ConfirmRemove } from "../../admin/ui/buttons";
+
+type PageCopy = ReturnType<typeof noticesCopy>["page"];
+
+export default function WithdrawNotice({ school, noticeId, copy }: { school: string; noticeId: string; copy: PageCopy }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState<"withdraw" | "correct" | null>(null);
+
+  function withdraw(then: "stay" | "correct") {
+    startTransition(async () => {
+      const result = await withdrawNotice(school, noticeId);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      window.location.assign(
+        then === "correct" ? `/${school}/notices/new?from=${encodeURIComponent(noticeId)}` : `/${school}/notices/${encodeURIComponent(noticeId)}`,
+      );
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {asking !== "correct" ? (
+        <ConfirmRemove
+          label={copy.withdraw}
+          ariaLabel={copy.withdraw}
+          question={copy.withdrawAsk}
+          confirmLabel={copy.withdrawConfirm}
+          pendingLabel={copy.withdrawing}
+          cancelLabel={copy.keep}
+          pending={pending}
+          error={asking === "withdraw" ? error : null}
+          onConfirm={() => {
+            setAsking("withdraw");
+            withdraw("stay");
+          }}
+          onCancel={() => setError(null)}
+        />
+      ) : null}
+      {asking !== "withdraw" ? (
+        <ConfirmRemove
+          label={copy.correct}
+          ariaLabel={copy.correct}
+          question={copy.correctAsk}
+          confirmLabel={copy.correctConfirm}
+          pendingLabel={copy.withdrawing}
+          cancelLabel={copy.keep}
+          pending={pending}
+          error={asking === "correct" ? error : null}
+          onConfirm={() => {
+            setAsking("correct");
+            withdraw("correct");
+          }}
+          onCancel={() => setError(null)}
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,118 @@
+"use server";
+
+/**
+ * Sending and withdrawing a notice (docs/build-plan.md, decision 6; the
+ * owner's answers of 29 October 2026). Both are one database step each
+ * (send_notice and withdraw_notice, migration 20261029180000), which hold the
+ * rules: who may write to whom, who the notice reaches today, and that only
+ * its sender withdraws it. The checks here come first so a refusal arrives in
+ * words beside its field.
+ *
+ * How urgent a notice is, is set by the database from the sender's own
+ * choices (lib/notices/level.ts, levelFromSender) until JEV is switched on,
+ * which is a later pull request: nothing here calls JEV.
+ *
+ * The school comes from the address (#34). A second press of Send, or a retry
+ * after a dropped answer, carries the same request key, and the database
+ * returns the notice the first press made instead of sending it twice.
+ */
+
+import { revalidatePath } from "next/cache";
+import { todayInIndia } from "@/lib/attendance/register";
+import { checkNotice, noticesCopy, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
+import { isUuid } from "@/lib/school/sessions";
+import { staffForAction } from "@/lib/school/staff-actor";
+import { DEFAULT_TERMS } from "@/lib/terms";
+
+const words = noticesCopy(DEFAULT_TERMS).errors;
+
+export type SendNoticeResult =
+  | { ok: true; id: string; recipients: number; noSignIn: number }
+  | { ok: false; error: string; field?: NoticeField };
+
+export type WithdrawNoticeResult = { ok: true } | { ok: false; error: string };
+
+type DbError = { code?: string; hint?: string | null; message?: string };
+
+/** The database's refusals of a notice, in words, with the field at fault. */
+function sendRefusal(error: DbError): SendNoticeResult {
+  switch (error.hint) {
+    case "notice_title":
+      return { ok: false, error: words.titleTooLong, field: "title" };
+    case "notice_body":
+      return { ok: false, error: words.bodyTooLong, field: "body" };
+    case "notice_due":
+      return { ok: false, error: words.duePast, field: "dueOn" };
+    case "notice_lead_days":
+      return { ok: false, error: words.leadDays, field: "leadDays" };
+    case "notice_audience_unknown":
+    case "notice_out_of_reach":
+    case "notice_reply_only_child":
+      return { ok: false, error: words.gone, field: "targets" };
+    case "notice_no_recipients":
+      return { ok: false, error: words.nobody, field: "targets" };
+    case "notice_not_staff":
+      return { ok: false, error: words.notStaff };
+    case "notice_key_taken":
+      return { ok: false, error: words.couldntSend };
+  }
+  if (error.code === "42501") return { ok: false, error: words.notStaff };
+  console.error("[notices] send_notice failed:", error);
+  return { ok: false, error: words.couldntSend };
+}
+
+/**
+ * Sends a notice as the signed-in member of staff, to an audience they may
+ * write to. `requestKey` is made once by the form, so a second press sends
+ * nothing more.
+ */
+export async function sendNotice(slug: string, requestKey: string, input: NoticeInput): Promise<SendNoticeResult> {
+  const checked = checkNotice(input, todayInIndia(), words);
+  if (!checked.ok) return checked;
+  if (!isUuid(requestKey)) return { ok: false, error: words.couldntSend };
+
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "not_staff" ? words.notStaff : words.tryAgain };
+  }
+  const { supabase, schoolId } = gate.actor;
+  const n = checked.notice;
+
+  const { data, error } = await supabase.rpc("send_notice", {
+    p_school_id: schoolId,
+    p_request_key: requestKey,
+    p_audience: n.audience,
+    p_targets: n.targets,
+    p_title: n.title,
+    p_body: n.body,
+    ...(n.dueOn ? { p_due_on: n.dueOn } : {}),
+    ...(n.leadDays !== null ? { p_lead_days: n.leadDays } : {}),
+    p_urgent: n.urgent,
+  });
+  if (error) return sendRefusal(error);
+  const sent = data?.[0];
+  if (!sent) return { ok: false, error: words.couldntSend };
+
+  // The ledger line (notice.sent) is written by the database step itself.
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: sent.notice_id, recipients: sent.recipient_count, noSignIn: sent.no_sign_in_count };
+}
+
+/** The sender takes their notice back: it leaves every list, and is never sent again. */
+export async function withdrawNotice(slug: string, noticeId: string): Promise<WithdrawNoticeResult> {
+  if (!isUuid(noticeId)) return { ok: false, error: words.notYours };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "not_staff" ? words.notStaff : words.tryAgain };
+  }
+
+  const { error } = await gate.actor.supabase.rpc("withdraw_notice", { p_notice_id: noticeId });
+  if (error) {
+    if (error.hint === "notice_withdrawn") return { ok: false, error: words.alreadyWithdrawn };
+    if (error.hint === "notice_not_yours" || error.code === "42501") return { ok: false, error: words.notYours };
+    console.error("[notices] withdraw_notice failed:", error);
+    return { ok: false, error: words.couldntWithdraw };
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
