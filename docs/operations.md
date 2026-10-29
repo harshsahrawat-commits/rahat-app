@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-25 at f877e95
+verified: 2026-10-29 at 4e007cc
 ---
 
 # Operations
@@ -51,7 +51,21 @@ For each promotion, from a clean checkout of the approved commit:
 
 First done on 21 September 2026 (#11).
 
-Never `supabase db reset --linked`, which erases the hosted database, and never `--include-seed`, which would load the fake local data; `.claude/settings.json` denies both to Claude Code. It also makes every `supabase db push` and `supabase migration repair` ask first, even in auto mode. Those rules match the command as it is usually written. They are a second check, not a security boundary.
+**In a Claude Code project, while production holds no real school data** (`CLAUDE.md`, "Claude Code projects", the owner, 29 October 2026), the thread runs these steps itself, on the Mac through Remote Control, with three differences. Steps 1 and 8 are skipped: the owner keeps the CLI signed in on the Mac between promotions, with everything that login can do. Step 4 is the owner's standing approval, in place of an approval of each commit; step 2 is still checked just before step 5. And before step 3 the migration's reverse is tested on the local stack ("The reverse of a migration", below). The day real school data enters production, the steps apply as written again.
+
+Never `supabase db reset --linked` or `supabase migration down --linked`, which both erase the hosted database (below), and never `--include-seed`, which would load the fake local data; `.claude/settings.json` denies the first and the last to Claude Code, and nothing yet denies `migration down` (#414). The same file makes every `supabase db push` and `supabase migration repair` ask first, even in auto mode. Those rules match the command as it is usually written. They are a second check, not a security boundary.
+
+### The reverse of a migration
+
+Supabase has no down migration that undoes one change. `supabase migration down --linked` and `supabase db reset --linked` both drop every object in the database and replay the migrations and the seed, which on hosted would erase every school's data and load the fake local data (Supabase CLI 2.122, read through Context7 on 29 October 2026). So the undo is written by hand: `supabase/reverse/<version>_<name>.sql`, beside its migration in the same pull request, undoes exactly that migration and nothing else. It sits outside `supabase/migrations/`, so neither `supabase db reset` nor `supabase db push` ever runs it, and it has no entry in the checksum manifest.
+
+It is tested on the local stack, with `<previous>` the version just before the new migration:
+
+1. `supabase db reset --version <previous> --no-seed`, then `supabase db dump --local -f before.sql`.
+2. `supabase migration up`, which applies the new migration; then run the reverse against the local database with `/opt/homebrew/opt/libpq/bin/psql -X -v ON_ERROR_STOP=1 -f supabase/reverse/<version>_<name>.sql postgresql://postgres:postgres@127.0.0.1:54322/postgres`; then `supabase db dump --local -f after.sql`. `diff before.sql after.sql` must show nothing.
+3. Run the migration's own file again the same way, to show it still applies after its reverse; then `supabase db reset` brings the stack back to normal.
+
+To undo a promoted migration, copy its reverse to a new migration file with a fresh timestamp and promote that through the steps above, so the hosted history keeps matching the files and no finalized migration is edited (`AGENTS.md`, "Database"). A reverse brings back structure, not rows: rows a migration deleted or changed come back only from the daily backup ("Backups and recovery"), losing up to a day.
 
 ## Backups and recovery
 
@@ -501,7 +515,7 @@ A ruleset needs a paid GitHub plan while the repository is private. Until the ow
 
 ## Review by the other agent
 
-Every pull request is read by the agent that did not write it before it is merged (`AGENTS.md`, "How a change moves"). The agent that opens the pull request labels it `built-by-claude` or `built-by-codex`; the labels exist on the repository. The builder merges its own pull request once that agent's review has run against the current head commit and reported nothing, pinning the merge with `gh pr merge --match-head-commit <sha>` so a commit pushed since the review cannot slip through. Codex's summary comment names the commit it read and marks the run `Completed`, `Running` or `Failed`; a failed run reports nothing without having read anything, and is asked for again with `@codex review`. It asks the owner instead when the review reports drift from the brief, when the change grew beyond it, when it touches access, sign-in, payments or children's data, or when three rounds of review have not settled a finding. A pull request that carries a migration is always the owner's to merge.
+Every pull request is read by the agent that did not write it before it is merged (`AGENTS.md`, "How a change moves"). The agent that opens the pull request labels it `built-by-claude` or `built-by-codex`; the labels exist on the repository. The builder merges its own pull request once that agent's review has run against the current head commit and reported nothing, pinning the merge with `gh pr merge --match-head-commit <sha>` so a commit pushed since the review cannot slip through. Codex's summary comment names the commit it read and marks the run `Completed`, `Running` or `Failed`; a failed run reports nothing without having read anything, and is asked for again with `@codex review`. It asks the owner instead when the review reports drift from the brief, when the change grew beyond it, when it touches access, sign-in, payments or children's data, or when three rounds of review have not settled a finding. A pull request that carries a migration is always the owner's to merge. In a Claude Code project, while production holds no real school data, the thread merges all of these itself on the owner's standing approval, and still asks when the owner wants to see a pull request first, when the change drifted or grew beyond its brief, or when three rounds leave a finding unsettled (`CLAUDE.md`, "Claude Code projects").
 
 What both reviewers report, and what they drop in silence, is one standard in one wording: `AGENTS.md`, "## Code Review Rules". It allows three kinds of finding — a bug, a drift, and a bug the change did not introduce — each carrying the file, the line and the case that breaks, and each attached to a line the diff reaches, because that is the only place GitHub lets a review comment sit. It drops style, naming, wished-for tests and anything CI already checks. There are no nits, because any finding stops the builder merging. An empty review is the clean signal, so neither reviewer pads one to look useful.
 
