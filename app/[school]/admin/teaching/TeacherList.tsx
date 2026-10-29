@@ -2,8 +2,9 @@
 
 /**
  * The teachers of one teaching group: who teaches it now and since when, each
- * with "Ends on"; "Assign a teacher" (a group can have several); and the
- * earlier teachers, folded away. Used for Rahat's whole-Section groups and
+ * with "Ends on", or until when once a last day is set, which is set once
+ * (#400); "Assign a teacher" (a group can have several); and the earlier
+ * teachers, folded away. Used for Rahat's whole-Section groups and
  * for the admin's own. Every change goes through
  * app/actions/setup-teaching.ts, which the database checks again: a closed
  * group takes no teacher, one teacher is on a group once at a time.
@@ -84,9 +85,16 @@ export default function TeacherList({
           {open.map((t) => (
             <li key={t.assignmentId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
               <p className="text-[15px] text-text">
-                <Parts parts={[t.name, words.since(dayInWords(t.from) ?? t.from)]} />
+                <Parts
+                  parts={[
+                    t.name,
+                    t.to === null
+                      ? words.since(dayInWords(t.from) ?? t.from)
+                      : words.until(dayInWords(t.from) ?? t.from, dayInWords(t.to) ?? t.to),
+                  ]}
+                />
               </p>
-              {closed ? null : (
+              {closed || t.to !== null ? null : (
                 <EndOnForm
                   label={words.end}
                   ariaLabel={words.endAria(t.name, what)}
@@ -96,7 +104,9 @@ export default function TeacherList({
                   cancelLabel={ADMIN_COPY.common.cancel}
                   min={t.from}
                   onEnd={(on) => endAssignment(school, t.assignmentId, on)}
-                  onDone={(on) => onSaid(words.ended(t.name, dayInWords(on) ?? on))}
+                  onDone={(on) =>
+                    onSaid((on < todayInIndia() ? words.ended : words.ends)(t.name, dayInWords(on) ?? on))
+                  }
                 />
               )}
             </li>

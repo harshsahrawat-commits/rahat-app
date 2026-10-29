@@ -9,7 +9,10 @@
  *     someone who takes attendance (lib/waiting/register-item.ts);
  *   - the admissions work, for whoever holds "admit children": new
  *     applications, parents' questions and claims to check
- *     (lib/waiting/admissions-items.ts).
+ *     (lib/waiting/admissions-items.ts);
+ *   - the gaps in the school's set-up, for the admin: a safeguard, so nothing
+ *     that leaves a Section or a subject uncovered is missed
+ *     (lib/waiting/setup-items.ts, read in ./admin/setup-gaps.ts).
  * Notices and requests add theirs in later pull requests (docs/build-plan.md,
  * step 1).
  *
@@ -23,11 +26,13 @@ import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
+import { isAdminRole } from "@/lib/roles";
 import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
 import { istDayOf } from "@/lib/admissions/status-view";
 import type { StepCode, StepDate } from "@/lib/admissions/entry-scheme-rules";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { registerItem } from "@/lib/waiting/register-item";
+import { setupItems } from "@/lib/waiting/setup-items";
 import {
   claimsItem,
   newApplicationsItem,
@@ -38,6 +43,8 @@ import {
   type OpenQuestions,
   type QueryRound,
 } from "@/lib/waiting/admissions-items";
+import { schoolWords } from "./admin/school-words";
+import { readSetupGaps } from "./admin/setup-gaps";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -51,12 +58,19 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const actor = await staffForPage(slug);
   if (!actor) return null;
   const today = todayInIndia();
-  const [registers, admissions] = await Promise.all([
+  const [registers, admissions, setup] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
+    isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
   ]);
-  return { today, items: inOrder([...registers, ...admissions], today) };
+  return { today, items: inOrder([...registers, ...admissions, ...setup], today) };
 });
+
+/** The gaps in the school's set-up, in the school's own words for Class and Section. */
+async function setupGapItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
+  const [{ facts }, { terms }] = await Promise.all([readSetupGaps(actor.schoolId, today), schoolWords(actor.schoolId)]);
+  return setupItems(slug, facts, today, terms);
+}
 
 /** Today's register of each Section the person is Class teacher of, until it is complete. */
 async function registerItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {

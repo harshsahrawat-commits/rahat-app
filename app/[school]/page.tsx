@@ -7,7 +7,8 @@
  *     counts (./waiting.ts, lib/waiting/items.ts). Today it holds the day's
  *     register of each class they are Class teacher of ("Your class: 8-B",
  *     the owner's heading of 1 October 2026), until every child is marked,
- *     and the admissions work; notices and requests join it later;
+ *     the admissions work, and for the admin the gaps in the school's
+ *     set-up; notices and requests join it later;
  *   - "Take attendance for another class", a small action under it: any
  *     teacher takes any class's attendance, such as the teacher who has 8-B
  *     in the first period when its Class teacher is away;
@@ -20,14 +21,17 @@
  *     12), in place of the old "New in your classes";
  *   - "Your responsibilities" (./my-responsibilities.ts): everything they
  *     hold today, the subjects they teach with their Sections among them, so
- *     they can ask the admin to put right anything missing.
+ *     they can ask the admin to put right anything missing; the admin is
+ *     sent to School set-up instead (#404).
  * There is no co-class teacher (the owner, 1 October 2026), and no tour
  * (#81). The school comes from the address (#34).
  */
 
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readData } from "@/lib/supabase/read-guard";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { isAdminRole } from "@/lib/roles";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { sectionLabel } from "@/lib/school/labels";
 import { readSchoolSettings } from "@/lib/settings/read";
@@ -37,6 +41,7 @@ import { BELL_COPY } from "@/lib/waiting/items";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import WaitingCard from "@/components/app/WaitingCard";
 import InformationCard from "@/components/app/InformationCard";
+import QuietLine from "@/components/app/QuietLine";
 import { readResponsibilityKinds } from "./admin/staff/read";
 import { readStaffWork } from "./admin/staff/work-read";
 import AnotherClass, { type ClassChoice } from "./AnotherClass";
@@ -123,7 +128,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-text text-[18px] leading-[1.55]">{BELL_COPY.none}</p>
+              <QuietLine short={BELL_COPY.quiet} sentence={BELL_COPY.none} className="mt-3 text-[18px] leading-[1.55]" />
             )}
 
             {/* A small action under the list, not a list item: any teacher
@@ -156,7 +161,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-text text-[18px] leading-[1.55]">{INFO_COPY.none}</p>
+              <QuietLine short={INFO_COPY.quiet} sentence={INFO_COPY.none} className="mt-3 text-[18px] leading-[1.55]" />
             )}
           </section>
         </div>
@@ -177,7 +182,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           ) : (
             <p className="mt-3 text-text text-[18px] leading-[1.55]">{words.responsibilities.none}</p>
           )}
-          <p className="mt-4 text-muted text-[15px] leading-[1.55]">{words.responsibilities.check}</p>
+          {isAdminRole(actor.role) ? (
+            <p className="mt-4 text-muted text-[15px] leading-[1.55]">
+              {words.responsibilities.checkAdmin.before}
+              <Link
+                href={`/${school}/admin/staff`}
+                className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted"
+              >
+                {words.responsibilities.checkAdmin.link}
+              </Link>
+              {words.responsibilities.checkAdmin.after}
+            </p>
+          ) : (
+            <p className="mt-4 text-muted text-[15px] leading-[1.55]">{words.responsibilities.check}</p>
+          )}
         </section>
       </div>
     </section>

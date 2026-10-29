@@ -1,17 +1,29 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { PROSE } from "@/lib/page-frame";
 import { createClient } from "@/lib/supabase/server";
 import { GUIDE_PARTS, isWritten } from "@/lib/school/welcome-guide-rules";
 import { readCount, readData } from "@/lib/supabase/read-guard";
+import { BELL_COPY } from "@/lib/waiting/items";
+import QuietLine from "@/components/app/QuietLine";
+import WaitingCard from "@/components/app/WaitingCard";
+import { staffWaiting } from "../waiting";
 import { ADMIN_COPY, setUpAreas } from "./copy";
 import { requireAdminSchool } from "./guard";
 import { schoolWords } from "./school-words";
+import { readSetupGaps } from "./setup-gaps";
 
 // Overview: what a school sets up in Rahat, in the order it is done, with each
 // built area's state in one line (step 3 built Session and terms, Classes and
 // Sections, Subjects and Settings; step 4a built Staff; step 4b built Who
 // teaches what). The lines say where each area stands, with no ticks: the owner
 // removed them on 2 October 2026 to keep the page simple (#202).
+//
+// Above them, "Waiting for you": the gaps in the set-up that will cause
+// trouble, the same list the bell counts (../waiting.ts,
+// lib/waiting/setup-items.ts), so the admin sees them on landing (the owner,
+// 29 October 2026: a safeguard). The Who teaches what line reads its counts
+// from the same reads (./setup-gaps.ts), so the line and the list agree.
 export default async function AdminOverview({
   params,
 }: {
@@ -23,6 +35,8 @@ export default async function AdminOverview({
   const copy = ADMIN_COPY.overview;
   const status = copy.status;
   const supabase = await createClient();
+  const waiting = await staffWaiting(school);
+  if (!waiting) notFound();
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
@@ -60,12 +74,12 @@ export default async function AdminOverview({
   let termCount = 0;
   let sectionCount = 0;
   let classesWithSubjects = 0;
-  // Who teaches what: Sections with a Class teacher, and Rahat's whole-Section
-  // groups with nobody teaching them, both in the current session.
+  // Who teaches what: Sections with a Class teacher today, and Rahat's
+  // whole-Section groups nobody teaches today, both in the current session.
   let sectionsWithClassTeacher = 0;
   let subjectsWithoutTeacher = 0;
   if (current) {
-    const [termsRes, sectionsRes, classSubjectsRes, classSectionsRes, classTeachersRes, groupsRes, assignmentsRes] = await Promise.all([
+    const [termsRes, sectionsRes, classSubjectsRes, gaps] = await Promise.all([
       supabase
         .from("session_terms")
         .select("id", { count: "exact", head: true })
@@ -77,33 +91,13 @@ export default async function AdminOverview({
         .eq("school_id", found.id)
         .eq("session_id", current.id),
       supabase.from("class_subjects").select("class_level_id").eq("school_id", found.id).eq("session_id", current.id),
-      supabase.from("sections").select("id, class_level_id").eq("school_id", found.id).eq("session_id", current.id),
-      supabase
-        .from("responsibility_assignments")
-        .select("section_id")
-        .eq("school_id", found.id)
-        .eq("code", "class_teacher")
-        .is("valid_to", null),
-      supabase
-        .from("teaching_groups")
-        .select("id")
-        .eq("school_id", found.id)
-        .eq("session_id", current.id)
-        .eq("kind", "whole_section")
-        .is("closed_on", null),
-      supabase.from("teaching_assignments").select("teaching_group_id").eq("school_id", found.id).is("valid_to", null),
+      readSetupGaps(found.id, waiting.today),
     ]);
     termCount = readCount(termsRes);
     sectionCount = readCount(sectionsRes);
     classesWithSubjects = new Set((readData(classSubjectsRes) ?? []).map((r) => r.class_level_id)).size;
-    const sectionRows = readData(classSectionsRes) ?? [];
-    const sectionIds = new Set(sectionRows.map((r) => r.id));
-    const withClassTeacher = new Set(
-      (readData(classTeachersRes) ?? []).map((r) => r.section_id).filter((id): id is string => id !== null && sectionIds.has(id)),
-    );
-    sectionsWithClassTeacher = withClassTeacher.size;
-    const taught = new Set((readData(assignmentsRes) ?? []).map((r) => r.teaching_group_id));
-    subjectsWithoutTeacher = (readData(groupsRes) ?? []).filter((g) => !taught.has(g.id)).length;
+    sectionsWithClassTeacher = gaps.sectionsWithClassTeacher;
+    subjectsWithoutTeacher = gaps.facts.untaught.length;
   }
 
   const statusFor: Record<string, { parts: string[] }> = {
@@ -158,6 +152,21 @@ export default async function AdminOverview({
         {copy.title}
       </h1>
       <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro(terms)}</p>
+
+      <section aria-labelledby="waiting" className="mt-12">
+        <h2 id="waiting" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
+          {BELL_COPY.heading}
+        </h2>
+        {waiting.items.length > 0 ? (
+          <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
+            {waiting.items.map((item) => (
+              <WaitingCard key={item.key} item={item} today={waiting.today} />
+            ))}
+          </ul>
+        ) : (
+          <QuietLine short={BELL_COPY.quiet} sentence={BELL_COPY.none} className="mt-3 text-[18px] leading-[1.55]" />
+        )}
+      </section>
 
       <h2 className="mt-12 font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {copy.listTitle}

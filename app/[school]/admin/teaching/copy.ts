@@ -81,6 +81,8 @@ export function teachingCopy(t: Terms) {
     teachers: {
       none: "No teacher yet",
       since: (on: string) => `from ${on}`,
+      /** A teacher whose last day is set and still ahead, or today (#400). */
+      until: (from: string, to: string) => `from ${from} until ${to}`,
       between: (from: string, to: string) => `${from} to ${to}`,
       assign: "Assign a teacher",
       assignAria: (what: string) => `Assign a teacher to ${what}`,
@@ -93,6 +95,8 @@ export function teachingCopy(t: Terms) {
       endConfirm: "End it",
       ending: "Ending…",
       ended: (name: string, on: string) => `${name}'s assignment ended on ${on}.`,
+      /** The same, said of a last day still ahead, or today (#400). */
+      ends: (name: string, on: string) => `${name}'s assignment ends on ${on}.`,
       earlier: (n: number) => `Earlier (${n})`,
       fields: {
         staff: "Teacher",

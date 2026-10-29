@@ -5,8 +5,11 @@
  * the session shown, who is its Class teacher and since when, "Assign" for a
  * Section without one, "Replace" (from a date) for one that has one, since a
  * Section has one Class teacher at a time (the owner, 3 October 2026; no
- * co-class teacher, #198), and "Ends on" for a current one. Earlier holders
- * stay on record under "Earlier". Every change goes through
+ * co-class teacher, #198), and "Ends on" for a current one. A Class teacher
+ * holds the Section through their last day, so one whose end date is today
+ * or still ahead is current, "until" that day, and the Section is assigned
+ * again from the day after (#400). Earlier holders stay on record under
+ * "Earlier". Every change goes through
  * app/actions/setup-responsibilities.ts, which the database checks again.
  *
  * Keyboard and screen readers (see ui/buttons.tsx): opening Assign focuses
@@ -16,6 +19,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { assignResponsibility, endResponsibility, replaceClassTeacher } from "@/app/actions/setup-responsibilities";
+import { addDays } from "@/lib/attendance/register";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
@@ -56,6 +60,7 @@ export default function ClassTeachersManager({
   sections,
   staff,
   assignments,
+  today,
 }: {
   school: string;
   terms: Terms;
@@ -65,6 +70,8 @@ export default function ClassTeachersManager({
   staff: readonly StaffOption[];
   /** Class teacher rows for these Sections, newest first. */
   assignments: readonly ResponsibilityView[];
+  /** Today in India, read on the server, so the page and the browser split the rows alike. */
+  today: string;
 }) {
   const copy = staffCopy(terms);
   const words = copy.classTeachers;
@@ -91,8 +98,9 @@ export default function ClassTeachersManager({
                 copy={copy}
                 section={s}
                 staff={staff}
-                open={assignments.filter((a) => a.sectionId === s.id && a.to === null)}
-                earlier={assignments.filter((a) => a.sectionId === s.id && a.to !== null)}
+                open={assignments.filter((a) => a.sectionId === s.id && (a.to === null || a.to >= today))}
+                earlier={assignments.filter((a) => a.sectionId === s.id && a.to !== null && a.to < today)}
+                today={today}
                 onSaid={setAnnounce}
               />
             </li>
@@ -110,6 +118,7 @@ function SectionTeachers({
   staff,
   open,
   earlier,
+  today,
   onSaid,
 }: {
   school: string;
@@ -118,9 +127,15 @@ function SectionTeachers({
   staff: readonly StaffOption[];
   open: ResponsibilityView[];
   earlier: ResponsibilityView[];
+  today: string;
   onSaid: (message: string) => void;
 }) {
   const words = copy.classTeachers;
+  // Replace hands over from someone with no last day; with only a last day
+  // set, the next Class teacher is assigned from the day after it.
+  const replacing = open.some((a) => a.to === null);
+  const lastDays = open.map((a) => a.to).filter((to): to is string => to !== null).sort();
+  const firstFree = lastDays.length > 0 ? addDays(lastDays[lastDays.length - 1]!, 1) : today;
   const [assigning, setAssigning] = useState(false);
   const [returnFocus, setReturnFocus] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
@@ -146,32 +161,43 @@ function SectionTeachers({
           {open.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
               <p className="text-[15px] text-text">
-                <Parts parts={[a.staffName, a.codeLabel, words.since(dayInWords(a.from) ?? a.from)]} />
+                <Parts
+                  parts={[
+                    a.staffName,
+                    a.codeLabel,
+                    a.to === null
+                      ? words.since(dayInWords(a.from) ?? a.from)
+                      : words.until(dayInWords(a.from) ?? a.from, dayInWords(a.to) ?? a.to),
+                  ]}
+                />
               </p>
-              <EndOnForm
-                label={words.end}
-                ariaLabel={words.endAria(a.staffName, section.label)}
-                dateLabel={words.fields.endsOn}
-                confirmLabel={words.endConfirm}
-                pendingLabel={words.ending}
-                cancelLabel={ADMIN_COPY.common.cancel}
-                min={a.from}
-                onEnd={(on) => endResponsibility(school, a.id, on)}
-                onDone={(on) => onSaid(words.ended(a.staffName, dayInWords(on) ?? on))}
-              />
+              {a.to !== null ? null : (
+                <EndOnForm
+                  label={words.end}
+                  ariaLabel={words.endAria(a.staffName, section.label)}
+                  dateLabel={words.fields.endsOn}
+                  confirmLabel={words.endConfirm}
+                  pendingLabel={words.ending}
+                  cancelLabel={ADMIN_COPY.common.cancel}
+                  min={a.from}
+                  onEnd={(on) => endResponsibility(school, a.id, on)}
+                  onDone={(on) => onSaid((on < todayInIndia() ? words.ended : words.ends)(a.staffName, dayInWords(on) ?? on))}
+                />
+              )}
             </li>
           ))}
         </ul>
       )}
       {assigning ? (
         <div className="mt-2 pb-2">
-          <h4 className="sr-only">{open.length > 0 ? words.replaceHeading(section.label) : words.assignHeading(section.label)}</h4>
+          <h4 className="sr-only">{replacing ? words.replaceHeading(section.label) : words.assignHeading(section.label)}</h4>
           <AssignClassTeacherForm
             school={school}
             copy={copy}
             section={section}
             staff={staff}
-            replacing={open.length > 0}
+            replacing={replacing}
+            firstDay={replacing || firstFree < today ? today : firstFree}
             onDone={(message) => {
               closeForm();
               onSaid(message);
@@ -187,10 +213,10 @@ function SectionTeachers({
             <TextButton
               ref={opener}
               type="button"
-              aria-label={open.length > 0 ? words.replaceAria(section.label) : words.assignAria(section.label)}
+              aria-label={replacing ? words.replaceAria(section.label) : words.assignAria(section.label)}
               onClick={() => setAssigning(true)}
             >
-              {open.length > 0 ? words.replace : words.assign}
+              {replacing ? words.replace : words.assign}
             </TextButton>
           )}
         </div>
@@ -222,6 +248,7 @@ function AssignClassTeacherForm({
   section,
   staff,
   replacing,
+  firstDay,
   onDone,
   onCancel,
 }: {
@@ -231,12 +258,14 @@ function AssignClassTeacherForm({
   staff: readonly StaffOption[];
   /** The Section has a Class teacher: the new one replaces them from the date. */
   replacing: boolean;
+  /** The date the form starts at: today, or the day after the current Class teacher's last day. */
+  firstDay: string;
   onDone: (message: string) => void;
   onCancel: () => void;
 }) {
   const words = copy.classTeachers;
   const [staffId, setStaffId] = useState(staff[0]?.id ?? "");
-  const [from, setFrom] = useState(() => todayInIndia());
+  const [from, setFrom] = useState(firstDay);
   const [field, setField] = useState<Field | null>(null);
   const staffRef = useRef<HTMLSelectElement>(null);
   const fromRef = useRef<HTMLInputElement>(null);

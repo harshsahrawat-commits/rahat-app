@@ -27,6 +27,7 @@ import { BELL_COPY, bellCount, inBell, type WaitingItem } from "@/lib/waiting/it
 import { INFO_COPY, isNewTo, type InfoItem } from "@/lib/waiting/information";
 import { WaitingRow } from "./WaitingCard";
 import { InformationRow } from "./InformationCard";
+import QuietLine from "./QuietLine";
 
 export type BellList = { today: string; items: WaitingItem[] };
 export type BellInformation = { newSince: string | null; items: InfoItem[] };
@@ -120,7 +121,7 @@ export default function Bell({
               ))}
             </ul>
           ) : (
-            <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{BELL_COPY.none}</p>
+            <QuietLine short={BELL_COPY.quiet} sentence={BELL_COPY.none} className="px-3 pb-3 text-[15px] leading-[1.5]" />
           )}
           {later > 0 ? <p className="px-3 pb-3 text-muted text-[15px] leading-[1.5]">{BELL_COPY.later(later)}</p> : null}
           <div className="border-t border-border pt-2">
@@ -140,7 +141,7 @@ export default function Bell({
                 ))}
               </ul>
             ) : (
-              <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{INFO_COPY.none}</p>
+              <QuietLine short={INFO_COPY.quiet} sentence={INFO_COPY.none} className="px-3 pb-3 text-[15px] leading-[1.5]" />
             )}
           </div>
         </div>

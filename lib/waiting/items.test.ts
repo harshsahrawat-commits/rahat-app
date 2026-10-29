@@ -27,6 +27,14 @@ describe("the bell's window: today plus the next two days", () => {
     expect(inBell(thursday, "2026-11-09")).toBe(false);
   });
 
+  it("counts a bigger job from its own lead: 30 days before for the next session (the owner, 29 October 2026)", () => {
+    const sessionEnd = item({ dueOn: "2027-03-31", startsBefore: 30 });
+    expect(startBy(sessionEnd)).toBe("2027-03-01");
+    expect(inBell(sessionEnd, "2027-03-01")).toBe(true);
+    expect(inBell(sessionEnd, "2027-02-28")).toBe(false);
+    expect(standing(sessionEnd, "2027-02-28")).toBe("later");
+  });
+
   it("counts an item due today, and one past its deadline", () => {
     expect(inBell(item({ dueOn: TODAY }), TODAY)).toBe(true);
     expect(inBell(item({ dueOn: "2026-11-01" }), TODAY)).toBe(true);

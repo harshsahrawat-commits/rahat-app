@@ -8,6 +8,7 @@ import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
 import { readSectionsWithLabels, readSessions, readTeachableStaff } from "../structure-reads";
+import { todayInIndia } from "../subjects/logic";
 import SessionSwitcher from "../ui/SessionSwitcher";
 import { teachingCopy } from "./copy";
 import GroupsManager, { type CustomGroupView } from "./GroupsManager";
@@ -93,7 +94,11 @@ export default async function TeachingPage({
   ]);
   const classSubjects = readData(classSubjectsRes) ?? [];
 
-  // Who teaches each group, now and earlier.
+  // Who teaches each group, now and earlier. A teacher holds the group through
+  // their last day, so one whose last day is today or still ahead teaches it
+  // now (#400); every teacher of a closed group is earlier.
+  const today = todayInIndia();
+  const closedGroups = new Set(groups.filter((g) => g.closed_on !== null).map((g) => g.id));
   const teachersOf = new Map<string, { open: TeacherView[]; earlier: TeacherView[] }>();
   for (const a of assignments) {
     const entry = teachersOf.get(a.teaching_group_id) ?? { open: [], earlier: [] };
@@ -104,7 +109,8 @@ export default async function TeachingPage({
       from: a.valid_from,
       to: a.valid_to,
     };
-    (a.valid_to === null ? entry.open : entry.earlier).push(view);
+    const now = !closedGroups.has(a.teaching_group_id) && (a.valid_to === null || a.valid_to >= today);
+    (now ? entry.open : entry.earlier).push(view);
     teachersOf.set(a.teaching_group_id, entry);
   }
   const teachers = (groupId: string | null) => (groupId ? (teachersOf.get(groupId) ?? { open: [], earlier: [] }) : { open: [], earlier: [] });

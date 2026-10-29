@@ -19,8 +19,10 @@
  * next two (the owner, 27 October 2026: due Thursday enters on Tuesday). An
  * item with no deadline that a person sent counts from the day it arrived,
  * and its card says how long it has waited ("Asked 3 days ago"), never "Due
- * today". An urgent item always counts. Rahat's own estimate of how long a
- * job takes comes later (#398).
+ * today". An urgent item always counts. An item Rahat makes for a bigger job
+ * may say it starts earlier (the next session's set-up, 30 days ahead; the
+ * owner, 29 October 2026). Rahat's own estimate of how long a job takes comes
+ * later (#398).
  *
  * Pure: no Supabase, no React.
  */
@@ -52,15 +54,20 @@ export type WaitingItem = {
   arrived: ArrivedVerb | null;
   /** Marked urgent by whoever sent it: pinned on top. */
   urgent: boolean;
+  /**
+   * How many days before its deadline the item enters the bell, for a job
+   * bigger than most; otherwise the bell's window (BELL_DAYS less today).
+   */
+  startsBefore?: number;
   /** Where it is done. */
   href: string;
   /** The button's words: "Take attendance". */
   action: string;
 };
 
-/** The day the work should start: the deadline less the bell's window. */
-export function startBy(item: Pick<WaitingItem, "dueOn">): string | null {
-  return item.dueOn ? addDays(item.dueOn, -(BELL_DAYS - 1)) : null;
+/** The day the work should start: the deadline less the bell's window, or less the item's own lead. */
+export function startBy(item: Pick<WaitingItem, "dueOn" | "startsBefore">): string | null {
+  return item.dueOn ? addDays(item.dueOn, -(item.startsBefore ?? BELL_DAYS - 1)) : null;
 }
 
 /** Whether the item counts in the bell today. */
@@ -133,7 +140,9 @@ export const BELL_COPY = {
   label: (count: number) => (count === 0 ? "Waiting for you: nothing today" : `Waiting for you: ${count}`),
   /** The bell's name when the list could not be read: never "nothing today". */
   labelFailed: "Waiting for you: couldn't load",
+  /** A quiet day, for a screen reader; what is seen is the tick and `quiet`. */
   none: "Nothing is waiting for you today.",
+  quiet: "All clear",
   later: (count: number) => (count === 1 ? "1 more, not due yet" : `${count} more, not due yet`),
   failed: "Couldn't load what's waiting for you. Reload the page to try again.",
   home: "Go to your home page",

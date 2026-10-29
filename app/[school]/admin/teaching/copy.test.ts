@@ -37,12 +37,14 @@ function allCopy(copy: ReturnType<typeof teachingCopy>): string[] {
     g.closedOn("30 September 2026"),
     g.earlier(2),
     t.since("1 April 2026"),
+    t.until("1 April 2026", "31 October 2026"),
     t.between("1 April 2026", "30 September 2026"),
     t.assignAria("Mathematics for 8-B"),
     t.assignHeading("Mathematics for 8-B"),
     t.assigned("Asha Verma", "Mathematics for 8-B"),
     t.endAria("Asha Verma", "Mathematics for 8-B"),
     t.ended("Asha Verma", "30 September 2026"),
+    t.ends("Asha Verma", "31 October 2026"),
     t.earlier(3),
   );
   return out;

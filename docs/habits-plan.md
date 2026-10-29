@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-28 at fd05a76
+verified: 2026-10-29 at b2b75ba
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -164,9 +164,9 @@ line, a text button, no new colour, no badge, Lucide icons when they arrive.
 | --- | --- | --- | --- |
 | Class teacher of 8-B, teaches Maths to 7-C | The home page with "Your class: 8-B" in "Waiting for you", today's count and Take attendance ([page.tsx](../app/[school]/page.tsx), [register-item.ts](../lib/waiting/register-item.ts)); the another-class chooser; Students; a child's page by the access rule; "For your information" with the children new to her classes | 8-B's register leads at 8:10; 7-C first in the chooser on Tuesdays; Recent children; a pinned register | Remarks after the last bell, the owner's own example: no remarks table or screen exists. Marks entry and Publish at the usual time: the database is complete ([access rule](../supabase/migrations/20261003180000_access_rule_in_force.sql)), no screen reads or writes it. Her teaching-group pages |
 | The office | Applications with filters, each application, Accept, claims, lists, draws, questions; Admit a child; Students; a child's record with the parent's sign-in; the home page's "Waiting for you" with "New applications", "Questions from parents" and "Checking claims" for each entry Class ([admissions-items.ts](../lib/waiting/admissions-items.ts)) | Filters remembered; in season Quick holds Applications, Questions and Admit a child, and the day's work says "4 waiting"; out of season those fade and Students leads. Season is read from the usage itself, not from a setting | Moving or withdrawing a child (database functions, no screen); documents on a child; notices; fees |
-| The principal | Find a child; details, family and health. The home page says "Nothing is waiting for you today." and lists what they hold under "Your responsibilities" ([page.tsx](../app/[school]/page.tsx)) | Recent children; a pin or two. Thin | What the principal's responsibilities bring to the home page (decision 15); attendance across Sections (the "see any Section's attendance" tick is used by no screen); published marks |
+| The principal | Find a child; details, family and health. The home page shows "All clear" under "Waiting for you" and lists what they hold under "Your responsibilities" ([page.tsx](../app/[school]/page.tsx)) | Recent children; a pin or two. Thin | What the principal's responsibilities bring to the home page (decision 15); attendance across Sections (the "see any Section's attendance" tick is used by no screen); published marks |
 | A parent | Confirm the children, each child's page (register and details), the welcome guide, My details | Nothing (decision 13) | Results, remarks and notices (the parents' dashboard builds 2 to 5); then this capability returns to the parent side |
-| The admin | School set-up (11 screens), Students, Admissions | Recent staff and Classes; Quick holds Staff and Who teaches what around a session's start; the session and Class last viewed are remembered in Subjects. The admin sees nobody else's habits | Nothing in particular; the gaps list is capability 2's |
+| The admin | School set-up (11 screens), with the set-up's gaps in "Waiting for you" at its top, on the home page and in the bell ([setup-items.ts](../lib/waiting/setup-items.ts)); Students, Admissions | Recent staff and Classes; Quick holds Staff and Who teaches what around a session's start; the session and Class last viewed are remembered in Subjects. The admin sees nobody else's habits | Nothing in particular; the gaps list is capability 2's |
 
 **The flows that must exist for the full picture.** Remarks; the tests and
 marks screens; Rahat's own home page for every member of staff (decision 15:

@@ -74,7 +74,9 @@ export function keepHyphenatedWhole(text: string): LinePart[] {
 /** The section's words, shared by the home page and the bell. */
 export const INFO_COPY = {
   heading: "For your information",
+  /** A quiet day, for a screen reader; what is seen is the tick and `quiet`. */
   none: "Nothing new for you.",
+  quiet: "Nothing new",
   /** The tag on what arrived since the person's previous visit. */
   newTag: "New",
   clear: "Clear",
