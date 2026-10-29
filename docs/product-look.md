@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-10-28 at fd05a76
+verified: 2026-10-29 at b2b75ba
 ---
 # How Rahat's screens look
 
@@ -18,7 +18,7 @@ The owner keeps a visual version of these rules, with live previews of each comp
 - **Two typefaces, on Rahat's own screens and the website.** Lexend for everything on Rahat's screens, page titles included, and for the website's body text, menus and buttons. Newsreader for the Rahat wordmark and the website's headlines and large figures. There is no third typeface on them: references such as ADM-3f9a-c210 are Lexend with tabular figures. The documents schools write in Rahat are not screens: their pages use the school's chosen document font (the line above; the owner, 21 October 2026).
 - **Five text sizes**, each 1.2 times the one below: 32 (page title), 26 (section), 22 (sub-heading), 18 (body), 15 (small). Nothing a person needs is smaller than 15px. The wordmark is 24.
 - **Three colour families**, in shades: neutrals, wine for what people act on, and deep red only when something needs fixing or is urgent. No green, no yellow, no traffic-light colours; a state is always also a word, an icon or a fill.
-- **What is waiting for a person** (the owner, 27 October 2026): an urgent item carries a small deep-red dot and the word "Urgent" and is pinned on top; an item due soon shows its date in bold wine with a clock and words ("Due today"); the rest show their date in grey. No amber. Drawn by `components/app/WaitingCard.tsx`, the same on the home page and in the bell's panel. What is only for a person's information is quieter: no date in wine and no filled button, a wine-edged "New" tag on what arrived since their previous visit, an outlined button and a grey "Clear" (`components/app/InformationCard.tsx`).
+- **What is waiting for a person** (the owner, 27 October 2026): an urgent item carries a small deep-red dot and the word "Urgent" and is pinned on top; an item due soon shows its date in bold wine with a clock and words ("Due today"); the rest show their date in grey. No amber. Drawn by `components/app/WaitingCard.tsx`, the same on the home page and in the bell's panel. What is only for a person's information is quieter: no date in wine and no filled button, a wine-edged "New" tag on what arrived since their previous visit, an outlined button and a grey "Clear" (`components/app/InformationCard.tsx`). A quiet day keeps the heading and shows a muted tick with two words, "All clear" under "Waiting for you" and "Nothing new" under "For your information", while a screen reader hears the whole sentence (the owner, 29 October 2026; `components/app/QuietLine.tsx`).
 - **Errors** are a solid deep red bar at the top with a white-on-red label under each field that needs fixing, each with a warning icon and plain words.
 - **Success** is quiet: a tick and "Saved" beside the button that fades; a grey "Done" box only for completions that matter. **Waiting** matches its length: nothing under a second, a spinner in the button up to ten, a wine progress bar with a count beyond.
 - **Icons** are Lucide at line weight 2, 20px in the page and 22px in a menu, always beside a word.
