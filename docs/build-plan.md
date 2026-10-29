@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-29 at e207b6b
+verified: 2026-10-29 at 109e139
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -180,7 +180,7 @@ card from the same Block Kit blocks.
 | The per-person row | Small markers and switches: "last looked", the helper's switches. Habits' arrangement and history keep their own table, because they keep a history. Built as `person_state` (migration `20261027120000`): one row per person per school, read and written only by that person, where they are current staff or a parent with a confirmed link; `note_visit()` records each visit, and a visit ends after an hour away (the owner, 27 October 2026). Beside it, `cleared_items` holds what each person cleared from "For your information" | Group 1, the home page | Memory, the helper, habits, documents |
 | The school calendar | Working days, holidays, exam weeks. Quiet hours stay a setting | Group 1 | Requests, deadline items, habits, the helper |
 | "Who is responsible" | One database function that resolves an audience to people on a date, skipping leavers: a Section's Class teacher, a child's confirmed parents, the office, the teachers of some Classes, a group's in-charge (the requests plan's address book, which admissions already does inline in `lib/admissions/tell-class-teacher.ts:54-77`) | Group 1, notices | Requests, the helper's briefing, documents' share picker, habits' re-check |
-| The JEV connection | One adapter to TypeSafe's JEV, with a stand-in for tests | Group 1, notices (urgency) | Requests' standing answers, habits' trial |
+| The JEV connection | One adapter to TypeSafe's JEV, with a stand-in for tests. Built as `lib/jev/system-one.ts` (one Choice question over plain fetch; no key, no judge), with a notice's level in `lib/notices/level.ts` (the sender's own choices decide until JEV is switched on, and whenever it cannot answer) and the labelled bank of thirty English and thirty Hindi notices it is measured on, `npm run test:jev` | Group 1, notices (urgency) | Requests' standing answers, habits' trial |
 | The clock | One scheduled database job (`pg_cron` with `pg_net`) calling one Rahat route, a cheap check before any run, a heartbeat the admin sees (the helper plan's design) | Step 3, memory: the leaver's seventh-day removal and the credit check need it first | Habits' nightly summary, documents' 30-day Deleted list and lock, deadline items coming back, request expiry and re-routing, the helper's scheduled tasks and away mode |
 | The settings list | `school_setting_is_valid` opened once into a list each capability adds a line to | The first step that adds a setting | Every capability with a setting |
 | The file store | Documents' store, for every upload: request attachments and photos given to Rahat too; a second copy of files before the first pilot, because Supabase backs up only the database (#135) | Step 4, documents' first step | Requests, the helper |
@@ -304,7 +304,7 @@ a conversation or written to a file in the repository.
 | What | Needed by | Note |
 | --- | --- | --- |
 | A Supermemory product key | Memory's gate | In the existing account (decision 9), and not the coding agents' key; the coding agents never hold it |
-| A JEV key from TypeSafe | Group 1's notices | Not in `.env.example` yet |
+| A JEV key from TypeSafe | Group 1's notices, only to switch JEV on: notices are built and checked without it | `TYPESAFE_API_KEY` in `.env.example` |
 | A speech service's key | The voice step | After the spoken trial picks the service |
 | An OpenAI key for the helper's second model | The Rahat bar's gate | Not in `.env.example` yet |
 | The away mode's signing key | The Rahat bar's away step | Set up on the hosted project with the owner |
