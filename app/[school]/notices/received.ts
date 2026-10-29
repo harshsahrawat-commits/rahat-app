@@ -4,14 +4,15 @@
  * once per request for "Waiting for you", "For your information", the bell
  * and "What's happening in school" (staff_notices(), migration
  * 20261029180000); who joins and who leaves the staff, for "What's
- * happening"; and whether the person hid that section. Each read goes through
+ * happening"; the notices they sent that asked for a reply, with when the
+ * family replied; and whether the person hid that section. Each read goes through
  * the person's own client, and a failed read throws to the "couldn't load"
  * screen rather than showing nothing (lib/supabase/read-guard.ts).
  */
 
 import { cache } from "react";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
-import type { StaffChange, StaffNoticeRow } from "@/lib/notices/staff-items";
+import type { AskedReply, StaffChange, StaffNoticeRow } from "@/lib/notices/staff-items";
 import { isAdminRole } from "@/lib/roles";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -23,6 +24,41 @@ export const staffNotices = cache(async (slug: string): Promise<StaffNoticeRow[]
   if (!actor) return null;
   return readData(await actor.supabase.rpc("staff_notices", { s: actor.schoolId })) ?? [];
 });
+
+/**
+ * The notices the person sent here in the last year that asked one child's
+ * parents for a reply and still stand, with when the family replied
+ * (sent_notices(), and the recipients' rows their sender reads).
+ */
+export async function readAskedReplies(actor: StaffActor): Promise<AskedReply[]> {
+  const sent = (readData(await actor.supabase.rpc("sent_notices", { s: actor.schoolId })) ?? []).filter(
+    (n) => n.asks_reply && n.withdrawn_at === null,
+  );
+  const answered = sent.filter((n) => n.reply_count > 0).map((n) => n.notice_id);
+  const replies =
+    answered.length > 0
+      ? (readData(
+          await actor.supabase
+            .from("notice_recipients")
+            .select("notice_id, replied_at")
+            .eq("school_id", actor.schoolId)
+            .in("notice_id", answered)
+            .not("replied_at", "is", null),
+        ) ?? [])
+      : [];
+  const repliedAt = new Map<string, string>();
+  for (const r of replies) {
+    if (r.replied_at && (!repliedAt.has(r.notice_id) || r.replied_at < repliedAt.get(r.notice_id)!)) repliedAt.set(r.notice_id, r.replied_at);
+  }
+  return sent.map((n) => ({
+    noticeId: n.notice_id,
+    title: n.title,
+    audienceLabel: n.audience_label,
+    sentAt: n.sent_at,
+    dueOn: n.due_on,
+    repliedAt: repliedAt.get(n.notice_id) ?? null,
+  }));
+}
 
 /**
  * The staff whose first or last day is within the last 30 days or still to

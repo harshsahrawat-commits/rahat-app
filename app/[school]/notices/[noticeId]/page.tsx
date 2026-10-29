@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { noticesCopy, sentInWords } from "@/lib/notices/compose";
+import { todayInIndia } from "@/lib/attendance/register";
+import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { isUuid } from "@/lib/school/sessions";
@@ -20,6 +21,10 @@ export const metadata = { title: "Notice — Rahat" };
  * every notice of the school): its words, whom it went to and when, its
  * deadline, how urgent it is, and how it is going ("Sent to 34 families. 2 of
  * them have no parent on Rahat yet. 30 of 34 done."). Never who has read it.
+ *
+ * A notice that asked one child's parents for a reply shows the reply, with
+ * when it came, or that none has come yet and the day replies close, or that
+ * they closed without one.
  *
  * Its sender may withdraw it, or withdraw it and write it again ("Withdraw
  * and correct", Q4): a notice is never edited. A withdrawn notice says so,
@@ -100,6 +105,7 @@ export default async function NoticePage({
           ) : (
             <p className="text-[18px] text-muted">{copy.page.noText}</p>
           )}
+          {n.asksReply && (n.reply || !n.withdrawnAt) ? <TheirReply notice={n} copy={copy} /> : null}
         </div>
 
         <aside aria-labelledby="report" className="min-w-0 space-y-6">
@@ -131,6 +137,29 @@ export default async function NoticePage({
 }
 
 type Copy = ReturnType<typeof noticesCopy>;
+
+/** The family's reply to a notice that asked for one, or where the asking stands. */
+function TheirReply({ notice: n, copy }: { notice: { audienceLabel: string; sentAt: string; dueOn: string | null; reply: { text: string; at: string } | null }; copy: Copy }) {
+  const closeOn = repliesCloseOn(n.sentAt, n.dueOn);
+  const closeDay = dayInWords(closeOn) ?? closeOn;
+  return (
+    <section aria-labelledby="their-reply" className={`mt-10 rounded-md border border-border bg-surface p-5 sm:p-6 space-y-3 ${PROSE}`}>
+      <h2 id="their-reply" className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
+        {copy.page.replyHeading}
+      </h2>
+      {n.reply ? (
+        <>
+          <p className="text-[15px] leading-[1.5] text-muted">{copy.page.replied(n.audienceLabel, sentInWords(n.reply.at))}</p>
+          <p className="whitespace-pre-line text-[18px] leading-[1.6] text-text [overflow-wrap:anywhere]">{n.reply.text}</p>
+        </>
+      ) : (
+        <p className="text-[18px] leading-[1.5] text-text">
+          {todayInIndia() > closeOn ? copy.page.replyClosed(closeDay) : copy.page.noReplyYet(closeDay)}
+        </p>
+      )}
+    </section>
+  );
+}
 
 /** The day of an ISO time in India, in words: "30 October 2026". */
 const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");

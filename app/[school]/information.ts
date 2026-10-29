@@ -10,10 +10,11 @@
  * page, so any page counts as being in Rahat.
  *
  * The sources, each from its own records: the children new to the person's
- * classes (lib/school/new-in-my-classes.ts), and the notices sent to them for
- * their information (lib/notices/staff-items.ts, read in
- * ./notices/received.ts). Marks and remarks add theirs in later pull
- * requests. The items the person cleared are left out.
+ * classes (lib/school/new-in-my-classes.ts), the notices sent to them for
+ * their information, and the replies to the notices they sent that asked for
+ * one (lib/notices/staff-items.ts, read in ./notices/received.ts). Marks and
+ * remarks add theirs in later pull requests. The items the person cleared
+ * are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is new.
@@ -26,8 +27,8 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { newChildItem } from "@/lib/waiting/new-child-item";
-import { noticeInfoItems } from "@/lib/notices/staff-items";
-import { staffNotices } from "./notices/received";
+import { noticeInfoItems, replyInfoItems } from "@/lib/notices/staff-items";
+import { readAskedReplies, staffNotices } from "./notices/received";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -46,13 +47,18 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
 
-  const [visit, children, notices] = await Promise.all([
+  const [visit, children, notices, asked] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     staffNotices(slug),
+    readAskedReplies(actor),
   ]);
   const newSince = readData(visit) ?? null;
-  const items = [...children.map((c) => newChildItem(slug, c)), ...noticeInfoItems(slug, notices ?? [], today)];
+  const items = [
+    ...children.map((c) => newChildItem(slug, c)),
+    ...noticeInfoItems(slug, notices ?? [], today),
+    ...replyInfoItems(slug, asked, today),
+  ];
 
   // What the person cleared, among these items only: cleared_items keeps
   // every clear for ever, and row-level security shows each person their own.

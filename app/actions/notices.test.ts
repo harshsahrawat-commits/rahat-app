@@ -51,8 +51,27 @@ describe("sending a notice", () => {
       p_due_on: "2026-11-14",
       p_lead_days: 3,
       p_urgent: false,
+      p_asks_reply: false,
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("asks one child's parents for a reply, and refuses the switch on any other audience", async () => {
+    const CHILD = "00000000-0000-4000-8000-0000000000c1";
+    const supabase = asStaff({ "rpc.send_notice": { data: [{ notice_id: NOTICE, recipient_count: 1, no_sign_in_count: 0 }] } });
+    await sendNotice("sunrise", KEY, { ...input, audience: "child", targets: [CHILD], asksReply: true });
+    expect((supabase.callsFor("rpc.send_notice")[0]?.args[0] as Record<string, unknown>).p_asks_reply).toBe(true);
+    expect(await sendNotice("sunrise", KEY, { ...input, asksReply: true })).toEqual({
+      ok: false,
+      field: "audience",
+      error: "Only a notice to one child's parents can ask for a reply.",
+    });
+    asStaff({ "rpc.send_notice": { error: { code: "23514", hint: "notice_reply_only_child", message: "refused" } } });
+    expect(await sendNotice("sunrise", KEY, { ...input, audience: "child", targets: [CHILD], asksReply: true })).toEqual({
+      ok: false,
+      field: "audience",
+      error: "Only a notice to one child's parents can ask for a reply.",
+    });
   });
 
   it("leaves out a deadline and days of work it was not given", async () => {

@@ -8,6 +8,7 @@ import {
   noticesCopy,
   peopleCount,
   reachesParents,
+  repliesCloseOn,
   sentInWords,
   targetsFor,
   type AudienceRow,
@@ -87,11 +88,20 @@ describe("the checks before a notice is sent", () => {
   it("accepts a plain notice, cleaned", () => {
     expect(check({ title: "  School   closed  tomorrow ", body: "  Rain.  " })).toEqual({
       ok: true,
-      notice: { audience: "school", targets: [], title: "School closed tomorrow", body: "Rain.", dueOn: null, leadDays: null, urgent: false },
+      notice: { audience: "school", targets: [], title: "School closed tomorrow", body: "Rain.", dueOn: null, leadDays: null, urgent: false, asksReply: false },
     });
     expect(check({ audience: "classes", targets: [A, B, A], dueOn: "2026-11-14", leadDays: "6", urgent: true })).toMatchObject({
       ok: true,
       notice: { targets: [A, B], dueOn: "2026-11-14", leadDays: 6, urgent: true },
+    });
+  });
+
+  it("asks for a reply only from one child's parents", () => {
+    expect(check({ audience: "child", targets: [A], asksReply: true })).toMatchObject({ ok: true, notice: { asksReply: true } });
+    expect(check({ audience: "section", targets: [A], asksReply: true })).toEqual({
+      ok: false,
+      field: "audience",
+      error: "Only a notice to one child's parents can ask for a reply.",
     });
   });
 
@@ -143,5 +153,16 @@ describe("the words", () => {
     expect(grades.kinds.classes).toBe("Parents of some Grades");
     expect(grades.kinds.section).toBe("Parents of a Division");
     expect(grades.errors.targets("classes")).toBe("Choose at least one Grade.");
+  });
+});
+
+describe("when replies close", () => {
+  it("is seven days after sending in India, or the deadline when that is later", () => {
+    expect(repliesCloseOn("2026-10-29T04:30:00Z", null)).toBe("2026-11-05");
+    // 11 pm in India on 29 October is still the 29th there.
+    expect(repliesCloseOn("2026-10-29T17:30:00Z", null)).toBe("2026-11-05");
+    expect(repliesCloseOn("2026-10-29T19:00:00Z", null)).toBe("2026-11-06");
+    expect(repliesCloseOn("2026-10-29T04:30:00Z", "2026-11-14")).toBe("2026-11-14");
+    expect(repliesCloseOn("2026-10-29T04:30:00Z", "2026-10-31")).toBe("2026-11-05");
   });
 });

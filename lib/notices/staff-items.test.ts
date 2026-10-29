@@ -3,7 +3,9 @@ import { bellCount, inBell, inOrder } from "@/lib/waiting/items";
 import {
   noticeInfoItems,
   noticeWaitingItems,
+  replyInfoItems,
   schoolNewsItems,
+  type AskedReply,
   type StaffChange,
   type StaffNoticeRow,
 } from "./staff-items";
@@ -160,5 +162,50 @@ describe("What's happening in school", () => {
     ]);
     expect(items.every((i) => i.href === null)).toBe(true);
     expect(items[0]!.key).toBe("staff-leaves:b3:2026-10-31");
+  });
+});
+
+describe("a reply to a notice the person sent", () => {
+  const asked = (patch: Partial<AskedReply> = {}): AskedReply => ({
+    noticeId: "n9",
+    title: "Trip form",
+    audienceLabel: "Aarav Sharma's parents",
+    sentAt: "2026-10-20T04:30:00Z",
+    dueOn: null,
+    repliedAt: null,
+    ...patch,
+  });
+
+  it("comes back to them in For your information when the family replies", () => {
+    expect(replyInfoItems("sunrise", [asked({ repliedAt: "2026-10-28T05:00:00Z" })], TODAY)).toEqual([
+      {
+        key: "notice-reply:n9",
+        what: "Aarav Sharma's parents replied",
+        detail: "Trip form",
+        arrivedAt: "2026-10-28T05:00:00Z",
+        href: "/sunrise/notices/n9",
+        action: "Read the reply",
+      },
+    ]);
+  });
+
+  it("says when replies closed with none, from the day after the last day, and not before", () => {
+    // Sent 20 October: the last day to reply is 27 October.
+    const [item] = replyInfoItems("sunrise", [asked()], TODAY);
+    expect(item).toMatchObject({
+      key: "notice-no-reply:n9",
+      what: "No reply from Aarav Sharma's parents",
+      detail: "Trip form · Replies closed on 27 Oct 2026",
+      arrivedAt: "2026-10-27T18:30:00.000Z",
+      action: "Open the notice",
+    });
+    expect(replyInfoItems("sunrise", [asked()], "2026-10-27")).toEqual([]);
+    // A later deadline keeps replies open until it.
+    expect(replyInfoItems("sunrise", [asked({ dueOn: "2026-11-02" })], TODAY)).toEqual([]);
+  });
+
+  it("is gone 30 days after", () => {
+    expect(replyInfoItems("sunrise", [asked({ repliedAt: "2026-09-20T05:00:00Z" })], TODAY)).toEqual([]);
+    expect(replyInfoItems("sunrise", [asked({ sentAt: "2026-09-10T04:30:00Z" })], TODAY)).toEqual([]);
   });
 });

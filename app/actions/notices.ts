@@ -49,8 +49,9 @@ function sendRefusal(error: DbError): SendNoticeResult {
       return { ok: false, error: words.leadDays, field: "leadDays" };
     case "notice_audience_unknown":
     case "notice_out_of_reach":
-    case "notice_reply_only_child":
       return { ok: false, error: words.gone, field: "targets" };
+    case "notice_reply_only_child":
+      return { ok: false, error: words.replyOnlyChild, field: "audience" };
     case "notice_no_recipients":
       return { ok: false, error: words.nobody, field: "targets" };
     case "notice_not_staff":
@@ -90,6 +91,7 @@ export async function sendNotice(slug: string, requestKey: string, input: Notice
     ...(n.dueOn ? { p_due_on: n.dueOn } : {}),
     ...(n.leadDays !== null ? { p_lead_days: n.leadDays } : {}),
     p_urgent: n.urgent,
+    p_asks_reply: n.asksReply,
   });
   if (error) return sendRefusal(error);
   const sent = data?.[0];

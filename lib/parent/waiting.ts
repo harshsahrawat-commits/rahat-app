@@ -77,7 +77,7 @@ export function familyLists(
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
   }
-  for (const item of parentNoticeWaiting(notices)) {
+  for (const item of parentNoticeWaiting(notices, today)) {
     if (!cleared.has(clearedName(item.schoolId, item.key))) waiting.push(item);
   }
   for (const item of parentNoticeInformation(notices, today)) {
@@ -105,7 +105,7 @@ export function possibleKeys(
       key: i.key,
     }));
   });
-  const fromNotices = [...parentNoticeWaiting(notices), ...parentNoticeInformation(notices, today)].map((i) => ({
+  const fromNotices = [...parentNoticeWaiting(notices, today), ...parentNoticeInformation(notices, today)].map((i) => ({
     schoolId: i.schoolId,
     key: i.key,
   }));

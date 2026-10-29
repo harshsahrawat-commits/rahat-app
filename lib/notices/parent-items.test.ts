@@ -6,6 +6,7 @@ import {
   PARENT_NOTICE_COPY,
   parentNoticeInformation,
   parentNoticeWaiting,
+  repliesOpen,
   type ParentNoticeRow,
 } from "./parent-items";
 
@@ -78,7 +79,7 @@ describe("the family's notices", () => {
 
 describe("in Waiting for you", () => {
   it("holds a notice that needs the family, with its children and school, until a parent presses it", () => {
-    const items = parentNoticeWaiting(familyNotices([row({ student_id: RIYA }), row({ student_id: ARJUN })], NAMES));
+    const items = parentNoticeWaiting(familyNotices([row({ student_id: RIYA }), row({ student_id: ARJUN })], NAMES), TODAY);
     expect(items).toEqual([
       {
         key: "notice:n1",
@@ -95,20 +96,44 @@ describe("in Waiting for you", () => {
         schoolId: SCHOOL,
       },
     ]);
-    expect(parentNoticeWaiting(familyNotices([row({ done_at: "2026-10-29T05:00:00Z" })], NAMES))).toEqual([]);
+    expect(parentNoticeWaiting(familyNotices([row({ done_at: "2026-10-29T05:00:00Z" })], NAMES), TODAY)).toEqual([]);
   });
 
   it("pins an urgent one, and starts a deadline's the days of work before it", () => {
-    const [urgent] = parentNoticeWaiting(familyNotices([row({ level: "urgent" })], NAMES));
+    const [urgent] = parentNoticeWaiting(familyNotices([row({ level: "urgent" })], NAMES), TODAY);
     expect(urgent!.urgent).toBe(true);
-    const [due] = parentNoticeWaiting(familyNotices([row({ due_on: "2026-11-14", lead_days: 6 })], NAMES));
+    const [due] = parentNoticeWaiting(familyNotices([row({ due_on: "2026-11-14", lead_days: 6 })], NAMES), TODAY);
     expect(due!.startsBefore).toBe(6);
     expect(due!.detail).toBe("From Priya Principal · For Riya Sharma · About 6 days of work");
   });
 
   it("never holds one for information, or one that was withdrawn", () => {
-    expect(parentNoticeWaiting(familyNotices([row({ level: "information" })], NAMES))).toEqual([]);
-    expect(parentNoticeWaiting(familyNotices([row({ withdrawn_at: "2026-10-29T05:00:00Z" })], NAMES))).toEqual([]);
+    expect(parentNoticeWaiting(familyNotices([row({ level: "information" })], NAMES), TODAY)).toEqual([]);
+    expect(parentNoticeWaiting(familyNotices([row({ withdrawn_at: "2026-10-29T05:00:00Z" })], NAMES), TODAY)).toEqual([]);
+  });
+});
+
+describe("a notice that asks the family for a reply", () => {
+  const asks = (over: Partial<ParentNoticeRow> = {}) =>
+    row({ asks_reply: true, replies_close_on: "2026-11-04", ...over });
+
+  it("waits with Reply until a parent replies, and the reply is the family's", () => {
+    const [item] = parentNoticeWaiting(familyNotices([asks()], NAMES), TODAY);
+    expect(item).toMatchObject({ action: "Reply", href: "/parent/notices/n1" });
+    const [n] = familyNotices([asks({ reply_text: "We'll come.", replied_at: "2026-10-29T05:00:00Z", done_at: "2026-10-29T05:00:00Z" })], NAMES);
+    expect(n!.reply).toEqual({ text: "We'll come.", at: "2026-10-29T05:00:00Z" });
+    expect(parentNoticeWaiting([n!], TODAY)).toEqual([]);
+  });
+
+  it("stops waiting once replies close with none, and the close day is the last day to reply", () => {
+    const notices = familyNotices([asks()], NAMES);
+    expect(parentNoticeWaiting(notices, "2026-11-04")).toHaveLength(1);
+    expect(parentNoticeWaiting(notices, "2026-11-05")).toEqual([]);
+    expect(repliesOpen(notices[0]!, "2026-11-05")).toBe(false);
+  });
+
+  it("carries no close day on a notice that asked for nothing", () => {
+    expect(familyNotices([row({ replies_close_on: "2026-11-04" })], NAMES)[0]).toMatchObject({ asksReply: false, repliesCloseOn: null, reply: null });
   });
 });
 

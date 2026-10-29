@@ -94,5 +94,6 @@ async function correcting(actor: NonNullable<Awaited<ReturnType<typeof staffForP
     dueOn: due,
     leadDays: due && n.leadDays ? String(n.leadDays) : "",
     urgent: n.urgent,
+    asksReply: n.asksReply,
   };
 }

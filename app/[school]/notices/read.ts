@@ -38,6 +38,10 @@ export type SentNotice = {
   noSignIn: number;
   done: number;
   toParents: boolean;
+  /** It asked one child's parents for a reply. */
+  asksReply: boolean;
+  /** How many families replied: 0 or 1, as it reached one child's. */
+  replies: number;
 };
 
 /** The notices the person sent here in the last year, the newest first, with their counts. */
@@ -56,6 +60,8 @@ export async function readSentNotices(actor: StaffActor): Promise<SentNotice[]> 
     noSignIn: r.no_sign_in_count,
     done: r.done_count,
     toParents: reachesParents(r.audience as NoticeAudience),
+    asksReply: r.asks_reply,
+    replies: r.reply_count,
   }));
 }
 
@@ -68,6 +74,8 @@ export type OneNotice = SentNotice & {
   mine: boolean;
   /** What it was sent to, so "Withdraw and correct" can fill the form in again. */
   targets: string[];
+  /** The family's reply to a notice that asked for one, or null. */
+  reply: { text: string; at: string } | null;
 };
 
 /**
@@ -80,7 +88,7 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     await actor.supabase
       .from("notices")
       .select(
-        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id",
+        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, asks_reply",
       )
       .eq("school_id", actor.schoolId)
       .eq("id", id)
@@ -95,6 +103,19 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
       .eq("notice_id", id)
       .not("done_at", "is", null),
   );
+  // A notice that asked for a reply reached one child's family: the first reply is theirs.
+  const replied = n.asks_reply
+    ? (readData(
+        await actor.supabase
+          .from("notice_recipients")
+          .select("reply_text, replied_at")
+          .eq("school_id", actor.schoolId)
+          .eq("notice_id", id)
+          .not("reply_text", "is", null)
+          .order("replied_at", { ascending: true })
+          .limit(1),
+      ) ?? [])[0]
+    : undefined;
   const audience = n.audience as NoticeAudience;
   const one = (v: string | null) => (v ? [v] : []);
   const targets =
@@ -128,5 +149,8 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     senderName: n.sender_name,
     mine: n.sender_user_id === userId,
     targets,
+    asksReply: n.asks_reply,
+    replies: replied ? 1 : 0,
+    reply: replied?.reply_text && replied.replied_at ? { text: replied.reply_text, at: replied.replied_at } : null,
   };
 }

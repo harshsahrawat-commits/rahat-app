@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { TextAreaField } from "@/app/[school]/admin/ui/fields";
+import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
-import { sentInWords } from "@/lib/notices/compose";
-import { noticeKey, PARENT_NOTICE_COPY, type FamilyNotice } from "@/lib/notices/parent-items";
-import { fetchNotice, markNoticeDone } from "./parent-api";
+import { REPLY_LIMIT, sentInWords } from "@/lib/notices/compose";
+import { noticeKey, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice } from "@/lib/notices/parent-items";
+import { fetchNotice, markNoticeDone, replyToNotice } from "./parent-api";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 import { useParentLists } from "./ParentLists";
@@ -30,8 +32,10 @@ const PRESS =
  * (without) until a parent presses it, then the day it was pressed. The first
  * press counts for the whole family: every child it reached, and their other
  * parent too (POST /api/parent/notices/[noticeId]/done). The item then leaves
- * the lists and the bell at once (ParentLists.tsx). A withdrawn notice says
- * so, without its text. Nobody is told who has read it.
+ * the lists and the bell at once (ParentLists.tsx). A notice that asked the
+ * family for a reply carries a box to write it in instead, until a parent
+ * sends one or replies close; then the reply, or that they closed. A
+ * withdrawn notice says so, without its text. Nobody is told who has read it.
  *
  * Everything arrives through GET /api/parent/notices/[noticeId], like every
  * other parent page; an id that isn't the family's is answered in the
@@ -101,6 +105,7 @@ function Notice({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: F
           ) : (
             <p className="text-[18px] text-muted">{COPY.noText}</p>
           )}
+          {n.asksReply && !n.withdrawnAt ? <Reply notice={n} onChange={onChange} /> : null}
         </div>
 
         {n.withdrawnAt ? null : (
@@ -142,7 +147,7 @@ function DoneOrKnown({ notice: n, onChange }: { notice: FamilyNotice; onChange: 
       </p>
     );
   }
-  if (n.level === "information") return null;
+  if (n.level === "information" || n.asksReply) return null;
 
   async function press() {
     setPending(true);
@@ -178,5 +183,82 @@ function DoneOrKnown({ notice: n, onChange }: { notice: FamilyNotice; onChange: 
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The family's reply to a notice that asked for one: a box to write it in
+ * while replies are open, then what a parent sent, or that replies closed.
+ * The first reply counts for the family and marks the notice done.
+ */
+function Reply({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: FamilyNotice) => void }) {
+  const { drop } = useParentLists();
+  const [text, setText] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const closeDay = n.repliesCloseOn ? (dayInWords(n.repliesCloseOn) ?? n.repliesCloseOn) : "";
+
+  const frame = `mt-10 rounded-md border border-border bg-surface p-5 sm:p-6 space-y-3 ${PROSE}`;
+  const heading = (
+    <h2 id="your-reply" className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
+      {COPY.replyLabel}
+    </h2>
+  );
+
+  if (n.reply) {
+    return (
+      <section aria-labelledby="your-reply" className={frame}>
+        {heading}
+        <p className="text-[15px] leading-[1.5] text-muted">{COPY.repliedOn(sentInWords(n.reply.at))}</p>
+        <p className="whitespace-pre-line text-[18px] leading-[1.6] text-text [overflow-wrap:anywhere]">{n.reply.text}</p>
+      </section>
+    );
+  }
+  if (!repliesOpen(n, todayInIndia())) {
+    return (
+      <section aria-labelledby="your-reply" className={frame}>
+        {heading}
+        <p className="text-[18px] leading-[1.5] text-text">{COPY.closed(closeDay)}</p>
+      </section>
+    );
+  }
+
+  async function send() {
+    const words = text.trim();
+    if (!words) return setError(COPY.empty);
+    if (words.length > REPLY_LIMIT) return setError(COPY.tooLong);
+    setPending(true);
+    setError(null);
+    const sent = await replyToNotice(n.id, words);
+    if (!sent.ok) {
+      setError(sent.error);
+      setPending(false);
+      return;
+    }
+    drop({ schoolId: n.schoolId, key: noticeKey(n.id) });
+    const again = await fetchNotice(n.id);
+    const now = new Date().toISOString();
+    onChange(again.ok ? again.value : { ...n, reply: { text: words, at: now }, doneAt: n.doneAt ?? now });
+  }
+
+  return (
+    <section aria-labelledby="your-reply" className={frame}>
+      {heading}
+      <TextAreaField
+        id="notice-reply"
+        label={<span className="sr-only">{COPY.replyLabel}</span>}
+        hint={`${COPY.replyHint(n.senderName, closeDay)} ${COPY.replyCount(text.length)}.`}
+        error={error}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={REPLY_LIMIT}
+        rows={5}
+        readOnly={pending}
+        width="w-full"
+      />
+      <button type="button" disabled={pending} onClick={() => void send()} className={PRESS}>
+        {pending ? COPY.sending : COPY.send}
+      </button>
+    </section>
   );
 }

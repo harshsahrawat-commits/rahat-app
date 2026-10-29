@@ -9,6 +9,10 @@
  *     from the day it was sent;
  *   - a notice for information is in "For your information" for 30 days, or
  *     until they clear it;
+ *   - a notice the person sent that asked one child's parents for a reply
+ *     comes back to them in "For your information" when the family replies
+ *     ("Aarav Sharma's parents replied"), or when replies close without one,
+ *     for 30 days after;
  *   - "What's happening in school" (Q2): the notices sent to the parents of
  *     the whole school, so a teacher knows what families were told, and who
  *     joins and who leaves the staff, read from School set-up, for 30 days
@@ -22,6 +26,7 @@
 import { addDays } from "@/lib/attendance/register";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { formatDate } from "@/lib/dates";
+import { repliesCloseOn } from "@/lib/notices/compose";
 import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
 
@@ -68,7 +73,24 @@ export const NOTICE_ITEM_COPY = {
   lastDayWas: (name: string, day: string) => `${name}'s last day was ${day}`,
   newStaff: "New to the staff",
   leaving: "Leaving the staff",
+  replied: (who: string) => `${who} replied`,
+  noReply: (who: string) => `No reply from ${who}`,
+  closedOn: (day: string) => `Replies closed on ${day}`,
+  readReply: "Read the reply",
+  openNotice: "Open the notice",
 } as const;
+
+/** A notice the person sent that asked one child's parents for a reply, and when the family replied. */
+export type AskedReply = {
+  noticeId: string;
+  title: string;
+  /** "Aarav Sharma's parents". */
+  audienceLabel: string;
+  sentAt: string;
+  dueOn: string | null;
+  /** When the family replied, or null while none has. */
+  repliedAt: string | null;
+};
 
 const href = (slug: string, row: StaffNoticeRow) => `/${slug}/notices/${row.notice_id}`;
 
@@ -116,6 +138,46 @@ export function noticeInfoItems(slug: string, rows: readonly StaffNoticeRow[], t
       href: href(slug, r),
       action: NOTICE_ITEM_COPY.action,
     }));
+}
+
+/**
+ * The sender's side of "Ask for a reply", in their "For your information":
+ * the family's reply, from when it came, or that replies closed with none,
+ * from the day after they closed; each for 30 days. A withdrawn notice is
+ * left out by the caller.
+ */
+export function replyInfoItems(slug: string, asked: readonly AskedReply[], today: string): InfoItem[] {
+  const since = addDays(today, -INFO_DAYS);
+  return asked.flatMap((a): InfoItem[] => {
+    const href = `/${slug}/notices/${a.noticeId}`;
+    if (a.repliedAt) {
+      if (istDayOf(a.repliedAt) <= since) return [];
+      return [
+        {
+          key: `notice-reply:${a.noticeId}`,
+          what: NOTICE_ITEM_COPY.replied(a.audienceLabel),
+          detail: a.title,
+          arrivedAt: a.repliedAt,
+          href,
+          action: NOTICE_ITEM_COPY.readReply,
+        },
+      ];
+    }
+    const closeOn = repliesCloseOn(a.sentAt, a.dueOn);
+    const closed = addDays(closeOn, 1);
+    if (today < closed || closed <= since) return [];
+    return [
+      {
+        key: `notice-no-reply:${a.noticeId}`,
+        what: NOTICE_ITEM_COPY.noReply(a.audienceLabel),
+        detail: `${a.title} · ${NOTICE_ITEM_COPY.closedOn(formatDate(closeOn))}`,
+        // The first moment of the day after the last day to reply, in India.
+        arrivedAt: new Date(`${closed}T00:00:00+05:30`).toISOString(),
+        href,
+        action: NOTICE_ITEM_COPY.openNotice,
+      },
+    ];
+  });
 }
 
 /** An item of "What's happening in school": like one of "For your information", with a link only where there is more to read. */

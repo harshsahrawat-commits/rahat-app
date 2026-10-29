@@ -61,6 +61,7 @@ export type NoticeDraft = {
   dueOn: string;
   leadDays: string;
   urgent: boolean;
+  asksReply: boolean;
 };
 
 type Child = { id: string; name: string; admissionNo?: string | null; place?: string | null };
@@ -104,6 +105,7 @@ export default function NoticeForm({
   const [dueOn, setDueOn] = useState(draft?.dueOn ?? "");
   const [leadDays, setLeadDays] = useState(draft?.leadDays ?? "");
   const [urgent, setUrgent] = useState(draft?.urgent ?? false);
+  const [asksReply, setAsksReply] = useState(draft?.asksReply ?? false);
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<NoticeField | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -172,7 +174,7 @@ export default function NoticeForm({
   }
 
   function input() {
-    return { audience, targets: chosen, title, body, dueOn, leadDays: dueOn ? leadDays : "", urgent };
+    return { audience, targets: chosen, title, body, dueOn, leadDays: dueOn ? leadDays : "", urgent, asksReply: audience === "child" && asksReply };
   }
 
   function askToSend() {
@@ -209,7 +211,7 @@ export default function NoticeForm({
     });
   }
 
-  const level = levelFromSender({ senderUrgent: urgent, dueOn: dueOn || null, asksReply: false });
+  const level = levelFromSender({ senderUrgent: urgent, dueOn: dueOn || null, asksReply: audience === "child" && asksReply });
   const errorFor = (f: NoticeField) => (field === f ? error : null);
   // A refusal is said beside its field when the field is on the page, and
   // under the buttons otherwise (the whole school has no "which" to mark).
@@ -388,6 +390,25 @@ export default function NoticeForm({
               </span>
             </span>
           </label>
+          {audience === "child" ? (
+            <label className="flex max-w-[44rem] cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={asksReply}
+                onChange={(e) => {
+                  if (!pending) setAsksReply(e.target.checked);
+                }}
+                aria-describedby="notice-reply-hint"
+                className="mt-1 h-5 w-5 shrink-0 accent-primary"
+              />
+              <span>
+                <span className="block text-[18px] font-medium text-text">{copy.form.replyLabel}</span>
+                <span id="notice-reply-hint" className="mt-0.5 block text-[15px] leading-[1.5] text-muted">
+                  {copy.form.replyHint}
+                </span>
+              </span>
+            </label>
+          ) : null}
         </div>
 
         <div className="space-y-4">

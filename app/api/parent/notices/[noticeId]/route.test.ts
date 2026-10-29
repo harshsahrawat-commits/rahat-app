@@ -93,6 +93,9 @@ describe("GET /api/parent/notices/[noticeId]", () => {
           { id: RIYA, name: "Riya Sharma" },
         ],
         doneAt: null,
+        asksReply: false,
+        repliesCloseOn: null,
+        reply: null,
       },
     });
   });

@@ -11,7 +11,9 @@
  *   - a notice for information is in "For your information" for 30 days, or
  *     until they clear it.
  * The first press counts for the family (migration 20261029180000,
- * mark_notice_done()). A notice that reached two of the family's children is
+ * mark_notice_done()). A notice that asked the family for a reply (one
+ * child's parents only) carries "Reply" instead: the first reply counts for
+ * the family, and once replies close without one it leaves the list. A notice that reached two of the family's children is
  * one item, for both, so a parent reads it once; each child's page shows it.
  * A withdrawn notice leaves every list.
  *
@@ -20,6 +22,7 @@
 
 import { istDayOf } from "@/lib/admissions/status-view";
 import { addDays } from "@/lib/attendance/register";
+import { REPLY_LIMIT } from "@/lib/notices/compose";
 import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
 
@@ -65,12 +68,20 @@ export type FamilyNotice = {
   children: { id: string; name: string }[];
   /** When a parent pressed Done or "I know", once every child's row is marked; else null. */
   doneAt: string | null;
+  /** It asked the family for a reply. */
+  asksReply: boolean;
+  /** The last day to reply, YYYY-MM-DD in India, when it asked for one. */
+  repliesCloseOn: string | null;
+  /** The family's reply, once a parent sent it. */
+  reply: { text: string; at: string } | null;
 };
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 export const PARENT_NOTICE_COPY = {
   action: "Read the notice",
+  /** The card's button on a notice that asked the family for a reply. */
+  reply: "Reply",
   /** "From Ritu Sharma · For Aarav Sharma and Riya Sharma". */
   detail: (sender: string, names: string[]) => `From ${sender} · For ${joinNames(names)}`,
   lead: (n: number) => `About ${days(n)} of work`,
@@ -97,6 +108,16 @@ export const PARENT_NOTICE_COPY = {
     doneOn: (day: string) => `Done on ${day}.`,
     knownOn: (day: string) => `Seen on ${day}.`,
     withdrawn: (name: string, day: string) => `Withdrawn by ${name} on ${day}. Its text is no longer shown.`,
+    replyLabel: "Your reply",
+    replyHint: (sender: string, day: string) =>
+      `It goes to ${sender}. The first reply counts for your family. Replies close on ${day}.`,
+    replyCount: (used: number) => `${used.toLocaleString("en-IN")} of ${REPLY_LIMIT.toLocaleString("en-IN")} characters`,
+    send: "Send reply",
+    sending: "Sending…",
+    repliedOn: (when: string) => `Your family replied on ${when}.`,
+    closed: (day: string) => `Replies closed on ${day}.`,
+    empty: "Write your reply first.",
+    tooLong: `A reply can be up to ${REPLY_LIMIT.toLocaleString("en-IN")} characters.`,
   },
 } as const;
 
@@ -127,6 +148,7 @@ export function familyNotices(rows: readonly ParentNoticeRow[], names: ReadonlyM
         .sort((a, b) => order.indexOf(a.student_id) - order.indexOf(b.student_id))
         .map((r) => ({ id: r.student_id, name: names.get(r.student_id)! }));
       const done = own.every((r) => r.done_at !== null) ? own.map((r) => r.done_at!).sort()[0]! : null;
+      const replied = own.filter((r) => r.reply_text !== null && r.replied_at !== null).sort((a, b) => a.replied_at!.localeCompare(b.replied_at!))[0];
       return {
         id: first.notice_id,
         schoolId: first.school_id,
@@ -141,6 +163,9 @@ export function familyNotices(rows: readonly ParentNoticeRow[], names: ReadonlyM
         withdrawnAt: first.withdrawn_at,
         children,
         doneAt: done,
+        asksReply: first.asks_reply,
+        repliesCloseOn: first.asks_reply ? first.replies_close_on : null,
+        reply: replied ? { text: replied.reply_text!, at: replied.replied_at! } : null,
       };
     })
     .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt) || a.id.localeCompare(b.id));
@@ -160,10 +185,19 @@ const detailOf = (n: FamilyNotice) =>
 /** The key a notice's item carries, at its school: the same in both lists, so a clear names it. */
 export const noticeKey = (noticeId: string) => `notice:${noticeId}`;
 
-/** The notices waiting for the family: those that need them, until a parent presses Done or "I know". */
-export function parentNoticeWaiting(notices: readonly FamilyNotice[]): (WaitingItem & NoticeWhose)[] {
+/** Whether the family may still reply to it: it asked, none has, and replies have not closed. */
+export const repliesOpen = (n: FamilyNotice, today: string) =>
+  n.asksReply && n.reply === null && n.withdrawnAt === null && n.repliesCloseOn !== null && today <= n.repliesCloseOn;
+
+/**
+ * The notices waiting for the family: those that need them, until a parent
+ * presses Done or "I know", or replies to one that asked; one that asked and
+ * whose replies closed without one is no longer waiting.
+ */
+export function parentNoticeWaiting(notices: readonly FamilyNotice[], today: string): (WaitingItem & NoticeWhose)[] {
   return notices
     .filter((n) => n.withdrawnAt === null && n.level !== "information" && n.doneAt === null)
+    .filter((n) => !n.asksReply || repliesOpen(n, today))
     .map((n) => ({
       key: noticeKey(n.id),
       what: n.title,
@@ -174,7 +208,7 @@ export function parentNoticeWaiting(notices: readonly FamilyNotice[]): (WaitingI
       urgent: n.level === "urgent",
       ...(n.dueOn && n.leadDays ? { startsBefore: n.leadDays } : {}),
       href: `/parent/notices/${n.id}`,
-      action: PARENT_NOTICE_COPY.action,
+      action: n.asksReply ? PARENT_NOTICE_COPY.reply : PARENT_NOTICE_COPY.action,
       ...whoseOf(n),
     }));
 }

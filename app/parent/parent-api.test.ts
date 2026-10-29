@@ -12,6 +12,7 @@ import {
   fetchNotice,
   fetchWaiting,
   markNoticeDone,
+  replyToNotice,
 } from "./parent-api";
 
 /**
@@ -246,6 +247,14 @@ describe("a notice the school sent the family", () => {
   it("hands back the endpoint's refusal unchanged", async () => {
     respond({ ok: false, error: "That notice wasn't sent to your family." }, 404);
     expect(await fetchNotice("n1")).toEqual({ ok: false, error: "That notice wasn't sent to your family." });
+  });
+
+  it("posts the family's reply to the notice's own endpoint", async () => {
+    respond({ ok: true });
+    expect(await replyToNotice("n1", "We'll come.")).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1/reply");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ text: "We'll come." });
   });
 
   it("posts Done or I know to the notice's own endpoint, naming no child", async () => {

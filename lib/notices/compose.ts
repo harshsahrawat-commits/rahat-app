@@ -15,6 +15,8 @@
  * share it.
  */
 
+import { istDayOf } from "@/lib/admissions/status-view";
+import { addDays } from "@/lib/attendance/register";
 import { dayInWords } from "@/lib/school/dates";
 import { markTime } from "@/lib/waiting/child-attendance";
 import type { NoticeLevel } from "@/lib/notices/level";
@@ -118,6 +120,8 @@ export type NoticeInput = {
   /** "" for none. */
   leadDays: string;
   urgent: boolean;
+  /** "Ask for a reply": only on a notice to one child's parents. */
+  asksReply?: boolean;
 };
 
 export type NoticeField = "audience" | "targets" | "title" | "body" | "dueOn" | "leadDays";
@@ -131,7 +135,21 @@ export type CheckedNotice = {
   dueOn: string | null;
   leadDays: number | null;
   urgent: boolean;
+  asksReply: boolean;
 };
+
+/** The limit of a family's reply (reply_to_notice(), migration 20261029180000). */
+export const REPLY_LIMIT = 1000;
+
+/**
+ * The last day a family may reply to a notice that asked them to: seven days
+ * after it was sent, or its deadline when that is later, as reply_to_notice()
+ * holds it. YYYY-MM-DD in India.
+ */
+export function repliesCloseOn(sentAt: string, dueOn: string | null): string {
+  const week = addDays(istDayOf(sentAt), 7);
+  return dueOn && dueOn > week ? dueOn : week;
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -152,6 +170,8 @@ export function checkNotice(
 ): { ok: true; notice: CheckedNotice } | { ok: false; field: NoticeField; error: string } {
   if (!isNoticeAudience(input.audience)) return { ok: false, field: "audience", error: words.audience };
   const audience = input.audience;
+  const asksReply = input.asksReply === true;
+  if (asksReply && audience !== "child") return { ok: false, field: "audience", error: words.replyOnlyChild };
   const targets = Array.from(new Set((input.targets ?? []).filter((t) => typeof t === "string")));
   const shape = targetsFor(audience);
   if (targets.some((t) => !UUID.test(t))) return { ok: false, field: "targets", error: words.gone };
@@ -181,7 +201,7 @@ export function checkNotice(
     }
     leadDays = Number(lead);
   }
-  return { ok: true, notice: { audience, targets, title, body, dueOn, leadDays, urgent: input.urgent === true } };
+  return { ok: true, notice: { audience, targets, title, body, dueOn, leadDays, urgent: input.urgent === true, asksReply } };
 }
 
 export type NoticeErrors = ReturnType<typeof noticesCopy>["errors"];
@@ -221,6 +241,9 @@ export function noticesCopy(terms: Terms) {
       heading: "Notices you sent",
       none: "You haven't sent a notice yet.",
       to: (label: string) => `To ${label}`,
+      replied: "Replied",
+      noReplyYet: "No reply yet",
+      noReply: "No reply",
     },
     kinds: {
       school: "Parents of the whole school",
@@ -266,6 +289,8 @@ export function noticesCopy(terms: Terms) {
       leadUnit: "days",
       urgentLabel: "Urgent",
       urgentHint: "They must know it or act on it today or tomorrow. It goes to the top of their list.",
+      replyLabel: "Ask for a reply",
+      replyHint: `Their parents can write back, up to ${REPLY_LIMIT.toLocaleString("en-IN")} characters. The first reply counts for the family. Replies close 7 days after sending, or on the deadline if that is later.`,
       findLabel: "Find the child",
       findHint: "Type at least two letters of their name, or their admission number.",
       findNone: "No child within your reach matches that.",
@@ -324,7 +349,13 @@ export function noticesCopy(terms: Terms) {
       correctAsk: "Withdraw this notice and write it again? The new one is sent as a new notice.",
       correctConfirm: "Withdraw and correct",
       keep: "Keep it",
+      /** A notice that asked one child's parents for a reply (decision 6). */
+      replyHeading: "Their reply",
+      replied: (who: string, when: string) => `${who} replied on ${when}.`,
+      noReplyYet: (day: string) => `No reply yet. Replies close on ${day}.`,
+      replyClosed: (day: string) => `No reply came. Replies closed on ${day}.`,
     },
+
     /** A notice as someone it reached sees it, on its page. */
     received: {
       back: "Home",
@@ -373,6 +404,7 @@ export function noticesCopy(terms: Terms) {
       duePast: "The deadline can't be before today.",
       leadNeedsDue: "Set a deadline first.",
       leadDays: `Enter a number of days from 1 to ${NOTICE_LIMITS.leadDays}.`,
+      replyOnlyChild: "Only a notice to one child's parents can ask for a reply.",
       nobody: "Nobody is in that group today, so there's no one to send it to.",
       notStaff: "Only the school's staff send notices.",
       signIn: "Your sign-in has ended. Sign in again, then send it.",
