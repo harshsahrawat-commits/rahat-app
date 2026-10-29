@@ -1,6 +1,6 @@
 /**
  * The Claude model id, the effort sent with it and the one shared generation
- * cap, in a single place to change them. Imported by Rahat's one model call
+ * cap, in a single place to change them, and TypeSafe's JEV model beside them. Imported by Rahat's one model call
  * today (the staff-kind proposal, `app/actions/setup-kinds.ts`) AND by the
  * remark-draft live test, so a model bump can't leave a caller or test
  * silently on the old id.
@@ -34,3 +34,14 @@ export const DEFAULT_EFFORT = "low";
  * facts_cited array, plus any brief thinking.
  */
 export const REMARK_MAX_TOKENS = 1500;
+
+/**
+ * The JEV model that scores a notice's urgency (decision 6a; lib/jev/
+ * system-one.ts). "jev-latest" is TypeSafe's own alias for its newest model
+ * (API reference, read through Context7 on 29 October 2026). A confidence
+ * floor tuned on one version does not carry to the next, so before JEV is
+ * switched on for notices this is pinned to the versioned name that
+ * answered the labelled bank (`npm run test:jev` prints it), and the bank is
+ * run again before any later bump.
+ */
+export const JEV_MODEL = "jev-latest";
