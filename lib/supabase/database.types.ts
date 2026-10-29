@@ -4362,6 +4362,8 @@ export type Database = {
       // Kept by hand as nullable: before a person's first visit has ended
       // there is no start for the "New" tags (migration 20261027120000).
       note_visit: { Args: { p_school_id: string }; Returns: string | null }
+      // Kept by hand as nullable: a mark the Rahat team or the sample data
+      // wrote has no marked_at (migration 20261029120000).
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
@@ -4369,6 +4371,7 @@ export type Database = {
           class_label: string
           day: string
           grade: number | null
+          marked_at: string | null
           section: string | null
           status: string
           subject: string | null

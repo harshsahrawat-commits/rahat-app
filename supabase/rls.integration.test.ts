@@ -4803,7 +4803,30 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
       });
 
-      it("returns exactly seven columns, and none of them is the teacher's note", async () => {
+      it("says when a teacher set the mark, and nothing for a mark Rahat wrote (20261029120000)", async () => {
+        // The fixture's mark of 1 May was written with no one signed in, as
+        // the Rahat team or the sample data would, so it has no time. A
+        // teacher's mark carries the time attendance_guard gave it, which in
+        // one transaction is that transaction's now().
+        await inTx(async (as) => {
+          await as(TPRI);
+          await client.query(
+            `insert into attendance (school_id, section_id, student_id, day, status)
+             values ($1, $2, $3, (now() at time zone 'Asia/Kolkata')::date, 'absent')`,
+            [S1, s.secPriA, s.stuPriA],
+          );
+          await as(GPAR);
+          const rows = await client.query<{ day: string; status: string; at_now: boolean | null }>(
+            "select day::text, status, marked_at = now() as at_now from public.parent_child_attendance($1)",
+            [s.stuPriA],
+          );
+          expect(rows.rows).toHaveLength(2);
+          expect(rows.rows[0]).toMatchObject({ status: "absent", at_now: true });
+          expect(rows.rows[1]).toEqual({ day: "2026-05-01", status: "present", at_now: null });
+        });
+      });
+
+      it("returns exactly eight columns, and neither the teacher's note nor who marked it", async () => {
         // The note is planted by the owner connection, on the very row the
         // parent is about to read. It must not come back under any name.
         await client.query("begin");
@@ -4828,6 +4851,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             "subject",
             "grade",
             "academic_year",
+            "marked_at",
           ]);
           expect(res.rows).toHaveLength(1);
           expect(JSON.stringify(res.rows)).not.toContain("STAFF-ONLY-NOTE");
