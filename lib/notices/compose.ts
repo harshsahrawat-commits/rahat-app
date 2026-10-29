@@ -325,6 +325,34 @@ export function noticesCopy(terms: Terms) {
       correctConfirm: "Withdraw and correct",
       keep: "Keep it",
     },
+    /** A notice as someone it reached sees it, on its page. */
+    received: {
+      back: "Home",
+      aside: "What it asks of you",
+      from: (sender: string, to: string, when: string) => `From ${sender}, to ${to} · ${when}`,
+      done: "Done",
+      know: "I know",
+      saving: "Saving…",
+      doneHint: "Press Done once you've done what it asks. It then leaves your list.",
+      knowHint: "Press I know once you've read it. It then leaves your list.",
+      doneOn: (day: string) => `You marked it done on ${day}.`,
+      knownOn: (day: string) => `You said you know it on ${day}.`,
+      schoolWide: "This went to the parents of the whole school. It's here so you know what families were told.",
+      withdrawn: (name: string, day: string) => `Withdrawn by ${name} on ${day}.`,
+      withdrawnText: "Its text is no longer shown.",
+    },
+    /** "What's happening in school" on the staff home (Q2, the owner, 29 October 2026). */
+    news: {
+      heading: "What's happening in school",
+      hide: "Hide",
+      hideLabel: "Hide What's happening in school",
+      show: "Show what's happening in school",
+      saving: "Saving…",
+      /** A quiet section, for a screen reader; what is seen is the tick and `quiet`. */
+      none: "Nothing new in school.",
+      quiet: "Nothing new",
+      read: "Read the notice",
+    },
     errors: {
       audience: "Choose who it's for.",
       targets: (audience: NoticeAudience) =>
@@ -353,6 +381,9 @@ export function noticesCopy(terms: Terms) {
       notYours: "Only the person who sent a notice can withdraw it.",
       alreadyWithdrawn: "This notice was already withdrawn.",
       couldntWithdraw: "Couldn't withdraw it just now. Try again.",
+      couldntMark: "Couldn't save that just now. Try again.",
+      signInMark: "Your sign-in has ended. Sign in again, then try it.",
+      notStaffHere: "This isn't a school you work at.",
     },
   };
 }

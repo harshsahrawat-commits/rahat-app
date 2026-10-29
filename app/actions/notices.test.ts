@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
- * Sending and withdrawing a notice, with the staff check and the database
- * mocked: what is checked first, what send_notice() and withdraw_notice() are
- * asked, and the refusals in words. Who may write to whom, who a notice
+ * Sending and withdrawing a notice, Done on one, and the Hide switch of
+ * "What's happening in school", with the staff check and the database mocked:
+ * what is checked first, what the database is asked, and the refusals in
+ * words. Who may write to whom, who a notice
  * reaches and who may withdraw it are proven in the tenant-isolation suite.
  */
 
@@ -16,7 +17,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-10-29" }));
 
-import { sendNotice, withdrawNotice } from "./notices";
+import { markNoticeDone, sendNotice, showSchoolNews, withdrawNotice } from "./notices";
 
 const SCHOOL = "00000000-0000-4000-8000-000000000001";
 const KEY = "00000000-0000-4000-8000-0000000000aa";
@@ -110,6 +111,48 @@ describe("withdrawing a notice", () => {
     asStaff({ "rpc.withdraw_notice": { error: { code: "08006", message: "x" } } });
     expect(await withdrawNotice("sunrise", NOTICE)).toEqual({ ok: false, error: "Couldn't withdraw it just now. Try again." });
     expect(await withdrawNotice("sunrise", "nope")).toEqual({ ok: false, error: "Only the person who sent a notice can withdraw it." });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("Done or I know on a notice", () => {
+  it("asks mark_notice_done() and redraws the pages", async () => {
+    const supabase = asStaff({ "rpc.mark_notice_done": { data: 1 } });
+    expect(await markNoticeDone("sunrise", NOTICE)).toEqual({ ok: true });
+    expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
+    expect(supabase.callsFor("rpc.mark_notice_done")[0]?.args[0]).toEqual({ p_notice_id: NOTICE });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("says why it can't: a bad address, signed out, or Rahat can't be reached", async () => {
+    expect(await markNoticeDone("sunrise", "nope")).toEqual({ ok: false, error: "Couldn't save that just now. Try again." });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    mockStaffForAction.mockResolvedValueOnce({ ok: false, refusal: "sign_in" });
+    expect(await markNoticeDone("sunrise", NOTICE)).toEqual({ ok: false, error: "Your sign-in has ended. Sign in again, then try it." });
+    asStaff({ "rpc.mark_notice_done": { error: { code: "08006", message: "x" } } });
+    expect(await markNoticeDone("sunrise", NOTICE)).toEqual({ ok: false, error: "Couldn't save that just now. Try again." });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("hiding What's happening in school", () => {
+  it("writes the person's own switch at the school in the address, and redraws the pages", async () => {
+    const supabase = asStaff();
+    expect(await showSchoolNews("sunrise", false)).toEqual({ ok: true });
+    const upserts = () => supabase.callsFor("person_state").filter((c) => c.method === "upsert");
+    const call = upserts()[0];
+    expect(call?.args[0]).toEqual({ school_id: SCHOOL, hides_school_news: true });
+    expect(call?.args[1]).toEqual({ onConflict: "user_id,school_id" });
+    await showSchoolNews("sunrise", true);
+    expect(upserts()[1]?.args[0]).toEqual({ school_id: SCHOOL, hides_school_news: false });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("says why it can't: not staff there, or Rahat can't be reached", async () => {
+    mockStaffForAction.mockResolvedValueOnce({ ok: false, refusal: "not_staff" });
+    expect(await showSchoolNews("sunrise", false)).toEqual({ ok: false, error: "This isn't a school you work at." });
+    asStaff({ "person_state.upsert": { error: { code: "08006", message: "x" } } });
+    expect(await showSchoolNews("sunrise", false)).toEqual({ ok: false, error: "Couldn't reach Rahat just now. Try again." });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });

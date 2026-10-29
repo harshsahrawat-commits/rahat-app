@@ -1,12 +1,14 @@
 "use server";
 
 /**
- * Sending and withdrawing a notice (docs/build-plan.md, decision 6; the
- * owner's answers of 29 October 2026). Both are one database step each
- * (send_notice and withdraw_notice, migration 20261029180000), which hold the
- * rules: who may write to whom, who the notice reaches today, and that only
- * its sender withdraws it. The checks here come first so a refusal arrives in
- * words beside its field.
+ * Sending and withdrawing a notice, and, for a member of staff it reached,
+ * Done or "I know" on it and the Hide switch of "What's happening in school"
+ * (docs/build-plan.md, decision 6; the owner's answers of 29 October 2026).
+ * Each notice step is one database step (send_notice, withdraw_notice and
+ * mark_notice_done, migration 20261029180000), which holds the rules: who may
+ * write to whom, who the notice reaches today, that only its sender withdraws
+ * it, and that a person marks only their own. The checks here come first so a
+ * refusal arrives in words beside its field.
  *
  * How urgent a notice is, is set by the database from the sender's own
  * choices (lib/notices/level.ts, levelFromSender) until JEV is switched on,
@@ -112,6 +114,53 @@ export async function withdrawNotice(slug: string, noticeId: string): Promise<Wi
     if (error.hint === "notice_not_yours" || error.code === "42501") return { ok: false, error: words.notYours };
     console.error("[notices] withdraw_notice failed:", error);
     return { ok: false, error: words.couldntWithdraw };
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+export type NoticeStepResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Done, or "I know", on a notice that reached the signed-in member of staff:
+ * it leaves their "Waiting for you" and their bell, and counts in the sender's
+ * report. Pressing it again, or on a notice withdrawn meanwhile, changes
+ * nothing and is no error.
+ */
+export async function markNoticeDone(slug: string, noticeId: string): Promise<NoticeStepResult> {
+  if (!isUuid(noticeId)) return { ok: false, error: words.couldntMark };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "sign_in" ? words.signInMark : gate.refusal === "not_staff" ? words.notStaffHere : words.tryAgain };
+  }
+  const { error } = await gate.actor.supabase.rpc("mark_notice_done", { p_notice_id: noticeId });
+  if (error) {
+    console.error("[notices] mark_notice_done failed:", error);
+    return { ok: false, error: words.couldntMark };
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+/**
+ * Hides or shows "What's happening in school" on the person's own home page
+ * at this school (person_state.hides_school_news): nobody else's changes, and
+ * nothing in their own two lists, which nobody can hide.
+ */
+export async function showSchoolNews(slug: string, show: boolean): Promise<NoticeStepResult> {
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "sign_in" ? words.signInMark : gate.refusal === "not_staff" ? words.notStaffHere : words.tryAgain };
+  }
+  const { supabase, schoolId } = gate.actor;
+  // The person is the row's owner by default (user_id = auth.uid()); the row
+  // usually exists already, since every page records the visit in it.
+  const { error } = await supabase
+    .from("person_state")
+    .upsert({ school_id: schoolId, hides_school_news: !show }, { onConflict: "user_id,school_id" });
+  if (error) {
+    console.error("[notices] hiding What's happening failed:", error);
+    return { ok: false, error: words.tryAgain };
   }
   revalidatePath("/[school]", "layout");
   return { ok: true };

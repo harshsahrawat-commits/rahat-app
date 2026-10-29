@@ -12,9 +12,10 @@
  *     (lib/waiting/admissions-items.ts);
  *   - the gaps in the school's set-up, for the admin: a safeguard, so nothing
  *     that leaves a Section or a subject uncovered is missed
- *     (lib/waiting/setup-items.ts, read in ./admin/setup-gaps.ts).
- * Notices and requests add theirs in later pull requests (docs/build-plan.md,
- * step 1).
+ *     (lib/waiting/setup-items.ts, read in ./admin/setup-gaps.ts);
+ *   - the notices sent to the person that need them, until they press Done
+ *     or "I know" (lib/notices/staff-items.ts, read in ./notices/received.ts).
+ * Requests add theirs in a later pull request (docs/build-plan.md, step 1).
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is waiting.
@@ -43,8 +44,10 @@ import {
   type OpenQuestions,
   type QueryRound,
 } from "@/lib/waiting/admissions-items";
+import { noticeWaitingItems } from "@/lib/notices/staff-items";
 import { schoolWords } from "./admin/school-words";
 import { readSetupGaps } from "./admin/setup-gaps";
+import { staffNotices } from "./notices/received";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -58,12 +61,14 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const actor = await staffForPage(slug);
   if (!actor) return null;
   const today = todayInIndia();
-  const [registers, admissions, setup] = await Promise.all([
+  const [registers, admissions, setup, notices] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
+    staffNotices(slug),
   ]);
-  return { today, items: inOrder([...registers, ...admissions, ...setup], today) };
+  const fromNotices = noticeWaitingItems(slug, notices ?? []);
+  return { today, items: inOrder([...registers, ...admissions, ...setup, ...fromNotices], today) };
 });
 
 /** The gaps in the school's set-up, in the school's own words for Class and Section. */

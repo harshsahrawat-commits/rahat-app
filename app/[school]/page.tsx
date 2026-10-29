@@ -19,6 +19,11 @@
  *     children who joined the school, or moved into the class, in the last
  *     30 days, in their classes or their groups (docs/admissions.md, step
  *     12), in place of the old "New in your classes";
+ *   - "What's happening in school" (Q2, the owner, 29 October 2026): what
+ *     the school told the parents of the whole school, and who joins and who
+ *     leaves the staff, for 30 days (lib/notices/staff-items.ts), on by
+ *     default with a Hide switch for the person alone; a notice that reached
+ *     them is in their own two lists instead, which nobody can hide;
  *   - "Your responsibilities" (./my-responsibilities.ts): everything they
  *     hold today, the subjects they teach with their Sections among them, so
  *     they can ask the admin to put right anything missing; the admin is
@@ -39,6 +44,8 @@ import { termsFor } from "@/lib/terms";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
+import { noticesCopy } from "@/lib/notices/compose";
+import { schoolNewsItems, type NewsItem } from "@/lib/notices/staff-items";
 import WaitingCard from "@/components/app/WaitingCard";
 import InformationCard from "@/components/app/InformationCard";
 import ClearButton from "@/components/app/ClearButton";
@@ -49,6 +56,8 @@ import AnotherClass, { type ClassChoice } from "./AnotherClass";
 import { homeCopy } from "./home-copy";
 import { staffInformation } from "./information";
 import { responsibilityLines } from "./my-responsibilities";
+import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
+import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
 
 type ClassNames = { name: string; short_name: string } | null;
@@ -73,14 +82,19 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
-  const [settings, kinds, schoolRow, waiting, information] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
     staffWaiting(school),
     staffInformation(school),
+    staffNotices(school),
+    readStaffChanges(actor),
+    readHidesSchoolNews(actor),
   ]);
-  if (!waiting || !information) notFound();
+  if (!waiting || !information || !notices) notFound();
+  const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today);
+  const newsWords = noticesCopy(termsFor(settings)).news;
   const work = await readStaffWork(supabase, schoolId, new Map(kinds.map((k) => [k.code, k.label] as const)), actor.staffId);
   const mine = work.get(actor.staffId) ?? { teaching: [], duties: [] };
 
@@ -170,6 +184,28 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               <QuietLine short={INFO_COPY.quiet} sentence={INFO_COPY.none} className="mt-3 text-[18px] leading-[1.55]" />
             )}
           </section>
+
+          {hidesNews ? (
+            <SchoolNewsSwitch school={school} hidden copy={newsWords} />
+          ) : (
+            <section aria-labelledby="whats-happening">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <h2 id="whats-happening" className="font-heading font-semibold text-text text-[26px]">
+                  {newsWords.heading}
+                </h2>
+                <SchoolNewsSwitch school={school} hidden={false} copy={newsWords} />
+              </div>
+              {news.length > 0 ? (
+                <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
+                  {news.map((item) => (
+                    <NewsCard key={item.key} item={item} isNew={isNewTo(item, information.newSince)} read={newsWords.read} />
+                  ))}
+                </ul>
+              ) : (
+                <QuietLine short={newsWords.quiet} sentence={newsWords.none} className="mt-3 text-[18px] leading-[1.55]" />
+              )}
+            </section>
+          )}
         </div>
 
         <section aria-labelledby="your-responsibilities" className="min-w-0">
@@ -205,5 +241,38 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
         </section>
       </div>
     </section>
+  );
+}
+
+/**
+ * One item of "What's happening in school": quieter than "For your
+ * information", with a "New" tag on what arrived since the person's previous
+ * visit, and a way to read a notice; who joins or leaves is said in full on
+ * its line.
+ */
+function NewsCard({ item, isNew, read }: { item: NewsItem; isNew: boolean; read: string }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {isNew ? (
+            <span className="inline-flex items-center rounded-[6px] border border-primary px-2 text-[15px] font-semibold leading-[1.5] text-primary">
+              {INFO_COPY.newTag}
+            </span>
+          ) : null}
+          <span className="font-medium text-text text-[18px] leading-[1.4]">{item.what}</span>
+        </p>
+        {item.detail ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{item.detail}</p> : null}
+      </div>
+      {item.href ? (
+        <Link
+          href={item.href}
+          aria-label={`${read}: ${item.what}`}
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-md border border-edge bg-bg px-5 text-[15px] font-medium text-text transition-colors duration-150 hover:bg-text/[0.06] active:bg-text/[0.12] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+        >
+          {read}
+        </Link>
+      ) : null}
+    </li>
   );
 }
