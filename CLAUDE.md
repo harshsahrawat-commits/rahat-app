@@ -5,6 +5,14 @@
 - **Codex's memory of Rahat is readable by you.** Codex summarises its Rahat chats in `~/.codex/memories/memory_summary.md`, with detail per chat in `~/.codex/memories/rollout_summaries/`. Read it when it bears on the task, and never edit it. It is a record, not a rule: `AGENTS.md` wins when they disagree, and a fact about the code is checked against the repository.
 - **Context7 is the `context7` plugin** (tools `mcp__plugin_context7_context7__resolve-library-id` and `mcp__plugin_context7_context7__query-docs`), enabled in the owner's user settings (`context7@anthropic-plugin-directory`), not in the repository. If its tools are missing at the start of a session, say so before touching any library.
 
+## Claude Code projects
+
+These hold when Claude Code runs as a project: a coordinator in the project chat, with a thread for each piece of work.
+
+- **A pull request is merged only after the owner writes "merge" in the project chat.** Before a thread reports a pull request ready, it names Codex's `Completed` review of the head commit and the green `Quality gates` and `RLS integration` checks on that same commit, and the merge is locked to that commit as "How a change moves" requires. The reason: the owner holds every merge in a project until they say so (the owner, 26 October 2026, restated 28 October 2026).
+- **Only the note-taker thread saves to Supermemory.** A standing thread keeps an exact Markdown copy of the project chat and of every thread, and sends Supermemory only the messages new since its last sync, titled "Main 2 · Thread N · part K · date" (Main 2 is the owner's second Claude Code project; threads are numbered by start time). Working threads and the Mac sessions they start do not save checkpoints by hand; decisions still go in project memory, and searching Supermemory before a step is unchanged. The reason: Supermemory wants whole conversations and links and replaces facts itself, and hand-saved notes beside the plugin's own capture saved the same work twice (the owner, 28 October 2026).
+- **A Remote Control session opens by naming its project and thread.** The first line a thread hands to a Mac session reads like "Rahat, Claude Code project Main 2, Thread 5: Plan and build the home pages". The Supermemory plugin on the Mac captures that session by itself, and the label links the capture to the thread, so the note-taker does not save it again. The other Remote Control safeguards stay as the project's instructions set them: check the session is connected first, say before each Mac step and how long it takes, re-check after ten minutes without progress, and announce every permission prompt. The reason: an unlabelled Mac capture cannot be matched to the thread that started it (the owner, 28 and 29 October 2026).
+
 <!-- graphify-rules-start (managed by `graphify init`) -->
 ## Use Graphify before grep
 
@@ -18,3 +26,10 @@ This repository is indexed by Graphify: a code graph over its call, dependency, 
 
 Fall back to grep or file reads only for what the graph does not model: literal string or comment matches, non-indexed files, or reading a file you have already located. If no Graphify tools are listed, check the MCP server connection.
 <!-- graphify-rules-end -->
+
+## How Graphify is used here
+
+- **Graphify is a lookup, never a reviewer.** It stays on its free plan with pull request reviews and formal verification switched off and indexing on (the owner, 28 October 2026); Codex reviews the pull requests ("How a change moves"). Query only the workspace `rahat`.
+- **Before each pull request, ask Graphify what the change touches and which tests cover that code, once the map is current.** The map is always of `main`, never of a branch, and every answer names the commit it describes in `freshness.commit`; compare that with `git rev-parse --short origin/main` before relying on it.
+- **The map has no database.** Tables, SQL functions and policies under `supabase/` return nothing, so read `supabase/` directly.
+- **Report a Graphify error word for word.** Never guess an answer it did not give.
