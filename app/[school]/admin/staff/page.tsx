@@ -10,6 +10,7 @@ import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
 import { readSectionsWithLabels, readSessions, readTeachableStaff } from "../structure-reads";
+import { todayInIndia } from "../subjects/logic";
 import SessionSwitcher from "../ui/SessionSwitcher";
 import ClassTeachersManager, { type ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy } from "./copy";
@@ -263,6 +264,7 @@ export default async function StaffPage({
               sections={sections}
               staff={teachable}
               assignments={classTeacherRows}
+              today={todayInIndia()}
             />
             {sections.length === 0 ? (
               <p className="mt-2 text-[15px] leading-[1.55] text-muted">

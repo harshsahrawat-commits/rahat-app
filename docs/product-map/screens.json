@@ -597,7 +597,7 @@
    "purpose": "A staff member's start page, the same for every member of staff. It shows what is waiting for them, led by today's register for a Class teacher and the admissions work for the staff who admit children, what is new for them, and what they hold today.",
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
-    "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds three kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a Sunday, on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; these four with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
+    "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds three kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a Sunday, on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.')",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
@@ -746,9 +746,23 @@
     {
      "label": "Open Who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
-     "when": "The admin, with a Section or subject uncovered, or a teacher leaving with nobody after",
+     "when": "The admin, with a subject nobody teaches, or a subject teacher leaving with nobody after",
      "at": "components/app/WaitingCard.tsx:53",
      "toNote": "each card leads where its gap is closed"
+    },
+    {
+     "label": "Open Staff (a card in Waiting for you)",
+     "to": "/[school]/admin/staff",
+     "when": "The admin, with a Section that has no Class teacher, or a Class teacher leaving with nobody after",
+     "at": "components/app/WaitingCard.tsx:53",
+     "toNote": "its Class teachers (#class-teachers)"
+    },
+    {
+     "label": "[an item] (a row in the bell's panel)",
+     "to": "/[school]/admin/staff",
+     "when": "Side menu, from the bell, the admin with a Class teacher gap in the bell",
+     "at": "components/app/WaitingCard.tsx:68",
+     "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
@@ -1070,7 +1084,7 @@
    "purpose": "The admin's starting point: what in the set-up needs them, what a school sets up in Rahat, in order, and how far each part has got.",
    "shows": [
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
-    "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; these four with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With no gap: a muted tick and 'All clear'",
+    "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With no gap: a muted tick and 'All clear'",
     "'What to set up': seven cards, Step 1 to Step 7, in the order a school is set up: Session and terms, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings, Welcome guide",
     "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
     "Session status: 'Current session: 2026-27 \u00b7 2 terms', or 'No session yet', or 'No current session chosen'",
@@ -1137,9 +1151,23 @@
     {
      "label": "Open Who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
-     "when": "A Section or subject uncovered, or a teacher leaving with nobody after",
+     "when": "A subject nobody teaches, or a subject teacher leaving with nobody after",
      "at": "components/app/WaitingCard.tsx:53",
      "toNote": "each card leads where its gap is closed"
+    },
+    {
+     "label": "Open Staff (a card in Waiting for you)",
+     "to": "/[school]/admin/staff",
+     "when": "A Section with no Class teacher, or a Class teacher leaving with nobody after",
+     "at": "components/app/WaitingCard.tsx:53",
+     "toNote": "its Class teachers (#class-teachers)"
+    },
+    {
+     "label": "[an item] (a row in the bell's panel)",
+     "to": "/[school]/admin/staff",
+     "when": "Side menu, from the bell, a Class teacher gap in the bell",
+     "at": "components/app/WaitingCard.tsx:68",
+     "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
@@ -2422,7 +2450,7 @@
     "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add a kind of account' form (Name, 'What does this person do?'), then a card per kind",
     "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind says 'The Admin kind holds every tick and cannot be changed.'",
     "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your own titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
-    "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>', or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet\u2026'). A Section has one Class teacher at a time; there is no co-class teacher",
+    "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (current through that day, #400), or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one, or whose Class teacher has a last day set (the form then starts the day after it), or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet\u2026'). A Section has one Class teacher at a time; there is no co-class teacher",
     "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
     "'Other responsibilities': 'Who holds what' with an assign form (Who, Responsibility, From, and where it applies: a Section, a Class or a subject), current holders and 'Earlier (N)'; and 'Your school's responsibilities', which starts with Rahat's nine usual ones (each with 'Stop using', or 'Not in use: \u2026' and 'Use again' once stopped), with an add box and the list",
     "Responsibilities empty states: 'Add a responsibility first.', 'Nobody holds one yet.', 'None yet. Add one, such as Head of department.'",
@@ -2535,13 +2563,13 @@
      "label": "Assign, then Assign; or Replace, then Replace (Class teachers)",
      "does": "Makes a person Class teacher of a Section without one from a date; for a Section that has one, the new one replaces them from the date and the old one ends the day before",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:258"
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:287"
     },
     {
      "label": "Ends on, then End it (Class teachers)",
      "does": "Ends a Class teacher's time on a chosen date; the record stays under Earlier",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:158"
+     "at": "app/[school]/admin/staff/ClassTeachersManager.tsx:182"
     },
     {
      "label": "Assign (Other responsibilities)",
@@ -2591,13 +2619,13 @@
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/staff/page.tsx:239"
+     "at": "app/[school]/admin/staff/page.tsx:240"
     },
     {
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/staff/page.tsx:267",
+     "at": "app/[school]/admin/staff/page.tsx:269",
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
@@ -2690,7 +2718,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/staff/page.tsx:70",
+     "at": "app/[school]/admin/staff/page.tsx:71",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -2726,7 +2754,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest what they can do' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. Teaching chosen when adding a person is the whole-Section groups of the current session; a group of children from several Sections is still made and staffed on Who teaches what."
+   "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest what they can do' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. Teaching chosen when adding a person is the whole-Section groups of the current session; a group of children from several Sections is still made and staffed on Who teaches what. Setting a Class teacher's 'Ends on' says \"<name>'s responsibility ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
   },
   {
    "route": "/[school]/admin/staff/[staffId]",

@@ -19,7 +19,8 @@
  * What only completes the set-up (Classes without subjects, the welcome
  * guide, book lists, settings) stays as a line on the overview's cards, so the
  * bell carries only gaps that cause trouble. Each card opens the area where
- * the gap is closed. Pure: no Supabase, no React; the facts are read in
+ * the gap is closed: Session and terms, the Staff page's Class teachers, or
+ * Who teaches what. Pure: no Supabase, no React; the facts are read in
  * app/[school]/admin/setup-gaps.ts and the list made in app/[school]/waiting.ts.
  */
 
@@ -103,6 +104,7 @@ export function setupCopy(terms: Terms) {
     },
     openSession: "Open Session and terms",
     openTeaching: "Open Who teaches what",
+    openStaff: "Open Staff",
   };
 }
 
@@ -111,6 +113,8 @@ export function setupItems(slug: string, facts: SetupFacts, today: string, terms
   const copy = setupCopy(terms);
   const session = `/${slug}/admin/session`;
   const teaching = `/${slug}/admin/teaching`;
+  // Class teachers are given on the Staff page, under its "Class teachers".
+  const classTeachers = `/${slug}/admin/staff#class-teachers`;
   const base = { arrivedOn: today, arrived: null, urgent: false } as const;
 
   // With no session running, the year's own gaps wait until there is one.
@@ -168,8 +172,8 @@ export function setupItems(slug: string, facts: SetupFacts, today: string, terms
           ? copy.noClassTeacher.detailOne
           : `${namesInWords(names)}. ${copy.noClassTeacher.detail}`,
       dueOn: today,
-      href: teaching,
-      action: copy.openTeaching,
+      href: classTeachers,
+      action: copy.openStaff,
     });
   }
 
@@ -193,8 +197,9 @@ export function setupItems(slug: string, facts: SetupFacts, today: string, terms
       what: copy.leaving.what(l),
       detail: copy.leaving.detail,
       dueOn: l.lastDay,
-      href: teaching,
-      action: copy.openTeaching,
+      ...(l.kind === "class_teacher"
+        ? { href: classTeachers, action: copy.openStaff }
+        : { href: teaching, action: copy.openTeaching }),
     });
   }
 

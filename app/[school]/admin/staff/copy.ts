@@ -310,6 +310,8 @@ export function staffCopy(t: Terms) {
       none: "No Class teacher yet",
       kinds: { class_teacher: "Class teacher" } as Record<string, string>,
       since: (on: string) => `from ${on}`,
+      /** A Class teacher whose last day is set and still ahead, or today (#400). */
+      until: (from: string, to: string) => `from ${from} until ${to}`,
       between: (from: string, to: string) => `${from} to ${to}`,
       assign: "Assign",
       assignAria: (label: string) => `Assign a Class teacher to ${label}`,
@@ -326,6 +328,8 @@ export function staffCopy(t: Terms) {
       endConfirm: "End it",
       ending: "Ending…",
       ended: (name: string, on: string) => `${name}'s responsibility ended on ${on}.`,
+      /** The same, said of a last day still ahead, or today (#400). */
+      ends: (name: string, on: string) => `${name}'s responsibility ends on ${on}.`,
       earlier: (n: number) => `Earlier (${n})`,
       fields: {
         staff: "Who",
