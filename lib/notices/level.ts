@@ -23,8 +23,9 @@
  * never only information.
  *
  * Before JEV is switched on, the labelled bank (./level-bank.ts) is run
- * through it in English and Hindi with `npm run test:jev`, and the owner sees
- * how often it agrees and how often it falls back (decision 6a).
+ * through it with `npm run test:jev`, and the owner sees how often it agrees
+ * and how often it falls back (decision 6a). Notices are in English, Rahat's
+ * one language (the owner, 29 October 2026).
  *
  * Pure apart from the judge it is handed: no Supabase, no React.
  */
@@ -39,7 +40,7 @@ export const NOTICE_LEVELS: readonly NoticeLevel[] = ["urgent", "waiting", "info
 export type NoticeForLevel = {
   /** The short line every card shows: "Science fair: bring your model by Friday". */
   title: string;
-  /** The notice in full, in whatever language the sender wrote it. */
+  /** The notice in full. */
   text: string;
   /** Who sends it, as recipients see it: "Ritu Sharma, Class teacher of 8-B". */
   sender: string;
@@ -71,15 +72,15 @@ export type LevelDecision = {
 /**
  * Below this confidence JEV's answer is not used and the notice goes to
  * information. TypeSafe's suggested starting point; set from the labelled
- * bank, in English and in Hindi, before JEV is switched on, because a floor
- * tuned on one language or model version does not carry to another.
+ * bank before JEV is switched on, and again whenever the model version
+ * changes, because a floor tuned on one version does not carry to another.
  */
 export const JEV_MIN_CONFIDENCE = 0.6;
 
 /** The question JEV is asked, the same for every notice. */
 export const LEVEL_QUESTION: ChoiceQuestion<NoticeLevel> = {
   instructions:
-    "A school sends this `notice` to `audience`. How should it reach each person in `audience`? Read the notice in whatever language it is written. `sender_marked_urgent` is the sender's own view and may be wrong.",
+    "A school sends this `notice` to `audience`. How should it reach each person in `audience`? `sender_marked_urgent` is the sender's own view and may be wrong.",
   criteria: {
     urgent:
       "Urgent: they must know it or act on it today or tomorrow. For example a closure or a change to the next school day, a safety or health matter, or something about their child that cannot wait.",

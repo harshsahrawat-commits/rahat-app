@@ -6,12 +6,12 @@ import { LEVEL_BANK, type BankNotice } from "./level-bank";
 
 /**
  * The measurement decision 6a asks for before JEV decides any notice's level:
- * the labelled bank (./level-bank.ts), thirty notices in English and thirty
- * in Hindi, through JEV, with a report of how often it agrees with the label,
- * how often it falls back to information below the confidence floor, and how
- * the sender's own choices alone would have done on the same notices (the
- * baseline JEV must beat, docs/rahat-product-architecture.md, "Where JEV
- * fits"). It also shows agreement at other floors, to set JEV_MIN_CONFIDENCE.
+ * the labelled bank (./level-bank.ts), thirty notices, through JEV, with a
+ * report of how often it agrees with the label, how often it falls back to
+ * information below the confidence floor, and how the sender's own choices
+ * alone would have done on the same notices (the baseline JEV must beat,
+ * docs/rahat-product-architecture.md, "Where JEV fits"). It also shows
+ * agreement at other floors, to set JEV_MIN_CONFIDENCE.
  *
  * SKIPPED BY DEFAULT: it calls TypeSafe with a real key. Run it by hand, with
  * TYPESAFE_API_KEY in .env.local:
@@ -45,9 +45,8 @@ function atFloor(r: Row, floor: number): NoticeLevel {
   return r.bank.notice.asksReply && level === "information" ? "waiting" : level;
 }
 
-function report(rows: Row[], lang: BankNotice["lang"]): string {
-  const mine = rows.filter((r) => r.bank.lang === lang);
-  const lines = [`${lang === "en" ? "English" : "Hindi"}: ${mine.length} notices`];
+function report(mine: Row[]): string {
+  const lines = [`${mine.length} notices`];
   const fellBack = mine.filter((r) => r.confidence < JEV_MIN_CONFIDENCE).length;
   const agreed = mine.filter((r) => atFloor(r, JEV_MIN_CONFIDENCE) === r.bank.expected).length;
   const raw = mine.filter((r) => r.choice === r.bank.expected).length;
@@ -72,7 +71,7 @@ function report(rows: Row[], lang: BankNotice["lang"]): string {
 }
 
 describe.skipIf(SKIP)("JEV on the labelled notices (live, costs a little)", () => {
-  it("scores every notice in the bank and reports agreement and fall-backs by language", async () => {
+  it("scores every notice in the bank and reports agreement and fall-backs", async () => {
     const judge = jevJudge()!;
     const rows: Row[] = [];
     for (const bank of LEVEL_BANK) {
@@ -81,7 +80,7 @@ describe.skipIf(SKIP)("JEV on the labelled notices (live, costs a little)", () =
       rows.push({ bank, choice: answer.choice, confidence: answer.confidence, model: answer.model });
     }
     const models = [...new Set(rows.map((r) => r.model))];
-    console.log(["", `Answered by: ${models.join(", ")}`, report(rows, "en"), report(rows, "hi"), ""].join("\n\n"));
+    console.log(["", `Answered by: ${models.join(", ")}`, report(rows), ""].join("\n\n"));
     expect(models.length).toBeGreaterThan(0);
   }, 120_000);
 });

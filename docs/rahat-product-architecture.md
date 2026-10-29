@@ -243,14 +243,16 @@ plain rules because rules could not weigh what a notice says. JEV's documentatio
 read that day: version 1.14 from 14 October 2026, 64k tokens a request, "English
 is the primary training language and where accuracy is currently best", Hindi
 not mentioned; a DigitalOcean article on JEV notes it "can still be
-confidently wrong". So group 1's notices measure it on English and Hindi
-notices, and report how often it falls back, before they ship.
+confidently wrong". So group 1's notices measure it, and report how often it
+falls back, before they ship. Notices are written in English, Rahat's one
+language, so JEV is measured on English notices only (the owner, 29 October
+2026).
 The adapter is `lib/jev/system-one.ts`; the notice's question, its confidence
 floor and the rule that the sender's own choices decide while there is no key
-are in `lib/notices/level.ts`; the bank of thirty English and thirty Hindi
-notices, each labelled with its reason, is `lib/notices/level-bank.ts`, and
-`npm run test:jev` reports JEV's agreement, its fall-backs and the sender's
-own choices beside them, by language.
+are in `lib/notices/level.ts`; the bank of thirty notices, each labelled
+with its reason, is `lib/notices/level-bank.ts`, and `npm run test:jev`
+reports JEV's agreement, its fall-backs and the sender's own choices beside
+them.
 
 ## 8. Personalised without per-school code
 

@@ -90,26 +90,22 @@ describe("LEVEL_QUESTION", () => {
 });
 
 describe("LEVEL_BANK", () => {
-  it("holds thirty notices in English and thirty in Hindi, each id once", () => {
-    expect(LEVEL_BANK.filter((b) => b.lang === "en")).toHaveLength(30);
-    expect(LEVEL_BANK.filter((b) => b.lang === "hi")).toHaveLength(30);
+  it("holds thirty notices, each id once", () => {
+    expect(LEVEL_BANK).toHaveLength(30);
     expect(new Set(LEVEL_BANK.map((b) => b.id)).size).toBe(LEVEL_BANK.length);
   });
 
-  it("has every level in both languages, and the Hindi ones are written in Hindi", () => {
-    for (const lang of ["en", "hi"] as const) {
-      for (const level of NOTICE_LEVELS) {
-        expect(LEVEL_BANK.filter((b) => b.lang === lang && b.expected === level).length, `${lang} ${level}`).toBeGreaterThanOrEqual(8);
-      }
+  it("has ten notices at each level", () => {
+    for (const level of NOTICE_LEVELS) {
+      expect(LEVEL_BANK.filter((b) => b.expected === level).length, level).toBe(10);
     }
-    for (const b of LEVEL_BANK.filter((x) => x.lang === "hi")) expect(b.notice.text, b.id).toMatch(/[ऀ-ॿ]/);
   });
 
   it("includes notices whose Urgent tick is wrong, so JEV is measured on the words and not the tick", () => {
     const tickedNotUrgent = LEVEL_BANK.filter((b) => b.notice.senderUrgent && b.expected !== "urgent");
     const urgentUnticked = LEVEL_BANK.filter((b) => !b.notice.senderUrgent && b.expected === "urgent");
-    expect(tickedNotUrgent.length).toBeGreaterThanOrEqual(4);
-    expect(urgentUnticked.length).toBeGreaterThanOrEqual(4);
+    expect(tickedNotUrgent.length).toBeGreaterThanOrEqual(3);
+    expect(urgentUnticked.length).toBeGreaterThanOrEqual(3);
   });
 
   it("dates every deadline on or after the day it is sent", () => {
