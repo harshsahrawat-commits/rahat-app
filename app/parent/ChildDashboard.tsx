@@ -11,6 +11,7 @@ import ScrollToHash from "@/components/app/ScrollToHash";
 import { todayWords } from "@/lib/waiting/child-attendance";
 import AttendanceSection from "./AttendanceSection";
 import DetailsSection from "./DetailsSection";
+import ResultsSection from "./ResultsSection";
 import FamilyLists from "./FamilyLists";
 import { useParentLists } from "./ParentLists";
 
@@ -32,6 +33,8 @@ import { useParentLists } from "./ParentLists";
  * register"), then "Waiting for you" and "For your information" for this
  * child alone (FamilyLists.tsx), then the register. An item about the
  * register opens it here (#register), once the page and the lists are in.
+ * The child's results follow (ResultsSection.tsx): a chart per subject and
+ * every test shared (step 1's marks flow).
  *
  * A brother or sister is one row away in the side menu (ParentSideMenu.tsx),
  * which lists each child by name, so the page carries no row of its own.
@@ -102,6 +105,10 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
               <div className="min-w-0 space-y-14">
                 <FamilyLists studentId={studentId} />
                 <AttendanceSection studentId={studentId} />
+                <ResultsSection
+                  studentId={studentId}
+                  childName={record.value.fullName.trim().split(/\s+/)[0] || record.value.fullName}
+                />
               </div>
               <DetailsSection child={record.value} schoolName={listRow?.schoolName ?? null} />
             </div>

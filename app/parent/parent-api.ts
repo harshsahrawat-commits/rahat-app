@@ -1,6 +1,7 @@
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { ChildAttendance } from "./attendance-view";
+import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
 /**
@@ -130,6 +131,14 @@ export function fetchAttendance(
   return request(
     `/api/parent/children/${encodeURIComponent(studentId)}/attendance${query}`,
     (b) => b.attendance as ChildAttendance,
+  );
+}
+
+/** One child's results: every test the school has shared, in every session, newest first. */
+export function fetchResults(studentId: string): Promise<Loaded<ChildResults>> {
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/results`,
+    (b) => b.results as ChildResults,
   );
 }
 

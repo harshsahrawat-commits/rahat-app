@@ -1140,14 +1140,15 @@ and news chosen for the child's Class.
 | Build | What it adds | Status |
 |---|---|---|
 | 1 | A page for each child: attendance, drawn as the class register, and the child's details, using the whole screen | Done (PRs #68 and #69, 21 September 2026) |
-| 2 | "Share with parents" for tests, and each child's results | Waits for step 5 |
-| 3 | The performance chart | Waits for step 5 |
+| 2 | "Share with parents" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
+| 3 | The performance chart | Done in step 1's marks flow (October 2026): one chart per subject, the child's percentage in each test with the class average beside it, the latest mark and its trend in words, and a switch from one session to every session |
 | 4 | Remarks, permanent once shared | Waits for step 5. The remark drafter already leaves out a child's rank (#96, PR #140) |
 | 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; JEV sets the level once its key is in |
 | Then | News from hand-picked, trusted sources, refreshed every day. It starts with a research step; nothing is designed yet | Not started |
 
-Builds 2 to 4 wait for step 5 because tests then belong to teaching groups and
-children have dated places in Sections; they will be rebuilt on that model.
+Builds 2 to 5 waited for step 5, so that tests belong to teaching groups and
+children have dated places in Sections; builds 2, 3 and 5 are built on that
+model, and build 4 will be.
 
 The owner's decisions:
 
