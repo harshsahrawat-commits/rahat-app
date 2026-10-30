@@ -238,6 +238,16 @@ describe("school:create's command line", () => {
     });
   });
 
+  it("names the admin from the package's admin_name, unless --admin-name says otherwise", () => {
+    const dir = copyOfMini();
+    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ ...manifest, school: { ...manifest.school, admin_name: "Rahul Tyagi" } }));
+    expect(parseCreateArgs(["--package", dir, "--admin-email", "a@x.test"]).adminName).toBe("Rahul Tyagi");
+    expect(parseCreateArgs(["--package", dir, "--admin-email", "a@x.test", "--admin-name", "Asha"]).adminName).toBe("Asha");
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ ...manifest, school: { ...manifest.school, admin_name: " " } }));
+    expect(() => readManifest(dir)).toThrow(/admin_name/);
+  });
+
   it("refuses what it cannot use", () => {
     expect(() => parseCreateArgs(["--slug", "x", "--admin-email", "a@x.test"])).toThrow(/--slug and --name/);
     expect(() => parseCreateArgs(["--package", MINI, "--admin-email", "nobody"])).toThrow(/email address/);
