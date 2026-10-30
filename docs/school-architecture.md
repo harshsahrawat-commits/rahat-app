@@ -591,7 +591,10 @@ next Section. A year-end promotion screen is designed but not built yet
   published test and its marks are frozen, and the teacher **unpublishes** to
   correct one. **Share with parents** comes after publishing, and unpublishing
   withdraws it ([the access rule](#the-access-rule-as-decided-on-3-october-2026);
-  #64). No screen adds tests or marks yet.
+  #64). Teachers add tests and enter marks under Marks in the side menu
+  (`app/[school]/marks/`), publish and share them from the test's page, and a
+  Class teacher reads their Section's results in "Your Class"
+  (`app/[school]/your-class/`); step 1's marks flow, October 2026.
 - **Publish needs every child marked** (step 1's marks flow, migration
   `20261030120000`): a teacher's Publish is refused while a child of the group,
   on the test's day, has neither a mark nor "absent" (`publish_needs_every_mark`).
@@ -1141,14 +1144,15 @@ and news chosen for the child's Class.
 | Build | What it adds | Status |
 |---|---|---|
 | 1 | A page for each child: attendance, drawn as the class register, and the child's details, using the whole screen | Done (PRs #68 and #69, 21 September 2026) |
-| 2 | "Share with parents" for tests, and each child's results | Waits for step 5 |
-| 3 | The performance chart | Waits for step 5 |
+| 2 | "Share with parents" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
+| 3 | The performance chart | Done in step 1's marks flow (October 2026): one chart per subject, the child's percentage in each test with the class average beside it, the latest mark and its trend in words, and a switch from one session to every session |
 | 4 | Remarks, permanent once shared | Planned in the remarks flow (`docs/build-plan.md`, section 4.1): parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
 | 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; JEV sets the level once its key is in |
 | Then | News from hand-picked, trusted sources, refreshed every day. It starts with a research step; nothing is designed yet | Not started |
 
-Builds 2 to 4 wait for step 5 because tests then belong to teaching groups and
-children have dated places in Sections; they will be rebuilt on that model.
+Builds 2 to 5 waited for step 5, so that tests belong to teaching groups and
+children have dated places in Sections; builds 2, 3 and 5 are built on that
+model, and build 4 will be.
 
 The owner's decisions:
 

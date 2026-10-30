@@ -259,7 +259,11 @@ async function findLink(page, address, pattern, prefer) {
  * office's Draws of lots when the data has one (the seed has none, so the
  * slips page is then opened without a draw), and a notice from the
  * principal's Notices when they have sent one (the seed has none, so a
- * notice's page is then opened for a notice that does not exist).
+ * notice's page is then opened for a notice that does not exist), and the
+ * teacher's group from Marks, which takes a teacher with one group straight
+ * to it, with a test from that group's page when one has been added (the
+ * seed has none, so a test's page is then opened for a test that does not
+ * exist).
  */
 async function sampleIds(contexts, args) {
   const ids = {};
@@ -275,6 +279,17 @@ async function sampleIds(contexts, args) {
   const teacherPage = await open("teacher");
   const section = await findLink(teacherPage, `${args.base}/${SCHOOL}`, /\/sections\/[0-9a-f-]{36}\/attendance$/);
   ids.sectionId = section.pick.split("/").at(-2);
+  await teacherPage.goto(`${args.base}/${SCHOOL}/marks`);
+  await settle(teacherPage);
+  const group = /\/marks\/groups\/([0-9a-f-]{36})$/.exec(new URL(teacherPage.url()).pathname);
+  ids.groupId = group
+    ? group[1]
+    : (await findLink(teacherPage, `${args.base}/${SCHOOL}/marks`, /\/marks\/groups\/[0-9a-f-]{36}$/)).pick.split("/").pop();
+  await teacherPage.goto(`${args.base}/${SCHOOL}/marks/groups/${ids.groupId}`);
+  await settle(teacherPage);
+  ids.testAddress = await teacherPage.$$eval("a[href*='/marks/tests/']", (as) =>
+    as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/marks\/tests\/[0-9a-f-]{36}$/.test(h)) ?? null,
+  );
   await teacherPage.close();
   // A parent with one child is taken straight to that child's page.
   const parentPage = await open("parent");
@@ -324,6 +339,8 @@ function visitsFor(routes, ids) {
     "/[school]/admissions/entry-level/draws/slips": ids.slipsAddress ?? `/${SCHOOL}/admissions/entry-level/draws/slips`,
     "/[school]/notices/[noticeId]": ids.noticeAddress ?? `/${SCHOOL}/notices/${NOWHERE}`,
     "/parent/notices/[noticeId]": ids.parentNoticeAddress ?? `/parent/notices/${NOWHERE}`,
+    "/[school]/marks/groups/[groupId]": `/${SCHOOL}/marks/groups/${ids.groupId}`,
+    "/[school]/marks/tests/[testId]": ids.testAddress ?? `/${SCHOOL}/marks/tests/${NOWHERE}`,
   };
   const fill = (route) =>
     sample[route] ??

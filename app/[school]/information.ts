@@ -12,9 +12,10 @@
  * The sources, each from its own records: the children new to the person's
  * classes (lib/school/new-in-my-classes.ts), the notices sent to them for
  * their information, and the replies to the notices they sent that asked for
- * one (lib/notices/staff-items.ts, read in ./notices/received.ts). Marks and
- * remarks add theirs in later pull requests. The items the person cleared
- * are left out.
+ * one (lib/notices/staff-items.ts, read in ./notices/received.ts), and the
+ * tests published for the Sections the person is Class teacher of
+ * (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts). Remarks add
+ * theirs in a later pull request. The items the person cleared are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is new.
@@ -28,6 +29,8 @@ import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { newChildItem } from "@/lib/waiting/new-child-item";
 import { noticeInfoItems, replyInfoItems } from "@/lib/notices/staff-items";
+import { publishedItem } from "@/lib/waiting/marks-items";
+import { readPublishedForMyClass } from "./marks/waiting-reads";
 import { readAskedReplies, staffNotices } from "./notices/received";
 
 export type StaffInformation = {
@@ -47,17 +50,19 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
 
-  const [visit, children, notices, asked] = await Promise.all([
+  const [visit, children, notices, asked, published] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     staffNotices(slug),
     readAskedReplies(actor),
+    readPublishedForMyClass(actor, today),
   ]);
   const newSince = readData(visit) ?? null;
   const items = [
     ...children.map((c) => newChildItem(slug, c)),
     ...noticeInfoItems(slug, notices ?? [], today),
     ...replyInfoItems(slug, asked, today),
+    ...published.map((p) => publishedItem(slug, p)),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps

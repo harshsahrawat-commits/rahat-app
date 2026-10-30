@@ -1,0 +1,112 @@
+/**
+ * The rules of a test's mark sheet, kept out of the screens so a test can read
+ * them (docs/school-architecture.md, part 9; step 1's marks flow).
+ *
+ * A mark is a number out of the test's maximum, half marks and quarter marks
+ * allowed (the database keeps two decimals), or "absent". A test is published
+ * once every child of its group has one or the other: the database refuses a
+ * gap too (assessments_publish_complete, migration 20261030120000). The day a
+ * test's marks are due is the one the principal or another authority gave the
+ * teacher, or a week after the test when none was given (the owner, 29 October
+ * 2026).
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import { addDays } from "@/lib/attendance/register";
+
+/** What a child has on a test: a number, absent, or nothing yet. */
+export type MarkValue = { kind: "marks"; value: number } | { kind: "absent" } | { kind: "none" };
+
+/** How many days after the test its marks are due when nobody gave a date. */
+export const DEFAULT_DUE_DAYS = 7;
+
+/** The day a test's marks are due: the date given, or a week after the test. */
+export function dueOn(test: { marksDueOn: string | null; conductedOn: string | null }): string | null {
+  if (test.marksDueOn) return test.marksDueOn;
+  return test.conductedOn ? addDays(test.conductedOn, DEFAULT_DUE_DAYS) : null;
+}
+
+export type ParsedMark = { ok: true; value: number | null } | { ok: false; why: "not_a_number" | "negative" | "over_max" | "too_precise" };
+
+/**
+ * A mark as typed into its box: empty clears it; otherwise a number from 0 to
+ * the maximum, with at most two decimals ("21", "21.5", "21.25").
+ */
+export function parseMark(typed: string, max: number): ParsedMark {
+  const text = typed.trim();
+  if (text === "") return { ok: true, value: null };
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return { ok: false, why: "not_a_number" };
+  const value = Number(text);
+  if (!Number.isFinite(value)) return { ok: false, why: "not_a_number" };
+  if (value < 0) return { ok: false, why: "negative" };
+  if ((text.split(".")[1] ?? "").length > 2) return { ok: false, why: "too_precise" };
+  if (value > max) return { ok: false, why: "over_max" };
+  return { ok: true, value };
+}
+
+/** A number of marks as a person writes it: "21", "21.5", "21.25". */
+export function formatMarks(value: number): string {
+  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)));
+}
+
+/** A mark out of the maximum as a whole percentage, for the parent's chart and list. */
+export function percentOf(value: number, max: number): number {
+  return max > 0 ? Math.round((value / max) * 100) : 0;
+}
+
+/** The mark a row of the database holds, as a MarkValue. */
+export function markValue(row: { status: string; obtained_marks: number | null } | null | undefined): MarkValue {
+  if (!row) return { kind: "none" };
+  if (row.status === "absent") return { kind: "absent" };
+  return row.obtained_marks === null ? { kind: "none" } : { kind: "marks", value: Number(row.obtained_marks) };
+}
+
+export type SheetCounts = {
+  /** Children with a number. */
+  marked: number;
+  absent: number;
+  /** Children with neither: what stands between the test and Publish. */
+  missing: number;
+  total: number;
+};
+
+export function countSheet(values: readonly MarkValue[]): SheetCounts {
+  let marked = 0;
+  let absent = 0;
+  for (const v of values) {
+    if (v.kind === "marks") marked += 1;
+    else if (v.kind === "absent") absent += 1;
+  }
+  return { marked, absent, missing: values.length - marked - absent, total: values.length };
+}
+
+/** Whether the sheet is complete enough to publish: every child has a mark or absent. */
+export function readyToPublish(counts: SheetCounts): boolean {
+  return counts.total > 0 && counts.missing === 0;
+}
+
+/** Where a test stands, from its own columns. */
+export type TestState = "working" | "published" | "shared";
+
+export function testState(test: { publishedAt: string | null; sharedAt: string | null }): TestState {
+  if (test.sharedAt) return "shared";
+  return test.publishedAt ? "published" : "working";
+}
+
+/** One step of a test's release history, as the database writes it. */
+export type ReleaseStep = "published" | "unpublished" | "shared" | "unshared";
+
+export function isReleaseStep(step: string): step is ReleaseStep {
+  return step === "published" || step === "unpublished" || step === "shared" || step === "unshared";
+}
+
+/**
+ * Whether the test was shared with parents before and has been unpublished
+ * since without being shared again: the teacher is correcting a test parents
+ * have seen, so the one button after it is "Publish and share again" (the
+ * owner, 29 October 2026, Q3).
+ */
+export function sharedBefore(steps: readonly ReleaseStep[]): boolean {
+  return steps.includes("shared");
+}

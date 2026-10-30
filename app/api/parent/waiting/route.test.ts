@@ -210,6 +210,51 @@ describe("GET /api/parent/waiting", () => {
     );
   });
 
+  it("tells the family a result was shared, for that child, through the gated function, and leaves out one they cleared", async () => {
+    const result = (over: Record<string, unknown>) => ({
+      test_id: "t1",
+      test_name: "Unit test 1",
+      subject: "Mathematics",
+      component: null,
+      conducted_on: "2026-10-26",
+      max_marks: "25.00",
+      obtained_marks: "21.00",
+      status: "submitted",
+      class_average: "17.4",
+      first_shared_at: "2026-10-28T06:00:00+00:00",
+      corrected_at: null,
+      session_name: "2026-27",
+      term_name: null,
+      ...over,
+    });
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.parent_child_results": registers({
+        [RIYA]: [result({}), result({ test_id: "t2", test_name: "Unit test 2" })],
+        // Shared 40 days ago: past the 30 days of "For your information".
+        [ARJUN]: [result({ test_id: "t3", first_shared_at: "2026-09-19T06:00:00+00:00" })],
+      }),
+      "cleared_items.select": (chain: CallRecord[]) => {
+        const school = chain.find((c) => c.method === "eq" && c.args[0] === "school_id")?.args[1];
+        return { data: school === SCHOOL_A ? [{ item_key: "result:t2:shared" }] : [] };
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_results").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: "result:t1:shared",
+        what: "Riya Sharma's Mathematics result: Unit test 1",
+        detail: "21 out of 25 (84%) · Class average 17.4 out of 25",
+        href: `/parent/children/${RIYA}#results`,
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+    expect(body.waiting).toEqual([]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -217,6 +262,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_attendance",
       "rpc.note_visit",
       "rpc.parent_notices",
+      "rpc.parent_child_results",
       "cleared_items.select",
     ]) {
       signedIn({

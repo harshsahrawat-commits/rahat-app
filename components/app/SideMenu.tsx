@@ -6,8 +6,8 @@
  * sides share (components/app/MenuFrame.tsx). Beside the Rahat name, the bell
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
- * places: Home, Students, and, for those who use them, Notices, Admissions
- * and School set-up. At the foot: My details, the parent side for someone who is both
+ * places: Home, Students, and, for those who use them, Your Class, Marks,
+ * Notices, Admissions and School set-up. At the foot: My details, the parent side for someone who is both
  * (never the admin), then Sign out.
  *
  * Only the places a person can use appear, as in the header before it; the
@@ -15,7 +15,7 @@
  */
 
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, CircleUserRound, ClipboardList, House, Megaphone, Settings, Users } from "lucide-react";
+import { ArrowLeftRight, CircleUserRound, ClipboardList, GraduationCap, House, Megaphone, NotebookPen, Settings, Users } from "lucide-react";
 import Bell, { type BellInformation, type BellList } from "./Bell";
 import MenuFrame, { MenuLink } from "./MenuFrame";
 import { SIGN_OUT_COPY } from "./sign-out-copy";
@@ -29,6 +29,10 @@ type SideMenuProps = {
   isAdmin: boolean;
   /** The admin, or someone who holds "admit children": Admissions appears (docs/admissions.md, step 6). */
   runsAdmissions: boolean;
+  /** Class teacher of a Section today: Your Class appears, everything about that Section (the owner, 29 October 2026). */
+  isClassTeacher: boolean;
+  /** Someone who keeps the marks of a group, or sees published results (groups_i_mark(), groups_i_see_published()): Marks appears. */
+  usesMarks: boolean;
   /** Someone who may write a notice to anyone (notice_audiences()): Notices appears. */
   writesNotices: boolean;
   /** Also a parent of a child at a school using Rahat: the parent side appears (#202). */
@@ -46,6 +50,8 @@ export default function SideMenu({
   school,
   isAdmin,
   runsAdmissions,
+  isClassTeacher,
+  usesMarks,
   writesNotices,
   isParent,
   startCollapsed,
@@ -64,9 +70,20 @@ export default function SideMenu({
           <li>
             <MenuLink href={`/${school}`} icon={House} move="hop" label={MENU_COPY.home} current={place === "home"} />
           </li>
+          {/* Second, under Home: being a Class teacher is a big responsibility (the owner, 29 October 2026). */}
+          {isClassTeacher ? (
+            <li>
+              <MenuLink href={`/${school}/your-class`} icon={GraduationCap} move="tip" label={MENU_COPY.yourClass} current={place === "yourClass"} />
+            </li>
+          ) : null}
           <li>
             <MenuLink href={`/${school}/students`} icon={Users} move="lean" label={MENU_COPY.students} current={place === "students"} />
           </li>
+          {usesMarks ? (
+            <li>
+              <MenuLink href={`/${school}/marks`} icon={NotebookPen} move="write" label={MENU_COPY.marks} current={place === "marks"} />
+            </li>
+          ) : null}
           {writesNotices ? (
             <li>
               <MenuLink href={`/${school}/notices`} icon={Megaphone} move="call" label={MENU_COPY.notices} current={place === "notices"} />
