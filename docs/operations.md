@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-29 at 6051f3b
+verified: 2026-10-30 at 72119a8
 ---
 
 # Operations
