@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-10-30 at f6f7f05
+verified: 2026-10-30 at ceaf93c
 ---
 # How Rahat's screens look
 
@@ -60,7 +60,7 @@ Built on 26 October 2026 (step 1 of the [build plan](build-plan.md)), as the own
 - **Collapsing.** It opens expanded. Collapsing is each person's choice, and Rahat remembers it on that computer in the `rahat_menu` cookie, which both sides' layouts read so the page arrives with the menu as it was left. Collapsed, the menu shows only the icons; a row's name appears beside its icon after 0.3 seconds on hover and when the keyboard reaches it, stays while the pointer is on it, and Escape hides it (WCAG 1.4.13; NN/g's advice to wait 0.3 to 0.5 seconds).
 - **The rows.** 44px tall, 8px corners, 18px words; a child's name too long for the row ends in an ellipsis, and the child's page carries it in full. An idle row takes ink at 6% on hover and 12% when pressed, in 150 ms. The current page is raised on the deeper wine tint (`current-page` with `shadow-current-page`), in bold, with a wine icon, and is also marked for a screen reader. A register counts as Home, where a teacher opens it.
 - **The icons** are Lucide (`lucide-react`) at 22px and line weight 2. Each makes one small move when the pointer reaches its row, in about 320 ms, and turns wine: the house hops, the cap tips, the people lean in, the pen writes, the speech bubble nods, the megaphone calls out, the clipboard tilts, the gear turns, the person grows a little, the arrows slide; on the parent side the backpack swings and the guide's book tilts. The row itself never moves, and nothing moves when the computer asks for less motion.
-- **School set-up** keeps its own list (its overview, then its seven areas) as the page's column beside the menu, as GitHub's settings pages do (the owner, 26 October 2026), so the main menu is the same on every page.
+- **School set-up** keeps its own list (its overview, then its eight areas) as the page's column beside the menu, as GitHub's settings pages do (the owner, 26 October 2026), so the main menu is the same on every page.
 - **Phones** are not designed for yet: phones get their own apps once the web app is finished (`AGENTS.md`).
 
 ## What is not built yet

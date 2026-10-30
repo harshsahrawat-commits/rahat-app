@@ -15,12 +15,15 @@
  *     due today.
  *   - A Class teacher or a subject teacher whose last day comes with nobody
  *     after them, a card each: due that last day.
+ *   - The current session has no calendar (School set-up, Calendar): due
+ *     today. The next session has none: due on its first day, and in the bell
+ *     from 30 days before, like its set-up.
  *
  * What only completes the set-up (Classes without subjects, the welcome
  * guide, book lists, settings) stays as a line on the overview's cards, so the
  * bell carries only gaps that cause trouble. Each card opens the area where
- * the gap is closed: Session and terms, the Staff page's Class teachers, or
- * Who teaches what. Pure: no Supabase, no React; the facts are read in
+ * the gap is closed: Session and terms, Calendar, the Staff page's Class
+ * teachers, or Who teaches what. Pure: no Supabase, no React; the facts are read in
  * app/[school]/admin/setup-gaps.ts and the list made in app/[school]/waiting.ts.
  */
 
@@ -57,6 +60,8 @@ export type SetupFacts = {
   untaught: readonly string[];
   /** The teachers leaving a Section or a subject with nobody after them. */
   leaving: readonly Leaving[];
+  /** The current session and the next one, when its calendar isn't started. */
+  noCalendar: readonly { name: string; startsOn: string; current: boolean }[];
 };
 
 /** How many names a card lists before "and 3 more". */
@@ -102,7 +107,13 @@ export function setupCopy(terms: Terms) {
           : `${l.name} teaches ${l.where} until ${formatDate(l.lastDay)}`,
       detail: "Nobody takes over the day after.",
     },
+    noCalendar: {
+      what: (name: string) => `Set up the calendar for ${name}`,
+      detail: "Which Saturdays you open, your holidays and breaks, and your exam weeks.",
+      detailNext: (on: string) => `It starts on ${formatDate(on)}.`,
+    },
     openSession: "Open Session and terms",
+    openCalendar: "Open Calendar",
     openTeaching: "Open Who teaches what",
     openStaff: "Open Staff",
   };
@@ -112,6 +123,7 @@ export function setupCopy(terms: Terms) {
 export function setupItems(slug: string, facts: SetupFacts, today: string, terms: Terms): WaitingItem[] {
   const copy = setupCopy(terms);
   const session = `/${slug}/admin/session`;
+  const calendar = `/${slug}/admin/calendar`;
   const teaching = `/${slug}/admin/teaching`;
   // Class teachers are given on the Staff page, under its "Class teachers".
   const classTeachers = `/${slug}/admin/staff#class-teachers`;
@@ -158,6 +170,19 @@ export function setupItems(slug: string, facts: SetupFacts, today: string, terms
       startsBefore: NEXT_SESSION_DAYS,
       href: session,
       action: copy.openSession,
+    });
+  }
+
+  for (const c of facts.noCalendar) {
+    items.push({
+      ...base,
+      key: `setup:no-calendar:${c.startsOn}`,
+      what: copy.noCalendar.what(c.name),
+      detail: c.current ? copy.noCalendar.detail : `${copy.noCalendar.detailNext(c.startsOn)} ${copy.noCalendar.detail}`,
+      dueOn: c.current ? today : c.startsOn,
+      ...(c.current ? {} : { startsBefore: NEXT_SESSION_DAYS }),
+      href: calendar,
+      action: copy.openCalendar,
     });
   }
 

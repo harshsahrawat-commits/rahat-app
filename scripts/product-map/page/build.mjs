@@ -115,6 +115,7 @@ const SHORT = {
   "/[school]/remarks/groups/[groupId]": "A group's remarks",
   "/[school]/remarks/sections/[sectionId]": "Your Class's remarks",
   "/[school]/remarks/children/[studentId]": "A child's remark",
+  "/[school]/admin/calendar": "Calendar",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },

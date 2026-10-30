@@ -308,6 +308,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:58"
     },
     {
+     "label": "Calendar",
+     "to": "/[school]/admin/calendar",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:58"
+    },
+    {
      "label": "Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "Admin",
@@ -1216,10 +1222,11 @@
    "purpose": "The admin's starting point: what in the set-up needs them, what a school sets up in Rahat, in order, and how far each part has got.",
    "shows": [
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
-    "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With no gap: a muted tick and 'All clear'",
-    "'What to set up': seven cards, Step 1 to Step 7, in the order a school is set up: Session and terms, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings, Welcome guide",
+    "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With no gap: a muted tick and 'All clear'",
+    "'What to set up': eight cards, Step 1 to Step 8, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings, Welcome guide",
     "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
     "Session status: 'Current session: 2026-27 \u00b7 2 terms', or 'No session yet', or 'No current session chosen'",
+    "Calendar status: 'No current session chosen', 'No calendar for 2026-27 yet', or 'Saturdays: second and fourth Saturdays off \u00b7 14 entries added' (or 'nothing added', '1 entry added')",
     "Classes status: 'No Classes yet', or '15 Classes \u00b7 30 Sections in 2026-27'",
     "Subjects status: 'No subjects yet', or '12 subjects \u00b7 10 of 15 Classes have subjects for 2026-27'",
     "Staff status: '1 staff member' or '24 staff', plus '3 without a sign-in' when any",
@@ -1235,43 +1242,49 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:180"
+     "at": "app/[school]/admin/page.tsx:211"
     },
     {
-     "label": "Classes and Sections (Step 2 card)",
+     "label": "Calendar (Step 2 card)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:211"
+    },
+    {
+     "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:180"
+     "at": "app/[school]/admin/page.tsx:211"
     },
     {
-     "label": "Subjects (Step 3 card)",
+     "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:180"
+     "at": "app/[school]/admin/page.tsx:211"
     },
     {
-     "label": "Staff (Step 4 card)",
+     "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:180"
+     "at": "app/[school]/admin/page.tsx:211"
     },
     {
-     "label": "Who teaches what (Step 5 card)",
+     "label": "Who teaches what (Step 6 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:180"
+     "at": "app/[school]/admin/page.tsx:211"
     },
     {
-     "label": "Settings (Step 6 card)",
+     "label": "Settings (Step 7 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:180"
+     "at": "app/[school]/admin/page.tsx:211"
     },
     {
-     "label": "Welcome guide (Step 7 card)",
+     "label": "Welcome guide (Step 8 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:180"
+     "at": "app/[school]/admin/page.tsx:211"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
@@ -1324,6 +1337,12 @@
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -1398,7 +1417,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:33",
+     "at": "app/[school]/admin/page.tsx:35",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -1469,6 +1488,12 @@
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -1699,6 +1724,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
@@ -1889,6 +1920,12 @@
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -2105,6 +2142,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
@@ -2214,6 +2257,215 @@
    "asBuilt": "The first-session card promises 'Your first session becomes the current one', but no app code makes it current; that rests on the database. Remove is not offered for the current session or for one with Sections; a short reason shows instead."
   },
   {
+   "route": "/[school]/admin/calendar",
+   "name": "Calendar",
+   "area": "School set-up",
+   "purpose": "Set each session's school days: which Saturdays the school opens, a Class's own Saturdays where they differ, and the holidays and breaks, working days, exam weeks, PTMs and events that break the week.",
+   "shows": [
+    "Heading 'Calendar' and an intro: the school's year, day by day; staff and parents will see it and only the admin changes it",
+    "A muted line saying that for now registers and reminders still treat every day but Sunday as a school day, and will follow the calendar soon",
+    "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
+    "With no session: 'Add your academic session first. The calendar belongs to a session.' and 'Open Session and terms'",
+    "Before the session's calendar is started: a card 'Start the calendar for 2026-27.' saying Monday to Friday are school days and Sunday a holiday, with the four choices of Saturdays (Every Saturday; No Saturdays; Second and fourth Saturdays off; First and third Saturdays off) and 'Start the calendar'",
+    "Once started, 'Holidays, exam weeks and other days' (on the left from 1536 px wide; below the week and the counts on narrower screens, so the day form keeps the full width): every month of the session with its count of school days for the whole school ('November 2026 \u00b7 23 school days'), and under each month the days that start in it: name, kind (Holiday or break, Working day, Exam week, PTM, Event), dates in words, and 'Whole school' or its Classes as runs in the school's order ('Nursery to UKG and Class X'); an exam week also shows 'Marks due by <date>'. A month with none says 'Nothing added.'",
+    "'The week' (on the right from 1536 px wide; above the days, beside the counts, on narrower screens): 'Monday to Friday are school days, Sunday is not.', 'Saturdays: second and fourth Saturdays off.' with Change, and, when the school takes some Saturdays off, 'A fifth Saturday in a month is a school day.'; then 'Classes with their own Saturdays' ('Nursery: no Saturdays') or 'Every Class follows the school's Saturdays.'",
+    "Below it 'School days in 2026-27': neighbouring Classes with the same count together ('Nursery to UKG: 198 school days', 'Class I to Class XII: 221 school days'), or the whole school when there are no Classes, and a note to check them against what the board and state ask for",
+    "The form for a day: what kind of day (with a line on each), Name, First day and Last day (the last follows the first until changed), Who it is for (The whole school, or Some Classes with a box for each Class), and for an exam week an optional 'Marks due by'",
+    "Plain-words refusals beside the field at fault: a missing name, dates outside the session ('The dates must fall inside 2026-27: 1 April 2026 to 31 March 2027.'), no Class chosen, marks due before the exam week ends or more than 90 days after; and 'That day has already been changed or removed. Reload the page.'",
+    "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Start the calendar",
+     "does": "Saves the school's Saturdays for the session, which starts its calendar (save_calendar_week)",
+     "calls": "app/actions/setup-calendar.saveCalendarWeek",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:116"
+    },
+    {
+     "label": "Change, then Save (the school's Saturdays)",
+     "does": "Changes the school's Saturdays; the week before is kept as history",
+     "calls": "app/actions/setup-calendar.saveCalendarWeek",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:174"
+    },
+    {
+     "label": "Give a Class its own Saturdays, then Save",
+     "does": "Gives one Class Saturdays of its own, such as none for pre-primary",
+     "calls": "app/actions/setup-calendar.saveCalendarWeek",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:288"
+    },
+    {
+     "label": "Use the school's, then Use the school's Saturdays",
+     "does": "After asking, the Class follows the school's Saturdays again",
+     "calls": "app/actions/setup-calendar.removeCalendarWeek",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:246"
+    },
+    {
+     "label": "Add a day",
+     "does": "Opens the form for a day",
+     "calls": null,
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:408"
+    },
+    {
+     "label": "Add to the calendar / Save the change",
+     "does": "Adds a day, or saves a change to one as a new row that names the one it replaces (save_calendar_days)",
+     "calls": "app/actions/setup-calendar.saveCalendarDay",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:610"
+    },
+    {
+     "label": "Change",
+     "does": "Opens the form for that day, filled in",
+     "calls": null,
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:516"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, takes the day off the calendar; Rahat keeps a record that it was there",
+     "calls": "app/actions/setup-calendar.removeCalendarDay",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:528"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Open Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "The school has no session yet",
+     "at": "app/[school]/admin/calendar/page.tsx:78"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/calendar",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/calendar?session=<id>"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:114"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:71"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:62"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/calendar/page.tsx:44",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The first-session card promises 'Your first session becomes the current one', but no app code makes it current; that rests on the database. Remove is not offered for the current session or for one with Sections; a short reason shows instead."
+  },
+  {
    "route": "/[school]/admin/settings",
    "name": "Settings",
    "area": "School set-up",
@@ -2281,6 +2533,12 @@
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -2458,6 +2716,12 @@
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -2776,6 +3040,12 @@
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3150,6 +3420,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
@@ -3350,6 +3626,12 @@
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3572,6 +3854,12 @@
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -8849,7 +9137,7 @@
      "label": "(page opens)",
      "does": "Loads the child's details, then the attendance for the newest school year, the results and the remarks, each on its own",
      "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results and app/api/parent/children/[studentId]/remarks",
-     "at": "app/parent/ChildDashboard.tsx:60"
+     "at": "app/parent/ChildDashboard.tsx:63"
     },
     {
      "label": "(page opens, the lists)",
@@ -8891,7 +9179,7 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:89"
+     "at": "app/parent/ChildDashboard.tsx:92"
     },
     {
      "label": "Sign out (side menu)",
@@ -8917,7 +9205,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:90"
+     "at": "app/parent/ChildDashboard.tsx:93"
     },
     {
      "label": "automatic redirect",
