@@ -13,7 +13,6 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:voice": "SKIP_LLM=0 vitest run lib/draft-parent-remark.live.test.ts",
     "test:jev": "SKIP_JEV=0 vitest run lib/notices/level.live.test.ts",
     "test:rls": "vitest run supabase/rls.integration.test.ts",
     "migrations:checksums": "node scripts/migrations-checksums.mjs",

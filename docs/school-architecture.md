@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-30 at 72119a8
+verified: 2026-10-30 at 700f1ed
 ---
 
 # How Rahat understands a school
@@ -861,7 +861,7 @@ starts. When a step is finished, it updates this table and marks the lines of
 | 3 | Sessions, terms, Classes, Sections, subjects, the subjects taught in each Class, and settings (the words for Class and Section, and the pass mark, which takes effect in step 6) | Yes, with the owner's approval | Done (PR #124); the school's details and putting Classes in order followed without a database change (PR #134) |
 | 4 | Designations, Class teachers and other responsibilities, teaching groups, a "Who teaches what" screen, and a Staff screen where the admin adds staff | Yes, with the owner's approval | Done, both on the live system since 30 September 2026. 4a (PR #178): the school's own kinds of account, designations, the Staff screen, add-staff sign-in and welcome email, sign out everywhere ([staff-kinds.md](staff-kinds.md)). 4b (PR #179): teaching groups made by Rahat for every subject taught to a whole Section and by the admin for the rest, teaching assignments, Class teachers and the school's other responsibilities on the Staff screen, and the "Who teaches what" screen (migration `20260930120000_teaching_groups_and_responsibilities.sql`) |
 | 5 | Children placed in, moved between and withdrawn from Sections; attendance and tests move onto Sections and teaching groups; old classes removed; a new staff home page. Details in [part 15](#15-the-transition) and [below](#what-each-remaining-step-must-also-do). | Yes, with the owner's approval, in three parts: 5a, the records, which drops the old classes and carries nothing across; 5b, the rebuilt screens, one page at a time, each page with the database change it needs; 5c, the database tidy-up (#47) | 5a done (PR #195, migration `20261001120000_records_on_sections.sql`): admissions, places, subject memberships, attendance and tests on the new model, the old class tables and pages removed. 5b's first page, the attendance register and the home page that leads to it (PR #199, migration `20261001150000_attendance_by_any_teacher.sql`). 5c not started |
-| 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. Applicable reviewed assessment schemes replace both built-in pass marks (40% in results analysis, 33% in the remark drafter); the existing scalar alone is insufficient. Exports and the remark drafter use the Section and subjects. | Reassess when scoped schemes are implemented | Not started |
+| 6 | The subject-choices grid for Classes IX to XII, and the stream or combination label on each child's place. Applicable reviewed assessment schemes replace the built-in pass mark (40% in results analysis); the existing scalar alone is insufficient. Exports use the Section and subjects. | Reassess when scoped schemes are implemented | Not started |
 | 7 | Importing a list of children into a Section, recognising children already on the school's list | No | Not started |
 | 8 | A complete NextGen rehearsal on the local copy: a private CBSE school in Delhi, Balvatika-I to Class XII, with six sessions of history (2021-22 through 2026-27; the sixth, the real current session, added by the founder on 15 October 2026, with records stopping on 31 March 2027). Each Class has Sections A-E, starting with 35 children each. The [onboarding checklist](school-onboarding-plan.md) records the agreed scope and open choices. Putting it on the live system would be a separate, approved step. | No | Not started |
 | 9 | The first admin account or accounts on the live system | Yes: one data change, with the owner's approval | Not started |
@@ -1074,9 +1074,10 @@ Screens (5b, except where a line says otherwise):
   5a: the owner decided on 1 October 2026 that 5a's pull request removes the
   old class pages, their actions, the marks export, the results analysis, the
   roster import and the remark drafter, so the app builds without the old
-  tables. 5b brings Section and teaching-group pages, the export and the
-  remark drafter back on the new model; importing a list of children is step
-  7.
+  tables. 5b brings Section and teaching-group pages and the export back on
+  the new model; importing a list of children is step 7. The remark drafter
+  did not come back: it was retired on 30 October 2026, when the owner decided
+  that no AI writes a remark.
 - **The rebuilt screens follow School set-up.** They use the whole width, with
   the shared page gutter (#94); error text and form-field edges are dark enough
   to read against the pink backgrounds (#120); and after a save or a removal,
@@ -1142,7 +1143,7 @@ and news chosen for the child's Class.
 | 1 | A page for each child: attendance, drawn as the class register, and the child's details, using the whole screen | Done (PRs #68 and #69, 21 September 2026) |
 | 2 | "Share with parents" for tests, and each child's results | Waits for step 5 |
 | 3 | The performance chart | Waits for step 5 |
-| 4 | Remarks, permanent once shared | Waits for step 5. The remark drafter already leaves out a child's rank (#96, PR #140) |
+| 4 | Remarks, permanent once shared | Planned in the remarks flow (`docs/build-plan.md`, section 4.1): parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
 | 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; JEV sets the level once its key is in |
 | Then | News from hand-picked, trusted sources, refreshed every day. It starts with a research step; nothing is designed yet | Not started |
 
@@ -1432,7 +1433,8 @@ brackets, what replaced it.
 - **Two different pass marks are built in:** 40% on the results-analysis page
   and 33% in the remark drafter. *(Step 3 lets the admin store the school's pass
   mark; nothing reads it until step 6. Both pages left with the old class
-  pages in step 5a and return in 5b with the same lines until step 6.)*
+  pages in step 5a; the results analysis returns in 5b with its line until
+  step 6, and the remark drafter was retired on 30 October 2026.)*
 - **The session is assumed to start in April** when Rahat suggests the current
   year. *(Step 3's sessions carry the school's own dates. Step 5a retired the
   old new-class form and the April guess with it.)*
@@ -1487,8 +1489,9 @@ It comes in three parts:
   the new model.
 - **5b, the screens:** the staff pages move to Sections and teaching groups: a
   new home page ("Your class: 8-B", "What you teach"), and Section and
-  teaching-group pages in place of old-class pages. Exports and the remark
-  drafter come back on the new model. Built one page at a time (the owner,
+  teaching-group pages in place of old-class pages. Exports come back on the
+  new model (the remark drafter was retired on 30 October 2026 instead).
+  Built one page at a time (the owner,
   1 October 2026); the first is the attendance register (PR #199).
 - **5c, the tidy-up** of the database (#47), described in
   [part 13](#what-each-remaining-step-must-also-do).

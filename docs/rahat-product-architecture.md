@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-29 at 109e139
+verified: 2026-10-30 at 700f1ed
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -220,13 +220,11 @@ the direct model call Rahat already makes. Candidates worth measuring, in this o
 1. Routing a parent's or teacher's free-text request to a fixed destination (attendance
    question, document request, needs a person, unclear), before an agent or a screen acts.
 2. Choosing which school skill applies to a request, from that school's small skill index.
-3. Checking a drafted parent remark against stated criteria, beside the existing
-   [voice check](../lib/draft-parent-remark-voice.ts#L60), which tests mechanical rules
-   and leaves softer judgements to people.
-4. Sorting a document exception into a known review category for the Tasks queue (when the
+3. Sorting a document exception into a known review category for the Tasks queue (when the
    paperwork pipeline returns; it was parked on 2 October 2026, #210).
 
-Not candidates: writing remarks, reading forms (images need the existing extraction first),
+Not candidates: writing or checking remarks (a remark stays in the teacher's own words, the
+owner, 30 October 2026), reading forms (images need the existing extraction first),
 anything with an exact rule such as an attendance percentage, and anything already
 deterministic. Each trial runs beside the baseline on Rahat's own examples, in English,
 with confidence thresholds set from the consequences of a wrong
@@ -354,7 +352,8 @@ database's reach functions (section 2); no school type or assessment scheme is s
 The AI in the product today is one bounded call, checked against a schema and started from a
 screen: the permissions Rahat proposes for a school's new kind of staff account
 ([action](../app/actions/setup-kinds.ts#L134)). Roster parsing and the parent-remark draft
-left with the old class pages in step 5a. Reading identity forms (with Google Document AI for
+left with the old class pages in step 5a, and the drafter's code was retired on 30 October
+2026, when the owner decided that no AI writes a remark. Reading identity forms (with Google Document AI for
 OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the
 Tasks queue left with the paperwork pipeline, parked on 2 October 2026 (#210); its code is kept
 at the git tag `ingestion-pipeline-parked`. The agent for every user is planned in the

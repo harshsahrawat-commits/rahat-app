@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-21 at be33b02
+verified: 2026-10-30 at 700f1ed
 ---
 # Choosing how Rahat uses AI
 
@@ -90,7 +90,9 @@ the permissions Rahat proposes for a school's new kind of staff account
 ([action](../app/actions/setup-kinds.ts)), listed in
 [what Rahat is, section 13](rahat-product-architecture.md#13-what-exists-today-and-what-this-document-does-not-decide).
 The parent-remark draft and roster parsing left with the old class pages in
-step 5a, and the form reader with the paperwork pipeline (#210). Nothing in
+step 5a, and the form reader with the paperwork pipeline (#210). The
+drafter's code was retired on 30 October 2026: no AI writes a remark, which
+stays in the teacher's own words (the owner). Nothing in
 Rahat is agentic yet. Personal agents, their persistent memory and
 communication are not implemented. The feature inventory and existing
 dependencies are in
@@ -112,8 +114,8 @@ and return it, or surface a failure.
 
 A direct operation may have a small, explicit sequence of calls or a bounded
 validation retry. That alone does not make it a managed-agent workflow.
-Examples include drafting a remark from supplied records, parsing pasted
-roster text, or extracting fields from one document.
+Examples include parsing pasted roster text, extracting fields from one
+document, or proposing the permissions for a new kind of staff account.
 
 **Use the agent loop when the agent must pursue a goal and manage the work
 needed to reach it.** Use it when the work needs model-directed tool selection
@@ -139,13 +141,12 @@ during school hours. Record the concrete need before adding one, and verify the
 provider's current support when it is added.
 
 **Compose the two paths instead of rewriting one inside the other.** A
-personal agent may call the existing remark generator as a tool. A teacher's
-button and an agent's tool should reach the same reusable operation and
-validation. Keep the bounded helper independently usable.
+personal agent may call the staff-kind proposal the admin's screen uses as a
+tool. A person's button and an agent's tool should reach the same reusable
+operation and validation. Keep the bounded helper independently usable.
 
 | Feature or operation | Default choice | Reason |
 | --- | --- | --- |
-| Draft one remark from existing records | Direct model call | A bounded input and output |
 | Parse pasted student names into a roster for review | Direct model call | Structured transformation |
 | Calculate totals or identify missing required records | Ordinary code/tool | Exact rules and database facts |
 | Process many independent extracts | Direct calls with ordinary background processing if needed | Volume alone does not require an agent |
