@@ -100,6 +100,34 @@ dbDescribe("school:import", () => {
     Object.fromEntries(Object.entries(report.tallies).map(([k, t]) => [k, [t.loaded, t.there, t.waiting, t.leftOut]]));
   const value = async <T>(sql: string, params: unknown[] = []): Promise<T> => (await db.query(sql, params)).rows[0]?.v as T;
   const iso = (d: Date) => d.toISOString();
+  /** One child's lines for one subject, oldest first. */
+  const subjectLines = async (schoolId: string, child: string, subject: string) =>
+    (
+      await db.query(
+        `select se.source, se.status, se.valid_from::text as f, se.valid_to::text as t
+           from public.subject_enrollments se
+           join public.students s on s.id = se.student_id
+           join public.subjects sj on sj.id = se.subject_id
+          where s.school_id = $1 and s.full_name = $2 and sj.name = $3
+          order by se.valid_from, se.source desc`,
+        [schoolId, child, subject],
+      )
+    ).rows;
+  /** A copy of the mini school under another name, its records changed by `edit`. */
+  const copyOfMini = (slug: string) => {
+    const dir = mkdtempSync(join(tmpdir(), `rahat-${slug}-`));
+    made.push(dir);
+    cpSync(MINI, dir, { recursive: true });
+    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    manifest.school = { ...manifest.school, name: slug, slug };
+    writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
+    const edit = (kind: string, change: (r: Record<string, unknown>) => Record<string, unknown>) => {
+      const path = join(dir, `${kind}.jsonl`);
+      const lines = readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.stringify(change(JSON.parse(l))));
+      writeFileSync(path, lines.join("\n") + "\n");
+    };
+    return { dir, edit };
+  };
 
   beforeAll(async () => {
     const url = await freshDatabase(BASE as string, "rahat_school_import_load");
@@ -132,7 +160,7 @@ dbDescribe("school:import", () => {
       teaching: [11, 0, 0, 0],
       children: [21, 0, 0, 0],
       places: [31, 0, 0, 0],
-      subject_choices: [11, 0, 0, 0],
+      subject_choices: [12, 0, 0, 0],
       guardians: [39, 0, 0, 0],
       guardian_links: [41, 0, 0, 0],
       calendar_weeks: [2, 0, 0, 0],
@@ -188,6 +216,12 @@ dbDescribe("school:import", () => {
     expect(ira.rows).toEqual([
       { source: "section_default", status: "active", f: "2026-04-01", t: "2026-07-31" },
       { source: "chosen", status: "exempt", f: "2026-08-01", t: null },
+    ]);
+    // So does Vihaan's last December, in a session that has ended; in 5-A he takes EVS again.
+    expect(await subjectLines(school, "Vihaan Mini", "EVS")).toEqual([
+      { source: "section_default", status: "active", f: "2025-04-01", t: "2025-11-30" },
+      { source: "chosen", status: "exempt", f: "2025-12-01", t: "2026-03-31" },
+      { source: "section_default", status: "active", f: "2026-04-01", t: null },
     ]);
     // The PTM moved from 25 to 18 July: the first is off the calendar from the moment the second was written.
     const ptm = await db.query(
@@ -313,17 +347,7 @@ dbDescribe("school:import", () => {
   });
 
   it("leaves out a record a rule refuses, names it, and loads the rest", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "rahat-spoiled-"));
-    made.push(dir);
-    cpSync(MINI, dir, { recursive: true });
-    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-    manifest.school = { ...manifest.school, name: "Spoiled School", slug: "spoiled-school" };
-    writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
-    const edit = (kind: string, change: (r: Record<string, unknown>) => Record<string, unknown>) => {
-      const path = join(dir, `${kind}.jsonl`);
-      const lines = readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.stringify(change(JSON.parse(l))));
-      writeFileSync(path, lines.join("\n") + "\n");
-    };
+    const { dir, edit } = copyOfMini("spoiled-school");
     // A mark above its test's maximum, and a second Class teacher for 4-A.
     edit("marks", (r) => (r.test === "tst-26-4-eng" && r.child === "ch-11" ? { ...r, marks: 25 } : r));
     edit("responsibilities", (r) => (r.id === "r-exam" ? { ...r, code: "class_teacher", section: "s26-4a" } : r));
@@ -338,6 +362,41 @@ dbDescribe("school:import", () => {
     expect(c.responsibilities).toEqual([5, 0, 0, 1]);
     expect(c.marks).toEqual([31, 0, 9, 1]);
     expect(c.children).toEqual([21, 0, 0, 0]);
+  });
+
+  it("keeps the order of days across loading days: an exemption before its place ends, a mark with its test's publishing", async () => {
+    const { dir, edit } = copyOfMini("later-school");
+    // The Hindi test of 28 October is published on 2 November, and its
+    // marks do not say when they were given.
+    edit("tests", (r) => (r.id === "tst-26-5-hin" ? { ...r, published_at: "2026-11-02T10:00:00+05:30", published_by: "st-t3" } : r));
+    edit("marks", (r) => (r.test === "tst-26-5-hin" ? { ...r, given_at: undefined } : r));
+    const later = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@later-school.test"]))).schoolId;
+    const hindiMarks = () =>
+      db.query(
+        `select m.mark_changed_at as at from public.marks m join public.assessments a on a.id = m.assessment_id
+          where a.school_id = $1 and a.name = 'Periodic test 2' and a.component = 'oral'`,
+        [later],
+      );
+
+    // Loaded to 15 November 2025 first: Vihaan's place in 4-A is current,
+    // and his exemption from EVS, from 1 December, waits.
+    expect((await importPackage(db, dir, { upTo: "2025-11-15" })).problems).toEqual([]);
+    const second = await importPackage(db, dir, { upTo: UP_TO });
+    expect(second.problems).toEqual([]);
+    expect(await subjectLines(later, "Vihaan Mini", "EVS")).toEqual([
+      { source: "section_default", status: "active", f: "2025-04-01", t: "2025-11-30" },
+      { source: "chosen", status: "exempt", f: "2025-12-01", t: "2026-03-31" },
+      { source: "section_default", status: "active", f: "2026-04-01", t: null },
+    ]);
+    // The Hindi marks count as given on 2 November, after this loading day.
+    expect((await hindiMarks()).rows).toEqual([]);
+    expect(counts(second).marks).toEqual([30, 0, 11, 0]);
+
+    expect((await importPackage(db, dir, { upTo: "2027-03-31" })).problems).toEqual([]);
+    expect((await hindiMarks()).rows.map((m) => iso(m.at))).toEqual([
+      iso(new Date("2026-11-02T10:00:00+05:30")),
+      iso(new Date("2026-11-02T10:00:00+05:30")),
+    ]);
   });
 
   it("refuses a package with problems, before writing anything", async () => {
