@@ -19,6 +19,7 @@
 // suite refuses to run unless the database host is localhost or 127.0.0.1, and
 // refuses the local Supabase stack's own database — see assertLocalDatabase().
 
+import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
@@ -6954,7 +6955,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -6967,6 +6968,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "attendance",
           "enrollments",
           "marks",
+          "notice_recipients",
+          "notices",
           "student_admissions",
           "student_guardians",
           "subject_enrollments",
@@ -12587,6 +12590,649 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "select * from cleared_items",
         `select note_visit('${S1}')`,
         `select belongs_to_school('${S1}')`,
+      ]) {
+        await client.query("begin");
+        try {
+          await client.query("set local role anon");
+          await expect(client.query(sql), sql).rejects.toThrow(/permission denied/i);
+        } finally {
+          await client.query("rollback");
+        }
+      }
+    });
+  });
+
+  // 20261029180000: notices. Who may write to whom (the tick "Send notices to
+  // parents" and its reach; the staff along the 19 October 2026 lines), who
+  // a notice reaches (today's members, fixed at sending), who reads it, and
+  // what changes afterwards (Done, a reply, withdrawing, JEV's level).
+  describe("notices (20261029180000)", () => {
+    const NCT = "00000000-7070-7070-7070-000000000001"; // Teacher, Class teacher of 3-B, teaches nothing
+    const NIC = "00000000-7070-7070-7070-000000000002"; // Principal kind, in charge of Class VII only
+    const NHD = "00000000-7070-7070-7070-000000000003"; // Teacher, subject coordinator of English, teaches nothing
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const staffOf = (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+
+    type Sent = { notice_id: string; recipient_count: number; no_sign_in_count: number };
+    type Options = {
+      key?: string;
+      title?: string;
+      body?: string;
+      due?: string | null;
+      lead?: number | null;
+      urgent?: boolean;
+      asks?: boolean;
+    };
+    const SEND = "select * from send_notice($1, $2, $3, $4::uuid[], $5, $6, $7::date, $8, $9, $10)";
+    const sendParams = (audience: string, targets: string[], o: Options = {}) => [
+      S1,
+      o.key ?? randomUUID(),
+      audience,
+      targets,
+      o.title ?? "School closed tomorrow",
+      o.body ?? "Because of the rain warning, the school stays closed tomorrow.",
+      o.due ?? null,
+      o.lead ?? null,
+      o.urgent ?? false,
+      o.asks ?? false,
+    ];
+    /** Inside inTx, signed in: send a notice. */
+    const send = async (audience: string, targets: string[], o: Options = {}) =>
+      one(await client.query<Sent>(SEND, sendParams(audience, targets, o)));
+    /** Inside inTx, signed in: the hint a send is refused with. */
+    const sendHint = (audience: string, targets: string[], o: Options = {}) =>
+      hintFrom(SEND, sendParams(audience, targets, o));
+    /** Inside inTx, signed in: the audiences offered, as "audience" or "audience:target". */
+    const offered = async () =>
+      (
+        await client.query<{ a: string; t: string | null }>(
+          "select audience as a, target_id as t from notice_audiences($1)",
+          [S1],
+        )
+      ).rows.map((r) => (r.t ? `${r.a}:${r.t}` : r.a));
+    /** On the owner connection: who a notice reached. */
+    const reached = async (notice: string) =>
+      (
+        await client.query<{ student_id: string | null; staff_id: string | null; on_rahat: boolean }>(
+          "select student_id, staff_id, on_rahat from notice_recipients where notice_id = $1",
+          [notice],
+        )
+      ).rows;
+    /** On the owner connection inside inTx: the three people above. */
+    async function people(): Promise<void> {
+      await addStaff(NCT, S1, "teacher", "nct");
+      await addStaff(NIC, S1, "principal", "nic");
+      await addStaff(NHD, S1, "teacher", "nhd");
+      const responsibility = async (uid: string, code: string, section: string | null, subject: string | null, classes: string[] | null) =>
+        client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, subject_id, class_level_ids, valid_from)
+           values ($1, $2, $3, $4, $5, $6, '2026-04-01')`,
+          [S1, await staffOf(uid), code, section, subject, classes],
+        );
+      await responsibility(NCT, "class_teacher", s.secPriB, null, null);
+      await responsibility(NIC, "in_charge", null, null, [s.lvl7]);
+      await responsibility(NHD, "subject_coordinator", null, s.subjS1, null);
+    }
+    /** On the owner connection: a notice written directly, for the dates a
+     * case needs, reaching one child. */
+    async function rawNotice(student: string, sentDaysAgo: number, extra: { asks?: boolean; due?: string } = {}): Promise<string> {
+      const id = await insId(
+        `insert into notices (school_id, sender_user_id, sender_name, request_key, audience, student_id, audience_label,
+                              title, asks_reply, due_on, level, sent_at, sent_on, recipient_count)
+         values ($1, $2, 'tpri', gen_random_uuid(), 'child', $3, 'Their parents', 'Can they stay?', $4, $5::date, 'waiting',
+                 now() - make_interval(days => $6), ${TODAY} - $6, 1)
+         returning id`,
+        [S1, TPRI, student, extra.asks ?? true, extra.due ?? null, sentDaysAgo],
+      );
+      await client.query(
+        "insert into notice_recipients (notice_id, school_id, student_id, on_rahat) values ($1, $2, $3, true)",
+        [id, S1, student],
+      );
+      return id;
+    }
+
+    it("offers each person the audiences their work gives them; a Section they only teach a group in is not one (#326)", async () => {
+      await inTx(async (as) => {
+        await people();
+        const parentsOnly = (a: string[]) => a.filter((x) => !x.startsWith("staff"));
+        const staffOnly = (a: string[]) => a.filter((x) => x.startsWith("staff"));
+
+        // The Principal kind: every parent and every member of staff.
+        await as(P1);
+        expect(await offered()).toEqual(
+          expect.arrayContaining([
+            "school",
+            `classes:${s.lvl3}`,
+            `classes:${s.lvl7}`,
+            `section:${s.secPriA}`,
+            `section:${s.secPriB}`,
+            `section:${s.secSec}`,
+            `group:${s.grpPriA}`,
+            `group:${s.grpSec}`,
+            "staff",
+            `staff_classes:${s.lvl3}`,
+            `staff_classes:${s.lvl7}`,
+            `staff_subject:${s.subjS1}`,
+          ]),
+        );
+        // The office: every parent, and no staff.
+        await as(OFF);
+        const office = await offered();
+        expect(office).toEqual(expect.arrayContaining(["school", `classes:${s.lvl3}`, `section:${s.secSec}`, `group:${s.grpPriB}`]));
+        expect(staffOnly(office)).toEqual([]);
+        // A subject teacher: the parents of the group they teach, not its
+        // Section. (Elsewhere they are Class teacher of IV-A, step 4b's case.)
+        await as(TPRI);
+        const teacher = await offered();
+        expect(teacher).toContain(`group:${s.grpPriA}`);
+        for (const no of ["school", `section:${s.secPriA}`, `classes:${s.lvl3}`, `group:${s.grpPriB}`]) {
+          expect(teacher, no).not.toContain(no);
+        }
+        expect(staffOnly(teacher)).toEqual([]);
+        // A Class teacher: their Section and its whole-Section groups; of a
+        // Class's only Section, still the Section and not the Class.
+        await as(null);
+        const lvl11 = await insClassLevel(S1, "Class XI", "11", 11);
+        const sec11 = await insSection(S1, s.sess1, lvl11, "A");
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           values ($1, $2, 'class_teacher', $3, '2026-04-01')`,
+          [S1, await staffOf(NCT), sec11],
+        );
+        await as(NCT);
+        const classTeacher = await offered();
+        expect(classTeacher).toEqual(expect.arrayContaining([`section:${s.secPriB}`, `group:${s.grpPriB}`]));
+        expect(classTeacher.filter((a) => a.startsWith("section:") || a.startsWith("classes:") || a === "school").sort()).toEqual(
+          [`section:${s.secPriB}`, `section:${sec11}`].sort(),
+        );
+        expect(staffOnly(classTeacher)).toEqual([]);
+        // An in-charge of Class VII: its parents and its teachers, nothing else.
+        await as(NIC);
+        const inCharge = await offered();
+        expect(inCharge).toEqual(
+          expect.arrayContaining([`classes:${s.lvl7}`, `section:${s.secSec}`, `group:${s.grpSec}`, `staff_classes:${s.lvl7}`]),
+        );
+        for (const no of ["school", "staff", `classes:${s.lvl3}`, `section:${s.secPriA}`, `staff_classes:${s.lvl3}`]) {
+          expect(inCharge, no).not.toContain(no);
+        }
+        // A subject coordinator: their subject's teachers.
+        await as(NHD);
+        expect(await offered()).toEqual([`staff_subject:${s.subjS1}`]);
+        // The admin: all staff, and no parents.
+        await as(ADM);
+        const admin = await offered();
+        expect(admin).toEqual(expect.arrayContaining(["staff", `staff_classes:${s.lvl3}`, `staff_subject:${s.subjS1}`]));
+        expect(parentsOnly(admin)).toEqual([]);
+        // No tick and no lead: nothing. Another school's principal and a parent: nothing.
+        for (const uid of [CNS, P2, GPAR]) {
+          await as(uid);
+          expect(await offered(), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("reaches the children placed today, once, with the sender's own level, and records it in the ledger", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const key = randomUUID();
+        const sent = await send("school", [], { key });
+        // A second press of the same Send finds the same notice.
+        expect((await send("school", [], { key })).notice_id).toBe(sent.notice_id);
+
+        await as(null);
+        const rows = await reached(sent.notice_id);
+        expect(rows.length).toBe(sent.recipient_count);
+        const children = rows.map((r) => r.student_id);
+        expect(children).toEqual(expect.arrayContaining([s.stuPriA, s.stuPriB, s.stuSec]));
+        expect(children).not.toContain(s.stuS2);
+        // Riya's parent has not said yes to the invitation: on record, not on Rahat.
+        expect(rows.find((r) => r.student_id === s.stuSec)?.on_rahat).toBe(false);
+        expect(rows.find((r) => r.student_id === s.stuPriA)?.on_rahat).toBe(true);
+        expect(sent.no_sign_in_count).toBe(rows.filter((r) => !r.on_rahat).length);
+        const notice = one(
+          await client.query(
+            "select audience_label, sender_name, level, level_by, sent_on = " + TODAY + " as today from notices where id = $1",
+            [sent.notice_id],
+          ),
+        );
+        expect(notice).toEqual({ audience_label: "Parents of the whole school", sender_name: "p1", level: "information", level_by: "sender", today: true });
+        expect((await client.query("select 1 from notices where request_key = $1", [key])).rowCount).toBe(1);
+        expect(
+          (await client.query("select 1 from events where entity_id = $1 and action = 'notice.sent'", [sent.notice_id])).rowCount,
+        ).toBe(1);
+
+        // The sender's own choices decide until JEV is switched on.
+        await as(P1);
+        const urgent = await send("school", [], { urgent: true });
+        const dated = await send("school", [], { due: "2099-01-10", lead: 6 });
+        await as(null);
+        const level = async (id: string) => one(await client.query<{ level: string }>("select level from notices where id = $1", [id])).level;
+        expect(await level(urgent.notice_id)).toBe("urgent");
+        expect(await level(dated.notice_id)).toBe("waiting");
+      });
+    });
+
+    it("a group, one child, some Classes and the staff each reach exactly their members today, the sender never", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const group = await send("group", [s.grpPriA]);
+        const child = await send("child", [s.stuPriA], { asks: true, title: "Can Pri A stay for the extra class?" });
+        await as(OFF);
+        const classes = await send("classes", [s.lvl3]);
+        await as(P1);
+        const lower = await send("staff_classes", [s.lvl3]);
+        const english = await send("staff_subject", [s.subjS1]);
+        const all = await send("staff", []);
+
+        await as(null);
+        const kids = async (id: string) => (await reached(id)).map((r) => r.student_id);
+        const staff = async (id: string) => (await reached(id)).map((r) => r.staff_id);
+        expect(await kids(group.notice_id)).toContain(s.stuPriA);
+        expect(await kids(group.notice_id)).not.toContain(s.stuPriB);
+        expect(await kids(child.notice_id)).toEqual([s.stuPriA]);
+        expect(await kids(classes.notice_id)).toEqual(expect.arrayContaining([s.stuPriA, s.stuPriB]));
+        expect(await kids(classes.notice_id)).not.toContain(s.stuSec);
+        expect(await staff(lower.notice_id)).toContain(await staffOf(TPRI));
+        expect(await staff(lower.notice_id)).not.toContain(await staffOf(TSEC));
+        expect(await staff(english.notice_id)).toEqual(expect.arrayContaining([await staffOf(TPRI), await staffOf(TSEC)]));
+        const everyone = await staff(all.notice_id);
+        for (const uid of [TPRI, TSEC, OFF, CNS, ADM]) expect(everyone, uid).toContain(await staffOf(uid));
+        expect(everyone).not.toContain(await staffOf(P1));
+        expect(everyone).not.toContain(await staffOf(P2, S2));
+
+        const labels = (
+          await client.query<{ id: string; audience_label: string; level: string }>(
+            "select id, audience_label, level from notices where id = any($1::uuid[])",
+            [[group.notice_id, child.notice_id, classes.notice_id, lower.notice_id, english.notice_id, all.notice_id]],
+          )
+        ).rows;
+        const label = (id: string) => labels.find((r) => r.id === id)?.audience_label;
+        expect(label(child.notice_id)).toBe("Pri A's parents");
+        expect(label(classes.notice_id)).toBe("Parents of Class III");
+        expect(label(lower.notice_id)).toBe("Teachers of Class III");
+        expect(label(english.notice_id)).toBe("English teachers");
+        expect(label(all.notice_id)).toBe("All staff");
+        // A notice that asks for a reply waits for the family.
+        expect(labels.find((r) => r.id === child.notice_id)?.level).toBe("waiting");
+
+        // Someone past their last day is not reached.
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);
+        await as(P1);
+        const after = await send("staff", []);
+        await as(null);
+        expect(await staff(after.notice_id)).not.toContain(await staffOf(TSEC));
+      });
+    });
+
+    it("refuses an audience out of reach, a malformed notice and an empty audience, each with its hint", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        for (const [audience, targets] of [
+          ["section", [s.secPriA]],
+          ["school", []],
+          ["classes", [s.lvl3]],
+          ["child", [s.stuPriB]],
+          ["group", [s.grpPriB]],
+          ["staff", []],
+          ["staff_classes", [s.lvl3]],
+        ] as const) {
+          expect(await sendHint(audience, [...targets]), audience).toBe("notice_out_of_reach");
+        }
+        await as(CNS);
+        expect(await sendHint("school", [])).toBe("notice_out_of_reach");
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect(await sendHint("school", []), uid).toBe("notice_not_staff");
+        }
+
+        await as(P1);
+        expect(await sendHint("school", [], { title: "   " })).toBe("notice_title");
+        expect(await sendHint("school", [], { title: "x".repeat(121) })).toBe("notice_title");
+        expect(await sendHint("school", [], { body: "x".repeat(5001) })).toBe("notice_body");
+        expect(await sendHint("school", [], { due: "2026-04-01" })).toBe("notice_due");
+        expect(await sendHint("school", [], { lead: 3 })).toBe("notice_lead_days");
+        expect(await sendHint("school", [], { due: "2099-01-10", lead: 61 })).toBe("notice_lead_days");
+        expect(await sendHint("school", [], { asks: true })).toBe("notice_reply_only_child");
+        expect(await sendHint("everyone", [])).toBe("notice_audience_unknown");
+        expect(await sendHint("section", [s.secPriA, s.secPriB])).toBe("notice_out_of_reach");
+        expect(await sendHint("classes", [s.lvlS2])).toBe("notice_out_of_reach");
+        const key = randomUUID();
+        await send("school", [], { key });
+        await as(OFF);
+        expect(await sendHint("school", [], { key })).toBe("notice_key_taken");
+
+        // A Class with a Section and no children yet: nobody to reach.
+        await as(null);
+        const empty = await insClassLevel(S1, "Class IX", "9", 9);
+        await insSection(S1, s.sess1, empty, "A");
+        await as(P1);
+        expect(await sendHint("classes", [empty])).toBe("notice_no_recipients");
+      });
+    });
+
+    it("says before Send how many an audience reaches, finds a child within reach, and lists the sender's notices with their counts", async () => {
+      await inTx(async (as) => {
+        type Reach = { recipient_count: number; no_sign_in_count: number };
+        const REACH = "select * from notice_reach($1, $2, $3::uuid[])";
+        const reach = async (audience: string, targets: string[]) => one(await client.query<Reach>(REACH, [S1, audience, targets]));
+        const find = async (q: string) =>
+          (
+            await client.query<{ student_id: string; place: string | null }>(
+              "select student_id, place from notice_children($1, $2)",
+              [S1, q],
+            )
+          ).rows;
+        type Row = { notice_id: string; recipient_count: number; done_count: number; reply_count: number };
+        const list = async () =>
+          (await client.query<Row>("select notice_id, recipient_count, done_count, reply_count from sent_notices($1)", [S1])).rows;
+
+        // The count before Send is what Send then reaches; the sender is not
+        // counted among the staff, and nothing is sent by asking.
+        await as(P1);
+        const before = await reach("school", []);
+        const staffBefore = await reach("staff", []);
+        const sent = await send("school", []);
+        const staff = await send("staff", []);
+        expect(before).toEqual({ recipient_count: sent.recipient_count, no_sign_in_count: sent.no_sign_in_count });
+        expect(staffBefore).toEqual({ recipient_count: staff.recipient_count, no_sign_in_count: 0 });
+        expect((await list()).length).toBe(2);
+        // Out of reach and not staff: the same refusals as Send.
+        await as(TPRI);
+        expect((await reach("group", [s.grpPriA])).recipient_count).toBeGreaterThan(0);
+        expect(await hintFrom(REACH, [S1, "school", []])).toBe("notice_out_of_reach");
+        expect(await hintFrom(REACH, [S1, "everyone", []])).toBe("notice_audience_unknown");
+        await as(GPAR);
+        expect(await hintFrom(REACH, [S1, "school", []])).toBe("notice_not_staff");
+
+        // Finding one child: by name, only within reach, two letters at least,
+        // and the search words taken literally.
+        await as(TPRI);
+        const pri = await find("pri");
+        expect(pri.map((r) => r.student_id)).toContain(s.stuPriA);
+        expect(pri.map((r) => r.student_id)).not.toContain(s.stuPriB);
+        expect(pri.find((r) => r.student_id === s.stuPriA)?.place).toBeTruthy();
+        expect(await find("p")).toEqual([]);
+        await as(P1);
+        expect((await find("Pri ")).map((r) => r.student_id)).toEqual(expect.arrayContaining([s.stuPriA, s.stuPriB]));
+        expect(await find("S2")).toEqual([]);
+        expect(await find("%%")).toEqual([]);
+        expect(await find("Pr_")).toEqual([]);
+        for (const uid of [CNS, GPAR, P2]) {
+          await as(uid);
+          expect(await find("Pri"), uid).toEqual([]);
+        }
+
+        // The sender's list: their own notices, with done and replies counted.
+        await as(TPRI);
+        const ask = await send("child", [s.stuPriA], { asks: true, title: "Can Pri A stay for the extra class?" });
+        await as(TSEC);
+        expect(one(await client.query<{ n: number }>("select mark_notice_done($1) as n", [staff.notice_id])).n).toBe(1);
+        await as(GPAR);
+        await client.query("select reply_to_notice($1, $2, 'Yes, she can stay.')", [ask.notice_id, s.stuPriA]);
+        await as(P1);
+        const mine = await list();
+        expect(mine.map((r) => r.notice_id)).not.toContain(ask.notice_id);
+        expect(mine.find((r) => r.notice_id === staff.notice_id)).toMatchObject({ recipient_count: staff.recipient_count, done_count: 1, reply_count: 0 });
+        expect(mine.find((r) => r.notice_id === sent.notice_id)).toMatchObject({ done_count: 0, reply_count: 0 });
+        await as(TPRI);
+        expect(await list()).toEqual([{ notice_id: ask.notice_id, recipient_count: 1, done_count: 1, reply_count: 1 }]);
+        for (const uid of [ADM, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await list(), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("the sender and the admin read a notice and who it reached; nobody else reads them directly, and nobody writes them", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const mine = await send("school", []);
+        await as(TPRI);
+        const theirs = await send("child", [s.stuPriA]);
+        const ids = async (table: string, column: string) =>
+          (await client.query<{ id: string }>(`select ${column} as id from ${table}`)).rows.map((r) => r.id);
+
+        await as(P1);
+        expect(await ids("notices", "id")).toContain(mine.notice_id);
+        expect(await ids("notices", "id")).not.toContain(theirs.notice_id);
+        expect((await ids("notice_recipients", "notice_id")).filter((id) => id === mine.notice_id).length).toBe(mine.recipient_count);
+        expect(await ids("notice_recipients", "notice_id")).not.toContain(theirs.notice_id);
+        await as(ADM);
+        expect(await ids("notices", "id")).toEqual(expect.arrayContaining([mine.notice_id, theirs.notice_id]));
+        expect(await ids("notice_recipients", "notice_id")).toEqual(expect.arrayContaining([mine.notice_id, theirs.notice_id]));
+        for (const uid of [TSEC, CNS, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await ids("notices", "id"), uid).toEqual([]);
+          expect(await ids("notice_recipients", "notice_id"), uid).toEqual([]);
+        }
+        for (const sql of [
+          "insert into notices (school_id, sender_name, request_key, audience, audience_label, title, level, recipient_count) values ($1, 'x', gen_random_uuid(), 'school', 'x', 'x', 'urgent', 1)",
+          "update notices set title = 'Changed'",
+          "delete from notices",
+          "update notice_recipients set done_at = now()",
+          "delete from notice_recipients",
+        ]) {
+          await as(P1);
+          const params = sql.includes("$1") ? [S1] : [];
+          expect(await attempt(sql, params), sql).toMatchObject({ message: expect.stringMatching(/permission denied/i) });
+        }
+        // Past their last day, the sender reads nothing of theirs.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [P1, S1]);
+        await as(P1);
+        expect(await ids("notices", "id")).toEqual([]);
+        expect(await ids("notice_recipients", "notice_id")).toEqual([]);
+      });
+    });
+
+    it("staff_notices: what reached a member of staff, and every notice to the whole school's parents", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const lower = await send("staff_classes", [s.lvl3]);
+        const school = await send("school", []);
+        const rows = async (uid: string) => {
+          await as(uid);
+          return (
+            await client.query<{ notice_id: string; for_me: boolean; sent_by_me: boolean }>(
+              "select notice_id, for_me, sent_by_me from staff_notices($1)",
+              [S1],
+            )
+          ).rows;
+        };
+        const tpri = await rows(TPRI);
+        expect(tpri.find((r) => r.notice_id === lower.notice_id)?.for_me).toBe(true);
+        expect(tpri.find((r) => r.notice_id === school.notice_id)?.for_me).toBe(false);
+        const tsec = await rows(TSEC);
+        expect(tsec.map((r) => r.notice_id)).toContain(school.notice_id);
+        expect(tsec.map((r) => r.notice_id)).not.toContain(lower.notice_id);
+        expect((await rows(P1)).find((r) => r.notice_id === school.notice_id)?.sent_by_me).toBe(true);
+        for (const uid of [GPAR, P2]) expect(await rows(uid), uid).toEqual([]);
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        expect(await rows(TPRI)).toEqual([]);
+      });
+    });
+
+    it("parent_notices: a parent reads what reached their confirmed children, and nothing else", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const school = await send("school", []);
+        await as(TPRI);
+        const child = await send("child", [s.stuPriA], { asks: true });
+        const rows = async (uid: string) => {
+          await as(uid);
+          return (
+            await client.query<{ notice_id: string; student_id: string; asks_reply: boolean; replies_close_on: string | null }>(
+              "select notice_id, student_id, asks_reply, replies_close_on::text from parent_notices()",
+            )
+          ).rows;
+        };
+        const gpar = await rows(GPAR);
+        expect(gpar.map((r) => [r.notice_id, r.student_id])).toEqual(
+          expect.arrayContaining([
+            [school.notice_id, s.stuPriA],
+            [child.notice_id, s.stuPriA],
+          ]),
+        );
+        expect(gpar.every((r) => r.student_id === s.stuPriA)).toBe(true);
+        expect(gpar.find((r) => r.notice_id === child.notice_id)?.replies_close_on).not.toBeNull();
+        const gpar2 = await rows(GPAR2);
+        expect(gpar2.map((r) => r.notice_id)).toContain(school.notice_id);
+        expect(gpar2.map((r) => r.notice_id)).not.toContain(child.notice_id);
+        // Not yet said yes to the invitation, or staff: nothing.
+        for (const uid of [GPAR3, TPRI, P1]) expect(await rows(uid), uid).toEqual([]);
+      });
+    });
+
+    it("Done, a reply and withdrawing: the first press and the first reply count for the family; a withdrawn notice takes neither", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const ask = await send("child", [s.stuPriA], { asks: true });
+        const plain = await send("child", [s.stuPriA]);
+        await as(P1);
+        const all = await send("staff", []);
+        const done = (notice: string, student: string | null = null) =>
+          client.query<{ n: number }>("select mark_notice_done($1, $2) as n", [notice, student]).then((r) => one(r).n);
+        const REPLY = "select reply_to_notice($1, $2, $3)";
+
+        await as(GPAR);
+        expect(await done(plain.notice_id)).toBe(1);
+        expect(await done(plain.notice_id)).toBe(0);
+        await as(GPAR2);
+        expect(await done(ask.notice_id)).toBe(0);
+        await as(TSEC);
+        expect(await done(all.notice_id)).toBe(1);
+        expect(await done(all.notice_id)).toBe(0);
+        expect(await done(plain.notice_id)).toBe(0);
+
+        await as(GPAR);
+        expect(await hintFrom(REPLY, [plain.notice_id, s.stuPriA, "Yes"])).toBe("notice_asks_no_reply");
+        expect(await hintFrom(REPLY, [ask.notice_id, s.stuPriA, "  "])).toBe("notice_reply_length");
+        expect(await hintFrom(REPLY, [ask.notice_id, s.stuPriA, "Yes, he can stay."])).toBe("no error");
+        expect(await hintFrom(REPLY, [ask.notice_id, s.stuPriA, "Actually no."])).toBe("notice_already_replied");
+        await as(GPAR2);
+        expect(await hintFrom(REPLY, [ask.notice_id, s.stuPriA, "No"])).toBe("notice_not_yours");
+        await as(null);
+        const answered = one(
+          await client.query("select reply_text, done_at is not null as done from notice_recipients where notice_id = $1", [ask.notice_id]),
+        );
+        expect(answered).toEqual({ reply_text: "Yes, he can stay.", done: true });
+
+        // Replies close seven days after sending, or on a later deadline.
+        const old = await rawNotice(s.stuPriA, 8);
+        const dated = await rawNotice(s.stuPriA, 8, { due: "2099-01-10" });
+        await as(GPAR);
+        expect(await hintFrom(REPLY, [old, s.stuPriA, "Yes"])).toBe("notice_reply_closed");
+        expect(await hintFrom(REPLY, [dated, s.stuPriA, "Yes"])).toBe("no error");
+
+        // Only the sender withdraws, once; then nothing is done or answered,
+        // and parents see the title without the text.
+        await as(null);
+        const another = await rawNotice(s.stuPriA, 0);
+        await as(TSEC);
+        expect(await hintFrom("select withdraw_notice($1)", [another])).toBe("notice_not_yours");
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_notice($1)", [another])).toBe("no error");
+        expect(await hintFrom("select withdraw_notice($1)", [another])).toBe("notice_withdrawn");
+        await as(GPAR);
+        expect(await done(another)).toBe(0);
+        expect(await hintFrom(REPLY, [another, s.stuPriA, "Yes"])).toBe("notice_withdrawn");
+        const seen = one(
+          await client.query<{ title: string; body: string | null; withdrawn: boolean }>(
+            "select title, body, withdrawn_at is not null as withdrawn from parent_notices() where notice_id = $1",
+            [another],
+          ),
+        );
+        expect(seen).toEqual({ title: "Can they stay?", body: null, withdrawn: true });
+        await as(null);
+        expect(
+          (await client.query("select 1 from events where entity_id = $1 and action = 'notice.withdrawn'", [another])).rowCount,
+        ).toBe(1);
+      });
+    });
+
+    it("JEV's level: only Rahat's server records it, once, within ten minutes of sending", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const sent = await send("school", []);
+        await as(TPRI);
+        const asks = await send("child", [s.stuPriA], { asks: true });
+        const SET = "select set_notice_level($1, $2, 0.9, 'jev-1.14.0', false)";
+        await as(P1);
+        expect(await attempt(SET, [sent.notice_id, "urgent"])).toMatchObject({ message: expect.stringMatching(/permission denied/i) });
+
+        await as(null);
+        const old = await rawNotice(s.stuPriA, 0, { asks: false });
+        await client.query("set local role service_role");
+        expect(await hintFrom(SET, [sent.notice_id, "urgent"])).toBe("no error");
+        expect(await hintFrom(SET, [sent.notice_id, "information"])).toBe("notice_level_settled");
+        // A notice asking for a reply never goes to information only.
+        expect(await attempt(SET, [asks.notice_id, "information"])).toMatchObject({ code: "23514" });
+        await as(null);
+        expect(
+          one(await client.query("select level, level_by, level_model from notices where id = $1", [sent.notice_id])),
+        ).toEqual({ level: "urgent", level_by: "jev", level_model: "jev-1.14.0" });
+        await client.query("alter table notices disable trigger notices_guard");
+        await client.query("update notices set sent_at = now() - interval '11 minutes' where id = $1", [old]);
+        await client.query("alter table notices enable trigger notices_guard");
+        await client.query("set local role service_role");
+        expect(await hintFrom(SET, [old, "urgent"])).toBe("notice_level_settled");
+      });
+    });
+
+    it("a notice and who it reached stay as they were sent, even on the owner connection", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const sent = await send("school", []);
+        await as(null);
+        expect(await hintFrom("update notices set title = 'Changed' where id = $1", [sent.notice_id])).toBe("notice_as_sent");
+        expect(await hintFrom("update notices set section_id = $2 where id = $1", [sent.notice_id, s.secPriA])).toBe("notice_as_sent");
+        expect(await hintFrom("update notices set level = 'urgent', level_by = 'sender' where id = $1", [sent.notice_id])).toBe(
+          "notice_level_settled",
+        );
+        await client.query("update notices set withdrawn_at = now() where id = $1", [sent.notice_id]);
+        expect(await hintFrom("update notices set withdrawn_at = null where id = $1", [sent.notice_id])).toBe("notice_withdrawn");
+        expect(await hintFrom("update notice_recipients set student_id = $2 where notice_id = $1", [sent.notice_id, s.stuS2])).toBe(
+          "notice_as_sent",
+        );
+        await client.query("update notice_recipients set done_at = now(), done_by = $2 where notice_id = $1", [sent.notice_id, GPAR]);
+        expect(await hintFrom("update notice_recipients set done_at = null, done_by = null where notice_id = $1", [sent.notice_id])).toBe(
+          "notice_as_sent",
+        );
+      });
+    });
+
+    it("each person hides What's happening in school for themselves alone", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        await client.query("select note_visit($1)", [S1]);
+        await client.query("update person_state set hides_school_news = true where school_id = $1", [S1]);
+        expect(one(await client.query("select hides_school_news from person_state")).hides_school_news).toBe(true);
+        await as(TSEC);
+        await client.query("select note_visit($1)", [S1]);
+        expect((await client.query("update person_state set hides_school_news = true where user_id = $1", [TPRI])).rowCount).toBe(0);
+        expect(one(await client.query("select hides_school_news from person_state")).hides_school_news).toBe(false);
+      });
+    });
+
+    it("nobody signed in reaches notices or their functions", async () => {
+      const someone = "00000000-0000-0000-0000-000000000000";
+      for (const sql of [
+        "select * from notices",
+        "select * from notice_recipients",
+        `select * from notice_audiences('${S1}')`,
+        `select * from send_notice('${S1}', gen_random_uuid(), 'school', '{}', 'x', '', null, null, false, false)`,
+        `select * from staff_notices('${S1}')`,
+        `select * from sent_notices('${S1}')`,
+        `select * from notice_reach('${S1}', 'school', '{}')`,
+        `select * from notice_children('${S1}', 'Pri')`,
+        "select * from parent_notices()",
+        `select mark_notice_done('${someone}')`,
+        `select reply_to_notice('${someone}', '${someone}', 'x')`,
+        `select withdraw_notice('${someone}')`,
+        `select set_notice_level('${someone}', 'urgent', 0.9, 'x', false)`,
+        "select * from notices_i_sent()",
       ]) {
         await client.query("begin");
         try {
