@@ -20,9 +20,11 @@
 -- before.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Nothing in the deployed app calls it;
--- it only adds a function.
+-- it only adds a function. Dated before 20261031120000 (#441, memory), which
+-- is not live yet, so the hosted history stays in file order whichever
+-- merges first.
 --
--- REVERSE: supabase/reverse/20261031130000_result_sections_i_see.sql drops it.
+-- REVERSE: supabase/reverse/20261030220000_result_sections_i_see.sql drops it.
 
 set lock_timeout = '10s';
 

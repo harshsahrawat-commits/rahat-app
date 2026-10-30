@@ -14263,7 +14263,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("the Sections whose published results a person sees, in one call (20261031130000, #442)", () => {
+  describe("the Sections whose published results a person sees, in one call (20261030220000, #442)", () => {
     const CALL = "select id from result_sections_i_see($1) as id order by id";
     const sectionsOf = async (school: string) => (await client.query<{ id: string }>(CALL, [school])).rows.map((r) => r.id);
     /** What the Marks page asked for before, for this session only: the Sections of every group the person sees published. */

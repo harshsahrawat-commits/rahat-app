@@ -1,4 +1,4 @@
--- Reverse of migration 20261031130000_result_sections_i_see.sql: drops
+-- Reverse of migration 20261030220000_result_sections_i_see.sql: drops
 -- result_sections_i_see(uuid).
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes
