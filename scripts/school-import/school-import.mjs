@@ -593,7 +593,15 @@ async function loadChildren(L) {
       ],
     );
   // Exemptions in places an earlier run loaded begin, and end, before those
-  // places end.
+  // places end: first the ends of those already in, so a later exemption
+  // from the same subject does not meet an open one, then the new ones.
+  await catchUp(
+    L,
+    "subject_choices",
+    (r) => r.exempt && endsWithin(r),
+    "update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null",
+    (r) => [r.to],
+  );
   const inLoadedPlaces = (L.records.places ?? []).filter((p) => L.ref("places", p.id)).flatMap(startingIn);
   await loadKind(L, "subject_choices", inLoadedPlaces, {
     write: async (r) => {
@@ -602,13 +610,6 @@ async function loadChildren(L) {
       return { id };
     },
   });
-  await catchUp(
-    L,
-    "subject_choices",
-    (r) => r.exempt && endsWithin(r),
-    "update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null",
-    (r) => [r.to],
-  );
   const choicesBefore = new Set(L.idsOf("subject_choices").keys());
 
   // A child's places in order: each starts open, as on the screens, so the
