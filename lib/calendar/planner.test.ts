@@ -127,10 +127,28 @@ describe("checking a reading", () => {
   });
 
   it("marks what the calendar already has, left unticked", () => {
-    const r = read([day({ name: "Deepawali" })], "all", [{ kind: "closed", startsOn: "2026-11-06", endsOn: "2026-11-10" }]);
+    const diwali = { kind: "closed" as const, startsOn: "2026-11-06", endsOn: "2026-11-10", wholeSchool: true, classLevelIds: [] };
+    const r = read([day({ name: "Deepawali" })], "all", [diwali]);
     expect(r.days[0]!.already).toBe(true);
     expect(tickedAtFirst(r.days[0]!)).toBe(false);
-    expect(read([day({ kind: "event" })], "all", [{ kind: "closed", startsOn: "2026-11-06", endsOn: "2026-11-10" }]).days[0]!.already).toBe(false);
+    expect(read([day({ kind: "event" })], "all", [diwali]).days[0]!.already).toBe(false);
+  });
+
+  it("counts a day as already there only for the Classes the calendar has it for", () => {
+    const exams = { kind: "exam" as const, name: "Half-yearly", starts_on: "2026-09-14", ends_on: "2026-09-19", whole_school: false };
+    const forVI = { kind: "exam" as const, startsOn: "2026-09-14", endsOn: "2026-09-19", wholeSchool: false, classLevelIds: ["c6"] };
+    const forVII = { ...forVI, classLevelIds: ["c7"] };
+    const already = (classes: string[], existing: Parameters<typeof checkReading>[1]["existing"]) =>
+      read([day({ ...exams, classes })], "all", existing).days[0]!.already;
+    // Class VI's exam week does not cover Class VII's on the same dates.
+    expect(already(["Class VII"], [forVI])).toBe(false);
+    expect(already(["Class VI", "Class VII"], [forVI])).toBe(false);
+    expect(already(["Class VI"], [forVI])).toBe(true);
+    // Two days that together cover the Classes, or one for the whole school, do.
+    expect(already(["Class VI", "Class VII"], [forVI, forVII])).toBe(true);
+    expect(already(["Class VII"], [{ ...forVI, wholeSchool: true, classLevelIds: [] }])).toBe(true);
+    // A whole-school line is not covered by a day for some Classes.
+    expect(read([day({ ...exams, whole_school: true })], "all", [forVI]).days[0]!.already).toBe(false);
   });
 
   it("tidies and shortens names, and lists the days in date order", () => {

@@ -64,7 +64,7 @@ export type PlannerDay = {
   flags: PlannerFlag[];
   /** Rahat's own words on what it was unsure of, or null. */
   note: string | null;
-  /** The calendar already has a day of this kind on these dates: left unticked. */
+  /** The calendar already has a day of this kind on these dates for these Classes: left unticked. */
   already: boolean;
   /** It names no Class Rahat could find: it can't be saved until Classes are chosen. */
   noClasses: boolean;
@@ -89,13 +89,28 @@ export function checkReading(
   context: {
     session: { startsOn: string; endsOn: string };
     classes: readonly { id: string; name: string }[];
-    existing: readonly { kind: DayKind; startsOn: string; endsOn: string }[];
+    existing: readonly { kind: DayKind; startsOn: string; endsOn: string; wholeSchool: boolean; classLevelIds: readonly string[] }[];
   },
 ): PlannerReading {
   const { session } = context;
   const byName = new Map(context.classes.map((c) => [classKey(c.name), c.id] as const));
   const order = new Map(context.classes.map((c, i) => [c.id, i] as const));
-  const already = new Set(context.existing.map((d) => `${d.kind}|${d.startsOn}|${d.endsOn}`));
+  // Who the calendar's days of each kind and dates already cover: Class VI's
+  // exam week does not make Class VII's on the same dates "already there".
+  const covered = new Map<string, { wholeSchool: boolean; classes: Set<string> }>();
+  for (const d of context.existing) {
+    const at = `${d.kind}|${d.startsOn}|${d.endsOn}`;
+    const c = covered.get(at) ?? { wholeSchool: false, classes: new Set<string>() };
+    c.wholeSchool ||= d.wholeSchool;
+    for (const id of d.classLevelIds) c.classes.add(id);
+    covered.set(at, c);
+  }
+  const already = (kind: DayKind, startsOn: string, endsOn: string, wholeSchool: boolean, classLevelIds: readonly string[]) => {
+    const c = covered.get(`${kind}|${startsOn}|${endsOn}`);
+    if (!c) return false;
+    if (c.wholeSchool) return true;
+    return !wholeSchool && classLevelIds.length > 0 && classLevelIds.every((id) => c.classes.has(id));
+  };
   const seen = new Set<string>();
   const days: PlannerDay[] = [];
   let left = 0;
@@ -165,7 +180,7 @@ export function checkReading(
       classLevelIds,
       flags,
       note,
-      already: already.has(`${d.kind}|${startsOn}|${endsOn}`),
+      already: already(d.kind, startsOn, endsOn, wholeSchool, classLevelIds),
       noClasses: !wholeSchool && classLevelIds.length === 0,
     });
   }
