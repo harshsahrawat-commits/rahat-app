@@ -152,9 +152,9 @@ their place, as on the screens.
 A child's subject beyond their Section's own: a second language, an elective, a practical batch,
 or an exemption. `id`, `child`, `session`, `subject`, `group` (refs; no group with `exempt`),
 `from`, `to`, `exempt` (`true` when the child does not take the subject). An exemption is
-replayed while the place it starts in is still open, also in a session that has ended: the child
-leaves that subject's whole-Section group the day before it starts and, if it ends before the
-place does, is back in the group the day after it ends.
+replayed while the child's places are still open, also in a session that has ended: the child
+leaves that subject's whole-Section group the day before it starts and is back in the group of
+the Section they are in the day after it ends, also when they changed Section in between.
 
 ### guardians
 

@@ -545,34 +545,48 @@ async function loadChildren(L) {
     },
   });
 
-  // A child's exemptions from a subject are replayed while the place they
-  // start in is open: Rahat's whole-Section memberships give way to an
-  // exemption, and come back the day after it ends, only while the place is
-  // open (sync_student_subjects). So an exemption begins before its place
-  // ends, and also ends first if it ends before the place's last day; one
-  // that lasts to the place's end ends after it, with the other subject
-  // choices below.
+  // A child's exemptions from a subject are replayed while the child's places
+  // are open: Rahat's whole-Section memberships give way to an exemption, and
+  // come back the day after it ends, only in a place that is open
+  // (sync_student_subjects). So an exemption begins while the place it starts
+  // in is open, and ends while the first of the child's places to last
+  // beyond its end is open: the place it began in, or the Section the child
+  // moved to. One with no such place ends with the other subject choices below.
+  /** @type {(a: any, b: any) => number} */
+  const byFrom = (a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
   /** @type {Map<string, any[]>} */
   const exemptionsOf = new Map();
-  const byStart = [...(L.records.subject_choices ?? [])].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-  for (const r of byStart) {
+  for (const r of [...(L.records.subject_choices ?? [])].sort(byFrom)) {
     if (!r.exempt) continue;
     const list = exemptionsOf.get(r.child) ?? [];
     list.push(r);
     exemptionsOf.set(r.child, list);
   }
+  /** @type {Map<string, any[]>} */
+  const placesOf = new Map();
+  for (const p of [...(L.records.places ?? [])].sort(byFrom)) {
+    const list = placesOf.get(p.child) ?? [];
+    list.push(p);
+    placesOf.set(p.child, list);
+  }
+  /** @type {Map<string, any>} the place each exemption's end is replayed in */
+  const endPlaceOf = new Map();
+  for (const list of exemptionsOf.values()) {
+    for (const x of list) {
+      const place = x.to ? (placesOf.get(x.child) ?? []).find((p) => !p.to || x.to < p.to) : null;
+      if (place) endPlaceOf.set(x.id, place);
+    }
+  }
   const startsIn = (/** @type {any} */ x, /** @type {any} */ place) =>
     x.child === place.child && x.from >= place.from && (!place.to || x.from <= place.to);
-  /** @type {Map<string, any>} */
-  const placeOf = new Map();
-  for (const p of L.records.places ?? []) {
-    for (const x of exemptionsOf.get(p.child) ?? []) if (startsIn(x, p)) placeOf.set(x.id, p);
-  }
   const startingIn = (/** @type {any} */ place) =>
     (exemptionsOf.get(place.child) ?? []).filter((x) => startsIn(x, place) && x.from <= U);
-  const endsWithin = (/** @type {any} */ x) => {
-    const place = placeOf.get(x.id);
-    return !!place && !!x.to && x.to <= U && (!place.to || x.to < place.to);
+  /** Its end is due by the loading day, in this place. @param {any} x @param {any} place */
+  const endsIn = (x, place) => !!x.to && x.to <= U && endPlaceOf.get(x.id)?.id === place.id;
+  /** Its end is due, in a place that is in. @param {any} x */
+  const endsInLoadedPlace = (x) => {
+    const place = endPlaceOf.get(x.id);
+    return !!place && endsIn(x, place) && !!L.ref("places", place.id);
   };
   const endChoice = (/** @type {string} */ id, /** @type {string} */ to) =>
     L.db.query("update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null", [id, to]);
@@ -592,13 +606,13 @@ async function loadChildren(L) {
         r.from,
       ],
     );
-  // Exemptions in places an earlier run loaded begin, and end, before those
-  // places end: first the ends of those already in, so a later exemption
-  // from the same subject does not meet an open one, then the new ones.
+  // Exemptions whose places an earlier run loaded begin, and end, before
+  // those places end: first the ends of those already in, so a later
+  // exemption from the same subject does not meet an open one, then the new ones.
   await catchUp(
     L,
     "subject_choices",
-    (r) => r.exempt && endsWithin(r),
+    (r) => r.exempt && endsInLoadedPlace(r),
     "update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null",
     (r) => [r.to],
   );
@@ -606,7 +620,7 @@ async function loadChildren(L) {
   await loadKind(L, "subject_choices", inLoadedPlaces, {
     write: async (r) => {
       const { id } = await writeChoice(r);
-      if (endsWithin(r)) await endChoice(id, r.to);
+      if (endsInLoadedPlace(r)) await endChoice(id, r.to);
       return { id };
     },
   });
@@ -637,17 +651,30 @@ async function loadChildren(L) {
          select $1, $2, $3, s.id, s.session_id, $5, $6 from public.sections s where s.id = $4 returning id`,
         [S, L.need("children", r.child, "child"), L.need("admissions", r.child, "child"), section, r.from, r.roll_no ?? null],
       );
-      // Its exemptions, each under a savepoint of its own: one a rule
+      // The exemptions that begin in it and those that end in it, in the
+      // order of their days, each under a savepoint of its own: one a rule
       // refuses is tried again, and named, with the other subject choices.
       /** @type {Array<[string, string, string]>} */
       const also = [];
-      for (const x of startingIn(r)) {
-        if (L.ref("subject_choices", x.id)) continue;
+      /** @type {Map<string, string>} */
+      const begun = new Map();
+      const steps = [
+        ...startingIn(r)
+          .filter((x) => !L.ref("subject_choices", x.id))
+          .map((x) => ({ on: x.from, ends: false, x })),
+        ...(exemptionsOf.get(r.child) ?? []).filter((x) => endsIn(x, r)).map((x) => ({ on: x.to, ends: true, x })),
+      ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : Number(a.ends) - Number(b.ends)));
+      for (const { ends, x } of steps) {
+        const exemption = begun.get(x.id) ?? L.ref("subject_choices", x.id);
+        if (ends && !exemption) continue;
         await L.db.query("savepoint exemption");
         try {
-          const { id: exemption } = await writeChoice(x);
-          if (endsWithin(x)) await endChoice(exemption, x.to);
-          also.push(["subject_choices", x.id, exemption]);
+          if (ends && exemption) await endChoice(exemption, x.to);
+          else {
+            const { id } = await writeChoice(x);
+            begun.set(x.id, id);
+            also.push(["subject_choices", x.id, id]);
+          }
           await L.db.query("release savepoint exemption");
         } catch (e) {
           if (!isProblem(e)) throw e;
