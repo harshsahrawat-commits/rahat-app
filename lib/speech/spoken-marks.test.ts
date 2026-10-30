@@ -104,9 +104,11 @@ describe("marks spoken over a sheet", () => {
     expect(said("Sakshi forty point one two five")).toEqual(["sakshi: 40.125 (too_precise)"]);
   });
 
-  it("hears 'undo' and 'scratch that'", () => {
+  it("hears 'undo', 'scratch that', and 'no' or 'sorry' straight after a mark", () => {
     expect(said("Harsh 42 undo Harsh 44")).toEqual(["harsh: 42", "undo", "harsh: 44"]);
     expect(said("Viraj 40 scratch that")).toEqual(["viraj: 40", "undo"]);
+    expect(said("Viraj forty, no, Riya forty")).toEqual(["viraj: 40", "undo", "riya: 40"]);
+    expect(said("Viraj 40, sorry, Viraj 41")).toEqual(["viraj: 40", "undo", "viraj: 41"]);
   });
 
   it("reports a number with no name as unclear, never as a mark", () => {
@@ -138,5 +140,33 @@ describe("a name's sound", () => {
   it("a child named only by a roll number with no name words is that roll's child", () => {
     expect(matchChild({ words: [], rollNo: 3 }, SHEET)).toEqual({ kind: "one", studentId: "aarav-s" });
     expect(matchChild({ words: [], rollNo: null }, SHEET)).toEqual({ kind: "none" });
+  });
+});
+
+describe("the spoken trial's mark list, transcribed word for word", () => {
+  const names = [
+    "Aadhya Menon", "Aarav Sharma", "Aarav Gupta", "Aditya Deshpande", "Ananya Chatterjee", "Anjali Nair", "Bikash Gogoi", "Dhruv Shah",
+    "Diya Mukherjee", "Gurpreet Kaur", "Harjot Singh", "Harsh Verma", "Hetvi Patel", "Ishaan Malhotra", "Ishita Bose", "Joel D'Souza",
+    "Karthikeyan Subramanian", "Kavin Raj", "Khushi Agarwal", "Lakshmi Venkataraman", "Lalremruata Hmar", "Mohammed Faiz", "Neel Joshi",
+    "Nikhil Kumar", "Prajwal Gowda", "Priya Sharma", "Riya Kaur", "Sai Kulkarni", "Sakshi Iyer", "Siddharth Rao", "Souvik Banerjee",
+    "Sri Harsha Reddy", "Subhashree Mohanty", "Tanvi Pillai", "Tenzin Dolma", "Vaishnavi Krishnan", "Varun Thakur", "Viraj Singh",
+    "Yash Bhatia", "Zoya Khan",
+  ];
+  const sheet: SheetChild[] = names.map((name, i) => ({ studentId: `roll-${i + 1}`, name, rollNo: String(i + 1) }));
+  const script =
+    "Aadhya forty-two. Aarav Sharma thirty-eight. Aarav Gupta forty-one and a half. Aditya twenty-nine. Ananya forty-seven. " +
+    "Anjali fifty, full marks. Bikash absent. Dhruv thirty-three. Diya forty-four. Gurpreet thirty-nine. Harjot twenty-six. " +
+    "Harsh forty-three. Hetvi thirty-five point five. Ishaan forty. Ishita forty-one. Joel thirty-seven. Karthikeyan forty-eight. " +
+    "Kavin nineteen. Khushi forty-five. Lakshmi forty-six. Lalremruata thirty-one. Mohammed Faiz thirty-four. Neel twelve. " +
+    "Nikhil zero. Prajwal twenty-eight. Priya Sharma forty-nine. Riya forty. Sai thirty. Sakshi fifty. Siddharth forty-two. " +
+    "Souvik thirty-six. Sri Harsha twenty-seven. Subhashree forty-three. Tanvi thirty-eight. Tenzin forty-four. " +
+    "Vaishnavi forty-seven. Varun thirteen. Viraj forty. Yash fifteen. Zoya forty-one.";
+  const marks = [42, 38, 41.5, 29, 47, 50, "absent", 33, 44, 39, 26, 43, 35.5, 40, 41, 37, 48, 19, 45, 46, 31, 34, 12, 0, 28, 49, 40, 30, 50, 42, 36, 27, 43, 38, 44, 47, 13, 40, 15, 41];
+
+  it("fills every one of the forty rows with its own mark, and nothing else", () => {
+    const { entries, leftover } = readSpokenMarks(script, sheet, 50);
+    const filled = entries.map((e) => (e.kind === "mark" && e.match.kind === "one" && e.problem === null ? `${e.match.studentId} ${e.mark}` : JSON.stringify(e)));
+    expect(filled).toEqual(marks.map((m, i) => `roll-${i + 1} ${m}`));
+    expect(leftover).toBe("");
   });
 });
