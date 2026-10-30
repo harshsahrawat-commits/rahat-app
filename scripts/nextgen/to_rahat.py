@@ -348,15 +348,6 @@ def digits(phone):
     return d[-10:] if len(d) >= 10 else None
 
 
-def section_list(labels):
-    """'9-A to 9-E' for a run of three or more Sections, else '11-C, 11-D'."""
-    if len(labels) >= 3:
-        letters = [l.rsplit("-", 1)[1] for l in labels]
-        if all(ord(b) - ord(a) == 1 for a, b in zip(letters, letters[1:])):
-            return f"{labels[0]} to {labels[-1]}"
-    return ", ".join(labels)
-
-
 # ── the conversion ───────────────────────────────────────────────────────────
 
 class Convert:
@@ -391,10 +382,8 @@ class Convert:
             out.add("classes", {"id": c["id"], "name": name, "short_name": short, "level": level, "order": c["order"] + 1})
 
         self.sections = {}  # (session, class, letter) -> id
-        self.section_label = {}
         for s in ng.rows("section_sessions"):
             self.sections[(s["session"], s["class"], s["section"])] = s["id"]
-            self.section_label[s["id"]] = f"{CLASSES[s['class']][1]}-{s['section']}"
             out.add("sections", {
                 "id": s["id"], "session": self.sessions[s["session"]]["id"], "class": self.classes[s["class"]],
                 "name": s["section"], "capacity": s["capacity"],
@@ -517,19 +506,20 @@ class Convert:
                 continue
             subject = SUBJECTS[g["course"]]
             sections = [self.sections[(g["session"], g["class"], s)] for s in g["sections"]]
-            labels = section_list([self.section_label[s] for s in sections])
             record = {"id": g["id"], "session": self.sessions[g["session"]]["id"], "subject": f"subject:{subject}", "sections": sections}
             if g["kind"] == "section" and self.taught[(g["session"], g["class"], g["course"])] == "whole_section":
                 record["kind"] = "whole_section"
             else:
                 record["kind"] = "custom"
+                # Named as School set-up names a group ("Physics practical, batch 2"):
+                # the screens add its Sections after the name themselves.
                 n = g["key"].rsplit(":", 1)[-1]
                 if g["kind"] == "practical_batch":
-                    name = f"{subject} practical, batch {n.replace('batch', '')} ({labels})"
+                    name = f"{subject} practical, batch {n.replace('batch', '')}"
                 elif g["kind"] == "band" and siblings[(g["session"], g["class"], subject)] > 1:
-                    name = f"{subject}, group {n} ({labels})"
+                    name = f"{subject}, group {n}"
                 else:
-                    name = f"{subject} ({labels})"
+                    name = subject
                 if len(name) > 60:
                     name = name.replace(subject, SHORT_NAMES.get(subject, subject), 1)[:60].rstrip()
                 record["name"] = name

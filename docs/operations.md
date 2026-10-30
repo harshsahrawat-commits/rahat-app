@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-10-30 at bde727b
+verified: 2026-10-30 at cef9499
 ---
 
 # Operations
@@ -510,7 +510,7 @@ Three folders on the Mac, beside the main checkout:
 - `~/Desktop/Rahat-NextGen/app`: a worktree of the repository that NextGen's app is built and run from, so the everyday checkout keeps its own build and `.env.local`. It is NextGen's for good, never removed with the lanes' worktrees.
 - `~/Desktop/Rahat-NextGen/package`: the converted package (about 700 MB). The records are read straight from `artifacts/nextgen/nextgen-v2.zip` in the main checkout and never unpacked.
 
-**Setting it up and loading it**, from a commit on `main`. On 30 October 2026 a practice run in the cloud, from the records to the sign-ins, took 11 minutes (the load itself 10), and the database came to 1.5 GB:
+**Setting it up and loading it**, from a commit on `main`. On 30 October 2026 a practice run in the cloud, from the records to the sign-ins, took 11 minutes (the load itself 10). The first load on the owner's Mac the same evening took 6 minutes for the load itself, left nothing out and came to 1.5 GB; it ran from an earlier commit of #439, whose converter named practical batches and bands with their Sections, so in that copy a group reads "Mathematics practical, batch 1 (10-B), 10-B" until NextGen is loaded again. The records come from `artifacts/nextgen/nextgen-v2.zip` in the main checkout (1.95 GB, ignored by Git, its SHA-256 beside it in `nextgen-v2.zip.sha256`); check the sum before converting. The load needs about 3 to 5 GB of free disk:
 
 ```sh
 cd ~/Desktop/Rahat && git fetch origin

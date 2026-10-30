@@ -124,7 +124,7 @@ The teaching groups a subject is taught in.
 | `id`, `session`, `subject` | |
 | `kind` | `whole_section`: the group Rahat made from `class_subjects` for one Section, found by its Section and subject. `custom`: any other group, such as a second language, an elective, a practical batch |
 | `sections` | The Sections it draws from: one for `whole_section`; one or more of one Class for `custom` |
-| `name` | A `custom` group's name, `Hindi (8-A, 8-B)` |
+| `name` | A `custom` group's name as School set-up writes it, `Physics practical, batch 2`; the screens add its Sections after it |
 | `closed_on` | When the group stopped meeting, if it did |
 
 ### teaching
@@ -273,8 +273,8 @@ How the converter reads NextGen, where a choice had to be made:
   subjects keep Rahat's names (`Social Science`, `Health and Physical Education`).
 - **Who takes a subject.** A subject every child of a Class takes in every Section, taught
   Section by Section, is `whole_section`; anything chosen, banded or split into practical batches
-  is `by_choice`, with its groups named the way a timetable names them ("Physics practical,
-  batch 2 (11-A, 11-B)").
+  is `by_choice`, with its groups named the way School set-up names them ("Physics practical,
+  batch 2"; a second band of one subject in one Class is "Hindi, group 2").
 - **Posts.** The Principal and Vice Principals are `principal`; teachers `teacher`; counsellors
   and special educators `counselor`, where Rahat keeps the Special Educator title; the office
   posts `office`; accounts `accounts`; the nurse `medical`; library, laboratory and IT staff
