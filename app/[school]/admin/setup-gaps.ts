@@ -1,8 +1,8 @@
 /**
  * The reads behind the admin's set-up gaps (lib/waiting/setup-items.ts): the
  * current session and whether its successor is set up, the Sections with no
- * Class teacher today, the subjects nobody teaches today, and the teachers
- * leaving with nobody after them. The School set-up overview reads its two
+ * Class teacher today, the subjects nobody teaches today, the teachers
+ * leaving with nobody after them, and the sessions with no calendar. The School set-up overview reads its two
  * teaching counts from here too, so its lines and the admin's waiting items
  * can never disagree. Cached per request; read with the admin's own client,
  * which row-level security lets read the school's set-up.
@@ -72,18 +72,21 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
   const sessions = readData(sessionsRes) ?? [];
   const current = sessions.find((s) => s.id === currentId) ?? null;
   const none: SetupGaps = {
-    facts: { current: null, nextSetUp: false, noClassTeacher: [], untaught: [], leaving: [] },
+    facts: { current: null, nextSetUp: false, noClassTeacher: [], untaught: [], leaving: [], noCalendar: [] },
     sectionsWithClassTeacher: 0,
   };
   if (!current) return none;
 
-  const nextSetUp = sessions.some((s) => s.archived_at === null && s.starts_on > current.starts_on);
+  const next = sessions
+    .filter((s) => s.archived_at === null && s.starts_on > current.starts_on)
+    .sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0];
+  const nextSetUp = next !== undefined;
   const staff = new Map((readData(staffRes) ?? []).map((s) => [s.id, s] as const));
   const nameOf = (staffId: string) => staff.get(staffId)?.full_name || staff.get(staffId)?.email || "";
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
   const lastOf = (staffId: string, validTo: string | null) => earlierOf(validTo, staff.get(staffId)?.left_on ?? null);
 
-  const [sections, dutyRes, groups, groupSections, assignments] = await Promise.all([
+  const [sections, dutyRes, groups, groupSections, assignments, weeksRes] = await Promise.all([
     readSectionsWithLabels(supabase, schoolId, current.id),
     // Every Class teacher assignment not yet ended; the Sections are matched below.
     supabase
@@ -96,7 +99,19 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
     readGroups(supabase, schoolId, current.id),
     readGroupSections(supabase, schoolId, current.id),
     readAssignments(supabase, schoolId),
+    // The sessions whose calendar is started: those with the school's week.
+    supabase
+      .from("calendar_weeks")
+      .select("session_id")
+      .eq("school_id", schoolId)
+      .is("class_level_id", null)
+      .is("removed_at", null),
   ]);
+  const withCalendar = new Set((readData(weeksRes) ?? []).map((w) => w.session_id));
+  const noCalendar = [
+    ...(withCalendar.has(current.id) ? [] : [{ name: current.name, startsOn: current.starts_on, current: true }]),
+    ...(next && !withCalendar.has(next.id) ? [{ name: next.name, startsOn: next.starts_on, current: false }] : []),
+  ];
 
   // Class teachers, Section by Section in the school's order.
   const dutiesOf = new Map<string, Held[]>();
@@ -152,7 +167,7 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
 
   leaving.sort((a, b) => a.lastDay.localeCompare(b.lastDay) || a.name.localeCompare(b.name));
   return {
-    facts: { current: { name: current.name, endsOn: current.ends_on }, nextSetUp, noClassTeacher, untaught, leaving },
+    facts: { current: { name: current.name, endsOn: current.ends_on }, nextSetUp, noClassTeacher, untaught, leaving, noCalendar },
     sectionsWithClassTeacher,
   };
 });

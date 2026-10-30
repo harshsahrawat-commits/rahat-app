@@ -12,6 +12,7 @@ function facts(over: Partial<SetupFacts> = {}): SetupFacts {
     noClassTeacher: [],
     untaught: [],
     leaving: [],
+    noCalendar: [],
     ...over,
   };
 }
@@ -109,6 +110,33 @@ describe("the admin's set-up gaps (the owner, 29 October 2026: a safeguard)", ()
     ]);
     // The bell's own window: the 31st enters on the 29th; the 20th waits.
     expect(bellCount(list, TODAY)).toBe(1);
+  });
+});
+
+describe("the calendar's set-up (the school calendar flow)", () => {
+  it("asks for the current session's calendar today, opening Calendar", () => {
+    const [item] = items({ noCalendar: [{ name: "2026-27", startsOn: "2026-04-01", current: true }] });
+    expect(item).toMatchObject({
+      key: "setup:no-calendar:2026-04-01",
+      what: "Set up the calendar for 2026-27",
+      detail: "Which Saturdays you open, your holidays and breaks, and your exam weeks.",
+      dueOn: TODAY,
+      href: "/dev-school/admin/calendar",
+      action: "Open Calendar",
+    });
+    expect(inBell(item!, TODAY)).toBe(true);
+  });
+
+  it("asks for the next session's calendar by its first day, in the bell from 30 days before", () => {
+    const [item] = items({ noCalendar: [{ name: "2027-28", startsOn: "2027-04-01", current: false }] });
+    expect(item).toMatchObject({ what: "Set up the calendar for 2027-28", dueOn: "2027-04-01", startsBefore: NEXT_SESSION_DAYS });
+    expect(item!.detail).toBe("It starts on 1 Apr 2027. Which Saturdays you open, your holidays and breaks, and your exam weeks.");
+    expect(inBell(item!, "2027-03-01")).toBe(false);
+    expect(inBell(item!, "2027-03-02")).toBe(true);
+  });
+
+  it("asks for nothing about calendars while no session is running", () => {
+    expect(items({ current: null, noCalendar: [{ name: "2026-27", startsOn: "2026-04-01", current: true }] })).toHaveLength(1);
   });
 });
 

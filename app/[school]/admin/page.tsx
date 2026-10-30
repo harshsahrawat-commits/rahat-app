@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isSaturdays } from "@/lib/calendar/days";
 import { PROSE } from "@/lib/page-frame";
 import { createClient } from "@/lib/supabase/server";
 import { GUIDE_PARTS, isWritten } from "@/lib/school/welcome-guide-rules";
@@ -8,6 +9,7 @@ import { BELL_COPY } from "@/lib/waiting/items";
 import QuietLine from "@/components/app/QuietLine";
 import WaitingCard from "@/components/app/WaitingCard";
 import { staffWaiting } from "../waiting";
+import { calendarCopy } from "./calendar/copy";
 import { ADMIN_COPY, setUpAreas } from "./copy";
 import { requireAdminSchool } from "./guard";
 import { schoolWords } from "./school-words";
@@ -16,7 +18,7 @@ import { readSetupGaps } from "./setup-gaps";
 // Overview: what a school sets up in Rahat, in the order it is done, with each
 // built area's state in one line (step 3 built Session and terms, Classes and
 // Sections, Subjects and Settings; step 4a built Staff; step 4b built Who
-// teaches what). The lines say where each area stands, with no ticks: the owner
+// teaches what; the school calendar flow built Calendar). The lines say where each area stands, with no ticks: the owner
 // removed them on 2 October 2026 to keep the page simple (#202).
 //
 // Above them, "Waiting for you": the gaps in the set-up that will cause
@@ -78,8 +80,11 @@ export default async function AdminOverview({
   // whole-Section groups nobody teaches today, both in the current session.
   let sectionsWithClassTeacher = 0;
   let subjectsWithoutTeacher = 0;
+  // The current session's calendar: its Saturdays once started, and its days.
+  let calendarSaturdays: string | null = null;
+  let calendarDays = 0;
   if (current) {
-    const [termsRes, sectionsRes, classSubjectsRes, gaps] = await Promise.all([
+    const [termsRes, sectionsRes, classSubjectsRes, gaps, weekRes, daysRes] = await Promise.all([
       supabase
         .from("session_terms")
         .select("id", { count: "exact", head: true })
@@ -92,8 +97,24 @@ export default async function AdminOverview({
         .eq("session_id", current.id),
       supabase.from("class_subjects").select("class_level_id").eq("school_id", found.id).eq("session_id", current.id),
       readSetupGaps(found.id, waiting.today),
+      supabase
+        .from("calendar_weeks")
+        .select("saturdays")
+        .eq("school_id", found.id)
+        .eq("session_id", current.id)
+        .is("class_level_id", null)
+        .is("removed_at", null)
+        .maybeSingle(),
+      supabase
+        .from("calendar_days")
+        .select("id", { count: "exact", head: true })
+        .eq("school_id", found.id)
+        .eq("session_id", current.id)
+        .is("removed_at", null),
     ]);
     termCount = readCount(termsRes);
+    calendarSaturdays = readData(weekRes)?.saturdays ?? null;
+    calendarDays = readCount(daysRes);
     sectionCount = readCount(sectionsRes);
     classesWithSubjects = new Set((readData(classSubjectsRes) ?? []).map((r) => r.class_level_id)).size;
     sectionsWithClassTeacher = gaps.sectionsWithClassTeacher;
@@ -104,6 +125,16 @@ export default async function AdminOverview({
     session: current
       ? { parts: [status.currentSession(current.name), status.termCount(termCount)] }
       : { parts: [sessions.length === 0 ? status.noSession : status.noCurrentSession] },
+    calendar: !current
+      ? { parts: [status.noCurrentSession] }
+      : !isSaturdays(calendarSaturdays)
+        ? { parts: [status.calendarNotStarted(current.name)] }
+        : {
+            parts: [
+              status.calendarSaturdays(calendarCopy(terms).saturdays.options[calendarSaturdays].short),
+              status.calendarDays(calendarDays),
+            ],
+          },
     classes:
       classCount === 0
         ? { parts: [status.noClasses(terms)] }

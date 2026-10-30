@@ -33,7 +33,11 @@ export type SetupField =
   | "subject"
   | "from"
   | "endsOn"
-  | "label";
+  | "label"
+  // The school calendar (20261030140000)
+  | "saturdays"
+  | "classes"
+  | "marksDue";
 
 export type SetupResult =
   | { ok: true; id?: string }
