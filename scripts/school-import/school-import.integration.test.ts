@@ -3,7 +3,8 @@
 // sign in, and a second run changes nothing; school:import loads the mini
 // school up to a loading day through the tables' own rules, keeps the
 // package's moments, adds nothing on a second run, carries on when the
-// loading day moves, and names each record a rule refuses. Runs on a database of its own
+// loading day moves, and names each record a rule refuses; school:signin
+// gives a member of staff and a parent a sign-in. Runs on a database of its own
 // on the RLS suite's disposable server, with the real migrations replayed.
 //
 // Self-skips when RLS_TEST_DATABASE_URL is unset, so `npm test` stays green
@@ -16,6 +17,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSchool, parseCreateArgs } from "./school-create.mjs";
 import { importPackage } from "./school-import.mjs";
+import { readPeople, signIn } from "./school-signin.mjs";
 import { freshDatabase } from "./test-database";
 
 type Report = Awaited<ReturnType<typeof importPackage>>;
@@ -266,6 +268,47 @@ dbDescribe("school:import", () => {
       [1, 4, 0, 0],
       [1, 2, 0, 0],
       [1, 3, 0, 0],
+    ]);
+  });
+
+  it("signs in a member of staff and a parent, whose family is then confirmed, and changes nothing the second time", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rahat-people-"));
+    made.push(dir);
+    const path = join(dir, "people.json");
+    writeFileSync(
+      path,
+      JSON.stringify({
+        school: "mini-school",
+        source: "mini-school",
+        people: [
+          { email: "ravi@mini-school.test", staff: "st-t1", why: "A teacher" },
+          { email: "Mother1@mini-school.test", guardian: "g-01-m", why: "A mother" },
+          { email: "nobody@mini-school.test", staff: "st-nobody", why: "Not in the package" },
+        ],
+      }),
+    );
+    const people = readPeople(path);
+    const first = await signIn(db, people);
+    expect(first.map((r) => [r.email, r.staff, r.children, r.created, r.problem])).toEqual([
+      ["ravi@mini-school.test", "Ravi Iyer Mini", [], true, null],
+      ["mother1@mini-school.test", null, ["Aanya Mini"], true, null],
+      ["nobody@mini-school.test", null, [], false, "that member of staff is not loaded"],
+    ]);
+    // The confirmation is the parent's own: confirmed_by is their sign-in.
+    const links = await db.query(
+      `select sg.confirmed_at is not null and sg.confirmed_by = g.user_id as own
+         from public.student_guardians sg join public.guardians g on g.id = sg.guardian_id
+        where g.email = 'mother1@mini-school.test'`,
+    );
+    expect(links.rows).toEqual([{ own: true }]);
+    const staff = await db.query("select count(*)::int as n from public.staff s join auth.users u on u.id = s.user_id where u.email = 'ravi@mini-school.test'");
+    expect(staff.rows[0].n).toBe(1);
+
+    const again = await signIn(db, people);
+    expect(again.map((r) => [r.created, r.problem === null])).toEqual([
+      [false, true],
+      [false, true],
+      [false, false],
     ]);
   });
 

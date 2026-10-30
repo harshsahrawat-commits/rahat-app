@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-10-30 at 2e1951d
+verified: 2026-10-30 at 433fe85
 ---
 
 # The school import format
@@ -42,7 +42,8 @@ A package is one folder holding `package.json` and one file per kind of record. 
   `mini-school`). The loader keeps it beside every record it writes, so two packages can load into
   one school without their ids meeting.
 - `school` is what `school:create` makes: the name, the address in Rahat (`slug`, the first part of
-  every link: `/nextgen`), and optionally `board` and `udise_code`.
+  every link: `/nextgen`), and optionally `board`, `udise_code` and `admin_name`, the name of the
+  admin's account (`School Administrator` by its post).
 - `files` gives the number of records in each file. The loader counts as it reads and refuses a
   file whose count differs, so a file cut short on the way is caught.
 
@@ -248,6 +249,54 @@ after the parent-teacher meeting).
   prints, kind by kind, what it loaded, what was already there, what waits for a later loading day
   and what it left out, with each record left out and the rule that refused it. A package
   `school:check` finds problems in is refused whole, before anything is written.
+- **`npm run school:signin -- <people file>`** gives the few people a test needs a sign-in, by the
+  six-digit code the stack's Mailpit receives. The file names the school, the package's source
+  and, for each person, an address, the package id of the member of staff, of the parent, or of
+  both (a teacher who is also a parent), and why they sign in. A parent's family is confirmed as
+  if they had said "yes, this is my child". A person not loaded yet (a parent whose first child is
+  admitted after the loading day) is listed and left out. Run again, it changes nothing.
+  `scripts/nextgen/people.json` is NextGen's list: twelve staff and six families.
+- **`python3 scripts/nextgen/to_rahat.py <nextgen zip or folder> <out folder>`** turns NextGen's
+  records into a package (Python 3.9 or later, nothing to install). It reads the zip as it is, so
+  the 6 GB of records are never unpacked, and prints each kind's count and what NextGen holds
+  that Rahat has no place for yet, with the reason (below).
+
+## NextGen in this format
+
+How the converter reads NextGen, where a choice had to be made:
+
+- **One subject across the stages.** NextGen gives each stage its own course code (English in
+  Class III, English in Class IX); Rahat holds one English with a row for each Class. The 44
+  subjects keep Rahat's names (`Social Science`, `Health and Physical Education`).
+- **Who takes a subject.** A subject every child of a Class takes in every Section, taught
+  Section by Section, is `whole_section`; anything chosen, banded or split into practical batches
+  is `by_choice`, with its groups named the way a timetable names them ("Physics practical,
+  batch 2 (11-A, 11-B)").
+- **Posts.** The Principal and Vice Principals are `principal`; teachers `teacher`; counsellors
+  and special educators `counselor`, where Rahat keeps the Special Educator title; the office
+  posts `office`; accounts `accounts`; the nurse `medical`; library, laboratory and IT staff
+  `library_lab`; transport posts `transport`; the rest `support`. A post Rahat already names
+  takes Rahat's title (`PGT`, `TGT`, `PRT`, `NTT`, `PET`, `Nurse`), so the school's list holds one
+  of each. NextGen's School Administrator is the school's admin, the post Rahat's admin holds:
+  `school:create` makes that account under their name, and they are not loaded again as staff.
+  A Vice Principal's wing, a stage coordinator's stage and a head of department's Classes are
+  `in_charge` responsibilities with a note; a house master's house and a council adviser's club
+  are noted on theirs.
+- **The calendar.** Second and fourth Saturdays are off for Classes I to XII and every Saturday
+  for Balvatika; closures for the whole school or some Classes come from NextGen's day-by-day
+  record. Exam weeks come from its exam windows, with marks due a week after the last paper,
+  and no later than a week before the term's report is issued. A PTM moved after it was planned
+  is planned on the first day and moved on the day the calendar was changed.
+- **Tests and results.** A test is published when its last mark was entered and shared with
+  parents the next afternoon; a term exam is shared on its report's issue day. A mark changed
+  before sharing is simply the later mark; one changed after sharing is a correction.
+- **Remarks and notices.** Each term's report summary is the Class teacher's remark on the whole
+  child, shared after the PTM that follows the report. The 24 PTM circulars and the Class IX
+  orientation notice are the Principal's notices, sent as NextGen dated them (the owner, 30
+  October 2026).
+- **Left out, for now:** clubs and their members (Rahat has no clubs yet), board exams and
+  supplementary exams (Rahat records the school's own tests), retests held in April after the
+  session closed, and the few marks NextGen holds as "exempt" or with no source.
 
 ## How the loader writes
 

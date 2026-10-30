@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
-read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack)
+read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-10-30 at f6f7f05
+verified: 2026-10-30 at 433fe85
 ---
 
 # Operations
@@ -490,6 +490,56 @@ Supabase is the address in `NEXT_PUBLIC_SUPABASE_URL`: sign-in calls and uploads
 `GET https://app.userahat.com/api/health` answers 200 with `{"ok":true,"checks":{"database":"ok","auth":"ok"}}` when Rahat is up **and** can reach Supabase, and 503 naming the failed half otherwise. It exists so that one outside uptime monitor can watch one address: `/sign-in` alone renders without touching Supabase, so it would stay green through a Supabase outage. Each check gives up after four seconds. The reason for a failure is logged (Vercel → Logs, search `[health]`), never returned. A healthy answer may be cached at the edge for 30 seconds; a failing one never is. On a Preview it answers 503 with both checks `unconfigured`, because Previews hold no Supabase values by design.
 
 Nothing in the repository calls it. An UptimeRobot monitor on the owner's account does (free plan: one check every five minutes, from North America) and emails the owner when the address goes down and again when it comes back. The alert was tested on 21 September 2026 by pointing the monitor at an address that does not exist: the "down" email arrived within the minute, and the "up" email after it was pointed back. Five minutes between checks means an outage can last that long before anyone is told. It does not watch sign-in failures or usage against the plan's quota (#45).
+
+## NextGen's own local stack
+
+NextGen is a made-up school with six years of records (`docs/nextgen-generation-contract.md`), loaded into Rahat to test every flow and every gate on a full-size school (`docs/build-plan.md`, section 4.4). It lives in a local Supabase stack of its own, beside the everyday one the threads reset several times a day, so a reset there never wipes NextGen and NextGen's 3.5 million register rows never slow the everyday stack. The Supabase CLI names every container and volume after the config's `project_id`, so a second config with its own id and ports runs beside the first (Supabase CLI docs, read through Context7, 30 October 2026). Nothing here touches the hosted project: the loading tools refuse any database not on this machine, and NextGen's sign-ins exist only in this stack.
+
+| | Everyday stack | NextGen's stack |
+| --- | --- | --- |
+| Project id | `Rahat` | `rahat-nextgen` |
+| The app | `localhost:3000` | `localhost:3100` |
+| API | `54321` | `54421` |
+| Database | `54322` | `54422` |
+| Mailpit (the sign-in codes) | `54324` | `54424` |
+| Studio | `54323` | `54423` |
+
+Three folders on the Mac, beside the main checkout:
+
+- `~/Desktop/Rahat-NextGen/stack`: the stack's config, migrations, documents bucket SQL and email templates, written by `npm run nextgen:stack -- make` from a checkout and never edited by hand. The stack is started from here, never from a checkout: a stack started from a worktree that is later removed loses its email templates (#393).
+- `~/Desktop/Rahat-NextGen/app`: a worktree of the repository that NextGen's app is built and run from, so the everyday checkout keeps its own build and `.env.local`. It is NextGen's for good, never removed with the lanes' worktrees.
+- `~/Desktop/Rahat-NextGen/package`: the converted package (about 700 MB). The records are read straight from `artifacts/nextgen/nextgen-v2.zip` in the main checkout and never unpacked.
+
+**Setting it up and loading it**, from a commit on `main`. On 30 October 2026 a practice run in the cloud, from the records to the sign-ins, took 11 minutes (the load itself 10), and the database came to 1.5 GB:
+
+```sh
+cd ~/Desktop/Rahat && git fetch origin
+git worktree add --detach ~/Desktop/Rahat-NextGen/app origin/main
+cd ~/Desktop/Rahat-NextGen/app && npm ci
+cp ~/Desktop/Rahat/.env.local .env.local    # the same keys; the next lines repoint Supabase
+npm run nextgen:stack -- make ~/Desktop/Rahat-NextGen/stack
+supabase start --workdir ~/Desktop/Rahat-NextGen/stack
+npm run nextgen:stack -- env ~/Desktop/Rahat-NextGen/stack ~/Desktop/Rahat-NextGen/app
+python3 scripts/nextgen/to_rahat.py ~/Desktop/Rahat/artifacts/nextgen/nextgen-v2.zip ~/Desktop/Rahat-NextGen/package
+npm run school:check -- ~/Desktop/Rahat-NextGen/package
+export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54422/postgres
+npm run school:create -- --package ~/Desktop/Rahat-NextGen/package --admin-email admin@nextgen.test
+npm run school:import -- ~/Desktop/Rahat-NextGen/package
+npm run school:signin -- scripts/nextgen/people.json
+npm run build && npx next start -p 3100
+```
+
+`nextgen:stack -- env` copies the stack's address and its two local keys into the app's `.env.local` and prints only their names. The keys are the CLI's fixed local demo credentials, as in `README.md`, but are handled like any other key. The address `DATABASE_URL` names carries the local stack's fixed password, never a real one.
+
+Sign in at `localhost:3100/sign-in` as any address in `scripts/nextgen/people.json` (the Principal, Class teachers, the twins' mother and the rest; each line says who they are) or as `admin@nextgen.test`, the school's admin, Rahul Tyagi. The code arrives in NextGen's own Mailpit, `http://127.0.0.1:54424`.
+
+**Day to day:**
+
+- **Never `supabase db reset` on NextGen's stack**: it rebuilds an empty database, and the load starts again. Reset the everyday stack as often as you like; it does not touch this one.
+- **A new migration on `main`**: update the app worktree (`git -C ~/Desktop/Rahat-NextGen/app checkout --detach origin/main` after a fetch, then `npm ci`), run `npm run nextgen:stack -- make ~/Desktop/Rahat-NextGen/stack` again, and `supabase migration up --workdir ~/Desktop/Rahat-NextGen/stack`.
+- **A later loading day**: `npm run school:import -- ~/Desktop/Rahat-NextGen/package --up-to <date>` adds what happened in between (`docs/school-import-format.md`, "How the loader writes").
+- **Memory**: both stacks together need Docker Desktop's memory; `supabase stop --workdir ~/Desktop/Rahat-NextGen/stack` stops NextGen's and keeps its data, and `supabase start --workdir …` brings it back.
+- **The gates' banks** run here: `npm run bank -- sample --stack ~/Desktop/Rahat-NextGen/stack` (`docs/test-bank-format.md`).
 
 ## Regenerating the database types
 
