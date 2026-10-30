@@ -345,13 +345,7 @@ export default function NoticeForm({
               }}
               readOnly={pending}
               width={WIDTH.date}
-              after={
-                dueOn && dayWithWeekday(dueOn) ? (
-                  <p id="notice-dueOn-after" className="text-[15px] text-muted">
-                    {dayWithWeekday(dueOn)}
-                  </p>
-                ) : null
-              }
+              after={dueOn ? dayWithWeekday(dueOn) : null}
             />
             {dueOn ? (
               <TextField

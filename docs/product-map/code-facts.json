@@ -11412,7 +11412,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:436",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:430",
      "from": "screen",
      "targets": [
       "/[school]/notices"
@@ -11735,7 +11735,7 @@
    "api": [
     {
      "route": "/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:572",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:566",
      "from": "screen"
     }
    ]

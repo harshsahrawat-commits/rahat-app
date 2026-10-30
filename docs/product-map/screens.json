@@ -6215,7 +6215,7 @@
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:572"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:566"
     },
     {
      "label": "Who it reaches (as the choice changes)",
@@ -6235,7 +6235,7 @@
      "label": "Cancel",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/NoticeForm.tsx:436"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:430"
     },
     {
      "label": "Send now",
