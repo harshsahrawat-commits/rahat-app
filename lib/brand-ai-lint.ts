@@ -15,8 +15,7 @@
  * has attested that the infrastructure backs it, and an unattested claim is how
  * copy drifts into overclaiming.
  *
- * In the same spirit as `checkVoice` in `lib/draft-parent-remark-voice.ts`:
- * pure, deterministic, unit-tested, and reused by the repo-scan test
+ * Pure, deterministic, unit-tested, and reused by the repo-scan test
  * (`lib/brand-ai-lint.test.ts`) that fails CI on a violation. It deliberately
  * does NOT judge tone, positioning, or whether the claim is actually true —
  * only whether a human marked it as considered.

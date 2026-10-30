@@ -1,9 +1,8 @@
 /**
- * The Claude model id, the effort sent with it and the one shared generation
- * cap, in a single place to change them, and TypeSafe's JEV model beside them. Imported by Rahat's one model call
- * today (the staff-kind proposal, `app/actions/setup-kinds.ts`) AND by the
- * remark-draft live test, so a model bump can't leave a caller or test
- * silently on the old id.
+ * The Claude model id and the effort sent with it, in a single place to change
+ * them, and TypeSafe's JEV model beside them. Imported by Rahat's one model
+ * call today (the staff-kind proposal, `app/actions/setup-kinds.ts`), so a
+ * model bump can't leave a caller silently on the old id.
  *
  * Never invent a model id here — verify against the claude-api skill /
  * Anthropic docs before changing a value.
@@ -25,15 +24,6 @@ export const DEFAULT_MODEL = "claude-sonnet-5-5";
  * `max_tokens`, so each caller leaves room for it. Change it with the model.
  */
 export const DEFAULT_EFFORT = "low";
-
-/**
- * Output cap for the parent-remark draft. No screen drafts remarks today: the
- * drafter (`lib/draft-parent-remark.ts`) and its tone check are kept for the
- * remarks flow (`docs/build-plan.md`, section 4.1), and only the live voice
- * test calls the model with them. Room for a 2-3 sentence remark and a small
- * facts_cited array, plus any brief thinking.
- */
-export const REMARK_MAX_TOKENS = 1500;
 
 /**
  * The JEV model that scores a notice's urgency (decision 6a; lib/jev/
