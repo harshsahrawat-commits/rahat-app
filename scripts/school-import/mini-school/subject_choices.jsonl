@@ -1,0 +1,11 @@
+{"id":"sc-ch-01","child":"ch-01","session":"s26","subject":"hin","group":"g-s26-5-hin","from":"2026-04-01"}
+{"id":"sc-ch-02","child":"ch-02","session":"s26","subject":"hin","group":"g-s26-5-hin","from":"2026-04-01"}
+{"id":"sc-ch-03","child":"ch-03","session":"s26","subject":"san","group":"g-s26-5-san","from":"2026-04-01"}
+{"id":"sc-ch-04","child":"ch-04","session":"s26","subject":"hin","group":"g-s26-5-hin","from":"2026-04-01"}
+{"id":"sc-ch-05","child":"ch-05","session":"s26","subject":"hin","group":"g-s26-5-hin","from":"2026-04-01"}
+{"id":"sc-ch-06","child":"ch-06","session":"s26","subject":"san","group":"g-s26-5-san","from":"2026-04-01"}
+{"id":"sc-ch-07","child":"ch-07","session":"s26","subject":"hin","group":"g-s26-5-hin","from":"2026-04-01"}
+{"id":"sc-ch-08","child":"ch-08","session":"s26","subject":"hin","group":"g-s26-5-hin","from":"2026-04-01"}
+{"id":"sc-ch-09","child":"ch-09","session":"s26","subject":"san","group":"g-s26-5-san","from":"2026-04-01"}
+{"id":"sc-ch-10","child":"ch-10","session":"s26","subject":"hin","group":"g-s26-5-hin","from":"2026-04-01","to":"2026-08-31"}
+{"id":"sc-ch-05-evs","child":"ch-05","session":"s26","subject":"evs","from":"2026-08-01","exempt":true}

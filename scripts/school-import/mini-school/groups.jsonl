@@ -1,0 +1,11 @@
+{"id":"g-s25-4a-eng","session":"s25","subject":"eng","kind":"whole_section","sections":["s25-4a"]}
+{"id":"g-s25-4a-mat","session":"s25","subject":"mat","kind":"whole_section","sections":["s25-4a"]}
+{"id":"g-s25-4a-evs","session":"s25","subject":"evs","kind":"whole_section","sections":["s25-4a"]}
+{"id":"g-s26-4a-eng","session":"s26","subject":"eng","kind":"whole_section","sections":["s26-4a"]}
+{"id":"g-s26-4a-mat","session":"s26","subject":"mat","kind":"whole_section","sections":["s26-4a"]}
+{"id":"g-s26-4a-evs","session":"s26","subject":"evs","kind":"whole_section","sections":["s26-4a"]}
+{"id":"g-s26-5a-eng","session":"s26","subject":"eng","kind":"whole_section","sections":["s26-5a"]}
+{"id":"g-s26-5a-mat","session":"s26","subject":"mat","kind":"whole_section","sections":["s26-5a"]}
+{"id":"g-s26-5a-evs","session":"s26","subject":"evs","kind":"whole_section","sections":["s26-5a"]}
+{"id":"g-s26-5-hin","session":"s26","subject":"hin","kind":"custom","sections":["s26-5a"],"name":"Hindi (5-A)"}
+{"id":"g-s26-5-san","session":"s26","subject":"san","kind":"custom","sections":["s26-5a"],"name":"Sanskrit (5-A)"}

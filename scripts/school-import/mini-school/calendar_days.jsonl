@@ -1,0 +1,8 @@
+{"id":"d-ind","session":"s26","kind":"closed","name":"Independence Day","starts_on":"2026-08-15","ends_on":"2026-08-15","recorded_at":"2026-03-20T09:00:00+05:30"}
+{"id":"d-autumn","session":"s26","kind":"closed","name":"Autumn break","starts_on":"2026-10-19","ends_on":"2026-10-23","recorded_at":"2026-03-20T09:00:00+05:30"}
+{"id":"d-hy","session":"s26","kind":"exam","name":"Half-yearly examination","starts_on":"2026-09-14","ends_on":"2026-09-22","marks_due_on":"2026-10-03","recorded_at":"2026-03-20T09:00:00+05:30"}
+{"id":"d-ptm1","session":"s26","kind":"ptm","name":"Parent-teacher meeting","starts_on":"2026-07-25","ends_on":"2026-07-25","recorded_at":"2026-03-20T09:00:00+05:30"}
+{"id":"d-ptm1b","session":"s26","kind":"ptm","name":"Parent-teacher meeting","starts_on":"2026-07-18","ends_on":"2026-07-18","replaces":"d-ptm1","recorded_at":"2026-07-01T11:00:00+05:30"}
+{"id":"d-sat","session":"s26","kind":"open","name":"Working Saturday","starts_on":"2026-09-12","ends_on":"2026-09-12","classes":["c5"],"recorded_at":"2026-03-20T09:00:00+05:30"}
+{"id":"d-sports","session":"s26","kind":"event","name":"Sports day","starts_on":"2026-12-05","ends_on":"2026-12-05","recorded_at":"2026-03-20T09:00:00+05:30","removed_at":"2026-11-20T10:00:00+05:30"}
+{"id":"d-winter","session":"s26","kind":"closed","name":"Winter break","starts_on":"2026-12-28","ends_on":"2027-01-02","recorded_at":"2026-03-20T09:00:00+05:30"}
