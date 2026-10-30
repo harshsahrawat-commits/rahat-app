@@ -16,7 +16,11 @@
  * as (#228); an address that names no Section of the school says the page
  * doesn't exist.
  *
- * When: today and the six days before it, inside the Section's session.
+ * When: today and the six days before it, inside the Section's session. A
+ * day the school is closed for the Section's Class by its calendar (a holiday
+ * or break, a Saturday off, a Sunday) says so on its button and above the
+ * register, which stays open in case the class came in (the school calendar
+ * flow, step 4).
  *
  * The school comes from the address (#34). Every read that fails reaches the
  * "couldn't load" screen, never an empty register (#75).
@@ -30,6 +34,7 @@ import RefusalView from "@/components/app/RefusalView";
 import { refusalWords } from "@/lib/school/refusal";
 import { signedInAs } from "@/lib/school/signed-in-as";
 import { readData } from "@/lib/supabase/read-guard";
+import { schoolDayIn } from "@/lib/calendar/days";
 import { codesForSection, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
 import { isUuid } from "@/lib/school/sessions";
@@ -41,6 +46,7 @@ import {
   isAttendanceStatus,
   todayInIndia,
 } from "@/lib/attendance/register";
+import { schoolCalendars } from "../../../calendar-reads";
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
 import { ATTENDANCE_COPY as COPY } from "./copy";
 
@@ -60,7 +66,7 @@ const registerSection = cache(async (school: string, sectionId: string) => {
   const section = readData(
     await actor.supabase
       .from("sections")
-      .select("id, name, class_levels(name, short_name), academic_sessions(name, starts_on, ends_on)")
+      .select("id, name, class_level_id, class_levels(name, short_name), academic_sessions(name, starts_on, ends_on)")
       .eq("id", sectionId)
       .eq("school_id", actor.schoolId)
       .maybeSingle(),
@@ -71,7 +77,7 @@ const registerSection = cache(async (school: string, sectionId: string) => {
     { name: section.class_levels.name, shortName: section.class_levels.short_name },
     section.name,
   );
-  return { actor, label, session: section.academic_sessions };
+  return { actor, label, session: section.academic_sessions, classLevelId: section.class_level_id };
 });
 
 /**
@@ -122,7 +128,7 @@ export default async function AttendancePage({
     if (refused) return <RefusalView words={refused} />;
     notFound();
   }
-  const { actor, label, session } = found;
+  const { actor, label, session, classLevelId } = found;
   const { supabase, schoolId } = actor;
 
   const today = todayInIndia();
@@ -130,7 +136,8 @@ export default async function AttendancePage({
   const day = typeof asked === "string" && days.includes(asked) ? asked : (days[0] ?? null);
   const activeToday = `valid_to.is.null,valid_to.gte.${today}`;
 
-  const [classTeachers, places, marks] = await Promise.all([
+  const [calendars, classTeachers, places, marks] = await Promise.all([
+    schoolCalendars(schoolId),
     supabase
       .from("responsibility_assignments")
       .select("id, staff(full_name)")
@@ -182,6 +189,9 @@ export default async function AttendancePage({
     .sort(compareRoll);
 
   const oldest = days[days.length - 1];
+  // Why the school is closed on each day for this Section's Class, if it is.
+  const closedOn = new Map(days.map((d) => [d, COPY.closedWhy(schoolDayIn(calendars, d, classLevelId))] as const));
+  const closedToday = day ? closedOn.get(day) : null;
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -221,7 +231,7 @@ export default async function AttendancePage({
                           : "bg-bg text-text border-edge hover:border-muted"
                       }`}
                     >
-                      {dayLabel(d, today)}
+                      {closedOn.get(d) ? COPY.closedDay(dayLabel(d, today), closedOn.get(d)!) : dayLabel(d, today)}
                     </Link>
                   </li>
                 );
@@ -229,6 +239,7 @@ export default async function AttendancePage({
             </ul>
           </nav>
           <p className={`mt-3 text-muted text-[15px] ${PROSE}`}>{COPY.window(dayLabel(oldest, today))}</p>
+          {closedToday ? <p className={`mt-6 text-text text-[18px] ${PROSE}`}>{COPY.closed(closedToday)}</p> : null}
 
           <AttendanceRegister
             key={day}

@@ -3,11 +3,16 @@ import {
   addDays,
   countSchoolDays,
   daysBetween,
+  examMarksDue,
+  nextSchoolDay,
   saturdayOfMonth,
   saturdayOpen,
   schoolDay,
+  schoolDayIn,
+  schoolDaysBefore,
   sessionMonths,
   type CalendarDay,
+  type DatedCalendar,
   type SessionCalendar,
 } from "./days";
 
@@ -151,5 +156,59 @@ describe("countSchoolDays", () => {
     expect(countSchoolDays(calendar({ days: [day({})] }), "2026-11-01", "2026-11-30", null)).toBe(19);
     // No calendar: every day but the five Sundays.
     expect(countSchoolDays(null, "2026-11-01", "2026-11-30", null)).toBe(25);
+  });
+});
+
+describe("across sessions", () => {
+  const SESSION = { startsOn: "2026-04-01", endsOn: "2027-03-31" };
+  // Second and fourth Saturdays off; Diwali break Fri 6 to Tue 10 November 2026.
+  const year: DatedCalendar[] = [{ ...SESSION, calendar: calendar({ days: [day({})] }) }];
+
+  it("reads the calendar of the session a date is in, and the old rule outside every session", () => {
+    expect(schoolDayIn(year, "2026-11-09", null).open).toBe(false);
+    expect(schoolDayIn(year, "2026-11-14", null)).toEqual({ open: false, why: "saturday_off", saturday: 2 });
+    expect(schoolDayIn(year, "2027-04-10", null)).toEqual({ open: true, why: "no_calendar" });
+    expect(schoolDayIn([], "2026-11-15", null)).toEqual({ open: false, why: "no_calendar" });
+  });
+
+  it("finds the next school day", () => {
+    expect(nextSchoolDay(year, "2026-11-12", null)).toBe("2026-11-12");
+    expect(nextSchoolDay(year, "2026-11-06", null)).toBe("2026-11-11");
+    expect(nextSchoolDay(year, "2026-11-14", null)).toBe("2026-11-16");
+    const shut: DatedCalendar[] = [
+      { startsOn: "2026-04-01", endsOn: "2028-03-31", calendar: calendar({ days: [day({ startsOn: "2026-04-01", endsOn: "2028-03-31" })] }) },
+    ];
+    expect(nextSchoolDay(shut, "2026-11-12", null)).toBe("2026-11-12");
+  });
+
+  it("counts back school days, the date itself not counted", () => {
+    // Thursday 19 November: Wednesday, then Tuesday.
+    expect(schoolDaysBefore(year, "2026-11-19", 2, null)).toBe("2026-11-17");
+    // Monday 16 November: past Sunday and the second Saturday to Friday and Thursday.
+    expect(schoolDaysBefore(year, "2026-11-16", 2, null)).toBe("2026-11-12");
+    // Wednesday 11 November: past the whole Diwali break.
+    expect(schoolDaysBefore(year, "2026-11-11", 2, null)).toBe("2026-11-04");
+    expect(schoolDaysBefore(year, "2026-11-11", 0, null)).toBe("2026-11-11");
+  });
+
+  it("gives an exam week's date for marks: the Classes' own week before the whole school's", () => {
+    const halfYearly = day({ id: "hy", kind: "exam", name: "Half-Yearly", startsOn: "2026-09-14", endsOn: "2026-09-25", marksDueOn: "2026-10-10" });
+    const nursery = day({
+      id: "nur",
+      kind: "exam",
+      name: "Nursery assessment",
+      startsOn: "2026-09-21",
+      endsOn: "2026-09-23",
+      wholeSchool: false,
+      classLevelIds: [NURSERY],
+      marksDueOn: "2026-10-05",
+    });
+    const undated = day({ id: "ut", kind: "exam", name: "Unit test", startsOn: "2026-08-03", endsOn: "2026-08-07" });
+    const exams: DatedCalendar[] = [{ ...SESSION, calendar: calendar({ days: [halfYearly, nursery, undated] }) }];
+    expect(examMarksDue(exams, "2026-09-16", [CLASS_X])).toBe("2026-10-10");
+    expect(examMarksDue(exams, "2026-09-22", [NURSERY])).toBe("2026-10-05");
+    expect(examMarksDue(exams, "2026-09-22", [CLASS_X])).toBe("2026-10-10");
+    expect(examMarksDue(exams, "2026-08-05", [CLASS_X])).toBeNull();
+    expect(examMarksDue(exams, "2026-10-01", [CLASS_X])).toBeNull();
   });
 });

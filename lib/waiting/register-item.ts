@@ -5,11 +5,11 @@
  * register among it). It is due today, so it counts in the bell.
  *
  * A day outside the Section's session has no register, and neither does a
- * Sunday (the owner's choice, 28 October 2026): Rahat has no school calendar
- * yet to tell a working day from a holiday, and Saturdays count because many
- * schools work them. Once the admin uploads the school's calendar for the
- * year in School set-up, its working days decide instead. The register page
- * itself stays open on any day (lib/attendance/register.ts).
+ * day the school is closed for the Section's Class: a holiday or break, a
+ * Saturday off or a Sunday, by the school's calendar (lib/calendar/days.ts).
+ * Until the session has a calendar, only Sundays are off and Saturdays count,
+ * because many schools work them (the owner, 28 October 2026). The register
+ * page itself stays open on any day (lib/attendance/register.ts).
  *
  * Pure: no Supabase, no React.
  */
@@ -26,9 +26,11 @@ export type RegisterToday = {
   marked: number;
   /** The Section's session, whose days have a register. */
   session: { startsOn: string; endsOn: string } | null;
+  /** Whether the school is open today for the Section's Class (lib/calendar/days.ts). */
+  openToday: boolean;
 };
 
-/** Whether a YYYY-MM-DD day is a Sunday. */
+/** Whether a YYYY-MM-DD day is a Sunday: the parent's line keeps the old rule on a day the child has no place. */
 export function isSunday(iso: string): boolean {
   return new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
 }
@@ -48,7 +50,7 @@ export const REGISTER_ITEM_COPY = {
 export function registerItem(slug: string, r: RegisterToday, today: string): WaitingItem | null {
   if (r.children === 0 || r.marked >= r.children) return null;
   if (!r.session || today < r.session.startsOn || today > r.session.endsOn) return null;
-  if (isSunday(today)) return null;
+  if (!r.openToday) return null;
   return {
     key: `register:${r.sectionId}:${today}`,
     what: REGISTER_ITEM_COPY.what(r.label),

@@ -8,12 +8,16 @@
  * gap too (assessments_publish_complete, migration 20261030120000). The day a
  * test's marks are due is the one the principal or another authority gave the
  * teacher, or a week after the test when none was given (the owner, 29 October
- * 2026).
+ * 2026). Once the school has a calendar, a test held in an exam week with a
+ * "Marks due by" takes that date (the owner's answer 4a, 30 October 2026),
+ * and a week after the test moves to the next school day when it falls on a
+ * holiday.
  *
  * Pure: no Supabase, no React.
  */
 
 import { addDays } from "@/lib/attendance/register";
+import { examMarksDue, nextSchoolDay, type DatedCalendar } from "@/lib/calendar/days";
 
 /** What a child has on a test: a number, absent, or nothing yet. */
 export type MarkValue = { kind: "marks"; value: number } | { kind: "absent" } | { kind: "none" };
@@ -21,10 +25,37 @@ export type MarkValue = { kind: "marks"; value: number } | { kind: "absent" } | 
 /** How many days after the test its marks are due when nobody gave a date. */
 export const DEFAULT_DUE_DAYS = 7;
 
-/** The day a test's marks are due: the date given, or a week after the test. */
-export function dueOn(test: { marksDueOn: string | null; conductedOn: string | null }): string | null {
+/** What the calendar says about a test's marks: an exam week's date, and the next school day. */
+export type MarksCalendar = {
+  /** The "Marks due by" of an exam week that covers the day for the test's Classes, or null. */
+  examDue: (day: string) => string | null;
+  /** The first school day on or after a day. */
+  nextSchoolDay: (day: string) => string;
+};
+
+/**
+ * The calendar for a test of a group of these Classes: the next school day by
+ * the Class's own week when the group is of one Class, by the school's
+ * otherwise (lib/calendar/days.ts).
+ */
+export function marksCalendar(calendars: readonly DatedCalendar[], classLevelIds: readonly string[]): MarksCalendar {
+  const only = classLevelIds.length === 1 ? classLevelIds[0]! : null;
+  return {
+    examDue: (day) => examMarksDue(calendars, day, classLevelIds),
+    nextSchoolDay: (day) => nextSchoolDay(calendars, day, only),
+  };
+}
+
+/**
+ * The day a test's marks are due: the date given; else its exam week's date;
+ * else a week after the test, moved to the next school day.
+ */
+export function dueOn(test: { marksDueOn: string | null; conductedOn: string | null }, calendar?: MarksCalendar): string | null {
   if (test.marksDueOn) return test.marksDueOn;
-  return test.conductedOn ? addDays(test.conductedOn, DEFAULT_DUE_DAYS) : null;
+  if (!test.conductedOn) return null;
+  const weekAfter = addDays(test.conductedOn, DEFAULT_DUE_DAYS);
+  if (!calendar) return weekAfter;
+  return calendar.examDue(test.conductedOn) ?? calendar.nextSchoolDay(weekAfter);
 }
 
 export type ParsedMark = { ok: true; value: number | null } | { ok: false; why: "not_a_number" | "negative" | "over_max" | "too_precise" };

@@ -144,6 +144,63 @@ export function schoolDay(calendar: SessionCalendar | null, date: string, classL
   return { open: true, why: "week" };
 }
 
+/** A session's calendar with the session's dates, so a reader can find the one a date falls in. */
+export type DatedCalendar = { startsOn: string; endsOn: string; calendar: SessionCalendar };
+
+/**
+ * Whether the school is open on a date for a Class, by the calendar of the
+ * session the date falls in; outside every session, Rahat's old rule.
+ */
+export function schoolDayIn(calendars: readonly DatedCalendar[], date: string, classLevelId: string | null): DayAnswer {
+  const session = calendars.find((c) => c.startsOn <= date && date <= c.endsOn);
+  return schoolDay(session?.calendar ?? null, date, classLevelId);
+}
+
+/** How far a search for a school day goes: a year, so a calendar closed for good can't loop. */
+const SEARCH_DAYS = 366;
+
+/** The first school day on or after a date; the date itself when none comes within a year. */
+export function nextSchoolDay(calendars: readonly DatedCalendar[], date: string, classLevelId: string | null): string {
+  for (let i = 0, d = date; i < SEARCH_DAYS; i++, d = addDays(d, 1)) {
+    if (schoolDayIn(calendars, d, classLevelId).open) return d;
+  }
+  return date;
+}
+
+/**
+ * The school day n school days before a date, the date itself not counted:
+ * in an ordinary week 2 before Thursday is Tuesday, and 2 before Monday is
+ * Thursday when Saturday is off. The date itself when n is 0, or when no
+ * school day comes within a year.
+ */
+export function schoolDaysBefore(calendars: readonly DatedCalendar[], date: string, n: number, classLevelId: string | null): string {
+  let left = n;
+  for (let i = 0, d = date; left > 0 && i < SEARCH_DAYS; i++) {
+    d = addDays(d, -1);
+    if (schoolDayIn(calendars, d, classLevelId).open && --left === 0) return d;
+  }
+  return date;
+}
+
+/**
+ * The "Marks due by" of an exam week that covers a day, for a test of these
+ * Classes: one for some of them before one for the whole school, then the
+ * later added. Null when no exam week with a date covers it.
+ */
+export function examMarksDue(calendars: readonly DatedCalendar[], date: string, classLevelIds: readonly string[]): string | null {
+  const session = calendars.find((c) => c.startsOn <= date && date <= c.endsOn);
+  const weeks = (session?.calendar.days ?? []).filter(
+    (d) =>
+      d.kind === "exam" &&
+      d.marksDueOn !== null &&
+      d.startsOn <= date &&
+      date <= d.endsOn &&
+      (d.wholeSchool || d.classLevelIds.some((id) => classLevelIds.includes(id))),
+  );
+  weeks.sort((a, b) => Number(a.wholeSchool) - Number(b.wholeSchool) || b.createdAt.localeCompare(a.createdAt));
+  return weeks[0]?.marksDueOn ?? null;
+}
+
 /** The school days from one date to another, both included. */
 export function countSchoolDays(
   calendar: SessionCalendar | null,

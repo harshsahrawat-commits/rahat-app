@@ -14,11 +14,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { formatDate } from "@/lib/dates";
-import { dueOn, formatMarks, testState } from "@/lib/marks/sheet";
+import { dueOn, formatMarks, marksCalendar, testState } from "@/lib/marks/sheet";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import TestDetailsForm from "../../TestDetailsForm";
+import { schoolCalendars } from "../../../calendar-reads";
 import { MARKS_COPY as COPY } from "../../copy";
 import { readGroupTests, readMarkGroups, readTestChoices } from "../../read";
 
@@ -43,7 +44,12 @@ export default async function GroupMarksPage({ params }: { params: Promise<{ sch
   if (!found) notFound();
   const { actor, group, groups } = found;
 
-  const [tests, choices] = await Promise.all([readGroupTests(actor, group.id), readTestChoices(actor, group.sessionId)]);
+  const [tests, choices, calendars] = await Promise.all([
+    readGroupTests(actor, group.id),
+    readTestChoices(actor, group.sessionId),
+    schoolCalendars(actor.schoolId),
+  ]);
+  const calendar = marksCalendar(calendars, group.classLevelIds);
   // "Also add it for": the person's other groups in the same subject and Class.
   const others = groups
     .filter((g) => g.id !== group.id && g.subjectId === group.subjectId && g.classLevelIds.some((c) => group.classLevelIds.includes(c)))
@@ -103,7 +109,7 @@ export default async function GroupMarksPage({ params }: { params: Promise<{ sch
                     </th>
                     <td className={`${cell} tabular-nums`}>{formatDate(t.conductedOn)}</td>
                     <td className={`${cell} tabular-nums`}>{formatMarks(t.maxMarks)}</td>
-                    <td className={`${cell} tabular-nums`}>{state === "working" ? formatDate(dueOn(t)) : "—"}</td>
+                    <td className={`${cell} tabular-nums`}>{state === "working" ? formatDate(dueOn(t, calendar)) : "—"}</td>
                     <td className={cell}>{state === "working" ? COPY.state.working(t.counts) : COPY.state[state]}</td>
                   </tr>
                 );

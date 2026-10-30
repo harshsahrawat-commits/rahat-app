@@ -14,8 +14,11 @@
  * their information, and the replies to the notices they sent that asked for
  * one (lib/notices/staff-items.ts, read in ./notices/received.ts), and the
  * tests published for the Sections the person is Class teacher of
- * (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts). Remarks add
- * theirs in a later pull request. The items the person cleared are left out.
+ * (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts), and the
+ * changes to the school calendar the admin told staff and families about
+ * (lib/waiting/calendar-items.ts; every member of staff sees each one).
+ * Remarks add theirs in a later pull request. The items the person cleared
+ * are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is new.
@@ -24,9 +27,10 @@
 import { cache } from "react";
 import { readData } from "@/lib/supabase/read-guard";
 import { staffForPage } from "@/lib/school/staff-actor";
-import { todayInIndia } from "@/lib/attendance/register";
+import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
-import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
+import { staffCalendarItems } from "@/lib/waiting/calendar-items";
+import { INFO_DAYS, infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { newChildItem } from "@/lib/waiting/new-child-item";
 import { noticeInfoItems, replyInfoItems } from "@/lib/notices/staff-items";
 import { publishedItem } from "@/lib/waiting/marks-items";
@@ -50,12 +54,20 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
 
-  const [visit, children, notices, asked, published] = await Promise.all([
+  const [visit, children, notices, asked, published, told] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     staffNotices(slug),
     readAskedReplies(actor),
     readPublishedForMyClass(actor, today),
+    // The calendar changes of the last 30 days; a day older than that has
+    // left the list anyway (staffCalendarItems keeps to India's days).
+    supabase
+      .from("calendar_announcements")
+      .select("id, what, created_at")
+      .eq("school_id", schoolId)
+      .gte("created_at", `${addDays(today, -(INFO_DAYS + 1))}T00:00:00+05:30`)
+      .order("created_at", { ascending: false }),
   ]);
   const newSince = readData(visit) ?? null;
   const items = [
@@ -63,6 +75,11 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...noticeInfoItems(slug, notices ?? [], today),
     ...replyInfoItems(slug, asked, today),
     ...published.map((p) => publishedItem(slug, p)),
+    ...staffCalendarItems(
+      slug,
+      (readData(told) ?? []).map((a) => ({ id: a.id, what: a.what, createdAt: a.created_at })),
+      today,
+    ),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps

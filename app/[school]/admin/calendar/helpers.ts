@@ -2,9 +2,14 @@
  * What the Calendar page says about Classes and counts, worked out on the
  * server: a day's Classes as runs in the school's order ("Nursery to UKG,
  * Class X and Class XII"), the school days of the session grouped the same
- * way ("Class I to Class XII: 221 school days"), and a month's name. Pure, so
- * it is tested directly (helpers.test.ts).
+ * way ("Class I to Class XII: 221 school days"), and a month's name; and a
+ * day as "Tell staff and families?" words it. Pure, so it is tested directly
+ * (helpers.test.ts).
  */
+
+import type { TellDay } from "@/lib/calendar/announce";
+import { isDayKind } from "@/lib/calendar/days";
+import { cleanName } from "@/lib/school/validate";
 
 export type ClassInOrder = { id: string; name: string };
 
@@ -53,4 +58,19 @@ const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric",
 /** "2026-11" is "November 2026". */
 export function monthInWords(key: string): string {
   return MONTH.format(new Date(`${key}-01T00:00:00Z`));
+}
+
+/** A day as "Tell staff and families?" words it (lib/calendar/announce.ts); null for a kind it doesn't know. */
+export function tellDay(
+  day: { kind: string; name: string; startsOn: string; endsOn: string; wholeSchool: boolean; classLevelIds: readonly string[] },
+  classes: readonly ClassInOrder[],
+): TellDay | null {
+  if (!isDayKind(day.kind)) return null;
+  return {
+    kind: day.kind,
+    name: cleanName(day.name),
+    startsOn: day.startsOn,
+    endsOn: day.endsOn,
+    classes: day.wholeSchool ? null : listInWords(classRuns(new Set(day.classLevelIds), classes)) || null,
+  };
 }

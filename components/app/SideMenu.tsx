@@ -6,9 +6,10 @@
  * sides share (components/app/MenuFrame.tsx). Beside the Rahat name, the bell
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
- * places: Home, Students, and, for those who use them, Your Class, Marks,
- * Remarks, Notices, Admissions and School set-up. At the foot: My details, the parent side for someone who is both
- * (never the admin), then Sign out.
+ * places: Home, Students, the School calendar, and, for those who use them,
+ * Your Class, Marks, Remarks, Notices, Admissions and School set-up. At the
+ * foot: My details, the parent side for someone who is both (never the
+ * admin), then Sign out.
  *
  * Only the places a person can use appear, as in the header before it; the
  * pages themselves still refuse whoever is not theirs.
@@ -17,6 +18,7 @@
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
+  CalendarDays,
   CircleUserRound,
   ClipboardList,
   GraduationCap,
@@ -112,6 +114,10 @@ export default function SideMenu({
               <MenuLink href={`/${school}/notices`} icon={Megaphone} move="call" label={MENU_COPY.notices} current={place === "notices"} />
             </li>
           ) : null}
+          {/* Everyone's: the whole school's calendar (the owner, 30 October 2026). */}
+          <li>
+            <MenuLink href={`/${school}/calendar`} icon={CalendarDays} move="page" label={MENU_COPY.calendar} current={place === "calendar"} />
+          </li>
           {runsAdmissions ? (
             <li>
               <MenuLink href={`/${school}/admissions`} icon={ClipboardList} move="tilt" label={MENU_COPY.admissions} current={place === "admissions"} />

@@ -18,6 +18,18 @@ describe("the day a test's marks are due", () => {
     expect(dueOn({ marksDueOn: null, conductedOn: "2026-12-28" })).toBe("2027-01-04");
     expect(dueOn({ marksDueOn: null, conductedOn: null })).toBeNull();
   });
+
+  it("follows the calendar once there is one: the exam week's date, or the next school day (the owner's answer 4a)", () => {
+    const calendar = {
+      examDue: (day: string) => (day >= "2026-09-14" && day <= "2026-09-25" ? "2026-10-10" : null),
+      // Diwali break, 6 to 10 November: the next school day is the 11th.
+      nextSchoolDay: (day: string) => (day >= "2026-11-06" && day <= "2026-11-10" ? "2026-11-11" : day),
+    };
+    expect(dueOn({ marksDueOn: null, conductedOn: "2026-09-16" }, calendar)).toBe("2026-10-10");
+    expect(dueOn({ marksDueOn: null, conductedOn: "2026-10-31" }, calendar)).toBe("2026-11-11");
+    expect(dueOn({ marksDueOn: null, conductedOn: "2026-11-12" }, calendar)).toBe("2026-11-19");
+    expect(dueOn({ marksDueOn: "2026-09-30", conductedOn: "2026-09-16" }, calendar)).toBe("2026-09-30");
+  });
 });
 
 describe("a mark as typed", () => {

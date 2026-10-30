@@ -1,7 +1,8 @@
 /**
- * The Claude model id and the effort sent with it, in a single place to change
- * them, and TypeSafe's JEV model beside them. Imported by Rahat's one model
- * call today (the staff-kind proposal, `app/actions/setup-kinds.ts`), so a
+ * The Claude model id and the efforts sent with it, in a single place to change
+ * them, and TypeSafe's JEV model beside them. Imported by Rahat's two model
+ * calls today (the staff-kind proposal, `app/actions/setup-kinds.ts`, and the
+ * reading of a school's year planner, `lib/calendar/planner-reader.ts`), so a
  * model bump can't leave a caller silently on the old id.
  *
  * Never invent a model id here — verify against the claude-api skill /
@@ -24,6 +25,15 @@ export const DEFAULT_MODEL = "claude-sonnet-5-5";
  * `max_tokens`, so each caller leaves room for it. Change it with the model.
  */
 export const DEFAULT_EFFORT = "low";
+
+/**
+ * Sent with DEFAULT_MODEL when Rahat reads a school's year planner (the school
+ * calendar flow): a page or three of dense dates, Saturday patterns and ranges
+ * of Classes, where a misread date costs the admin a correction. "medium"
+ * leaves room to think the dates through, below Sonnet 5.5's default "high",
+ * which this one-page extraction does not need. Change it with the model.
+ */
+export const PLANNER_EFFORT = "medium";
 
 /**
  * The JEV model that scores a notice's urgency (decision 6a; lib/jev/

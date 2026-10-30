@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import type { FamilyCalendar } from "@/lib/calendar/parent";
+import { familyComingUp, familyMonths, saturdayLines } from "./calendar-view";
+
+const TODAY = "2026-10-29";
+const one: FamilyCalendar = {
+  today: TODAY,
+  children: [{ studentId: "riya", fullName: "Riya Sharma", saturdays: "second_fourth_off" }],
+  days: [
+    { id: "exam", kind: "exam", name: "Half-Yearly examinations", startsOn: "2026-09-14", endsOn: "2026-09-25", studentIds: ["riya"] },
+    { id: "diwali", kind: "closed", name: "Diwali break", startsOn: "2026-11-06", endsOn: "2026-11-10", studentIds: ["riya"] },
+    { id: "ptm", kind: "ptm", name: "PTM", startsOn: "2026-11-21", endsOn: "2026-11-21", studentIds: ["riya"] },
+    { id: "sports", kind: "event", name: "Annual Sports Day", startsOn: "2026-12-02", endsOn: "2026-12-02", studentIds: ["riya"] },
+  ],
+};
+
+describe("the parent's School calendar in words", () => {
+  it("lists what is coming in the next 30 days, with each day's kind and dates", () => {
+    expect(familyComingUp(one)).toEqual([
+      { id: "diwali", name: "Diwali break", facts: ["Holiday or break", "6 November to 10 November 2026"], past: false },
+      { id: "ptm", name: "PTM", facts: ["PTM", "21 November 2026"], past: false },
+    ]);
+  });
+
+  it("puts every day under the month it starts in, marking the ones gone by", () => {
+    const months = familyMonths(one);
+    expect(months.map((m) => [m.label, m.days.map((d) => d.id)])).toEqual([
+      ["September 2026", ["exam"]],
+      ["November 2026", ["diwali", "ptm"]],
+      ["December 2026", ["sports"]],
+    ]);
+    expect(months[0]!.days[0]!.past).toBe(true);
+  });
+
+  it("names the children a day is for when the family has several", () => {
+    const two: FamilyCalendar = {
+      ...one,
+      children: [...one.children, { studentId: "arjun", fullName: "Arjun Sharma", saturdays: "second_fourth_off" }],
+      days: [
+        { id: "leave", kind: "closed", name: "Study leave", startsOn: "2026-11-02", endsOn: "2026-11-03", studentIds: ["arjun"] },
+        { id: "diwali", kind: "closed", name: "Diwali break", startsOn: "2026-11-06", endsOn: "2026-11-10", studentIds: ["arjun", "riya"] },
+      ],
+    };
+    // In the family's order, whatever order the day names them in.
+    expect(familyComingUp(two).map((d) => d.facts[2])).toEqual(["For Arjun Sharma", "For Riya Sharma and Arjun Sharma"]);
+  });
+
+  it("says the Saturdays once when the children share them, for each child when not, and when a school has no calendar yet", () => {
+    expect(saturdayLines(one)).toEqual(["Saturdays: second and fourth Saturdays off."]);
+    expect(
+      saturdayLines({
+        ...one,
+        children: [
+          { studentId: "riya", fullName: "Riya Sharma", saturdays: "none" },
+          { studentId: "arjun", fullName: "Arjun Sharma", saturdays: "all" },
+          { studentId: "isha", fullName: "Isha Sharma", saturdays: null },
+        ],
+      }),
+    ).toEqual([
+      "Riya Sharma: no Saturdays",
+      "Arjun Sharma: every Saturday",
+      "Isha Sharma's school hasn't set up its calendar yet. Until it does, every day but Sunday is a school day.",
+    ]);
+  });
+});

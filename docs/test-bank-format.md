@@ -2,7 +2,7 @@
 purpose: The one format every gate's test bank is written in, and the runner that plays a bank on NextGen's own local stack
 read_when: Writing a gate's bank, adding something the runner can do, or running a bank
 kind: living
-verified: 2026-10-30 at 433fe85
+verified: 2026-10-30 at bde727b
 ---
 
 # The test bank format

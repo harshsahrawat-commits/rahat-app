@@ -296,6 +296,7 @@ describe("the side menu", () => {
     expect(parentPlace("/parent")).toEqual({ kind: "home" });
     expect(parentPlace("/parent/")).toEqual({ kind: "home" });
     expect(parentPlace("/parent/guide")).toEqual({ kind: "guide" });
+    expect(parentPlace("/parent/calendar")).toEqual({ kind: "calendar" });
     expect(parentPlace("/parent/me")).toEqual({ kind: "me" });
   });
 

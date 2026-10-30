@@ -1,3 +1,4 @@
+import type { FamilyCalendar } from "@/lib/calendar/parent";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { ChildAttendance } from "./attendance-view";
@@ -155,6 +156,15 @@ export function fetchRemarks(studentId: string): Promise<Loaded<ChildRemarks>> {
  *  with each child's Class teacher and book list (docs/admissions.md, step 11). */
 export function fetchGuide(): Promise<Loaded<GuideSchool[]>> {
   return request("/api/parent/guide", (b) => (b.schools ?? []) as GuideSchool[]);
+}
+
+/** The School calendar of every child this parent has said yes to: their Classes' days, each once. */
+export function fetchCalendar(): Promise<Loaded<FamilyCalendar>> {
+  return request("/api/parent/calendar", (b) => ({
+    today: String(b.today ?? ""),
+    children: (b.children ?? []) as FamilyCalendar["children"],
+    days: (b.days ?? []) as FamilyCalendar["days"],
+  }));
 }
 
 /** The parent's yes, for one child. */
