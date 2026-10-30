@@ -105,15 +105,23 @@ export default async function ChildRemarkPage({
               const current = c.subjectId === page.chosen.subjectId;
               return (
                 <li key={c.subjectId ?? "whole"}>
-                  <Link
-                    href={choiceHref(c.subjectId)}
-                    aria-current={current ? "page" : undefined}
-                    className={`inline-flex min-h-[44px] items-center rounded-md border px-4 text-[15px] font-medium ${
-                      current ? "border-primary bg-current-page text-text" : "border-border bg-bg text-text hover:border-muted"
-                    }`}
-                  >
-                    {choiceLabel(c.label, c.subjectId)}
-                  </Link>
+                  {/* The remark already open is marked, not a link: pressing it would only
+                      open the same remark again. */}
+                  {current ? (
+                    <span
+                      aria-current="page"
+                      className="inline-flex min-h-[44px] items-center rounded-md border border-primary bg-current-page px-4 text-[15px] font-medium text-text"
+                    >
+                      {choiceLabel(c.label, c.subjectId)}
+                    </span>
+                  ) : (
+                    <Link
+                      href={choiceHref(c.subjectId)}
+                      className="inline-flex min-h-[44px] items-center rounded-md border border-border bg-bg px-4 text-[15px] font-medium text-text hover:border-muted"
+                    >
+                      {choiceLabel(c.label, c.subjectId)}
+                    </Link>
+                  )}
                 </li>
               );
             })}
