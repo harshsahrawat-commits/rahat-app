@@ -13,7 +13,7 @@
 --     their Sections, and the Class teacher writes her own Section's children
 --     in more detail: one tick, "Write remarks about children", whose reach
 --     follows responsibility (the children a teacher teaches or looks after;
---     every child for the Principal and Counsellor kinds);
+--     every child for a kind that reaches every child);
 --   - remarks are not sent to parents as they are written: parents review
 --     them at the PTM, so the child's Class teacher shares her Section's
 --     remarks once the meeting is done, and from then the parents read them;
@@ -35,10 +35,11 @@
 -- step 3), never a remark. No AI writes a remark (the owner, 30 October).
 --
 -- WHAT IT DOES.
---   §1 The tick remarks.write, in the catalogue the database knows, in the
---      codes the screens ask for (for the person, a child and a Section), in
---      Rahat's default Principal, Teacher and Counsellor kinds, and in every
---      school's copy of those three kinds (the admin can take it off again).
+--   §1 The tick remarks.write, in the catalogue the database knows and in
+--      the codes the screens ask for (for the person, a child and a
+--      Section). No kind holds it yet: Rahat's default Principal, Teacher and
+--      Counsellor kinds, and every school's copy of them, gain it with the
+--      remarks screens, in a later migration (below).
 --   §2 remarks: one row per remark, open until shared.
 --   §3 The guard: a shared remark changes for nobody, the owner connection
 --      included, and is never deleted.
@@ -53,11 +54,13 @@
 -- remark_not_class_teacher.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. One new table, new functions, and a
--- new tick no screen acts on: the deployed app asks can() only about codes it
--- knows. One thing reads differently until the new app is deployed: that
--- app's catalogue lacks the tick, so its Kinds screen shows the Principal,
--- Teacher and Counsellor kinds as changed from Rahat's default, and saving one
--- of them is refused as an unknown tick.
+-- tick the database knows but no kind or person holds: the deployed app,
+-- whose catalogue lacks the tick, reads and saves every kind as before, and
+-- asks can() only about codes it knows. Putting the tick into the default
+-- kinds here would have stopped that app saving the Principal, Teacher and
+-- Counsellor kinds until the new app was deployed (Codex's review of PR
+-- #424), so the default kinds gain it in a later migration, once an app that
+-- knows the tick is live (expand, then migrate).
 
 set lock_timeout = '10s';
 
@@ -128,70 +131,6 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.codes_for_section(uuid, uuid) from public, anon;
 grant execute on function public.codes_for_section(uuid, uuid) to authenticated;
-
--- Rahat's ten defaults, the same as DEFAULT_KINDS (a test keeps the two
--- equal). Only the Principal, Teacher and Counsellor kinds change: each gains
--- remarks.write. Callable by no one: it runs from the schools trigger.
-create or replace function public.seed_default_staff_kinds(s uuid) returns void
-  language sql security definer set search_path = '' as $$
-  insert into public.staff_kinds (school_id, built_in_key, base_role, name, description, codes, reach, no_sign_in)
-  values
-    (s, 'admin', 'admin', 'Admin',
-     'The school''s control centre in Rahat: sets the school up and manages staff. Sees every record, and changes no child''s.',
-     array['setup.manage', 'staff.manage'],
-     'school', false),
-    (s, 'principal', 'principal', 'Principal',
-     'Principal, Vice Principal, Headmistress, Headmaster and In-charges: every child''s details, family, attendance, published marks and health; an in-charge for their Classes only.',
-     array['pupils.details', 'pupils.family', 'attendance.see', 'marks.see_published', 'health.manage',
-           'remarks.write', 'notices.send', 'documents.capture', 'tasks.review', 'reports.issue'],
-     'school', false),
-    (s, 'teacher', 'teacher', 'Teacher',
-     'PGT, TGT, PRT, NTT and PET: takes any Section''s attendance, enters and publishes the marks of the groups they teach, and sees the details, family and health of the children they teach or look after.',
-     array['pupils.details', 'pupils.family', 'attendance.mark', 'attendance.see', 'marks.enter', 'health.manage',
-           'remarks.write', 'notices.send', 'documents.capture'],
-     'own', false),
-    (s, 'counselor', 'counselor', 'Counsellor',
-     'Counsellor and wellness teacher, career counsellor, special educator: every child''s details, family, attendance, published marks and health; no marks entry.',
-     array['pupils.details', 'pupils.family', 'attendance.see', 'marks.see_published', 'health.manage',
-           'remarks.write'],
-     'school', false),
-    (s, 'office', 'office', 'Office',
-     'Administrative officer, clerks, admissions and personnel: admits children; every child''s details, family, attendance and published marks; no health.',
-     array['pupils.details', 'pupils.family', 'pupils.admit', 'attendance.see', 'marks.see_published',
-           'notices.send', 'documents.capture', 'tasks.review'],
-     'school', false),
-    (s, 'accounts', 'custom', 'Accounts',
-     'Accountant and fee clerk: finds any child and, when fees are built, keeps the fee ledger.',
-     array['fees.manage'],
-     'school', false),
-    (s, 'medical', 'custom', 'Medical',
-     'Nurse and doctor: finds any child, and sees and records every child''s health information.',
-     array['health.manage'],
-     'school', false),
-    (s, 'library_lab', 'custom', 'Library and laboratory',
-     'Librarian and laboratory staff: finds any child and, when built, keeps the library.',
-     array['library.manage'],
-     'school', false),
-    (s, 'transport', 'custom', 'Transport',
-     'Transport in-charge, drivers and conductors: finds any child and, when built, keeps routes and who rides them.',
-     array['transport.manage'],
-     'school', false),
-    (s, 'support', 'custom', 'Support, no access',
-     'Housekeeping, security, estate and other staff who never use Rahat: on the school''s record only.',
-     '{}'::text[],
-     'school', true)
-  on conflict do nothing;
-$$;
-revoke execute on function public.seed_default_staff_kinds(uuid) from public, anon, authenticated, service_role;
-
--- Every school's copy of the three kinds gains the tick, whatever else its
--- admin changed: a new ability goes where Rahat's defaults put it, and the
--- admin can take it off on the Kinds screen.
-update public.staff_kinds k
-   set codes = k.codes || array['remarks.write']
- where k.built_in_key in ('principal', 'teacher', 'counselor')
-   and not ('remarks.write' = any(k.codes));
-
 
 -- ─── §2 remarks: one row per remark, open until shared ──────────────────────
 

@@ -71,8 +71,8 @@ export const PERMISSIONS = [
   // parent-teacher meeting and kept as it was once the Class teacher shares it
   // there (docs/school-architecture.md, "Remarks are permanent once shared";
   // the owner, 30 October 2026). The database holds remarks since migration
-  // 20261030130000; the screens come in the next pull requests of the remarks
-  // flow.
+  // 20261030130000; the screens, and the tick in the Principal, Teacher and
+  // Counsellor kinds, come in the next pull request of the remarks flow.
   {
     code: "remarks.write",
     sentence: "Write remarks about children for their parent-teacher meetings.",
@@ -161,9 +161,8 @@ export type DefaultKind = {
 /**
  * Rahat's ten defaults (the owner, 3 October 2026, #64; "Send notices to
  * parents" added to the Principal, Teacher and Office kinds on 29 October
- * 2026; "Write remarks about children" to the Principal, Teacher and
- * Counsellor kinds on 30 October 2026). The database seeds the same rows into
- * every school (seed_default_staff_kinds), and "Back to Rahat's default" on the Kinds
+ * 2026). The database seeds the same rows into every school
+ * (seed_default_staff_kinds), and "Back to Rahat's default" on the Kinds
  * screen writes these codes and reach back.
  *
  * The Admin holds only set-up and staff: the admin reads every record of the
@@ -191,7 +190,6 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
       "attendance.see",
       "marks.see_published",
       "health.manage",
-      "remarks.write",
       "notices.send",
       "documents.capture",
       "tasks.review",
@@ -212,7 +210,6 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
       "attendance.see",
       "marks.enter",
       "health.manage",
-      "remarks.write",
       "notices.send",
       "documents.capture",
     ],
@@ -224,7 +221,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     name: "Counsellor",
     description:
       "Counsellor and wellness teacher, career counsellor, special educator: every child's details, family, attendance, published marks and health; no marks entry.",
-    codes: ["pupils.details", "pupils.family", "attendance.see", "marks.see_published", "health.manage", "remarks.write"],
+    codes: ["pupils.details", "pupils.family", "attendance.see", "marks.see_published", "health.manage"],
     reach: "school",
   },
   {

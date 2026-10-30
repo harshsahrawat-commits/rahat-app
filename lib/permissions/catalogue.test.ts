@@ -35,12 +35,7 @@ const NOTICES = readFileSync(
   "utf8",
 );
 // Remarks (20261030130000): "Write remarks about children for their
-// parent-teacher meetings", added to the Principal, Teacher and Counsellor
-// kinds.
-const REMARKS = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20261030130000_remarks.sql"),
-  "utf8",
-);
+// parent-teacher meetings", which no kind holds yet.
 const ADDED_SINCE = ["notices.send", "remarks.write"];
 const withoutAdded = (codes: readonly string[]) => codes.filter((c) => !ADDED_SINCE.includes(c));
 
@@ -214,12 +209,6 @@ describe("the default kinds", () => {
     const added = NOTICES.match(/set codes = k\.codes \|\| array\['notices\.send'\]\s+where k\.built_in_key in \(([^)]*)\)/)?.[1] ?? "";
     expect([...added.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(
       DEFAULT_KINDS.filter((k) => k.codes.includes("notices.send")).map((k) => k.key),
-    );
-    // And every school's copy of the kinds that hold "Write remarks about
-    // children" by default gained that.
-    const remarks = REMARKS.match(/set codes = k\.codes \|\| array\['remarks\.write'\]\s+where k\.built_in_key in \(([^)]*)\)/)?.[1] ?? "";
-    expect([...remarks.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(
-      DEFAULT_KINDS.filter((k) => k.codes.includes("remarks.write")).map((k) => k.key),
     );
   });
 
