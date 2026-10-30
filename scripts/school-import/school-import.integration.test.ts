@@ -10,7 +10,7 @@
 // Self-skips when RLS_TEST_DATABASE_URL is unset, so `npm test` stays green
 // with no database; `npm run test:rls` and the CI job set it.
 
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
@@ -376,6 +376,20 @@ dbDescribe("school:import", () => {
     const { dir, edit } = copyOfMini("later-school");
     // The package names no current session: the loading day's is current.
     edit("sessions", (r) => ({ ...r, current: undefined }));
+    // Kabir is exempt from EVS twice in 4-A: in November, and from 15 December to 15 January.
+    const kabir = { child: "ch-04", session: "s25", subject: "evs", exempt: true };
+    appendFileSync(
+      join(dir, "subject_choices.jsonl"),
+      [
+        { id: "sc-ch-04-evs-1", ...kabir, from: "2025-11-01", to: "2025-11-30" },
+        { id: "sc-ch-04-evs-2", ...kabir, from: "2025-12-15", to: "2026-01-15" },
+      ]
+        .map((r) => JSON.stringify(r) + "\n")
+        .join(""),
+    );
+    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    manifest.files.subject_choices += 2;
+    writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
     // The Hindi test of 28 October is published on 2 November, and its
     // marks do not say when they were given.
     edit("tests", (r) => (r.id === "tst-26-5-hin" ? { ...r, published_at: "2026-11-02T10:00:00+05:30", published_by: "st-t3" } : r));
@@ -392,7 +406,8 @@ dbDescribe("school:import", () => {
       value("select a.name as v from public.schools s join public.academic_sessions a on a.id = s.current_session_id where s.id = $1", [later]);
 
     // Loaded to 15 November 2025 first: the children's places in 4-A are
-    // current, and Vihaan's and Diya's exemptions from EVS, from 1 December, wait.
+    // current, Kabir's first exemption is in and still open, and the
+    // exemptions from 1 December on wait.
     expect((await importPackage(db, dir, { upTo: "2025-11-15" })).problems).toEqual([]);
     expect(await current()).toBe("2025-26");
     const second = await importPackage(db, dir, { upTo: UP_TO });
@@ -404,6 +419,15 @@ dbDescribe("school:import", () => {
       { source: "section_default", status: "active", f: "2026-04-01", t: null },
     ]);
     expect(await subjectLines(later, "Diya Mini", "EVS")).toEqual(DIYA_EVS);
+    // Kabir's first exemption ended before his second began.
+    expect(await subjectLines(later, "Kabir Mini", "EVS")).toEqual([
+      { source: "section_default", status: "active", f: "2025-04-01", t: "2025-10-31" },
+      { source: "chosen", status: "exempt", f: "2025-11-01", t: "2025-11-30" },
+      { source: "section_default", status: "active", f: "2025-12-01", t: "2025-12-14" },
+      { source: "chosen", status: "exempt", f: "2025-12-15", t: "2026-01-15" },
+      { source: "section_default", status: "active", f: "2026-01-16", t: "2026-03-31" },
+      { source: "section_default", status: "active", f: "2026-04-01", t: null },
+    ]);
     // The Hindi marks count as given on 2 November, after this loading day.
     expect((await hindiMarks()).rows).toEqual([]);
     expect(counts(second).marks).toEqual([30, 0, 11, 0]);
