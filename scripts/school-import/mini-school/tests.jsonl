@@ -1,0 +1,5 @@
+{"id":"tst-25-mat","group":"g-s25-4a-mat","term":"Term II","name":"Annual examination","part":"theory","max_marks":80,"held_on":"2026-03-02","published_at":"2026-03-10T16:00:00+05:30","published_by":"st-t1","shared_at":"2026-03-12T10:00:00+05:30","shared_by":"st-t1"}
+{"id":"tst-26-5-mat","group":"g-s26-5a-mat","term":"Term I","name":"Periodic test 1","part":"theory","max_marks":20,"held_on":"2026-07-15","marks_due_on":"2026-07-22","published_at":"2026-07-20T15:30:00+05:30","published_by":"st-t1","shared_at":"2026-07-21T09:00:00+05:30","shared_by":"st-t1"}
+{"id":"tst-26-4-eng","group":"g-s26-4a-eng","term":"Term I","name":"Periodic test 1","part":"theory","max_marks":20,"held_on":"2026-07-16","marks_due_on":"2026-07-23","published_at":"2026-07-22T14:00:00+05:30","published_by":"st-t2"}
+{"id":"tst-26-5-hin","group":"g-s26-5-hin","term":"Term II","name":"Periodic test 2","part":"oral","max_marks":10,"held_on":"2026-10-28","marks_due_on":"2026-11-04"}
+{"id":"tst-26-5-mat2","group":"g-s26-5a-mat","term":"Term II","name":"Periodic test 2","part":"theory","max_marks":20,"held_on":"2026-12-07"}

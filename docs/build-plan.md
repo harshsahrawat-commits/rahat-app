@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-30 at 6de35ac
+verified: 2026-10-30 at 2e1951d
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -296,7 +296,11 @@ mapping from the package's ids to Rahat's so a re-run is safe
   hold once group 1 is built (staff, sessions, Classes, Sections, subjects,
   teaching, children and their places, families, attendance, tests and marks,
   remarks, notices, the calendar); local-only sign-ins for a handful of NextGen
-  staff; the test-bank format the five gates share.
+  staff and about six NextGen families (the owner, 30 October 2026); the
+  test-bank format the five gates share. The school's shape loads in full, the
+  day-by-day records only up to the day of loading (the owner, 30 October 2026).
+  Built so far: the import format (`docs/school-import-format.md`), `school:check`,
+  `school:create` and the mini package.
 - **Second half** (step 6): each remaining family as its screens arrive: clubs
   and houses (NextGen has four houses), timetable, leave, PTM, fees, transport,
   reports.

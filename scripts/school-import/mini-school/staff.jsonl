@@ -1,0 +1,6 @@
+{"id":"st-pri","full_name":"Meena Kapoor Mini","kind":"principal","designation":"Principal","joined_on":"2015-04-01","email":"principal@mini-school.test"}
+{"id":"st-t1","full_name":"Ravi Iyer Mini","kind":"teacher","designation":"PRT","joined_on":"2019-04-01","phone":"9800000101"}
+{"id":"st-t2","full_name":"Sunita Rao Mini","kind":"teacher","designation":"PRT","joined_on":"2020-07-01"}
+{"id":"st-t3","full_name":"Arjun Mehta Mini","kind":"teacher","designation":"Language Teacher","joined_on":"2026-04-01"}
+{"id":"st-off","full_name":"Kiran Das Mini","kind":"office","designation":"Admissions Clerk","joined_on":"2018-06-01"}
+{"id":"st-gar","full_name":"Bhola Ram Mini","kind":"support","designation":"Gardener","joined_on":"2010-04-01","left_on":"2026-06-30"}
