@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import { matchChild, nameKey, readSpokenMarks, type SheetChild, type SpokenEntry } from "./spoken-marks";
+
+// A Section with the names that make spoken marks hard: two Aaravs, a surname
+// shared by two children, names with several common spellings, and two short
+// names one letter apart.
+const SHEET: SheetChild[] = [
+  { studentId: "aarav-s", name: "Aarav Sharma", rollNo: "3" },
+  { studentId: "harsh", name: "Harsh Verma", rollNo: "8" },
+  { studentId: "lakshmi", name: "Lakshmi Venkataraman", rollNo: "11" },
+  { studentId: "mohammed", name: "Mohammed Faiz", rollNo: "12" },
+  { studentId: "priya-s", name: "Priya Sharma", rollNo: "14" },
+  { studentId: "aarav-g", name: "Aarav Gupta", rollNo: "17" },
+  { studentId: "riya", name: "Riya Kaur", rollNo: "19" },
+  { studentId: "sakshi", name: "Sakshi Iyer", rollNo: "21" },
+  { studentId: "viraj", name: "Viraj Singh", rollNo: "24" },
+  { studentId: "siddharth", name: "Siddharth Rao", rollNo: "07" },
+];
+
+/** Each mark entry as "child: mark", or what went wrong, for short expectations. */
+function said(transcript: string, max = 50): string[] {
+  return readSpokenMarks(transcript, SHEET, max).entries.map((e: SpokenEntry) => {
+    if (e.kind !== "mark") return e.kind;
+    const who = e.match.kind === "one" ? e.match.studentId : e.match.kind === "several" ? `which of ${e.match.studentIds.join("/")}` : "nobody";
+    return `${who}: ${e.mark}${e.problem ? ` (${e.problem})` : ""}`;
+  });
+}
+
+describe("marks spoken over a sheet", () => {
+  it("reads a name and a mark at a time, with or without commas (the owner's example, 30 October 2026)", () => {
+    const sheet: SheetChild[] = [
+      { studentId: "aarav", name: "Aarav Sharma", rollNo: "1" },
+      { studentId: "harsh", name: "Harsh Verma", rollNo: "2" },
+      { studentId: "viraj", name: "Viraj Singh", rollNo: "3" },
+      { studentId: "sakshi", name: "Sakshi Iyer", rollNo: "4" },
+    ];
+    const read = (t: string) => readSpokenMarks(t, sheet, 50).entries.map((e) => (e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}` : e.kind));
+    expect(read("Aarav: 42, Harsh: 43, Viraj: 40, Sakshi: 50")).toEqual(["aarav 42", "harsh 43", "viraj 40", "sakshi 50"]);
+    expect(read("aarav forty two harsh forty-three viraj forty sakshi fifty")).toEqual(["aarav 42", "harsh 43", "viraj 40", "sakshi 50"]);
+  });
+
+  it("reads the numbers a teacher says: words, digits, half and quarter marks, full marks, zero", () => {
+    expect(said("Harsh forty two and a half")).toEqual(["harsh: 42.5"]);
+    expect(said("Harsh 42 point 5")).toEqual(["harsh: 42.5"]);
+    expect(said("Harsh twelve point two five")).toEqual(["harsh: 12.25"]);
+    expect(said("Harsh 12 and a quarter")).toEqual(["harsh: 12.25"]);
+    expect(said("Harsh seventeen")).toEqual(["harsh: 17"]);
+    expect(said("Harsh one hundred", 100)).toEqual(["harsh: 100"]);
+    expect(said("Harsh full marks", 25)).toEqual(["harsh: 25"]);
+    expect(said("Harsh zero")).toEqual(["harsh: 0"]);
+  });
+
+  it("marks a child absent", () => {
+    expect(said("Viraj absent, Sakshi was absent")).toEqual(["viraj: absent", "sakshi: absent"]);
+  });
+
+  it("ignores what is said around a mark: 'got', 'marks', 'out of 50', '42/50', 'and', 'next'", () => {
+    expect(said("Harsh got 42 marks out of 50 and next Viraj 40")).toEqual(["harsh: 42", "viraj: 40"]);
+    expect(said("Harsh 42/50, Viraj 40 upon 50")).toEqual(["harsh: 42", "viraj: 40"]);
+  });
+
+  it("never fills a mark for two children: a shared first name or surname asks which", () => {
+    expect(said("Aarav 42")).toEqual(["which of aarav-s/aarav-g: 42"]);
+    expect(said("Sharma 30")).toEqual(["which of aarav-s/priya-s: 30"]);
+    expect(said("Aarav Sharma 42, Aarav Gupta 39")).toEqual(["aarav-s: 42", "aarav-g: 39"]);
+  });
+
+  it("takes the surname first, as many registers are read", () => {
+    expect(said("Gupta Aarav 39")).toEqual(["aarav-g: 39"]);
+  });
+
+  it("finds a child by roll number, said in words or digits", () => {
+    expect(said("roll 17, 39")).toEqual(["aarav-g: 39"]);
+    expect(said("roll number seventeen thirty nine")).toEqual(["aarav-g: 39"]);
+    expect(said("roll seven 45")).toEqual(["siddharth: 45"]);
+    expect(said("roll 99 45")).toEqual(["nobody: 45"]);
+  });
+
+  it("accepts the common spellings of an Indian name, whichever the speech service writes", () => {
+    expect(said("Arav Gupta 39")).toEqual(["aarav-g: 39"]);
+    expect(said("Laxmi 44")).toEqual(["lakshmi: 44"]);
+    expect(said("Sidharth 45")).toEqual(["siddharth: 45"]);
+    expect(said("Saakshi 50")).toEqual(["sakshi: 50"]);
+  });
+
+  it("accepts a one-letter slip only on a longer name, and only when one child fits", () => {
+    expect(said("Mohammad Faiz 33")).toEqual(["mohammed: 33"]);
+    // Riya is on the sheet, Diya is not: four letters is too short to guess.
+    expect(said("Diya 40")).toEqual(["nobody: 40"]);
+  });
+
+  it("reads a child's name as a name even when it sounds like a number", () => {
+    const sheet: SheetChild[] = [...SHEET, { studentId: "neel", name: "Neel Joshi", rollNo: "30" }];
+    const entries = readSpokenMarks("Nil 42, Harsh nil", sheet, 50).entries;
+    expect(entries.map((e) => (e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}` : e.kind))).toEqual(["neel 42", "harsh 0"]);
+  });
+
+  it("fills nothing for a name that is not on the sheet", () => {
+    expect(said("Rohan 30")).toEqual(["nobody: 30"]);
+  });
+
+  it("flags a mark that the sheet would refuse if typed, with the same reason", () => {
+    expect(said("Sakshi 55")).toEqual(["sakshi: 55 (over_max)"]);
+    expect(said("Sakshi forty point one two five")).toEqual(["sakshi: 40.125 (too_precise)"]);
+  });
+
+  it("hears 'undo' and 'scratch that'", () => {
+    expect(said("Harsh 42 undo Harsh 44")).toEqual(["harsh: 42", "undo", "harsh: 44"]);
+    expect(said("Viraj 40 scratch that")).toEqual(["viraj: 40", "undo"]);
+  });
+
+  it("reports a number with no name as unclear, never as a mark", () => {
+    expect(said("42")).toEqual(["unclear"]);
+  });
+
+  it("keeps a name still waiting for its mark, for the next stretch of speech", () => {
+    const first = readSpokenMarks("Viraj 40, Harsh", SHEET, 50);
+    expect(first.entries).toHaveLength(1);
+    expect(first.leftover).toBe("harsh");
+    const next = readSpokenMarks(`${first.leftover} 43`, SHEET, 50);
+    expect(next.entries).toEqual([{ kind: "mark", heard: "harsh 43", match: { kind: "one", studentId: "harsh" }, mark: "43", problem: null }]);
+    expect(readSpokenMarks("Viraj 40 and", SHEET, 50).leftover).toBe("");
+  });
+});
+
+describe("a name's sound", () => {
+  it("is the same for the spellings an Indian name is commonly written in", () => {
+    expect(nameKey("Aarav")).toBe(nameKey("Arav"));
+    expect(nameKey("Preeti")).toBe(nameKey("Priti"));
+    expect(nameKey("Pooja")).toBe(nameKey("Puja"));
+    expect(nameKey("Lakshmi")).toBe(nameKey("Laxmi"));
+    expect(nameKey("Smitha")).toBe(nameKey("Smita"));
+    expect(nameKey("Ashwin")).toBe(nameKey("Ashvin"));
+    expect(nameKey("Ishaan")).toBe(nameKey("Ishan"));
+    expect(nameKey("Riya")).not.toBe(nameKey("Diya"));
+  });
+
+  it("a child named only by a roll number with no name words is that roll's child", () => {
+    expect(matchChild({ words: [], rollNo: 3 }, SHEET)).toEqual({ kind: "one", studentId: "aarav-s" });
+    expect(matchChild({ words: [], rollNo: null }, SHEET)).toEqual({ kind: "none" });
+  });
+});
