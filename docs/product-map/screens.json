@@ -6553,7 +6553,7 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "The group's teacher who enters marks, while the test is being marked and after; the seed has no tests, so the map's screenshots have none to open",
+     "note": "The group's teacher who enters marks, while the test is being marked and after; the seed has no tests, so the map's screenshots open one only when a test has been added first",
      "at": "app/[school]/marks/tests/[testId]/page.tsx:56",
      "text": "if (!found) notFound();"
     },
