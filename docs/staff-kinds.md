@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-30 at 700f1ed
+verified: 2026-10-30 at fb8a4de
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -119,6 +119,7 @@ health from them, and the screens ask the database which codes a person holds.
 | `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
 | `marks.see_published` | See marks once the teacher has published them | by reach |
 | `health.manage` | See and record children's health information | by reach |
+| `remarks.write` | Write remarks about children for their parent-teacher meetings | by reach: the children a teacher teaches or looks after, every child for a `school` kind; a subject remark names only a subject the writer teaches the child. The child's Class teacher shares her Section's remarks after the meeting, and only then do parents read them. In the catalogue since 30 October 2026 (migration `20261030130000`); no kind holds it yet: the Principal, Teacher and Counsellor kinds gain it with the remarks screens, after an app that knows the tick is deployed, so the app deployed before never meets a tick it cannot save. No screen writes remarks yet |
 | `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), written on "Write a notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210) |
 | `reports.issue`, `fees.manage`, `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |

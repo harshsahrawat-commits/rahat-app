@@ -67,6 +67,18 @@ export const PERMISSIONS = [
   { code: "marks.enter", sentence: "Add tests and enter marks for the groups they teach, and publish them.", byReach: true },
   { code: "marks.see_published", sentence: "See marks once the teacher has published them.", byReach: true },
   { code: "health.manage", sentence: "See and record children's health information.", byReach: true },
+  // A teacher's word about a child for the family, written before the
+  // parent-teacher meeting and kept as it was once the Class teacher shares it
+  // there (docs/school-architecture.md, "Remarks are permanent once shared";
+  // the owner, 30 October 2026). The database holds remarks since migration
+  // 20261030130000; the screens, and the tick in the Principal, Teacher and
+  // Counsellor kinds, come in the next pull request of the remarks flow.
+  {
+    code: "remarks.write",
+    sentence: "Write remarks about children for their parent-teacher meetings.",
+    byReach: true,
+    notBuilt: "No screen writes remarks yet.",
+  },
   // Reach follows responsibility (docs/build-plan.md, decision 6): the whole
   // school for a kind that reaches every child, an in-charge's Classes, a
   // Class teacher's Section, the teaching groups a teacher teaches, and one

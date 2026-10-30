@@ -34,7 +34,9 @@ const NOTICES = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261029180000_notices.sql"),
   "utf8",
 );
-const ADDED_SINCE = ["notices.send"];
+// Remarks (20261030130000): "Write remarks about children for their
+// parent-teacher meetings", which no kind holds yet.
+const ADDED_SINCE = ["notices.send", "remarks.write"];
 const withoutAdded = (codes: readonly string[]) => codes.filter((c) => !ADDED_SINCE.includes(c));
 
 // Every migration, oldest first, to find the one that defines a function last.
@@ -118,6 +120,8 @@ describe("the permission catalogue", () => {
     const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
     expect(notBuilt).toEqual([
       "pupils.place",
+      // Until the remarks screens (the remarks flow's second pull request).
+      "remarks.write",
       "documents.capture",
       "tasks.review",
       "reports.issue",
@@ -130,7 +134,7 @@ describe("the permission catalogue", () => {
   it("limits a teacher's ticks to the children in her care, except attendance", () => {
     expect(permission("attendance.mark")!.byReach).toBeUndefined();
     expect(permission("attendance.see")!.byReach).toBeUndefined();
-    for (const code of ["pupils.details", "pupils.family", "marks.see_published", "health.manage", "notices.send"]) {
+    for (const code of ["pupils.details", "pupils.family", "marks.see_published", "health.manage", "notices.send", "remarks.write"]) {
       expect(permission(code)!.byReach, code).toBe(true);
     }
   });
