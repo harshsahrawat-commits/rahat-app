@@ -263,8 +263,10 @@ after the parent-teacher meeting).
   out stays unpublished, so a later run of the put-right package can still give that mark and
   then publishes it. In the same way a register line, a test's publishing and sharing, and a
   notice wait while the member of staff who marked, published or shared it, or anyone the notice
-  reached, is left out. Records are written 500 to
-  a transaction, and the register and marks 5,000 to a statement.
+  reached, is left out; a group stays open while a teacher, a child's choice of it or a place in
+  its Section is left out; and a child who left keeps their admission open while one of their
+  places is. Records are written 500 to a transaction, and the register and marks 5,000 to a
+  statement.
 - **Nobody is signed in.** The loader is a direct connection to the database, so the guards keep
   the moments a package gives, as they already do for who marked a register and when a test was
   published; with a sign-in, the same guards stamp the time of the change. Migration

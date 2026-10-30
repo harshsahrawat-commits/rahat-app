@@ -695,9 +695,17 @@ async function loadChildren(L) {
   );
 
   // Children who left by the loading day: their admission closes, as
-  // withdraw_student closes it, once their places are ended.
+  // withdraw_student closes it, once their places are in and ended. One with
+  // a place left out stays open: a place goes only into an open admission,
+  // so a later run can still bring it in.
   const leaving = (L.records.children ?? [])
-    .filter((r) => r.left_on && r.left_on <= U && L.ref("admissions", r.id))
+    .filter(
+      (r) =>
+        r.left_on &&
+        r.left_on <= U &&
+        L.ref("admissions", r.id) &&
+        (placesOf.get(r.id) ?? []).every((p) => p.from > U || L.ref("places", p.id)),
+    )
     .map((r) => ({ key: r.id, r }));
   await eachLoaded(L, "children", leaving, async (r) => {
     await L.db.query(
@@ -727,9 +735,37 @@ async function loadChildren(L) {
   L.tally("subject_choices").loaded += inNewPlaces.size;
 
   // Groups close once their teachers and children are in: a closed group
-  // takes no new teacher or child.
+  // takes no new teacher or child, so one stays open while a teacher, a
+  // child's choice of it, or a place in a whole-Section group's Section is
+  // left out, for a later run to bring in.
+  /** @type {Map<string, Array<[string, string]>>} group → the records that join it */
+  const joining = new Map();
+  const joins = (/** @type {string} */ group, /** @type {string} */ kind, /** @type {string} */ id) => {
+    const list = joining.get(group) ?? [];
+    list.push([kind, id]);
+    joining.set(group, list);
+  };
+  for (const t of L.records.teaching ?? []) joins(t.group, "teaching", t.id);
+  for (const c of L.records.subject_choices ?? []) {
+    if (c.group && c.from <= U && !L.childWaits(c.child)) joins(c.group, "subject_choices", c.id);
+  }
+  /** @type {Map<string, string[]>} Section → its whole-Section groups */
+  const wholeSection = new Map();
+  for (const g of L.records.groups ?? []) {
+    if (g.kind !== "whole_section") continue;
+    for (const sec of g.sections ?? []) wholeSection.set(sec, [...(wholeSection.get(sec) ?? []), g.id]);
+  }
+  for (const p of L.records.places ?? []) {
+    if (p.from <= U && !L.childWaits(p.child)) for (const g of wholeSection.get(p.section) ?? []) joins(g, "places", p.id);
+  }
   const closing = (L.records.groups ?? [])
-    .filter((r) => r.closed_on && r.closed_on <= U && L.ref("groups", r.id))
+    .filter(
+      (r) =>
+        r.closed_on &&
+        r.closed_on <= U &&
+        L.ref("groups", r.id) &&
+        (joining.get(r.id) ?? []).every(([kind, id]) => L.ref(kind, id)),
+    )
     .map((r) => ({ key: r.id, r }));
   await eachLoaded(L, "groups", closing, async (r) => {
     await L.db.query("update public.teaching_groups set closed_on = $2 where id = $1 and closed_on is null", [

@@ -283,7 +283,7 @@ dbDescribe("school:import", () => {
                 select min(r.at) from public.assessment_releases r where r.assessment_id = a.id and r.step = 'shared'
               ) as corrected
          from public.marks m join public.assessments a on a.id = m.assessment_id
-        where a.school_id = $1 and a.conducted_on = '2026-07-15'
+        where a.school_id = $1 and a.conducted_on = '2026-07-15' and m.obtained_marks is not null
         order by corrected desc, m.student_id
         limit 2`,
       [school],
@@ -447,7 +447,9 @@ dbDescribe("school:import", () => {
   });
 
   it("keeps what a member of staff left out did waiting until they are in", async () => {
-    const { dir } = copyOfMini("notice-school");
+    const { dir, edit } = copyOfMini("notice-school");
+    // 4-A's English group, which she teaches, closed on 15 October.
+    edit("groups", (r) => (r.id === "g-s26-4a-eng" ? { ...r, closed_on: "2026-10-15" } : r));
     const staff = join(dir, "staff.jsonl");
     // Sunita's post title belongs to the Principal, so she is left out.
     writeFileSync(
@@ -474,6 +476,14 @@ dbDescribe("school:import", () => {
            from public.schools s where s.slug = 'notice-school'`,
       );
     expect((await sunita()).rows).toEqual([{ notice: null, published_by: null, marked: 0 }]);
+    // Her group stays open, so she can still be given it.
+    const english = () =>
+      db.query(
+        `select g.closed_on::text as closed, (select count(*)::int from public.teaching_assignments ta where ta.teaching_group_id = g.id) as teachers
+           from public.import_records ir join public.teaching_groups g on g.id = ir.rahat_id join public.schools s on s.id = ir.school_id
+          where s.slug = 'notice-school' and ir.kind = 'groups' and ir.source_id = 'g-s26-4a-eng'`,
+      );
+    expect((await english()).rows).toEqual([{ closed: null, teachers: 0 }]);
 
     // Put right, the next run brings in all she did.
     cpSync(join(MINI, "staff.jsonl"), staff);
@@ -481,6 +491,42 @@ dbDescribe("school:import", () => {
     expect(again.problems).toEqual([]);
     expect(counts(again).notices).toEqual([1, 2, 1, 0]);
     expect((await sunita()).rows).toEqual([{ notice: 3, published_by: "Sunita Rao Mini", marked: 116 }]);
+    expect((await english()).rows).toEqual([{ closed: "2026-10-15", teachers: 1 }]);
+  });
+
+  it("keeps a child's admission open while one of their places is left out", async () => {
+    const { dir, edit } = copyOfMini("held-school");
+    // Ayaan, who left on 31 August, has a place in 5-A that starts before
+    // his place in 4-A ends.
+    edit("places", (r) => (r.id === "p-ch-10-26" ? { ...r, from: "2026-03-25" } : r));
+    const school = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@held-school.test"]))).schoolId;
+    const places = (child: string) =>
+      db.query(
+        `select e.valid_from::text as f, e.valid_to::text as t from public.enrollments e join public.students s on s.id = e.student_id
+          where s.school_id = $1 and s.full_name = $2 order by e.valid_from`,
+        [school, child],
+      );
+    const leftOn = (child: string) =>
+      value(
+        `select a.left_on::text as v from public.student_admissions a join public.students s on s.id = a.student_id
+          where s.school_id = $1 and s.full_name = $2`,
+        [school, child],
+      );
+
+    const first = await importPackage(db, dir, { upTo: UP_TO });
+    expect(first.problems).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "places", key: "p-ch-10-26" })]));
+    // His admission stays open, so the place can still go in.
+    expect((await places("Ayaan Mini")).rows).toEqual([{ f: "2025-04-01", t: "2026-03-31" }]);
+    expect(await leftOn("Ayaan Mini")).toBe(null);
+
+    // Put right, the next run brings it in and then closes the admission.
+    cpSync(join(MINI, "places.jsonl"), join(dir, "places.jsonl"));
+    expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
+    expect((await places("Ayaan Mini")).rows).toEqual([
+      { f: "2025-04-01", t: "2026-03-31" },
+      { f: "2026-04-01", t: "2026-08-31" },
+    ]);
+    expect(await leftOn("Ayaan Mini")).toBe("2026-08-31");
   });
 
   it("refuses a package with problems, before writing anything", async () => {
