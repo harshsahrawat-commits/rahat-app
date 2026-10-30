@@ -2516,9 +2516,223 @@ export type Database = {
           },
         ]
       }
+      notice_recipients: {
+        Row: {
+          done_at: string | null
+          done_by: string | null
+          id: string
+          notice_id: string
+          on_rahat: boolean
+          replied_at: string | null
+          replied_by: string | null
+          reply_text: string | null
+          school_id: string
+          staff_id: string | null
+          student_id: string | null
+        }
+        Insert: {
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          notice_id: string
+          on_rahat: boolean
+          replied_at?: string | null
+          replied_by?: string | null
+          reply_text?: string | null
+          school_id: string
+          staff_id?: string | null
+          student_id?: string | null
+        }
+        Update: {
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          notice_id?: string
+          on_rahat?: boolean
+          replied_at?: string | null
+          replied_by?: string | null
+          reply_text?: string | null
+          school_id?: string
+          staff_id?: string | null
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_recipients_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_recipients_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notice_recipients_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_recipients_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      notices: {
+        Row: {
+          asks_reply: boolean
+          audience: string
+          audience_label: string
+          body: string
+          class_level_ids: string[] | null
+          due_on: string | null
+          id: string
+          lead_days: number | null
+          level: string
+          level_by: string
+          level_confidence: number | null
+          level_decided_at: string
+          level_fell_back: boolean
+          level_model: string | null
+          no_sign_in_count: number
+          recipient_count: number
+          request_key: string
+          school_id: string
+          section_id: string | null
+          sender_name: string
+          sender_staff_id: string | null
+          sender_urgent: boolean
+          sender_user_id: string | null
+          sent_at: string
+          sent_on: string
+          student_id: string | null
+          subject_id: string | null
+          teaching_group_id: string | null
+          title: string
+          withdrawn_at: string | null
+        }
+        Insert: {
+          asks_reply?: boolean
+          audience: string
+          audience_label: string
+          body?: string
+          class_level_ids?: string[] | null
+          due_on?: string | null
+          id?: string
+          lead_days?: number | null
+          level: string
+          level_by?: string
+          level_confidence?: number | null
+          level_decided_at?: string
+          level_fell_back?: boolean
+          level_model?: string | null
+          no_sign_in_count?: number
+          recipient_count: number
+          request_key: string
+          school_id: string
+          section_id?: string | null
+          sender_name: string
+          sender_staff_id?: string | null
+          sender_urgent?: boolean
+          sender_user_id?: string | null
+          sent_at?: string
+          sent_on?: string
+          student_id?: string | null
+          subject_id?: string | null
+          teaching_group_id?: string | null
+          title: string
+          withdrawn_at?: string | null
+        }
+        Update: {
+          asks_reply?: boolean
+          audience?: string
+          audience_label?: string
+          body?: string
+          class_level_ids?: string[] | null
+          due_on?: string | null
+          id?: string
+          lead_days?: number | null
+          level?: string
+          level_by?: string
+          level_confidence?: number | null
+          level_decided_at?: string
+          level_fell_back?: boolean
+          level_model?: string | null
+          no_sign_in_count?: number
+          recipient_count?: number
+          request_key?: string
+          school_id?: string
+          section_id?: string | null
+          sender_name?: string
+          sender_staff_id?: string | null
+          sender_urgent?: boolean
+          sender_user_id?: string | null
+          sent_at?: string
+          sent_on?: string
+          student_id?: string | null
+          subject_id?: string | null
+          teaching_group_id?: string | null
+          title?: string
+          withdrawn_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notices_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notices_sender_staff_id_school_id_fkey"
+            columns: ["sender_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notices_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notices_subject_id_school_id_fkey"
+            columns: ["subject_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notices_teaching_group_id_school_id_fkey"
+            columns: ["teaching_group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       person_state: {
         Row: {
           created_at: string
+          hides_school_news: boolean
           last_seen_at: string
           new_since: string | null
           school_id: string
@@ -2527,6 +2741,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          hides_school_news?: boolean
           last_seen_at?: string
           new_since?: string | null
           school_id: string
@@ -2535,6 +2750,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          hides_school_news?: boolean
           last_seen_at?: string
           new_since?: string | null
           school_id?: string
@@ -4192,6 +4408,10 @@ export type Database = {
         Args: { p_code_hash: string; p_question: string; p_reference: string; p_slug: string }
         Returns: string
       }
+      // Called only inside send_notice() (no grant to anyone).
+      audience_children: { Args: { p_audience: string; p_targets: string[]; s: string }; Returns: string[] }
+      // Called only inside send_notice() (no grant to anyone).
+      audience_staff: { Args: { p_audience: string; p_targets: string[]; s: string }; Returns: string[] }
       auth_account_exists: { Args: { addr: string }; Returns: boolean }
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
@@ -4338,6 +4558,7 @@ export type Database = {
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
       is_school_staff: { Args: { s: string }; Returns: boolean }
+      mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       move_student: {
         Args: {
           p_enrollment_id: string
@@ -4420,6 +4641,57 @@ export type Database = {
       // Kept by hand as nullable: before a person's first visit has ended
       // there is no start for the "New" tags (migration 20261027120000).
       note_visit: { Args: { p_school_id: string }; Returns: string | null }
+      // Called only inside the notices' functions (no grant to anyone).
+      notice_audience_label: {
+        Args: { p_audience: string; p_targets: string[]; s: string }
+        Returns: string
+      }
+      // Kept by hand: target_id is empty for the whole school and all staff;
+      // Postgres records no nullability for a RETURNS TABLE column.
+      notice_audiences: {
+        Args: { s: string }
+        Returns: {
+          audience: string
+          label: string
+          sort_order: number
+          target_id: string | null
+        }[]
+      }
+      // Kept by hand as nullable: a child not placed in a Section today has
+      // no place, and admission numbers are optional.
+      notice_children: {
+        Args: { p_school_id: string; p_search: string }
+        Returns: {
+          admission_no: string | null
+          full_name: string
+          place: string | null
+          student_id: string
+        }[]
+      }
+      // Called only inside the notices' functions (no grant to anyone).
+      notice_leads_all_staff: { Args: { s: string }; Returns: boolean }
+      // Called only inside the notices' functions (no grant to anyone). Kept
+      // by hand: a row is a child's or a member of staff's, never both.
+      notice_people: {
+        Args: { p_audience: string; p_sender: string; p_targets: string[]; s: string }
+        Returns: {
+          on_rahat: boolean
+          staff_id: string | null
+          student_id: string | null
+        }[]
+      }
+      notice_reach: {
+        Args: { p_audience: string; p_school_id: string; p_targets: string[] }
+        Returns: {
+          no_sign_in_count: number
+          recipient_count: number
+        }[]
+      }
+      // Called only inside the notices' functions (no grant to anyone).
+      notice_sections: { Args: { s: string }; Returns: string[] }
+      // Called only inside the notices' functions (no grant to anyone).
+      notice_whole_school: { Args: { s: string }; Returns: boolean }
+      notices_i_sent: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       parent_child_attendance: {
@@ -4488,6 +4760,31 @@ export type Database = {
       }
       parent_confirm_child: { Args: { sch: string; stu: string }; Returns: boolean }
       parent_deny_links: { Args: { sch: string }; Returns: boolean }
+      // Kept by hand: the text of a withdrawn notice, a deadline, the days it
+      // takes, when replies close, Done and the reply can all be empty;
+      // Postgres records no nullability for a RETURNS TABLE column.
+      parent_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          asks_reply: boolean
+          audience_label: string
+          body: string | null
+          done_at: string | null
+          due_on: string | null
+          lead_days: number | null
+          level: string
+          notice_id: string
+          replied_at: string | null
+          replies_close_on: string | null
+          reply_text: string | null
+          school_id: string
+          sender_name: string
+          sent_at: string
+          student_id: string
+          title: string
+          withdrawn_at: string | null
+        }[]
+      }
       // Kept by hand, for the same reason as parent_children_display.
       parent_pending_confirmations: {
         Args: Record<PropertyKey, never>
@@ -4587,6 +4884,10 @@ export type Database = {
             Args: { p_at: string; p_class_level_id: string; p_method: string; p_place: string; p_scheme_id: string }
             Returns: string[]
           }
+      reply_to_notice: {
+        Args: { p_notice_id: string; p_student_id: string; p_text: string }
+        Returns: undefined
+      }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
         Args: { p_part: string; p_school_id: string; p_session_id: string; p_value: Json }
@@ -4604,10 +4905,81 @@ export type Database = {
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
+      send_notice: {
+        Args: {
+          p_asks_reply?: boolean
+          p_audience: string
+          p_body?: string
+          p_due_on?: string
+          p_lead_days?: number
+          p_request_key: string
+          p_school_id: string
+          p_targets: string[]
+          p_title: string
+          p_urgent?: boolean
+        }
+        Returns: {
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+        }[]
+      }
+      // Kept by hand as nullable: a notice may have no deadline and is
+      // rarely withdrawn.
+      sent_notices: {
+        Args: { s: string }
+        Returns: {
+          asks_reply: boolean
+          audience: string
+          audience_label: string
+          done_count: number
+          due_on: string | null
+          level: string
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+          reply_count: number
+          sent_at: string
+          title: string
+          withdrawn_at: string | null
+        }[]
+      }
       separate_entry_twins: { Args: { p_twin_set: string }; Returns: undefined }
       set_admission_code: {
         Args: { p_code_hash: string; p_reference: string; p_replace: boolean; p_slug: string }
         Returns: Json
+      }
+      // Reachable only through the service-role client (Rahat's server records
+      // JEV's level); a typed entry here is not a grant.
+      set_notice_level: {
+        Args: {
+          p_confidence: number
+          p_fell_back: boolean
+          p_level: string
+          p_model: string
+          p_notice_id: string
+        }
+        Returns: undefined
+      }
+      // Kept by hand, for the same reason as parent_notices.
+      staff_notices: {
+        Args: { s: string }
+        Returns: {
+          audience: string
+          audience_label: string
+          body: string | null
+          done_at: string | null
+          due_on: string | null
+          for_me: boolean
+          lead_days: number | null
+          level: string
+          notice_id: string
+          sender_name: string
+          sent_at: string
+          sent_by_me: boolean
+          title: string
+          withdrawn_at: string | null
+        }[]
       }
       start_entry_list_notice: { Args: { p_list_id: string }; Returns: boolean }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
@@ -4628,6 +5000,7 @@ export type Database = {
       }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
       withdraw_student: {
         Args: { p_on: string; p_reason: string; p_student_id: string }
         Returns: undefined
