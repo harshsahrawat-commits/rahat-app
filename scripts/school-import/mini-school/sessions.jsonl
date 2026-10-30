@@ -1,0 +1,2 @@
+{"id":"s25","name":"2025-26","starts_on":"2025-04-01","ends_on":"2026-03-31","terms":[{"name":"Term I","starts_on":"2025-04-01","ends_on":"2025-09-30"},{"name":"Term II","starts_on":"2025-10-01","ends_on":"2026-03-31"}]}
+{"id":"s26","name":"2026-27","starts_on":"2026-04-01","ends_on":"2027-03-31","current":true,"terms":[{"name":"Term I","starts_on":"2026-04-01","ends_on":"2026-09-30"},{"name":"Term II","starts_on":"2026-10-01","ends_on":"2027-03-31"}]}

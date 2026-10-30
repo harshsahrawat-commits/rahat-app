@@ -1,0 +1,6 @@
+{"id":"r-ct-25-4a","staff":"st-t1","code":"class_teacher","section":"s25-4a","from":"2025-04-01","to":"2026-03-31"}
+{"id":"r-ct-26-4a","staff":"st-t2","code":"class_teacher","section":"s26-4a","from":"2026-04-01"}
+{"id":"r-ct-26-5a-1","staff":"st-t1","code":"class_teacher","section":"s26-5a","from":"2026-04-01","to":"2026-09-30","note":"Handed over for Term II"}
+{"id":"r-ct-26-5a-2","staff":"st-t3","code":"class_teacher","section":"s26-5a","from":"2026-10-01"}
+{"id":"r-exam","staff":"st-pri","code":"examination_in_charge","from":"2026-04-01"}
+{"id":"r-ic","staff":"st-pri","code":"in_charge","classes":["c4","c5"],"from":"2025-04-01"}

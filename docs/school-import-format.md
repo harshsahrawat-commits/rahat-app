@@ -1,0 +1,268 @@
+---
+purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
+read_when: Writing or changing a package, the NextGen converter, school:create or school:import
+kind: living
+verified: 2026-10-30 at 56047eb
+---
+
+# The school import format
+
+A package is a folder of plain text files that describes one school: its sessions, Classes and
+Sections, its staff and who teaches what, its children and their families, and what happened
+over the years (registers, tests and marks, remarks, notices, the calendar). Rahat's loader reads
+a package and writes it into one school in a database on the same machine, through the same
+checks the screens use.
+
+The format is Rahat's own, not NextGen's. NextGen's records reach it through a converter
+(`scripts/nextgen/to_rahat.py`), and a real school's spreadsheets can reach it the same way later
+(`docs/school-onboarding-plan.md`, phase 7). The small test school in
+`scripts/school-import/mini-school/` is a complete example, loaded by the tests.
+
+The loader is a Rahat-team tool. Nobody at a school sees it, and it refuses any database that is
+not on the machine it runs on.
+
+## The package
+
+A package is one folder holding `package.json` and one file per kind of record. Every kind but
+`sessions` and `classes` may be left out.
+
+`package.json` names the format, the school and how many records each file holds:
+
+```json
+{
+  "format": "rahat-school-import/1",
+  "source": "mini-school",
+  "school": { "name": "Mini School", "slug": "mini-school", "board": "CBSE" },
+  "files": { "sessions": 1, "classes": 2, "sections": 3 }
+}
+```
+
+- `format` is `rahat-school-import/1`. A package in any other format is refused.
+- `source` names where the records came from, in lowercase letters, digits and hyphens (`nextgen-v2`,
+  `mini-school`). The loader keeps it beside every record it writes, so two packages can load into
+  one school without their ids meeting.
+- `school` is what `school:create` makes: the name, the address in Rahat (`slug`, the first part of
+  every link: `/nextgen`), and optionally `board` and `udise_code`.
+- `files` gives the number of records in each file. The loader counts as it reads and refuses a
+  file whose count differs, so a file cut short on the way is caught.
+
+Every other file is JSON Lines: one record per line, named `<kind>.jsonl`. Every record carries
+an `id`, the package's own name for it (any text up to 200 characters, unique within its kind), and
+names other records by their ids. Rahat never shows these ids; it keeps them only to know what it
+has already loaded. Attendance and marks are the exception: there are millions of them, so they
+carry no id and are known by their child and day, or their test and child.
+
+Dates are written `2026-07-15`. Moments, when something was done, are written with their offset,
+`2026-07-15T15:00:00+05:30`. A field that is not known is left out or written `null`.
+
+## The kinds of record
+
+In the order the loader writes them. "Ref" means the id of a record of the named kind.
+
+### sessions
+
+| Field | What it holds |
+| --- | --- |
+| `id` | The session's id |
+| `name` | As the school writes it, `2026-27` |
+| `starts_on`, `ends_on` | The first and last day |
+| `current` | `true` on the session that holds today; on at most one. Without it, the session holding the loading day is current |
+| `terms` | A list of `{ "name": "Term I", "starts_on": ..., "ends_on": ... }`, inside the session and not overlapping |
+
+### classes
+
+| Field | What it holds |
+| --- | --- |
+| `id`, `name` | `Class VIII`, `Balvatika I` |
+| `short_name` | What starts every Section label: `8` for Class VIII, giving `8-B` |
+| `level` | The hidden level: 1 to 12 for Classes I to XII, zero and below for the Classes before Class I, `null` if none fits (`docs/school-architecture.md`, part 5) |
+| `order` | The Class's place in the school's list |
+
+### sections
+
+`id`, `session` (ref), `class` (ref), `name` (`B`, or `null` for a Class with one unnamed Section),
+`capacity`.
+
+### subjects
+
+`id`, `name`, `short_name`.
+
+### class_subjects
+
+Which subjects a Class studies in a session: `id`, `session`, `class`, `subject` (refs),
+`taught_to` (`whole_section`, or `by_choice` with a `choice_block` naming the choice, such as
+`Second language`). Rahat makes the "Mathematics for 8-B" teaching groups of every
+`whole_section` subject by itself, as School set-up does.
+
+### staff
+
+| Field | What it holds |
+| --- | --- |
+| `id`, `full_name` | |
+| `kind` | The kind of account, by its built-in key: `principal`, `teacher`, `counselor`, `office`, `accounts`, `medical`, `library_lab`, `transport` or `support` (`docs/staff-kinds.md`). The admin is not here: `school:create` makes the admin |
+| `designation` | The post title (`PGT`, `Early Years Teacher`). One the school does not have yet is added under the person's kind |
+| `joined_on`, `left_on` | |
+| `email`, `phone` | Optional. A phone is 10 to 15 digits |
+
+Nobody in a package can sign in. Sign-ins are made afterwards, for the few people a test needs,
+by `school:signin`.
+
+### responsibilities
+
+`id`, `staff` (ref), `code` (a responsibility Rahat or the school knows: `class_teacher`,
+`in_charge`, `head_of_department`, `examination_in_charge` and the others School set-up lists),
+`section` (ref; a Class teacher's), `classes` (refs; an in-charge's), `subject` (ref; a head of
+department's), `from`, `to`, `note`. A Section has one Class teacher on any day.
+
+### groups
+
+The teaching groups a subject is taught in.
+
+| Field | What it holds |
+| --- | --- |
+| `id`, `session`, `subject` | |
+| `kind` | `whole_section`: the group Rahat made from `class_subjects` for one Section, found by its Section and subject. `custom`: any other group, such as a second language, an elective, a practical batch |
+| `sections` | The Sections it draws from: one for `whole_section`; one or more of one Class for `custom` |
+| `name` | A `custom` group's name, `Hindi (8-A, 8-B)` |
+| `closed_on` | When the group stopped meeting, if it did |
+
+### teaching
+
+Who teaches each group: `id`, `staff`, `group` (refs), `from`, `to`, `note`.
+
+### children
+
+| Field | What it holds |
+| --- | --- |
+| `id`, `full_name`, `admission_no` | |
+| `date_of_birth`, `father_name`, `mother_name` | Optional |
+| `admitted_on`, `class_on_admission` | The admission: its date and the Class (ref) the child joined |
+| `left_on`, `leaving_reason` | When the child left the school and why, if they did |
+
+### places
+
+A child's place in a Section (Rahat's enrolment): `id`, `child`, `section` (refs), `from`, `to`,
+`ended_as` (`promoted`, `repeated`, `completed`, `withdrawn` or `section_changed`; needed with
+`to`), `roll_no`. Places of one child do not overlap. A child's whole-Section subjects follow
+their place, as on the screens.
+
+### subject_choices
+
+A child's subject beyond their Section's own: a second language, an elective, a practical batch,
+or an exemption. `id`, `child`, `session`, `subject`, `group` (refs; no group with `exempt`),
+`from`, `to`, `exempt` (`true` when the child does not take the subject).
+
+### guardians
+
+`id`, `full_name`, `phone`, `email`.
+
+### guardian_links
+
+`id`, `child`, `guardian` (refs), `relation` (`mother`, `father`, `grandmother`, ...),
+`primary_contact` (`true` for the one the school calls first), `confirmed` (`true` when the school
+knows this is the child's family; the link is marked confirmed by the parent once the parent can
+sign in).
+
+### calendar_weeks
+
+The school's ordinary week for a session: `id`, `session`, `class` (ref, or `null` for the whole
+school), `saturdays` (`all`, `none`, `second_fourth_off` or `first_third_off`).
+
+### calendar_days
+
+The days that differ from the ordinary week (`docs/build-plan.md`, the school calendar).
+
+| Field | What it holds |
+| --- | --- |
+| `id`, `session` | |
+| `kind` | `closed` (a holiday or break), `open` (a working Saturday), `exam`, `ptm` or `event` |
+| `name` | `Diwali break`, `Half-yearly examination` |
+| `starts_on`, `ends_on` | |
+| `classes` | The Classes it is for (refs); empty for the whole school |
+| `marks_due_on` | For an exam: when its marks are due |
+| `replaces` | The id of an earlier day this one moves or changes |
+| `recorded_at` | When the school wrote it down |
+| `removed_at` | When it was taken off the calendar, if it was |
+
+### attendance
+
+The register, one line per child per school day: `child` (ref), `day`, `status` (`present`,
+`absent`, `approved_leave` or `medical_leave`), `note`, `marked_by` (staff ref), `marked_at`. The
+Section is the child's place that day. Days a child was not expected (a holiday, study leave)
+have no line.
+
+### tests
+
+| Field | What it holds |
+| --- | --- |
+| `id`, `group` (ref) | |
+| `term` | The term's name in the group's session, `Term II` |
+| `name` | `Periodic test 1`, up to 80 characters |
+| `part` | The part of assessment: `theory`, `practical`, `oral`, `project` or `internal_assessment` |
+| `max_marks`, `held_on`, `marks_due_on` | |
+| `published_at`, `published_by` | When the teacher published it, and who (staff ref) |
+| `shared_at`, `shared_by` | When it was shared with parents, and who; only once published |
+
+### marks
+
+`test`, `child` (refs), `marks` (a number up to the test's maximum, or `null`), `absent` (`true`
+when the child missed it), `note`, `given_at`. A child has a mark only in a test of a group they
+were in on its day.
+
+### mark_corrections
+
+A mark changed after its test was shared, as the teacher does it: unpublish, correct, publish and
+share again. `test`, `child` (refs), `marks`, `absent`, `at`. Parents see "Corrected on".
+
+### remarks
+
+`id`, `child`, `writer` (staff ref), `subject` (ref, or `null` for a remark about the child as a
+whole), `body` (up to 2000 characters), `written_at`, `shared_at` (when parents were given it;
+after the parent-teacher meeting).
+
+### notices
+
+| Field | What it holds |
+| --- | --- |
+| `id`, `sender` (staff ref) | |
+| `title`, `body` | Up to 120 and 5000 characters |
+| `audience` | `school`, `classes`, `section` or `child` (to parents), or `staff` |
+| `classes`, `section`, `child` | Refs, for the audience that names them |
+| `recipients` | The children whose parents it reached (refs), or for `staff` the staff it reached, as they were on the day it was sent |
+| `sent_at` | |
+
+## The tools
+
+- **`npm run school:check -- <folder>`** reads a package and checks it without touching any
+  database: each kind is counted against `package.json`, every record is checked on its own (its
+  fields, their shapes, the values a field allows, dates in order), every id is unique within its
+  kind, and every reference names a record that is there. Each problem is listed with its kind,
+  line and id.
+- **`npm run school:create -- --package <folder> --admin-email <address>`** makes the school and
+  its admin's account, as a new school starts in Rahat: the school's default kinds of account, post
+  titles and responsibilities come with it, and the admin signs in by emailed code. Run again, it
+  changes nothing. `DATABASE_URL` names the database, and only one on this machine is accepted.
+- **`school:import`** writes a package into that school. It is the next part of the build
+  (`docs/build-plan.md`, step 2), and works as follows.
+
+## How the loader writes
+
+- **Kind by kind**, in the order above, each kind in one transaction. Every table's own rules
+  apply to every row, and before writing, the loader checks each record against the rules the
+  screens' own database functions enforce (a place inside its session, a mark within its test's
+  maximum, a Class teacher on the staff that day). A record that fails is listed with its kind and
+  id and left out, never forced in.
+- **It only adds.** For each record it writes, the loader keeps one row in `import_records`: the
+  package's source, the kind, the record's id and the Rahat row it became. A second run skips what
+  is already there and adds only what is missing, so a load stopped part-way is finished by
+  running it again. Attendance and marks are matched by their own child and day, or test and
+  child.
+- **What happened stops at the loading day.** The school's shape loads in full: sessions, Classes,
+  Sections, subjects, staff, who teaches what, children and their places, families and the whole
+  calendar. The day-by-day records stop at the loading day (`--up-to`, today in India unless
+  given): the register, tests held, marks, publishing and sharing, corrections, remarks and
+  notices after it wait in the package, so staff find today's work waiting as at a real school
+  (the owner, 30 October 2026). A place whose end falls after the loading day loads as current:
+  the school has not promoted the child yet.
+- **Moments are the package's own.** A test published in July 2023 shows as published in July
+  2023, and a mark shows when it was given, not when it was loaded.

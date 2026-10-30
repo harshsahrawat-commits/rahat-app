@@ -14,9 +14,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:jev": "SKIP_JEV=0 vitest run lib/notices/level.live.test.ts",
-    "test:rls": "vitest run supabase/rls.integration.test.ts",
+    "test:rls": "vitest run supabase/rls.integration.test.ts scripts/school-import/school-import.integration.test.ts",
     "migrations:checksums": "node scripts/migrations-checksums.mjs",
-    "wipe:test-data": "node scripts/wipe-school-data.mjs"
+    "wipe:test-data": "node scripts/wipe-school-data.mjs",
+    "school:check": "node scripts/school-import/school-check.mjs",
+    "school:create": "node scripts/school-import/school-create.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",

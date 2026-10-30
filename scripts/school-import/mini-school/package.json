@@ -1,0 +1,33 @@
+{
+  "format": "rahat-school-import/1",
+  "source": "mini-school",
+  "school": {
+    "name": "Mini School",
+    "slug": "mini-school",
+    "board": "CBSE"
+  },
+  "files": {
+    "sessions": 2,
+    "classes": 2,
+    "sections": 3,
+    "subjects": 5,
+    "class_subjects": 11,
+    "staff": 6,
+    "responsibilities": 6,
+    "groups": 11,
+    "teaching": 11,
+    "children": 21,
+    "places": 31,
+    "subject_choices": 11,
+    "guardians": 39,
+    "guardian_links": 41,
+    "calendar_weeks": 2,
+    "calendar_days": 8,
+    "attendance": 296,
+    "tests": 5,
+    "marks": 41,
+    "mark_corrections": 1,
+    "remarks": 3,
+    "notices": 4
+  }
+}

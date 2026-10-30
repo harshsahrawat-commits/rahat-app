@@ -1,0 +1,117 @@
+// A throwaway database for the loading tools' integration tests: a database
+// of its own on the RLS suite's disposable server (RLS_TEST_DATABASE_URL),
+// made fresh for each run, with Supabase's platform pieces shimmed and the
+// real migrations replayed onto it, as supabase/rls.integration.test.ts does.
+// A database of its own, so the two suites can run side by side.
+//
+// The shim's auth.users carries the GoTrue columns school:create writes, and
+// auth.identities exists, so an account is made here as on the local stack.
+
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import pg from "pg";
+
+const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
+// The local Supabase stack's own database: never this suite's.
+const LOCAL_SUPABASE_DB_PORT = 54322;
+
+const SHIM = `
+do $$
+begin
+  if not exists (select from pg_roles where rolname = 'anon') then create role anon; end if;
+  if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+  if not exists (select from pg_roles where rolname = 'service_role') then create role service_role; end if;
+end
+$$;
+alter role service_role bypassrls;
+
+create schema if not exists auth;
+create table if not exists auth.users (
+  instance_id uuid,
+  id uuid primary key,
+  aud text,
+  role text,
+  email text,
+  email_confirmed_at timestamptz,
+  phone text,
+  phone_confirmed_at timestamptz,
+  raw_app_meta_data jsonb,
+  raw_user_meta_data jsonb,
+  created_at timestamptz,
+  updated_at timestamptz,
+  confirmation_token text,
+  recovery_token text,
+  email_change_token_new text,
+  email_change text
+);
+create table if not exists auth.identities (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  provider text not null,
+  provider_id text not null,
+  identity_data jsonb not null,
+  last_sign_in_at timestamptz,
+  created_at timestamptz,
+  updated_at timestamptz
+);
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null);
+create table if not exists auth.refresh_tokens (id bigint generated always as identity primary key, user_id varchar(255));
+create or replace function auth.uid() returns uuid language sql stable as $f$
+  select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid;
+$f$;
+create or replace function public.rls_auto_enable() returns void language plpgsql as $f$ begin end $f$;
+grant usage on schema auth to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role;
+
+create schema if not exists storage;
+grant usage on schema storage to anon, authenticated, service_role;
+create table if not exists storage.buckets (
+  id text primary key, name text not null, public boolean not null default false,
+  file_size_limit bigint, allowed_mime_types text[], created_at timestamptz not null default now()
+);
+create table if not exists storage.objects (
+  id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id),
+  name text not null, owner uuid, metadata jsonb, created_at timestamptz not null default now()
+);
+create or replace function storage.foldername(name text) returns text[] language sql immutable as $f$
+  select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1];
+$f$;
+alter table storage.objects enable row level security;
+`;
+
+/**
+ * Make a fresh database called `name` on the disposable server and replay
+ * the migrations onto it. Returns its address.
+ */
+export async function freshDatabase(baseUrl: string, name: string): Promise<string> {
+  const base = new URL(baseUrl);
+  if (!LOCAL_HOSTS.includes(base.hostname) || Number(base.port) === LOCAL_SUPABASE_DB_PORT) {
+    throw new Error(
+      "REFUSING TO RUN: RLS_TEST_DATABASE_URL must be a disposable Postgres on localhost, not the local Supabase stack",
+    );
+  }
+  if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`odd database name ${name}`);
+  const admin = new pg.Client({ connectionString: baseUrl });
+  await admin.connect();
+  try {
+    await admin.query(`drop database if exists ${name} with (force)`);
+    await admin.query(`create database ${name}`);
+  } finally {
+    await admin.end();
+  }
+  const url = new URL(baseUrl);
+  url.pathname = `/${name}`;
+  const db = new pg.Client({ connectionString: url.toString() });
+  await db.connect();
+  try {
+    await db.query(SHIM);
+    const dir = join(process.cwd(), "supabase", "migrations");
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
+      await db.query(readFileSync(join(dir, file), "utf8"));
+    }
+    await db.query(readFileSync(join(process.cwd(), "supabase", "storage", "documents_bucket.sql"), "utf8"));
+  } finally {
+    await db.end();
+  }
+  return url.toString();
+}
