@@ -1,0 +1,126 @@
+"use client";
+
+/**
+ * The write box for one remark: a plain text box in the teacher's own words
+ * (the owner, 30 October 2026: no drafting by Rahat), so a spoken remark from
+ * the voice feature can later drop into it (step 6). Up to 2,000 characters,
+ * with CBSE's hint under the label: "Strengths, what to work on, and how home
+ * can help." Save writes it, or changes the teacher's open remark; Delete asks
+ * once. Both lead back to the list she came from.
+ *
+ * A remark never says where a child stands in the class (#96): Save names the
+ * words to reword before anything is sent, and the server checks again.
+ *
+ * While saving, the box and the button stay as they are and ignore presses
+ * (busy) instead of being disabled, so the keyboard keeps its place (#121).
+ */
+
+import { useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { deleteRemark, saveRemark } from "@/app/actions/remarks";
+import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { TextAreaField } from "@/app/[school]/admin/ui/fields";
+import { findRankPhrase } from "@/lib/remarks/place-in-class";
+import { REMARK_MAX, REMARKS_COPY } from "./copy";
+
+const COPY = REMARKS_COPY.writer;
+
+type Props = {
+  slug: string;
+  studentId: string;
+  /** The subject the teacher teaches the child; null for a remark about the child as a whole. */
+  subjectId: string | null;
+  label: string;
+  remark: { id: string; body: string } | null;
+  /** The list the teacher came from. */
+  back: string;
+};
+
+export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back }: Props) {
+  const router = useRouter();
+  const id = useId();
+  // The screen's own key for a new remark, so a repeated Save writes one.
+  const [key] = useState(() => crypto.randomUUID());
+  const [body, setBody] = useState(remark?.body ?? "");
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function save() {
+    if (pending) return;
+    const trimmed = body.trim();
+    if (trimmed === "") {
+      setError(REMARKS_COPY.refusals.empty);
+      return;
+    }
+    const rank = findRankPhrase(trimmed);
+    if (rank) {
+      setError(REMARKS_COPY.refusals.rank(rank));
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const result = await saveRemark(slug, { key, studentId, subjectId, remarkId: remark?.id ?? null, body });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      router.push(back);
+    });
+  }
+
+  function remove() {
+    if (pending || !remark) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await deleteRemark(slug, remark.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      router.push(back);
+    });
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
+      <TextAreaField
+        id={`${id}-remark`}
+        label={label}
+        hint={COPY.hint}
+        error={error}
+        value={body}
+        maxLength={REMARK_MAX}
+        rows={12}
+        width="w-full"
+        readOnly={pending}
+        onChange={(e) => setBody(e.target.value)}
+        className="min-h-[18rem] resize-y text-[18px]"
+      />
+      <p className="-mt-2 text-[15px] text-muted tabular-nums">{COPY.characters(body.length)}</p>
+      <p className="text-[15px] leading-[1.5] text-muted">{COPY.keep}</p>
+      <div className="flex flex-wrap items-center gap-4">
+        <PrimaryButton type="submit" busy={pending}>
+          {pending ? COPY.saving : COPY.save}
+        </PrimaryButton>
+        {remark ? (
+          <ConfirmRemove
+            label={COPY.remove}
+            ariaLabel={COPY.removeAria}
+            question={COPY.removeQuestion}
+            confirmLabel={COPY.removeConfirm}
+            pendingLabel={COPY.removing}
+            cancelLabel={COPY.cancel}
+            pending={pending}
+            onConfirm={remove}
+          />
+        ) : null}
+      </div>
+    </form>
+  );
+}

@@ -340,6 +340,8 @@ function visitsFor(routes, ids) {
     "/[school]/notices/[noticeId]": ids.noticeAddress ?? `/${SCHOOL}/notices/${NOWHERE}`,
     "/parent/notices/[noticeId]": ids.parentNoticeAddress ?? `/parent/notices/${NOWHERE}`,
     "/[school]/marks/groups/[groupId]": `/${SCHOOL}/marks/groups/${ids.groupId}`,
+    // The teacher's Marks group is one she teaches, so it is hers in Remarks too.
+    "/[school]/remarks/groups/[groupId]": `/${SCHOOL}/remarks/groups/${ids.groupId}`,
     "/[school]/marks/tests/[testId]": ids.testAddress ?? `/${SCHOOL}/marks/tests/${NOWHERE}`,
   };
   const fill = (route) =>
@@ -362,6 +364,7 @@ function visitsFor(routes, ids) {
     ["/[school]/sections/[sectionId]/attendance", "no-such-section", `/${SCHOOL}/sections/${NOWHERE}/attendance`],
     ["/[school]/students/[studentId]", "not-an-id", `/${SCHOOL}/students/not-an-id`],
     ["/[school]/students/[studentId]", "no-such-child", `/${SCHOOL}/students/${NOWHERE}`],
+    ["/[school]/remarks/children/[studentId]", "not-an-id", `/${SCHOOL}/remarks/children/not-an-id`],
     ["/[school]/admissions/[applicationId]", "not-an-id", `/${SCHOOL}/admissions/not-an-id`],
     ["/[school]/admissions/[applicationId]", "no-such-application", `/${SCHOOL}/admissions/${NOWHERE}`],
     ["/[school]/admissions/[applicationId]/accept", "not-an-id", `/${SCHOOL}/admissions/not-an-id/accept`],

@@ -6,11 +6,13 @@
  * well, and children are disciplined").
  *
  * Today it holds today's attendance with the way into the register, the
- * children, each opening their page, and the Section's results: every
- * subject's published tests, child by child (the Class teacher sees them by
- * the 3 October rule; #64). Remarks, notices to the Section's parents,
- * attendance across the session and the PTM join it as their flows are built
- * (step-1 marks plan, "Later builds").
+ * children, each opening their page, how far the remarks for the next
+ * parent-teacher meeting have got, with the way into the Class's remarks and
+ * Share (step 1's remarks flow), and the Section's results: every subject's
+ * published tests, child by child (the Class teacher sees them by the 3
+ * October rule; #64). Notices to the Section's parents, attendance across the
+ * session and the PTM join it as their flows are built (step-1 marks plan,
+ * "Later builds").
  *
  * Only someone who is a Class teacher today has it; a person with two
  * Sections picks one (?section=). The school comes from the address (#34);
@@ -26,6 +28,8 @@ import { readData } from "@/lib/supabase/read-guard";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import SectionResultsView from "../marks/SectionResultsView";
 import { readSectionResults } from "../marks/results";
+import { REMARKS_COPY } from "../remarks/copy";
+import { readSectionRemarkCounts, writesRemarks } from "../remarks/read";
 import { YOUR_CLASS_COPY as COPY } from "./copy";
 import { readMyClassSections } from "./read";
 
@@ -97,6 +101,12 @@ export default async function YourClassPage({
     .map((p) => ({ studentId: p.student_id, name: p.students?.full_name ?? "", rollNo: p.roll_no }))
     .sort(compareRoll);
   const statusOf = new Map((readData(marksRes) ?? []).map((m) => [m.student_id, m.status] as const));
+  const remarks = writesRemarks(actor)
+    ? await readSectionRemarkCounts(
+        actor,
+        children.map((c) => c.studentId),
+      )
+    : null;
   const counts = countDay(
     children.map((c) => {
       const s = statusOf.get(c.studentId);
@@ -138,6 +148,21 @@ export default async function YourClassPage({
           </ol>
         </section>
       </div>
+
+      {remarks ? (
+        <section aria-label={REMARKS_COPY.yourClassPart.heading} className="mt-12">
+          <h2 className={H2}>{REMARKS_COPY.yourClassPart.heading}</h2>
+          <p className="mt-1 text-muted text-[15px]">{REMARKS_COPY.yourClassPart.hint}</p>
+          <p className="mt-3 text-text text-[18px] tabular-nums">{REMARKS_COPY.yourClassPart.yours(remarks.mine, children.length)}</p>
+          <p className="mt-1 text-text text-[18px] tabular-nums">{REMARKS_COPY.yourClassPart.others(remarks.others)}</p>
+          <Link
+            href={`/${school}/remarks/sections/${chosen.id}`}
+            className="mt-4 inline-flex items-center justify-center bg-bg text-text border border-edge hover:border-muted font-medium rounded-md transition-colors duration-150 min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          >
+            {REMARKS_COPY.yourClassPart.open}
+          </Link>
+        </section>
+      ) : null}
 
       <section aria-label={COPY.results} className="mt-12">
         <h2 className={H2}>{COPY.results}</h2>

@@ -44,6 +44,8 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/marks", "dev-school")).toBe("marks");
     expect(currentPlace("/dev-school/marks/tests/5c1d", "dev-school")).toBe("marks");
     expect(currentPlace("/dev-school/marks/sections/4a", "dev-school")).toBe("marks");
+    expect(currentPlace("/dev-school/remarks", "dev-school")).toBe("remarks");
+    expect(currentPlace("/dev-school/remarks/children/9f2a", "dev-school")).toBe("remarks");
     expect(currentPlace("/dev-school/notices", "dev-school")).toBe("notices");
     expect(currentPlace("/dev-school/notices/new", "dev-school")).toBe("notices");
     expect(currentPlace("/dev-school/admissions/entry-level/draws", "dev-school")).toBe("admissions");
@@ -143,6 +145,7 @@ describe("what the staff menu holds", () => {
   it("shows only the places a person can use", () => {
     expect(menu).toMatch(/\{isClassTeacher \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/your-class`\}/);
     expect(menu).toMatch(/\{usesMarks \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/marks`\}/);
+    expect(menu).toMatch(/\{writesRemarks \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/remarks`\}/);
     expect(menu).toMatch(/\{writesNotices \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/notices`\}/);
     expect(menu).toMatch(/\{runsAdmissions \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admissions`\}/);
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);

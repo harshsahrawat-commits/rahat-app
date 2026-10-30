@@ -159,7 +159,7 @@ export default async function SchoolLayout({
   // is also a parent (never the admin). A failed read of either only leaves
   // the menu plainer; the page is not stopped for it.
   const today = todayInIndia();
-  const [me, family, codes, audiences, classTeacher, marking, seeing] = await Promise.all([
+  const [me, family, codes, audiences, classTeacher, marking, seeing, teaching] = await Promise.all([
     supabase.from("staff").select("full_name").eq("school_id", found.id).eq("user_id", user.id).maybeSingle(),
     isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
     // Admissions (docs/admissions.md) are set up by the admin and whoever
@@ -186,11 +186,19 @@ export default async function SchoolLayout({
       .limit(1),
     supabase.rpc("groups_i_mark"),
     supabase.rpc("groups_i_see_published"),
+    // Remarks, with its picker, for whoever holds "Write remarks about
+    // children" and is a Class teacher or teaches a group today, the lists
+    // the picker shows (the owner, 30 October 2026). A failed read only
+    // leaves the row out.
+    supabase.rpc("groups_i_teach"),
   ]);
   const runsAdmissions = isAdmin || Boolean(codes && !codes.error && (codes.data ?? []).includes("pupils.admit"));
   const writesNotices = !audiences.error && (audiences.data ?? []).length > 0;
   const isClassTeacher = !classTeacher.error && (classTeacher.data ?? []).length > 0;
   const usesMarks = [marking, seeing].some((r) => !r.error && (r.data ?? []).length > 0);
+  const writesRemarks =
+    Boolean(codes && !codes.error && (codes.data ?? []).includes("remarks.write")) &&
+    (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
@@ -216,6 +224,7 @@ export default async function SchoolLayout({
         runsAdmissions={runsAdmissions}
         isClassTeacher={isClassTeacher}
         usesMarks={usesMarks}
+        writesRemarks={writesRemarks}
         writesNotices={writesNotices}
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
         startCollapsed={startCollapsed}
