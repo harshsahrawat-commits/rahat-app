@@ -129,6 +129,36 @@ describe("today's line on the child's page", () => {
 
   it("has no line on a Sunday, which has no register", () => {
     expect(childToday([], "2026-11-01")).toBeNull();
+    expect(childToday([], "2026-11-01", { open: false, why: "no_calendar" })).toBeNull();
+    expect(childToday([], "2026-11-01", { open: false, why: "sunday" })).toBeNull();
+  });
+
+  it("says the school is closed on a holiday or a Saturday off, by the school's calendar", () => {
+    const diwali = {
+      id: "d1",
+      kind: "closed" as const,
+      name: "Diwali break",
+      startsOn: "2026-11-06",
+      endsOn: "2026-11-10",
+      wholeSchool: true,
+      classLevelIds: [],
+      marksDueOn: null,
+      createdAt: "2026-10-01T00:00:00Z",
+    };
+    const holiday = childToday([], "2026-11-09", { open: false, why: "day", day: diwali });
+    expect(holiday).toEqual({ kind: "closed", why: "Diwali break" });
+    expect(todayWords(holiday!)).toBe("Today: school is closed (Diwali break)");
+    expect(todayWords(childToday([], "2026-11-14", { open: false, why: "saturday_off", saturday: 2 })!)).toBe(
+      "Today: school is closed (Second Saturday)",
+    );
+  });
+
+  it("shows a mark made on a closed day, as the class came in, and counts an open Saturday as a school day", () => {
+    expect(childToday([mark("2026-11-14", "present")], "2026-11-14", { open: false, why: "saturday_off", saturday: 2 })).toMatchObject({
+      kind: "marked",
+      status: "present",
+    });
+    expect(childToday([], "2026-11-21", { open: true, why: "week" })).toEqual({ kind: "not_marked" });
   });
 });
 

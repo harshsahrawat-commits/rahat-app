@@ -33,6 +33,8 @@ export type PlannerFileView = {
 };
 
 export type CalendarView = {
+  /** Today in India: a change from today to seven days on asks "Tell staff and families?". */
+  today: string;
   session: { id: string; name: string; startsOn: string; endsOn: string };
   /** The school's Saturdays; null until the calendar is started. */
   saturdays: Saturdays | null;

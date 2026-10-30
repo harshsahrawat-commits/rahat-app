@@ -6,14 +6,15 @@
  */
 
 import type { DayKind, Saturdays } from "@/lib/calendar/days";
+import { KIND_LABEL, SATURDAYS_SHORT } from "@/lib/calendar/words";
 import type { Terms } from "@/lib/terms";
 
 export function calendarCopy(t: Terms) {
   return {
     title: "Calendar",
     intro:
-      "Your school's year, day by day: which Saturdays you open, your holidays and breaks, extra working days, exam weeks, PTMs and events. Your staff and parents will see it, and only you can change it.",
-    /** Until Rahat counts school days from the calendar (its fourth pull request). */
+      "Your school's year, day by day: which Saturdays you open, your holidays and breaks, extra working days, exam weeks, PTMs and events. Your staff and parents see it under School calendar, and only you can change it.",
+    /** What the calendar drives, since Rahat counts school days from it. */
     followed: "Registers, reminders and marks deadlines follow this calendar: no register waits on a day the school is closed.",
     sessionLabel: "Session",
     currentMark: "(current)",
@@ -30,10 +31,10 @@ export function calendarCopy(t: Terms) {
     saturdays: {
       legend: "Saturdays",
       options: {
-        all: { label: "Every Saturday", short: "every Saturday" },
-        none: { label: "No Saturdays", short: "no Saturdays" },
-        second_fourth_off: { label: "Second and fourth Saturdays off", short: "second and fourth Saturdays off" },
-        first_third_off: { label: "First and third Saturdays off", short: "first and third Saturdays off" },
+        all: { label: "Every Saturday", short: SATURDAYS_SHORT.all },
+        none: { label: "No Saturdays", short: SATURDAYS_SHORT.none },
+        second_fourth_off: { label: "Second and fourth Saturdays off", short: SATURDAYS_SHORT.second_fourth_off },
+        first_third_off: { label: "First and third Saturdays off", short: SATURDAYS_SHORT.first_third_off },
       } satisfies Record<Saturdays, { label: string; short: string }>,
       /** Shown with the two patterns that take some Saturdays off. */
       fifth: "A fifth Saturday in a month is a school day.",
@@ -64,11 +65,11 @@ export function calendarCopy(t: Terms) {
       },
     },
     kinds: {
-      closed: { label: "Holiday or break", description: "The school is closed.", placeholder: "Diwali break" },
-      open: { label: "Working day", description: "The school opens on a day it is usually closed.", placeholder: "Working Saturday" },
-      exam: { label: "Exam week", description: "The school stays open.", placeholder: "Half-Yearly examinations" },
-      ptm: { label: "PTM", description: "A parent-teacher meeting.", placeholder: "PTM" },
-      event: { label: "Event", description: "Sports Day, Annual Day and the like.", placeholder: "Annual Sports Day" },
+      closed: { label: KIND_LABEL.closed, description: "The school is closed.", placeholder: "Diwali break" },
+      open: { label: KIND_LABEL.open, description: "The school opens on a day it is usually closed.", placeholder: "Working Saturday" },
+      exam: { label: KIND_LABEL.exam, description: "The school stays open.", placeholder: "Half-Yearly examinations" },
+      ptm: { label: KIND_LABEL.ptm, description: "A parent-teacher meeting.", placeholder: "PTM" },
+      event: { label: KIND_LABEL.event, description: "Sports Day, Annual Day and the like.", placeholder: "Annual Sports Day" },
     } satisfies Record<DayKind, { label: string; description: string; placeholder: string }>,
     days: {
       heading: "Holidays, exam weeks and other days",
@@ -108,6 +109,17 @@ export function calendarCopy(t: Terms) {
       saving: "Saving…",
       added: (name: string) => `${name} added.`,
       saved: (name: string) => `${name} saved.`,
+    },
+    tell: {
+      heading: "Tell staff and families?",
+      body: (who: string) =>
+        `This change falls in the next seven days. If you say yes, every member of staff and the families of ${who} see this under For your information:`,
+      wholeSchool: "the whole school",
+      yes: "Tell them",
+      no: "No, thanks",
+      sending: "Telling…",
+      told: "Told. Staff and families see it under For your information.",
+      close: "Close",
     },
     counts: {
       heading: (session: string) => `School days in ${session}`,
@@ -206,6 +218,7 @@ export function calendarCopy(t: Terms) {
       marksDue: "Marks must be due on or after the exam week's last day, and within 90 days of it.",
       marksDueNotADate: "The date marks are due is not a real date.",
       dayGone: "That day has already been changed or removed. Reload the page.",
+      announcement: "That sentence can't be sent: it must be up to 200 characters.",
       sessionGone: "That session no longer exists.",
     },
   };

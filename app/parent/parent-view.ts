@@ -255,7 +255,7 @@ export function childPath(studentId: string): string {
 // ── The side menu ────────────────────────────────────────────────────────────
 
 /** The places in the parent's side menu a page can belong to. */
-export type ParentPlace = { kind: "home" } | { kind: "child"; id: string } | { kind: "guide" } | { kind: "me" };
+export type ParentPlace = { kind: "home" } | { kind: "child"; id: string } | { kind: "guide" } | { kind: "calendar" } | { kind: "me" };
 
 /**
  * Which place in the side menu (ParentSideMenu.tsx) the page at this address
@@ -267,6 +267,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (path === "/parent") return { kind: "home" };
   if (path === GUIDE_PATH) return { kind: "guide" };
+  if (path === CALENDAR_PATH) return { kind: "calendar" };
   if (path === "/parent/me") return { kind: "me" };
   const child = /^\/parent\/children\/([^/]+)$/.exec(path);
   if (child) {
@@ -377,4 +378,7 @@ export function uploadedOn(timestamp: string | null): string | null {
 
 /** Where the guide lives: one page for the whole family, a school at a time. */
 export const GUIDE_PATH = "/parent/guide";
+
+/** The family's School calendar (the school calendar flow, step 5). */
+export const CALENDAR_PATH = "/parent/calendar";
 

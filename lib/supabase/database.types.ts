@@ -5110,11 +5110,13 @@ export type Database = {
         }[]
       }
       // Kept by hand: a 'place' row has no name, dates or Saturdays, a 'week'
-      // row no name or dates, and a day no Saturdays; place_to is empty for an
-      // open place.
+      // row no name or dates, and a day no Saturdays; only a day has an id,
+      // whole_school and created_at; place_to is empty for an open place.
       parent_child_calendar: {
         Args: { stu: string }
         Returns: {
+          created_at: string | null
+          day_id: string | null
           ends_on: string | null
           kind: string
           name: string | null
@@ -5124,6 +5126,7 @@ export type Database = {
           session_ends: string
           session_starts: string
           starts_on: string | null
+          whole_school: boolean | null
         }[]
       }
       parent_child_calendar_news: {

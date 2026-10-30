@@ -11,6 +11,10 @@
  *    or an event, added or changed (save_calendar_days, one day at a time; a
  *    change is a new row naming the one it replaces).
  *  - removeCalendarDay: a day taken off the calendar, kept as a record.
+ *  - announceCalendarChange: "Tell staff and families?" answered yes, for a
+ *    change in the next seven days (the owner's answer 3): the sentence the
+ *    page showed the admin goes to every member of staff and the families of
+ *    the day's Classes (announce_calendar_change; lib/calendar/announce.ts).
  *  - plannerUploadLinks, readPlanner, savePlannerDays: the school's year
  *    planner (step 3; the owner's answer 1a). One-time upload links into the
  *    private bucket school-guides, made with the secret key only after the
@@ -33,6 +37,7 @@ import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { calendarCopy, type CalendarCopy } from "@/app/[school]/admin/calendar/copy";
 import { checkDayFields, outsideSession, type DayFields } from "@/app/[school]/admin/calendar/day-check";
+import { TELL_LIMIT } from "@/lib/calendar/announce";
 import { isSaturdays } from "@/lib/calendar/days";
 import { checkReading, plannerPath, type PlannerReading } from "@/lib/calendar/planner";
 import { readPlannerPages, type PlannerPage } from "@/lib/calendar/planner-reader";
@@ -106,6 +111,8 @@ function refusal(error: DbError, words: CalendarCopy, where: string): Refusal {
       return { ok: false, error: e.fileGone };
     case "calendar_file_empty":
       return { ok: false, error: e.nothingArrived };
+    case "calendar_announcement":
+      return { ok: false, error: e.announcement };
     default:
       return error.code === "42501" ? { ok: false, error: ADMIN_COPY.refusals.notAdmin } : failed(where, error);
   }
@@ -197,6 +204,21 @@ export async function removeCalendarDay(slug: string, dayId: string): Promise<Se
 
   const { error } = await actor.supabase.rpc("remove_calendar_day", { p_day: dayId });
   if (error) return refusal(error, await wordsFor(actor), "day remove");
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+export async function announceCalendarChange(slug: string, input: { dayId: string; what: string }): Promise<SetupResult> {
+  const words = calendarCopy(DEFAULT_TERMS);
+  if (!isUuid(input?.dayId)) return { ok: false, error: words.errors.dayGone };
+  const what = typeof input.what === "string" ? input.what.trim() : "";
+  if (what === "" || what.length > TELL_LIMIT) return { ok: false, error: words.errors.announcement };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { error } = await actor.supabase.rpc("announce_calendar_change", { p_day: input.dayId, p_what: what });
+  if (error) return refusal(error, await wordsFor(actor), "announce");
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }

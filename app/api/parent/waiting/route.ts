@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
+import { childDay, childPlaces } from "@/lib/calendar/parent";
 import { familyNotices } from "@/lib/notices/parent-items";
 import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
 import { toChildResults, type ResultRow } from "@/lib/parent/results";
 import { clearedName, familyLists, possibleKeys, type FamilyChild } from "@/lib/parent/waiting";
+import { familyCalendarNews } from "@/lib/waiting/calendar-items";
 import type { ChildMark } from "@/lib/waiting/child-attendance";
 import { INFO_DAYS } from "@/lib/waiting/information";
 
@@ -31,9 +33,12 @@ const KEYS_PER_READ = 50;
  * the teacher's note; the notices the school sent them from
  * `parent_notices()`, which carries the same gate (migration 20261029180000);
  * their shared results from `parent_child_results()`, which carries it too
- * (migration 20261030120000); and the remarks shared after each
+ * (migration 20261030120000); the remarks shared after each
  * parent-teacher meeting from `parent_child_remarks()`, the same way
- * (migration 20261030130000).
+ * (migration 20261030130000); and each child's school calendar and the
+ * changes to it the admin told families about from `parent_child_calendar()`
+ * and `parent_child_calendar_news()`, the same way (migrations
+ * 20261030140000 and 20261030160000).
  *
  * READING IT RECORDS THE VISIT, as the staff side's layout does: note_visit()
  * marks the parent as in Rahat at each of their children's schools now, and
@@ -76,14 +81,16 @@ export async function GET(req: Request) {
 
   // Only the days the lists can hold: today and the 30 days of "For your information".
   const first = addDays(today, -(INFO_DAYS - 1));
-  const [registers, visits, sent, shared, remarked] = await Promise.all([
+  const [registers, visits, sent, shared, remarked, calendars, told] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     Promise.all(schools.map((s) => supabase.rpc("note_visit", { p_school_id: s }))),
     supabase.rpc("parent_notices"),
     Promise.all(children.map((c) => supabase.rpc("parent_child_results", { stu: c.id }))),
     Promise.all(children.map((c) => supabase.rpc("parent_child_remarks", { stu: c.id }))),
+    Promise.all(children.map((c) => supabase.rpc("parent_child_calendar", { stu: c.id }))),
+    Promise.all(children.map((c) => supabase.rpc("parent_child_calendar_news", { stu: c.id }))),
   ]);
-  const broken = [...registers, ...visits, sent, ...shared, ...remarked].find((r) => r.error);
+  const broken = [...registers, ...visits, sent, ...shared, ...remarked, ...calendars, ...told].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -101,10 +108,22 @@ export async function GET(req: Request) {
   // One notice for the family, however many of the children it reached, named in the children's order.
   const notices = familyNotices(sent.data ?? [], new Map(children.map((c) => [c.id, c.fullName])));
 
+  // Whether the school is open today for each child, by their Class's
+  // calendar, and each calendar change the family was told about, once.
+  const calendar = {
+    days: new Map(children.map((c, i) => [c.id, childDay(childPlaces(calendars[i]!.data ?? []), today)])),
+    news: familyCalendarNews(
+      children.flatMap((c, i) =>
+        (told[i]!.data ?? []).map((n) => ({ id: n.announcement_id, what: n.what, createdAt: n.created_at, studentId: c.id, schoolId: c.schoolId })),
+      ),
+      children.map((c) => c.id),
+    ),
+  };
+
   // What the parent cleared, among these items only: cleared_items keeps
   // every clear for ever, and row-level security shows each person their own.
   const cleared = new Set<string>();
-  const keys = possibleKeys(children, marks, today, notices, results, remarks);
+  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news);
   for (const school of schools) {
     const own = keys.filter((k) => k.schoolId === school).map((k) => k.key);
     for (let i = 0; i < own.length; i += KEYS_PER_READ) {
@@ -120,7 +139,7 @@ export async function GET(req: Request) {
 
   return json({
     ok: true,
-    ...familyLists(children, marks, cleared, today, notices, results, remarks),
+    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar),
     newSince: Object.fromEntries(schools.map((s, i) => [s, visits[i]!.data ?? null])),
   });
 }
