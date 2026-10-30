@@ -95,7 +95,7 @@ describe("a Class teacher's note that a test was published", () => {
 });
 
 describe("a parent's notes about results", () => {
-  const child = { studentId: "s/1", firstName: "Aarav" };
+  const child = { id: "s/1", fullName: "Aarav Test" };
   function result(over: Partial<ResultRow> = {}): ResultRow {
     return {
       testId: "t1",
@@ -119,7 +119,7 @@ describe("a parent's notes about results", () => {
     expect(resultItems(child, [result()], TODAY)).toEqual([
       {
         key: "result:t1:shared",
-        what: "Aarav's Mathematics result: Unit test 2",
+        what: "Aarav Test's Mathematics result: Unit test 2",
         detail: "21 out of 25 (84%) · Class average 17.4 out of 25",
         arrivedAt: "2026-11-14T06:00:00Z",
         href: "/parent/children/s%2F1#results",
@@ -132,7 +132,7 @@ describe("a parent's notes about results", () => {
     const [item] = resultItems(child, [result({ obtainedMarks: 22, correctedAt: "2026-11-18T05:00:00Z" })], TODAY);
     expect(item).toMatchObject({
       key: "result:t1:corrected:2026-11-18T05:00:00Z",
-      what: "Aarav's Mathematics mark was corrected: Unit test 2",
+      what: "Aarav Test's Mathematics mark was corrected: Unit test 2",
       detail: "22 out of 25 (88%) · Class average 17.4 out of 25 · Corrected on 18 Nov 2026",
       arrivedAt: "2026-11-18T05:00:00Z",
     });

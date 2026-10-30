@@ -120,7 +120,7 @@ export function publishedItem(slug: string, p: PublishedTest): InfoItem {
  * again, the correction in its place.
  */
 export function resultItems(
-  child: { studentId: string; firstName: string },
+  child: { id: string; fullName: string },
   tests: readonly ResultRow[],
   today: string,
 ): InfoItem[] {
@@ -138,10 +138,10 @@ export function resultItems(
     return [
       {
         key: t.correctedAt ? `result:${t.testId}:corrected:${t.correctedAt}` : `result:${t.testId}:shared`,
-        what: (t.correctedAt ? COPY.corrected : COPY.shared)(child.firstName, t.subject, t.name),
+        what: (t.correctedAt ? COPY.corrected : COPY.shared)(child.fullName, t.subject, t.name),
         detail: [mark, average, t.correctedAt ? COPY.correctedOn(formatDate(istDayOf(t.correctedAt))) : null].filter(Boolean).join(" · "),
         arrivedAt: at,
-        href: `/parent/children/${encodeURIComponent(child.studentId)}#results`,
+        href: `/parent/children/${encodeURIComponent(child.id)}#results`,
         action: COPY.seeResult,
       },
     ];

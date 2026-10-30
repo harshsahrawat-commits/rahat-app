@@ -591,7 +591,10 @@ next Section. A year-end promotion screen is designed but not built yet
   published test and its marks are frozen, and the teacher **unpublishes** to
   correct one. **Share with parents** comes after publishing, and unpublishing
   withdraws it ([the access rule](#the-access-rule-as-decided-on-3-october-2026);
-  #64). No screen adds tests or marks yet.
+  #64). Teachers add tests and enter marks under Marks in the side menu
+  (`app/[school]/marks/`), publish and share them from the test's page, and a
+  Class teacher reads their Section's results in "Your Class"
+  (`app/[school]/your-class/`); step 1's marks flow, October 2026.
 - **Publish needs every child marked** (step 1's marks flow, migration
   `20261030120000`): a teacher's Publish is refused while a child of the group,
   on the test's day, has neither a mark nor "absent" (`publish_needs_every_mark`).
