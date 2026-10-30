@@ -30,7 +30,7 @@ export type RegisterToday = {
   openToday: boolean;
 };
 
-/** Whether a YYYY-MM-DD day is a Sunday: the parent's line keeps the old rule until it reads the calendar. */
+/** Whether a YYYY-MM-DD day is a Sunday: the parent's line keeps the old rule on a day the child has no place. */
 export function isSunday(iso: string): boolean {
   return new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
 }

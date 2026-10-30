@@ -14,6 +14,9 @@
  * side above the months, so the day form keeps the full width (at 1440 px a
  * right-hand column left the form about 300 px).
  *
+ * A day added, changed or removed in the next seven days brings "Tell staff
+ * and families?" above the months (TellPanel.tsx; the owner's answer 3).
+ *
  * Keyboard and screen readers (see ui/buttons.tsx): opening a form focuses its
  * first field; closing it returns the focus to the button that opened it; a
  * refusal that names a field moves the focus there.
@@ -26,6 +29,7 @@ import {
   saveCalendarDay,
   saveCalendarWeek,
 } from "@/app/actions/setup-calendar";
+import { asksToTell, tellSentence, type CalendarChange } from "@/lib/calendar/announce";
 import type { Saturdays } from "@/lib/calendar/days";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
@@ -34,7 +38,9 @@ import { ChoiceGroup, FormMessage, SelectField } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { calendarCopy, type CalendarCopy } from "./copy";
 import { COMMON, DayForm, H2, H3, saturdayOptions, takesSomeOff } from "./DayForm";
+import { tellDay } from "./helpers";
 import { PlannerReview, PlannerUpload, type ReadPlanner } from "./Planner";
+import { TellPanel, type TellOffer } from "./TellPanel";
 import type { CalendarView, DayView } from "./view";
 
 export type { CalendarView, DayView } from "./view";
@@ -403,11 +409,24 @@ function WeekForm({
 
 // ─── the days ────────────────────────────────────────────────────────────────
 
+/** Day fields as the form sends them, or a day as the page shows it. */
+type DayLike = Parameters<typeof tellDay>[0];
+
 function DaysPanel({ school, view, copy }: { school: string; view: CalendarView; copy: CalendarCopy }) {
   const [adding, setAdding] = useState(false);
+  const [tell, setTell] = useState<TellOffer | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const total = view.months.reduce((n, m) => n + m.days.length, 0);
+
+  /** After a change is saved: ask "Tell staff and families?" when it falls in the next seven days. */
+  function changed(dayId: string | undefined, now: DayLike, before: DayLike | null, removed = false) {
+    const day = tellDay(now, view.classes);
+    const was = before ? tellDay(before, view.classes) : null;
+    if (!dayId || !day || (before && !was)) return;
+    const change: CalendarChange = removed ? { change: "removed", day } : was ? { change: "changed", day, before: was } : { change: "added", day };
+    if (asksToTell(change, view.today)) setTell({ dayId, what: tellSentence(change), who: day.classes });
+  }
 
   return (
     <section aria-labelledby="calendar-days" className="min-w-0">
@@ -421,6 +440,18 @@ function DaysPanel({ school, view, copy }: { school: string; view: CalendarView;
           </PrimaryButton>
         )}
       </div>
+      {tell ? (
+        <TellPanel
+          key={`${tell.dayId} ${tell.what}`}
+          school={school}
+          offer={tell}
+          copy={copy}
+          onClose={() => {
+            setTell(null);
+            requestAnimationFrame(() => heading.current?.focus());
+          }}
+        />
+      ) : null}
       {adding ? (
         <section aria-labelledby="calendar-add-day" className="mt-5 rounded-md border border-border bg-surface p-5 sm:p-6">
           <h3 id="calendar-add-day" className={H3}>
@@ -431,7 +462,11 @@ function DaysPanel({ school, view, copy }: { school: string; view: CalendarView;
             calendar={view}
             copy={copy}
             submitLabel={copy.form.add}
-            save={(input) => saveCalendarDay(school, input)}
+            save={async (input) => {
+              const result = await saveCalendarDay(school, input);
+              if (result.ok) changed(result.id, input, null);
+              return result;
+            }}
             doneMessage={copy.form.added}
             onClose={() => {
               setAdding(false);
@@ -454,7 +489,18 @@ function DaysPanel({ school, view, copy }: { school: string; view: CalendarView;
             {m.days.length > 0 ? (
               <ul className="mt-2 flex flex-col divide-y divide-border">
                 {m.days.map((d) => (
-                  <DayRow key={d.id} school={school} view={view} day={d} copy={copy} onRemoved={() => heading.current?.focus()} />
+                  <DayRow
+                    key={d.id}
+                    school={school}
+                    view={view}
+                    day={d}
+                    copy={copy}
+                    onChanged={(id, input) => changed(id, input, d)}
+                    onRemoved={() => {
+                      heading.current?.focus();
+                      changed(d.id, d, null, true);
+                    }}
+                  />
                 ))}
               </ul>
             ) : (
@@ -472,12 +518,15 @@ function DayRow({
   view,
   day,
   copy,
+  onChanged,
   onRemoved,
 }: {
   school: string;
   view: CalendarView;
   day: DayView;
   copy: CalendarCopy;
+  /** The change is saved, as the new row's id and what was sent. */
+  onChanged: (id: string | undefined, input: DayLike) => void;
   onRemoved: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -495,7 +544,11 @@ function DayRow({
           copy={copy}
           initial={day}
           submitLabel={copy.form.save}
-          save={(input) => saveCalendarDay(school, input)}
+          save={async (input) => {
+            const result = await saveCalendarDay(school, input);
+            if (result.ok) onChanged(result.id, input);
+            return result;
+          }}
           doneMessage={copy.form.saved}
           onClose={() => {
             setEditing(false);

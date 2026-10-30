@@ -8,9 +8,7 @@
  */
 
 import type { AttendanceStatus, DayCounts } from "@/lib/attendance/register";
-import type { DayAnswer } from "@/lib/calendar/days";
-
-const ORDINAL = ["First", "Second", "Third", "Fourth", "Fifth"] as const;
+import { closedWhy } from "@/lib/calendar/words";
 
 export const ATTENDANCE_COPY = {
   title: (label: string) => `Attendance, ${label}`,
@@ -31,12 +29,7 @@ export const ATTENDANCE_COPY = {
    * Why the school is closed on a day, by its calendar (lib/calendar/days.ts):
    * "Diwali break", "Second Saturday", "Sunday". Null on a school day.
    */
-  closedWhy: (answer: DayAnswer): string | null => {
-    if (answer.open) return null;
-    if (answer.why === "day") return answer.day.name;
-    if (answer.why === "saturday_off") return `${ORDINAL[answer.saturday - 1] ?? "A"} Saturday`;
-    return "Sunday";
-  },
+  closedWhy,
   /** A closed day's button: "Sat 14 Nov · Second Saturday". */
   closedDay: (label: string, why: string) => `${label} · ${why}`,
   /** Above the register on a closed day: it stays open, as the owner chose. */

@@ -80,6 +80,23 @@ export const PARENT_COPY = {
    * admin wrote, with each child's Class teacher and book list. Rendered as
    * "<welcomeTo> <school name>." when the family has one school.
    */
+  calendar: {
+    menu: "School calendar",
+    heading: "School calendar",
+    intro: "The holidays, exams, PTMs and events of your children's Classes, as the school has set them.",
+    week: "Monday to Friday are school days, Sunday is not.",
+    /** Before the Saturdays the school opens: "Saturdays: second and fourth Saturdays off" (lib/calendar/words.ts). */
+    saturdays: "Saturdays:",
+    /** After a child's name. */
+    notSetUp: "'s school hasn't set up its calendar yet. Until it does, every day but Sunday is a school day.",
+    comingUp: "Coming up",
+    comingUpHint: "The next 30 days.",
+    nothingSoon: "Nothing in the next 30 days.",
+    months: "Month by month",
+    nothing: "Nothing on the calendar yet.",
+    /** Before the children a day is for: "For Riya Sharma". */
+    forChildren: "For",
+  },
   guide: {
     menu: "Welcome guide",
     heading: "Welcome guides",

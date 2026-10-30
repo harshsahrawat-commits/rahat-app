@@ -292,6 +292,77 @@ describe("GET /api/parent/waiting", () => {
     expect(body.waiting).toEqual([]);
   });
 
+  it("says the school is closed today by the child's calendar, and tells the family about a calendar change once for both children", async () => {
+    const place = { place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", session_ends: "2027-03-31" };
+    const row = (over: Record<string, unknown>) => ({
+      ...place,
+      kind: "place",
+      name: null,
+      starts_on: null,
+      ends_on: null,
+      saturdays: null,
+      day_id: null,
+      whole_school: null,
+      created_at: null,
+      ...over,
+    });
+    const rain = row({
+      kind: "closed",
+      name: "Heavy rain",
+      starts_on: TODAY,
+      ends_on: TODAY,
+      day_id: "cccccccc-0000-4000-8000-000000000001",
+      whole_school: true,
+      created_at: "2026-10-28T12:00:00Z",
+    });
+    const news = (stu: string) => ({ announcement_id: "eeeeeeee-0000-4000-8000-000000000001", what: "School is closed on Thu, 29 Oct 2026: Heavy rain", created_at: "2026-10-28T12:05:00Z", stu });
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_children_display": {
+        data: [
+          { student_id: RIYA, school_id: SCHOOL_A, school_name: "Dev School", class_label: "4-A" },
+          { student_id: ARJUN, school_id: SCHOOL_A, school_name: "Dev School", class_label: "8-B" },
+        ],
+      },
+      "students.select": {
+        data: [
+          { id: ARJUN, full_name: "Arjun Sharma", school_id: SCHOOL_A },
+          { id: RIYA, full_name: "Riya Sharma", school_id: SCHOOL_A },
+        ],
+      },
+      "rpc.parent_child_attendance": registers({ [ARJUN]: [mark(TODAY, "present", { class_label: "8-B" })] }),
+      // Both children's Classes are closed today; Arjun's class came in all the same.
+      "rpc.parent_child_calendar": registers({
+        [RIYA]: [row({}), row({ kind: "week", saturdays: "all" }), rain],
+        [ARJUN]: [row({}), row({ kind: "week", saturdays: "all" }), rain],
+      }),
+      "rpc.parent_child_calendar_news": registers({ [RIYA]: [news(RIYA)], [ARJUN]: [news(ARJUN)] }),
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_calendar").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(supabase.callsFor("rpc.parent_child_calendar_news").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(body.children).toEqual([
+      { studentId: ARJUN, schoolId: SCHOOL_A, today: { kind: "marked", status: "present", time: "9:10 am", classLabel: "8-B" } },
+      { studentId: RIYA, schoolId: SCHOOL_A, today: { kind: "closed", why: "Heavy rain" } },
+    ]);
+    expect(body.information).toEqual([
+      {
+        key: "calendar-news:eeeeeeee-0000-4000-8000-000000000001",
+        what: "School is closed on Thu, 29 Oct 2026: Heavy rain",
+        detail: "School calendar · For Arjun Sharma and Riya Sharma",
+        arrivedAt: "2026-10-28T12:05:00Z",
+        href: "/parent/calendar",
+        action: "See the calendar",
+        studentId: ARJUN,
+        studentIds: [ARJUN, RIYA],
+        schoolId: SCHOOL_A,
+      },
+    ]);
+    expect(supabase.callsFor("cleared_items")).toContainEqual(
+      expect.objectContaining({ method: "in", args: ["item_key", ["calendar-news:eeeeeeee-0000-4000-8000-000000000001"]] }),
+    );
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -301,6 +372,8 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_notices",
       "rpc.parent_child_results",
       "rpc.parent_child_remarks",
+      "rpc.parent_child_calendar",
+      "rpc.parent_child_calendar_news",
       "cleared_items.select",
     ]) {
       signedIn({

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { receivedAt } from "@/lib/admissions/applications";
-import { countSchoolDays, sessionMonths } from "@/lib/calendar/days";
+import { todayInIndia } from "@/lib/attendance/register";
 import { readSessionCalendar } from "@/lib/calendar/read";
 import { PROSE } from "@/lib/page-frame";
-import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import { shownSession } from "@/lib/school/sessions";
 import { LINK_SECONDS } from "@/lib/school/welcome-guide";
 import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
@@ -15,9 +14,9 @@ import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
 import SessionSwitcher from "../ui/SessionSwitcher";
-import CalendarManager, { type CalendarView, type DayView } from "./CalendarManager";
+import { countsView, monthsView } from "./build";
+import CalendarManager, { type CalendarView } from "./CalendarManager";
 import { calendarCopy } from "./copy";
-import { classRuns, countGroups, listInWords, monthInWords } from "./helpers";
 import type { PlannerFileView } from "./view";
 
 // Reading an uploaded planner is a model call of up to a minute or two, made
@@ -133,43 +132,16 @@ export default async function CalendarPage({
   });
   const className = new Map(classes.map((c) => [c.id, c.name] as const));
 
-  const dayView = (d: (typeof calendar.days)[number]): DayView => ({
-    id: d.id,
-    kind: d.kind,
-    name: d.name,
-    startsOn: d.startsOn,
-    endsOn: d.endsOn,
-    wholeSchool: d.wholeSchool,
-    classLevelIds: [...d.classLevelIds],
-    marksDueOn: d.marksDueOn,
-    marksDueInWords: d.marksDueOn ? (dayInWords(d.marksDueOn) ?? d.marksDueOn) : null,
-    datesInWords: d.startsOn === d.endsOn ? (dayInWords(d.startsOn) ?? d.startsOn) : rangeInWords(d.startsOn, d.endsOn),
-    classesInWords: d.wholeSchool ? copy.days.wholeSchool : listInWords(classRuns(new Set(d.classLevelIds), classes)),
-  });
-
-  // Each month of the session, its school days for the school as a whole, and
-  // the days that start in it.
-  const months = sessionMonths(shown.startsOn, shown.endsOn).map((m) => ({
-    key: m.key,
-    label: monthInWords(m.key),
-    schoolDays: countSchoolDays(calendar, m.from, m.to, null),
-    days: calendar.days.filter((d) => d.startsOn.slice(0, 7) === m.key).map(dayView),
-  }));
-
-  const counts =
-    classes.length === 0
-      ? [{ classes: copy.counts.school, n: countSchoolDays(calendar, shown.startsOn, shown.endsOn, null) }]
-      : countGroups(classes, (id) => countSchoolDays(calendar, shown.startsOn, shown.endsOn, id));
-
   const view: CalendarView = {
+    today: todayInIndia(),
     session: { id: shown.id, name: shown.name, startsOn: shown.startsOn, endsOn: shown.endsOn },
     saturdays: calendar.saturdays,
     classWeeks: read.classWeeks
       .filter((w) => className.has(w.classLevelId))
       .map((w) => ({ id: w.id, classLevelId: w.classLevelId, className: className.get(w.classLevelId)!, saturdays: w.saturdays })),
     classes,
-    months,
-    counts,
+    months: monthsView(calendar, shown, classes, copy),
+    counts: countsView(calendar, shown, classes, copy),
     planner: { current: ordered[0] ? plannerFile(ordered[0]) : null, earlier: ordered.slice(1).map(plannerFile) },
   };
 

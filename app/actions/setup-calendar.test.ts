@@ -24,6 +24,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClien
 vi.mock("@/lib/calendar/planner-reader", () => ({ readPlannerPages: mockReadPages }));
 
 import {
+  announceCalendarChange,
   plannerUploadLinks,
   readPlanner,
   removeCalendarDay,
@@ -229,6 +230,40 @@ describe("a day", () => {
     expect(await removeCalendarDay("dev-school", DAY)).toEqual({
       ok: false,
       error: "That day has already been changed or removed. Reload the page.",
+    });
+  });
+});
+
+describe("telling staff and families", () => {
+  const what = "School is closed on Tue, 3 Nov 2026: Heavy rain";
+
+  it("sends the sentence the admin saw, trimmed, as the admin", async () => {
+    const supabase = asAdmin({ "rpc.announce_calendar_change": { data: id(8) } });
+    expect(await announceCalendarChange("dev-school", { dayId: DAY, what: ` ${what} ` })).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.announce_calendar_change")[0]!.args).toEqual([{ p_day: DAY, p_what: what }]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("refuses an empty or too long sentence, or no day, before asking who is asking", async () => {
+    for (const input of [
+      { dayId: DAY, what: "   " },
+      { dayId: DAY, what: "x".repeat(201) },
+      { dayId: "not-a-day", what },
+    ]) {
+      expect((await announceCalendarChange("dev-school", input)).ok).toBe(false);
+    }
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("passes on the admin check's refusal, and puts the database's into words", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only the school's admin can do this." });
+    expect(await announceCalendarChange("dev-school", { dayId: DAY, what })).toEqual({ ok: false, error: "Only the school's admin can do this." });
+    asAdmin({ "rpc.announce_calendar_change": { error: { code: "42501", hint: "calendar_not_allowed" } } });
+    expect((await announceCalendarChange("dev-school", { dayId: DAY, what })).ok).toBe(false);
+    asAdmin({ "rpc.announce_calendar_change": { error: { code: "23514", hint: "calendar_announcement" } } });
+    expect(await announceCalendarChange("dev-school", { dayId: DAY, what })).toEqual({
+      ok: false,
+      error: "That sentence can't be sent: it must be up to 200 characters.",
     });
   });
 });

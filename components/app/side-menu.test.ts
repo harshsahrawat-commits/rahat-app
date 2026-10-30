@@ -48,6 +48,9 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/remarks/children/9f2a", "dev-school")).toBe("remarks");
     expect(currentPlace("/dev-school/notices", "dev-school")).toBe("notices");
     expect(currentPlace("/dev-school/notices/new", "dev-school")).toBe("notices");
+    expect(currentPlace("/dev-school/calendar", "dev-school")).toBe("calendar");
+    // School set-up's own Calendar belongs to School set-up.
+    expect(currentPlace("/dev-school/admin/calendar", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/admissions/entry-level/draws", "dev-school")).toBe("admissions");
     expect(currentPlace("/dev-school/admin", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/admin/classes/4a", "dev-school")).toBe("setUp");
@@ -151,6 +154,12 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);
   });
 
+  it("gives everyone the School calendar, after Notices", () => {
+    // Not behind a condition: the comment before it is stripped to {}.
+    expect(menu).toMatch(/\) : null\}\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/calendar`\}/);
+    expect(menu.indexOf("/calendar`")).toBeGreaterThan(menu.indexOf("/notices`"));
+  });
+
   it("offers the parent side to someone who is both, and never to the admin", () => {
     expect(menu).toMatch(/\{isParent && !isAdmin \? \(\s*<li>\s*<MenuLink href="\/parent"/);
   });
@@ -228,7 +237,8 @@ describe("what the parents' menu holds", () => {
     expect(parentMenu).toMatch(/current=\{place\?\.kind === "child" && place\.id === child\.id\}/);
   });
 
-  it("offers the Welcome guide once there is a child, and the staff side only to someone who is also staff", () => {
+  it("offers the School calendar and the Welcome guide once there is a child, and the staff side only to someone who is also staff", () => {
+    expect(parentMenu).toMatch(/\{family\.children\.length > 0 \? \(\s*<li>\s*<MenuLink href=\{CALENDAR_PATH\}/);
     expect(parentMenu).toMatch(/\{family\.children\.length > 0 \? \(\s*<li>\s*<MenuLink href=\{GUIDE_PATH\}/);
     expect(parentMenu).toMatch(/\{family\.staff \? \(\s*<li>\s*<MenuLink href="\/app"/);
   });

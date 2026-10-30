@@ -77,6 +77,7 @@
     "20261030120000_marks_release_history.sql": "sha256:124a720585582a190ad27164e217e575387b4df16a0fa0dea2f59f827073ec79",
     "20261030130000_remarks.sql": "sha256:2686bfd0f16a067436fee4d1541e413d59f1523e88bed20c3d0abbf4070c9aae",
     "20261030140000_school_calendar.sql": "sha256:3a834ea06d3d6a7a28b0ac2db58a0b826f7c9877aaae261babb077ef65da4cb9",
-    "20261030150000_remarks_tick_in_default_kinds.sql": "sha256:e206b04c8f37d51a2191ba83e5e3c4bf29fe7c64a23892efa4b5b758cbf91055"
+    "20261030150000_remarks_tick_in_default_kinds.sql": "sha256:e206b04c8f37d51a2191ba83e5e3c4bf29fe7c64a23892efa4b5b758cbf91055",
+    "20261030160000_parent_calendar_narrowing.sql": "sha256:2603ac8cbccef9801f9e2db66ff07602001823685a864f5bb3c530db4b2bc036"
   }
 }

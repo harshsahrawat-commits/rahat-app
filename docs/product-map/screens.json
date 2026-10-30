@@ -94,61 +94,67 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:94"
+     "at": "components/app/SideMenu.tsx:96"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:98"
+     "at": "components/app/SideMenu.tsx:100"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the principal, the office, the counsellor and the admin",
-     "at": "components/app/SideMenu.tsx:102"
+     "at": "components/app/SideMenu.tsx:104"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:107"
+     "at": "components/app/SideMenu.tsx:109"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:112"
+     "at": "components/app/SideMenu.tsx:114"
+    },
+    {
+     "label": "School calendar",
+     "to": "/[school]/calendar",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:119"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:117"
+     "at": "components/app/SideMenu.tsx:123"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:122"
+     "at": "components/app/SideMenu.tsx:128"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:130"
+     "at": "components/app/SideMenu.tsx:136"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:135"
+     "at": "components/app/SideMenu.tsx:141"
     }
    ]
   },
@@ -252,6 +258,30 @@
      "to": "/parent/notices/[noticeId]",
      "when": "Every page of the parent side, a parent sent a notice for information in the last 30 days",
      "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "See the calendar (the card's button, on the home page only)",
+     "to": "/[school]/calendar",
+     "when": "On the home page, every member of staff, when the admin told everyone about a change to the school calendar in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/[school]/calendar",
+     "when": "Every page of the staff side, when the admin told everyone about a change to the school calendar in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "See the calendar (the card's button, on a parent's pages)",
+     "to": "/parent/calendar",
+     "when": "A parent whose child's school told families about a change to the calendar of the child's Class in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
+     "to": "/parent/calendar",
+     "when": "Every page of the parent side, a parent whose child's school told families about a change to the calendar of the child's Class in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ]
   },
@@ -263,31 +293,37 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:84"
+     "at": "app/parent/ParentSideMenu.tsx:85"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:89"
+     "at": "app/parent/ParentSideMenu.tsx:90"
+    },
+    {
+     "label": "School calendar",
+     "to": "/parent/calendar",
+     "when": "A parent with at least one confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:100"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:99"
+     "at": "app/parent/ParentSideMenu.tsx:105"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:107"
+     "at": "app/parent/ParentSideMenu.tsx:113"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:111"
+     "at": "app/parent/ParentSideMenu.tsx:117"
     }
    ]
   },
@@ -700,11 +736,11 @@
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
-    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From \u2026, to \u2026' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma \u00b7 Published 12 Nov 2026 \u00b7 Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new",
+    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From \u2026, to \u2026' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma \u00b7 Published 12 Nov 2026 \u00b7 Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break \u00b7 Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week \u00b7 Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
-    "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
+    "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, School calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment\u2026' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button"
    ],
    "actions": [
@@ -932,13 +968,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:122"
+     "at": "components/app/SideMenu.tsx:128"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:98"
+     "at": "components/app/SideMenu.tsx:100"
     },
     {
      "label": "Sign out on this device",
@@ -957,6 +993,18 @@
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice the person sent that asked for a reply: the family replied, or replies closed with none, in the last 30 days",
      "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "See the calendar (an item in For your information)",
+     "to": "/[school]/calendar",
+     "when": "A change to the school calendar the admin told staff and families about, in the last 30 days, not cleared",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/[school]/calendar",
+     "when": "Side menu, from the bell, a change to the school calendar the admin told everyone about",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -1019,7 +1067,7 @@
     }
    ],
    "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
-   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). A register waits only on a school day for the Section's Class by the school calendar (School set-up, Calendar); while the session has no calendar, on every day but Sunday, holidays included (the owner's choice, 28 October 2026). Once the session has a calendar, the bell's two days before a deadline are school days: an item due on a Monday enters on the Thursday before when Saturday is off; an item with its own lead (a notice's days of work, the next session's 30 days) keeps ordinary days. The calendar is read once per request with every session's weeks and days (app/[school]/calendar-reads.ts). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed."
+   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). A register waits only on a school day for the Section's Class by the school calendar (School set-up, Calendar); while the session has no calendar, on every day but Sunday, holidays included (the owner's choice, 28 October 2026). Once the session has a calendar, the bell's two days before a deadline are school days: an item due on a Monday enters on the Thursday before when Saturday is off; an item with its own lead (a notice's days of work, the next session's 30 days) keeps ordinary days. The calendar is read once per request with every session's weeks and days (app/[school]/calendar-reads.ts). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed. The calendar changes come from calendar_announcements (migration 20261030140000), every one of the last 30 days for every member of staff, whichever Classes the day is for."
   },
   {
    "route": "/[school]/me",
@@ -1160,13 +1208,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -1392,13 +1440,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -1543,13 +1591,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -1775,13 +1823,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -1975,13 +2023,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -2193,13 +2241,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -2262,7 +2310,7 @@
    "area": "School set-up",
    "purpose": "Set each session's school days: which Saturdays the school opens, a Class's own Saturdays where they differ, and the holidays and breaks, working days, exam weeks, PTMs and events that break the week, entered by hand or read by Rahat from the school's uploaded year planner and checked by the admin.",
    "shows": [
-    "Heading 'Calendar' and an intro: the school's year, day by day; staff and parents will see it and only the admin changes it",
+    "Heading 'Calendar' and an intro: the school's year, day by day; staff and parents see it (School calendar, in their side menus) and only the admin changes it",
     "A muted line: 'Registers, reminders and marks deadlines follow this calendar: no register waits on a day the school is closed.'",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
     "With no session: 'Add your academic session first. The calendar belongs to a session.' and 'Open Session and terms'",
@@ -2277,6 +2325,7 @@
     "Below it 'School days in 2026-27': neighbouring Classes with the same count together ('Nursery to UKG: 198 school days', 'Class I to Class XII: 221 school days'), or the whole school when there are no Classes, and a note to check them against what the board and state ask for",
     "The form for a day: what kind of day (with a line on each), Name, First day and Last day (the last follows the first until changed), Who it is for (The whole school, or Some Classes with a box for each Class), and for an exam week an optional 'Marks due by'",
     "Plain-words refusals beside the field at fault: a missing name, dates outside the session ('The dates must fall inside 2026-27: 1 April 2026 to 31 March 2027.'), no Class chosen, marks due before the exam week ends or more than 90 days after; and 'That day has already been changed or removed. Reload the page.'",
+    "After the admin adds, changes or removes a day that falls in the next seven days (today included): 'Tell staff and families?' above the days, 'This change falls in the next seven days. If you say yes, every member of staff and the families of the whole school (or of Class VII, Nursery to UKG) see this under For your information:', the sentence Rahat would send ('School is closed on Tue, 3 Nov 2026: Heavy rain'; 'PTM for Class X on Sat, 7 Nov 2026'; 'Changed: \u2026 (was Fri, 6 Nov 2026)'; 'Taken off the calendar: \u2026'), 'Tell them' ('Telling\u2026' while it sends) and 'No, thanks'; once sent, 'Told. Staff and families see it under For your information.' with Close. A change further ahead, and the year planner's save, ask nothing",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -2326,49 +2375,67 @@
      "label": "Start the calendar",
      "does": "Saves the school's Saturdays for the session, which starts its calendar (save_calendar_week)",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:121"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:127"
     },
     {
      "label": "Change, then Save (the school's Saturdays)",
      "does": "Changes the school's Saturdays; the week before is kept as history",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:185"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:191"
     },
     {
      "label": "Give a Class its own Saturdays, then Save",
      "does": "Gives one Class Saturdays of its own, such as none for pre-primary",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:288"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:294"
     },
     {
      "label": "Use the school's, then Use the school's Saturdays",
      "does": "After asking, the Class follows the school's Saturdays again",
      "calls": "app/actions/setup-calendar.removeCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:257"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:263"
     },
     {
      "label": "Add a day",
      "does": "Opens the form for a day",
      "calls": null,
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:419"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:438"
     },
     {
      "label": "Add to the calendar / Save the change",
      "does": "Adds a day, or saves a change to one as a new row that names the one it replaces (save_calendar_days)",
      "calls": "app/actions/setup-calendar.saveCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:434"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:466"
     },
     {
      "label": "Change",
      "does": "Opens the form for that day, filled in",
      "calls": null,
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:529"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:582"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, takes the day off the calendar; Rahat keeps a record that it was there",
      "calls": "app/actions/setup-calendar.removeCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:541"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:594"
+    },
+    {
+     "label": "Tell them",
+     "does": "Keeps the sentence as an announcement of that day (announce_calendar_change), which reaches every member of staff and the families of the day's Classes under For your information",
+     "calls": "app/actions/setup-calendar.announceCalendarChange",
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:65"
+    },
+    {
+     "label": "No, thanks",
+     "does": "Closes the question; the change stays in the calendar and nobody is told",
+     "calls": null,
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:70"
+    },
+    {
+     "label": "Close (once told)",
+     "does": "Closes the line that says they were told",
+     "calls": null,
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:45"
     }
    ],
    "leadsTo": [
@@ -2376,7 +2443,7 @@
      "label": "Open Session and terms",
      "to": "/[school]/admin/session",
      "when": "The school has no session yet",
-     "at": "app/[school]/admin/calendar/page.tsx:92"
+     "at": "app/[school]/admin/calendar/page.tsx:91"
     },
     {
      "label": "Open / Open page N (the year planner)",
@@ -2456,13 +2523,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:73"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:64"
     }
    ],
    "access": [
@@ -2481,7 +2548,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/calendar/page.tsx:58",
+     "at": "app/[school]/admin/calendar/page.tsx:57",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -2517,7 +2584,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Registers, the bell's two days before a deadline and marks deadlines on staff pages follow the calendar, and its days show in 'What's happening in school' on the staff home; a parent's line about today's attendance still keeps the old rule (no line on a Sunday) until parents read the calendar. Rahat's reading is only a proposal: it is checked in code (dates inside the session, the school's own Classes) and nothing is saved until the admin adds the ticked lines. The limit of six readings in ten minutes is kept per server, not across them."
+   "asBuilt": "Registers, the bell's two days before a deadline and marks deadlines on staff pages follow the calendar, and its days show in 'What's happening in school' on the staff home; staff and parents read it on their own School calendar pages, and a parent's line about today's attendance says when the school is closed. Whether to ask 'Tell staff and families?' is decided in the browser against the day in India the page was drawn on, so a page left open past midnight still counts from that day; the server keeps only an announcement of a day of this school, whatever its dates. Rahat's reading is only a proposal: it is checked in code (dates inside the session, the school's own Classes) and nothing is saved until the admin adds the ticked lines. The limit of six readings in ten minutes is kept per server, not across them."
   },
   {
    "route": "/[school]/admin/settings",
@@ -2642,13 +2709,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -2825,13 +2892,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -3149,13 +3216,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -3525,13 +3592,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -3735,13 +3802,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -3963,13 +4030,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     }
    ],
    "access": [
@@ -4116,7 +4183,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     },
     {
      "label": "Back to your home page",
@@ -6031,7 +6098,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Go to your Rahat home",
@@ -6201,13 +6268,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:82"
     },
     {
      "label": "Go to your home",
@@ -6384,7 +6451,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:91"
     },
     {
      "label": "Back to your home page",
@@ -8863,7 +8930,7 @@
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. With nothing there, a muted tick and 'Nothing new'",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar \u00b7 For Riya Sharma' (every child of the family it reached), 'See the calendar' and 'Clear'. With nothing there, a muted tick and 'Nothing new'",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
     "Sign-out panel: 'Sign out on this device' and 'Sign out of all my other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
    ],
@@ -9046,6 +9113,18 @@
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
      "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "See the calendar (an item in For your information)",
+     "to": "/parent/calendar",
+     "when": "the school told families about a change to the calendar of a child's Class in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/parent/calendar",
+     "when": "Side menu, from the bell, a change to the school calendar the school told the family about",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -9174,9 +9253,9 @@
    "shows": [
     "'One moment.' while the family and the child load",
     "The child's full name as the heading, with class and school name under it when known",
-    "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'. None on a Sunday",
+    "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks)",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See the calendar'",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -9324,6 +9403,18 @@
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
      "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "See the calendar (an item in For your information)",
+     "to": "/parent/calendar",
+     "when": "the school told families about a change to the calendar of this child's Class in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/parent/calendar",
+     "when": "Side menu, from the bell, a change to the school calendar the school told the family about",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -9379,7 +9470,7 @@
     }
    ],
    "differences": "The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
-   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. 'Today's attendance isn't marked yet' also shows on a holiday until the school's calendar exists. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in."
+   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. Today's line follows the calendar of the child's Class in the session of the child's place that day (parent_child_calendar, migration 20261030140000, with the day's Classes added by 20261030160000), worked out in the browser for the day in India; until the school's calendar exists, 'Today's attendance isn't marked yet' also shows on a holiday. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in."
   },
   {
    "route": "/parent/guide",
@@ -10661,6 +10752,204 @@
      "text": "if (!page) notFound();"
     }
    ]
+  },
+  {
+   "route": "/[school]/calendar",
+   "name": "School calendar",
+   "area": "Staff",
+   "purpose": "The school's year for every member of staff: the holidays and breaks, working days, exam weeks, PTMs and events the admin set in School set-up, what is coming in the next 30 days, and how many school days each Class has. Read-only.",
+   "shows": [
+    "The heading 'School calendar' and 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.'",
+    "'Only the school's admin changes it, in School set-up.', and for the admin 'Change it in School set-up', a link to School set-up's Calendar for the same session",
+    "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
+    "With no session: 'Your school has no academic session yet, so there is no calendar to show.'; before the admin starts the session's calendar: 'The calendar for 2026-27 isn't set up yet. Until it is, every day but Sunday counts as a school day.'",
+    "'Coming up' with 'The next 30 days.': each day that touches the next 30 days, a break already under way included, in the order they start: its name, then its kind (Holiday or break, Working day, Exam week, PTM, Event), its dates and 'Whole school' or its Classes as runs in the school's order ('Nursery to UKG and Class X'), and for an exam week 'Marks due by <date>'. With none: 'Nothing in the next 30 days.'",
+    "'Month by month': every month of the session with its count of school days for the whole school ('November 2026 \u00b7 23 school days') and the days that start in it, the same way; a month with none says 'Nothing added.'",
+    "On the right on a wide screen (below on a narrower one): 'The week', 'Monday to Friday are school days, Sunday is not.', the school's Saturdays ('Saturdays: second and fourth Saturdays off.'), and 'Classes with their own Saturdays' ('Nursery: no Saturdays') when any; then 'School days in 2026-27', neighbouring Classes with the same count together ('Class I to Class XII: 221 school days')",
+    "The side menu, with 'School calendar' marked. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Sign out on this device",
+     "does": "Signs out here and goes to sign-in",
+     "calls": "app/actions/auth.signOut",
+     "at": "components/app/SignOutButton.tsx:104"
+    },
+    {
+     "label": "Sign out of all my other devices",
+     "does": "Ends every other sign-in and keeps this one",
+     "calls": "app/actions/auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:115"
+    },
+    {
+     "label": "Try again",
+     "does": "Only on the 'Couldn't load this.' screen. Loads the page again",
+     "calls": null,
+     "at": "app/[school]/error.tsx:45"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Change it in School set-up",
+     "to": "/[school]/admin/calendar",
+     "when": "The admin",
+     "at": "app/[school]/calendar/page.tsx:80",
+     "toNote": "/[school]/admin/calendar?session=<id>, the session shown"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/calendar",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/calendar?session=<id>"
+    },
+    {
+     "label": "Rahat (wordmark)",
+     "to": "/[school]",
+     "when": "Side menu",
+     "at": "components/app/MenuFrame.tsx:114"
+    },
+    {
+     "label": "Go to your Rahat home",
+     "to": "/app",
+     "when": "Parent or staff of another school",
+     "at": "app/[school]/layout.tsx:147"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every staff kind sees the whole school's calendar; row security lets the school's staff read all of it (migration 20261030140000). The admin also gets 'Change it in School set-up'",
+     "at": "app/[school]/calendar/page.tsx:52",
+     "text": "const actor = await staffForPage(school);"
+    }
+   ],
+   "differences": "The calendar is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
+   "asBuilt": "The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
+  },
+  {
+   "route": "/parent/calendar",
+   "name": "School calendar (parent)",
+   "area": "Parents",
+   "purpose": "The school calendar for a family: the holidays, exam weeks, PTMs and events of their children's Classes only, as the school's admin set them, and which Saturdays each child's Class opens. One page for the whole family, from the side menu.",
+   "shows": [
+    "The heading 'School calendar' and 'The holidays, exams, PTMs and events of your children's Classes, as the school has set them.'",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the calendar can't be read",
+    "'Coming up' with 'The next 30 days.': each day of the children's Classes that touches the next 30 days, a break already under way included: its name, then its kind (Holiday or break, Working day, Exam week, PTM, Event) and its dates, and for a family of two or more children, whose ('For Riya Sharma and Arjun Sharma'). A day the children share shows once. With none: 'Nothing in the next 30 days.'",
+    "'Month by month': every month with a day of the children's Classes starting in it, in order, the same way, days gone by in grey. With none: 'Nothing on the calendar yet.'",
+    "On the right on a wide screen (below on a narrower one): 'Monday to Friday are school days, Sunday is not.' and 'Saturdays: second and fourth Saturdays off.' when every child's are the same, else a line per child ('Riya Sharma: no Saturdays'); for a child whose school has no calendar yet, 'Riya Sharma's school hasn't set up its calendar yet. Until it does, every day but Sunday is a school day.'",
+    "The parent side menu, with 'School calendar' marked"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:189",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the days of their children's Classes only.",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only the days of their own children's Classes, of the sessions the children hold a place in that have not ended, and each day only within the child's place there. A day for the whole school or for a child's Class shows; a day for other Classes does not. An exam week's 'Marks due by' is for staff and is not shown.",
+   "asBuilt": "Everything comes from GET /api/parent/calendar, which reads parent_child_calendar() for each confirmed child (migration 20261030140000; the day's id, whole-school flag and Classes added by 20261030160000), self-scoped to the parent's own children, and puts the family's days together once (lib/calendar/parent.ts). 'Coming up' and the grey of a day gone by are counted from the day in India when the endpoint answers. The page is read-only; the school's admin changes the calendar in School set-up."
   }
  ]
 }
