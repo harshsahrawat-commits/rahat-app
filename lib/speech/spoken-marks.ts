@@ -190,12 +190,16 @@ function undoAt(ws: string[], i: number): number {
   return 0;
 }
 
-/** After a mark: "marks", "out of 50", "upon 50", "by 50". Returns where the next child starts. */
+/** After a mark: "marks", "full marks", "out of 50", "upon 50", "by 50". Returns where the next child starts. */
 function afterMark(ws: string[], i: number): number {
   let j = i;
   for (;;) {
     if (ws[j] === "marks" || ws[j] === "mark") {
       j++;
+      continue;
+    }
+    if (ws[j] === "full" && ws[j + 1] === "marks") {
+      j += 2;
       continue;
     }
     const over = ws[j] === "out" && ws[j + 1] === "of" ? j + 2 : ws[j] === "upon" || ws[j] === "by" ? j + 1 : -1;
@@ -328,6 +332,13 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
       entries.push({ kind: "undo", heard: ws.slice(i, i + undo).join(" ") });
       reset();
       i += undo;
+      continue;
+    }
+
+    // "Diya forty, no, Riya forty": a "no" straight after a mark takes it back.
+    if ((ws[i] === "no" || ws[i] === "sorry") && name.length === 0 && rollNo === null && entries.at(-1)?.kind === "mark") {
+      entries.push({ kind: "undo", heard: ws[i] });
+      i++;
       continue;
     }
 
