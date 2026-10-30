@@ -418,6 +418,34 @@ dbDescribe("school:import", () => {
     ]);
   });
 
+  it("keeps a notice waiting until everyone it reached is in", async () => {
+    const { dir } = copyOfMini("notice-school");
+    const staff = join(dir, "staff.jsonl");
+    // Sunita's post title belongs to the Principal, so she is left out.
+    writeFileSync(
+      staff,
+      readFileSync(staff, "utf8").replace('"designation":"PRT","joined_on":"2020-07-01"', '"designation":"Principal","joined_on":"2020-07-01"'),
+    );
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@notice-school.test"]));
+    const first = await importPackage(db, dir, { upTo: UP_TO });
+    expect(first.problems).toEqual(
+      expect.arrayContaining([{ kind: "notices", key: "n-staff", problem: "1 of the people it reached was not loaded (st-t2)" }]),
+    );
+    const staffNotice = () =>
+      db.query(
+        `select n.recipient_count from public.notices n join public.schools s on s.id = n.school_id
+          where s.slug = 'notice-school' and n.audience = 'staff'`,
+      );
+    expect((await staffNotice()).rows).toEqual([]);
+
+    // Put right, the next run writes the notice to all three teachers.
+    cpSync(join(MINI, "staff.jsonl"), staff);
+    const again = await importPackage(db, dir, { upTo: UP_TO });
+    expect(again.problems).toEqual([]);
+    expect(counts(again).notices).toEqual([1, 2, 1, 0]);
+    expect((await staffNotice()).rows).toEqual([{ recipient_count: 3 }]);
+  });
+
   it("refuses a package with problems, before writing anything", async () => {
     const dir = mkdtempSync(join(tmpdir(), "rahat-broken-"));
     made.push(dir);

@@ -1126,10 +1126,17 @@ async function loadWords(L) {
     write: async (r) => {
       const sender = L.need("staff", r.sender, "sender");
       const toStaff = r.audience === "staff";
+      // Everyone it reached must be in, or the notice waits for the run that
+      // has them: once written, a notice's audience never grows.
+      const missing = r.recipients.filter((/** @type {string} */ x) => !L.ref(toStaff ? "staff" : "children", x));
+      if (missing.length > 0) {
+        const some = missing.slice(0, 3).join(", ") + (missing.length > 3 ? ", …" : "");
+        throw new LoadProblem(`${missing.length} of the people it reached ${missing.length === 1 ? "was" : "were"} not loaded (${some})`);
+      }
       const reached = /** @type {string[]} */ (
-        r.recipients.map((/** @type {string} */ x) => L.ref(toStaff ? "staff" : "children", x)).filter((x) => x && x !== sender)
+        r.recipients.map((/** @type {string} */ x) => L.ref(toStaff ? "staff" : "children", x)).filter((x) => x !== sender)
       );
-      if (reached.length === 0) throw new LoadProblem("none of the people it reached were loaded");
+      if (reached.length === 0) throw new LoadProblem("it reached nobody but its sender");
       const classes = L.needAll("classes", r.classes, "class");
       const section = r.section ? L.need("sections", r.section, "section") : null;
       const child = r.child ? L.need("children", r.child, "child") : null;

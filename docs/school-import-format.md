@@ -295,3 +295,4 @@ after the parent-teacher meeting).
   again, all at the correction's moment.
 - **Notices are written as sent**, to the people the package says they reached, at the level
   "For your information", with the audience named as the notice form names it ("Parents of 5-A").
+  A notice waits until everyone it reached is loaded, since its audience never grows once written.
