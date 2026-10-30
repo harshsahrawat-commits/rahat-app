@@ -897,9 +897,16 @@ async function loadAttendance(L) {
       L.leaveOut(kind, key, new LoadProblem("the child had no place in a Section that day"));
       continue;
     }
+    // Who marked it is kept, or the line waits for the run that has them:
+    // a register line is never written twice.
+    const marker = r.marked_by ? L.ref("staff", r.marked_by) : null;
+    if (r.marked_by && !marker) {
+      L.leaveOut(kind, key, new LoadProblem(`${r.marked_by}, who marked it, was not loaded`));
+      continue;
+    }
     batch.push({
       key,
-      row: [student, place.section, place.session, r.day, r.status, r.note ?? null, L.ref("staff", r.marked_by), r.marked_at ?? null],
+      row: [student, place.section, place.session, r.day, r.status, r.note ?? null, marker, r.marked_at ?? null],
     });
     if (batch.length >= BATCH) {
       await writeBatch(L, kind, ATTENDANCE_SQL, batch);
@@ -1038,6 +1045,13 @@ async function loadTests(L) {
         }
         steps.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.order - b.order);
         const by = { published: L.ref("staff", r.published_by), shared: L.ref("staff", r.shared_by) };
+        // Who published and shared it is kept, or the steps wait for the run
+        // that has them: a release, once written, is never written again.
+        const sharing = steps.some((x) => x.order === 1) || (shared && steps.some((x) => x.order === 2));
+        if (steps.length > 0 && r.published_by && !by.published) {
+          throw new LoadProblem(`${r.published_by}, who published it, was not loaded`);
+        }
+        if (sharing && r.shared_by && !by.shared) throw new LoadProblem(`${r.shared_by}, who shared it, was not loaded`);
         /** @type {Array<[string, string, string]>} */
         const also = [];
         for (const step of steps) {
@@ -1126,10 +1140,17 @@ async function loadWords(L) {
     write: async (r) => {
       const sender = L.need("staff", r.sender, "sender");
       const toStaff = r.audience === "staff";
+      // Everyone it reached must be in, or the notice waits for the run that
+      // has them: once written, a notice's audience never grows.
+      const missing = r.recipients.filter((/** @type {string} */ x) => !L.ref(toStaff ? "staff" : "children", x));
+      if (missing.length > 0) {
+        const some = missing.slice(0, 3).join(", ") + (missing.length > 3 ? ", …" : "");
+        throw new LoadProblem(`${missing.length} of the people it reached ${missing.length === 1 ? "was" : "were"} not loaded (${some})`);
+      }
       const reached = /** @type {string[]} */ (
-        r.recipients.map((/** @type {string} */ x) => L.ref(toStaff ? "staff" : "children", x)).filter((x) => x && x !== sender)
+        r.recipients.map((/** @type {string} */ x) => L.ref(toStaff ? "staff" : "children", x)).filter((x) => x !== sender)
       );
-      if (reached.length === 0) throw new LoadProblem("none of the people it reached were loaded");
+      if (reached.length === 0) throw new LoadProblem("it reached nobody but its sender");
       const classes = L.needAll("classes", r.classes, "class");
       const section = r.section ? L.need("sections", r.section, "section") : null;
       const child = r.child ? L.need("children", r.child, "child") : null;

@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-10-30 at 438abf4
+verified: 2026-10-30 at 70768d0
 ---
 
 # The school import format
@@ -310,7 +310,9 @@ How the converter reads NextGen, where a choice had to be made:
   teacher for a Section on any day). A record a rule refuses is listed with its kind, its id and
   the rule's own words, and left out, never forced in; the rest loads. A test with a mark left
   out stays unpublished, so a later run of the put-right package can still give that mark and
-  then publishes it. Records are written 500 to
+  then publishes it. In the same way a register line, a test's publishing and sharing, and a
+  notice wait while the member of staff who marked, published or shared it, or anyone the notice
+  reached, is left out. Records are written 500 to
   a transaction, and the register and marks 5,000 to a statement.
 - **Nobody is signed in.** The loader is a direct connection to the database, so the guards keep
   the moments a package gives, as they already do for who marked a register and when a test was
