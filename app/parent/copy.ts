@@ -187,4 +187,17 @@ export const PARENT_COPY = {
       corrected: (day: string) => `Corrected on ${day}`,
     },
   },
+
+  /** A child's remarks (RemarksSection.tsx, remarks-view.ts). */
+  remarks: {
+    heading: "Remarks",
+    hint: "What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.",
+    none: "Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.",
+    /** Over each meeting's remarks: "Shared after the parent-teacher meeting, 21 Nov 2026". */
+    meeting: (day: string) => `Shared after the parent-teacher meeting, ${day}`,
+    /** Over the remark about the child as a whole, where a subject remark names its subject. */
+    whole: (first: string) => `About ${first} as a whole`,
+    /** Under each remark. */
+    by: (name: string) => `Written by ${name}`,
+  },
 } as const;

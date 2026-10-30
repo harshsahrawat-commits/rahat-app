@@ -1,6 +1,7 @@
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { ChildAttendance } from "./attendance-view";
+import type { ChildRemarks } from "./remarks-view";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -139,6 +140,14 @@ export function fetchResults(studentId: string): Promise<Loaded<ChildResults>> {
   return request(
     `/api/parent/children/${encodeURIComponent(studentId)}/results`,
     (b) => b.results as ChildResults,
+  );
+}
+
+/** One child's remarks: those the Class teacher has shared after each parent-teacher meeting, newest meeting first. */
+export function fetchRemarks(studentId: string): Promise<Loaded<ChildRemarks>> {
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/remarks`,
+    (b) => b.remarks as ChildRemarks,
   );
 }
 

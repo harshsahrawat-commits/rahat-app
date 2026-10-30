@@ -594,6 +594,8 @@ describe("the parent surface's data path", () => {
       "marks",
       "assessment_releases",
       "parent_child_results",
+      // Not "remarks" itself: that is also the remarks section's anchor (#remarks).
+      "parent_child_remarks",
     ];
     for (const file of files) {
       const source = readFileSync(file, "utf8");

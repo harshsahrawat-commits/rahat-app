@@ -8827,7 +8827,7 @@
    "route": "/parent/children/[studentId]",
    "name": "The child's full name (the page heading)",
    "area": "Parents",
-   "purpose": "One child's page for a parent: today's attendance, what needs the parent and what is new about the child, then the attendance register and the child's recorded details.",
+   "purpose": "One child's page for a parent: today's attendance, what needs the parent and what is new about the child, then the attendance register, the results, the remarks shared after each parent-teacher meeting, and the child's recorded details.",
    "shows": [
     "'One moment.' while the family and the child load",
     "The child's full name as the heading, with class and school name under it when known",
@@ -8839,6 +8839,7 @@
     "'School year' picker, only when the child has more than one year",
     "No attendance yet: 'Nothing marked yet. Attendance shows here as soon as the teacher marks it.' If attendance fails, the server's own message.",
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.'; pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
+    "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Details': Date of birth, Father's name, Mother's name, Admission number, School, with 'Not recorded' where empty. Then 'Something wrong here? Your school can fix it \u2014 corrections from this screen come in a later update.'",
     "If this child can't be loaded (not theirs, unknown, or an error): 'Couldn't load' with the server's words, for example 'That child isn't on your list.', and a 'Go to your children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
@@ -8846,9 +8847,9 @@
    "actions": [
     {
      "label": "(page opens)",
-     "does": "Loads the child's details, then the attendance for the newest school year",
-     "calls": "app/api/parent/children/[studentId] and app/api/parent/children/[studentId]/attendance",
-     "at": "app/parent/ChildDashboard.tsx:51"
+     "does": "Loads the child's details, then the attendance for the newest school year, the results and the remarks, each on its own",
+     "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results and app/api/parent/children/[studentId]/remarks",
+     "at": "app/parent/ChildDashboard.tsx:54"
     },
     {
      "label": "(page opens, the lists)",
@@ -8890,7 +8891,7 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:80"
+     "at": "app/parent/ChildDashboard.tsx:83"
     },
     {
      "label": "Sign out (side menu)",
@@ -8916,7 +8917,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:81"
+     "at": "app/parent/ChildDashboard.tsx:84"
     },
     {
      "label": "automatic redirect",
@@ -9035,7 +9036,7 @@
     }
    ],
    "differences": "The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
-   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. 'Today's attendance isn't marked yet' also shows on a holiday until the school's calendar exists."
+   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. 'Today's attendance isn't marked yet' also shows on a holiday until the school's calendar exists. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in."
   },
   {
    "route": "/parent/guide",
