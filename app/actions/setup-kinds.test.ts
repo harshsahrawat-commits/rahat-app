@@ -239,6 +239,7 @@ describe("the ticks of Rahat's default kinds (#64)", () => {
         "attendance.see",
         "marks.enter",
         "health.manage",
+        "remarks.write",
         "notices.send",
         "documents.capture",
       ],

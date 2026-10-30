@@ -12409,7 +12409,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const forChild = async (uid: string, child: string) =>
         one(await asUser(uid, (c) => c.query<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, child]))).c;
       expect(await forChild(TPRI, s.stuPriA)).toEqual([
-        "pupils.details", "pupils.family", "attendance.mark", "attendance.see", "health.manage",
+        "pupils.details", "pupils.family", "attendance.mark", "attendance.see", "health.manage", "remarks.write",
       ]);
       expect(await forChild(TPRI, s.stuSec)).toEqual(["attendance.mark", "attendance.see"]);
       expect(await forChild(OFF, s.stuSec)).toEqual([
@@ -13538,7 +13538,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("remarks (20261030130000)", () => {
+  describe("remarks (20261030130000, 20261030150000)", () => {
     const RCT = "00000000-7171-7171-7171-000000000001"; // Teacher, Class teacher of 3-B, teaches nothing
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const WRITE = "select write_remark($1, $2, $3, $4, $5) as id";
@@ -13558,18 +13558,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       one(await client.query<{ n: number }>("select share_section_remarks($1) as n", [section])).n;
     /** Inside inTx, signed in: the remark ids the table rule lets the person read. */
     const readable = async () => (await client.query<{ id: string }>("select id from remarks order by id")).rows.map((r) => r.id);
-    /** inTx with the tick in Rahat's default Principal, Teacher and
-     * Counsellor kinds, as the remarks screens' migration will put it there:
-     * this migration leaves every kind without it, so the deployed app keeps
-     * saving kinds whose ticks it knows. */
-    const inTxWithTick = <T,>(fn: Parameters<typeof inTx<T>>[0]) =>
-      inTx(async (as) => {
-        await client.query(
-          `update staff_kinds set codes = codes || array['remarks.write']
-            where built_in_key in ('principal', 'teacher', 'counselor')`,
-        );
-        return fn(as);
-      });
     /** On the owner connection inside inTx: RCT joins as a Teacher and becomes Class teacher of 3-B. */
     async function classTeacher(): Promise<void> {
       await addStaff(RCT, S1, "teacher", "rct");
@@ -13587,13 +13575,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
     }
 
-    it("no kind holds the tick yet, so the app deployed before the migration keeps saving every kind", async () => {
-      const held = await client.query("select school_id, built_in_key from staff_kinds where 'remarks.write' = any(codes)");
-      expect(held.rows).toEqual([]);
+    it("the Principal, Teacher and Counsellor kinds hold the tick in every school (20261030150000), and no other kind", async () => {
+      const held = await client.query<{ k: string }>(
+        "select distinct built_in_key as k from staff_kinds where 'remarks.write' = any(codes) order by 1",
+      );
+      expect(held.rows.map((r) => r.k)).toEqual(["counselor", "principal", "teacher"]);
     });
 
     it("the tick reaches the children a teacher teaches or looks after, and every child for the principal and counsellor; the office and the admin write none", async () => {
-      await inTxWithTick(async (as) => {
+      await inTx(async (as) => {
         await classTeacher();
         const cases: [string, string, string][] = [
           [TPRI, s.stuPriA, "no error"],
@@ -13635,7 +13625,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("checks the words and the subject; one open remark per writer, child and subject; the same key writes one remark", async () => {
-      await inTxWithTick(async (as) => {
+      await inTx(async (as) => {
         await as(TPRI);
         expect(await writeHint(s.stuPriA, { body: "   " })).toBe("remark_body");
         expect(await writeHint(s.stuPriA, { body: "x".repeat(2001) })).toBe("remark_body");
@@ -13662,7 +13652,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("an open remark is read by its writer and the child's Class teacher; once shared, by whoever sees the child's details and the admin; nobody writes the table directly", async () => {
-      await inTxWithTick(async (as) => {
+      await inTx(async (as) => {
         await classTeacher();
         await as(TPRI);
         const mine = await write(s.stuPriA, { subject: s.subjS1 });
@@ -13706,7 +13696,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("the writer changes or deletes an open remark; the Class teacher shares her Section's after the meeting; a shared remark is kept as it was, even on the owner connection", async () => {
-      await inTxWithTick(async (as) => {
+      await inTx(async (as) => {
         await makeClassTeacher(TPRI, s.secPriA);
         await as(TPRI);
         const gone = await write(s.stuPriA);
@@ -13757,7 +13747,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("parent_child_remarks: a confirmed parent reads what was shared about their child, never an open remark", async () => {
-      await inTxWithTick(async (as) => {
+      await inTx(async (as) => {
         await makeClassTeacher(TPRI, s.secPriA);
         await as(TPRI);
         const english = await write(s.stuPriA, { subject: s.subjS1, body: "Read the whole story aloud." });
@@ -13788,7 +13778,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("the writer's panel: the child's published results in the subjects the writer teaches them, in every subject for staff who see published results, and the brothers and sisters by name and Class", async () => {
-      await inTxWithTick(async (as) => {
+      await inTx(async (as) => {
         await classTeacher();
         await client.query("update assessments set published_at = now() where id = $1", [s.asmPriB]);
         // 3-A also studies General Knowledge, which TPRI does not teach, and

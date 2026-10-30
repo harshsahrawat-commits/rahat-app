@@ -35,7 +35,12 @@ const NOTICES = readFileSync(
   "utf8",
 );
 // Remarks (20261030130000): "Write remarks about children for their
-// parent-teacher meetings", which no kind holds yet.
+// parent-teacher meetings", added to the Principal, Teacher and Counsellor
+// kinds by 20261030150000.
+const REMARKS_TICK = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261030150000_remarks_tick_in_default_kinds.sql"),
+  "utf8",
+);
 const ADDED_SINCE = ["notices.send", "remarks.write"];
 const withoutAdded = (codes: readonly string[]) => codes.filter((c) => !ADDED_SINCE.includes(c));
 
@@ -120,8 +125,6 @@ describe("the permission catalogue", () => {
     const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
     expect(notBuilt).toEqual([
       "pupils.place",
-      // Until the remarks screens (the remarks flow's second pull request).
-      "remarks.write",
       "documents.capture",
       "tasks.review",
       "reports.issue",
@@ -209,6 +212,12 @@ describe("the default kinds", () => {
     const added = NOTICES.match(/set codes = k\.codes \|\| array\['notices\.send'\]\s+where k\.built_in_key in \(([^)]*)\)/)?.[1] ?? "";
     expect([...added.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(
       DEFAULT_KINDS.filter((k) => k.codes.includes("notices.send")).map((k) => k.key),
+    );
+    // And every school's copy of the kinds that hold "Write remarks about
+    // children" by default gained that.
+    const remarks = REMARKS_TICK.match(/set codes = k\.codes \|\| array\['remarks\.write'\]\s+where k\.built_in_key in \(([^)]*)\)/)?.[1] ?? "";
+    expect([...remarks.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual(
+      DEFAULT_KINDS.filter((k) => k.codes.includes("remarks.write")).map((k) => k.key),
     );
   });
 
