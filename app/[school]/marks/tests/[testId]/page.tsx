@@ -16,10 +16,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { isReleaseStep, dueOn, formatMarks, sharedBefore, testState } from "@/lib/marks/sheet";
+import { isReleaseStep, dueOn, formatMarks, marksCalendar, sharedBefore, testState } from "@/lib/marks/sheet";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { PAGE_GUTTER } from "@/lib/page-frame";
+import { schoolCalendars } from "../../../calendar-reads";
 import { MARKS_COPY as COPY } from "../../copy";
 import { readTestPage } from "../../read";
 import ChangeDetails from "./ChangeDetails";
@@ -56,6 +57,7 @@ export default async function TestPage({ params }: { params: Promise<{ school: s
   if (!found) notFound();
   const { group, test, mine, rows, steps, average, terms, parts } = found.page;
   const state = testState(test);
+  const calendar = marksCalendar(await schoolCalendars(found.actor.schoolId), group.classLevelIds);
   const outOf = formatMarks(test.maxMarks);
   // Parents saw it before, and it is being corrected now.
   const correcting = state === "working" && sharedBefore(steps.map((s) => s.step).filter(isReleaseStep));
@@ -71,7 +73,7 @@ export default async function TestPage({ params }: { params: Promise<{ school: s
       </Link>
       <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{test.name}</h1>
       <p className="mt-2 text-muted text-[18px]">
-        {COPY.test.facts({ label: group.label, heldOn: test.conductedOn, outOf, dueBy: state === "working" ? dueOn(test) : null })}
+        {COPY.test.facts({ label: group.label, heldOn: test.conductedOn, outOf, dueBy: state === "working" ? dueOn(test, calendar) : null })}
       </p>
       <p className="mt-1 text-text text-[18px]">
         {average.value === null ? COPY.test.averageLater : COPY.test.average(formatMarks(average.value), outOf)}

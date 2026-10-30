@@ -22,12 +22,15 @@
  * today". An urgent item always counts. An item Rahat makes for a bigger job
  * may say it starts earlier (the next session's set-up, 30 days ahead; the
  * owner, 29 October 2026). Rahat's own estimate of how long a job takes comes
- * later (#398).
+ * later (#398). Once the school has a calendar for the session, the two days
+ * are school days (inSchoolDays): an item due on a Monday enters on the
+ * Thursday before when Saturday is off.
  *
  * Pure: no Supabase, no React.
  */
 
 import { addDays } from "@/lib/attendance/register";
+import { schoolDaysBefore, type DatedCalendar } from "@/lib/calendar/days";
 import { formatDate } from "@/lib/dates";
 
 /** How many days the bell looks ahead, counting today. */
@@ -59,6 +62,8 @@ export type WaitingItem = {
    * bigger than most; otherwise the bell's window (BELL_DAYS less today).
    */
   startsBefore?: number;
+  /** The day it enters the bell, when its list counted the window in school days (inSchoolDays). */
+  startsOn?: string;
   /** Where it is done. */
   href: string;
   /** The button's words: "Take attendance". */
@@ -72,8 +77,26 @@ export type WaitingItem = {
 };
 
 /** The day the work should start: the deadline less the bell's window, or less the item's own lead. */
-export function startBy(item: Pick<WaitingItem, "dueOn" | "startsBefore">): string | null {
-  return item.dueOn ? addDays(item.dueOn, -(item.startsBefore ?? BELL_DAYS - 1)) : null;
+export function startBy(item: Pick<WaitingItem, "dueOn" | "startsBefore" | "startsOn">): string | null {
+  if (!item.dueOn) return null;
+  if (item.startsOn) return item.startsOn;
+  return addDays(item.dueOn, -(item.startsBefore ?? BELL_DAYS - 1));
+}
+
+/**
+ * The list with the bell's window counted in school days for each dated item
+ * whose session has a calendar (lib/calendar/days.ts, the whole school's
+ * week and days). An item with its own lead, or due in a session with no
+ * calendar yet, keeps ordinary days.
+ */
+export function inSchoolDays<T extends WaitingItem>(items: readonly T[], calendars: readonly DatedCalendar[]): T[] {
+  return items.map((item) => {
+    const due = item.dueOn;
+    if (!due || item.startsBefore !== undefined) return item;
+    const session = calendars.find((c) => c.startsOn <= due && due <= c.endsOn);
+    if (!session || session.calendar.saturdays === null) return item;
+    return { ...item, startsOn: schoolDaysBefore(calendars, due, BELL_DAYS - 1, null) };
+  });
 }
 
 /** Whether the item counts in the bell today. */

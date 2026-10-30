@@ -1,26 +1,39 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { countSchoolDays, sessionMonths } from "@/lib/calendar/days";
+import { receivedAt } from "@/lib/admissions/applications";
+import { todayInIndia } from "@/lib/attendance/register";
 import { readSessionCalendar } from "@/lib/calendar/read";
 import { PROSE } from "@/lib/page-frame";
-import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import { shownSession } from "@/lib/school/sessions";
+import { LINK_SECONDS } from "@/lib/school/welcome-guide";
+import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { ADMIN_COPY } from "../copy";
 import { isAdminOf, requireAdminSchool } from "../guard";
 import { schoolWords } from "../school-words";
 import SessionSwitcher from "../ui/SessionSwitcher";
-import CalendarManager, { type CalendarView, type DayView } from "./CalendarManager";
+import { countsView, monthsView } from "./build";
+import CalendarManager, { type CalendarView } from "./CalendarManager";
 import { calendarCopy } from "./copy";
-import { classRuns, countGroups, listInWords, monthInWords } from "./helpers";
+import type { PlannerFileView } from "./view";
+
+// Reading an uploaded planner is a model call of up to a minute or two, made
+// by a server action of this page; it takes this page's limit (Next.js
+// route segment config, maxDuration), set here to Vercel's default of five
+// minutes so the reading's own two-minute cut-off is the one that applies.
+export const maxDuration = 300;
 
 // Calendar (the school calendar flow, step 1; migration 20261030140000): one
 // session's calendar at a time, chosen like Classes and Sections (?session=).
 // The admin starts it by choosing the school's Saturdays, gives a Class its
-// own where it differs, and adds the days that break the week. This server
-// page reads and counts; the client component changes things, through
-// app/actions/setup-calendar.ts.
+// own where it differs, and adds the days that break the week, by hand or
+// from the school's year planner, which Rahat reads. This server page reads
+// and counts; the client component changes things, through
+// app/actions/setup-calendar.ts. Links to the planner's pages are made with
+// the secret key only after the admin's own read has found them, and work for
+// ten minutes, as the book lists' do.
 export async function generateMetadata({
   params,
 }: {
@@ -83,53 +96,59 @@ export default async function CalendarPage({
     );
   }
 
-  const read = await readSessionCalendar(supabase, found.id, shown.id);
+  const [read, filesRes] = await Promise.all([
+    readSessionCalendar(supabase, found.id, shown.id),
+    supabase
+      .from("calendar_files")
+      .select("file_id, n, storage_path, uploaded_at")
+      .eq("school_id", found.id)
+      .eq("session_id", shown.id)
+      .order("uploaded_at", { ascending: false }),
+  ]);
   const { calendar } = read;
+
+  // The session's planner: each upload's pages, the newest upload first.
+  const uploads = new Map<string, { uploadedAt: string; pages: { n: number; path: string }[] }>();
+  for (const f of readData(filesRes) ?? []) {
+    const u = uploads.get(f.file_id) ?? { uploadedAt: f.uploaded_at, pages: [] };
+    if (f.uploaded_at > u.uploadedAt) u.uploadedAt = f.uploaded_at;
+    u.pages.push({ n: f.n, path: f.storage_path });
+    uploads.set(f.file_id, u);
+  }
+  const ordered = [...uploads.values()].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
+  const links = new Map<string, string>();
+  const paths = ordered.flatMap((u) => u.pages.map((p) => p.path));
+  if (paths.length > 0) {
+    try {
+      const { data } = await createAdminClient().storage.from(GUIDE_BUCKET).createSignedUrls(paths, LINK_SECONDS);
+      for (const l of data ?? []) if (l.path && l.signedUrl) links.set(l.path, l.signedUrl);
+    } catch (err) {
+      console.error("[calendar] Couldn't make planner links:", err);
+    }
+  }
+  const plannerFile = (u: (typeof ordered)[number]): PlannerFileView => ({
+    uploadedWords: receivedAt(u.uploadedAt),
+    pages: [...u.pages].sort((a, b) => a.n - b.n).map((p) => ({ n: p.n, url: links.get(p.path) ?? null })),
+  });
   const className = new Map(classes.map((c) => [c.id, c.name] as const));
 
-  const dayView = (d: (typeof calendar.days)[number]): DayView => ({
-    id: d.id,
-    kind: d.kind,
-    name: d.name,
-    startsOn: d.startsOn,
-    endsOn: d.endsOn,
-    wholeSchool: d.wholeSchool,
-    classLevelIds: [...d.classLevelIds],
-    marksDueOn: d.marksDueOn,
-    marksDueInWords: d.marksDueOn ? (dayInWords(d.marksDueOn) ?? d.marksDueOn) : null,
-    datesInWords: d.startsOn === d.endsOn ? (dayInWords(d.startsOn) ?? d.startsOn) : rangeInWords(d.startsOn, d.endsOn),
-    classesInWords: d.wholeSchool ? copy.days.wholeSchool : listInWords(classRuns(new Set(d.classLevelIds), classes)),
-  });
-
-  // Each month of the session, its school days for the school as a whole, and
-  // the days that start in it.
-  const months = sessionMonths(shown.startsOn, shown.endsOn).map((m) => ({
-    key: m.key,
-    label: monthInWords(m.key),
-    schoolDays: countSchoolDays(calendar, m.from, m.to, null),
-    days: calendar.days.filter((d) => d.startsOn.slice(0, 7) === m.key).map(dayView),
-  }));
-
-  const counts =
-    classes.length === 0
-      ? [{ classes: copy.counts.school, n: countSchoolDays(calendar, shown.startsOn, shown.endsOn, null) }]
-      : countGroups(classes, (id) => countSchoolDays(calendar, shown.startsOn, shown.endsOn, id));
-
   const view: CalendarView = {
+    today: todayInIndia(),
     session: { id: shown.id, name: shown.name, startsOn: shown.startsOn, endsOn: shown.endsOn },
     saturdays: calendar.saturdays,
     classWeeks: read.classWeeks
       .filter((w) => className.has(w.classLevelId))
       .map((w) => ({ id: w.id, classLevelId: w.classLevelId, className: className.get(w.classLevelId)!, saturdays: w.saturdays })),
     classes,
-    months,
-    counts,
+    months: monthsView(calendar, shown, classes, copy),
+    counts: countsView(calendar, shown, classes, copy),
+    planner: { current: ordered[0] ? plannerFile(ordered[0]) : null, earlier: ordered.slice(1).map(plannerFile) },
   };
 
   return (
     <div>
       {header}
-      <p className={`mt-3 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{copy.notUsedYet}</p>
+      <p className={`mt-3 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{copy.followed}</p>
       <SessionSwitcher
         sessions={sessions}
         shownId={shown.id}

@@ -19,7 +19,7 @@
 import { istDayOf } from "@/lib/admissions/status-view";
 import { addDays } from "@/lib/attendance/register";
 import { formatDate } from "@/lib/dates";
-import { dueOn, formatMarks, percentOf, type SheetCounts } from "@/lib/marks/sheet";
+import { dueOn, formatMarks, percentOf, type MarksCalendar, type SheetCounts } from "@/lib/marks/sheet";
 import type { ResultRow } from "@/lib/parent/results";
 import { INFO_DAYS, type InfoItem } from "./information";
 import type { WaitingItem } from "./items";
@@ -55,6 +55,8 @@ export type TestToMark = {
   groupLabel: string;
   conductedOn: string | null;
   marksDueOn: string | null;
+  /** The Classes of the group's Sections, for the calendar's exam weeks and school days. */
+  classLevelIds: string[];
   counts: SheetCounts;
   /** Parents saw it before, and it is being corrected. */
   correcting: boolean;
@@ -64,7 +66,7 @@ export type TestToMark = {
  * A teacher's "Enter marks" for one test, or null for a test not held yet,
  * which has nothing to mark. It stays until the test is published.
  */
-export function enterMarksItem(slug: string, t: TestToMark, today: string): WaitingItem | null {
+export function enterMarksItem(slug: string, t: TestToMark, today: string, calendar?: MarksCalendar): WaitingItem | null {
   if (!t.conductedOn || t.conductedOn > today) return null;
   const done = t.counts.marked + t.counts.absent;
   const ready = t.counts.total > 0 && t.counts.missing === 0;
@@ -72,7 +74,7 @@ export function enterMarksItem(slug: string, t: TestToMark, today: string): Wait
     key: `marks:${t.testId}`,
     what: COPY.enter(t.name, t.groupLabel),
     detail: t.correcting ? COPY.correcting : ready ? COPY.ready : done === 0 ? COPY.notStarted : COPY.progress(done, t.counts.total),
-    dueOn: dueOn(t),
+    dueOn: dueOn(t, calendar),
     arrivedOn: t.conductedOn,
     arrived: null,
     urgent: false,

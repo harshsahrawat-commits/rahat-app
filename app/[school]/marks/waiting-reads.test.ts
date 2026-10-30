@@ -65,6 +65,7 @@ describe("the tests a teacher still has to mark", () => {
         groupLabel: "Mathematics, 8-B",
         conductedOn: "2026-11-12",
         marksDueOn: null,
+        classLevelIds: ["cl8"],
         counts: { marked: 1, absent: 1, missing: 1, total: 3 },
         correcting: true,
       },

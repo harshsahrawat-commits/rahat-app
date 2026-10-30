@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-10-30 at 700f1ed
+verified: 2026-10-30 at 6de35ac
 ---
 # Choosing how Rahat uses AI
 
@@ -85,9 +85,12 @@ This document does not replace either.
 - **The NextGen School dataset is separate work.** This guide neither
   specifies that dataset nor authorizes a database operation.
 
-The product today makes one bounded Claude call, checked against a schema:
-the permissions Rahat proposes for a school's new kind of staff account
-([action](../app/actions/setup-kinds.ts)), listed in
+The product today makes two bounded Claude calls, each checked against a
+schema: the permissions Rahat proposes for a school's new kind of staff account
+([action](../app/actions/setup-kinds.ts)), and the days Rahat reads from a
+school's uploaded year planner, which code checks and the admin reviews
+before anything is saved ([reader](../lib/calendar/planner-reader.ts)). Both
+are listed in
 [what Rahat is, section 13](rahat-product-architecture.md#13-what-exists-today-and-what-this-document-does-not-decide).
 The parent-remark draft and roster parsing left with the old class pages in
 step 5a, and the form reader with the paperwork pipeline (#210). The

@@ -15,16 +15,22 @@
  *     never a bell item: "Today: Present, marked at 9:10 am in 4-A's
  *     register". Approved and medical leave are not flagged at all: the school
  *     was told, usually by the parent.
+ *   - ON A DAY THE SCHOOL IS CLOSED for the child's Class, by the school's
+ *     calendar (lib/calendar/parent.ts), the line says so instead of "not
+ *     marked yet": "Today: school is closed (Diwali break)" (the school
+ *     calendar flow, step 5). A Sunday has no line, as before; a mark made on
+ *     a closed day, because the class came in, is shown as any other.
  *
  * Both come from the register as it stands, so an absence the teacher
- * corrects while the register is open goes away by itself. On a Sunday there
- * is no line, as there is no register to take (./register-item.ts), until the
- * school's calendar says which days are working days.
+ * corrects while the register is open goes away by itself. Until the
+ * session has a calendar, only Sundays are off (./register-item.ts).
  *
  * Pure: no Supabase, no React.
  */
 
 import { addDays, isAttendanceStatus, type AttendanceStatus } from "@/lib/attendance/register";
+import type { DayAnswer } from "@/lib/calendar/days";
+import { closedWhy } from "@/lib/calendar/words";
 import { formatDate } from "@/lib/dates";
 import { INFO_DAYS, type InfoItem } from "./information";
 import type { WaitingItem } from "./items";
@@ -42,7 +48,9 @@ export type ChildMark = {
 
 export type ChildToday =
   | { kind: "marked"; status: AttendanceStatus; time: string | null; classLabel: string }
-  | { kind: "not_marked" };
+  | { kind: "not_marked" }
+  /** Why: "Diwali break", "Second Saturday". */
+  | { kind: "closed"; why: string };
 
 export const CHILD_ATTENDANCE_COPY = {
   absentToday: (name: string) => `${name} was marked absent today.`,
@@ -60,6 +68,7 @@ export const CHILD_ATTENDANCE_COPY = {
   todayMarked: (status: string, time: string | null, label: string) =>
     time ? `Today: ${status}, marked at ${time} in ${label}'s register` : `Today: ${status}, marked in ${label}'s register`,
   notMarked: "Today's attendance isn't marked yet",
+  closed: (why: string) => `Today: school is closed (${why})`,
 } as const;
 
 /** "9:10 am", in India's time. */
@@ -80,17 +89,23 @@ export function registerHref(studentId: string): string {
   return `/parent/children/${encodeURIComponent(studentId)}#register`;
 }
 
-/** Today's mark, for the quiet line at the top of the child's page; null on a Sunday. */
-export function childToday(marks: readonly ChildMark[], today: string): ChildToday | null {
-  if (isSunday(today)) return null;
+/**
+ * Today's mark, for the quiet line at the top of the child's page, given
+ * whether the school is open today for the child (lib/calendar/parent.ts,
+ * childDay; null when the child has no place today). Null on a Sunday.
+ */
+export function childToday(marks: readonly ChildMark[], today: string, day: DayAnswer | null = null): ChildToday | null {
   const mark = marks.find((m) => m.day === today && isAttendanceStatus(m.status));
-  if (!mark) return { kind: "not_marked" };
-  return { kind: "marked", status: mark.status as AttendanceStatus, time: markTime(mark.markedAt), classLabel: mark.classLabel };
+  if (mark) return { kind: "marked", status: mark.status as AttendanceStatus, time: markTime(mark.markedAt), classLabel: mark.classLabel };
+  if (day ? day.why === "sunday" || (day.why === "no_calendar" && !day.open) : isSunday(today)) return null;
+  if (day && !day.open) return { kind: "closed", why: closedWhy(day) ?? "" };
+  return { kind: "not_marked" };
 }
 
 /** The quiet line's words. */
 export function todayWords(today: ChildToday): string {
   if (today.kind === "not_marked") return CHILD_ATTENDANCE_COPY.notMarked;
+  if (today.kind === "closed") return CHILD_ATTENDANCE_COPY.closed(today.why);
   return CHILD_ATTENDANCE_COPY.todayMarked(CHILD_ATTENDANCE_COPY.status[today.status], today.time, today.classLabel);
 }
 

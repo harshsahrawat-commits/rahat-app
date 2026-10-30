@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-30 at 5a698ab
+verified: 2026-10-30 at bcc80cd
 ---
 
 # How Rahat understands a school
@@ -602,8 +602,10 @@ next Section. A year-end promotion screen is designed but not built yet
 - **Marks due by.** A test can carry the day its marks are due
   (`assessments.marks_due_on`), as the principal or another authority gave it
   to the teacher (the owner, 29 October 2026); never before the test is held,
-  frozen once published. The screens count a week after the test when it is
-  empty.
+  frozen once published. When it is empty the screens count the date set for
+  the exam week the test is in (the school calendar's "Marks due by", the
+  owner's answer 4a of 30 October 2026), or else a week after the test, moved
+  to the next school day when that is a holiday (`lib/marks/sheet.ts`).
 - **Rahat keeps every release.** Each Publish, Unpublish, Share and Un-share is
   written by the database to `assessment_releases`, with who and when, and never
   changed, so unpublishing no longer loses when parents first saw a test.

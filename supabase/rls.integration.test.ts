@@ -13885,7 +13885,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("school calendar (20261030140000)", () => {
+  describe("school calendar (20261030140000, 20261030160000)", () => {
     const EXM2 = "00000000-7272-7272-7272-000000000001"; // Teacher, made examination in-charge below
     const WEEK = "select save_calendar_week($1, $2, $3) as id";
     const DAYS = "select save_calendar_days($1, $2::jsonb, $3) as ids";
@@ -14173,6 +14173,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const columns = (await client.query("select * from parent_child_calendar($1) limit 1", [s.stuPriA])).fields.map((f) => f.name);
         expect(columns).not.toContain("marks_due_on");
         expect(columns).not.toContain("created_by");
+        // 20261030160000: each day names itself, whether it is for the whole
+        // school and when it was added, so the app can narrow as staff pages
+        // do; a place or a week carries none of them.
+        expect(
+          (
+            await client.query(
+              "select kind, day_id, whole_school, created_at is not null as dated from parent_child_calendar($1) order by kind, starts_on nulls first",
+              [s.stuPriA],
+            )
+          ).rows,
+        ).toEqual([
+          { kind: "closed", day_id: diwali, whole_school: true, dated: true },
+          { kind: "exam", day_id: exam, whole_school: false, dated: true },
+          { kind: "place", day_id: null, whole_school: null, dated: false },
+          { kind: "week", day_id: null, whole_school: null, dated: false },
+        ]);
         expect((await client.query("select what from parent_child_calendar_news($1)", [s.stuPriA])).rows).toEqual([
           { what: "School is closed from Fri, 6 Nov 2026 to Tue, 10 Nov 2026: Diwali break" },
         ]);

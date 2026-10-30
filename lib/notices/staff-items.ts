@@ -188,7 +188,8 @@ export type NewsItem = Omit<InfoItem, "href" | "action"> & { href: string | null
  * parents of the whole school in the last 30 days, unless the person sent it,
  * and whose first or last day is within the last 30 days or still to come.
  * The admin's account is not a person joining or leaving (the caller leaves
- * it out), and nor is the person themselves.
+ * it out), and nor is the person themselves. The school calendar's days
+ * coming up (app/[school]/calendar-news.ts) join them as `calendar`.
  */
 export function schoolNewsItems(
   slug: string,
@@ -196,6 +197,7 @@ export function schoolNewsItems(
   changes: readonly StaffChange[],
   me: string,
   today: string,
+  calendar: readonly NewsItem[] = [],
 ): NewsItem[] {
   const since = addDays(today, -INFO_DAYS);
   const notices = rows
@@ -235,7 +237,7 @@ export function schoolNewsItems(
       }
       return items;
     });
-  return [...notices, ...people].sort(
+  return [...notices, ...people, ...calendar].sort(
     (a, b) => Date.parse(b.arrivedAt) - Date.parse(a.arrivedAt) || a.what.localeCompare(b.what, "en", { numeric: true }) || a.key.localeCompare(b.key),
   );
 }

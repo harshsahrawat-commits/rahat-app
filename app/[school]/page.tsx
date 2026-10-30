@@ -21,7 +21,8 @@
  *     12), in place of the old "New in your classes";
  *   - "What's happening in school" (Q2, the owner, 29 October 2026): what
  *     the school told the parents of the whole school, and who joins and who
- *     leaves the staff, for 30 days (lib/notices/staff-items.ts), on by
+ *     leaves the staff, for 30 days (lib/notices/staff-items.ts), and the
+ *     school calendar's days from a week before each (./calendar-news.ts), on by
  *     default with a Hide switch for the person alone; a notice that reached
  *     them is in their own two lists instead, which nobody can hide;
  *   - "Your responsibilities" (./my-responsibilities.ts): everything they
@@ -57,6 +58,7 @@ import { homeCopy } from "./home-copy";
 import { staffInformation } from "./information";
 import { responsibilityLines } from "./my-responsibilities";
 import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
+import { readCalendarNews } from "./calendar-news";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
 
@@ -82,7 +84,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -91,9 +93,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     staffNotices(school),
     readStaffChanges(actor),
     readHidesSchoolNews(actor),
+    readCalendarNews(actor, today),
   ]);
   if (!waiting || !information || !notices) notFound();
-  const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today);
+  const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today, calendarNews);
   const newsWords = noticesCopy(termsFor(settings)).news;
   const work = await readStaffWork(supabase, schoolId, new Map(kinds.map((k) => [k.code, k.label] as const)), actor.staffId);
   const mine = work.get(actor.staffId) ?? { teaching: [], duties: [] };

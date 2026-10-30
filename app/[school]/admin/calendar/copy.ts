@@ -6,15 +6,16 @@
  */
 
 import type { DayKind, Saturdays } from "@/lib/calendar/days";
+import { KIND_LABEL, SATURDAYS_SHORT } from "@/lib/calendar/words";
 import type { Terms } from "@/lib/terms";
 
 export function calendarCopy(t: Terms) {
   return {
     title: "Calendar",
     intro:
-      "Your school's year, day by day: which Saturdays you open, your holidays and breaks, extra working days, exam weeks, PTMs and events. Your staff and parents will see it, and only you can change it.",
-    /** Until Rahat counts school days from the calendar (its fourth pull request). */
-    notUsedYet: "For now, registers and reminders still treat every day but Sunday as a school day. They will follow this calendar soon.",
+      "Your school's year, day by day: which Saturdays you open, your holidays and breaks, extra working days, exam weeks, PTMs and events. Your staff and parents see it under School calendar, and only you can change it.",
+    /** What the calendar drives, since Rahat counts school days from it. */
+    followed: "Registers, reminders and marks deadlines follow this calendar: no register waits on a day the school is closed.",
     sessionLabel: "Session",
     currentMark: "(current)",
     noSession: {
@@ -30,10 +31,10 @@ export function calendarCopy(t: Terms) {
     saturdays: {
       legend: "Saturdays",
       options: {
-        all: { label: "Every Saturday", short: "every Saturday" },
-        none: { label: "No Saturdays", short: "no Saturdays" },
-        second_fourth_off: { label: "Second and fourth Saturdays off", short: "second and fourth Saturdays off" },
-        first_third_off: { label: "First and third Saturdays off", short: "first and third Saturdays off" },
+        all: { label: "Every Saturday", short: SATURDAYS_SHORT.all },
+        none: { label: "No Saturdays", short: SATURDAYS_SHORT.none },
+        second_fourth_off: { label: "Second and fourth Saturdays off", short: SATURDAYS_SHORT.second_fourth_off },
+        first_third_off: { label: "First and third Saturdays off", short: SATURDAYS_SHORT.first_third_off },
       } satisfies Record<Saturdays, { label: string; short: string }>,
       /** Shown with the two patterns that take some Saturdays off. */
       fifth: "A fifth Saturday in a month is a school day.",
@@ -64,11 +65,11 @@ export function calendarCopy(t: Terms) {
       },
     },
     kinds: {
-      closed: { label: "Holiday or break", description: "The school is closed.", placeholder: "Diwali break" },
-      open: { label: "Working day", description: "The school opens on a day it is usually closed.", placeholder: "Working Saturday" },
-      exam: { label: "Exam week", description: "The school stays open.", placeholder: "Half-Yearly examinations" },
-      ptm: { label: "PTM", description: "A parent-teacher meeting.", placeholder: "PTM" },
-      event: { label: "Event", description: "Sports Day, Annual Day and the like.", placeholder: "Annual Sports Day" },
+      closed: { label: KIND_LABEL.closed, description: "The school is closed.", placeholder: "Diwali break" },
+      open: { label: KIND_LABEL.open, description: "The school opens on a day it is usually closed.", placeholder: "Working Saturday" },
+      exam: { label: KIND_LABEL.exam, description: "The school stays open.", placeholder: "Half-Yearly examinations" },
+      ptm: { label: KIND_LABEL.ptm, description: "A parent-teacher meeting.", placeholder: "PTM" },
+      event: { label: KIND_LABEL.event, description: "Sports Day, Annual Day and the like.", placeholder: "Annual Sports Day" },
     } satisfies Record<DayKind, { label: string; description: string; placeholder: string }>,
     days: {
       heading: "Holidays, exam weeks and other days",
@@ -109,13 +110,97 @@ export function calendarCopy(t: Terms) {
       added: (name: string) => `${name} added.`,
       saved: (name: string) => `${name} saved.`,
     },
+    tell: {
+      heading: "Tell staff and families?",
+      body: (who: string) =>
+        `This change falls in the next seven days. If you say yes, every member of staff and the families of ${who} see this under For your information:`,
+      wholeSchool: "the whole school",
+      yes: "Tell them",
+      no: "No, thanks",
+      sending: "Telling…",
+      told: "Told. Staff and families see it under For your information.",
+      close: "Close",
+    },
     counts: {
       heading: (session: string) => `School days in ${session}`,
       item: (classes: string, n: number) => `${classes}: ${n === 1 ? "1 school day" : `${n} school days`}`,
       school: "The whole school",
       note: "Counted from the session's dates, the week and the days above. Check them against the number of school days your board and state ask for.",
     },
+    planner: {
+      heading: "Year planner",
+      intro:
+        "Upload your school's year planner, as a PDF or up to three photos of the printed one. Rahat reads it and lays out its holidays, exam weeks and other days for you to check; nothing is added until you save.",
+      none: "No planner uploaded yet.",
+      current: (pages: number, when: string) => `Your planner: ${pages === 1 ? "1 page" : `${pages} pages`}, uploaded ${when}`,
+      open: (n: number, of: number) => (of === 1 ? "Open" : `Open page ${n}`),
+      earlier: (n: number) => (n === 1 ? "1 earlier upload" : `${n} earlier uploads`),
+      earlierItem: (when: string, pages: number) => `Uploaded ${when}, ${pages === 1 ? "1 page" : `${pages} pages`}`,
+      linksNote: "Each link works for ten minutes; reload the page for new ones.",
+      couldntOpen: "Couldn't make the links to the files just now; reload the page.",
+      upload: "Upload a planner",
+      uploadNew: "Upload a new planner",
+      choose: "The school's year planner",
+      chooseHint: "One PDF, or up to three photos: JPEG or PNG, up to 10 MB each.",
+      submit: "Upload and read",
+      uploading: (done: number, total: number) => (total === 1 ? "Uploading…" : `Uploading ${done} of ${total}…`),
+      reading: "Reading your planner…",
+      readingHint: "Rahat is reading your planner. This takes up to a minute.",
+      cancel: "Cancel",
+    },
+    review: {
+      heading: (session: string) => `Rahat read your planner for ${session}`,
+      intro: "Check each line against your planner. Untick anything wrong or already there, change what needs it, then add the rest. Nothing is added until you do.",
+      found: (n: number) => (n === 1 ? "Rahat found 1 entry." : `Rahat found ${n} entries.`),
+      left: (n: number) =>
+        n === 1
+          ? "1 line was left out: it fell outside the session, repeated another, or had no date Rahat could read."
+          : `${n} lines were left out: they fell outside the session, repeated others, or had no date Rahat could read.`,
+      nothing: "Rahat found no dates in this file. Add the days by hand, or upload a clearer copy.",
+      saturdaysRead: (saturdays: string) => `The planner says: ${saturdays}.`,
+      saturdaysUnclear: "The planner doesn't say clearly which Saturdays you open.",
+      saturdaysNow: (saturdays: string) => `Your calendar has ${saturdays}.`,
+      saturdaysStart: "Choose them to start the calendar.",
+      tick: (name: string) => `Add ${name}`,
+      flags: {
+        unsure: "Rahat wasn't sure of this one.",
+        note: (note: string) => `Rahat wasn't sure: ${note}`,
+        classes: `Check the ${t.Classes}: the planner names one Rahat couldn't match.`,
+        noClasses: `Choose its ${t.Classes} before adding it: Rahat couldn't match the ones the planner names.`,
+        oneDay: "Check the dates: Rahat could read only one day.",
+        cut: "Cut to the session's dates.",
+        already: "Already in the calendar, so left unticked.",
+      },
+      change: "Change",
+      changeAria: (name: string) => `Change ${name}`,
+      changeHeading: (name: string) => `Change ${name}`,
+      changeSave: "Keep the change",
+      changed: (name: string) => `${name} changed.`,
+      save: (n: number) => (n === 0 ? "Add to the calendar" : n === 1 ? "Add 1 entry to the calendar" : `Add ${n} entries to the calendar`),
+      saveStart: "Start the calendar",
+      saving: "Adding…",
+      close: "Close without adding",
+      added: (n: number) => (n === 0 ? "The calendar is started." : n === 1 ? "1 entry added to the calendar." : `${n} entries added to the calendar.`),
+      nothingTicked: "Tick at least one entry to add, or close without adding.",
+      lineProblem: (name: string, problem: string) => `${name}: ${problem}`,
+    },
     errors: {
+      files: {
+        none: "Choose the planner's file first.",
+        many: "Up to three photos make one planner. For more pages, upload one PDF.",
+        pdf: "A PDF is the whole planner on its own: choose it alone, or up to three photos.",
+        type: "Choose a PDF, a JPEG or a PNG.",
+        size: "Each file can be up to 10 MB.",
+        empty: "That file is empty.",
+      },
+      uploadStart: "Couldn't start the upload. Try again in a moment.",
+      uploadFailed: "The file couldn't be uploaded. Check your connection and try again.",
+      uploadsUnavailable: "Uploads can't be made just now. Try again later.",
+      nothingArrived: "The file didn't arrive. Try the upload again.",
+      fileGone: "That upload is no longer here. Upload the planner again.",
+      readUnavailable: "Rahat can't read planners just now. Your planner is kept here; add the days by hand.",
+      readFailed: "Rahat couldn't read this planner. It is kept here: try again with a clearer copy, or add the days by hand.",
+      tooManyReads: "That's several readings in a short time. Wait a few minutes and try again.",
       saturdays: "Choose which Saturdays your school opens.",
       notStarted: "Choose the school's Saturdays first.",
       classGone: `That ${t.Class} no longer exists.`,
@@ -133,6 +218,7 @@ export function calendarCopy(t: Terms) {
       marksDue: "Marks must be due on or after the exam week's last day, and within 90 days of it.",
       marksDueNotADate: "The date marks are due is not a real date.",
       dayGone: "That day has already been changed or removed. Reload the page.",
+      announcement: "That sentence can't be sent: it must be up to 200 characters.",
       sessionGone: "That session no longer exists.",
     },
   };
