@@ -696,12 +696,12 @@
    "purpose": "A staff member's start page, the same for every member of staff. It shows what is waiting for them, led by today's register for a Class teacher and the admissions work for the staff who admit children, what is new for them, and what they hold today.",
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
-    "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds five kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a Sunday, on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
+    "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds five kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
-    "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (a week after the test when none was given), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
+    "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From \u2026, to \u2026' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma \u00b7 Published 12 Nov 2026 \u00b7 Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new",
-    "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
+    "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break \u00b7 Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week \u00b7 Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
     "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
@@ -730,7 +730,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:139"
+     "at": "app/[school]/page.tsx:142"
     },
     {
      "label": "Class (Choose a class)",
@@ -908,7 +908,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:269"
+     "at": "app/[school]/page.tsx:272"
     },
     {
      "label": "Open the register",
@@ -920,7 +920,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:231"
+     "at": "app/[school]/page.tsx:234"
     },
     {
      "label": "Rahat (wordmark)",
@@ -993,7 +993,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:79",
+     "at": "app/[school]/page.tsx:81",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1005,7 +1005,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:79",
+     "at": "app/[school]/page.tsx:81",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1014,12 +1014,12 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:71",
+     "at": "app/[school]/waiting.ts:80",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : [],"
     }
    ],
    "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
-   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). Rahat has no school calendar yet, so a register waits on every day of the session but Sunday, holidays included (the owner's choice, 28 October 2026, until the school's calendar for the year, which the admin will upload in School set-up, exists). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed."
+   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). A register waits only on a school day for the Section's Class by the school calendar (School set-up, Calendar); while the session has no calendar, on every day but Sunday, holidays included (the owner's choice, 28 October 2026). Once the session has a calendar, the bell's two days before a deadline are school days: an item due on a Monday enters on the Thursday before when Saturday is off; an item with its own lead (a notice's days of work, the next session's 30 days) keeps ordinary days. The calendar is read once per request with every session's weeks and days (app/[school]/calendar-reads.ts). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed."
   },
   {
    "route": "/[school]/me",
@@ -2263,7 +2263,7 @@
    "purpose": "Set each session's school days: which Saturdays the school opens, a Class's own Saturdays where they differ, and the holidays and breaks, working days, exam weeks, PTMs and events that break the week, entered by hand or read by Rahat from the school's uploaded year planner and checked by the admin.",
    "shows": [
     "Heading 'Calendar' and an intro: the school's year, day by day; staff and parents will see it and only the admin changes it",
-    "A muted line saying that for now registers and reminders still treat every day but Sunday as a school day, and will follow the calendar soon",
+    "A muted line: 'Registers, reminders and marks deadlines follow this calendar: no register waits on a day the school is closed.'",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
     "With no session: 'Add your academic session first. The calendar belongs to a session.' and 'Open Session and terms'",
     "'Year planner' (for a session, above the calendar): upload the school's year planner as one PDF or up to three photos of the printed one; Rahat reads it and lays out its days for the admin to check, and nothing is added until they save. Then 'Your planner: 2 pages, uploaded 30 Oct, 4:10 pm' with 'Open page 1', 'Open page 2' (or 'Open' for one page), the earlier uploads folded under '1 earlier upload', and 'Each link works for ten minutes; reload the page for new ones.'; before any upload, 'No planner uploaded yet.'",
@@ -2517,7 +2517,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Nothing outside School set-up reads the calendar yet: registers, reminders and marks still treat every day but Sunday as a school day, as the page's muted line says. Rahat's reading is only a proposal: it is checked in code (dates inside the session, the school's own Classes) and nothing is saved until the admin adds the ticked lines. The limit of six readings in ten minutes is kept per server, not across them."
+   "asBuilt": "Registers, the bell's two days before a deadline and marks deadlines on staff pages follow the calendar, and its days show in 'What's happening in school' on the staff home; a parent's line about today's attendance still keeps the old rule (no line on a Sunday) until parents read the calendar. Rahat's reading is only a proposal: it is checked in code (dates inside the session, the school's own Classes) and nothing is saved until the admin adds the ticked lines. The limit of six readings in ten minutes is kept per server, not across them."
   },
   {
    "route": "/[school]/admin/settings",
@@ -4035,8 +4035,9 @@
     "A '\u2190 Home' link",
     "The heading 'Attendance, 8-B'",
     "'Class teacher: <names>' or 'No Class teacher yet', followed by the session name",
-    "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear",
+    "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear. A day the school is closed for the class's Class by its calendar says why on its button: 'Sat 14 Nov \u00b7 Second Saturday', 'Yesterday \u00b7 Diwali break', 'Sun 8 Nov \u00b7 Sunday'",
     "'Attendance can be changed for 7 days, today included. Days before <oldest day> can't be changed.'",
+    "On a closed day, above the register: 'The school is closed on this day (Diwali break). Mark the register only if this class came in.' The register stays open",
     "If no day can be marked: 'This class's session has no days that can still be marked.'",
     "The chosen day in full, such as 'Wednesday 1 October 2026'",
     "A count line such as '30 present \u00b7 2 absent \u00b7 1 on leave \u00b7 7 not marked yet', ending in 'everyone marked' when all are marked",
@@ -4096,13 +4097,13 @@
      "label": "\u2190 Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:189"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:199"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:216",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:226",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
@@ -4170,7 +4171,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:69",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:75",
      "text": "if (!(await takesHere(actor, sectionId))) return null;"
     },
     {
@@ -4179,7 +4180,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:68",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:74",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -4192,7 +4193,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:122",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:128",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -4205,7 +4206,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:89",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:95",
      "text": "if (!section) return null;"
     }
    ],
@@ -6714,7 +6715,7 @@
    "shows": [
     "'\u2190 Marks' when the person has more than one group, then the group as the heading, 'Mathematics, 8-B'",
     "'Tests': a table with Test (its name opening it), Held on, Out of, Marks due by, and Where it stands ('Marks being entered: 12 of 35', 'Published', 'Shared with parents'), newest first. With none: 'No tests yet. Add the first one below.'",
-    "'Add a test': Name ('As your school calls it: Unit Test 1, PT-1, Half-Yearly.'), Out of, Held on, Marks due by ('The date your principal gave. If none was given, a week after the test.', optional), Term (optional, 'No term'), Part of assessment (optional, the school's words), 'Also add it for' with the person's other groups of the same subject and Class ('Each class gets its own copy, published and shared on its own.'), and 'Add the test'",
+    "'Add a test': Name ('As your school calls it: Unit Test 1, PT-1, Half-Yearly.'), Out of, Held on, Marks due by ('The date your principal gave. If none was given, the date set for the exam week the test is in; otherwise a week after the test, or the next school day if that is a holiday.', optional), Term (optional, 'No term'), Part of assessment (optional, the school's words), 'Also add it for' with the person's other groups of the same subject and Class ('Each class gets its own copy, published and shared on its own.'), and 'Add the test'",
     "Refusals beside the field: 'Give the test a name.', 'Write what the test is out of, as a number above 0.', 'The test has to be held inside the class's session.', 'Marks can't be due before the test is held.' and the like",
     "The side menu, with 'Marks' as the current place"
    ],
@@ -6731,13 +6732,13 @@
      "label": "\u2190 Marks",
      "to": "/[school]/marks",
      "when": "Someone with more than one group",
-     "at": "app/[school]/marks/groups/[groupId]/page.tsx:57"
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:63"
     },
     {
      "label": "A test's name",
      "to": "/[school]/marks/tests/[testId]",
      "when": null,
-     "at": "app/[school]/marks/groups/[groupId]/page.tsx:98"
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:104"
     },
     {
      "label": "Add the test (on success)",
@@ -6792,7 +6793,7 @@
      ],
      "result": "opens",
      "note": "A teacher of the group today who holds 'Enter marks' for one of its Sections (groups_i_mark; #64): the seeded teacher's Mathematics for 4-A",
-     "at": "app/[school]/marks/groups/[groupId]/page.tsx:31",
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:32",
      "text": "return group ? { actor, group, groups } : null;"
     },
     {
@@ -6806,12 +6807,12 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a group of another school, or an address that is not a group's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228). Published results are read from 'Results you can see' instead",
-     "at": "app/[school]/marks/groups/[groupId]/page.tsx:43",
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:44",
      "text": "if (!found) notFound();"
     }
    ],
    "differences": "Only the group's own teachers open it; for everyone else it doesn't exist.",
-   "asBuilt": "A test's 'Marks due by' (assessments.marks_due_on, migration 20261030120000) is never before the test and is frozen once published; empty, the screens count a week after the test. Its 'Enter marks' item in 'Waiting for you' and the bell is due that day."
+   "asBuilt": "A test's 'Marks due by' (assessments.marks_due_on, migration 20261030120000) is never before the test and is frozen once published; empty, the screens count the date set for the exam week the test is in (calendar_days.marks_due_on), or else a week after the test moved to the next school day by the school calendar. Its 'Enter marks' item in 'Waiting for you' and the bell is due that day."
   },
   {
    "route": "/[school]/marks/tests/[testId]",
@@ -6861,13 +6862,13 @@
      "label": "\u2190 the group / \u2190 Marks",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "The group's teacher; anyone else goes back to Marks",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:66"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:68"
     },
     {
      "label": "\u2190 Marks",
      "to": "/[school]/marks",
      "when": "Someone reading a published test who is not the group's teacher",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:66"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:68"
     },
     {
      "label": "(adding a test)",
@@ -6922,7 +6923,7 @@
      ],
      "result": "opens",
      "note": "The group's teacher who enters marks, while the test is being marked and after; the seed has no tests, so the map's screenshots open one only when a test has been added first",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:56",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:57",
      "text": "if (!found) notFound();"
     },
     {
@@ -6934,7 +6935,7 @@
      ],
      "result": "opens",
      "note": "Once the test is published, read-only, for those who see published results (assessments_read, marks_read; #64), with the marks of the children within their reach; a Class teacher of a Section the group draws on reads it the same way",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:56",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:57",
      "text": "if (!found) notFound();"
     },
     {
@@ -6948,7 +6949,7 @@
      ],
      "result": "not-found",
      "note": "A test the database does not let them read (not their group, and not published or not within their reach), a test of another school, or an address that is not a test's id: 'This page doesn't exist.' beside the side menu (#228)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:56",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:57",
      "text": "if (!found) notFound();"
     }
    ],

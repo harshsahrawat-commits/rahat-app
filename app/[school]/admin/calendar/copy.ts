@@ -14,7 +14,7 @@ export function calendarCopy(t: Terms) {
     intro:
       "Your school's year, day by day: which Saturdays you open, your holidays and breaks, extra working days, exam weeks, PTMs and events. Your staff and parents will see it, and only you can change it.",
     /** Until Rahat counts school days from the calendar (its fourth pull request). */
-    notUsedYet: "For now, registers and reminders still treat every day but Sunday as a school day. They will follow this calendar soon.",
+    followed: "Registers, reminders and marks deadlines follow this calendar: no register waits on a day the school is closed.",
     sessionLabel: "Session",
     currentMark: "(current)",
     noSession: {

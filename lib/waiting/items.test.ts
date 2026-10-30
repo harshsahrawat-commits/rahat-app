@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BELL_COPY, bellCount, inBell, inOrder, standing, startBy, whenWords, type WaitingItem } from "./items";
+import type { DatedCalendar } from "@/lib/calendar/days";
+import { BELL_COPY, bellCount, inBell, inOrder, inSchoolDays, standing, startBy, whenWords, type WaitingItem } from "./items";
 
 // A Tuesday.
 const TODAY = "2026-11-10";
@@ -124,5 +125,27 @@ describe("the bell's words", () => {
   it("names the count for a screen reader", () => {
     expect(BELL_COPY.label(0)).toBe("Waiting for you: nothing today");
     expect(BELL_COPY.label(3)).toBe("Waiting for you: 3");
+  });
+});
+
+describe("the bell's window in school days, once the session has a calendar", () => {
+  const SESSION = { startsOn: "2026-04-01", endsOn: "2027-03-31" };
+  // Second and fourth Saturdays off.
+  const calendar = (saturdays: "second_fourth_off" | null): DatedCalendar[] => [
+    { ...SESSION, calendar: { saturdays, classSaturdays: new Map(), days: [] } },
+  ];
+
+  it("counts an item due on Monday from the Thursday before when Saturday is off", () => {
+    const [monday] = inSchoolDays([item({ dueOn: "2026-11-16" })], calendar("second_fourth_off"));
+    expect(startBy(monday!)).toBe("2026-11-12");
+    expect(inBell(monday!, "2026-11-12")).toBe(true);
+    expect(inBell(monday!, "2026-11-11")).toBe(false);
+  });
+
+  it("keeps ordinary days with no calendar, for an undated item, and for a bigger job's own lead", () => {
+    expect(startBy(inSchoolDays([item({ dueOn: "2026-11-16" })], calendar(null))[0]!)).toBe("2026-11-14");
+    expect(startBy(inSchoolDays([item({ dueOn: "2026-11-16" })], [])[0]!)).toBe("2026-11-14");
+    expect(inSchoolDays([item()], calendar("second_fourth_off"))[0]!.startsOn).toBeUndefined();
+    expect(startBy(inSchoolDays([item({ dueOn: "2027-03-31", startsBefore: 30 })], calendar("second_fourth_off"))[0]!)).toBe("2027-03-01");
   });
 });
