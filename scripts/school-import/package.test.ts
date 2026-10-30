@@ -20,6 +20,7 @@ import {
   readManifest,
 } from "./package.mjs";
 import { parseCreateArgs } from "./school-create.mjs";
+import { describeReport, parseImportArgs, todayInIndia } from "./school-import.mjs";
 
 const MINI = join(process.cwd(), "scripts", "school-import", "mini-school");
 
@@ -242,5 +243,36 @@ describe("school:create's command line", () => {
     expect(() => parseCreateArgs(["--package", MINI, "--admin-email", "nobody"])).toThrow(/email address/);
     expect(() => parseCreateArgs(["--package", MINI, "--admin-email", "a@x.test", "--colour", "red"])).toThrow(/unknown flag/);
     expect(() => parseCreateArgs(["--package"])).toThrow(/needs a value/);
+  });
+});
+
+describe("school:import's command line", () => {
+  it("loads up to today in India unless told another day", () => {
+    const evening = new Date("2026-10-30T20:00:00Z");
+    expect(todayInIndia(evening)).toBe("2026-10-31");
+    expect(parseImportArgs([MINI], evening)).toEqual({ dir: MINI, upTo: "2026-10-31" });
+    expect(parseImportArgs([MINI, "--up-to", "2026-09-30"], evening)).toEqual({ dir: MINI, upTo: "2026-09-30" });
+  });
+
+  it("refuses what it cannot use", () => {
+    expect(() => parseImportArgs([])).toThrow(/give the package's folder/);
+    expect(() => parseImportArgs([MINI, "--up-to", "30-09-2026"])).toThrow(/--up-to needs a date/);
+    expect(() => parseImportArgs([MINI, "--up-to"])).toThrow(/--up-to needs a date/);
+    expect(() => parseImportArgs([MINI, MINI])).toThrow(/one folder at a time/);
+    expect(() => parseImportArgs([MINI, "--fast"])).toThrow(/unknown flag --fast/);
+  });
+
+  it("reports each kind's counts and every record left out", () => {
+    const text = describeReport(
+      {
+        tallies: { children: { loaded: 20, there: 1, waiting: 2, leftOut: 1 } },
+        problems: [{ kind: "children", key: "ch-07", problem: "a place cannot start before the child's admission" }],
+        more: 0,
+      },
+      "2026-10-30",
+    );
+    expect(text).toContain("Loaded up to 2026-10-30.");
+    expect(text).toMatch(/children\s+20\s+1\s+2\s+1/);
+    expect(text).toContain("1 record was left out:\n  children (ch-07): a place cannot start before the child's admission");
   });
 });

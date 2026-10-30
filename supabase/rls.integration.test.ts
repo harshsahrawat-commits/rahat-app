@@ -14215,6 +14215,96 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("the school loader's record, and loaded records keeping their own moments (20261030210000)", () => {
+    const TEST_DAY = "2026-05-12";
+    const rowOf = async <T extends QueryResultRow>(sql: string, params: unknown[] = []) =>
+      one(await client.query<T>(sql, params));
+    /** Inside inTx, on the owner connection: the children of English for 3-A on the test's day. */
+    const childrenOfGroup = async () =>
+      (
+        await client.query<{ student_id: string }>(
+          `select student_id from subject_enrollments
+            where teaching_group_id = $1 and status = 'active'
+              and $2::date between valid_from and coalesce(valid_to, $2::date)
+            order by student_id`,
+          [s.grpPriA, TEST_DAY],
+        )
+      ).rows.map((r) => r.student_id);
+    const MARK =
+      "insert into marks (school_id, assessment_id, student_id, obtained_marks, mark_changed_at) values ($1, $2, $3, $4, $5)";
+    const newTest = (name: string) =>
+      rowOf<{ id: string }>(
+        "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, $3, 20, $4) returning id",
+        [S1, s.grpPriA, name, TEST_DAY],
+      );
+
+    it("no role of the app holds any right on import_records, and a signed-in admin cannot read it", async () => {
+      const can = async (role: string, right: string) =>
+        one(
+          await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.import_records', $2) as ok", [role, right]),
+        ).ok;
+      for (const role of ["anon", "authenticated", "service_role"]) {
+        for (const right of ["select", "insert", "update", "delete", "truncate", "references", "trigger"]) {
+          expect(await can(role, right), `${role} ${right}`).toBe(false);
+        }
+      }
+      await inTx(async (as) => {
+        const record = "insert into import_records (school_id, source, kind, source_id, rahat_id) values ($1, 'mini-school', 'children', 'ch-01', gen_random_uuid())";
+        await client.query(record, [S1]);
+        // A package's id is loaded into a school once.
+        expect((await attempt(record, [S1]))?.code).toBe("23505");
+        for (const uid of [ADM, P1]) {
+          await as(uid);
+          expect((await attempt("select id from import_records"))?.code, uid).toBe("42501");
+        }
+      });
+    });
+
+    it("with nobody signed in, a mark keeps the moment it is given and a release is dated by rahat.load_moment; signed in, both are the time of the change", async () => {
+      await inTx(async (as) => {
+        const children = await childrenOfGroup();
+        const iso = (at: string) => new Date(at).toISOString();
+        // The loader: nobody signed in.
+        const loaded = await newTest("Loaded in 2026");
+        for (const child of children) await client.query(MARK, [S1, loaded.id, child, 12, "2026-05-13T10:00:00+05:30"]);
+        await client.query("select set_config('rahat.load_moment', '2026-05-14T09:00:00+05:30', true)");
+        await client.query("update assessments set published_at = '2026-05-14T09:00:00+05:30' where id = $1", [loaded.id]);
+        await client.query("select set_config('rahat.load_moment', '2026-05-15T09:00:00+05:30', true)");
+        await client.query("update assessments set shared_with_parents_at = '2026-05-15T09:00:00+05:30' where id = $1", [loaded.id]);
+        await client.query("select set_config('rahat.load_moment', '', true)");
+        const loadedMarks = await client.query<{ at: string }>(
+          "select mark_changed_at::text as at from marks where assessment_id = $1",
+          [loaded.id],
+        );
+        expect(loadedMarks.rows.map((r) => iso(r.at))).toEqual(children.map(() => "2026-05-13T04:30:00.000Z"));
+        const releases = await client.query<{ step: string; at: string }>(
+          "select step, at::text as at from assessment_releases where assessment_id = $1 order by seq",
+          [loaded.id],
+        );
+        expect(releases.rows.map((r) => [r.step, iso(r.at)])).toEqual([
+          ["published", "2026-05-14T03:30:00.000Z"],
+          ["shared", "2026-05-15T03:30:00.000Z"],
+        ]);
+
+        // A teacher: whatever moment is asked for, the marks and the release carry now().
+        await as(TPRI);
+        const live = await newTest("Given today");
+        for (const child of children) await client.query(MARK, [S1, live.id, child, 14, "2020-01-01T00:00:00Z"]);
+        await client.query("select set_config('rahat.load_moment', '2020-01-01T00:00:00Z', true)");
+        await client.query("update assessments set published_at = now() where id = $1", [live.id]);
+        const now = (await rowOf<{ now: string }>("select now()::text as now")).now;
+        const liveMarks = await client.query<{ at: string }>(
+          "select mark_changed_at::text as at from marks where assessment_id = $1",
+          [live.id],
+        );
+        expect(liveMarks.rows.map((r) => r.at)).toEqual(children.map(() => now));
+        expect(
+          (await rowOf<{ at: string }>("select at::text as at from assessment_releases where assessment_id = $1", [live.id])).at,
+        ).toBe(now);
+      });
+    });
+  });
+
 
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `

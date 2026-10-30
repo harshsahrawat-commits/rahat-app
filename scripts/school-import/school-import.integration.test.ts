@@ -1,15 +1,24 @@
 // The loading tools against a real database (docs/school-import-format.md):
 // school:create makes the school with Rahat's defaults and an admin who can
-// sign in, and a second run changes nothing. Runs on a database of its own
+// sign in, and a second run changes nothing; school:import loads the mini
+// school up to a loading day through the tables' own rules, keeps the
+// package's moments, adds nothing on a second run, carries on when the
+// loading day moves, and names each record a rule refuses. Runs on a database of its own
 // on the RLS suite's disposable server, with the real migrations replayed.
 //
 // Self-skips when RLS_TEST_DATABASE_URL is unset, so `npm test` stays green
 // with no database; `npm run test:rls` and the CI job set it.
 
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSchool, parseCreateArgs } from "./school-create.mjs";
+import { importPackage } from "./school-import.mjs";
 import { freshDatabase } from "./test-database";
+
+type Report = Awaited<ReturnType<typeof importPackage>>;
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
 const dbDescribe = BASE ? describe : describe.skip;
@@ -76,5 +85,223 @@ dbDescribe("school:create", () => {
     ).rejects.toThrow(/cannot be a school's address/);
     const left = await db.query("select count(*)::int as n from auth.users where email = 'a@api.test'");
     expect(left.rows[0].n).toBe(0);
+  });
+});
+
+dbDescribe("school:import", () => {
+  let db: pg.Client;
+  let school: string;
+  const UP_TO = "2026-10-30";
+  const made: string[] = [];
+  /** Each kind's [loaded, already in, waiting, left out]. */
+  const counts = (report: Report) =>
+    Object.fromEntries(Object.entries(report.tallies).map(([k, t]) => [k, [t.loaded, t.there, t.waiting, t.leftOut]]));
+  const value = async <T>(sql: string, params: unknown[] = []): Promise<T> => (await db.query(sql, params)).rows[0]?.v as T;
+  const iso = (d: Date) => d.toISOString();
+
+  beforeAll(async () => {
+    const url = await freshDatabase(BASE as string, "rahat_school_import_load");
+    db = new pg.Client({ connectionString: url });
+    await db.connect();
+  }, 120_000);
+
+  afterAll(async () => {
+    await db?.end();
+    while (made.length) rmSync(made.pop() as string, { recursive: true, force: true });
+  });
+
+  it("refuses a school school:create has not made", async () => {
+    await expect(importPackage(db, MINI, { upTo: UP_TO })).rejects.toThrow(/no school at \/mini-school: npm run school:create/);
+  });
+
+  it("loads the mini school up to the loading day, and leaves what came after waiting", async () => {
+    school = (await createSchool(db, parseCreateArgs(["--package", MINI, "--admin-email", "admin@mini-school.test"]))).schoolId;
+    const report = await importPackage(db, MINI, { upTo: UP_TO });
+    expect(report.problems).toEqual([]);
+    expect(counts(report)).toEqual({
+      sessions: [2, 0, 0, 0],
+      classes: [2, 0, 0, 0],
+      sections: [3, 0, 0, 0],
+      subjects: [5, 0, 0, 0],
+      class_subjects: [11, 0, 0, 0],
+      staff: [6, 0, 0, 0],
+      responsibilities: [6, 0, 0, 0],
+      groups: [11, 0, 0, 0],
+      teaching: [11, 0, 0, 0],
+      children: [21, 0, 0, 0],
+      places: [31, 0, 0, 0],
+      subject_choices: [11, 0, 0, 0],
+      guardians: [39, 0, 0, 0],
+      guardian_links: [41, 0, 0, 0],
+      calendar_weeks: [2, 0, 0, 0],
+      calendar_days: [8, 0, 0, 0],
+      // The register of 2 November, a test held in December and its marks,
+      // a remark and a notice written after 30 October wait.
+      attendance: [286, 0, 10, 0],
+      tests: [4, 0, 1, 0],
+      marks: [32, 0, 9, 0],
+      mark_corrections: [1, 0, 0, 0],
+      releases: [4, 0, 0, 0],
+      remarks: [2, 0, 1, 0],
+      notices: [3, 0, 1, 0],
+    });
+    // The Hindi test of 28 October is held, two marks are in and it is not
+    // published: the teacher's work waiting, as at a real school.
+    expect(
+      await value("select count(*)::int as v from public.assessments where school_id = $1 and published_at is null", [school]),
+    ).toBe(1);
+  });
+
+  it("leaves the school as the screens would: the current session, places ended or current, a child gone, an exemption", async () => {
+    expect(
+      await value("select a.name as v from public.schools s join public.academic_sessions a on a.id = s.current_session_id where s.id = $1", [school]),
+    ).toBe("2026-27");
+    const ayaan = await db.query(
+      `select e.status, e.valid_to::text as to, a.left_on::text as left_on, a.leaving_reason
+         from public.students s
+         join public.student_admissions a on a.student_id = s.id
+         join public.enrollments e on e.student_id = s.id and e.valid_to is not null and e.valid_from >= '2026-04-01'
+        where s.school_id = $1 and s.full_name = 'Ayaan Mini'`,
+      [school],
+    );
+    expect(ayaan.rows).toEqual([{ status: "withdrawn", to: "2026-08-31", left_on: "2026-08-31", leaving_reason: "Moved to another city" }]);
+    // Every child still at school has one current place, in 2026-27.
+    expect(
+      await value(
+        `select count(*)::int as v from public.enrollments e join public.academic_sessions a on a.id = e.session_id
+          where e.school_id = $1 and e.valid_to is null and a.name = '2026-27'`,
+        [school],
+      ),
+    ).toBe(20);
+    // Ira's exemption from EVS ends her whole-Section EVS the day before.
+    const ira = await db.query(
+      `select se.source, se.status, se.valid_from::text as f, se.valid_to::text as t
+         from public.subject_enrollments se
+         join public.students s on s.id = se.student_id
+         join public.subjects sj on sj.id = se.subject_id
+        where s.school_id = $1 and s.full_name = 'Ira Mini' and sj.name = 'EVS' and se.valid_from >= '2026-04-01'
+        order by se.valid_from`,
+      [school],
+    );
+    expect(ira.rows).toEqual([
+      { source: "section_default", status: "active", f: "2026-04-01", t: "2026-07-31" },
+      { source: "chosen", status: "exempt", f: "2026-08-01", t: null },
+    ]);
+    // The PTM moved from 25 to 18 July: the first is off the calendar from the moment the second was written.
+    const ptm = await db.query(
+      `select starts_on::text as day, removed_at, created_at, replaces_id is not null as replaces
+         from public.calendar_days where school_id = $1 and kind = 'ptm' order by starts_on`,
+      [school],
+    );
+    expect(ptm.rows.map((r) => [r.day, r.replaces, r.removed_at && iso(r.removed_at)])).toEqual([
+      ["2026-07-18", true, null],
+      ["2026-07-25", false, iso(ptm.rows[0].created_at)],
+    ]);
+  });
+
+  it("keeps the package's own moments: a mark, a register line, a test's releases, a correction", async () => {
+    const tz = "+05:30";
+    expect(
+      iso(
+        await value(
+          `select m.mark_changed_at as v from public.marks m join public.students s on s.id = m.student_id
+             join public.assessments a on a.id = m.assessment_id
+            where a.school_id = $1 and a.name = 'Annual examination' and s.full_name = 'Aanya Mini'`,
+          [school],
+        ),
+      ),
+    ).toBe(iso(new Date(`2026-03-06T17:00:00${tz}`)));
+    expect(await value("select count(*)::int as v from public.attendance where school_id = $1 and marked_at is null", [school])).toBe(0);
+    // The corrected test: published, shared, then unshared, unpublished,
+    // published and shared again at the correction's moment.
+    const steps = await db.query(
+      `select r.step, r.at from public.assessment_releases r join public.assessments a on a.id = r.assessment_id
+        where a.school_id = $1 and a.name = 'Periodic test 1' and a.conducted_on = '2026-07-15' order by r.seq`,
+      [school],
+    );
+    const at = (s: string) => iso(new Date(`${s}${tz}`));
+    expect(steps.rows.map((r) => [r.step, iso(r.at)])).toEqual([
+      ["published", at("2026-07-20T15:30:00")],
+      ["shared", at("2026-07-21T09:00:00")],
+      ["unshared", at("2026-07-24T11:00:00")],
+      ["unpublished", at("2026-07-24T11:00:00")],
+      ["published", at("2026-07-24T11:00:00")],
+      ["shared", at("2026-07-24T11:00:00")],
+    ]);
+    // Parents see the corrected mark as "Corrected on 24 July": changed after it was first shared.
+    const corrected = await db.query(
+      `select m.obtained_marks::float as marks, m.mark_changed_at > (
+                select min(r.at) from public.assessment_releases r where r.assessment_id = a.id and r.step = 'shared'
+              ) as corrected
+         from public.marks m join public.assessments a on a.id = m.assessment_id
+        where a.school_id = $1 and a.conducted_on = '2026-07-15'
+        order by corrected desc, m.student_id
+        limit 2`,
+      [school],
+    );
+    expect(corrected.rows).toEqual([
+      { marks: 12, corrected: true },
+      { marks: expect.any(Number), corrected: false },
+    ]);
+  });
+
+  it("adds nothing the second time", async () => {
+    const report = await importPackage(db, MINI, { upTo: UP_TO });
+    expect(report.problems).toEqual([]);
+    for (const [kind, [loaded, , , leftOut]] of Object.entries(counts(report))) {
+      expect([kind, loaded, leftOut]).toEqual([kind, 0, 0]);
+    }
+    expect(counts(report).children).toEqual([0, 21, 0, 0]);
+    expect(counts(report).attendance).toEqual([0, 286, 10, 0]);
+  });
+
+  it("loads what was waiting when the loading day moves on", async () => {
+    const report = await importPackage(db, MINI, { upTo: "2027-03-31" });
+    expect(report.problems).toEqual([]);
+    const c = counts(report);
+    expect([c.attendance, c.tests, c.marks, c.releases, c.remarks, c.notices]).toEqual([
+      [10, 286, 0, 0],
+      [1, 4, 0, 0],
+      [9, 32, 0, 0],
+      [1, 4, 0, 0],
+      [1, 2, 0, 0],
+      [1, 3, 0, 0],
+    ]);
+  });
+
+  it("leaves out a record a rule refuses, names it, and loads the rest", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rahat-spoiled-"));
+    made.push(dir);
+    cpSync(MINI, dir, { recursive: true });
+    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    manifest.school = { ...manifest.school, name: "Spoiled School", slug: "spoiled-school" };
+    writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
+    const edit = (kind: string, change: (r: Record<string, unknown>) => Record<string, unknown>) => {
+      const path = join(dir, `${kind}.jsonl`);
+      const lines = readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.stringify(change(JSON.parse(l))));
+      writeFileSync(path, lines.join("\n") + "\n");
+    };
+    // A mark above its test's maximum, and a second Class teacher for 4-A.
+    edit("marks", (r) => (r.test === "tst-26-4-eng" && r.child === "ch-11" ? { ...r, marks: 25 } : r));
+    edit("responsibilities", (r) => (r.id === "r-exam" ? { ...r, code: "class_teacher", section: "s26-4a" } : r));
+
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@spoiled-school.test"]));
+    const report = await importPackage(db, dir, { upTo: UP_TO });
+    expect(report.problems).toEqual([
+      { kind: "responsibilities", key: "r-exam", problem: expect.stringMatching(/already has a Class teacher on those dates/) },
+      { kind: "marks", key: "tst-26-4-eng ch-11", problem: expect.stringMatching(/cannot be above the test's maximum/) },
+    ]);
+    const c = counts(report);
+    expect(c.responsibilities).toEqual([5, 0, 0, 1]);
+    expect(c.marks).toEqual([31, 0, 9, 1]);
+    expect(c.children).toEqual([21, 0, 0, 0]);
+  });
+
+  it("refuses a package with problems, before writing anything", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rahat-broken-"));
+    made.push(dir);
+    cpSync(MINI, dir, { recursive: true });
+    writeFileSync(join(dir, "places.jsonl"), readFileSync(join(dir, "places.jsonl"), "utf8").replace('"section":"s26-4a"', '"section":"nowhere"'));
+    await expect(importPackage(db, dir, { upTo: UP_TO })).rejects.toThrow(/problem\(s\); npm run school:check/);
   });
 });

@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-10-30 at 56047eb
+verified: 2026-10-30 at 2e1951d
 ---
 
 # The school import format
@@ -207,7 +207,8 @@ have no line.
 
 `test`, `child` (refs), `marks` (a number up to the test's maximum, or `null`), `absent` (`true`
 when the child missed it), `note`, `given_at`. A child has a mark only in a test of a group they
-were in on its day.
+were in on its day. Without `given_at`, a mark counts as given when its test was published, or on
+the evening of the test day if it never was.
 
 ### mark_corrections
 
@@ -242,27 +243,50 @@ after the parent-teacher meeting).
   its admin's account, as a new school starts in Rahat: the school's default kinds of account, post
   titles and responsibilities come with it, and the admin signs in by emailed code. Run again, it
   changes nothing. `DATABASE_URL` names the database, and only one on this machine is accepted.
-- **`school:import`** writes a package into that school. It is the next part of the build
-  (`docs/build-plan.md`, step 2), and works as follows.
+- **`npm run school:import -- <folder> [--up-to 2026-10-30]`** writes a package into the school
+  `school:create` made, up to the loading day (today in India unless `--up-to` gives another), and
+  prints, kind by kind, what it loaded, what was already there, what waits for a later loading day
+  and what it left out, with each record left out and the rule that refused it. A package
+  `school:check` finds problems in is refused whole, before anything is written.
 
 ## How the loader writes
 
-- **Kind by kind**, in the order above, each kind in one transaction. Every table's own rules
-  apply to every row, and before writing, the loader checks each record against the rules the
-  screens' own database functions enforce (a place inside its session, a mark within its test's
-  maximum, a Class teacher on the staff that day). A record that fails is listed with its kind and
-  id and left out, never forced in.
-- **It only adds.** For each record it writes, the loader keeps one row in `import_records`: the
-  package's source, the kind, the record's id and the Rahat row it became. A second run skips what
-  is already there and adds only what is missing, so a load stopped part-way is finished by
-  running it again. Attendance and marks are matched by their own child and day, or test and
-  child.
+- **Kind by kind**, in the order above, as the screens would write each record: a test starts
+  unpublished and is published once its marks are in, a child's place starts open and is then
+  ended, a group closes once its teachers and children are in. Every table's rules and guards
+  apply to every row (a place inside its session, a mark within its test's maximum, one Class
+  teacher for a Section on any day). A record a rule refuses is listed with its kind, its id and
+  the rule's own words, and left out, never forced in; the rest loads. Records are written 500 to
+  a transaction, and the register and marks 5,000 to a statement.
+- **Nobody is signed in.** The loader is a direct connection to the database, so the guards keep
+  the moments a package gives, as they already do for who marked a register and when a test was
+  published; with a sign-in, the same guards stamp the time of the change. Migration
+  `20261030210000_import_records.sql` lets a mark keep its given moment and dates a test's
+  Publish, Unpublish, Share and Un-share by the setting `rahat.load_moment`, only with nobody
+  signed in. No events are written to the `events` ledger: they come from the screens' own
+  functions, which a load does not call.
+- **Each record once.** For each record it writes, the loader keeps one row in `import_records`
+  (no role of the app reads it): the package's source, the kind, the record's id and the Rahat
+  row it became, written in the same transaction. A second run skips what is already there and
+  adds only what is missing, so a load stopped part-way is finished by running it again.
+  Attendance and marks are matched by their own child and day, or test and child.
 - **What happened stops at the loading day.** The school's shape loads in full: sessions, Classes,
-  Sections, subjects, staff, who teaches what, children and their places, families and the whole
-  calendar. The day-by-day records stop at the loading day (`--up-to`, today in India unless
-  given): the register, tests held, marks, publishing and sharing, corrections, remarks and
-  notices after it wait in the package, so staff find today's work waiting as at a real school
-  (the owner, 30 October 2026). A place whose end falls after the loading day loads as current:
-  the school has not promoted the child yet.
+  Sections, subjects, staff, who teaches what, and the whole calendar as it was written down by
+  then. What happened stops at the loading day (`--up-to`, today in India unless given): children
+  admitted after it wait, with their places, subjects and families (a family comes in with its
+  first child who does); so do the register, tests held, marks given, publishing and sharing,
+  corrections, remarks, notices and calendar changes written after it. Staff then find today's
+  work waiting, as at a real school (the owner, 30 October 2026). A place, a subject or a group
+  that ends after the loading day loads as current, and a member of staff or a child who leaves
+  after it has not left yet.
+- **A later loading day carries on.** Run again with a later `--up-to`, the loader adds what
+  happened in between and brings what it loaded before up to the new day: places and subjects
+  that ended, children and staff who left, groups that closed, tests published, shared or
+  corrected, remarks shared, calendar days taken off.
 - **Moments are the package's own.** A test published in July 2023 shows as published in July
-  2023, and a mark shows when it was given, not when it was loaded.
+  2023, and a mark shows when it was given, not when it was loaded, so a parent's "For your
+  information" lists a result by when it was first shared, and "Corrected on" only a mark changed
+  after that. A correction is made as the teacher makes it: unpublish, correct, publish and share
+  again, all at the correction's moment.
+- **Notices are written as sent**, to the people the package says they reached, at the level
+  "For your information", with the audience named as the notice form names it ("Parents of 5-A").
