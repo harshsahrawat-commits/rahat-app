@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-10-30 at 2e1951d
+verified: 2026-10-30 at bde727b
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -170,8 +170,8 @@ pre-pilot checklist; and staff account kinds become the school's own list
 | 4 | The wipe (#8): a reviewed script, rehearsed locally and on the drill project, one approved run after 4b is promoted and before 5a | One approved operation | Present, with the backup taken first | Done 30 September at e8a220d (#8). Left: on 1 October the founder chose to remove 23 expired sign-in handshake rows (`auth.flow_state`), as its own approved step |
 | 5 | Step 5a: admissions, dated places, subject memberships, attendance and tests on Sections and groups, the placement functions, old tables dropped; seed and tenant-isolation suite rewritten | Migration, on approval | Approval | Done 1 October 2026 (PR #195, migration `20261001120000_records_on_sections.sql`): 5a also removed the old class pages (the founder's decision that day), narrowed what the school's own kinds reach (#187), and changed the documents bucket's two rules, run on production by hand after the migration |
 | 6 | Step 5b: the rebuilt screens; 5c: the #47 tidy-up | Deploy; a small migration | Browser check | Under way, page by page; the first page, the attendance register, went live on 1 October 2026 (PR #199) |
-| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Under way (step 2 of the [build plan](build-plan.md)): the format, `school:check`, `school:create`, the mini package (`scripts/school-import/mini-school/`), `import_records` and `school:import` are built; the NextGen converter and its load come next. The founder's decisions for it are recorded below the table |
-| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then NextGen is loaded | No | Go or no-go | Not started. The generation session no longer waits for it (the founder, 9 October 2026): NextGen's package was generated and validated on 12–13 October 2026 |
+| 7 | The loading dock: `import_records`, `school:create`, `school:import`, `docs/school-import-format.md`, a mini fixture package | A small migration | Approval | Under way (step 2 of the [build plan](build-plan.md)): the format, `school:check`, `school:create`, the mini package (`scripts/school-import/mini-school/`), `import_records` and `school:import` are built, then the NextGen converter (`scripts/nextgen/to_rahat.py`), `school:signin`, NextGen's own local stack (`docs/operations.md`) and the test-bank runner (`docs/test-bank-format.md`); the load on the founder's Mac comes next. The founder's decisions for it are recorded below the table |
+| 8 | Done-gate: the mini package loads, re-runs cleanly and shows correctly; then NextGen is loaded | No | Go or no-go | Under way: the mini package loads and re-runs cleanly in every pull request's tests, and NextGen loaded in full on a practice database on 30 October 2026, up to that day; its load on the Mac, the sign-ins and a walkthrough in the browser remain. The generation session no longer waits for it (the founder, 9 October 2026): NextGen's package was generated and validated on 12–13 October 2026 |
 
 **Loading decisions for phase 7 (the founder, 15 October 2026).** These were made
 before the loading dock is designed, for the later session the founder will call:

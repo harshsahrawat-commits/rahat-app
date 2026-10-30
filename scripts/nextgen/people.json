@@ -1,0 +1,24 @@
+{
+  "school": "nextgen",
+  "source": "nextgen-v2",
+  "people": [
+    { "email": "principal@nextgen.test", "staff": "6b798a1e-c660-5096-8ce3-7587a6dc871e", "why": "Rachna Yadav, the Principal" },
+    { "email": "vice-principal@nextgen.test", "staff": "063281ae-afa3-56a5-a06c-0859ee537e1c", "why": "Vandana Bhardwaj, Vice Principal of the senior wing (Classes VI to XII)" },
+    { "email": "admissions@nextgen.test", "staff": "62fbbf3d-282a-5e56-a33c-882b5fee7697", "why": "Leena Tripathi, the admissions officer" },
+    { "email": "counsellor@nextgen.test", "staff": "ddbaea96-582f-526f-83ef-d932fea626f3", "why": "Priya Rastogi, a wellness counsellor" },
+    { "email": "class-teacher.bv2a@nextgen.test", "staff": "353180c1-6810-5150-9832-cf98d3eaf826", "why": "Sunita Goel, Class teacher of BV2-A (Balvatika)" },
+    { "email": "class-teacher.4b@nextgen.test", "staff": "8f45ea56-95ae-5784-8788-05ac609075d9", "why": "Pradeep Chauhan, Class teacher of 4-B (primary)" },
+    { "email": "class-teacher.7b@nextgen.test", "staff": "811e9a5c-88a9-5f63-accc-2eca62d4a327", "why": "Rachna Sen, Class teacher of 7-B (middle), the twins' Class" },
+    { "email": "class-teacher.11b@nextgen.test", "staff": "692f4ced-c26e-577b-a9f4-2d0a6bbbfa89", "why": "Sarita Rizvi, Class teacher of 11-B (senior)" },
+    { "email": "teacher.music@nextgen.test", "staff": "29c993e9-8b29-5472-a93a-28f363fee1fd", "why": "Partha Sen, music teacher with no Class, teaching fifteen groups across the school" },
+    { "email": "teacher.it@nextgen.test", "staff": "330d08c8-aff2-56d7-82f9-e35de3371ec8", "why": "Archana Mittal, computing teacher with no Class, with an Information Technology group and its practical batch" },
+    { "email": "class-teacher.11d@nextgen.test", "staff": "2398a2b0-aa99-55e5-a509-38f833e9b18d", "why": "Sanjay Malhotra, who took over 11-D as Class teacher on 1 April 2026 from Sumit Sen" },
+    { "email": "left.teacher@nextgen.test", "staff": "b774cf63-5282-5334-a85f-c4dce603a1db", "why": "Sumit Sen, a teacher who left on 31 March 2026 (relocated)" },
+    { "email": "parent.twins@nextgen.test", "guardian": "c4997102-9856-5d3f-be9c-a2fa66d69754", "why": "Monika Tyagi, mother of the twins Divya and Shaurya in 7-B" },
+    { "email": "parent.two-classes@nextgen.test", "guardian": "98e3605b-f812-5bad-8fe0-fd420da43af4", "why": "Dinesh Gokhale, father of Rishabh (8-D) and Prisha (11-B), and of Utkarsh, who finished Class XII in 2025" },
+    { "email": "grandparent@nextgen.test", "guardian": "bd5bb15f-c2fb-516c-8c9e-ccd2a5d1dbcc", "why": "Saroj Agarwal, grandmother and guardian of Rohan (4-D) and Pihu (6-D)" },
+    { "email": "teacher.parent@nextgen.test", "staff": "9408e066-5f83-5762-b915-002ea445d4f2", "guardian": "9408e066-5f83-5762-b915-002ea445d4f2", "why": "Komal Pereira, a PGT who is also the mother of Pranav Subramanian (7-C)" },
+    { "email": "parent.surnames@nextgen.test", "guardian": "f5003302-bb52-5ce0-b996-5fe0c0fa89e7", "why": "Anjali Singh, mother of Trisha Bhardwaj (10-E) and of Ritika, who finished Class XII in 2026: parents with different surnames" },
+    { "email": "parent@nextgen.test", "guardian": "4cef6e0f-b927-50ec-bd7b-318b7c15c81f", "why": "Yogesh Sen, father of Mahi Sen (10-C) and of two sons who have finished school: an ordinary family" }
+  ]
+}

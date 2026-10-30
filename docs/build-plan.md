@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-30 at 7b38d63
+verified: 2026-10-30 at bde727b
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -303,15 +303,23 @@ mapping from the package's ids to Rahat's so a re-run is safe
   Built so far: the import format (`docs/school-import-format.md`), `school:check`,
   `school:create` and the mini package; then `import_records` (migration
   `20261030210000`, which also lets a load keep each mark's and each test
-  release's own moment) and `school:import`.
+  release's own moment) and `school:import`; then the NextGen converter
+  (`scripts/nextgen/to_rahat.py`), `school:signin` with twelve staff and six
+  families (`scripts/nextgen/people.json`), NextGen's own local stack
+  (`docs/operations.md`) and the test-bank format and runner
+  (`docs/test-bank-format.md`, with a sample bank). A full practice load, up to
+  30 October 2026, took 10 minutes in the cloud and left nothing out.
 - **Second half** (step 6): each remaining family as its screens arrive: clubs
   and houses (NextGen has four houses), timetable, leave, PTM, fees, transport,
   reports.
 - **Where the tests run.** The loads and the gates run in the local Docker
-  stack on the owner's Mac; there is no second hosted database (the owner,
-  26 October 2026). The 26 October research puts a full NextGen load at about
-  25 to 30 GB of free disk and 30 to 90 minutes. The hosted production project
-  is never a test target, and NextGen sign-ins stay local-only (decision 2).
+  stack on the owner's Mac, in NextGen's own stack beside the everyday one
+  (`docs/operations.md`); there is no second hosted database (the owner,
+  26 October 2026). The 26 October research put a full NextGen load at about
+  25 to 30 GB of free disk and 30 to 90 minutes; read straight from the zip,
+  the first half needs the database's 1.5 GB and about 10 minutes. The hosted
+  production project is never a test target, and NextGen sign-ins stay
+  local-only (decision 2).
 
 ### 4.5 Keys, accounts and settings the owner provides
 

@@ -63,7 +63,7 @@ export function parseCreateArgs(argv) {
     board: flags.board ?? school?.board ?? null,
     udiseCode: school?.udise_code ?? null,
     adminEmail,
-    adminName: flags["admin-name"] ?? null,
+    adminName: flags["admin-name"] ?? school?.admin_name ?? null,
   };
 }
 
