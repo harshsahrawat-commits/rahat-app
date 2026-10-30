@@ -135,7 +135,7 @@ describe("deleting", () => {
 
   it("removes copies from Supermemory, and leaves a failure to the re-index command", async () => {
     const copy = createStandInCopy();
-    await copy.send("ns-1", { id: "d1", content: "x", date: "2026-10-30", metadata: { entry_id: "d1" } });
+    await copy.send("ns-1", { id: "d1", content: "x", date: "2026-10-30", metadata: { entry_id: "d1" }, context: "" });
     await removeCopies(copy, { namespace: "ns-1", documentIds: ["d1"] });
     expect(await copy.listDocuments("ns-1")).toEqual([]);
     copy.failing = true;

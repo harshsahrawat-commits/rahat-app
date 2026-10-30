@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  contextFor,
   createSupermemoryCopy,
   describeError,
   diaryNamespace,
@@ -105,6 +106,21 @@ describe("documentFor", () => {
   });
 });
 
+describe("contextFor", () => {
+  it("describes each kind of space in Rahat's words, within Supermemory's 1500 characters", () => {
+    const spaces = [contextFor("personal_memory", "staff"), contextFor("personal_memory", "parent"), contextFor("record_notes", undefined)];
+    for (const text of spaces) {
+      expect(text.length).toBeLessThanOrEqual(1500);
+      expect(text).toContain("a Section is its division (8-B)");
+      expect(text).toContain("never join facts about two different children");
+    }
+    expect(spaces[0]).toContain("member of staff's private diary");
+    expect(spaces[1]).toContain("one parent's private diary");
+    expect(spaces[2]).toContain("shared file");
+    expect(documentFor("personal_memory", diaryRow).context).toBe(spaces[0]);
+  });
+});
+
 describe("productKey", () => {
   it("is only SUPERMEMORY_PRODUCT_KEY, never the coding agents' SUPERMEMORY_API_KEY", () => {
     expect(productKey({ SUPERMEMORY_PRODUCT_KEY: " sm_product " })).toBe("sm_product");
@@ -133,7 +149,14 @@ describe("the copy over Supermemory's SDK", () => {
     const copy = createSupermemoryCopy("sm_product", { client: client as never, log: () => {} })!;
     const doc = documentFor("personal_memory", diaryRow);
     expect(await copy.send("ns-1", doc)).toEqual({ ok: true, documentId: id(10) });
-    expect(client.add).toHaveBeenCalledWith("ns-1", { content: doc.content, id: doc.id, date: doc.date, metadata: doc.metadata });
+    expect(client.add).toHaveBeenCalledWith("ns-1", {
+      content: doc.content,
+      id: doc.id,
+      date: doc.date,
+      metadata: doc.metadata,
+      supportingContext: doc.context,
+      dreaming: "instant",
+    });
   });
 
   it("answers a failure instead of throwing, and names it without the request", async () => {

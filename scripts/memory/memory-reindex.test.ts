@@ -81,7 +81,7 @@ describe("runReindex", () => {
     const copy = createStandInCopy();
     const sentAlready = diary(1);
     await copy.send(DIARY, documentFor("personal_memory", sentAlready));
-    await copy.send(DIARY, { id: "orphan", content: "x", date: "2026-10-01", metadata: { entry_id: id(50) } });
+    await copy.send(DIARY, { id: "orphan", content: "x", date: "2026-10-01", metadata: { entry_id: id(50) }, context: "" });
     const db = fakeDb([sentAlready, diary(2, "waiting")], [note(3, "failed")]);
     const lines: string[] = [];
     const total = await runReindex({ db, copy, log: (l: string) => lines.push(l) });

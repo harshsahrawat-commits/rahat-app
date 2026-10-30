@@ -527,7 +527,7 @@ Neither review approves or requests changes; `.github/rulesets/main.json` keeps 
 
 ## Memory's copy in Supermemory
 
-Memory's rows in Rahat's database are the record; Supermemory holds a copy of every version for search by meaning (`docs/memory-plan.md`, section 2). The copy uses Rahat's own key, `SUPERMEMORY_PRODUCT_KEY` (`.env.example`), never a coding agent's. Each person's diary at a school is one namespace (`school-<school>-staff-<user>` or `school-<school>-parent-<user>`) and each school's shared file another (`school-<school>-shared`); every school's spaces start `school-<school>-`, so one school's memory can be found, exported or deleted in one sweep.
+Memory's rows in Rahat's database are the record; Supermemory holds a copy of every version for search by meaning (`docs/memory-plan.md`, section 2). The copy uses Rahat's own key, `SUPERMEMORY_PRODUCT_KEY` (`.env.example`), never a coding agent's. Each person's diary at a school is one namespace (`school-<school>-staff-<user>` or `school-<school>-parent-<user>`) and each school's shared file another (`school-<school>-shared`); every school's spaces start `school-<school>-`, so one school's memory can be found, exported or deleted in one sweep. Each document carries a short description of its space in Indian school words (`contextFor` in `lib/memory/copy.mjs`, sent as `supportingContext`, never as the organization-wide context the coding agents share) and asks to be processed at once (`dreaming: "instant"`), so a note can be found minutes after it is written.
 
 A version is sent after the person has seen the save, and marked on its row (`copy_state`: waiting, sent or failed). A failure never fails the save; the person's next write sends their unsent versions again.
 
