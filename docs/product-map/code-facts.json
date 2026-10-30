@@ -18771,7 +18771,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:81",
+     "at": "app/parent/ChildDashboard.tsx:84",
      "from": "screen",
      "targets": [
       "/parent"

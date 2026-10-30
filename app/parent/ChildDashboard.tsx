@@ -11,6 +11,7 @@ import ScrollToHash from "@/components/app/ScrollToHash";
 import { todayWords } from "@/lib/waiting/child-attendance";
 import AttendanceSection from "./AttendanceSection";
 import DetailsSection from "./DetailsSection";
+import RemarksSection from "./RemarksSection";
 import ResultsSection from "./ResultsSection";
 import FamilyLists from "./FamilyLists";
 import { useParentLists } from "./ParentLists";
@@ -34,7 +35,9 @@ import { useParentLists } from "./ParentLists";
  * child alone (FamilyLists.tsx), then the register. An item about the
  * register opens it here (#register), once the page and the lists are in.
  * The child's results follow (ResultsSection.tsx): a chart per subject and
- * every test shared (step 1's marks flow).
+ * every test shared (step 1's marks flow). Then the remarks their teachers
+ * wrote for each parent-teacher meeting, once the Class teacher has shared
+ * them (RemarksSection.tsx, step 1's remarks flow).
  *
  * A brother or sister is one row away in the side menu (ParentSideMenu.tsx),
  * which lists each child by name, so the page carries no row of its own.
@@ -105,10 +108,8 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
               <div className="min-w-0 space-y-14">
                 <FamilyLists studentId={studentId} />
                 <AttendanceSection studentId={studentId} />
-                <ResultsSection
-                  studentId={studentId}
-                  childName={record.value.fullName.trim().split(/\s+/)[0] || record.value.fullName}
-                />
+                <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
+                <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
               </div>
               <DetailsSection child={record.value} schoolName={listRow?.schoolName ?? null} />
             </div>
@@ -118,4 +119,9 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
       </div>
     </section>
   );
+}
+
+/** "Aarav" from "Aarav Sharma", for the sections that speak of the child by name. */
+function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] || fullName;
 }

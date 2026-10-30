@@ -255,6 +255,43 @@ describe("GET /api/parent/waiting", () => {
     expect(body.waiting).toEqual([]);
   });
 
+  it("tells the family their child's remarks were shared, one item a meeting, through the gated function, and leaves out one they cleared", async () => {
+    const remark = (over: Record<string, unknown>) => ({
+      remark_id: "r1",
+      written_by: "Priya Teacher",
+      subject: null,
+      body: "Settles quickly.",
+      shared_at: "2026-10-28T06:00:00+00:00",
+      ...over,
+    });
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.parent_child_remarks": registers({
+        [RIYA]: [remark({}), remark({ remark_id: "r2", subject: "Mathematics" }), remark({ remark_id: "r3", shared_at: "2026-10-20T06:00:00+00:00" })],
+        // Shared 40 days ago: past the 30 days of "For your information".
+        [ARJUN]: [remark({ remark_id: "r4", shared_at: "2026-09-19T06:00:00+00:00" })],
+      }),
+      "cleared_items.select": (chain: CallRecord[]) => {
+        const school = chain.find((c) => c.method === "eq" && c.args[0] === "school_id")?.args[1];
+        return { data: school === SCHOOL_A ? [{ item_key: `remarks:${RIYA}:2026-10-20T06:00:00+00:00` }] : [] };
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_remarks").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: `remarks:${RIYA}:2026-10-28T06:00:00+00:00`,
+        what: "Riya Sharma's remarks from the parent-teacher meeting",
+        detail: "2 remarks · Shared 28 Oct 2026",
+        href: `/parent/children/${RIYA}#remarks`,
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+    expect(body.waiting).toEqual([]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -263,6 +300,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.note_visit",
       "rpc.parent_notices",
       "rpc.parent_child_results",
+      "rpc.parent_child_remarks",
       "cleared_items.select",
     ]) {
       signedIn({
