@@ -11,6 +11,7 @@
  * only.
  */
 
+import { istDayOf } from "@/lib/admissions/status-view";
 import { formatDate } from "@/lib/dates";
 
 /** The most a remark holds (remarks_body_check): about 300 words. */
@@ -108,7 +109,8 @@ export const REMARKS_COPY = {
     noAttendance: "No register has been taken for this child this year yet.",
     earlier: "What you wrote before",
     noEarlier: "Nothing of yours has been shared about this child yet.",
-    sharedOn: (iso: string) => `Shared ${formatDate(iso.slice(0, 10))}`,
+    /** The day as it was in India: a remark shared at 1 am belongs to that day, not the one before. */
+    sharedOn: (iso: string) => `Shared ${formatDate(istDayOf(iso))}`,
     family: "Brothers and sisters at school",
     sibling: (name: string, label: string | null) => (label ? `${name}, ${label}` : name),
   },
@@ -118,7 +120,7 @@ export const REMARKS_COPY = {
     write: "Write a remark",
     open: "Not shared yet",
     openHint: "For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.",
-    sharedOn: (iso: string) => `Shared after the meeting, ${formatDate(iso.slice(0, 10))}`,
+    sharedOn: (iso: string) => `Shared after the meeting, ${formatDate(istDayOf(iso))}`,
     whole: "About the child as a whole",
     by: (name: string, subject: string | null) => (subject ? `${name}, ${subject}` : name),
     change: "Change",
