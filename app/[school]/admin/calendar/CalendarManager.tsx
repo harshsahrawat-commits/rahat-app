@@ -26,65 +26,70 @@ import {
   saveCalendarDay,
   saveCalendarWeek,
 } from "@/app/actions/setup-calendar";
-import { DAY_KINDS, DAY_NAME_LIMIT, type DayKind, type Saturdays, SATURDAYS } from "@/lib/calendar/days";
-import { dayWithWeekday } from "@/lib/school/dates";
+import type { Saturdays } from "@/lib/calendar/days";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
-import { ADMIN_COPY } from "../copy";
-import CheckChip from "../ui/CheckChip";
 import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
-import { ChoiceGroup, FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
+import { ChoiceGroup, FormMessage, SelectField } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { calendarCopy, type CalendarCopy } from "./copy";
+import { COMMON, DayForm, H2, H3, saturdayOptions, takesSomeOff } from "./DayForm";
+import { PlannerReview, PlannerUpload, type ReadPlanner } from "./Planner";
+import type { CalendarView, DayView } from "./view";
 
-export type DayView = {
-  id: string;
-  kind: DayKind;
-  name: string;
-  startsOn: string;
-  endsOn: string;
-  wholeSchool: boolean;
-  classLevelIds: string[];
-  marksDueOn: string | null;
-  /** "10 October 2026". */
-  marksDueInWords: string | null;
-  /** "6 to 10 November 2026", or "14 November 2026". */
-  datesInWords: string;
-  /** "Whole school", or "Nursery to UKG and Class X". */
-  classesInWords: string;
-};
-
-export type CalendarView = {
-  session: { id: string; name: string; startsOn: string; endsOn: string };
-  /** The school's Saturdays; null until the calendar is started. */
-  saturdays: Saturdays | null;
-  classWeeks: { id: string; classLevelId: string; className: string; saturdays: Saturdays }[];
-  /** The school's Classes, in its order. */
-  classes: { id: string; name: string }[];
-  months: { key: string; label: string; schoolDays: number; days: DayView[] }[];
-  counts: { classes: string; n: number }[];
-};
-
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
-const H3 = "font-heading font-semibold text-text text-[20px] leading-[1.25]";
-const COMMON = ADMIN_COPY.common;
-/** The day form's fields that show their own refusal; any other shows under the buttons. */
-const SHOWN_AT_FIELD: ReadonlySet<SetupField> = new Set(["kind", "name", "dates", "classes", "marksDue"]);
-
-/** The two patterns that take some Saturdays off, where a fifth Saturday needs saying. */
-const takesSomeOff = (saturdays: string) => saturdays === "second_fourth_off" || saturdays === "first_third_off";
-
-function saturdayOptions(copy: CalendarCopy) {
-  return SATURDAYS.map((s) => ({ value: s, label: copy.saturdays.options[s].label }));
-}
+export type { CalendarView, DayView } from "./view";
 
 export default function CalendarManager({ school, view, terms }: { school: string; view: CalendarView; terms: Terms }) {
   const copy = calendarCopy(terms);
-  if (view.saturdays === null) return <StartCalendar school={school} view={view} copy={copy} />;
+  // A planner Rahat has read waits here for the admin's review, which takes
+  // the page's place until it is saved or closed.
+  const [read, setRead] = useState<ReadPlanner | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const plannerButton = useRef<HTMLButtonElement>(null);
+
+  if (read) {
+    return (
+      <PlannerReview
+        school={school}
+        view={view}
+        copy={copy}
+        read={read}
+        onClose={(message) => {
+          setRead(null);
+          setAdded(message);
+          requestAnimationFrame(() => plannerButton.current?.focus());
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="mt-10 grid gap-12 2xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] 2xl:gap-16">
+    <>
+      <PlannerUpload
+        ref={plannerButton}
+        school={school}
+        view={view}
+        copy={copy}
+        added={added}
+        onRead={(r) => {
+          setAdded(null);
+          setRead(r);
+        }}
+      />
+      {view.saturdays === null ? (
+        <StartCalendar school={school} view={view} copy={copy} />
+      ) : (
+        <CalendarDays school={school} view={view} saturdays={view.saturdays} copy={copy} />
+      )}
+    </>
+  );
+}
+
+function CalendarDays({ school, view, saturdays, copy }: { school: string; view: CalendarView; saturdays: Saturdays; copy: CalendarCopy }) {
+  return (
+    <div className="mt-12 grid gap-12 2xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] 2xl:gap-16">
       <aside className="grid gap-12 lg:grid-cols-2 lg:gap-16 2xl:order-last 2xl:flex 2xl:flex-col 2xl:gap-12">
-        <WeekPanel school={school} view={view} saturdays={view.saturdays} copy={copy} />
+        <WeekPanel school={school} view={view} saturdays={saturdays} copy={copy} />
         <section aria-labelledby="calendar-counts">
           <h2 id="calendar-counts" className={H2}>
             {copy.counts.heading(view.session.name)}
@@ -108,7 +113,7 @@ function StartCalendar({ school, view, copy }: { school: string; view: CalendarV
   const [saturdays, setSaturdays] = useState("");
   const action = useSetupAction();
   return (
-    <section aria-labelledby="calendar-start" className="mt-10 max-w-[60rem] rounded-md border border-border bg-surface p-5 sm:p-7">
+    <section aria-labelledby="calendar-start" className="mt-12 max-w-[60rem] rounded-md border border-border bg-surface p-5 sm:p-7">
       <h2 id="calendar-start" className={H2}>
         {copy.start.heading(view.session.name)}
       </h2>
@@ -423,10 +428,11 @@ function DaysPanel({ school, view, copy }: { school: string; view: CalendarView;
           </h3>
           <DayForm
             idPrefix="add-day"
-            school={school}
-            view={view}
+            calendar={view}
             copy={copy}
             submitLabel={copy.form.add}
+            save={(input) => saveCalendarDay(school, input)}
+            doneMessage={copy.form.added}
             onClose={() => {
               setAdding(false);
               requestAnimationFrame(() => addButton.current?.focus());
@@ -485,11 +491,12 @@ function DayRow({
         <h4 className="text-[15px] font-medium text-text">{copy.days.changeHeading(day.name)}</h4>
         <DayForm
           idPrefix={`day-${day.id}`}
-          school={school}
-          view={view}
+          calendar={view}
           copy={copy}
           initial={day}
           submitLabel={copy.form.save}
+          save={(input) => saveCalendarDay(school, input)}
+          doneMessage={copy.form.saved}
           onClose={() => {
             setEditing(false);
             requestAnimationFrame(() => changeButton.current?.focus());
@@ -535,222 +542,5 @@ function DayRow({
         />
       </div>
     </li>
-  );
-}
-
-function DayForm({
-  idPrefix,
-  school,
-  view,
-  copy,
-  initial,
-  submitLabel,
-  onClose,
-}: {
-  idPrefix: string;
-  school: string;
-  view: CalendarView;
-  copy: CalendarCopy;
-  /** The day being changed; empty for a new one. */
-  initial?: DayView;
-  submitLabel: string;
-  onClose: () => void;
-}) {
-  const [kind, setKind] = useState<string>(initial?.kind ?? "");
-  const [name, setName] = useState(initial?.name ?? "");
-  const [startsOn, setStartsOn] = useState(initial?.startsOn ?? "");
-  const [endsOn, setEndsOn] = useState(initial?.endsOn ?? "");
-  const [who, setWho] = useState<"whole" | "some">(initial && !initial.wholeSchool ? "some" : "whole");
-  const [chosen, setChosen] = useState<string[]>(initial?.classLevelIds ?? []);
-  const [marksDueOn, setMarksDueOn] = useState(initial?.marksDueOn ?? "");
-  const [field, setField] = useState<SetupField | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const startRef = useRef<HTMLInputElement>(null);
-  const marksRef = useRef<HTMLInputElement>(null);
-  const action = useSetupAction();
-  const { session } = view;
-
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLInputElement>("input")?.focus();
-  }, []);
-
-  function toggle(id: string) {
-    setChosen((now) => (now.includes(id) ? now.filter((c) => c !== id) : [...now, id]));
-  }
-
-  function focusField(at: SetupField | null) {
-    if (at === "name") nameRef.current?.focus();
-    else if (at === "dates") startRef.current?.focus();
-    else if (at === "marksDue") marksRef.current?.focus();
-    else if (at === "kind" || at === "classes") {
-      formRef.current?.querySelector<HTMLInputElement>(`[name="${idPrefix}-${at === "kind" ? "kind" : "who"}"]`)?.focus();
-    }
-  }
-
-  const errorAt = (at: SetupField) => (field === at ? action.error : null);
-  const placeholder = kind && (DAY_KINDS as readonly string[]).includes(kind) ? copy.kinds[kind as DayKind].placeholder : "";
-
-  return (
-    <form
-      ref={formRef}
-      noValidate
-      className="mt-4 flex flex-col gap-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (action.pending) return;
-        const input = {
-          sessionId: session.id,
-          kind,
-          name,
-          startsOn,
-          endsOn,
-          wholeSchool: who === "whole",
-          classLevelIds: who === "whole" ? [] : view.classes.filter((c) => chosen.includes(c.id)).map((c) => c.id),
-          marksDueOn: kind === "exam" ? marksDueOn : "",
-          replaces: initial?.id ?? null,
-        };
-        setField(null);
-        action.run(
-          async () => {
-            const result = await saveCalendarDay(school, input);
-            if (!result.ok) {
-              setField(result.field ?? null);
-              focusField(result.field ?? null);
-            }
-            return result;
-          },
-          {
-            doneMessage: (initial ? copy.form.saved : copy.form.added)(name.trim()),
-            onDone: onClose,
-          },
-        );
-      }}
-    >
-      <ChoiceGroup
-        name={`${idPrefix}-kind`}
-        legend={copy.form.kind}
-        options={DAY_KINDS.map((k) => ({ value: k, label: copy.kinds[k].label, description: copy.kinds[k].description }))}
-        value={kind}
-        onChange={setKind}
-        readOnly={action.pending}
-        layout="compact"
-      >
-        {errorAt("kind") ? (
-          <p role="alert" className="mt-2 text-[15px] text-primary-hover">
-            {action.error}
-          </p>
-        ) : null}
-      </ChoiceGroup>
-
-      <TextField
-        ref={nameRef}
-        id={`${idPrefix}-name`}
-        label={copy.form.name}
-        hint={copy.form.nameHint}
-        placeholder={placeholder}
-        value={name}
-        maxLength={DAY_NAME_LIMIT}
-        onChange={(e) => setName(e.target.value)}
-        readOnly={action.pending}
-        autoComplete="off"
-        error={errorAt("name")}
-        width={WIDTH.wide}
-      />
-
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-4">
-        <TextField
-          ref={startRef}
-          id={`${idPrefix}-starts`}
-          type="date"
-          label={copy.form.startsOn}
-          value={startsOn}
-          min={session.startsOn}
-          max={session.endsOn}
-          onChange={(e) => {
-            const next = e.target.value;
-            setStartsOn(next);
-            // A single day is the usual case: the last day follows the first until it is changed.
-            if (!endsOn || endsOn < next) setEndsOn(next);
-          }}
-          readOnly={action.pending}
-          error={errorAt("dates")}
-          after={dayWithWeekday(startsOn)}
-          width={WIDTH.date}
-          frameClassName="w-full sm:w-auto"
-        />
-        <TextField
-          id={`${idPrefix}-ends`}
-          type="date"
-          label={copy.form.endsOn}
-          hint={copy.form.endsOnHint}
-          value={endsOn}
-          min={startsOn || session.startsOn}
-          max={session.endsOn}
-          onChange={(e) => setEndsOn(e.target.value)}
-          readOnly={action.pending}
-          after={dayWithWeekday(endsOn)}
-          width={WIDTH.date}
-          frameClassName="w-full sm:w-auto"
-        />
-      </div>
-
-      <ChoiceGroup
-        name={`${idPrefix}-who`}
-        legend={copy.form.who}
-        options={[
-          { value: "whole", label: copy.form.whole },
-          { value: "some", label: copy.form.some },
-        ]}
-        value={who}
-        onChange={(v) => setWho(v === "some" ? "some" : "whole")}
-        readOnly={action.pending}
-      >
-        {who === "some" ? (
-          <fieldset className="mt-3 min-w-0">
-            <legend className="text-[15px] font-medium text-text">{copy.form.classes}</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {view.classes.map((c) => (
-                <CheckChip key={c.id} checked={chosen.includes(c.id)} onChange={() => toggle(c.id)} readOnly={action.pending}>
-                  {c.name}
-                </CheckChip>
-              ))}
-            </div>
-          </fieldset>
-        ) : null}
-        {errorAt("classes") ? (
-          <p role="alert" className="mt-2 text-[15px] text-primary-hover">
-            {action.error}
-          </p>
-        ) : null}
-      </ChoiceGroup>
-
-      {kind === "exam" ? (
-        <TextField
-          ref={marksRef}
-          id={`${idPrefix}-marks-due`}
-          type="date"
-          label={copy.form.marksDue}
-          hint={copy.form.marksDueHint}
-          value={marksDueOn}
-          min={endsOn || session.startsOn}
-          onChange={(e) => setMarksDueOn(e.target.value)}
-          readOnly={action.pending}
-          error={errorAt("marksDue")}
-          after={dayWithWeekday(marksDueOn)}
-          width={WIDTH.date}
-        />
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <PrimaryButton type="submit" busy={action.pending}>
-          {action.pending ? copy.form.saving : submitLabel}
-        </PrimaryButton>
-        <TextButton type="button" onClick={onClose}>
-          {COMMON.cancel}
-        </TextButton>
-      </div>
-      <FormMessage error={field && SHOWN_AT_FIELD.has(field) ? null : action.error} done={action.done} />
-    </form>
   );
 }
