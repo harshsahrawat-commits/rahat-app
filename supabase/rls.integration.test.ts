@@ -14263,6 +14263,68 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("the Sections whose published results a person sees, in one call (20261031130000, #442)", () => {
+    const CALL = "select id from result_sections_i_see($1) as id order by id";
+    const sectionsOf = async (school: string) => (await client.query<{ id: string }>(CALL, [school])).rows.map((r) => r.id);
+    /** What the Marks page asked for before, for this session only: the Sections of every group the person sees published. */
+    const byGroups = async (school: string, session: string) =>
+      (
+        await client.query<{ id: string }>(
+          `select distinct gs.section_id as id from teaching_group_sections gs
+            where gs.school_id = $1 and gs.session_id = $2 and gs.teaching_group_id in (select groups_i_see_published())
+            order by 1`,
+          [school, session],
+        )
+      ).rows.map((r) => r.id);
+
+    it("gives each person this session's Sections of their groups, in their own school only", async () => {
+      await asUser(P1, async () => {
+        const mine = await sectionsOf(S1);
+        expect(mine).toEqual(expect.arrayContaining([s.secPriA, s.secPriB, s.secSec]));
+        expect(mine).toEqual(await byGroups(S1, s.sess1));
+        expect(mine).not.toContain(s.secS2);
+      });
+      // A teacher sees published results only as far as their reach for
+      // marks.see_published goes, here none: the same answer as before.
+      await asUser(TPRI, async () => expect(await sectionsOf(S1)).toEqual(await byGroups(S1, s.sess1)));
+      await asUser(P2, async () => {
+        expect(await sectionsOf(S1)).toEqual([]);
+        const theirs = await sectionsOf(S2);
+        expect(theirs).toContain(s.secS2);
+        expect(theirs).toEqual(await byGroups(S2, s.sess2));
+      });
+      await asUser(GPAR, async () => expect(await sectionsOf(S1)).toEqual([]));
+    });
+
+    it("leaves out a Section of a session that does not include today", async () => {
+      await inTx(async (as) => {
+        const past = await insId(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id",
+          [S1],
+        );
+        const pastSec = await insSection(S1, past, s.lvl3, "A");
+        await client.query(
+          "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+          [S1, past, s.lvl3, s.subjS1],
+        );
+        const pastGroup = await groupOf(pastSec, s.subjS1);
+        await as(P1);
+        expect((await client.query<{ id: string }>("select groups_i_see_published() as id")).rows.map((r) => r.id)).toContain(pastGroup);
+        const mine = await sectionsOf(S1);
+        expect(mine).not.toContain(pastSec);
+        expect(mine).toEqual(expect.arrayContaining([s.secPriA, s.secPriB, s.secSec]));
+      });
+    });
+
+    it("is for signed-in people only", async () => {
+      const can = async (role: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.result_sections_i_see(uuid)', 'execute') as ok", [role])).ok;
+      expect(await can("authenticated")).toBe(true);
+      expect(await can("anon")).toBe(false);
+      expect(await can("service_role")).toBe(false);
+    });
+  });
+
   describe("the school loader's record, and loaded records keeping their own moments (20261030210000)", () => {
     const TEST_DAY = "2026-05-12";
     const rowOf = async <T extends QueryResultRow>(sql: string, params: unknown[] = []) =>
