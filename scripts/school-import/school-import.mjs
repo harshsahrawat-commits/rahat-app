@@ -546,6 +546,45 @@ async function loadChildren(L) {
     },
   });
 
+  // A child's exemptions from a subject go in while the place they start in
+  // is open: Rahat's whole-Section memberships give way to an exemption only
+  // while they are open (sync_student_subjects), so one written after its
+  // place had ended would leave the child in that subject's group to the
+  // place's last day. An exemption's own end waits for the place's, with the
+  // other subject choices below.
+  /** @type {Map<string, any[]>} */
+  const exemptionsOf = new Map();
+  for (const r of L.records.subject_choices ?? []) {
+    if (!r.exempt) continue;
+    const list = exemptionsOf.get(r.child) ?? [];
+    list.push(r);
+    exemptionsOf.set(r.child, list);
+  }
+  const startingIn = (/** @type {any} */ place) =>
+    (exemptionsOf.get(place.child) ?? []).filter(
+      (x) => x.from >= place.from && (!place.to || x.from <= place.to) && x.from <= U,
+    );
+  /** @param {any} r */
+  const writeChoice = (r) =>
+    one(
+      L,
+      `insert into public.subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from)
+       values ($1, $2, $3, $4, $5, 'chosen', $6, $7) returning id`,
+      [
+        S,
+        L.need("children", r.child, "child"),
+        L.need("sessions", r.session, "session"),
+        L.need("subjects", r.subject, "subject"),
+        r.group ? L.need("groups", r.group, "group") : null,
+        r.exempt ? "exempt" : "active",
+        r.from,
+      ],
+    );
+  // Exemptions in places an earlier run loaded go in before those places end.
+  const inLoadedPlaces = (L.records.places ?? []).filter((p) => L.ref("places", p.id)).flatMap(startingIn);
+  await loadKind(L, "subject_choices", inLoadedPlaces, { write: writeChoice });
+  const choicesBefore = new Set(L.idsOf("subject_choices").keys());
+
   // A child's places in order: each starts open, as on the screens, so the
   // child's whole-Section subjects follow it (sync_student_subjects), and is
   // then ended as end_enrollment ends it, unless its end is after the loading day.
@@ -571,12 +610,33 @@ async function loadChildren(L) {
          select $1, $2, $3, s.id, s.session_id, $5, $6 from public.sections s where s.id = $4 returning id`,
         [S, L.need("children", r.child, "child"), L.need("admissions", r.child, "child"), section, r.from, r.roll_no ?? null],
       );
+      // Its exemptions, each under a savepoint of its own: one a rule
+      // refuses is tried again, and named, with the other subject choices.
+      /** @type {Array<[string, string, string]>} */
+      const also = [];
+      for (const x of startingIn(r)) {
+        if (L.ref("subject_choices", x.id)) continue;
+        await L.db.query("savepoint exemption");
+        try {
+          also.push(["subject_choices", x.id, (await writeChoice(x)).id]);
+          await L.db.query("release savepoint exemption");
+        } catch (e) {
+          if (!isProblem(e)) throw e;
+          await L.db.query("rollback to savepoint exemption");
+        }
+      }
       if (r.to && r.to <= U) {
         await L.db.query("update public.enrollments set valid_to = $2, status = $3 where id = $1", [id, r.to, r.ended_as]);
       }
-      return { id };
+      return { id, also };
     },
   });
+  const inNewPlaces = new Set(
+    places
+      .flatMap(startingIn)
+      .map((x) => x.id)
+      .filter((x) => !choicesBefore.has(x) && L.ref("subject_choices", x)),
+  );
 
   // Children who left by the loading day: their admission closes, as
   // withdraw_student closes it, once their places are ended.
@@ -597,27 +657,18 @@ async function loadChildren(L) {
     "update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null",
     (r) => [r.to],
   );
-  await loadKind(L, "subject_choices", L.records.subject_choices ?? [], {
+  // The rest: choices, and any exemption that has not gone in with its place.
+  const handled = new Set(inLoadedPlaces.map((x) => x.id));
+  const rest = (L.records.subject_choices ?? []).filter((r) => !handled.has(r.id) && !inNewPlaces.has(r.id));
+  await loadKind(L, "subject_choices", rest, {
     waits: (r) => r.from > U || L.childWaits(r.child),
     write: async (r) => {
-      const { id } = await one(
-        L,
-        `insert into public.subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from)
-         values ($1, $2, $3, $4, $5, 'chosen', $6, $7) returning id`,
-        [
-          S,
-          L.need("children", r.child, "child"),
-          L.need("sessions", r.session, "session"),
-          L.need("subjects", r.subject, "subject"),
-          r.group ? L.need("groups", r.group, "group") : null,
-          r.exempt ? "exempt" : "active",
-          r.from,
-        ],
-      );
+      const { id } = await writeChoice(r);
       if (r.to && r.to <= U) await L.db.query("update public.subject_enrollments set valid_to = $2 where id = $1", [id, r.to]);
       return { id };
     },
   });
+  L.tally("subject_choices").loaded += inNewPlaces.size;
 
   // Groups close once their teachers and children are in: a closed group
   // takes no new teacher or child.
@@ -885,7 +936,7 @@ async function loadTests(L) {
     for await (const { record: r } of readRecords(L.dir, kind)) {
       const key = `${r.test} ${r.child}`;
       const test = testById.get(r.test);
-      if (test.held_on > U || L.childWaits(r.child) || L.after(r.given_at)) {
+      if (test.held_on > U || L.childWaits(r.child) || L.after(r.given_at ?? markMoment(test))) {
         t.waiting += 1;
         continue;
       }

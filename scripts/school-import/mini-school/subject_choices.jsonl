@@ -9,3 +9,4 @@
 {"id":"sc-ch-09","child":"ch-09","session":"s26","subject":"san","group":"g-s26-5-san","from":"2026-04-01"}
 {"id":"sc-ch-10","child":"ch-10","session":"s26","subject":"hin","group":"g-s26-5-hin","from":"2026-04-01","to":"2026-08-31"}
 {"id":"sc-ch-05-evs","child":"ch-05","session":"s26","subject":"evs","from":"2026-08-01","exempt":true}
+{"id":"sc-ch-02-evs","child":"ch-02","session":"s25","subject":"evs","from":"2025-12-01","to":"2026-03-31","exempt":true}

@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-10-30 at 2e1951d
+verified: 2026-10-30 at ba2bc59
 ---
 
 # The school import format
@@ -150,7 +150,9 @@ their place, as on the screens.
 
 A child's subject beyond their Section's own: a second language, an elective, a practical batch,
 or an exemption. `id`, `child`, `session`, `subject`, `group` (refs; no group with `exempt`),
-`from`, `to`, `exempt` (`true` when the child does not take the subject).
+`from`, `to`, `exempt` (`true` when the child does not take the subject). An exemption goes in
+while the place it starts in is still open, so the child leaves that subject's whole-Section group
+the day before it starts, also in a session that has ended; its own end follows the place's.
 
 ### guardians
 
@@ -208,7 +210,7 @@ have no line.
 `test`, `child` (refs), `marks` (a number up to the test's maximum, or `null`), `absent` (`true`
 when the child missed it), `note`, `given_at`. A child has a mark only in a test of a group they
 were in on its day. Without `given_at`, a mark counts as given when its test was published, or on
-the evening of the test day if it never was.
+the evening of the test day if it never was, and waits with a test published after the loading day.
 
 ### mark_corrections
 
