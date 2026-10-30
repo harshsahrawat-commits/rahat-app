@@ -261,7 +261,9 @@ after the parent-teacher meeting).
   teacher for a Section on any day). A record a rule refuses is listed with its kind, its id and
   the rule's own words, and left out, never forced in; the rest loads. A test with a mark left
   out stays unpublished, so a later run of the put-right package can still give that mark and
-  then publishes it. Records are written 500 to
+  then publishes it. In the same way a register line, a test's publishing and sharing, and a
+  notice wait while the member of staff who marked, published or shared it, or anyone the notice
+  reached, is left out. Records are written 500 to
   a transaction, and the register and marks 5,000 to a statement.
 - **Nobody is signed in.** The loader is a direct connection to the database, so the guards keep
   the moments a package gives, as they already do for who marked a register and when a test was
@@ -295,4 +297,3 @@ after the parent-teacher meeting).
   again, all at the correction's moment.
 - **Notices are written as sent**, to the people the package says they reached, at the level
   "For your information", with the audience named as the notice form names it ("Parents of 5-A").
-  A notice waits until everyone it reached is loaded, since its audience never grows once written.

@@ -418,7 +418,7 @@ dbDescribe("school:import", () => {
     ]);
   });
 
-  it("keeps a notice waiting until everyone it reached is in", async () => {
+  it("keeps what a member of staff left out did waiting until they are in", async () => {
     const { dir } = copyOfMini("notice-school");
     const staff = join(dir, "staff.jsonl");
     // Sunita's post title belongs to the Principal, so she is left out.
@@ -429,21 +429,30 @@ dbDescribe("school:import", () => {
     await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@notice-school.test"]));
     const first = await importPackage(db, dir, { upTo: UP_TO });
     expect(first.problems).toEqual(
-      expect.arrayContaining([{ kind: "notices", key: "n-staff", problem: "1 of the people it reached was not loaded (st-t2)" }]),
+      expect.arrayContaining([
+        { kind: "notices", key: "n-staff", problem: "1 of the people it reached was not loaded (st-t2)" },
+        { kind: "releases", key: "tst-26-4-eng", problem: "st-t2, who published it, was not loaded" },
+      ]),
     );
-    const staffNotice = () =>
+    // The 116 register lines she marked up to the loading day wait too.
+    expect(counts(first).attendance).toEqual([170, 0, 10, 116]);
+    const sunita = () =>
       db.query(
-        `select n.recipient_count from public.notices n join public.schools s on s.id = n.school_id
-          where s.slug = 'notice-school' and n.audience = 'staff'`,
+        `select (select n.recipient_count from public.notices n where n.school_id = s.id and n.audience = 'staff') as notice,
+                (select st.full_name from public.assessments a join public.staff st on st.id = a.published_by
+                  where a.school_id = s.id and a.conducted_on = '2026-07-16') as published_by,
+                (select count(*)::int from public.attendance a join public.staff st on st.id = a.marked_by
+                  where a.school_id = s.id and st.full_name = 'Sunita Rao Mini') as marked
+           from public.schools s where s.slug = 'notice-school'`,
       );
-    expect((await staffNotice()).rows).toEqual([]);
+    expect((await sunita()).rows).toEqual([{ notice: null, published_by: null, marked: 0 }]);
 
-    // Put right, the next run writes the notice to all three teachers.
+    // Put right, the next run brings in all she did.
     cpSync(join(MINI, "staff.jsonl"), staff);
     const again = await importPackage(db, dir, { upTo: UP_TO });
     expect(again.problems).toEqual([]);
     expect(counts(again).notices).toEqual([1, 2, 1, 0]);
-    expect((await staffNotice()).rows).toEqual([{ recipient_count: 3 }]);
+    expect((await sunita()).rows).toEqual([{ notice: 3, published_by: "Sunita Rao Mini", marked: 116 }]);
   });
 
   it("refuses a package with problems, before writing anything", async () => {
