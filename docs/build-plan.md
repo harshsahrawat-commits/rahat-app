@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-30 at f6f7f05
+verified: 2026-10-30 at ceaf93c
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -70,8 +70,9 @@ permission catalogue (`lib/permissions/catalogue.ts`); event emails
 application decisions, an offer ended).
 
 **Not built, and every capability plan waits for some of it.** Remarks (no
-table); a school calendar
-(none: holidays and exam weeks exist nowhere); a home page for most kinds of
+table); counting school days from the school calendar (its database and School
+set-up's Calendar page are built, 30 October 2026, but registers, the bell and
+deadlines still count every day but Sunday); a home page for most kinds of
 account; attendance across Sections for the principal and the office; screens
 for moving and withdrawing children (the database functions exist); timetable,
 substitution, leave, PTM, clubs and houses (designed in
@@ -148,7 +149,7 @@ not its design.
 | Marks and tests | Enter marks for a test, Publish, Share with parents; the parent's view | The tables and rules exist (`assessments`, `marks`, `test_published`, `share_needs_publish`, `parent_child_marks`); a release history so unpublishing no longer wipes the publish and share dates (memory plan); #330's two catalogue lines become true |
 | Remarks | Every teacher writes a remark about each child they teach, the Class teacher in more detail; parents review them at the parent-teacher meeting, not as each is written; permanent once shared (`docs/school-architecture.md`, "Remarks are permanent once shared"); beside the write box, a short picture of the child to jog the teacher's memory without biasing her: the child compared with themselves, never with classmates or a brother or sister (results in the subjects she teaches them over time, attendance, her own earlier remarks, brothers' and sisters' names). No AI writes a remark (the owner, 30 October 2026) | Built 30 October 2026 (migration `20261030130000`): `remarks` with that rule enforced by `remarks_guard`; the tick "Write remarks about children" in the catalogue, held by the Principal, Teacher and Counsellor kinds since `20261030150000`; the Class teacher's share after the meeting; `parent_child_remarks` for parents; the panel's `remark_child_results` and `remark_child_siblings`. The place-in-class check (`lib/remarks/place-in-class.ts`, #96). The staff screens (`app/[school]/remarks`): Remarks in the side menu with its picker, each class's list with "18 of 32 written", the write box beside "About the child", the Class teacher's list with Share, and the Remarks part of Your Class and of a child's page. Next: the parents' screen, then the lists and the bell |
 | Notices | Write a notice, choose the audience from recorded groups, the "Urgent" tick, "Ask for a reply" for one child; notices on the bell, the home page and the child's page | A notices table and its audience rows; the reach-by-responsibility tick in the catalogue; the "who is responsible" lookup and the JEV connection (section 4.2) |
-| The school calendar | The session's working days, holidays and exam weeks, set by the admin (the configuration model's F1, `docs/school-configuration-model.md`) | A calendar table read by everything that counts school days: deadlines, the bring-back two school days before, habits' 20 school days, the helper's quiet periods |
+| The school calendar | The session's working days, holidays and exam weeks, set by the admin (the configuration model's F1, `docs/school-configuration-model.md`). The owner's answers (30 October 2026): Rahat reads the uploaded year planner and proposes every date for the admin to check; everyone sees a "School calendar" (staff the whole school, a parent their children's Classes), only the admin edits; for a change in the next 7 days the admin is asked "Tell staff and families?"; the examination in-charge or the principal sets each exam week's "Marks due by". School set-up's Calendar, by hand, built 30 October 2026 (`app/[school]/admin/calendar/`): the school's Saturdays, a Class's own, the days that break the week, the school days of each month and Class, and the admin's "Set up the calendar" item | Built 30 October 2026 (migration `20261030140000`): `calendar_weeks`, `calendar_days` with `calendar_day_classes`, `calendar_files`, `calendar_announcements`, history kept by `calendar_row_guard`, written only through the admin's functions, `set_exam_marks_due` for the examination in-charge and principal, `parent_child_calendar` for parents; the day rule in `lib/calendar/days.ts`. Still to come: reading the planner, and everything that counts school days reading the calendar: deadlines, the bring-back two school days before, habits' 20 school days, the helper's quiet periods |
 
 **Group 2**
 

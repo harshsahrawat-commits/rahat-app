@@ -1,0 +1,56 @@
+/**
+ * What the Calendar page says about Classes and counts, worked out on the
+ * server: a day's Classes as runs in the school's order ("Nursery to UKG,
+ * Class X and Class XII"), the school days of the session grouped the same
+ * way ("Class I to Class XII: 221 school days"), and a month's name. Pure, so
+ * it is tested directly (helpers.test.ts).
+ */
+
+export type ClassInOrder = { id: string; name: string };
+
+/** "a", "a and b", "a, b and c". */
+export function listInWords(parts: readonly string[]): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+function runName(run: readonly ClassInOrder[]): string {
+  return run.length === 1 ? run[0]!.name : `${run[0]!.name} to ${run[run.length - 1]!.name}`;
+}
+
+/** The chosen Classes as runs of neighbours in the school's order. */
+export function classRuns(chosen: ReadonlySet<string>, classes: readonly ClassInOrder[]): string[] {
+  const runs: ClassInOrder[][] = [];
+  let run: ClassInOrder[] = [];
+  for (const c of classes) {
+    if (chosen.has(c.id)) run.push(c);
+    else if (run.length > 0) {
+      runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length > 0) runs.push(run);
+  return runs.map(runName);
+}
+
+/**
+ * Neighbouring Classes with the same count, together: "Nursery to UKG" 198,
+ * "Class I to Class XII" 221. A count for every Class, in the school's order.
+ */
+export function countGroups(classes: readonly ClassInOrder[], countOf: (id: string) => number): { classes: string; n: number }[] {
+  const groups: { run: ClassInOrder[]; n: number }[] = [];
+  for (const c of classes) {
+    const n = countOf(c.id);
+    const last = groups[groups.length - 1];
+    if (last && last.n === n) last.run.push(c);
+    else groups.push({ run: [c], n });
+  }
+  return groups.map((g) => ({ classes: runName(g.run), n: g.n }));
+}
+
+const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "2026-11" is "November 2026". */
+export function monthInWords(key: string): string {
+  return MONTH.format(new Date(`${key}-01T00:00:00Z`));
+}

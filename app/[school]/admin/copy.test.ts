@@ -6,6 +6,7 @@ import { CLASS_WORDS, SECTION_WORDS } from "@/lib/settings/registry";
 import { NUMBER_STYLES, levelOptions, usualClasses } from "@/lib/school/usual-classes";
 import { DEFAULT_TERMS, termsFor, type Terms } from "@/lib/terms";
 import { ADMIN_COPY, findArea, setUpAreas } from "./copy";
+import { calendarCopy } from "./calendar/copy";
 import { classesCopy } from "./classes/copy";
 import { sessionCopy } from "./session/copy";
 import { choiceHeading, settingsCopy } from "./settings/copy";
@@ -31,6 +32,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** Each area's copy, as a function of the school's words. Add a new area here. */
 const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   session: sessionCopy,
+  calendar: calendarCopy,
   classes: classesCopy,
   subjects: subjectsCopy,
   staff: staffCopy,
@@ -196,6 +198,7 @@ describe("the set-up areas", () => {
   it("has the areas of the plan, in order, titled in the school's words, the welcome guide last (docs/admissions.md, step 10)", () => {
     expect(setUpAreas(DEFAULT_TERMS).map((a) => a.title)).toEqual([
       "Session and terms",
+      "Calendar",
       "Classes and Sections",
       "Subjects",
       "Staff",
@@ -203,7 +206,7 @@ describe("the set-up areas", () => {
       "Settings",
       "Welcome guide",
     ]);
-    expect(setUpAreas(termsFor({ termForClass: "Standard", termForSection: "Division" }))[1].title).toBe(
+    expect(setUpAreas(termsFor({ termForClass: "Standard", termForSection: "Division" }))[2].title).toBe(
       "Standards and Divisions",
     );
   });
@@ -212,7 +215,7 @@ describe("the set-up areas", () => {
     const ready = setUpAreas(DEFAULT_TERMS)
       .filter((a) => a.ready)
       .map((a) => a.slug);
-    expect(ready).toEqual(["session", "classes", "subjects", "staff", "teaching", "settings", "guide"]);
+    expect(ready).toEqual(["session", "calendar", "classes", "subjects", "staff", "teaching", "settings", "guide"]);
   });
 
   it("gives each a unique, lowercase address and a one-line summary", () => {

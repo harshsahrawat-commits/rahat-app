@@ -31,6 +31,12 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       ready: true,
     },
     {
+      slug: "calendar",
+      title: "Calendar",
+      summary: "Each session's school days: which Saturdays you open, your holidays and breaks, exam weeks, PTMs and events.",
+      ready: true,
+    },
+    {
       slug: "classes",
       title: `${t.Classes} and ${t.Sections}`,
       summary: `Your ${t.Classes} in the order your school runs them, from Nursery to ${t.Class} XII or however you name them, and each session's ${t.Sections}.`,
@@ -117,6 +123,10 @@ export const ADMIN_COPY = {
       passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%, not used yet`),
       guideParts: (n: number, total: number) => (n === 0 ? "Nothing written yet" : `${n} of ${total} parts written`),
       bookLists: (t: Terms, n: number, total: number) => `book lists for ${n} of ${total} ${total === 1 ? t.Class : t.Classes}`,
+      calendarNotStarted: (session: string) => `No calendar for ${session} yet`,
+      calendarSaturdays: (saturdays: string) => `Saturdays: ${saturdays}`,
+      // Entries, not days: a five-day break is one entry.
+      calendarDays: (n: number) => (n === 0 ? "nothing added" : n === 1 ? "1 entry added" : `${n} entries added`),
     },
   },
   area: {
