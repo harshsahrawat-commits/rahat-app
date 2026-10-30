@@ -98,6 +98,12 @@ dbDescribe("school:import", () => {
     Object.fromEntries(Object.entries(report.tallies).map(([k, t]) => [k, [t.loaded, t.there, t.waiting, t.leftOut]]));
   const value = async <T>(sql: string, params: unknown[] = []): Promise<T> => (await db.query(sql, params)).rows[0]?.v as T;
   const iso = (d: Date) => d.toISOString();
+  const DIYA_EVS = [
+    { source: "section_default", status: "active", f: "2025-04-01", t: "2025-11-30" },
+    { source: "chosen", status: "exempt", f: "2025-12-01", t: "2026-01-31" },
+    { source: "section_default", status: "active", f: "2026-02-01", t: "2026-03-31" },
+    { source: "section_default", status: "active", f: "2026-04-01", t: null },
+  ];
   /** One child's lines for one subject, oldest first. */
   const subjectLines = async (schoolId: string, child: string, subject: string) =>
     (
@@ -158,7 +164,7 @@ dbDescribe("school:import", () => {
       teaching: [11, 0, 0, 0],
       children: [21, 0, 0, 0],
       places: [31, 0, 0, 0],
-      subject_choices: [12, 0, 0, 0],
+      subject_choices: [13, 0, 0, 0],
       guardians: [39, 0, 0, 0],
       guardian_links: [41, 0, 0, 0],
       calendar_weeks: [2, 0, 0, 0],
@@ -221,6 +227,8 @@ dbDescribe("school:import", () => {
       { source: "chosen", status: "exempt", f: "2025-12-01", t: "2026-03-31" },
       { source: "section_default", status: "active", f: "2026-04-01", t: null },
     ]);
+    // Diya's ended in January: she was back in 4-A's EVS group from 1 February.
+    expect(await subjectLines(school, "Diya Mini", "EVS")).toEqual(DIYA_EVS);
     // The PTM moved from 25 to 18 July: the first is off the calendar from the moment the second was written.
     const ptm = await db.query(
       `select starts_on::text as day, removed_at, created_at, replaces_id is not null as replaces
@@ -321,8 +329,10 @@ dbDescribe("school:import", () => {
     expect(c.children).toEqual([21, 0, 0, 0]);
   });
 
-  it("keeps the order of days across loading days: an exemption before its place ends, a mark with its test's publishing", async () => {
+  it("keeps the order of days across loading days: the current session, exemptions before their place ends, a mark with its test's publishing", async () => {
     const { dir, edit } = copyOfMini("later-school");
+    // The package names no current session: the loading day's is current.
+    edit("sessions", (r) => ({ ...r, current: undefined }));
     // The Hindi test of 28 October is published on 2 November, and its
     // marks do not say when they were given.
     edit("tests", (r) => (r.id === "tst-26-5-hin" ? { ...r, published_at: "2026-11-02T10:00:00+05:30", published_by: "st-t3" } : r));
@@ -335,16 +345,22 @@ dbDescribe("school:import", () => {
         [later],
       );
 
-    // Loaded to 15 November 2025 first: Vihaan's place in 4-A is current,
-    // and his exemption from EVS, from 1 December, waits.
+    const current = () =>
+      value("select a.name as v from public.schools s join public.academic_sessions a on a.id = s.current_session_id where s.id = $1", [later]);
+
+    // Loaded to 15 November 2025 first: the children's places in 4-A are
+    // current, and Vihaan's and Diya's exemptions from EVS, from 1 December, wait.
     expect((await importPackage(db, dir, { upTo: "2025-11-15" })).problems).toEqual([]);
+    expect(await current()).toBe("2025-26");
     const second = await importPackage(db, dir, { upTo: UP_TO });
     expect(second.problems).toEqual([]);
+    expect(await current()).toBe("2026-27");
     expect(await subjectLines(later, "Vihaan Mini", "EVS")).toEqual([
       { source: "section_default", status: "active", f: "2025-04-01", t: "2025-11-30" },
       { source: "chosen", status: "exempt", f: "2025-12-01", t: "2026-03-31" },
       { source: "section_default", status: "active", f: "2026-04-01", t: null },
     ]);
+    expect(await subjectLines(later, "Diya Mini", "EVS")).toEqual(DIYA_EVS);
     // The Hindi marks count as given on 2 November, after this loading day.
     expect((await hindiMarks()).rows).toEqual([]);
     expect(counts(second).marks).toEqual([30, 0, 11, 0]);
