@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-30 at f6f7f05
+verified: 2026-10-30 at 6de35ac
 ---
 
 # Operations
@@ -281,7 +281,7 @@ select policyname from pg_policies where schemaname = 'storage';
 
 ## The school guides bucket
 
-**What it is.** One private Storage bucket, `school-guides`, holding the files a school's admin uploads for its welcome guide: each Class's book list, as one PDF or up to three photos (docs/admissions.md, step 10). Every page lives at `{school_id}/book-lists/{class_level_id}/{list_id}-{n}.{jpg|png|pdf}`, and each one that arrived is recorded in `class_book_lists`; the newest list of a Class is its book list, and the earlier ones stay as its records. It also holds the school's year planner, which the admin uploads so Rahat can read the school calendar from it (`20261030140000_school_calendar.sql`): up to three pages a planner, at `{school_id}/calendars/{session_id}/{file_id}-{n}.{jpg|png|pdf}`, each one that arrived recorded in `calendar_files` by `record_calendar_file`, which checks the admin again and each file's name, type and size. The planner's upload screen comes with the calendar's third pull request; until then nothing writes there.
+**What it is.** One private Storage bucket, `school-guides`, holding the files a school's admin uploads for its welcome guide: each Class's book list, as one PDF or up to three photos (docs/admissions.md, step 10). Every page lives at `{school_id}/book-lists/{class_level_id}/{list_id}-{n}.{jpg|png|pdf}`, and each one that arrived is recorded in `class_book_lists`; the newest list of a Class is its book list, and the earlier ones stay as its records. It also holds the school's year planner, which the admin uploads so Rahat can read the school calendar from it (`20261030140000_school_calendar.sql`): up to three pages a planner, at `{school_id}/calendars/{session_id}/{file_id}-{n}.{jpg|png|pdf}`, each one that arrived recorded in `calendar_files` by `record_calendar_file`, which checks the admin again and each file's name, type and size. The admin uploads it on School set-up's Calendar page (`app/[school]/admin/calendar/Planner.tsx`); the server then reads the pages back with the secret key so that Rahat can read them (`readPlanner` in `app/actions/setup-calendar.ts`).
 
 **Where it is defined.** Created by a migration (`20261006140000_welcome_guide.sql`), like `admission-documents`: private, 10 MB a file, JPEG, PNG or PDF only.
 

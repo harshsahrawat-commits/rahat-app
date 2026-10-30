@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-30 at 700f1ed
+verified: 2026-10-30 at 6de35ac
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -349,9 +349,11 @@ are read outside it since step 5a and the access rule, by the staff home page
 ([home](../app/[school]/page.tsx#L57)), by admissions telling a Section's Class teacher and by the
 database's reach functions (section 2); no school type or assessment scheme is stored.
 
-The AI in the product today is one bounded call, checked against a schema and started from a
-screen: the permissions Rahat proposes for a school's new kind of staff account
-([action](../app/actions/setup-kinds.ts#L134)). Roster parsing and the parent-remark draft
+The AI in the product today is two bounded calls, each checked against a schema and started
+from a screen: the permissions Rahat proposes for a school's new kind of staff account
+([action](../app/actions/setup-kinds.ts#L145)), and the days Rahat reads from a school's
+uploaded year planner on School set-up's Calendar page, which code checks and the admin reviews
+before any is saved ([action](../app/actions/setup-calendar.ts#L273)). Roster parsing and the parent-remark draft
 left with the old class pages in step 5a, and the drafter's code was retired on 30 October
 2026, when the owner decided that no AI writes a remark. Reading identity forms (with Google Document AI for
 OCR, #185), a blind second reading of doubtful crops, a fidelity check after commit and the

@@ -2260,12 +2260,17 @@
    "route": "/[school]/admin/calendar",
    "name": "Calendar",
    "area": "School set-up",
-   "purpose": "Set each session's school days: which Saturdays the school opens, a Class's own Saturdays where they differ, and the holidays and breaks, working days, exam weeks, PTMs and events that break the week.",
+   "purpose": "Set each session's school days: which Saturdays the school opens, a Class's own Saturdays where they differ, and the holidays and breaks, working days, exam weeks, PTMs and events that break the week, entered by hand or read by Rahat from the school's uploaded year planner and checked by the admin.",
    "shows": [
     "Heading 'Calendar' and an intro: the school's year, day by day; staff and parents will see it and only the admin changes it",
     "A muted line saying that for now registers and reminders still treat every day but Sunday as a school day, and will follow the calendar soon",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
     "With no session: 'Add your academic session first. The calendar belongs to a session.' and 'Open Session and terms'",
+    "'Year planner' (for a session, above the calendar): upload the school's year planner as one PDF or up to three photos of the printed one; Rahat reads it and lays out its days for the admin to check, and nothing is added until they save. Then 'Your planner: 2 pages, uploaded 30 Oct, 4:10 pm' with 'Open page 1', 'Open page 2' (or 'Open' for one page), the earlier uploads folded under '1 earlier upload', and 'Each link works for ten minutes; reload the page for new ones.'; before any upload, 'No planner uploaded yet.'",
+    "'Upload a planner' (or 'Upload a new planner') opens a file box: 'One PDF, or up to three photos: JPEG or PNG, up to 10 MB each.', with 'Upload and read' and Cancel; the button reads 'Uploading 1 of 3\u2026', then 'Reading your planner\u2026' with 'Rahat is reading your planner. This takes up to a minute.'",
+    "Plain-words refusals for the upload: a wrong type, more than three photos, a PDF with photos, a file over 10 MB or empty, an upload that didn't arrive, a reading that failed ('Rahat couldn't read this planner. It is kept here: try again with a clearer copy, or add the days by hand.'), reading switched off ('Rahat can't read planners just now\u2026'), and more than six readings in ten minutes ('That's several readings in a short time\u2026')",
+    "After a reading, the review takes the page's place: 'Rahat read your planner for 2026-27', a line asking the admin to check each line, untick anything wrong or already there and change what needs it, 'Rahat found 42 entries.', and how many lines were left out (outside the session, repeated, or with no date Rahat could read)",
+    "In the review, the school's Saturdays as the four choices when the calendar isn't started or the planner gives other Saturdays ('The planner says: second and fourth Saturdays off. Your calendar has every Saturday.'), then the lines month by month: a tick box, the name, kind, dates and Classes; 'Rahat wasn't sure: <its note>'; 'Check the Classes: the planner names one Rahat couldn't match.'; 'Check the dates: Rahat could read only one day.'; 'Cut to the session's dates.'; 'Already in the calendar, so left unticked.'; and Change. A line is ticked unless it is already in the calendar or names no Class Rahat could match",
     "Before the session's calendar is started: a card 'Start the calendar for 2026-27.' saying Monday to Friday are school days and Sunday a holiday, with the four choices of Saturdays (Every Saturday; No Saturdays; Second and fourth Saturdays off; First and third Saturdays off) and 'Start the calendar'",
     "Once started, 'Holidays, exam weeks and other days' (on the left from 1536 px wide; below the week and the counts on narrower screens, so the day form keeps the full width): every month of the session with its count of school days for the whole school ('November 2026 \u00b7 23 school days'), and under each month the days that start in it: name, kind (Holiday or break, Working day, Exam week, PTM, Event), dates in words, and 'Whole school' or its Classes as runs in the school's order ('Nursery to UKG and Class X'); an exam week also shows 'Marks due by <date>'. A month with none says 'Nothing added.'",
     "'The week' (on the right from 1536 px wide; above the days, beside the counts, on narrower screens): 'Monday to Friday are school days, Sunday is not.', 'Saturdays: second and fourth Saturdays off.' with Change, and, when the school takes some Saturdays off, 'A fifth Saturday in a month is a school day.'; then 'Classes with their own Saturdays' ('Nursery: no Saturdays') or 'Every Class follows the school's Saturdays.'",
@@ -2276,16 +2281,58 @@
    ],
    "actions": [
     {
+     "label": "Upload a planner / Upload a new planner",
+     "does": "Opens the box to choose the planner's file",
+     "calls": null,
+     "at": "app/[school]/admin/calendar/Planner.tsx:158"
+    },
+    {
+     "label": "Upload and read",
+     "does": "Gets one-time links and sends each page straight to storage (the same bucket as the book lists)",
+     "calls": "app/actions/setup-calendar.plannerUploadLinks",
+     "at": "app/[school]/admin/calendar/Planner.tsx:92"
+    },
+    {
+     "label": "Upload and read (once the pages are up)",
+     "does": "Records the pages on the session (record_calendar_file), then Rahat reads them in one model call and checks every date and Class; the pages are kept whatever the reading gives",
+     "calls": "app/actions/setup-calendar.readPlanner",
+     "at": "app/[school]/admin/calendar/Planner.tsx:108"
+    },
+    {
+     "label": "A line's tick box",
+     "does": "Ticks or unticks the line; nothing is saved yet",
+     "calls": null,
+     "at": "app/[school]/admin/calendar/Planner.tsx:430"
+    },
+    {
+     "label": "Change, then Keep the change (a line of the review)",
+     "does": "Opens the calendar's own form for the day, filled in from the reading; the change is checked like a day added by hand and ticks the line, still unsaved",
+     "calls": null,
+     "at": "app/[school]/admin/calendar/Planner.tsx:345"
+    },
+    {
+     "label": "Add N entries to the calendar / Start the calendar (the review)",
+     "does": "Saves the school's Saturdays when they start the calendar or change, then every ticked line in one go, all or none, naming the upload they came from (save_calendar_week, save_calendar_days)",
+     "calls": "app/actions/setup-calendar.savePlannerDays",
+     "at": "app/[school]/admin/calendar/Planner.tsx:276"
+    },
+    {
+     "label": "Close without adding",
+     "does": "Leaves the review; the planner stays on file",
+     "calls": null,
+     "at": "app/[school]/admin/calendar/Planner.tsx:391"
+    },
+    {
      "label": "Start the calendar",
      "does": "Saves the school's Saturdays for the session, which starts its calendar (save_calendar_week)",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:116"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:121"
     },
     {
      "label": "Change, then Save (the school's Saturdays)",
      "does": "Changes the school's Saturdays; the week before is kept as history",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:174"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:185"
     },
     {
      "label": "Give a Class its own Saturdays, then Save",
@@ -2297,31 +2344,31 @@
      "label": "Use the school's, then Use the school's Saturdays",
      "does": "After asking, the Class follows the school's Saturdays again",
      "calls": "app/actions/setup-calendar.removeCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:246"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:257"
     },
     {
      "label": "Add a day",
      "does": "Opens the form for a day",
      "calls": null,
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:408"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:419"
     },
     {
      "label": "Add to the calendar / Save the change",
      "does": "Adds a day, or saves a change to one as a new row that names the one it replaces (save_calendar_days)",
      "calls": "app/actions/setup-calendar.saveCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:610"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:434"
     },
     {
      "label": "Change",
      "does": "Opens the form for that day, filled in",
      "calls": null,
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:516"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:529"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, takes the day off the calendar; Rahat keeps a record that it was there",
      "calls": "app/actions/setup-calendar.removeCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:528"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:541"
     }
    ],
    "leadsTo": [
@@ -2329,7 +2376,14 @@
      "label": "Open Session and terms",
      "to": "/[school]/admin/session",
      "when": "The school has no session yet",
-     "at": "app/[school]/admin/calendar/page.tsx:78"
+     "at": "app/[school]/admin/calendar/page.tsx:92"
+    },
+    {
+     "label": "Open / Open page N (the year planner)",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "app/[school]/admin/calendar/Planner.tsx:50",
+     "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
      "label": "Session pill",
@@ -2427,7 +2481,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/calendar/page.tsx:44",
+     "at": "app/[school]/admin/calendar/page.tsx:58",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -2463,7 +2517,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The first-session card promises 'Your first session becomes the current one', but no app code makes it current; that rests on the database. Remove is not offered for the current session or for one with Sections; a short reason shows instead."
+   "asBuilt": "Nothing outside School set-up reads the calendar yet: registers, reminders and marks still treat every day but Sunday as a school day, as the page's muted line says. Rahat's reading is only a proposal: it is checked in code (dates inside the session, the school's own Classes) and nothing is saved until the admin adds the ticked lines. The limit of six readings in ten minutes is kept per server, not across them."
   },
   {
    "route": "/[school]/admin/settings",

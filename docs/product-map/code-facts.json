@@ -1716,9 +1716,15 @@
    "links": [
     {
      "kind": "link",
+     "computed": "p.url",
+     "at": "app/[school]/admin/calendar/Planner.tsx:50",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${found.slug}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/calendar/page.tsx:78",
+     "at": "app/[school]/admin/calendar/page.tsx:92",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -1952,12 +1958,12 @@
    "gates": [
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/calendar/page.tsx:44",
+     "at": "app/[school]/admin/calendar/page.tsx:58",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/calendar/page.tsx:31",
+     "at": "app/[school]/admin/calendar/page.tsx:45",
      "from": "screen"
     },
     {
@@ -2120,6 +2126,21 @@
     {
      "action": "setup-calendar.saveCalendarWeek",
      "at": "app/[school]/admin/calendar/CalendarManager.tsx:23",
+     "from": "screen"
+    },
+    {
+     "action": "setup-calendar.plannerUploadLinks",
+     "at": "app/[school]/admin/calendar/Planner.tsx:24",
+     "from": "screen"
+    },
+    {
+     "action": "setup-calendar.readPlanner",
+     "at": "app/[school]/admin/calendar/Planner.tsx:24",
+     "from": "screen"
+    },
+    {
+     "action": "setup-calendar.savePlannerDays",
+     "at": "app/[school]/admin/calendar/Planner.tsx:24",
      "from": "screen"
     },
     {
