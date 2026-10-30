@@ -7,7 +7,7 @@
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
  * places: Home, Students, and, for those who use them, Your Class, Marks,
- * Notices, Admissions and School set-up. At the foot: My details, the parent side for someone who is both
+ * Remarks, Notices, Admissions and School set-up. At the foot: My details, the parent side for someone who is both
  * (never the admin), then Sign out.
  *
  * Only the places a person can use appear, as in the header before it; the
@@ -15,7 +15,18 @@
  */
 
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, CircleUserRound, ClipboardList, GraduationCap, House, Megaphone, NotebookPen, Settings, Users } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CircleUserRound,
+  ClipboardList,
+  GraduationCap,
+  House,
+  Megaphone,
+  MessageSquareText,
+  NotebookPen,
+  Settings,
+  Users,
+} from "lucide-react";
 import Bell, { type BellInformation, type BellList } from "./Bell";
 import MenuFrame, { MenuLink } from "./MenuFrame";
 import { SIGN_OUT_COPY } from "./sign-out-copy";
@@ -33,6 +44,12 @@ type SideMenuProps = {
   isClassTeacher: boolean;
   /** Someone who keeps the marks of a group, or sees published results (groups_i_mark(), groups_i_see_published()): Marks appears. */
   usesMarks: boolean;
+  /**
+   * Someone who holds "Write remarks about children" and is a Class teacher
+   * or teaches a group today: Remarks appears, with its picker (the owner, 30
+   * October 2026). The principal and counsellor write from a child's page.
+   */
+  writesRemarks: boolean;
   /** Someone who may write a notice to anyone (notice_audiences()): Notices appears. */
   writesNotices: boolean;
   /** Also a parent of a child at a school using Rahat: the parent side appears (#202). */
@@ -52,6 +69,7 @@ export default function SideMenu({
   runsAdmissions,
   isClassTeacher,
   usesMarks,
+  writesRemarks,
   writesNotices,
   isParent,
   startCollapsed,
@@ -82,6 +100,11 @@ export default function SideMenu({
           {usesMarks ? (
             <li>
               <MenuLink href={`/${school}/marks`} icon={NotebookPen} move="write" label={MENU_COPY.marks} current={place === "marks"} />
+            </li>
+          ) : null}
+          {writesRemarks ? (
+            <li>
+              <MenuLink href={`/${school}/remarks`} icon={MessageSquareText} move="nod" label={MENU_COPY.remarks} current={place === "remarks"} />
             </li>
           ) : null}
           {writesNotices ? (

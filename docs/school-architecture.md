@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-10-30 at fb8a4de
+verified: 2026-10-30 at f6f7f05
 ---
 
 # How Rahat understands a school
@@ -1146,7 +1146,7 @@ and news chosen for the child's Class.
 | 1 | A page for each child: attendance, drawn as the class register, and the child's details, using the whole screen | Done (PRs #68 and #69, 21 September 2026) |
 | 2 | "Share with parents" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
 | 3 | The performance chart | Done in step 1's marks flow (October 2026): one chart per subject, the child's percentage in each test with the class average beside it, the latest mark and its trend in words, and a switch from one session to every session |
-| 4 | Remarks, permanent once shared | The database since 30 October 2026 (migration `20261030130000`: `remarks`, `parent_child_remarks`); the screens are the remarks flow's next pull requests (`docs/build-plan.md`, section 4.1). Parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
+| 4 | Remarks, permanent once shared | The database since 30 October 2026 (migration `20261030130000`: `remarks`, `parent_child_remarks`) and the staff screens (`app/[school]/remarks`: Remarks in the side menu, the write box beside "About the child", the Class teacher's Share); the parents' screen is the remarks flow's next pull request (`docs/build-plan.md`, section 4.1). Parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
 | 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; JEV sets the level once its key is in |
 | Then | News from hand-picked, trusted sources, refreshed every day. It starts with a research step; nothing is designed yet | Not started |
 

@@ -94,55 +94,61 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:76"
+     "at": "components/app/SideMenu.tsx:94"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:98"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the principal, the office, the counsellor and the admin",
-     "at": "components/app/SideMenu.tsx:84"
+     "at": "components/app/SideMenu.tsx:102"
+    },
+    {
+     "label": "Remarks",
+     "to": "/[school]/remarks",
+     "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
+     "at": "components/app/SideMenu.tsx:107"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:89"
+     "at": "components/app/SideMenu.tsx:112"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:94"
+     "at": "components/app/SideMenu.tsx:117"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:99"
+     "at": "components/app/SideMenu.tsx:122"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:107"
+     "at": "components/app/SideMenu.tsx:130"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:112"
+     "at": "components/app/SideMenu.tsx:135"
     }
    ]
   },
@@ -920,13 +926,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:99"
+     "at": "components/app/SideMenu.tsx:122"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:80"
+     "at": "components/app/SideMenu.tsx:98"
     },
     {
      "label": "Sign out on this device",
@@ -1148,13 +1154,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -1367,13 +1373,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -1512,13 +1518,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -1738,13 +1744,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -1932,13 +1938,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -2144,13 +2150,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -2324,13 +2330,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -2501,13 +2507,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -2819,13 +2825,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -3189,13 +3195,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -3393,13 +3399,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -3615,13 +3621,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     }
    ],
    "access": [
@@ -3767,7 +3773,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     },
     {
      "label": "Back to your home page",
@@ -5682,7 +5688,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Go to your Rahat home",
@@ -5852,13 +5858,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:62"
+     "at": "components/app/SideMenu.tsx:80"
     },
     {
      "label": "Go to your home",
@@ -5951,6 +5957,7 @@
     "'Health': Blood group, Conditions, Allergies and Notes, or 'Nothing recorded yet.', for those it reaches",
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
+    "'Remarks' with 'Write a remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma \u00b7 About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
     "'\u2014' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
     "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -6004,13 +6011,25 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:176"
+     "at": "app/[school]/students/[studentId]/page.tsx:185"
     },
     {
      "label": "A test in 'Marks'",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Each published test of the child the person may read",
      "at": "app/[school]/marks/ChildMarks.tsx:45"
+    },
+    {
+     "label": "Write a remark",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": "Whoever writes remarks about the child",
+     "at": "app/[school]/remarks/ChildRemarks.tsx:63"
+    },
+    {
+     "label": "Change (on the person's own remark)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": "The writer of a remark not shared yet",
+     "at": "app/[school]/remarks/ChildRemarks.tsx:31"
     },
     {
      "label": "Rahat (wordmark)",
@@ -6022,7 +6041,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:71"
+     "at": "components/app/SideMenu.tsx:89"
     },
     {
      "label": "Back to your home page",
@@ -6076,7 +6095,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:98",
+     "at": "app/[school]/students/[studentId]/page.tsx:106",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -6090,7 +6109,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:111",
+     "at": "app/[school]/students/[studentId]/page.tsx:119",
      "text": "if (!student) notFound();"
     },
     {
@@ -6104,7 +6123,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:97",
+     "at": "app/[school]/students/[studentId]/page.tsx:105",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -6115,11 +6134,12 @@
    "route": "/[school]/your-class",
    "name": "Your Class",
    "area": "Staff",
-   "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register, the children, and every subject's published results. Remarks, notices to the Section's parents, attendance across the session and the PTM join it as their flows are built.",
+   "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register, the children, and every subject's published results. how far the remarks for the next parent-teacher meeting have got. Notices to the Section's parents, attendance across the session and the PTM join it as their flows are built.",
    "shows": [
     "The heading 'Your Class: 4-A'",
     "'Today's attendance': 'Everyone marked: 30 present, 2 absent, 1 on leave', '12 of 35 marked', or 'No children are in this class today.', with 'Take attendance' (for someone who takes attendance, while children are unmarked) or 'Open the register'",
     "'Children' with '35 children', each by roll number and name, the name opening the child's page",
+    "'Remarks' with 'For the next parent-teacher meeting.', 'Your remark about the child as a whole: 12 of 35 written', 'From subject teachers: 40 remarks so far' and 'Open remarks' (for a Class teacher who writes remarks)",
     "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent' or '\u2014', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section",
     "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.'",
@@ -6131,19 +6151,25 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:71"
+     "at": "app/[school]/your-class/page.tsx:75"
     },
     {
      "label": "Take attendance / Open the register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:118"
+     "at": "app/[school]/your-class/page.tsx:128"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:133"
+     "at": "app/[school]/your-class/page.tsx:143"
+    },
+    {
+     "label": "Open remarks",
+     "to": "/[school]/remarks/sections/[sectionId]",
+     "when": "A Class teacher who writes remarks",
+     "at": "app/[school]/your-class/page.tsx:159"
     },
     {
      "label": "A child's name in the results",
@@ -6204,7 +6230,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:62",
+     "at": "app/[school]/your-class/page.tsx:66",
      "text": "if (!chosen) {"
     },
     {
@@ -6218,7 +6244,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:49",
+     "at": "app/[school]/your-class/page.tsx:53",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -9856,6 +9882,441 @@
    ],
    "differences": "None. Everyone sees the same page.",
    "asBuilt": "Served at userahat.com/trust; the old address app.userahat.com/trust sends visitors there for good, keeping the query (lib/site-address.ts, #201). On the laptop and a Preview, one address serves everything, as before."
+  },
+  {
+   "route": "/[school]/remarks",
+   "name": "Remarks",
+   "area": "Staff",
+   "purpose": "Asks 'Whose remarks do you want to write?' and lists only the classes the person writes remarks for (the owner, 30 October 2026): their own Class as Class teacher, then each group they teach, each with how many children have their remark. Remarks are for the next parent-teacher meeting, in the teacher's own words.",
+   "shows": [
+    "The heading 'Remarks' and 'Whose remarks do you want to write?'",
+    "'Your Class' with 'Your remark about each child as a whole, what the subject teachers have written, and sharing them after the meeting.': a card '4-A (your Class)' with '18 of 32 written'",
+    "'Your teaching' with 'A remark about each child for the subject you teach them.': a card per group, 'Mathematics, 4-A', with '18 of 32 written'",
+    "With neither, or without 'Write remarks about children': 'You don't teach a class or look after one today.' and 'You can still write a remark about a child from their page under Students.'",
+    "The side menu, where 'Remarks' is marked as the current place"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Your Class's card",
+     "to": "/[school]/remarks/sections/[sectionId]",
+     "when": "A Class teacher today who writes remarks",
+     "at": "app/[school]/remarks/page.tsx:67"
+    },
+    {
+     "label": "A group's card",
+     "to": "/[school]/remarks/groups/[groupId]",
+     "when": "Each group the person teaches today",
+     "at": "app/[school]/remarks/page.tsx:84"
+    },
+    {
+     "label": "(straight to the one group)",
+     "to": "/[school]/remarks/groups/[groupId]",
+     "when": "Someone with exactly one group and no Class",
+     "at": "app/[school]/remarks/page.tsx:36"
+    },
+    {
+     "label": "(straight to their Class)",
+     "to": "/[school]/remarks/sections/[sectionId]",
+     "when": "A Class teacher who teaches no group",
+     "at": "app/[school]/remarks/page.tsx:38"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "The seeded teacher: Class teacher of 4-A and Mathematics teacher of 4-A, so both cards",
+     "at": "app/[school]/remarks/page.tsx:33",
+     "text": "const writes = writesRemarks(actor);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff: 'You don't teach a class or look after one today.' The principal and the counsellor hold 'Write remarks about children' and write from a child's page; the side menu shows them no Remarks row",
+     "at": "app/[school]/remarks/page.tsx:52",
+     "text": "{groups.length === 0 && sections.length === 0 ? ("
+    }
+   ]
+  },
+  {
+   "route": "/[school]/remarks/groups/[groupId]",
+   "name": "A group's remarks",
+   "area": "Staff",
+   "purpose": "One group's children, for a teacher who teaches it, each with 'Written' or 'Not written yet' for her remark in the group's subject.",
+   "shows": [
+    "'\u2190 Remarks' when the person has more than one class, then the group as the heading, 'Mathematics, 4-A'",
+    "'One remark for each child, for the next parent-teacher meeting. You can change yours until the Class teacher shares them after the meeting.'",
+    "'18 of 32 written', then a table: Roll no., Child (the name opening the child's page; the Section too for a group drawing on more than one), and 'Your remark': 'Written' or 'Not written yet' with 'Write' or 'Change'. With no children: 'No children are in this class today.'",
+    "The side menu, with 'Remarks' as the current place"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "\u2190 Remarks",
+     "to": "/[school]/remarks",
+     "when": "Someone with more than one class",
+     "at": "app/[school]/remarks/groups/[groupId]/page.tsx:53"
+    },
+    {
+     "label": "A child's name",
+     "to": "/[school]/students/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/RosterTable.tsx:68"
+    },
+    {
+     "label": "Write / Change beside a child",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/RosterTable.tsx:77"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "A teacher of the group today who holds 'Write remarks about children': the seeded teacher's Mathematics for 4-A",
+     "at": "app/[school]/remarks/groups/[groupId]/page.tsx:31",
+     "text": "return group ? { actor, group, groups } : null;"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone else on staff, a group of another school, or an address that is not a group's id: 'This page doesn't exist.' beside the side menu (#228)",
+     "at": "app/[school]/remarks/groups/[groupId]/page.tsx:43",
+     "text": "if (!found) notFound();"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/remarks/sections/[sectionId]",
+   "name": "Your Class's remarks",
+   "area": "Staff",
+   "purpose": "The Class teacher's remarks for her own Section (the owner, 30 October 2026, answers 1 and 5): her remark about each child as a whole, which subjects' teachers have written, and, after the parent-teacher meeting, sharing every remark about the Section's children with their families.",
+   "shows": [
+    "'\u2190 Remarks' when the person has more than one class, the heading 'Remarks, 4-A (your Class)' and 'Your remark about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.'",
+    "'18 of 32 written', then a table: Roll no., Child, 'Your remark' ('Written' or 'Not written yet' with 'Write' or 'Change') and 'Subject teachers': 'Written: English, Hindi' and 'Not yet: EVS, Mathematics' (another writer's remark about the child as a whole by their name), or 'None yet'",
+    "'After the parent-teacher meeting': 'Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty.', '54 remarks about 30 children ready to share.' (or 'No remarks are waiting to be shared.') and 'Share this meeting's remarks with families'",
+    "Pressing it asks first: 'Share 54 remarks with families? Once shared, these remarks can't be changed or taken back.' with 'Share them' and 'Cancel'; then '54 remarks shared. They're kept as they are from now on, and the next round starts empty.'",
+    "The side menu, with 'Remarks' as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Share them",
+     "does": "Shares every open remark about the children placed in the Section today, by every writer; from then they are kept as they were, and the next round starts empty",
+     "calls": "app/actions/remarks.shareSectionRemarks",
+     "at": "app/[school]/remarks/ShareRemarks.tsx:40"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Remarks",
+     "to": "/[school]/remarks",
+     "when": "Someone with more than one class",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:58"
+    },
+    {
+     "label": "A child's name",
+     "to": "/[school]/students/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/RosterTable.tsx:68"
+    },
+    {
+     "label": "Write / Change beside a child",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/RosterTable.tsx:77"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "The Section's Class teacher today who holds 'Write remarks about children': the seeded teacher's 4-A",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:36",
+     "text": "return section ? { actor, section, sections } : null;"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone but the Section's Class teacher, a Section of another school, or an address that is not a Section's id: 'This page doesn't exist.' beside the side menu (#228)",
+     "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:48",
+     "text": "if (!found) notFound();"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/remarks/children/[studentId]",
+   "name": "A child's remark",
+   "area": "Staff",
+   "purpose": "One child's remark for the next parent-teacher meeting, in the teacher's own words (the owner, 30 October 2026: no drafting by Rahat), with 'About the child' beside it: plain facts that compare the child only with themselves.",
+   "shows": [
+    "'\u2190 Back to the list' (or 'Back to the child's page', 'Your Class', 'Remarks', for where the teacher came from), the heading 'Remark about Aarav Sharma' and the child's Section, '4-A'",
+    "For a teacher who writes more than one remark about the child: a choice of 'As a whole' (the child's Class teacher) and each subject she teaches the child",
+    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters' and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', and 'Delete' for a remark already written, which asks 'Delete this remark? It hasn't been shared, so nobody else will see it again.' first",
+    "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".', 'You've already written this remark. Open it from the list to change it.' and the like",
+    "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with its day, or 'Nothing of yours has been shared about this child yet.'; and 'Brothers and sisters at school' by name and Class",
+    "For someone who does not write remarks about the child: 'You don't write remarks about this child.' and 'A teacher writes remarks about the children they teach or look after.'",
+    "The side menu, with 'Remarks' as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Save",
+     "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list",
+     "calls": "app/actions/remarks.saveRemark",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:62"
+    },
+    {
+     "label": "Delete it",
+     "does": "Deletes the teacher's own remark before it is shared, then goes back to the list",
+     "calls": "app/actions/remarks.deleteRemark",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:75"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 (where the teacher came from)",
+     "to": "/[school]/remarks",
+     "when": "Everyone",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:68",
+     "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
+    },
+    {
+     "label": "Save (on success)",
+     "to": "/[school]/remarks",
+     "when": "After the remark is saved",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:67",
+     "toNote": "back to the list the teacher came from"
+    },
+    {
+     "label": "Delete it (on success)",
+     "to": "/[school]/remarks",
+     "when": "After the remark is deleted",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:80",
+     "toNote": "back to the list the teacher came from"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:131",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "counselor"
+     ],
+     "result": "opens",
+     "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
+     "at": "app/[school]/remarks/read.ts:261",
+     "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
+    },
+    {
+     "people": [
+      "admin",
+      "office",
+      "custom",
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:76",
+     "text": "if (page.kind === \"refused\") {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:64",
+     "text": "if (!page) notFound();"
+    }
+   ]
   }
  ]
 }

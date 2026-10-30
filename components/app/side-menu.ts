@@ -19,6 +19,7 @@ export const MENU_COPY = {
   yourClass: "Your Class",
   students: "Students",
   marks: "Marks",
+  remarks: "Remarks",
   notices: "Notices",
   admissions: "Admissions",
   setUp: "School set-up",
@@ -50,7 +51,7 @@ export function menuCookie(collapsed: boolean): string {
 }
 
 /** The places in the menu a page can belong to. */
-export type MenuPlace = "home" | "yourClass" | "students" | "marks" | "notices" | "admissions" | "setUp" | "me";
+export type MenuPlace = "home" | "yourClass" | "students" | "marks" | "remarks" | "notices" | "admissions" | "setUp" | "me";
 
 /**
  * Which place in the menu the page at this address belongs to, so the menu
@@ -65,6 +66,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("your-class")) return "yourClass";
   if (under("students")) return "students";
   if (under("marks")) return "marks";
+  if (under("remarks")) return "remarks";
   if (under("notices")) return "notices";
   if (under("admissions")) return "admissions";
   if (under("admin")) return "setUp";
@@ -94,7 +96,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * October 2026): the house hops, the people lean in, the clipboard tilts, the
  * gear turns, the person grows a little, the arrows slide; and Notices'
  * megaphone, added with notices on 29 October 2026, calls out; Your Class's
- * cap tips and Marks' pen writes, added with marks on 30 October 2026. Once,
+ * cap tips and Marks' pen writes, added with marks on 30 October 2026; and
+ * Remarks' speech bubble nods, added with remarks the same day. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -105,6 +108,7 @@ export const ICON_MOVES = {
   call: "motion-safe:group-hover/row:scale-110 motion-safe:group-hover/row:-rotate-12",
   tilt: "motion-safe:group-hover/row:-rotate-10",
   write: "motion-safe:group-hover/row:translate-x-[1px] motion-safe:group-hover/row:-rotate-12",
+  nod: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:-rotate-6",
   turn: "motion-safe:group-hover/row:rotate-90",
   grow: "motion-safe:group-hover/row:scale-112",
   slide: "motion-safe:group-hover/row:translate-x-1",
