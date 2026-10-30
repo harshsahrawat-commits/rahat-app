@@ -35,7 +35,8 @@ export function calendarCopy(t: Terms) {
         second_fourth_off: { label: "Second and fourth Saturdays off", short: "second and fourth Saturdays off" },
         first_third_off: { label: "First and third Saturdays off", short: "first and third Saturdays off" },
       } satisfies Record<Saturdays, { label: string; short: string }>,
-      fifth: "A fifth Saturday in a month is a school day unless you choose No Saturdays.",
+      /** Shown with the two patterns that take some Saturdays off. */
+      fifth: "A fifth Saturday in a month is a school day.",
     },
     week: {
       heading: "The week",

@@ -125,7 +125,8 @@ export const ADMIN_COPY = {
       bookLists: (t: Terms, n: number, total: number) => `book lists for ${n} of ${total} ${total === 1 ? t.Class : t.Classes}`,
       calendarNotStarted: (session: string) => `No calendar for ${session} yet`,
       calendarSaturdays: (saturdays: string) => `Saturdays: ${saturdays}`,
-      calendarDays: (n: number) => (n === 0 ? "no days added" : n === 1 ? "1 day added" : `${n} days added`),
+      // Entries, not days: a five-day break is one entry.
+      calendarDays: (n: number) => (n === 0 ? "nothing added" : n === 1 ? "1 entry added" : `${n} entries added`),
     },
   },
   area: {

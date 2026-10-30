@@ -8,8 +8,11 @@
  * goes through app/actions/setup-calendar.ts, which the database checks again;
  * a change is kept as history there, never written over.
  *
- * Laid out for a wide screen: the months and their days on the left, the week
- * and the session's counts of school days on the right.
+ * Laid out for the whole screen: from 1536 px the months and their days on the
+ * left, the week and the session's counts of school days on the right; below
+ * that, inside School set-up's two columns, the week and the counts side by
+ * side above the months, so the day form keeps the full width (at 1440 px a
+ * right-hand column left the form about 300 px).
  *
  * Keyboard and screen readers (see ui/buttons.tsx): opening a form focuses its
  * first field; closing it returns the focus to the button that opened it; a
@@ -68,6 +71,9 @@ const COMMON = ADMIN_COPY.common;
 /** The day form's fields that show their own refusal; any other shows under the buttons. */
 const SHOWN_AT_FIELD: ReadonlySet<SetupField> = new Set(["kind", "name", "dates", "classes", "marksDue"]);
 
+/** The two patterns that take some Saturdays off, where a fifth Saturday needs saying. */
+const takesSomeOff = (saturdays: string) => saturdays === "second_fourth_off" || saturdays === "first_third_off";
+
 function saturdayOptions(copy: CalendarCopy) {
   return SATURDAYS.map((s) => ({ value: s, label: copy.saturdays.options[s].label }));
 }
@@ -76,9 +82,8 @@ export default function CalendarManager({ school, view, terms }: { school: strin
   const copy = calendarCopy(terms);
   if (view.saturdays === null) return <StartCalendar school={school} view={view} copy={copy} />;
   return (
-    <div className="mt-10 grid gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:gap-16">
-      <DaysPanel school={school} view={view} copy={copy} />
-      <aside className="flex flex-col gap-12">
+    <div className="mt-10 grid gap-12 2xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] 2xl:gap-16">
+      <aside className="grid gap-12 lg:grid-cols-2 lg:gap-16 2xl:order-last 2xl:flex 2xl:flex-col 2xl:gap-12">
         <WeekPanel school={school} view={view} saturdays={view.saturdays} copy={copy} />
         <section aria-labelledby="calendar-counts">
           <h2 id="calendar-counts" className={H2}>
@@ -92,6 +97,7 @@ export default function CalendarManager({ school, view, terms }: { school: strin
           <p className="mt-3 text-[15px] leading-[1.55] text-muted">{copy.counts.note}</p>
         </section>
       </aside>
+      <DaysPanel school={school} view={view} copy={copy} />
     </div>
   );
 }
@@ -121,7 +127,7 @@ function StartCalendar({ school, view, copy }: { school: string; view: CalendarV
         <ChoiceGroup
           name="calendar-start-saturdays"
           legend={copy.saturdays.legend}
-          hint={copy.saturdays.fifth}
+          hint={takesSomeOff(saturdays) ? copy.saturdays.fifth : undefined}
           options={saturdayOptions(copy)}
           value={saturdays}
           onChange={setSaturdays}
@@ -186,7 +192,7 @@ function WeekPanel({
           </TextButton>
         </p>
       )}
-      <p className="mt-2 text-[15px] leading-[1.55] text-muted">{copy.saturdays.fifth}</p>
+      {takesSomeOff(saturdays) ? <p className="mt-2 text-[15px] leading-[1.55] text-muted">{copy.saturdays.fifth}</p> : null}
 
       <h3 className={`${H3} mt-8`}>{own.heading}</h3>
       {view.classWeeks.length > 0 ? (

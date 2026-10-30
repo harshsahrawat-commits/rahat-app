@@ -2104,22 +2104,22 @@
    "actions": [
     {
      "action": "setup-calendar.removeCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:20",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:23",
      "from": "screen"
     },
     {
      "action": "setup-calendar.removeCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:20",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:23",
      "from": "screen"
     },
     {
      "action": "setup-calendar.saveCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:20",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:23",
      "from": "screen"
     },
     {
      "action": "setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:20",
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:23",
      "from": "screen"
     },
     {
