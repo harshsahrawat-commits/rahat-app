@@ -146,4 +146,45 @@ export const PARENT_COPY = {
       sun: "Su",
     },
   },
+
+  /** A child's results (ResultsSection.tsx, results-view.ts). */
+  results: {
+    heading: "Results",
+    none: "Nothing shared yet. Each test shows here once the teacher shares it with you.",
+    session: "Session",
+    everySession: "Every session",
+    /** Under the heading: how to read the charts. */
+    hint: "Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.",
+    classAverage: "Class average",
+    absent: "Absent",
+    dash: "—",
+    averageLater: "After 5 marks",
+    /** "Latest: 21 out of 25 (84%) in Unit test 2". */
+    latest: (mark: string, percent: number, test: string) => `Latest: ${mark} (${percent}%) in ${test}`,
+    trend: {
+      up: (percent: number) => `, up from ${percent}% in the test before.`,
+      down: (percent: number) => `, down from ${percent}% in the test before.`,
+      same: (percent: number) => `, the same ${percent}% as the test before.`,
+      first: ".",
+    },
+    /** "Across these 4 tests: 78%. Class average: 71%." */
+    across: (count: number, percent: number) => `Across ${count === 1 ? "this test" : `these ${count} tests`}: ${percent}%.`,
+    classAcross: (percent: number) => ` Class average: ${percent}%.`,
+    allAbsent: "Absent for every test shown.",
+    /** The chart's hover and focus. */
+    point: (mark: string, percent: number) => `${mark} · ${percent}%`,
+    /** What a screen reader hears for one test on a chart. */
+    pointLabel: (p: { test: string; day: string; mark: string; average: string | null }) =>
+      `${p.test}, ${p.day}: ${p.mark}${p.average ? `. Class average ${p.average}` : ""}`,
+    chartLabel: (subject: string) => `${subject}: your child's percentage in each test, with the class average`,
+    list: {
+      heading: "Every test",
+      heldOn: "Held on",
+      test: "Test",
+      mark: "Mark",
+      average: "Class average",
+      shared: "Shared with you",
+      corrected: (day: string) => `Corrected on ${day}`,
+    },
+  },
 } as const;

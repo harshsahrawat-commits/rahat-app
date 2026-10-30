@@ -14,7 +14,10 @@
  *     that leaves a Section or a subject uncovered is missed
  *     (lib/waiting/setup-items.ts, read in ./admin/setup-gaps.ts);
  *   - the notices sent to the person that need them, until they press Done
- *     or "I know" (lib/notices/staff-items.ts, read in ./notices/received.ts).
+ *     or "I know" (lib/notices/staff-items.ts, read in ./notices/received.ts);
+ *   - "Enter marks" for each test of the person's groups that has been held
+ *     and is not yet published, due on its "Marks due by" day
+ *     (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts).
  * Requests add theirs in a later pull request (docs/build-plan.md, step 1).
  *
  * A failed read throws, as every page read does (readData): a list that
@@ -45,8 +48,10 @@ import {
   type QueryRound,
 } from "@/lib/waiting/admissions-items";
 import { noticeWaitingItems } from "@/lib/notices/staff-items";
+import { enterMarksItem } from "@/lib/waiting/marks-items";
 import { schoolWords } from "./admin/school-words";
 import { readSetupGaps } from "./admin/setup-gaps";
+import { readTestsToMark } from "./marks/waiting-reads";
 import { staffNotices } from "./notices/received";
 
 export type StaffWaiting = {
@@ -61,14 +66,16 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const actor = await staffForPage(slug);
   if (!actor) return null;
   const today = todayInIndia();
-  const [registers, admissions, setup, notices] = await Promise.all([
+  const [registers, admissions, setup, notices, tests] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     staffNotices(slug),
+    readTestsToMark(actor, today),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
-  return { today, items: inOrder([...registers, ...admissions, ...setup, ...fromNotices], today) };
+  const marks = tests.flatMap((t) => enterMarksItem(slug, t, today) ?? []);
+  return { today, items: inOrder([...registers, ...admissions, ...setup, ...fromNotices, ...marks], today) };
 });
 
 /** The gaps in the school's set-up, in the school's own words for Class and Section. */

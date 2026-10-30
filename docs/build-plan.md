@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-30 at 72119a8
+verified: 2026-10-30 at 700f1ed
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -69,16 +69,20 @@ permission catalogue (`lib/permissions/catalogue.ts`); event emails
 (`lib/email/`: welcomes, the new child to the Class teacher, draw notices,
 application decisions, an offer ended).
 
-**Not built, and every capability plan waits for some of it.** Marks and tests
-(the `assessments` and `marks` tables and their publish and share rules exist,
-no screen does, #330); remarks (no table); notices (none); a school calendar
+**Not built, and every capability plan waits for some of it.** Remarks (no
+table); a school calendar
 (none: holidays and exam weeks exist nowhere); a home page for most kinds of
 account; attendance across Sections for the principal and the office; screens
 for moving and withdrawing children (the database functions exist); timetable,
 substitution, leave, PTM, clubs and houses (designed in
 `docs/school-architecture.md`, not built), fees, transport, homework, trips.
 The side menu is built on both sides (26 October 2026, step 1;
-`docs/product-look.md`, "The side menu").
+`docs/product-look.md`, "The side menu"). Marks and tests are built (October
+2026, step 1): Marks and "Your Class" in the side menu, adding tests, the mark
+sheet, Publish and Share with every release kept, the "Enter marks" item in
+"Waiting for you" and the bell, and the parent's results with a chart per
+subject (`app/[school]/marks/`, `app/[school]/your-class/`,
+`app/parent/ResultsSection.tsx`; migration `20261030120000`).
 
 **Facts the build leans on.**
 

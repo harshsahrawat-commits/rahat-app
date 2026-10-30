@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-10-30 at 72119a8
+verified: 2026-10-30 at 700f1ed
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -206,7 +206,10 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   coordinator of its subject, and those who reach its Sections' children with
   `marks.see_published` (a Class teacher for their own Section). Sharing with parents needs
   publishing first (`share_needs_publish`), and unpublishing withdraws the share; a parent sees
-  shared marks through `parent_child_marks(child)`.
+  shared marks through `parent_child_results(child)`, with the class average and when a
+  correction reached them (migration `20261030120000`, which also keeps every Publish,
+  Unpublish, Share and Un-share in `assessment_releases` and refuses a Publish while a child
+  has neither a mark nor "absent").
 - **Health:** seen by the admin and whoever holds `health.manage` for the child; recorded by
   the latter only; never deleted.
 - **Staff whose last day has passed** get nothing from any of these rules.

@@ -13,6 +13,8 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
+import ChildMarks from "../../marks/ChildMarks";
+import { readChildResults } from "../../marks/results";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
 
 export const metadata = { title: "Student — Rahat" };
@@ -41,6 +43,13 @@ export const metadata = { title: "Student — Rahat" };
  * It shows only what the record itself holds. Details read from photographed
  * forms belonged to the paperwork pipeline, which the owner cut off from
  * Rahat and parked on 2 October 2026 (#210).
+ *
+ * Marks: the child's published tests the person may see, newest first, with
+ * each test's class average (step 1's marks flow). The table rules decide
+ * which come back (marks_read; #64): the child's Class teacher and subject
+ * teachers, the principal, office and counsellor. The part is left out when
+ * there is nothing the person may see, so it never says "none" to someone
+ * who simply cannot see them.
  *
  * Not shown: the hidden primary/secondary split, which is an internal access
  * rule, not a fact about the child (issue #84).
@@ -102,7 +111,7 @@ export default async function StudentRecordPage({
   if (!student) notFound();
 
   const isAdmin = isAdminRole(actor.role);
-  const [settings, codes, record, place] = await Promise.all([
+  const [settings, codes, record, place, results] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -116,6 +125,7 @@ export default async function StudentRecordPage({
       .order("valid_from", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    readChildResults(actor, studentId),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -256,6 +266,8 @@ export default async function StudentRecordPage({
             </section>
           )
         ) : null}
+
+        {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}
 
         {hidden ? (
           <p className="mt-10 max-w-[70ch] text-[15px] leading-[1.55] text-muted">

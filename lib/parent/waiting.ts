@@ -9,11 +9,12 @@
  * "New" tag starts where that school's visit does. What the parent cleared
  * is left out of both lists.
  *
- * Two sources so far: each child's register, and the notices the school sent
+ * Three sources so far: each child's register, the notices the school sent
  * the family (lib/notices/parent-items.ts), one item for a notice however
- * many of the children it reached. A teacher's questions, and shared marks
- * and remarks, add theirs as their flows are built (docs/build-plan.md,
- * step 1).
+ * many of the children it reached, and each child's results as they are
+ * shared or corrected (lib/waiting/marks-items.ts), for their information
+ * only. A teacher's questions and remarks add theirs as their flows are built
+ * (docs/build-plan.md, step 1).
  *
  * Pure: no Supabase, no React.
  */
@@ -28,6 +29,8 @@ import {
 } from "@/lib/waiting/child-attendance";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
+import { resultItems } from "@/lib/waiting/marks-items";
+import type { ResultRow } from "@/lib/parent/results";
 
 export type FamilyChild = { id: string; fullName: string; schoolId: string };
 
@@ -55,8 +58,9 @@ export type FamilyLists = {
 export const clearedName = (schoolId: string, key: string) => `${schoolId} ${key}`;
 
 /**
- * The two lists from each child's register and the family's notices, leaving
- * out what the parent cleared (named by `clearedName`).
+ * The two lists from each child's register, the family's notices and each
+ * child's shared results, leaving out what the parent cleared (named by
+ * `clearedName`).
  */
 export function familyLists(
   children: readonly FamilyChild[],
@@ -64,6 +68,7 @@ export function familyLists(
   cleared: ReadonlySet<string>,
   today: string,
   notices: readonly FamilyNotice[] = [],
+  results: ReadonlyMap<string, readonly ResultRow[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose)[] = [];
   const information: (InfoItem & Whose)[] = [];
@@ -73,7 +78,7 @@ export function familyLists(
     for (const item of absenceWaiting(child, own, today)) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) waiting.push({ ...item, ...whose });
     }
-    for (const item of absenceInformation(child, own, today)) {
+    for (const item of [...absenceInformation(child, own, today), ...resultItems(child, results.get(child.id) ?? [], today)]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
   }
@@ -97,10 +102,15 @@ export function possibleKeys(
   marks: ReadonlyMap<string, readonly ChildMark[]>,
   today: string,
   notices: readonly FamilyNotice[] = [],
+  results: ReadonlyMap<string, readonly ResultRow[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
-    return [...absenceWaiting(child, own, today), ...absenceInformation(child, own, today)].map((i) => ({
+    return [
+      ...absenceWaiting(child, own, today),
+      ...absenceInformation(child, own, today),
+      ...resultItems(child, results.get(child.id) ?? [], today),
+    ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,
     }));
