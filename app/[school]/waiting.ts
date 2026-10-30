@@ -6,7 +6,8 @@
  *
  * The sources, each from its own records, read side by side:
  *   - today's register of each Section the person is Class teacher of, for
- *     someone who takes attendance (lib/waiting/register-item.ts);
+ *     someone who takes attendance, on a day the school is open for its
+ *     Class (lib/waiting/register-item.ts);
  *   - the admissions work, for whoever holds "admit children": new
  *     applications, parents' questions and claims to check
  *     (lib/waiting/admissions-items.ts);
@@ -17,8 +18,12 @@
  *     or "I know" (lib/notices/staff-items.ts, read in ./notices/received.ts);
  *   - "Enter marks" for each test of the person's groups that has been held
  *     and is not yet published, due on its "Marks due by" day
- *     (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts).
+ *     (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts), or on
+ *     its exam week's date, or a week after the test.
  * Requests add theirs in a later pull request (docs/build-plan.md, step 1).
+ * The school's calendar (./calendar-reads.ts) decides which days are school
+ * days: for the registers, the marks deadlines, and the bell's two days
+ * before a deadline (lib/waiting/items.ts, inSchoolDays).
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is waiting.
@@ -34,7 +39,9 @@ import { isAdminRole } from "@/lib/roles";
 import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
 import { istDayOf } from "@/lib/admissions/status-view";
 import type { StepCode, StepDate } from "@/lib/admissions/entry-scheme-rules";
-import { inOrder, type WaitingItem } from "@/lib/waiting/items";
+import { schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
+import { marksCalendar } from "@/lib/marks/sheet";
+import { inOrder, inSchoolDays, type WaitingItem } from "@/lib/waiting/items";
 import { registerItem } from "@/lib/waiting/register-item";
 import { setupItems } from "@/lib/waiting/setup-items";
 import {
@@ -50,6 +57,7 @@ import {
 import { noticeWaitingItems } from "@/lib/notices/staff-items";
 import { enterMarksItem } from "@/lib/waiting/marks-items";
 import { schoolWords } from "./admin/school-words";
+import { schoolCalendars } from "./calendar-reads";
 import { readSetupGaps } from "./admin/setup-gaps";
 import { readTestsToMark } from "./marks/waiting-reads";
 import { staffNotices } from "./notices/received";
@@ -66,16 +74,18 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const actor = await staffForPage(slug);
   if (!actor) return null;
   const today = todayInIndia();
+  const calendars = await schoolCalendars(actor.schoolId);
   const [registers, admissions, setup, notices, tests] = await Promise.all([
-    takesAttendance(actor) ? registerItems(actor, slug, today) : [],
+    takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     staffNotices(slug),
     readTestsToMark(actor, today),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
-  const marks = tests.flatMap((t) => enterMarksItem(slug, t, today) ?? []);
-  return { today, items: inOrder([...registers, ...admissions, ...setup, ...fromNotices, ...marks], today) };
+  const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
+  const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks], calendars);
+  return { today, items: inOrder(items, today) };
 });
 
 /** The gaps in the school's set-up, in the school's own words for Class and Section. */
@@ -84,8 +94,8 @@ async function setupGapItems(actor: StaffActor, slug: string, today: string): Pr
   return setupItems(slug, facts, today, terms);
 }
 
-/** Today's register of each Section the person is Class teacher of, until it is complete. */
-async function registerItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
+/** Today's register of each Section the person is Class teacher of, on a school day for its Class, until it is complete. */
+async function registerItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
   const { supabase, schoolId } = actor;
   // The Sections the person is Class teacher of today.
   const duties =
@@ -107,7 +117,7 @@ async function registerItems(actor: StaffActor, slug: string, today: string): Pr
     readData(
       await supabase
         .from("sections")
-        .select("id, name, class_levels(name, short_name), academic_sessions(starts_on, ends_on)")
+        .select("id, name, class_level_id, class_levels(name, short_name), academic_sessions(starts_on, ends_on)")
         .eq("school_id", schoolId)
         .in("id", sectionIds),
     ) ?? [];
@@ -140,6 +150,7 @@ async function registerItems(actor: StaffActor, slug: string, today: string): Pr
             session: s.academic_sessions
               ? { startsOn: s.academic_sessions.starts_on, endsOn: s.academic_sessions.ends_on }
               : null,
+            openToday: schoolDayIn(calendars, today, s.class_level_id).open,
           },
           today,
         );

@@ -54,6 +54,7 @@ export async function readTestsToMark(actor: StaffActor, today: string): Promise
     supabase.from("assessment_releases").select("assessment_id").eq("school_id", schoolId).eq("step", "shared").in("assessment_id", testIds),
   ]);
   const labelOf = new Map(groups.map((g) => [g.id, g.label] as const));
+  const classesOf = new Map(groups.map((g) => [g.id, g.classLevelIds] as const));
   const memberships = readData(membershipsRes) ?? [];
   const marks = readData(marksRes) ?? [];
   const sharedBefore = new Set((readData(sharesRes) ?? []).map((r) => r.assessment_id));
@@ -77,6 +78,7 @@ export async function readTestsToMark(actor: StaffActor, today: string): Promise
         groupLabel: label,
         conductedOn: t.conducted_on,
         marksDueOn: t.marks_due_on,
+        classLevelIds: classesOf.get(t.teaching_group_id) ?? [],
         counts: countSheet(children.map((c) => markValue(byChild.get(c)))),
         correcting: sharedBefore.has(t.id),
       },

@@ -6,7 +6,7 @@ const TODAY = "2026-11-10";
 const SESSION = { startsOn: "2026-04-01", endsOn: "2027-03-31" };
 
 function register(over: Partial<RegisterToday> = {}): RegisterToday {
-  return { sectionId: "s1", label: "8-B", children: 35, marked: 0, session: SESSION, ...over };
+  return { sectionId: "s1", label: "8-B", children: 35, marked: 0, session: SESSION, openToday: true, ...over };
 }
 
 describe("today's register in Waiting for you", () => {
@@ -39,10 +39,12 @@ describe("today's register in Waiting for you", () => {
     expect(registerItem("dev-school", register({ session: null }), TODAY)).toBeNull();
   });
 
-  it("isn't there on a Sunday, and is on a Saturday", () => {
+  it("isn't there on a day the school is closed for the Section's Class", () => {
+    expect(registerItem("dev-school", register({ openToday: false }), TODAY)).toBeNull();
+  });
+
+  it("knows a Sunday, for the parent's line", () => {
     expect(isSunday("2026-11-15")).toBe(true);
     expect(isSunday("2026-11-14")).toBe(false);
-    expect(registerItem("dev-school", register(), "2026-11-15")).toBeNull();
-    expect(registerItem("dev-school", register(), "2026-11-14")).not.toBeNull();
   });
 });

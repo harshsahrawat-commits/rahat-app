@@ -176,7 +176,7 @@ export default async function CalendarPage({
   return (
     <div>
       {header}
-      <p className={`mt-3 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{copy.notUsedYet}</p>
+      <p className={`mt-3 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{copy.followed}</p>
       <SessionSwitcher
         sessions={sessions}
         shownId={shown.id}

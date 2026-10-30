@@ -12,6 +12,7 @@ function toMark(over: Partial<TestToMark> = {}): TestToMark {
     groupLabel: "Mathematics, 8-B",
     conductedOn: "2026-11-12",
     marksDueOn: null,
+    classLevelIds: ["c8"],
     counts: { marked: 0, absent: 0, missing: 30, total: 30 },
     correcting: false,
     ...over,
