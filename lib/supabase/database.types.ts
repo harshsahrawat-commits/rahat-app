@@ -3082,6 +3082,241 @@ export type Database = {
           },
         ]
       }
+      personal_memory: {
+        Row: {
+          about_on: string
+          application_id: string | null
+          body: string
+          chain_id: string
+          copy_at: string | null
+          copy_document_id: string | null
+          copy_memory_ids: string[]
+          copy_state: string
+          done_at: string | null
+          due_on: string | null
+          id: string
+          kind: string
+          noted_at: string
+          owner_user_id: string
+          replaced_at: string | null
+          replaces_id: string | null
+          request_key: string
+          school_id: string
+          section_id: string | null
+          side: string
+          source: string
+          source_place: string | null
+          staff_id: string | null
+          student_id: string | null
+          until_on: string | null
+        }
+        Insert: {
+          about_on: string
+          application_id?: string | null
+          body: string
+          chain_id: string
+          copy_at?: string | null
+          copy_document_id?: string | null
+          copy_memory_ids?: string[]
+          copy_state?: string
+          done_at?: string | null
+          due_on?: string | null
+          id?: string
+          kind: string
+          noted_at?: string
+          owner_user_id: string
+          replaced_at?: string | null
+          replaces_id?: string | null
+          request_key: string
+          school_id: string
+          section_id?: string | null
+          side: string
+          source?: string
+          source_place?: string | null
+          staff_id?: string | null
+          student_id?: string | null
+          until_on?: string | null
+        }
+        Update: {
+          about_on?: string
+          application_id?: string | null
+          body?: string
+          chain_id?: string
+          copy_at?: string | null
+          copy_document_id?: string | null
+          copy_memory_ids?: string[]
+          copy_state?: string
+          done_at?: string | null
+          due_on?: string | null
+          id?: string
+          kind?: string
+          noted_at?: string
+          owner_user_id?: string
+          replaced_at?: string | null
+          replaces_id?: string | null
+          request_key?: string
+          school_id?: string
+          section_id?: string | null
+          side?: string
+          source?: string
+          source_place?: string | null
+          staff_id?: string | null
+          student_id?: string | null
+          until_on?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_memory_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "personal_memory_replaces_id_fkey"
+            columns: ["replaces_id"]
+            isOneToOne: false
+            referencedRelation: "personal_memory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_memory_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_memory_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "personal_memory_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "personal_memory_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      record_notes: {
+        Row: {
+          about_on: string
+          application_id: string | null
+          body: string
+          chain_id: string
+          copy_at: string | null
+          copy_document_id: string | null
+          copy_memory_ids: string[]
+          copy_state: string
+          id: string
+          noted_at: string
+          replaced_at: string | null
+          replaces_id: string | null
+          request_key: string
+          school_id: string
+          source: string
+          source_place: string | null
+          student_id: string | null
+          until_on: string | null
+          writer_name: string
+          writer_staff_id: string | null
+          writer_user_id: string | null
+        }
+        Insert: {
+          about_on: string
+          application_id?: string | null
+          body: string
+          chain_id: string
+          copy_at?: string | null
+          copy_document_id?: string | null
+          copy_memory_ids?: string[]
+          copy_state?: string
+          id?: string
+          noted_at?: string
+          replaced_at?: string | null
+          replaces_id?: string | null
+          request_key: string
+          school_id: string
+          source?: string
+          source_place?: string | null
+          student_id?: string | null
+          until_on?: string | null
+          writer_name: string
+          writer_staff_id?: string | null
+          writer_user_id?: string | null
+        }
+        Update: {
+          about_on?: string
+          application_id?: string | null
+          body?: string
+          chain_id?: string
+          copy_at?: string | null
+          copy_document_id?: string | null
+          copy_memory_ids?: string[]
+          copy_state?: string
+          id?: string
+          noted_at?: string
+          replaced_at?: string | null
+          replaces_id?: string | null
+          request_key?: string
+          school_id?: string
+          source?: string
+          source_place?: string | null
+          student_id?: string | null
+          until_on?: string | null
+          writer_name?: string
+          writer_staff_id?: string | null
+          writer_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "record_notes_application_id_school_id_fkey"
+            columns: ["application_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "admission_applications"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "record_notes_replaces_id_fkey"
+            columns: ["replaces_id"]
+            isOneToOne: false
+            referencedRelation: "record_notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "record_notes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "record_notes_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "record_notes_writer_staff_id_school_id_fkey"
+            columns: ["writer_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       remarks: {
         Row: {
           body: string
@@ -4797,6 +5032,24 @@ export type Database = {
         Args: { p_answer: string; p_question_id: string }
         Returns: undefined
       }
+      application_notes: {
+        Args: { p_application: string; s: string }
+        Returns: {
+          about_on: string
+          body: string
+          chain_id: string
+          corrected: boolean
+          done_at: string | null
+          due_on: string | null
+          entry_id: string
+          kind: string
+          mine: boolean
+          noted_at: string
+          on_record: boolean
+          until_on: string | null
+          writer_name: string | null
+        }[]
+      }
       ask_admission_question: {
         Args: { p_code_hash: string; p_question: string; p_reference: string; p_slug: string }
         Returns: string
@@ -4849,8 +5102,21 @@ export type Database = {
         }[]
       }
       child_never_placed: { Args: { p_student: string }; Returns: boolean }
+      child_timeline: {
+        Args: { p_student: string; s: string }
+        Returns: {
+          at: string | null
+          detail: string | null
+          happened_on: string
+          ref_id: string | null
+          what: string
+        }[]
+      }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
+      children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
+      close_memory: { Args: { p_entry: string; p_until: string }; Returns: undefined }
+      close_record_note: { Args: { p_note: string; p_until: string }; Returns: undefined }
       codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
       codes_for_section: { Args: { p_section: string; s: string }; Returns: string[] }
       commit_document_identity: {
@@ -4868,6 +5134,14 @@ export type Database = {
         Returns: Json
       }
       confirm_entry_twins: { Args: { p_application_ids: string[] }; Returns: string }
+      correct_memory: {
+        Args: { p_about_on?: string; p_body: string; p_due_on?: string; p_entry: string; p_key: string }
+        Returns: string
+      }
+      correct_record_note: {
+        Args: { p_about_on?: string; p_body: string; p_key: string; p_note: string }
+        Returns: string
+      }
       decide_admission_application: {
         Args: { p_application_id: string; p_from: string; p_note?: string; p_to: string }
         Returns: string
@@ -4946,6 +5220,7 @@ export type Database = {
           twin_set: string | null
         }[]
       }
+      forget_memory: { Args: { p_entry: string }; Returns: string[] }
       groups_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -4961,6 +5236,30 @@ export type Database = {
       is_member: { Args: { s: string }; Returns: boolean }
       is_school_staff: { Args: { s: string }; Returns: boolean }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
+      memory_about: {
+        Args: { p_student: string; s: string }
+        Returns: {
+          about_on: string
+          body: string
+          chain_id: string
+          corrected: boolean
+          done_at: string | null
+          due_on: string | null
+          entry_id: string
+          kind: string
+          mine: boolean
+          noted_at: string
+          on_record: boolean
+          until_on: string | null
+          writer_name: string | null
+        }[]
+      }
+      memory_copy_made: {
+        Args: { p_document_id?: string; p_entry: string; p_memory_ids?: string[]; p_state: string }
+        Returns: undefined
+      }
+      memory_done: { Args: { p_done: boolean; p_entry: string }; Returns: undefined }
+      memory_side_open: { Args: { p_side: string; s: string }; Returns: boolean }
       move_student: {
         Args: {
           p_enrollment_id: string
@@ -4986,6 +5285,31 @@ export type Database = {
       my_codes: { Args: { s: string }; Returns: string[] }
       // Kept by hand, for the same reason as my_abilities: a responsibility
       // names a Section, Classes or a subject only when it applies to one.
+      my_memory_list: {
+        Args: { p_all?: boolean; p_side: string; s: string }
+        Returns: {
+          about_on: string
+          application_id: string | null
+          body: string
+          chain_id: string
+          child_masked: boolean
+          child_name: string | null
+          colleague: string | null
+          copy_state: string
+          corrected: boolean
+          done_at: string | null
+          due_on: string | null
+          entry_id: string
+          kind: string
+          noted_at: string
+          replaced_at: string | null
+          section: string | null
+          section_id: string | null
+          staff_id: string | null
+          student_id: string | null
+          until_on: string | null
+        }[]
+      }
       my_responsibilities: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -5042,6 +5366,18 @@ export type Database = {
       }
       // Kept by hand as nullable: before a person's first visit has ended
       // there is no start for the "New" tags (migration 20261027120000).
+      note_for_record: {
+        Args: {
+          p_about_on?: string
+          p_application?: string
+          p_body: string
+          p_key: string
+          p_source_place?: string
+          p_student?: string
+          s: string
+        }
+        Returns: string
+      }
       note_visit: { Args: { p_school_id: string }; Returns: string | null }
       // Called only inside the notices' functions (no grant to anyone).
       notice_audience_label: {
@@ -5258,6 +5594,15 @@ export type Database = {
         }[]
       }
       permission_code_is_known: { Args: { code: string }; Returns: boolean }
+      place_as_of: {
+        Args: { p_on: string; p_student: string; s: string }
+        Returns: {
+          class_name: string
+          class_teacher: string | null
+          section: string
+          section_id: string
+        }[]
+      }
       place_student: {
         Args: { p_from: string; p_roll_no?: string; p_section_id: string; p_student_id: string }
         Returns: string
@@ -5350,8 +5695,26 @@ export type Database = {
           full_name: string
         }[]
       }
+      remember: {
+        Args: {
+          p_about_on?: string
+          p_application?: string
+          p_body: string
+          p_due_on?: string
+          p_key: string
+          p_kind: string
+          p_section?: string
+          p_side: string
+          p_source_place?: string
+          p_staff?: string
+          p_student?: string
+          s: string
+        }
+        Returns: string
+      }
       remove_calendar_day: { Args: { p_day: string }; Returns: undefined }
       remove_calendar_week: { Args: { p_week: string }; Returns: undefined }
+      remove_record_note: { Args: { p_note: string }; Returns: string[] }
       reply_to_notice: {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined

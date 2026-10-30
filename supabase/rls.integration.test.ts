@@ -6955,7 +6955,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -6970,6 +6970,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "marks",
           "notice_recipients",
           "notices",
+          "record_notes",
           "remarks",
           "student_admissions",
           "student_guardians",
@@ -13880,6 +13881,419 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("service_role", fn), fn).toBe(false);
       }
       for (const fn of ["remarks_guard()", "remark_checks(uuid,uuid,uuid,text)", "remark_open_for_writer(uuid)"]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
+  describe("memory (20261031120000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const REMEMBER = "select remember($1, $2, $3, $4, $5, null, $6, $7) as id";
+    /** Inside inTx, signed in: a diary entry's id, or the hint that refused it. */
+    const remember = async (
+      side: string,
+      o: { kind?: string; body?: string; due?: string | null; student?: string | null; key?: string; school?: string } = {},
+    ) =>
+      one(
+        await client.query<{ id: string }>(REMEMBER, [
+          o.school ?? S1,
+          o.key ?? randomUUID(),
+          side,
+          o.kind ?? "note",
+          o.body ?? "Mother asks for calls after 6 pm.",
+          o.due ?? null,
+          o.student ?? null,
+        ]),
+      ).id;
+    const rememberHint = (side: string, o: Parameters<typeof remember>[1] = {}) =>
+      hintFrom(REMEMBER, [o.school ?? S1, o.key ?? randomUUID(), side, o.kind ?? "note", o.body ?? "x", o.due ?? null, o.student ?? null]);
+    const NOTE = "select note_for_record($1, $2, $3, null, $4, $5) as id";
+    /** Inside inTx, signed in: a note on record's id. */
+    const noteForRecord = async (o: { student?: string | null; application?: string | null; body?: string; key?: string } = {}) =>
+      one(
+        await client.query<{ id: string }>(NOTE, [
+          S1,
+          o.key ?? randomUUID(),
+          o.body ?? "Must sit in front: weak eyesight, parents told.",
+          o.student === undefined ? s.stuPriA : o.student,
+          o.application ?? null,
+        ]),
+      ).id;
+    const noteHint = (o: { student?: string | null; application?: string | null } = {}) =>
+      hintFrom(NOTE, [S1, randomUUID(), "Sits in front.", o.student === undefined ? s.stuPriA : o.student, o.application ?? null]);
+    const ids = async (sql: string, params: unknown[] = []) =>
+      (await client.query<{ id: string }>(sql, params)).rows.map((r) => r.id);
+    /** On the owner connection inside inTx: one admission application at school 1. */
+    const application = () =>
+      insId(
+        `insert into admission_applications (school_id, session_id, class_level_id, reference, kind, status, first_name,
+                                             date_of_birth, gender, address, pincode, first_time_in_school, declared)
+         values ($1, $2, $3, 'ADM-0000-0A01', 'application', 'submitted', 'Asha', '2020-06-01', 'girl', '1 Main Road',
+                 '110001', true, true) returning id`,
+        [S1, s.sess1, s.lvl3],
+      );
+
+    it("children_i_may_read: staff by the details rule, a parent by the links they confirmed (#308)", async () => {
+      await inTx(async (as) => {
+        const read = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select children_i_may_read() as id")).rows.map((r) => r.id);
+        };
+        expect(await read(TPRI)).toContain(s.stuPriA);
+        expect(await read(TPRI)).not.toContain(s.stuPriB);
+        expect(await read(P1)).toEqual(expect.arrayContaining([s.stuPriA, s.stuPriB, s.stuSec]));
+        expect(await read(P1)).not.toContain(s.stuS2);
+        expect((await read(GPAR)).sort()).toEqual([s.stuPriA]);
+        expect((await read(GPAR2)).sort()).toEqual([s.stuPriB, s.stuS2].sort());
+        // A link never confirmed reads nothing.
+        expect(await read(GPAR3)).toEqual([]);
+      });
+    });
+
+    it("a diary is written on the side the person belongs to, about what they reach; the same key writes one entry", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        expect(await rememberHint("staff", { student: s.stuPriA })).toBe("no error");
+        expect(await rememberHint("staff", { student: s.stuPriB })).toBe("memory_out_of_reach");
+        expect(await rememberHint("staff", { student: s.stuS2 })).toBe("memory_out_of_reach");
+        expect(await rememberHint("parent")).toBe("memory_not_member");
+        expect(await rememberHint("staff", { body: "   " })).toBe("memory_body");
+        expect(await rememberHint("staff", { body: "x".repeat(2001) })).toBe("memory_body");
+        expect(await rememberHint("staff", { kind: "wish" })).toBe("memory_kind");
+        expect(await rememberHint("staff", { kind: "commitment" })).toBe("memory_dates");
+        expect(await rememberHint("staff", { kind: "note", due: "2026-11-07" })).toBe("memory_dates");
+        expect(await rememberHint("staff", { kind: "commitment", due: "2026-11-07" })).toBe("no error");
+        expect(await rememberHint("staff", { kind: "preference" })).toBe("no error");
+        const key = randomUUID();
+        const first = await remember("staff", { key, body: "  Send the PTM slips.  " });
+        expect(await remember("staff", { key, body: "Something else" })).toBe(first);
+        await as(null);
+        expect(one(await client.query("select body, about_on = " + TODAY + " as today, side, chain_id = id as first from personal_memory where id = $1", [first])))
+          .toEqual({ body: "Send the PTM slips.", today: true, side: "staff", first: true });
+        await as(GPAR);
+        expect(await rememberHint("parent", { student: s.stuPriA })).toBe("no error");
+        expect(await rememberHint("parent", { student: s.stuPriB })).toBe("memory_out_of_reach");
+        expect(await rememberHint("parent", { kind: "commitment", due: "2026-11-07" })).toBe("memory_kind");
+        expect(await rememberHint("staff")).toBe("memory_not_member");
+        await as(GPAR3);
+        expect(await rememberHint("parent")).toBe("memory_not_member");
+        await as(P2);
+        expect(await rememberHint("staff")).toBe("memory_not_member");
+        expect(await rememberHint("staff", { school: S2 })).toBe("no error");
+      });
+    });
+
+    it("nobody reads a diary but its owner, the principal and the admin included; a leaver reads nothing from the day after", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const mine = await remember("staff", { student: s.stuPriA });
+        expect(await ids("select id from personal_memory")).toEqual([mine]);
+        expect((await client.query("select entry_id from my_memory_list($1, 'staff')", [S1])).rows).toHaveLength(1);
+        expect((await client.query("select entry_id from memory_about($1, $2)", [S1, s.stuPriA])).rows).toHaveLength(1);
+        await as(GPAR);
+        const theirs = await remember("parent", { student: s.stuPriA });
+        expect(await ids("select id from personal_memory")).toEqual([theirs]);
+        for (const uid of [P1, ADM, OFF, CNS, TSEC, P2, GPAR2]) {
+          await as(uid);
+          expect(await ids("select id from personal_memory"), uid).toEqual([]);
+          expect((await client.query("select * from my_memory_list($1, 'staff')", [S1])).rows, uid).toEqual([]);
+          expect((await client.query("select entry_id from memory_about($1, $2)", [S1, s.stuPriA])).rows, uid).toEqual([]);
+        }
+        // The teacher's last day was yesterday: the diary is hidden and closed to her.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect(await ids("select id from personal_memory")).toEqual([]);
+        expect((await client.query("select * from my_memory_list($1, 'staff')", [S1])).rows).toEqual([]);
+        expect(await rememberHint("staff")).toBe("memory_not_member");
+        expect(await hintFrom("select forget_memory($1)", [mine])).toBe("memory_not_yours");
+        // Her last day today: still hers.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect(await ids("select id from personal_memory")).toEqual([mine]);
+      });
+    });
+
+    it("a correction keeps the old version, replaced; close, done and forget act on the current version, for its owner only", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const first = await remember("staff", { kind: "commitment", due: "2026-11-07", body: "Send the PTM slips." });
+        const key = randomUUID();
+        const CORRECT = "select correct_memory($1, $2, $3, null, $4) as id";
+        const second = one(await client.query<{ id: string }>(CORRECT, [first, key, "Send the PTM slips to 3-A.", "2026-11-08"])).id;
+        expect(one(await client.query<{ id: string }>(CORRECT, [first, key, "Again", null])).id).toBe(second);
+        expect(await hintFrom(CORRECT, [first, randomUUID(), "Again", null])).toBe("memory_replaced");
+        const list = await client.query<{ entry_id: string; corrected: boolean; due_on: string }>(
+          "select entry_id, corrected, due_on::text from my_memory_list($1, 'staff')",
+          [S1],
+        );
+        expect(list.rows).toEqual([{ entry_id: second, corrected: true, due_on: "2026-11-08" }]);
+        expect((await client.query("select entry_id from my_memory_list($1, 'staff', true)", [S1])).rows).toHaveLength(2);
+        expect(await hintFrom("select close_memory($1, $2)", [second, "2020-01-01"])).toBe("memory_dates");
+        expect(await hintFrom(`select close_memory($1, ${TODAY})`, [second])).toBe("no error");
+        expect(await hintFrom("select memory_done($1, true)", [second])).toBe("no error");
+        const note = await remember("staff");
+        expect(await hintFrom("select memory_done($1, true)", [note])).toBe("memory_kind");
+        // Nobody else touches it.
+        await as(P1);
+        for (const sql of [
+          "select correct_memory($1, gen_random_uuid(), 'x')",
+          "select close_memory($1, null)",
+          "select memory_done($1, false)",
+          "select forget_memory($1)",
+          "select memory_copy_made($1, 'failed')",
+        ]) {
+          expect(await hintFrom(sql, [second]), sql).toBe("memory_not_yours");
+        }
+        await as(TPRI);
+        expect(await hintFrom("select memory_copy_made($1, 'sent')", [second])).toBe("memory_copy");
+        expect(await hintFrom("select memory_copy_made($1, 'sent', 'doc-2', array['m-1'])", [second])).toBe("no error");
+        await as(null);
+        await client.query("update personal_memory set copy_state = 'sent', copy_document_id = 'doc-1' where id = $1", [first]);
+        await as(TPRI);
+        const gone = (await client.query<{ d: string }>("select forget_memory($1) as d", [second])).rows.map((r) => r.d).sort();
+        expect(gone).toEqual(["doc-1", "doc-2"]);
+        await as(null);
+        expect((await client.query("select 1 from personal_memory where chain_id = $1", [first])).rowCount).toBe(0);
+        expect((await client.query("select 1 from personal_memory where id = $1", [note])).rowCount).toBe(1);
+      });
+    });
+
+    it("the guard keeps who, what about and the words; a replaced version changes for nobody", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const first = await remember("staff", { student: s.stuPriA });
+        await client.query("select correct_memory($1, gen_random_uuid(), 'Corrected.')", [first]);
+        const current = one(await client.query<{ id: string }>("select id from personal_memory where replaced_at is null")).id;
+        await as(null);
+        expect(await hintFrom("update personal_memory set body = 'Changed' where id = $1", [current])).toBe("memory_fixed");
+        expect(await hintFrom("update personal_memory set student_id = $2 where id = $1", [current, s.stuPriB])).toBe("memory_fixed");
+        expect(await hintFrom("update personal_memory set owner_user_id = $2 where id = $1", [current, P1])).toBe("memory_fixed");
+        expect(await hintFrom("update personal_memory set until_on = about_on where id = $1", [first])).toBe("memory_replaced");
+        expect(await hintFrom("update personal_memory set replaced_at = null where id = $1", [first])).toBe("memory_replaced");
+        expect(await hintFrom("update personal_memory set copy_state = 'failed' where id = $1", [first])).toBe("no error");
+        expect(await hintFrom("update personal_memory set until_on = about_on where id = $1", [current])).toBe("no error");
+        // Signed in, nobody writes the table directly.
+        await as(TPRI);
+        for (const sql of [
+          "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'x', current_date, gen_random_uuid())",
+          "update personal_memory set body = 'x'",
+          "delete from personal_memory",
+        ]) {
+          expect((await attempt(sql, sql.startsWith("insert") ? [S1, TPRI] : []))?.message, sql).toMatch(/permission denied/i);
+        }
+      });
+    });
+
+    it("a child the writer no longer reaches is masked in their diary and hidden from the child's page", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const entry = await remember("staff", { student: s.stuPriA });
+        await as(null);
+        await client.query(`update teaching_assignments set valid_to = ${TODAY} - 1 where id = $1`, [s.taPri]);
+        await as(TPRI);
+        const row = one(
+          await client.query("select entry_id, student_id, child_name, child_masked from my_memory_list($1, 'staff')", [S1]),
+        );
+        expect(row).toEqual({ entry_id: entry, student_id: null, child_name: null, child_masked: true });
+        expect((await client.query("select * from memory_about($1, $2)", [S1, s.stuPriA])).rows).toEqual([]);
+      });
+    });
+
+    it("the shared file on a child: written by staff who reach the child, read by colleagues and the admin, never by parents", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const note = await noteForRecord();
+        expect(await noteHint({ student: s.stuPriB })).toBe("memory_out_of_reach");
+        expect(await noteHint({ student: null })).toBe("memory_about");
+        for (const uid of [ADM, GPAR, P2]) {
+          await as(uid);
+          expect(await noteHint(), uid).toBe("memory_not_member");
+        }
+        for (const uid of [TPRI, P1, CNS, ADM]) {
+          await as(uid);
+          expect(await ids("select id from record_notes"), uid).toEqual([note]);
+          const about = await client.query<{ entry_id: string; on_record: boolean }>(
+            "select entry_id, on_record from memory_about($1, $2)",
+            [S1, s.stuPriA],
+          );
+          expect(about.rows, uid).toEqual([{ entry_id: note, on_record: true }]);
+        }
+        for (const uid of [TSEC, GPAR, GPAR2, P2]) {
+          await as(uid);
+          expect(await ids("select id from record_notes"), uid).toEqual([]);
+          expect(
+            (await client.query("select entry_id from memory_about($1, $2) where on_record", [S1, s.stuPriA])).rows,
+            uid,
+          ).toEqual([]);
+        }
+        // Corrected and closed by its writer only.
+        await as(P1);
+        expect(await hintFrom("select correct_record_note($1, gen_random_uuid(), 'x')", [note])).toBe("memory_not_yours");
+        expect(await hintFrom("select close_record_note($1, null)", [note])).toBe("memory_not_yours");
+        await as(TPRI);
+        const second = one(
+          await client.query<{ id: string }>("select correct_record_note($1, gen_random_uuid(), 'Sits in the front row.') as id", [note]),
+        ).id;
+        expect(await hintFrom("select close_record_note($1, null)", [note])).toBe("memory_replaced");
+        expect(await hintFrom(`select close_record_note($1, ${TODAY})`, [second])).toBe("no error");
+        expect(await hintFrom("select memory_copy_made($1, 'sent', 'doc-r', '{}')", [second])).toBe("no error");
+        // Removed only by the admin, every version, with a line in the ledger.
+        for (const uid of [TPRI, P1]) {
+          await as(uid);
+          expect(await hintFrom("select remove_record_note($1)", [second]), uid).toBe("memory_not_admin");
+        }
+        await as(ADM);
+        expect((await client.query<{ d: string }>("select remove_record_note($1) as d", [second])).rows.map((r) => r.d)).toEqual(["doc-r"]);
+        await as(null);
+        expect((await client.query("select 1 from record_notes where chain_id = $1", [note])).rowCount).toBe(0);
+        const logged = one(
+          await client.query("select entity_id, payload ? 'chain_id' as has_chain from events where action = 'record_note.removed'"),
+        );
+        expect(logged).toEqual({ entity_id: s.stuPriA, has_chain: true });
+        // A child with a note on record, and nothing else, is never deleted.
+        const kid = await insStudent(S1, "Noted Only");
+        await as(P1);
+        await noteForRecord({ student: kid });
+        await as(null);
+        expect((await attempt("delete from students where id = $1", [kid]))?.message).toMatch(/record_notes/);
+      });
+    });
+
+    it("the guard keeps a note on record as written; signed in, nobody writes the table directly", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const note = await noteForRecord();
+        await as(null);
+        expect(await hintFrom("update record_notes set body = 'Changed' where id = $1", [note])).toBe("memory_fixed");
+        expect(await hintFrom("update record_notes set writer_user_id = $2 where id = $1", [note, P1])).toBe("memory_fixed");
+        expect(await hintFrom("update record_notes set writer_staff_id = null where id = $1", [note])).toBe("no error");
+        await as(TPRI);
+        for (const sql of ["update record_notes set body = 'x'", "delete from record_notes"]) {
+          expect((await attempt(sql))?.message, sql).toMatch(/permission denied/i);
+        }
+      });
+    });
+
+    it("an application's notes: for staff who handle admissions and the admin", async () => {
+      await inTx(async (as) => {
+        const app = await application();
+        await as(OFF);
+        const note = await noteForRecord({ student: null, application: app, body: "Father called about the transfer certificate." });
+        const mine = await remember("staff", { body: "Call back on Monday." });
+        expect(await hintFrom("select remember($1, gen_random_uuid(), 'staff', 'note', 'x', null, null, null, null, $2)", [S1, app]))
+          .toBe("no error");
+        expect(mine).toBeTruthy();
+        expect((await client.query("select entry_id from application_notes($1, $2) where on_record", [S1, app])).rows).toEqual([
+          { entry_id: note },
+        ]);
+        await as(ADM);
+        expect(await ids("select id from record_notes")).toEqual([note]);
+        await as(TPRI);
+        expect(await noteHint({ student: null, application: app })).toBe("memory_out_of_reach");
+        expect(await hintFrom("select remember($1, gen_random_uuid(), 'staff', 'note', 'x', null, null, null, null, $2)", [S1, app]))
+          .toBe("memory_out_of_reach");
+        expect(await ids("select id from record_notes")).toEqual([]);
+        expect((await client.query("select * from application_notes($1, $2)", [S1, app])).rows).toEqual([]);
+      });
+    });
+
+    it("place_as_of and child_timeline: a child's place on a day and story by date, for those who may read the child", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        await noteForRecord();
+        for (const uid of [P1, TPRI, GPAR]) {
+          await as(uid);
+          const place = await client.query<{ section_id: string }>(`select section_id from place_as_of($1, $2, ${TODAY})`, [
+            S1,
+            s.stuPriA,
+          ]);
+          expect(place.rows, uid).toEqual([{ section_id: s.secPriA }]);
+        }
+        await as(P1);
+        expect((await client.query("select * from place_as_of($1, $2, '2020-01-01')", [S1, s.stuPriA])).rows).toEqual([]);
+        const story = (await client.query<{ what: string }>("select what from child_timeline($1, $2)", [S1, s.stuPriA])).rows.map(
+          (r) => r.what,
+        );
+        expect(story).toEqual(expect.arrayContaining(["admitted", "placed", "note_on_record"]));
+        for (const uid of [TSEC, GPAR, P2, ADM]) {
+          await as(uid);
+          expect((await client.query("select * from child_timeline($1, $2)", [S1, s.stuPriA])).rows, uid).toEqual([]);
+        }
+        for (const uid of [TSEC, GPAR2, P2]) {
+          await as(uid);
+          expect((await client.query(`select * from place_as_of($1, $2, ${TODAY})`, [S1, s.stuPriA])).rows, uid).toEqual([]);
+        }
+      });
+    });
+
+    it("nobody signed in reaches memory or its functions", async () => {
+      const someone = "00000000-0000-0000-0000-000000000000";
+      for (const sql of [
+        "select * from personal_memory",
+        "select * from record_notes",
+        "select children_i_may_read()",
+        `select remember('${S1}', gen_random_uuid(), 'staff', 'note', 'x')`,
+        `select correct_memory('${someone}', gen_random_uuid(), 'x')`,
+        `select close_memory('${someone}', null)`,
+        `select memory_done('${someone}', true)`,
+        `select forget_memory('${someone}')`,
+        `select note_for_record('${S1}', gen_random_uuid(), 'x', null, '${someone}')`,
+        `select correct_record_note('${someone}', gen_random_uuid(), 'x')`,
+        `select close_record_note('${someone}', null)`,
+        `select remove_record_note('${someone}')`,
+        `select memory_copy_made('${someone}', 'failed')`,
+        `select * from my_memory_list('${S1}', 'staff')`,
+        `select * from memory_about('${S1}', '${someone}')`,
+        `select * from application_notes('${S1}', '${someone}')`,
+        `select * from place_as_of('${S1}', '${someone}', current_date)`,
+        `select * from child_timeline('${S1}', '${someone}')`,
+      ]) {
+        await client.query("begin");
+        try {
+          await client.query("set local role anon");
+          await expect(client.query(sql), sql).rejects.toThrow(/permission denied/i);
+        } finally {
+          await client.query("rollback");
+        }
+      }
+    });
+
+    it("the screens' functions are for signed-in people only; the guard and checks are no one's to call", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "children_i_may_read()",
+        "memory_side_open(uuid,text)",
+        "remember(uuid,uuid,text,text,text,date,date,uuid,uuid,uuid,uuid,text)",
+        "correct_memory(uuid,uuid,text,date,date)",
+        "close_memory(uuid,date)",
+        "memory_done(uuid,boolean)",
+        "forget_memory(uuid)",
+        "note_for_record(uuid,uuid,text,date,uuid,uuid,text)",
+        "correct_record_note(uuid,uuid,text,date)",
+        "close_record_note(uuid,date)",
+        "remove_record_note(uuid)",
+        "memory_copy_made(uuid,text,text,text[])",
+        "my_memory_list(uuid,text,boolean)",
+        "memory_about(uuid,uuid)",
+        "application_notes(uuid,uuid)",
+        "place_as_of(uuid,uuid,date)",
+        "child_timeline(uuid,uuid)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+      for (const fn of [
+        "memory_rows_guard()",
+        "memory_text_checks(text,date)",
+        "memory_about_checks(uuid,text,uuid,uuid,uuid,uuid)",
+        "memory_current_for_owner(uuid)",
+        "record_note_checks(uuid,uuid,uuid)",
+        "record_note_current_for_writer(uuid)",
+      ]) {
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
