@@ -80,6 +80,7 @@
     "20261030150000_remarks_tick_in_default_kinds.sql": "sha256:e206b04c8f37d51a2191ba83e5e3c4bf29fe7c64a23892efa4b5b758cbf91055",
     "20261030160000_parent_calendar_narrowing.sql": "sha256:2603ac8cbccef9801f9e2db66ff07602001823685a864f5bb3c530db4b2bc036",
     "20261030210000_import_records.sql": "sha256:2f29262189c9a561dfa5c4e155348fbace209db024e668b990a19816c2229777",
-    "20261030220000_result_sections_i_see.sql": "sha256:a5be0180e83317a53f623aa67f264f0c13b7883cd0adfb4847c78ccb94a74bf3"
+    "20261030220000_result_sections_i_see.sql": "sha256:a5be0180e83317a53f623aa67f264f0c13b7883cd0adfb4847c78ccb94a74bf3",
+    "20261031130000_notices_sender_by_staff.sql": "sha256:380e429cff72b6b79fa7ace0a3c0e1b85746d0b7dcfc6c52049dd90a482bf15f"
   }
 }
