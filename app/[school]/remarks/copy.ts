@@ -1,0 +1,150 @@
+/**
+ * The words of Remarks (app/[school]/remarks) and of its actions
+ * (app/actions/remarks.ts), in one place: the picker that asks whose remarks
+ * to write, a class's list with who has a remark, the write box with the
+ * "About the child" panel, the Class teacher's list and Share, and the
+ * Remarks part of a child's page and of Your Class (step 1's remarks flow;
+ * the owner, 30 October 2026).
+ *
+ * "Class" is the everyday word a teacher uses for 8-B, as in Your Class and
+ * Marks. Plain apostrophes, sentence case, no exclamation marks, English
+ * only.
+ */
+
+import { formatDate } from "@/lib/dates";
+
+/** The most a remark holds (remarks_body_check): about 300 words. */
+export const REMARK_MAX = 2000;
+
+const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString("en-IN")} ${many}`);
+
+export const REMARKS_COPY = {
+  title: "Remarks",
+  tabTitle: "Remarks — Rahat",
+  question: "Whose remarks do you want to write?",
+  yourClass: "Your Class",
+  yourClassLabel: (label: string) => `${label} (your Class)`,
+  yourClassHint: "Your remark about each child as a whole, what the subject teachers have written, and sharing them after the meeting.",
+  yourTeaching: "Your teaching",
+  yourTeachingHint: "A remark about each child for the subject you teach them.",
+  nothing: "You don't teach a class or look after one today.",
+  nothingHint: "You can still write a remark about a child from their page under Students.",
+  written: (n: number, total: number) => `${n} of ${total} written`,
+  back: "Remarks",
+
+  status: { written: "Written", notYet: "Not written yet" },
+  write: "Write",
+  change: "Change",
+  dash: "—",
+
+  group: {
+    tabTitle: (label: string) => `Remarks, ${label} — Rahat`,
+    hint: "One remark for each child, for the next parent-teacher meeting. You can change yours until the Class teacher shares them after the meeting.",
+    none: "No children are in this class today.",
+    columns: { roll: "Roll no.", child: "Child", remark: "Your remark" },
+  },
+
+  section: {
+    tabTitle: (label: string) => `Remarks, ${label} — Rahat`,
+    title: (label: string) => `Remarks, ${label} (your Class)`,
+    hint: "Your remark about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.",
+    none: "No children are in your Class today.",
+    columns: { roll: "Roll no.", child: "Child", yours: "Your remark", subjects: "Subject teachers" },
+    subjectsWritten: (names: string) => `Written: ${names}`,
+    subjectsNotYet: (names: string) => `Not yet: ${names}`,
+    noSubjects: "None yet",
+  },
+
+  share: {
+    heading: "After the parent-teacher meeting",
+    ready: (remarks: number, children: number) =>
+      `${count(remarks, "remark", "remarks")} about ${count(children, "child", "children")} ready to share.`,
+    none: "No remarks are waiting to be shared.",
+    hint: "Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty.",
+    button: "Share this meeting's remarks with families",
+    question: (remarks: number) =>
+      `Share ${count(remarks, "remark", "remarks")} with families? Once shared, these remarks can't be changed or taken back.`,
+    confirm: "Share them",
+    sharing: "Sharing…",
+    cancel: "Cancel",
+    done: (n: number) =>
+      n === 0 ? "There was nothing left to share." : `${count(n, "remark", "remarks")} shared. They're kept as they are from now on, and the next round starts empty.`,
+  },
+
+  writer: {
+    tabTitle: (name: string) => `Remark about ${name} — Rahat`,
+    title: (name: string) => `Remark about ${name}`,
+    whole: "As a whole",
+    which: "Which remark",
+    label: (first: string, subject: string | null) => (subject ? `Your ${subject} remark about ${first}` : `Your remark about ${first} as a whole`),
+    hint: "Strengths, what to work on, and how home can help.",
+    characters: (n: number) => `${n.toLocaleString("en-IN")} of ${REMARK_MAX.toLocaleString("en-IN")} characters`,
+    keep: "You can change it until the Class teacher shares the meeting's remarks.",
+    save: "Save",
+    saving: "Saving…",
+    remove: "Delete",
+    removeAria: "Delete this remark",
+    removeQuestion: "Delete this remark? It hasn't been shared, so nobody else will see it again.",
+    removeConfirm: "Delete it",
+    removing: "Deleting…",
+    cancel: "Cancel",
+    notYours: "You don't write remarks about this child.",
+    notYoursHint: "A teacher writes remarks about the children they teach or look after.",
+    backTo: { list: "Back to the list", child: "Back to the child's page", yourClass: "Your Class", remarks: "Remarks" },
+  },
+
+  about: {
+    heading: (first: string) => `About ${first}`,
+    hint: "To jog your memory: the child compared only with themselves, never with other children.",
+    results: "Results",
+    resultsYours: "In the subjects you teach this child.",
+    noResults: "No published results yet.",
+    mark: (got: string, outOf: string) => `${got} of ${outOf}`,
+    absent: "Absent",
+    attendance: "Attendance this year",
+    attendanceCounts: (c: { present: number; absent: number; onLeave: number }) =>
+      `Present ${count(c.present, "day", "days")}, away ${count(c.absent, "day", "days")}, on leave ${count(c.onLeave, "day", "days")}.`,
+    stretch: (from: string, to: string, days: number) => `Away ${formatDate(from)} to ${formatDate(to)} (${days} school days)`,
+    noAttendance: "No register has been taken for this child this year yet.",
+    earlier: "What you wrote before",
+    noEarlier: "Nothing of yours has been shared about this child yet.",
+    sharedOn: (iso: string) => `Shared ${formatDate(iso.slice(0, 10))}`,
+    family: "Brothers and sisters at school",
+    sibling: (name: string, label: string | null) => (label ? `${name}, ${label}` : name),
+  },
+
+  child: {
+    heading: "Remarks",
+    write: "Write a remark",
+    open: "Not shared yet",
+    openHint: "For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.",
+    sharedOn: (iso: string) => `Shared after the meeting, ${formatDate(iso.slice(0, 10))}`,
+    whole: "About the child as a whole",
+    by: (name: string, subject: string | null) => (subject ? `${name}, ${subject}` : name),
+    change: "Change",
+    none: "No remarks yet.",
+  },
+
+  yourClassPart: {
+    heading: "Remarks",
+    hint: "For the next parent-teacher meeting.",
+    yours: (mine: number, total: number) => `Your remark about the child as a whole: ${mine} of ${total} written`,
+    others: (n: number) => `From subject teachers: ${count(n, "remark", "remarks")} so far`,
+    open: "Open remarks",
+  },
+
+  refusals: {
+    signIn: "Sign in again.",
+    tryAgain: "Couldn't reach Rahat just now. Try again.",
+    notYours: "You don't write remarks about this child.",
+    notYourRemark: "This isn't a remark you wrote, or it has been deleted. Open the list again.",
+    empty: "Write the remark first.",
+    tooLong: `A remark is up to ${REMARK_MAX.toLocaleString("en-IN")} characters. Shorten it a little.`,
+    rank: (phrase: string) => `A remark never says where a child stands in the class. Reword "${phrase}".`,
+    subject: "You don't teach this child that subject today.",
+    exists: "You've already written this remark. Open it from the list to change it.",
+    shared: "This remark has been shared, so it can't be changed or deleted.",
+    notClassTeacher: "Only the Class teacher of this class shares its remarks.",
+    couldntSave: "Couldn't save just now. Try again.",
+  },
+} as const;

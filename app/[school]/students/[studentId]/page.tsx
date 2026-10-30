@@ -15,6 +15,8 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import ChildMarks from "../../marks/ChildMarks";
 import { readChildResults } from "../../marks/results";
+import ChildRemarks from "../../remarks/ChildRemarks";
+import { readChildRemarks } from "../../remarks/read";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
 
 export const metadata = { title: "Student — Rahat" };
@@ -50,6 +52,12 @@ export const metadata = { title: "Student — Rahat" };
  * teachers, the principal, office and counsellor. The part is left out when
  * there is nothing the person may see, so it never says "none" to someone
  * who simply cannot see them.
+ *
+ * Remarks: the remarks about the child the person may read (the table rule
+ * on remarks: the writer's own and, for the child's Class teacher, every one
+ * not shared yet; once shared, whoever sees the child's details and the
+ * admin), with "Write a remark" for whoever writes remarks about the child
+ * (step 1's remarks flow).
  *
  * Not shown: the hidden primary/secondary split, which is an internal access
  * rule, not a fact about the child (issue #84).
@@ -111,7 +119,7 @@ export default async function StudentRecordPage({
   if (!student) notFound();
 
   const isAdmin = isAdminRole(actor.role);
-  const [settings, codes, record, place, results] = await Promise.all([
+  const [settings, codes, record, place, results, remarks] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -126,6 +134,7 @@ export default async function StudentRecordPage({
       .limit(1)
       .maybeSingle(),
     readChildResults(actor, studentId),
+    readChildRemarks(actor, studentId),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -268,6 +277,8 @@ export default async function StudentRecordPage({
         ) : null}
 
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}
+
+        <ChildRemarks school={school} studentId={studentId} remarks={remarks} writes={codes.includes("remarks.write")} />
 
         {hidden ? (
           <p className="mt-10 max-w-[70ch] text-[15px] leading-[1.55] text-muted">
