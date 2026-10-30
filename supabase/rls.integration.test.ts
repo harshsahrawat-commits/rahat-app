@@ -10978,6 +10978,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("an exemption that ends gives the whole-Section subject back from the next day", async () => {
+        await inTx(async (as) => {
+          await asPlacer(as);
+          const lines = async () =>
+            (
+              await client.query(
+                `select source, status, valid_from::text as f, valid_to::text as t from subject_enrollments
+                  where student_id = $1 and subject_id = $2 order by valid_from, source desc`,
+                [s.stuPriA, s.subjS1],
+              )
+            ).rows;
+          const exempt = (from: string) =>
+            rowOf<{ id: string }>(
+              `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, status, valid_from)
+               values ($1, $2, $3, $4, 'chosen', 'exempt', $5) returning id`,
+              [S1, s.stuPriA, s.sess1, s.subjS1, from],
+            );
+          const end = (id: string, to: string) =>
+            hintFrom("update subject_enrollments set valid_to = $2 where id = $1", [id, to]);
+          // Exempt from English for June: back in 3-A's English group on 1 July.
+          expect(await end((await exempt("2026-06-01")).id, "2026-06-30")).toBe("no error");
+          // Exempt again from September to the session's last day: nothing comes back.
+          expect(await end((await exempt("2026-09-01")).id, "2027-03-31")).toBe("no error");
+          expect(await lines()).toEqual([
+            { source: "section_default", status: "active", f: "2026-04-01", t: "2026-05-31" },
+            { source: "chosen", status: "exempt", f: "2026-06-01", t: "2026-06-30" },
+            { source: "section_default", status: "active", f: "2026-07-01", t: "2026-08-31" },
+            { source: "chosen", status: "exempt", f: "2026-09-01", t: "2027-03-31" },
+          ]);
+        });
+      });
+
       it("closing a teaching group ends its memberships on that day", async () => {
         await inTx(async (as) => {
           await as(ADM);

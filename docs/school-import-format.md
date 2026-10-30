@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-10-30 at 6a836f2
+verified: 2026-10-30 at be887c6
 ---
 
 # The school import format
@@ -67,7 +67,7 @@ In the order the loader writes them. "Ref" means the id of a record of the named
 | `id` | The session's id |
 | `name` | As the school writes it, `2026-27` |
 | `starts_on`, `ends_on` | The first and last day |
-| `current` | `true` on the session that holds today; on at most one. Without it, the session holding the loading day is current |
+| `current` | `true` on the session that holds today; on at most one. Without it, the session holding the loading day is current, and each later run moves it with the loading day |
 | `terms` | A list of `{ "name": "Term I", "starts_on": ..., "ends_on": ... }`, inside the session and not overlapping |
 
 ### classes
@@ -151,9 +151,10 @@ their place, as on the screens.
 
 A child's subject beyond their Section's own: a second language, an elective, a practical batch,
 or an exemption. `id`, `child`, `session`, `subject`, `group` (refs; no group with `exempt`),
-`from`, `to`, `exempt` (`true` when the child does not take the subject). An exemption goes in
-while the place it starts in is still open, so the child leaves that subject's whole-Section group
-the day before it starts, also in a session that has ended; its own end follows the place's.
+`from`, `to`, `exempt` (`true` when the child does not take the subject). An exemption is
+replayed while the place it starts in is still open, also in a session that has ended: the child
+leaves that subject's whole-Section group the day before it starts and, if it ends before the
+place does, is back in the group the day after it ends.
 
 ### guardians
 
