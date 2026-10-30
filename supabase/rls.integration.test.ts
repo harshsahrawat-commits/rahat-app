@@ -13885,6 +13885,336 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("school calendar (20261030140000)", () => {
+    const EXM2 = "00000000-7272-7272-7272-000000000001"; // Teacher, made examination in-charge below
+    const WEEK = "select save_calendar_week($1, $2, $3) as id";
+    const DAYS = "select save_calendar_days($1, $2::jsonb, $3) as ids";
+    /** One calendar day as save_calendar_days takes it. */
+    const day = (o: Record<string, unknown> = {}) => ({
+      kind: "closed",
+      name: "Diwali break",
+      starts_on: "2026-11-06",
+      ends_on: "2026-11-10",
+      whole_school: true,
+      class_level_ids: [],
+      ...o,
+    });
+    /** Inside inTx: one row of one statement. */
+    const rowOf = async <T extends QueryResultRow>(sql: string, params: unknown[] = []) =>
+      one(await client.query<T>(sql, params));
+    /** Inside inTx, signed in as the admin: start the session's calendar. */
+    const startWeek = async (saturdays = "second_fourth_off") =>
+      (await rowOf<{ id: string }>(WEEK, [s.sess1, null, saturdays])).id;
+    /** Inside inTx, signed in: save days and hand back their ids. */
+    const saveDays = async (days: unknown[], file: string | null = null) =>
+      (await rowOf<{ ids: string[] }>(DAYS, [s.sess1, JSON.stringify(days), file])).ids;
+    const daysHint = (days: unknown, file: string | null = null) => hintFrom(DAYS, [s.sess1, JSON.stringify(days), file]);
+
+    it("only the school's admin starts and changes the calendar, the school's Saturdays first; the principal, a teacher, the office and another school are refused", async () => {
+      await inTx(async (as) => {
+        for (const uid of [P1, TPRI, OFF, CNS, P2, GPAR]) {
+          await as(uid);
+          expect(await hintFrom(WEEK, [s.sess1, null, "all"]), uid).toBe("calendar_not_allowed");
+          expect(await daysHint([day()]), uid).toBe("calendar_not_allowed");
+        }
+        await as(ADM);
+        expect(await hintFrom(WEEK, [s.sess2, null, "all"])).toBe("calendar_not_allowed");
+        expect(await daysHint([day()])).toBe("calendar_not_started");
+        expect(await hintFrom(WEEK, [s.sess1, s.lvl3, "none"])).toBe("calendar_not_started");
+        expect(await hintFrom(WEEK, [s.sess1, null, "alternate"])).toBe("calendar_saturdays");
+        const first = await startWeek("all");
+        const second = await startWeek("second_fourth_off");
+        expect(await hintFrom(WEEK, [s.sess1, s.lvlS2, "none"])).toBe("calendar_class_unknown");
+        const own = (await rowOf<{ id: string }>(WEEK, [s.sess1, s.lvl3, "none"])).id;
+        await as(null);
+        // The first week is kept, marked removed, beside the one that replaced it.
+        const weeks = await client.query<{ id: string; saturdays: string; removed: boolean; class_level_id: string | null }>(
+          "select id, saturdays, removed_at is not null as removed, class_level_id from calendar_weeks where session_id = $1 order by created_at, id",
+          [s.sess1],
+        );
+        expect(weeks.rows.find((w) => w.id === first)).toMatchObject({ saturdays: "all", removed: true });
+        expect(weeks.rows.find((w) => w.id === second)).toMatchObject({ saturdays: "second_fourth_off", removed: false });
+        expect(weeks.rows.find((w) => w.id === own)).toMatchObject({ saturdays: "none", removed: false, class_level_id: s.lvl3 });
+        expect((await rowOf<{ n: number }>("select count(*)::int as n from events where action = 'calendar.week_saved' and entity_id = $1", [s.sess1])).n).toBe(3);
+        await as(ADM);
+        expect(await hintFrom("select remove_calendar_week($1)", [second])).toBe("calendar_week_school");
+        expect(await hintFrom("select remove_calendar_week($1)", [first])).toBe("calendar_week_unknown");
+        await as(TPRI);
+        expect(await hintFrom("select remove_calendar_week($1)", [own])).toBe("calendar_not_allowed");
+        await as(ADM);
+        expect(await hintFrom("select remove_calendar_week($1)", [own])).toBe("no error");
+        await as(null);
+        expect((await rowOf<{ removed: boolean }>("select removed_at is not null as removed from calendar_weeks where id = $1", [own])).removed).toBe(true);
+      });
+    });
+
+    it("every day is checked (its kind, a name, dates inside the session, the whole school or named Classes of this school, an exam week's marks date) and a list saves all or nothing", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        await startWeek();
+        const cases: [unknown, string][] = [
+          [[], "calendar_days_list"],
+          [{ kind: "closed" }, "calendar_days_list"],
+          [["x"], "calendar_days_list"],
+          [[day({ kind: "vacation" })], "calendar_day_kind"],
+          [[day({ name: "   " })], "calendar_day_name"],
+          [[day({ name: "x".repeat(81) })], "calendar_day_name"],
+          [[day({ starts_on: "6 Nov" })], "calendar_day_dates"],
+          [[day({ ends_on: "2026-11-05" })], "calendar_day_dates"],
+          [[day({ starts_on: "2026-03-31", ends_on: "2026-04-02" })], "calendar_day_dates"],
+          [[day({ starts_on: "2027-03-30", ends_on: "2027-04-01" })], "calendar_day_dates"],
+          [[day({ whole_school: "yes" })], "calendar_day_classes"],
+          [[day({ whole_school: true, class_level_ids: [s.lvl3] })], "calendar_day_classes"],
+          [[day({ whole_school: false, class_level_ids: [] })], "calendar_day_classes"],
+          [[day({ whole_school: false, class_level_ids: [s.lvlS2] })], "calendar_day_classes"],
+          [[day({ whole_school: false, class_level_ids: ["not-a-class"] })], "calendar_day_classes"],
+          [[day({ marks_due_on: "2026-11-20" })], "calendar_marks_due"],
+          [[day({ kind: "exam", name: "Half-Yearly", marks_due_on: "2026-11-09" })], "calendar_marks_due"],
+          [[day({ kind: "exam", name: "Half-Yearly", marks_due_on: "2027-03-01" })], "calendar_marks_due"],
+          [[day({ replaces: randomUUID() })], "calendar_day_unknown"],
+        ];
+        for (const [days, hint] of cases) expect(await daysHint(days), JSON.stringify(days)).toBe(hint);
+        expect(await daysHint([day()], randomUUID())).toBe("calendar_file_unknown");
+        // One bad day in a list saves none of it.
+        expect(await daysHint([day(), day({ name: "Children's Day fair", kind: "event", starts_on: "2026-11-14", ends_on: "2026-11-14" }), day({ kind: "nope" })])).toBe("calendar_day_kind");
+        expect((await rowOf<{ n: number }>("select count(*)::int as n from calendar_days where session_id = $1", [s.sess1])).n).toBe(0);
+        const ids = await saveDays([
+          day(),
+          day({ kind: "exam", name: "Half-Yearly examinations", starts_on: "2026-09-14", ends_on: "2026-09-25", whole_school: false, class_level_ids: [s.lvl7, s.lvl3, s.lvl7], marks_due_on: "2026-10-10" }),
+          day({ kind: "open", name: "Working Saturday", starts_on: "2026-11-14", ends_on: "2026-11-14" }),
+        ]);
+        expect(ids).toHaveLength(3);
+        const exam = await rowOf<{ kind: string; marks_due_on: string; whole_school: boolean; created_by: string | null }>(
+          "select kind, marks_due_on::text, whole_school, created_by from calendar_days where id = $1",
+          [ids[1]],
+        );
+        expect(exam).toMatchObject({ kind: "exam", marks_due_on: "2026-10-10", whole_school: false });
+        expect(exam.created_by).not.toBeNull();
+        const classes = await client.query<{ class_level_id: string }>("select class_level_id from calendar_day_classes where day_id = $1 order by class_level_id", [ids[1]]);
+        expect(classes.rows.map((r) => r.class_level_id).sort()).toEqual([s.lvl3, s.lvl7].sort());
+        await as(null);
+        expect((await rowOf<{ n: number }>("select (payload->>'days')::int as n from events where action = 'calendar.days_saved' and entity_id = $1", [s.sess1])).n).toBe(3);
+      });
+    });
+
+    it("a change is a new day naming the one it replaces; a removed day is marked, never erased; no row changes for anyone, the owner included, and nobody signed in writes the tables", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        await startWeek();
+        const [ptm] = await saveDays([day({ kind: "ptm", name: "PTM", starts_on: "2026-11-21", ends_on: "2026-11-21" })]);
+        const [moved] = await saveDays([day({ kind: "ptm", name: "PTM", starts_on: "2026-11-28", ends_on: "2026-11-28", replaces: ptm })]);
+        expect(await daysHint([day({ replaces: ptm })])).toBe("calendar_day_unknown");
+        expect(await hintFrom("select remove_calendar_day($1)", [ptm])).toBe("calendar_day_unknown");
+        await as(TPRI);
+        expect(await hintFrom("select remove_calendar_day($1)", [moved])).toBe("calendar_not_allowed");
+        await as(ADM);
+        expect(await hintFrom("select remove_calendar_day($1)", [moved])).toBe("no error");
+        await as(null);
+        const rows = await client.query<{ id: string; replaces_id: string | null; removed: boolean }>(
+          "select id, replaces_id, removed_at is not null as removed from calendar_days where session_id = $1",
+          [s.sess1],
+        );
+        expect(rows.rows.find((r) => r.id === ptm)).toMatchObject({ removed: true, replaces_id: null });
+        expect(rows.rows.find((r) => r.id === moved)).toMatchObject({ removed: true, replaces_id: ptm });
+        // The owner connection cannot rewrite or un-remove a day, or change a week.
+        expect((await attempt("update calendar_days set name = 'Parents meeting' where id = $1", [ptm]))?.hint).toBe("calendar_row_fixed");
+        expect((await attempt("update calendar_days set removed_at = null, removed_by = null where id = $1", [ptm]))?.hint).toBe("calendar_row_fixed");
+        expect((await attempt("update calendar_weeks set saturdays = 'all' where session_id = $1", [s.sess1]))?.hint).toBe("calendar_row_fixed");
+        for (const uid of [ADM, P1, TPRI]) {
+          await as(uid);
+          expect((await attempt("update calendar_days set name = 'x' where id = $1", [ptm]))?.message, uid).toMatch(/permission denied/i);
+          expect((await attempt("delete from calendar_days where id = $1", [ptm]))?.message, uid).toMatch(/permission denied/i);
+          expect(
+            (await attempt(
+              "insert into calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school) values ($1, $2, 'closed', 'x', '2026-12-25', '2026-12-25', true)",
+              [S1, s.sess1],
+            ))?.message,
+            uid,
+          ).toMatch(/permission denied/i);
+          expect((await attempt("insert into calendar_weeks (school_id, session_id, saturdays) values ($1, $2, 'all')", [S1, s.sess1]))?.message, uid).toMatch(/permission denied/i);
+          expect((await attempt("delete from calendar_day_classes"))?.message, uid).toMatch(/permission denied/i);
+        }
+      });
+    });
+
+    it("the examination in-charge, the principal and the admin set an exam week's marks date, which writes the week again with its Classes; a teacher, the office and another school do not", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await addStaff(EXM2, S1, "teacher", "exm2");
+        await as(ADM);
+        await startWeek();
+        const [exam, ptm] = await saveDays([
+          day({ kind: "exam", name: "Half-Yearly examinations", starts_on: "2026-09-14", ends_on: "2026-09-25", whole_school: false, class_level_ids: [s.lvl3] }),
+          day({ kind: "ptm", name: "PTM", starts_on: "2026-11-21", ends_on: "2026-11-21" }),
+        ]);
+        const SET = "select set_exam_marks_due($1, $2) as id";
+        for (const uid of [TPRI, OFF, CNS, EXM2, P2, GPAR]) {
+          await as(uid);
+          expect(await hintFrom(SET, [exam, "2026-10-10"]), uid).toBe("calendar_not_allowed");
+        }
+        await as(null);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'examination_in_charge', '2026-04-01')`,
+          [S1, EXM2],
+        );
+        await as(EXM2);
+        expect(await hintFrom(SET, [ptm, "2026-11-30"])).toBe("calendar_not_exam");
+        expect(await hintFrom(SET, [exam, "2026-09-24"])).toBe("calendar_marks_due");
+        const set = (await rowOf<{ id: string }>(SET, [exam, "2026-10-10"])).id;
+        expect(await hintFrom(SET, [exam, "2026-10-12"])).toBe("calendar_day_unknown");
+        await as(P1);
+        const again = (await rowOf<{ id: string }>(SET, [set, "2026-10-12"])).id;
+        await as(ADM);
+        const cleared = (await rowOf<{ id: string }>(SET, [again, null])).id;
+        await as(null);
+        const row = await rowOf<{ marks_due_on: string | null; replaces_id: string; whole_school: boolean; name: string }>(
+          "select marks_due_on::text, replaces_id, whole_school, name from calendar_days where id = $1",
+          [again],
+        );
+        expect(row).toMatchObject({ marks_due_on: "2026-10-12", replaces_id: set, whole_school: false, name: "Half-Yearly examinations" });
+        expect((await rowOf<{ c: string }>("select class_level_id as c from calendar_day_classes where day_id = $1", [again])).c).toBe(s.lvl3);
+        expect((await rowOf<{ d: string | null }>("select marks_due_on::text as d from calendar_days where id = $1", [cleared])).d).toBeNull();
+        expect((await rowOf<{ n: number }>("select count(*)::int as n from calendar_days where kind = 'exam' and removed_at is null and session_id = $1", [s.sess1])).n).toBe(1);
+      });
+    });
+
+    it("the admin records only the planner pages that arrived in the session's folder and fit; days can name that upload", async () => {
+      await inTx(async (as) => {
+        const upload = "c0000000-0000-4000-8000-000000000001";
+        const folder = `${S1}/calendars/${s.sess1}/`;
+        const file = (name: string, type: string, size: number) =>
+          client.query("insert into storage.objects (bucket_id, name, metadata) values ('school-guides', $1, $2)", [
+            name,
+            JSON.stringify({ mimetype: type, size }),
+          ]);
+        await as(null);
+        await file(`${folder}${upload}-1.pdf`, "application/pdf", 90000);
+        await file(`${folder}${upload}-2.png`, "image/png", 3000);
+        await file(`${folder}${upload}-4.png`, "image/png", 3000); // beyond three pages
+        await file(`${folder}${upload}-3.pdf`, "application/pdf", 10485761); // over 10 MB
+        await file(`${S1}/calendars/${s.sess2}/${upload}-3.jpg`, "image/jpeg", 3000); // another session's folder
+        const REC = "select record_calendar_file($1, $2) as n";
+        for (const uid of [P1, TPRI, OFF, P2]) {
+          await as(uid);
+          expect(await hintFrom(REC, [s.sess1, upload]), uid).toBe("calendar_not_allowed");
+        }
+        await as(ADM);
+        expect((await rowOf<{ n: number }>(REC, [s.sess1, upload])).n).toBe(2);
+        expect((await rowOf<{ n: number }>(REC, [s.sess1, upload])).n).toBe(2);
+        expect(await hintFrom(REC, [s.sess1, randomUUID()])).toBe("calendar_file_empty");
+        await startWeek();
+        const [read] = await saveDays([day()], upload);
+        await as(null);
+        expect((await rowOf<{ f: string }>("select source_file_id as f from calendar_days where id = $1", [read])).f).toBe(upload);
+        expect((await rowOf<{ n: number }>("select count(*)::int as n from events where action = 'calendar.file_uploaded'")).n).toBe(1);
+        expect((await attempt("update calendar_files set size_bytes = 1 where file_id = $1", [upload]))?.hint).toBe("calendar_row_fixed");
+      });
+    });
+
+    it("the school's staff read the whole calendar; another school's staff and parents read none of its tables; anon reads nothing", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        await startWeek();
+        const [closed] = await saveDays([day({ whole_school: false, class_level_ids: [s.lvl7] })]);
+        await rowOf("select announce_calendar_change($1, 'School is closed for Class VII on Fri, 6 Nov 2026: Diwali break') as id", [closed]);
+        expect((await rowOf<{ what: string }>("select what from calendar_announcements where day_id = $1", [closed])).what).toMatch(/Diwali break$/);
+        const tables = ["calendar_weeks", "calendar_days", "calendar_day_classes", "calendar_announcements"];
+        for (const uid of [ADM, P1, TPRI, OFF, CNS]) {
+          await as(uid);
+          for (const table of tables) {
+            expect((await client.query(`select 1 from ${table}`)).rowCount, `${uid} ${table}`).toBeGreaterThan(0);
+          }
+        }
+        for (const uid of [P2, GPAR, GPAR2, PAR]) {
+          await as(uid);
+          for (const table of [...tables, "calendar_files"]) {
+            expect((await client.query(`select 1 from ${table}`)).rowCount, `${uid} ${table}`).toBe(0);
+          }
+        }
+        await as(null);
+        await client.query("set local role anon");
+        for (const table of [...tables, "calendar_files"]) {
+          expect((await attempt(`select 1 from ${table}`))?.message, table).toMatch(/permission denied/i);
+        }
+      });
+    });
+
+    it("a confirmed parent reads their child's places, the week of the child's Class and the days for the whole school or that Class, and what the admin told families about them; never who added a day or the marks date", async () => {
+      await inTx(async (as) => {
+        const READ = "select place_from::text, kind, name, starts_on::text, saturdays from parent_child_calendar($1) order by kind, starts_on nulls first";
+        // Before the session has a calendar: the place alone.
+        await as(GPAR);
+        expect((await client.query(READ, [s.stuPriA])).rows).toEqual([
+          { place_from: "2026-04-01", kind: "place", name: null, starts_on: null, saturdays: null },
+        ]);
+        await as(ADM);
+        await startWeek("second_fourth_off");
+        await rowOf(WEEK, [s.sess1, s.lvl3, "none"]);
+        const [diwali, seventh, exam] = await saveDays([
+          day(),
+          day({ name: "Study leave", starts_on: "2027-02-01", ends_on: "2027-03-31", whole_school: false, class_level_ids: [s.lvl7] }),
+          day({ kind: "exam", name: "Half-Yearly examinations", starts_on: "2026-09-14", ends_on: "2026-09-25", whole_school: false, class_level_ids: [s.lvl3], marks_due_on: "2026-10-10" }),
+        ]);
+        expect(await hintFrom("select announce_calendar_change($1, $2)", [diwali, "   "])).toBe("calendar_announcement");
+        await as(P1);
+        expect(await hintFrom("select announce_calendar_change($1, $2)", [diwali, "School is closed"])).toBe("calendar_not_allowed");
+        await as(ADM);
+        await rowOf("select announce_calendar_change($1, $2) as id", [diwali, "School is closed from Fri, 6 Nov 2026 to Tue, 10 Nov 2026: Diwali break"]);
+        await rowOf("select announce_calendar_change($1, $2) as id", [seventh, "Class VII is on study leave from 1 Feb 2027"]);
+        await as(GPAR);
+        const rows = (await client.query(READ, [s.stuPriA])).rows;
+        expect(rows).toEqual([
+          { place_from: "2026-04-01", kind: "closed", name: "Diwali break", starts_on: "2026-11-06", saturdays: null },
+          { place_from: "2026-04-01", kind: "exam", name: "Half-Yearly examinations", starts_on: "2026-09-14", saturdays: null },
+          { place_from: "2026-04-01", kind: "place", name: null, starts_on: null, saturdays: null },
+          { place_from: "2026-04-01", kind: "week", name: null, starts_on: null, saturdays: "none" },
+        ]);
+        const columns = (await client.query("select * from parent_child_calendar($1) limit 1", [s.stuPriA])).fields.map((f) => f.name);
+        expect(columns).not.toContain("marks_due_on");
+        expect(columns).not.toContain("created_by");
+        expect((await client.query("select what from parent_child_calendar_news($1)", [s.stuPriA])).rows).toEqual([
+          { what: "School is closed from Fri, 6 Nov 2026 to Tue, 10 Nov 2026: Diwali break" },
+        ]);
+        // Another family's child, an unconfirmed link and staff read nothing through it.
+        expect((await client.query(READ, [s.stuSec])).rowCount).toBe(0);
+        for (const uid of [GPAR3, TPRI, ADM, P2]) {
+          await as(uid);
+          expect((await client.query(READ, [s.stuSec])).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from parent_child_calendar_news($1)", [s.stuPriA])).rowCount, uid).toBe(0);
+        }
+        // A removed day leaves the parent's calendar.
+        await as(ADM);
+        await client.query("select remove_calendar_day($1)", [exam]);
+        await as(GPAR);
+        expect((await client.query(READ, [s.stuPriA])).rows.map((r) => r.kind)).toEqual(["closed", "place", "week"]);
+      });
+    });
+
+    it("the screens' functions are for signed-in people only; the guard and the checks are no one's to call", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "save_calendar_week(uuid,uuid,text)",
+        "remove_calendar_week(uuid)",
+        "save_calendar_days(uuid,jsonb,uuid)",
+        "remove_calendar_day(uuid)",
+        "set_exam_marks_due(uuid,date)",
+        "record_calendar_file(uuid,uuid)",
+        "announce_calendar_change(uuid,text)",
+        "parent_child_calendar(uuid)",
+        "parent_child_calendar_news(uuid)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+      for (const fn of ["calendar_row_guard()", "calendar_session_for_admin(uuid)", "calendar_started(uuid)"]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
 
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
