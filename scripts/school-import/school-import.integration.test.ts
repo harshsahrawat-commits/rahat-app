@@ -130,7 +130,14 @@ dbDescribe("school:import", () => {
       const lines = readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.stringify(change(JSON.parse(l))));
       writeFileSync(path, lines.join("\n") + "\n");
     };
-    return { dir, edit };
+    /** Add records of one kind, and count them in the manifest. */
+    const add = (kind: string, records: Record<string, unknown>[]) => {
+      appendFileSync(join(dir, `${kind}.jsonl`), records.map((r) => JSON.stringify(r) + "\n").join(""));
+      const m = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+      m.files[kind] += records.length;
+      writeFileSync(join(dir, "package.json"), JSON.stringify(m));
+    };
+    return { dir, edit, add };
   };
 
   beforeAll(async () => {
@@ -352,23 +359,15 @@ dbDescribe("school:import", () => {
   });
 
   it("keeps the order of days across loading days: the current session, exemptions before their place ends, a mark with its test's publishing", async () => {
-    const { dir, edit } = copyOfMini("later-school");
+    const { dir, edit, add } = copyOfMini("later-school");
     // The package names no current session: the loading day's is current.
     edit("sessions", (r) => ({ ...r, current: undefined }));
     // Kabir is exempt from EVS twice in 4-A: in November, and from 15 December to 15 January.
     const kabir = { child: "ch-04", session: "s25", subject: "evs", exempt: true };
-    appendFileSync(
-      join(dir, "subject_choices.jsonl"),
-      [
-        { id: "sc-ch-04-evs-1", ...kabir, from: "2025-11-01", to: "2025-11-30" },
-        { id: "sc-ch-04-evs-2", ...kabir, from: "2025-12-15", to: "2026-01-15" },
-      ]
-        .map((r) => JSON.stringify(r) + "\n")
-        .join(""),
-    );
-    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-    manifest.files.subject_choices += 2;
-    writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
+    add("subject_choices", [
+      { id: "sc-ch-04-evs-1", ...kabir, from: "2025-11-01", to: "2025-11-30" },
+      { id: "sc-ch-04-evs-2", ...kabir, from: "2025-12-15", to: "2026-01-15" },
+    ]);
     // The Hindi test of 28 October is published on 2 November, and its
     // marks do not say when they were given.
     edit("tests", (r) => (r.id === "tst-26-5-hin" ? { ...r, published_at: "2026-11-02T10:00:00+05:30", published_by: "st-t3" } : r));
@@ -416,6 +415,35 @@ dbDescribe("school:import", () => {
       iso(new Date("2026-11-02T10:00:00+05:30")),
       iso(new Date("2026-11-02T10:00:00+05:30")),
     ]);
+  });
+
+  it("ends an exemption in the Section the child moved to, over one loading day or several", async () => {
+    // Reyansh starts 2025-26 in 4-B, is exempt from EVS from June to August,
+    // and moves to 4-A on 15 July: EVS comes back in 4-A from 1 September.
+    const reyansh = [
+      { source: "section_default", status: "active", f: "2025-04-01", t: "2025-05-31" },
+      { source: "chosen", status: "exempt", f: "2025-06-01", t: "2025-08-31" },
+      { source: "section_default", status: "active", f: "2025-09-01", t: "2026-03-31" },
+      { source: "section_default", status: "active", f: "2026-04-01", t: null },
+    ];
+    for (const [n, days] of [[UP_TO], ["2025-07-01", UP_TO], ["2025-08-15", UP_TO]].entries()) {
+      const slug = `moving-school-${n}`;
+      const { dir, edit, add } = copyOfMini(slug);
+      add("sections", [{ id: "s25-4b", session: "s25", class: "c4", name: "B", capacity: 30 }]);
+      add("groups", [{ id: "g-s25-4b-evs", session: "s25", subject: "evs", kind: "whole_section", sections: ["s25-4b"] }]);
+      edit("places", (r) =>
+        r.id === "p-ch-06-25" ? { ...r, section: "s25-4b", to: "2025-07-14", ended_as: "section_changed" } : r,
+      );
+      add("places", [
+        { id: "p-ch-06-25-4a", child: "ch-06", section: "s25-4a", from: "2025-07-15", to: "2026-03-31", ended_as: "promoted", roll_no: "6" },
+      ]);
+      add("subject_choices", [
+        { id: "sc-ch-06-evs", child: "ch-06", session: "s25", subject: "evs", from: "2025-06-01", to: "2025-08-31", exempt: true },
+      ]);
+      const school = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]))).schoolId;
+      for (const upTo of days) expect((await importPackage(db, dir, { upTo })).problems).toEqual([]);
+      expect(await subjectLines(school, "Reyansh Mini", "EVS")).toEqual(reyansh);
+    }
   });
 
   it("keeps what a member of staff left out did waiting until they are in", async () => {
