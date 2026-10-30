@@ -72,12 +72,8 @@ export const PERMISSIONS = [
   // Class teacher's Section, the teaching groups a teacher teaches, and one
   // child's parents for anyone whose work reaches the child. Since migration
   // 20261029180000; notices to staff need no tick (notice_audiences()).
-  {
-    code: "notices.send",
-    sentence: "Send notices to parents.",
-    byReach: true,
-    notBuilt: "No screen sends notices yet.",
-  },
+  // Written on "Write a notice" (app/[school]/notices/new).
+  { code: "notices.send", sentence: "Send notices to parents.", byReach: true },
   // The paperwork pipeline these two belong to was parked on 2 October 2026
   // (#210): the screens are gone and the database grants no one its tables.
   {

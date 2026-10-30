@@ -5,8 +5,8 @@
  * staff home draws them (app/[school]/page.tsx): each heading always shows,
  * a quiet day is a muted tick and two words, and a list that could not be
  * read says so, never "All clear" (the owner, 29 October 2026). A child's
- * page shows that child's items; the family page shows every child's
- * (`studentId` left out).
+ * page shows that child's items, and a notice that reached them and a brother
+ * or sister too; the family page shows every child's (`studentId` left out).
  */
 
 import WaitingCard from "@/components/app/WaitingCard";
@@ -14,6 +14,7 @@ import InformationCard from "@/components/app/InformationCard";
 import QuietLine from "@/components/app/QuietLine";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import { BELL_COPY } from "@/lib/waiting/items";
+import { isAbout, type Whose } from "@/lib/parent/waiting";
 import { PARENT_COPY } from "./copy";
 import ListClearButton from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
@@ -24,8 +25,7 @@ const LINE = "mt-3 text-[18px] leading-[1.55]";
 
 export default function FamilyLists({ studentId }: { studentId?: string }) {
   const { lists } = useParentLists();
-  const mine = <T extends { studentId: string }>(items: T[]) =>
-    studentId ? items.filter((i) => i.studentId === studentId) : items;
+  const mine = <T extends Whose>(items: T[]) => (studentId ? items.filter((i) => isAbout(i, studentId)) : items);
 
   const waiting = lists?.ok ? mine(lists.value.waiting) : [];
   const information = lists?.ok ? mine(lists.value.information) : [];

@@ -6,8 +6,8 @@
  * sides share (components/app/MenuFrame.tsx). Beside the Rahat name, the bell
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
- * places: Home, Students, and, for those who use them, Admissions and School
- * set-up. At the foot: My details, the parent side for someone who is both
+ * places: Home, Students, and, for those who use them, Notices, Admissions
+ * and School set-up. At the foot: My details, the parent side for someone who is both
  * (never the admin), then Sign out.
  *
  * Only the places a person can use appear, as in the header before it; the
@@ -15,7 +15,7 @@
  */
 
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, CircleUserRound, ClipboardList, House, Settings, Users } from "lucide-react";
+import { ArrowLeftRight, CircleUserRound, ClipboardList, House, Megaphone, Settings, Users } from "lucide-react";
 import Bell, { type BellInformation, type BellList } from "./Bell";
 import MenuFrame, { MenuLink } from "./MenuFrame";
 import { SIGN_OUT_COPY } from "./sign-out-copy";
@@ -29,6 +29,8 @@ type SideMenuProps = {
   isAdmin: boolean;
   /** The admin, or someone who holds "admit children": Admissions appears (docs/admissions.md, step 6). */
   runsAdmissions: boolean;
+  /** Someone who may write a notice to anyone (notice_audiences()): Notices appears. */
+  writesNotices: boolean;
   /** Also a parent of a child at a school using Rahat: the parent side appears (#202). */
   isParent: boolean;
   /** The menu was left collapsed on this computer. */
@@ -39,7 +41,17 @@ type SideMenuProps = {
   information: BellInformation | null;
 };
 
-export default function SideMenu({ name, school, isAdmin, runsAdmissions, isParent, startCollapsed, bell, information }: SideMenuProps) {
+export default function SideMenu({
+  name,
+  school,
+  isAdmin,
+  runsAdmissions,
+  writesNotices,
+  isParent,
+  startCollapsed,
+  bell,
+  information,
+}: SideMenuProps) {
   const place = currentPlace(usePathname() ?? "", school);
   return (
     <MenuFrame
@@ -55,6 +67,11 @@ export default function SideMenu({ name, school, isAdmin, runsAdmissions, isPare
           <li>
             <MenuLink href={`/${school}/students`} icon={Users} move="lean" label={MENU_COPY.students} current={place === "students"} />
           </li>
+          {writesNotices ? (
+            <li>
+              <MenuLink href={`/${school}/notices`} icon={Megaphone} move="call" label={MENU_COPY.notices} current={place === "notices"} />
+            </li>
+          ) : null}
           {runsAdmissions ? (
             <li>
               <MenuLink href={`/${school}/admissions`} icon={ClipboardList} move="tilt" label={MENU_COPY.admissions} current={place === "admissions"} />

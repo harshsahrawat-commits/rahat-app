@@ -55,7 +55,7 @@ const WORDS = path.join(ROOT, "docs/product-map/screens.json");
  * for, instead of "This page doesn't exist" (#228).
  */
 export const REFUSAL =
-  /this page is for (the school['’]s staff|the school['’]s admin|the staff who take this class['’]s attendance|the staff who admit children|the staff who run admissions)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;
+  /this page is for (the school['’]s staff|the school['’]s admin|the staff who take this class['’]s attendance|the staff who admit children|the staff who run admissions|the staff who send notices)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;
 
 /** The sample school of supabase/seed.sql, whose address every school screen is opened at. */
 export const SCHOOL = "dev-school";
@@ -255,9 +255,11 @@ async function findLink(page, address, pattern, prefer) {
  * a member of staff's own page from the Staff list (the sample teacher),
  * the teacher's own Section from their home page, the parent's child from
  * the parent pages, another child of the school from Students, an
- * application from the office's Applications, and a draw of lots from the
+ * application from the office's Applications, a draw of lots from the
  * office's Draws of lots when the data has one (the seed has none, so the
- * slips page is then opened without a draw).
+ * slips page is then opened without a draw), and a notice from the
+ * principal's Notices when they have sent one (the seed has none, so a
+ * notice's page is then opened for a notice that does not exist).
  */
 async function sampleIds(contexts, args) {
   const ids = {};
@@ -282,12 +284,23 @@ async function sampleIds(contexts, args) {
   ids.childId = straight
     ? straight[1]
     : (await findLink(parentPage, `${args.base}/parent`, /^\/parent\/children\/[0-9a-f-]{36}$/)).pick.split("/").pop();
+  // A notice sent to the family, if one is in their lists (the seed has none: send one first to see it).
+  await parentPage.goto(`${args.base}/parent/children/${ids.childId}`);
+  await settle(parentPage);
+  ids.parentNoticeAddress = await parentPage.$$eval("a[href^='/parent/notices/']", (as) =>
+    as.map((a) => a.getAttribute("href") ?? "").find((h) => /^\/parent\/notices\/[0-9a-f-]{36}$/.test(h)) ?? null,
+  );
   await parentPage.close();
   const principalPage = await open("principal");
   const students = await findLink(principalPage, `${args.base}/${SCHOOL}/students`, new RegExp(`^/${SCHOOL}/students/[0-9a-f-]{36}$`));
   const studentIds = students.all.map((h) => h.split("/").pop());
   ids.studentId = studentIds.includes(ids.childId) ? ids.childId : studentIds[0];
   ids.otherStudentId = studentIds.find((id) => id !== ids.childId);
+  await principalPage.goto(`${args.base}/${SCHOOL}/notices`);
+  await settle(principalPage);
+  ids.noticeAddress = await principalPage.$$eval("a[href*='/notices/']", (as) =>
+    as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/notices\/[0-9a-f-]{36}$/.test(h)) ?? null,
+  );
   await principalPage.close();
   const officePage = await open("office");
   // The application from a parent the school already has, so the Accept page shows its link.
@@ -309,6 +322,8 @@ function visitsFor(routes, ids) {
     "/[school]/admin/subjects/[classId]": ids.subjectsAddress,
     "/[school]/admin/staff/[staffId]": `/${SCHOOL}/admin/staff/${ids.staffId}`,
     "/[school]/admissions/entry-level/draws/slips": ids.slipsAddress ?? `/${SCHOOL}/admissions/entry-level/draws/slips`,
+    "/[school]/notices/[noticeId]": ids.noticeAddress ?? `/${SCHOOL}/notices/${NOWHERE}`,
+    "/parent/notices/[noticeId]": ids.parentNoticeAddress ?? `/parent/notices/${NOWHERE}`,
   };
   const fill = (route) =>
     sample[route] ??
@@ -336,8 +351,10 @@ function visitsFor(routes, ids) {
     ["/[school]/admissions/[applicationId]/accept", "no-such-application", `/${SCHOOL}/admissions/${NOWHERE}/accept`],
     ["/[school]/admissions/entry-level/draws/slips", "not-an-id", `/${SCHOOL}/admissions/entry-level/draws/slips?draw=not-an-id`],
     ["/[school]/admissions/entry-level/draws/slips", "no-such-draw", `/${SCHOOL}/admissions/entry-level/draws/slips?draw=${NOWHERE}`],
+    ["/[school]/notices/[noticeId]", "not-an-id", `/${SCHOOL}/notices/not-an-id`],
     ["/parent/children/[studentId]", "not-an-id", "/parent/children/not-an-id"],
     ["/parent/children/[studentId]", "not-their-child", `/parent/children/${ids.otherStudentId}`],
+    ["/parent/notices/[noticeId]", "not-an-id", "/parent/notices/not-an-id"],
   ];
   for (const [route, variant, address] of extra) visits.push({ route, variant, address, window: "desktop" });
   return visits;

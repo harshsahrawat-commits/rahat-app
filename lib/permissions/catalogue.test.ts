@@ -118,7 +118,6 @@ describe("the permission catalogue", () => {
     const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
     expect(notBuilt).toEqual([
       "pupils.place",
-      "notices.send",
       "documents.capture",
       "tasks.review",
       "reports.issue",

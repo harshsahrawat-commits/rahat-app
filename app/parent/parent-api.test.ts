@@ -9,7 +9,10 @@ import {
   fetchChildren,
   fetchGuide,
   fetchPending,
+  fetchNotice,
   fetchWaiting,
+  markNoticeDone,
+  replyToNotice,
 } from "./parent-api";
 
 /**
@@ -227,5 +230,38 @@ describe("the parent's two lists", () => {
     expect(calls[0]!.url).toBe("/api/parent/cleared");
     expect(lastInit().method).toBe("POST");
     expect(JSON.parse(String(lastInit().body))).toEqual({ schoolId: "s1", key: "absent:c1:2026-10-29" });
+  });
+});
+
+describe("a notice the school sent the family", () => {
+  it("asks /api/parent/notices/<id> for it, escaping the id", async () => {
+    const notice = { id: "n1", title: "Sports day", children: [{ id: "c1", name: "Riya Sharma" }] };
+    respond({ ok: true, notice });
+    expect(await fetchNotice("n1")).toEqual({ ok: true, value: notice });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1");
+    expect(lastInit().cache).toBe("no-store");
+    await fetchNotice("../children");
+    expect(calls[1]!.url).toBe("/api/parent/notices/..%2Fchildren");
+  });
+
+  it("hands back the endpoint's refusal unchanged", async () => {
+    respond({ ok: false, error: "That notice wasn't sent to your family." }, 404);
+    expect(await fetchNotice("n1")).toEqual({ ok: false, error: "That notice wasn't sent to your family." });
+  });
+
+  it("posts the family's reply to the notice's own endpoint", async () => {
+    respond({ ok: true });
+    expect(await replyToNotice("n1", "We'll come.")).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1/reply");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ text: "We'll come." });
+  });
+
+  it("posts Done or I know to the notice's own endpoint, naming no child", async () => {
+    respond({ ok: true });
+    expect(await markNoticeDone("n1")).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/notices/n1/done");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual({});
   });
 });

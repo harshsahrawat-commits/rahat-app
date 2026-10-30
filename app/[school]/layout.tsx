@@ -157,15 +157,21 @@ export default async function SchoolLayout({
   // The side menu shows the person's name, and the parent side to someone who
   // is also a parent (never the admin). A failed read of either only leaves
   // the menu plainer; the page is not stopped for it.
-  const [me, family, codes] = await Promise.all([
+  const [me, family, codes, audiences] = await Promise.all([
     supabase.from("staff").select("full_name").eq("school_id", found.id).eq("user_id", user.id).maybeSingle(),
     isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children": they get the menu's Admissions row. A failed
     // read only leaves the row out.
     isAdmin ? Promise.resolve(null) : supabase.rpc("my_codes", { s: found.id }),
+    // Notices (docs/build-plan.md, decision 6) are for whoever may write one
+    // to anyone: the database's own answer, notice_audiences(), since a head
+    // of department writes to their subject's teachers with no tick. A
+    // failed read only leaves the row out.
+    supabase.rpc("notice_audiences", { s: found.id }),
   ]);
   const runsAdmissions = isAdmin || Boolean(codes && !codes.error && (codes.data ?? []).includes("pupils.admit"));
+  const writesNotices = !audiences.error && (audiences.data ?? []).length > 0;
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
@@ -189,6 +195,7 @@ export default async function SchoolLayout({
         school={school}
         isAdmin={isAdmin}
         runsAdmissions={runsAdmissions}
+        writesNotices={writesNotices}
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
         startCollapsed={startCollapsed}
         bell={waiting}
