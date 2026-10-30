@@ -823,9 +823,10 @@ const MARKS_SQL = `
  * Write a batch of register lines or marks in one statement; if a row is
  * refused, write the batch again one row at a time to find it.
  * @param {Load} L @param {string} kind @param {string} sql
- * @param {Array<{ key: string, row: unknown[] }>} batch
+ * @param {Array<{ key: string, row: unknown[], test?: string }>} batch
+ * @param {(b: { key: string, row: unknown[], test?: string }) => void} [refused]  told of each row left out
  */
-async function writeBatch(L, kind, sql, batch) {
+async function writeBatch(L, kind, sql, batch, refused) {
   if (batch.length === 0) return;
   const t = L.tally(kind);
   const columns = (/** @type {Array<{ row: unknown[] }>} */ rows) => rows[0].row.map((_, i) => rows.map((b) => b.row[i]));
@@ -850,6 +851,7 @@ async function writeBatch(L, kind, sql, batch) {
         if (!isDbError(err)) throw err;
         await L.db.query("rollback to savepoint one");
         L.leaveOut(kind, b.key, err);
+        refused?.(b);
       }
     }
     await L.db.query("commit");
@@ -950,6 +952,11 @@ async function loadTests(L) {
     },
   });
 
+  // A test with a mark left out stays unpublished, so the mark can still be
+  // given once the package is put right: a published test takes no new mark
+  // (marks_published_guard). Its publishing waits for the run that loads it.
+  /** @type {Set<string>} */
+  const markLeftOut = new Set();
   if ("marks" in L.files) {
     const kind = "marks";
     const t = L.tally(kind);
@@ -960,8 +967,9 @@ async function loadTests(L) {
         (m) => m.k,
       ),
     );
-    /** @type {Array<{ key: string, row: unknown[] }>} */
+    /** @type {Array<{ key: string, row: unknown[], test: string }>} */
     let batch = [];
+    const refused = (/** @type {{ test?: string }} */ b) => markLeftOut.add(/** @type {string} */ (b.test));
     for await (const { record: r } of readRecords(L.dir, kind)) {
       const key = `${r.test} ${r.child}`;
       const test = testById.get(r.test);
@@ -973,6 +981,7 @@ async function loadTests(L) {
       const student = L.ref("children", r.child);
       if (!assessment || !student) {
         L.leaveOut(kind, key, new LoadProblem(!assessment ? `test ${r.test} was not loaded` : `child ${r.child} was not loaded`));
+        markLeftOut.add(r.test);
         continue;
       }
       if (have.has(`${assessment} ${student}`)) {
@@ -982,13 +991,14 @@ async function loadTests(L) {
       batch.push({
         key,
         row: [assessment, student, r.absent ? null : (r.marks ?? null), r.absent ? "absent" : "submitted", r.note ?? null, r.given_at ?? markMoment(test)],
+        test: r.test,
       });
       if (batch.length >= BATCH) {
-        await writeBatch(L, kind, MARKS_SQL, batch);
+        await writeBatch(L, kind, MARKS_SQL, batch, refused);
         batch = [];
       }
     }
-    await writeBatch(L, kind, MARKS_SQL, batch);
+    await writeBatch(L, kind, MARKS_SQL, batch, refused);
   }
 
   // Each test's publishing, sharing and corrections, in the order they
@@ -1009,6 +1019,7 @@ async function loadTests(L) {
     "releases",
     tests.filter((r) => L.ref("tests", r.id)),
     {
+      waits: (r) => markLeftOut.has(r.id),
       write: async (r) => {
         const id = /** @type {string} */ (L.ref("tests", r.id));
         const now = (await one(L, "select published_at is not null as published, shared_with_parents_at is not null as shared from public.assessments where id = $1", [id]));

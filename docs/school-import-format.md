@@ -259,7 +259,9 @@ after the parent-teacher meeting).
   ended, a group closes once its teachers and children are in. Every table's rules and guards
   apply to every row (a place inside its session, a mark within its test's maximum, one Class
   teacher for a Section on any day). A record a rule refuses is listed with its kind, its id and
-  the rule's own words, and left out, never forced in; the rest loads. Records are written 500 to
+  the rule's own words, and left out, never forced in; the rest loads. A test with a mark left
+  out stays unpublished, so a later run of the put-right package can still give that mark and
+  then publishes it. Records are written 500 to
   a transaction, and the register and marks 5,000 to a statement.
 - **Nobody is signed in.** The loader is a direct connection to the database, so the guards keep
   the moments a package gives, as they already do for who marked a register and when a test was

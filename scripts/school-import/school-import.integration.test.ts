@@ -327,6 +327,28 @@ dbDescribe("school:import", () => {
     expect(c.responsibilities).toEqual([5, 0, 0, 1]);
     expect(c.marks).toEqual([31, 0, 9, 1]);
     expect(c.children).toEqual([21, 0, 0, 0]);
+    // The English test of 4-A stays unpublished while a mark of it is out.
+    expect(c.releases).toEqual([3, 0, 1, 0]);
+    const english = () =>
+      db.query(
+        `select a.published_at is not null as published, count(m.id)::int as marks
+           from public.assessments a join public.schools s on s.id = a.school_id
+           left join public.marks m on m.assessment_id = a.id
+          where s.slug = 'spoiled-school' and a.conducted_on = '2026-07-16'
+          group by a.id`,
+      );
+    expect((await english()).rows).toEqual([{ published: false, marks: 9 }]);
+
+    // Put right, the package loads the rest: the mark, then the publishing.
+    for (const kind of ["marks", "responsibilities"]) cpSync(join(MINI, `${kind}.jsonl`), join(dir, `${kind}.jsonl`));
+    const again = await importPackage(db, dir, { upTo: UP_TO });
+    expect(again.problems).toEqual([]);
+    expect([counts(again).responsibilities, counts(again).marks, counts(again).releases]).toEqual([
+      [1, 5, 0, 0],
+      [1, 31, 9, 0],
+      [1, 3, 0, 0],
+    ]);
+    expect((await english()).rows).toEqual([{ published: true, marks: 10 }]);
   });
 
   it("keeps the order of days across loading days: the current session, exemptions before their place ends, a mark with its test's publishing", async () => {
