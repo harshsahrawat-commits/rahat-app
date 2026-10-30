@@ -6955,7 +6955,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -6970,6 +6970,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "marks",
           "notice_recipients",
           "notices",
+          "remarks",
           "student_admissions",
           "student_guardians",
           "subject_enrollments",
@@ -12408,7 +12409,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const forChild = async (uid: string, child: string) =>
         one(await asUser(uid, (c) => c.query<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, child]))).c;
       expect(await forChild(TPRI, s.stuPriA)).toEqual([
-        "pupils.details", "pupils.family", "attendance.mark", "attendance.see", "health.manage",
+        "pupils.details", "pupils.family", "attendance.mark", "attendance.see", "health.manage", "remarks.write",
       ]);
       expect(await forChild(TPRI, s.stuSec)).toEqual(["attendance.mark", "attendance.see"]);
       expect(await forChild(OFF, s.stuSec)).toEqual([
@@ -13536,6 +13537,347 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
   });
+
+  describe("remarks (20261030130000)", () => {
+    const RCT = "00000000-7171-7171-7171-000000000001"; // Teacher, Class teacher of 3-B, teaches nothing
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const WRITE = "select write_remark($1, $2, $3, $4, $5) as id";
+    const writeParams = (student: string, o: { key?: string; subject?: string | null; body?: string } = {}) => [
+      S1,
+      o.key ?? randomUUID(),
+      student,
+      o.subject ?? null,
+      o.body ?? "Led the group's science model this week and explained it clearly.",
+    ];
+    /** Inside inTx, signed in: write a remark and hand back its id. */
+    const write = async (student: string, o: Parameters<typeof writeParams>[1] = {}) =>
+      one(await client.query<{ id: string }>(WRITE, writeParams(student, o))).id;
+    const writeHint = (student: string, o: Parameters<typeof writeParams>[1] = {}) => hintFrom(WRITE, writeParams(student, o));
+    /** Inside inTx, signed in: share a Section's open remarks and hand back how many. */
+    const shareSection = async (section: string) =>
+      one(await client.query<{ n: number }>("select share_section_remarks($1) as n", [section])).n;
+    /** Inside inTx, signed in: the remark ids the table rule lets the person read. */
+    const readable = async () => (await client.query<{ id: string }>("select id from remarks order by id")).rows.map((r) => r.id);
+    /** On the owner connection inside inTx: RCT joins as a Teacher and becomes Class teacher of 3-B. */
+    async function classTeacher(): Promise<void> {
+      await addStaff(RCT, S1, "teacher", "rct");
+      await makeClassTeacher(RCT, s.secPriB);
+    }
+    /** On the owner connection inside inTx: a member of staff becomes Class
+     * teacher of a Section, in place of any Class teacher an earlier block
+     * gave it. */
+    async function makeClassTeacher(uid: string, section: string): Promise<void> {
+      await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [section]);
+      await client.query(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+         values ($1, (select id from staff where user_id = $2 and school_id = $1), 'class_teacher', $3, '2026-04-01')`,
+        [S1, uid, section],
+      );
+    }
+
+    it("the tick reaches the children a teacher teaches or looks after, and every child for the principal and counsellor; the office and the admin write none", async () => {
+      await inTx(async (as) => {
+        await classTeacher();
+        const cases: [string, string, string][] = [
+          [TPRI, s.stuPriA, "no error"],
+          [TPRI, s.stuPriB, "remark_out_of_reach"],
+          [TPRI, s.stuSec, "remark_out_of_reach"],
+          [RCT, s.stuPriB, "no error"],
+          [RCT, s.stuPriA, "remark_out_of_reach"],
+          [TSEC, s.stuSec, "no error"],
+          [P1, s.stuSec, "no error"],
+          [CNS, s.stuPriB, "no error"],
+          [OFF, s.stuPriA, "remark_out_of_reach"],
+          [ADM, s.stuPriA, "remark_out_of_reach"],
+          [P2, s.stuPriA, "remark_not_staff"],
+          [GPAR, s.stuPriA, "remark_not_staff"],
+          // A child of another school is never one to write about.
+          [P1, s.stuS2, "remark_out_of_reach"],
+        ];
+        for (const [uid, student, hint] of cases) {
+          await as(uid);
+          expect(await writeHint(student), `${uid} ${student}`).toBe(hint);
+        }
+        const codes = async (uid: string, student: string) => {
+          await as(uid);
+          return one(await client.query<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, student])).c;
+        };
+        expect(await codes(TPRI, s.stuPriA)).toContain("remarks.write");
+        expect(await codes(TPRI, s.stuPriB)).not.toContain("remarks.write");
+        expect(await codes(OFF, s.stuPriA)).not.toContain("remarks.write");
+        await as(RCT);
+        expect(one(await client.query<{ c: string[] }>("select codes_for_section($1, $2) as c", [S1, s.secPriB])).c).toContain(
+          "remarks.write",
+        );
+        // An admin can give the tick to another kind's person; the office then writes.
+        await as(null);
+        await giveAbility(OFF, "remarks.write");
+        await as(OFF);
+        expect(await writeHint(s.stuPriA)).toBe("no error");
+      });
+    });
+
+    it("checks the words and the subject; one open remark per writer, child and subject; the same key writes one remark", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        expect(await writeHint(s.stuPriA, { body: "   " })).toBe("remark_body");
+        expect(await writeHint(s.stuPriA, { body: "x".repeat(2001) })).toBe("remark_body");
+        await as(P1);
+        // The principal teaches the child no subject.
+        expect(await writeHint(s.stuPriA, { subject: s.subjS1 })).toBe("remark_subject");
+        await as(TPRI);
+        const key = randomUUID();
+        const first = await write(s.stuPriA, { key, subject: s.subjS1, body: `  ${"Kind to a new classmate. ".repeat(80).trim()}  ` });
+        expect(await write(s.stuPriA, { key, body: "Something else" })).toBe(first);
+        const row = one(
+          await client.query<{ n: number; writer_name: string; shared_at: Date | null }>(
+            "select char_length(body) as n, writer_name, shared_at from remarks where id = $1",
+            [first],
+          ),
+        );
+        expect(row).toEqual({ n: 1999, writer_name: "tpri", shared_at: null });
+        // A second remark on the same child and subject is refused; one about
+        // the child as a whole is a different remark.
+        expect(await writeHint(s.stuPriA, { subject: s.subjS1 })).toBe("remark_exists");
+        expect(await writeHint(s.stuPriA)).toBe("no error");
+        expect(await writeHint(s.stuPriA)).toBe("remark_exists");
+      });
+    });
+
+    it("an open remark is read by its writer and the child's Class teacher; once shared, by whoever sees the child's details and the admin; nobody writes the table directly", async () => {
+      await inTx(async (as) => {
+        await classTeacher();
+        await as(TPRI);
+        const mine = await write(s.stuPriA, { subject: s.subjS1 });
+        expect(await readable()).toEqual([mine]);
+        await as(CNS);
+        const about3b = await write(s.stuPriB);
+        expect(await readable()).toEqual([about3b]);
+        // 3-B's Class teacher reads the counsellor's open remark about her child, not 3-A's.
+        await as(RCT);
+        expect(await readable()).toEqual([about3b]);
+        for (const uid of [P1, OFF, ADM, TSEC, GPAR, P2]) {
+          await as(uid);
+          expect(await readable(), uid).toEqual([]);
+        }
+        await as(RCT);
+        expect(await shareSection(s.secPriB)).toBe(1);
+        for (const uid of [P1, CNS, OFF, ADM, RCT]) {
+          await as(uid);
+          expect(await readable(), uid).toContain(about3b);
+        }
+        // Another Section's teacher, a parent and another school read nothing of it.
+        for (const uid of [TSEC, GPAR, P2]) {
+          await as(uid);
+          expect(await readable(), uid).toEqual([]);
+        }
+        for (const sql of [
+          "insert into remarks (school_id, student_id, writer_name, request_key, body) values ($1, $2, 'x', gen_random_uuid(), 'x')",
+          "update remarks set body = 'Changed'",
+          "delete from remarks",
+        ]) {
+          await as(TPRI);
+          const params = sql.includes("$1") ? [S1, s.stuPriA] : [];
+          expect(await attempt(sql, params), sql).toMatchObject({ message: expect.stringMatching(/permission denied/i) });
+        }
+        // Past their last day, the writer reads nothing of theirs.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect(await readable()).toEqual([]);
+      });
+    });
+
+    it("the writer changes or deletes an open remark; the Class teacher shares her Section's after the meeting; a shared remark is kept as it was, even on the owner connection", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await as(TPRI);
+        const gone = await write(s.stuPriA);
+        const kept = await write(s.stuPriA, { subject: s.subjS1 });
+        await as(CNS);
+        const elsewhere = await write(s.stuPriB);
+        await as(P1);
+        expect(await hintFrom("select change_remark($1, 'Mine now')", [kept])).toBe("remark_not_yours");
+        expect(await hintFrom("select delete_remark($1)", [gone])).toBe("remark_not_yours");
+        await as(TPRI);
+        expect(await hintFrom("select delete_remark($1)", [gone])).toBe("no error");
+        expect(await hintFrom("select change_remark($1, '')", [kept])).toBe("remark_body");
+        expect(await hintFrom("select change_remark($1, 'Read the whole story aloud.')", [kept])).toBe("no error");
+        // Only the Section's Class teacher shares; the principal and another Section's teacher do not.
+        for (const uid of [P1, TSEC, CNS]) {
+          await as(uid);
+          expect(await hintFrom("select share_section_remarks($1)", [s.secPriA]), uid).toBe("remark_not_class_teacher");
+        }
+        await as(TPRI);
+        expect(await hintFrom("select share_section_remarks($1)", [randomUUID()])).toBe("remark_not_class_teacher");
+        expect(await shareSection(s.secPriA)).toBe(1);
+        expect(await shareSection(s.secPriA)).toBe(0);
+        expect(await hintFrom("select change_remark($1, 'Changed')", [kept])).toBe("remark_shared");
+        expect(await hintFrom("select delete_remark($1)", [kept])).toBe("remark_shared");
+        // The next meeting starts empty: a new remark on the same subject is welcome.
+        const next = await write(s.stuPriA, { subject: s.subjS1 });
+        await as(null);
+        expect(await hintFrom("update remarks set body = 'Changed' where id = $1", [kept])).toBe("remark_shared");
+        expect(await hintFrom("update remarks set shared_at = null where id = $1", [kept])).toBe("remark_shared");
+        expect(await hintFrom("update remarks set student_id = $2 where id = $1", [kept, s.stuPriB])).toBe("remark_shared");
+        expect(await hintFrom("delete from remarks where id = $1", [kept])).toBe("remark_shared");
+        // An open remark keeps its child, subject and writer too.
+        expect(await hintFrom("update remarks set student_id = $2 where id = $1", [next, s.stuPriB])).toBe("remark_not_yours");
+        expect(await hintFrom("update remarks set subject_id = null where id = $1", [next])).toBe("remark_not_yours");
+        expect(await hintFrom("update remarks set writer_user_id = $2 where id = $1", [next, P1])).toBe("remark_not_yours");
+        expect(await hintFrom("update remarks set writer_staff_id = null where id = $1", [next])).toBe("no error");
+        const row = one(
+          await client.query<{ body: string; by: string; open_elsewhere: boolean; n: number }>(
+            `select r.body, r.shared_by as by,
+                    (select shared_at is null from remarks where id = $2) as open_elsewhere,
+                    (select count(*)::int from events e where e.entity_id = $3 and e.action = 'remarks.shared') as n
+               from remarks r where r.id = $1`,
+            [kept, elsewhere, s.secPriA],
+          ),
+        );
+        expect(row).toEqual({ body: "Read the whole story aloud.", by: TPRI, open_elsewhere: true, n: 1 });
+      });
+    });
+
+    it("parent_child_remarks: a confirmed parent reads what was shared about their child, never an open remark", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await as(TPRI);
+        const english = await write(s.stuPriA, { subject: s.subjS1, body: "Read the whole story aloud." });
+        await as(CNS);
+        const whole = await write(s.stuPriA, { body: "Settled well into the new Section." });
+        await as(TPRI);
+        await shareSection(s.secPriA);
+        const open = await write(s.stuPriA, { subject: s.subjS1 });
+        const rows = async (uid: string, student: string) => {
+          await as(uid);
+          return (
+            await client.query<{ remark_id: string; written_by: string; subject: string | null; body: string }>(
+              "select remark_id, written_by, subject, body from parent_child_remarks($1)",
+              [student],
+            )
+          ).rows;
+        };
+        const gpar = await rows(GPAR, s.stuPriA);
+        // The remark about the child as a whole comes before the subjects.
+        expect(gpar.map((r) => r.remark_id)).toEqual([whole, english]);
+        expect(gpar.map((r) => r.remark_id)).not.toContain(open);
+        expect(gpar[1]).toMatchObject({ written_by: "tpri", subject: "English", body: "Read the whole story aloud." });
+        // Another family, a parent who has not said yes, and staff read nothing through it.
+        for (const [uid, student] of [[GPAR2, s.stuPriA], [GPAR3, s.stuSec], [TPRI, s.stuPriA], [P1, s.stuPriA]] as const) {
+          expect(await rows(uid, student), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("the writer's panel: the child's published results in the subjects the writer teaches them, in every subject for staff who see published results, and the brothers and sisters by name and Class", async () => {
+      await inTx(async (as) => {
+        await classTeacher();
+        await client.query("update assessments set published_at = now() where id = $1", [s.asmPriB]);
+        // 3-A also studies General Knowledge, which TPRI does not teach, and
+        // has a published General Knowledge test.
+        const gk = await insId("insert into subjects (school_id, name) values ($1, 'General Knowledge') returning id", [S1]);
+        await client.query(
+          `insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
+           values ($1, $2, $3, $4, 'whole_section')`,
+          [S1, s.sess1, s.lvl3, gk],
+        );
+        const asmGk = await insAssessment(S1, await groupOf(s.secPriA, gk));
+        await insMark(S1, asmGk, s.stuPriA);
+        await client.query("update assessments set published_at = now() where id = $1", [asmGk]);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation)
+           select school_id, $2, guardian_id, 'father' from student_guardians where student_id = $1 limit 1`,
+          [s.stuPriA, s.stuPriB],
+        );
+        const sibling = one(await client.query<{ n: string }>("select full_name as n from students where id = $1", [s.stuPriB])).n;
+        const results = async (uid: string, student: string) => {
+          await as(uid);
+          return (await client.query<{ test_id: string }>("select test_id from remark_child_results($1)", [student])).rows.map(
+            (r) => r.test_id,
+          );
+        };
+        // 3-B's Class teacher teaches no subject; her panel shows 3-B's
+        // published English test, as the marks table does for her Section.
+        expect(await results(RCT, s.stuPriB)).toEqual([s.asmPriB]);
+        // 3-A's English teacher sees the child's published English results
+        // and never the General Knowledge test beside them.
+        const tpri = await results(TPRI, s.stuPriA);
+        expect(tpri).toContain(s.asmPubPriA);
+        expect(tpri).not.toContain(asmGk);
+        expect(tpri).not.toContain(s.asmPriA);
+        // The principal and the counsellor already see every published result.
+        for (const uid of [P1, CNS]) {
+          expect(await results(uid, s.stuPriA), uid).toEqual(expect.arrayContaining([s.asmPubPriA, asmGk]));
+        }
+        for (const [uid, student] of [[TSEC, s.stuPriA], [TPRI, s.stuPriB], [GPAR, s.stuPriA], [OFF, s.stuPriA]] as const) {
+          expect(await results(uid, student), `${uid} ${student}`).toEqual([]);
+        }
+        // Given the tick for the whole school, 7-A's English teacher may write
+        // about a 3-A child she does not teach; her panel shows none of the
+        // child's results.
+        await as(null);
+        await giveAbility(TSEC, "remarks.write");
+        await as(TSEC);
+        expect(await writeHint(s.stuPriA)).toBe("no error");
+        expect(await results(TSEC, s.stuPriA)).toEqual([]);
+        const siblings = async (uid: string, student: string) => {
+          await as(uid);
+          return (await client.query<{ full_name: string; class_label: string | null }>("select * from remark_child_siblings($1)", [student]))
+            .rows;
+        };
+        const seen = await siblings(TPRI, s.stuPriA);
+        expect(seen.map((r) => r.full_name)).toEqual([sibling]);
+        expect(seen[0].class_label).not.toBeNull();
+        for (const [uid, student] of [[RCT, s.stuPriA], [P2, s.stuPriA], [GPAR, s.stuPriA]] as const) {
+          expect(await siblings(uid, student), `${uid} ${student}`).toEqual([]);
+        }
+      });
+    });
+
+    it("nobody signed in reaches remarks or their functions", async () => {
+      const someone = "00000000-0000-0000-0000-000000000000";
+      for (const sql of [
+        "select * from remarks",
+        `select write_remark('${S1}', gen_random_uuid(), '${someone}', null, 'x')`,
+        `select change_remark('${someone}', 'x')`,
+        `select delete_remark('${someone}')`,
+        `select share_section_remarks('${someone}')`,
+        `select * from parent_child_remarks('${someone}')`,
+        `select * from remark_child_results('${someone}')`,
+        `select * from remark_child_siblings('${someone}')`,
+      ]) {
+        await client.query("begin");
+        try {
+          await client.query("set local role anon");
+          await expect(client.query(sql), sql).rejects.toThrow(/permission denied/i);
+        } finally {
+          await client.query("rollback");
+        }
+      }
+    });
+    it("the screens' functions are for signed-in people only; the guard and checks are no one's to call", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "write_remark(uuid,uuid,uuid,uuid,text)",
+        "change_remark(uuid,text)",
+        "delete_remark(uuid)",
+        "share_section_remarks(uuid)",
+        "parent_child_remarks(uuid)",
+        "remark_child_results(uuid)",
+        "remark_child_siblings(uuid)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+      for (const fn of ["remarks_guard()", "remark_checks(uuid,uuid,uuid,text)", "remark_open_for_writer(uuid)"]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
 
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `

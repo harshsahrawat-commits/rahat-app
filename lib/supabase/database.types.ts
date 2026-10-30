@@ -2767,6 +2767,83 @@ export type Database = {
           },
         ]
       }
+      remarks: {
+        Row: {
+          body: string
+          changed_at: string | null
+          id: string
+          request_key: string
+          school_id: string
+          shared_at: string | null
+          shared_by: string | null
+          student_id: string
+          subject_id: string | null
+          writer_name: string
+          writer_staff_id: string | null
+          writer_user_id: string | null
+          written_at: string
+        }
+        Insert: {
+          body: string
+          changed_at?: string | null
+          id?: string
+          request_key: string
+          school_id: string
+          shared_at?: string | null
+          shared_by?: string | null
+          student_id: string
+          subject_id?: string | null
+          writer_name: string
+          writer_staff_id?: string | null
+          writer_user_id?: string | null
+          written_at?: string
+        }
+        Update: {
+          body?: string
+          changed_at?: string | null
+          id?: string
+          request_key?: string
+          school_id?: string
+          shared_at?: string | null
+          shared_by?: string | null
+          student_id?: string
+          subject_id?: string | null
+          writer_name?: string
+          writer_staff_id?: string | null
+          writer_user_id?: string | null
+          written_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "remarks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remarks_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "remarks_subject_id_school_id_fkey"
+            columns: ["subject_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "remarks_writer_staff_id_school_id_fkey"
+            columns: ["writer_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       responsibility_assignments: {
         Row: {
           class_level_id: string | null
@@ -4422,6 +4499,7 @@ export type Database = {
         Args: { p_class_level_id: string; p_scheme_id: string }
         Returns: string
       }
+      change_remark: { Args: { p_body: string; p_remark: string }; Returns: undefined }
       check_entry_claims: { Args: { p_scheme_id: string }; Returns: Json }
       child_family_contacts: {
         Args: { p_student: string }
@@ -4482,6 +4560,7 @@ export type Database = {
         }
         Returns: string
       }
+      delete_remark: { Args: { p_remark: string }; Returns: undefined }
       end_enrollment: {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
@@ -4728,6 +4807,19 @@ export type Database = {
       // below five marks, corrected_at empty unless this child's mark was
       // corrected after parents first saw the test, term_name empty for a
       // test in no term (a LEFT join).
+      // Kept by hand: a remark about the child as a whole names no subject
+      // (a LEFT join); Postgres records no nullability for a RETURNS TABLE
+      // column.
+      parent_child_remarks: {
+        Args: { stu: string }
+        Returns: {
+          body: string
+          remark_id: string
+          shared_at: string
+          subject: string | null
+          written_by: string
+        }[]
+      }
       parent_child_results: {
         Args: { stu: string }
         Returns: {
@@ -4884,6 +4976,32 @@ export type Database = {
             Args: { p_at: string; p_class_level_id: string; p_method: string; p_place: string; p_scheme_id: string }
             Returns: string[]
           }
+      // Kept by hand: a child marked absent has no mark, and a test may have
+      // no date and no term; Postgres records no nullability for a RETURNS
+      // TABLE column.
+      remark_child_results: {
+        Args: { p_student: string }
+        Returns: {
+          conducted_on: string | null
+          max_marks: number
+          obtained_marks: number | null
+          session_name: string
+          status: string
+          subject: string
+          term_name: string | null
+          test_id: string
+          test_name: string
+        }[]
+      }
+      // Kept by hand: class_label is empty for a brother or sister with no
+      // open place in the current session (a LEFT join).
+      remark_child_siblings: {
+        Args: { p_student: string }
+        Returns: {
+          class_label: string | null
+          full_name: string
+        }[]
+      }
       reply_to_notice: {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined
@@ -4962,6 +5080,7 @@ export type Database = {
         Returns: undefined
       }
       // Kept by hand, for the same reason as parent_notices.
+      share_section_remarks: { Args: { p_section: string }; Returns: number }
       staff_notices: {
         Args: { s: string }
         Returns: {
@@ -5004,6 +5123,10 @@ export type Database = {
       withdraw_student: {
         Args: { p_on: string; p_reason: string; p_student_id: string }
         Returns: undefined
+      }
+      write_remark: {
+        Args: { p_body: string; p_key: string; p_student: string; p_subject: string; s: string }
+        Returns: string
       }
     }
     Enums: {
