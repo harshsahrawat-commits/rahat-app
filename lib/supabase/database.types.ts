@@ -1065,6 +1065,321 @@ export type Database = {
           },
         ]
       }
+      calendar_announcements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day_id: string
+          id: string
+          school_id: string
+          session_id: string
+          what: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day_id: string
+          id?: string
+          school_id: string
+          session_id: string
+          what: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day_id?: string
+          id?: string
+          school_id?: string
+          session_id?: string
+          what?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_announcements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_announcements_day_id_school_id_fkey"
+            columns: ["day_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_days"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "calendar_announcements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_announcements_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      calendar_day_classes: {
+        Row: {
+          class_level_id: string
+          day_id: string
+          school_id: string
+        }
+        Insert: {
+          class_level_id: string
+          day_id: string
+          school_id: string
+        }
+        Update: {
+          class_level_id?: string
+          day_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_day_classes_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "calendar_day_classes_day_id_school_id_fkey"
+            columns: ["day_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_days"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      calendar_days: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_on: string
+          id: string
+          kind: string
+          marks_due_on: string | null
+          name: string
+          removed_at: string | null
+          removed_by: string | null
+          replaces_id: string | null
+          school_id: string
+          session_id: string
+          source_file_id: string | null
+          starts_on: string
+          whole_school: boolean
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_on: string
+          id?: string
+          kind: string
+          marks_due_on?: string | null
+          name: string
+          removed_at?: string | null
+          removed_by?: string | null
+          replaces_id?: string | null
+          school_id: string
+          session_id: string
+          source_file_id?: string | null
+          starts_on: string
+          whole_school: boolean
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string
+          id?: string
+          kind?: string
+          marks_due_on?: string | null
+          name?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          replaces_id?: string | null
+          school_id?: string
+          session_id?: string
+          source_file_id?: string | null
+          starts_on?: string
+          whole_school?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_days_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_days_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_days_replaces_id_school_id_fkey"
+            columns: ["replaces_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_days"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "calendar_days_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_days_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      calendar_files: {
+        Row: {
+          content_type: string
+          file_id: string
+          id: string
+          n: number
+          school_id: string
+          session_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          content_type: string
+          file_id: string
+          id?: string
+          n: number
+          school_id: string
+          session_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          content_type?: string
+          file_id?: string
+          id?: string
+          n?: number
+          school_id?: string
+          session_id?: string
+          size_bytes?: number
+          storage_path?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_files_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_files_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "calendar_files_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_weeks: {
+        Row: {
+          class_level_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          removed_at: string | null
+          removed_by: string | null
+          saturdays: string
+          school_id: string
+          session_id: string
+        }
+        Insert: {
+          class_level_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          saturdays: string
+          school_id: string
+          session_id: string
+        }
+        Update: {
+          class_level_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          saturdays?: string
+          school_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_weeks_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "calendar_weeks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_weeks_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_weeks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_weeks_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       class_book_lists: {
         Row: {
           class_level_id: string
@@ -4472,6 +4787,7 @@ export type Database = {
         }
         Returns: Json
       }
+      announce_calendar_change: { Args: { p_day: string; p_what: string }; Returns: string }
       // auth_account_exists, auth_account_id and auth_end_sessions are
       // reachable ONLY through the service-role admin client: EXECUTE is
       // revoked from anon and authenticated, because they answer about
@@ -4499,6 +4815,13 @@ export type Database = {
         Args: { p_class_level_id: string; p_scheme_id: string }
         Returns: string
       }
+      // Called only inside the calendar's functions (no grant to anyone).
+      calendar_session_for_admin: {
+        Args: { p_session: string }
+        Returns: { ends_on: string; school_id: string; starts_on: string }[]
+      }
+      // Called only inside the calendar's functions (no grant to anyone).
+      calendar_started: { Args: { p_session: string }; Returns: boolean }
       change_remark: { Args: { p_body: string; p_remark: string }; Returns: undefined }
       check_entry_claims: { Args: { p_scheme_id: string }; Returns: Json }
       child_family_contacts: {
@@ -4786,6 +5109,27 @@ export type Database = {
           subject: string | null
         }[]
       }
+      // Kept by hand: a 'place' row has no name, dates or Saturdays, a 'week'
+      // row no name or dates, and a day no Saturdays; place_to is empty for an
+      // open place.
+      parent_child_calendar: {
+        Args: { stu: string }
+        Returns: {
+          ends_on: string | null
+          kind: string
+          name: string | null
+          place_from: string
+          place_to: string | null
+          saturdays: string | null
+          session_ends: string
+          session_starts: string
+          starts_on: string | null
+        }[]
+      }
+      parent_child_calendar_news: {
+        Args: { stu: string }
+        Returns: { announcement_id: string; created_at: string; what: string }[]
+      }
       // Kept by hand: a test can have no part of assessment and no date, and
       // an absent child has no mark; Postgres records no nullability for a
       // RETURNS TABLE column.
@@ -4952,6 +5296,7 @@ export type Database = {
         Args: { p_draw_id: string; p_number: string; p_present?: string; p_reason?: string; p_video: string }
         Returns: string
       }
+      record_calendar_file: { Args: { p_file: string; p_session: string }; Returns: number }
       record_entry_draw: {
         Args: {
           p_draw_id: string
@@ -5002,9 +5347,19 @@ export type Database = {
           full_name: string
         }[]
       }
+      remove_calendar_day: { Args: { p_day: string }; Returns: undefined }
+      remove_calendar_week: { Args: { p_week: string }; Returns: undefined }
       reply_to_notice: {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined
+      }
+      save_calendar_days: {
+        Args: { p_days: Json; p_file?: string; p_session: string }
+        Returns: string[]
+      }
+      save_calendar_week: {
+        Args: { p_class_level: string | null; p_saturdays: string; p_session: string }
+        Returns: string
       }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
@@ -5067,6 +5422,7 @@ export type Database = {
         Args: { p_code_hash: string; p_reference: string; p_replace: boolean; p_slug: string }
         Returns: Json
       }
+      set_exam_marks_due: { Args: { p_day: string; p_marks_due: string | null }; Returns: string }
       // Reachable only through the service-role client (Rahat's server records
       // JEV's level); a typed entry here is not a grant.
       set_notice_level: {
