@@ -827,6 +827,58 @@ export type Database = {
           },
         ]
       }
+      assessment_releases: {
+        Row: {
+          assessment_id: string
+          at: string
+          by_staff: string | null
+          id: string
+          school_id: string
+          seq: number
+          step: string
+        }
+        Insert: {
+          assessment_id: string
+          at?: string
+          by_staff?: string | null
+          id?: string
+          school_id: string
+          seq?: never
+          step: string
+        }
+        Update: {
+          assessment_id?: string
+          at?: string
+          by_staff?: string | null
+          id?: string
+          school_id?: string
+          seq?: never
+          step?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_releases_assessment_id_school_id_fkey"
+            columns: ["assessment_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "assessment_releases_by_staff_fkey"
+            columns: ["by_staff"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_releases_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assessments: {
         Row: {
           archived_at: string | null
@@ -835,6 +887,7 @@ export type Database = {
           created_at: string
           grading: string
           id: string
+          marks_due_on: string | null
           max_marks: number
           name: string
           published_at: string | null
@@ -854,6 +907,7 @@ export type Database = {
           created_at?: string
           grading?: string
           id?: string
+          marks_due_on?: string | null
           max_marks: number
           name: string
           published_at?: string | null
@@ -873,6 +927,7 @@ export type Database = {
           created_at?: string
           grading?: string
           id?: string
+          marks_due_on?: string | null
           max_marks?: number
           name?: string
           published_at?: string | null
@@ -2405,6 +2460,7 @@ export type Database = {
           assessment_id: string
           created_at: string
           id: string
+          mark_changed_at: string | null
           notes: string | null
           obtained_marks: number | null
           school_id: string
@@ -2416,6 +2472,7 @@ export type Database = {
           assessment_id: string
           created_at?: string
           id?: string
+          mark_changed_at?: string | null
           notes?: string | null
           obtained_marks?: number | null
           school_id: string
@@ -2427,6 +2484,7 @@ export type Database = {
           assessment_id?: string
           created_at?: string
           id?: string
+          mark_changed_at?: string | null
           notes?: string | null
           obtained_marks?: number | null
           school_id?: string
@@ -4666,6 +4724,28 @@ export type Database = {
           test_name: string
         }[]
       }
+      // Kept by hand: as parent_child_marks, and the class average is empty
+      // below five marks, corrected_at empty unless this child's mark was
+      // corrected after parents first saw the test, term_name empty for a
+      // test in no term (a LEFT join).
+      parent_child_results: {
+        Args: { stu: string }
+        Returns: {
+          class_average: number | null
+          component: string | null
+          conducted_on: string | null
+          corrected_at: string | null
+          first_shared_at: string
+          max_marks: number
+          obtained_marks: number | null
+          session_name: string
+          status: string
+          subject: string
+          term_name: string | null
+          test_id: string
+          test_name: string
+        }[]
+      }
       // Kept by hand: class_label is empty for a child with no open place in
       // the school's current session (a LEFT join); Postgres records no
       // nullability for a RETURNS TABLE column.
@@ -4910,6 +4990,14 @@ export type Database = {
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
       teaches_group: { Args: { g: string }; Returns: boolean }
+      // Kept by hand: the class average is empty below five marks.
+      test_average: {
+        Args: { p_test: string }
+        Returns: {
+          class_average: number | null
+          marks_entered: number
+        }[]
+      }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
