@@ -7,16 +7,19 @@
  * be sent again as a new notice. Each asks once, in plain words, before
  * anything happens (the two-step of ../../admin/ui/buttons.tsx), and the page
  * then loads afresh.
+ *
+ * It builds its own words from the school's terms: the page's words hold
+ * functions, and a function can't travel from the server to the browser.
  */
 
 import { useState, useTransition } from "react";
 import { withdrawNotice } from "@/app/actions/notices";
-import type { noticesCopy } from "@/lib/notices/compose";
+import { noticesCopy } from "@/lib/notices/compose";
+import type { Terms } from "@/lib/terms";
 import { ConfirmRemove } from "../../admin/ui/buttons";
 
-type PageCopy = ReturnType<typeof noticesCopy>["page"];
-
-export default function WithdrawNotice({ school, noticeId, copy }: { school: string; noticeId: string; copy: PageCopy }) {
+export default function WithdrawNotice({ school, noticeId, terms }: { school: string; noticeId: string; terms: Terms }) {
+  const copy = noticesCopy(terms).page;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState<"withdraw" | "correct" | null>(null);

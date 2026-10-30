@@ -132,7 +132,7 @@ function Notice({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: F
 
 /**
  * Done or "I know" until a parent presses it, then the day they did; nothing
- * on a notice for information.
+ * on a notice for information, or on one that asks for a reply.
  */
 function DoneOrKnown({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: FamilyNotice) => void }) {
   const { drop } = useParentLists();
@@ -140,6 +140,8 @@ function DoneOrKnown({ notice: n, onChange }: { notice: FamilyNotice; onChange: 
   const [error, setError] = useState<string | null>(null);
   const withDeadline = n.dueOn !== null;
 
+  // A reply is its own answer: the reply box already says when the family replied.
+  if (n.asksReply) return null;
   if (n.doneAt) {
     return (
       <p className="text-[18px] leading-[1.5] text-text">
@@ -147,7 +149,7 @@ function DoneOrKnown({ notice: n, onChange }: { notice: FamilyNotice; onChange: 
       </p>
     );
   }
-  if (n.level === "information" || n.asksReply) return null;
+  if (n.level === "information") return null;
 
   async function press() {
     setPending(true);

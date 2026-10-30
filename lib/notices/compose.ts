@@ -325,6 +325,8 @@ export function noticesCopy(terms: Terms) {
       waiting: 'It goes to their "Waiting for you", and into their bell as the deadline nears.',
       information: 'It goes to their "For your information". Add a deadline or tick Urgent if they need to act.',
     } satisfies Record<NoticeLevel, string>,
+    /** A notice that needs them but has no deadline: one that asks for a reply. */
+    landsNoDeadline: 'It goes to their "Waiting for you", and into their bell from the day it\'s sent.',
     page: {
       to: (label: string) => `To ${label}`,
       sentBy: (name: string, when: string) => `Sent by ${name} on ${when}`,

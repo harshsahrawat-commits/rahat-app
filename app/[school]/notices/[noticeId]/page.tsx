@@ -7,7 +7,7 @@ import { dayInWords } from "@/lib/school/dates";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
-import { termsFor } from "@/lib/terms";
+import { termsFor, type Terms } from "@/lib/terms";
 import type { StaffNoticeRow } from "@/lib/notices/staff-items";
 import { readNotice } from "../read";
 import { staffNotices } from "../received";
@@ -61,8 +61,9 @@ export default async function NoticePage({
   const reached = received?.find((r) => r.notice_id === noticeId) ?? null;
   if (!n && !reached) notFound();
 
-  const copy = noticesCopy(termsFor(await readSchoolSettings(actor.supabase, actor.schoolId)));
-  if (!n) return <ReceivedNotice school={school} row={reached!} copy={copy} />;
+  const terms = termsFor(await readSchoolSettings(actor.supabase, actor.schoolId));
+  const copy = noticesCopy(terms);
+  if (!n) return <ReceivedNotice school={school} row={reached!} copy={copy} terms={terms} />;
   const when = sentInWords(n.sentAt);
   const due = n.dueOn ? (dayInWords(n.dueOn) ?? n.dueOn) : null;
   const withdrawnDay = n.withdrawnAt ? sentInWords(n.withdrawnAt).replace(/ at .*$/, "") : null;
@@ -128,8 +129,8 @@ export default async function NoticePage({
             {n.dueOn ? <p className="text-[18px] leading-[1.5] text-text">{copy.page.done(n.done, n.recipients)}</p> : null}
             <p className="text-[15px] leading-[1.5] text-muted">{copy.page.noReadState}</p>
           </div>
-          {reached?.for_me ? <DoneOrKnown school={school} row={reached} copy={copy} /> : null}
-          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} copy={copy.page} /> : null}
+          {reached?.for_me ? <DoneOrKnown school={school} row={reached} copy={copy} terms={terms} /> : null}
+          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} /> : null}
         </aside>
       </div>
     </section>
@@ -167,9 +168,9 @@ const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
 /**
  * Done or "I know" for a member of staff the notice reached, until they press
  * it, then when they did; nothing on a withdrawn notice, or one for their
- * information.
+ * information. The button builds its own words from `terms` (NoticeDone.tsx).
  */
-function DoneOrKnown({ school, row, copy }: { school: string; row: StaffNoticeRow; copy: Copy }) {
+function DoneOrKnown({ school, row, copy, terms }: { school: string; row: StaffNoticeRow; copy: Copy; terms: Terms }) {
   if (row.withdrawn_at) return null;
   if (row.done_at) {
     return (
@@ -179,11 +180,11 @@ function DoneOrKnown({ school, row, copy }: { school: string; row: StaffNoticeRo
     );
   }
   if (row.level === "information") return null;
-  return <NoticeDone school={school} noticeId={row.notice_id} hasDeadline={row.due_on !== null} copy={copy.received} />;
+  return <NoticeDone school={school} noticeId={row.notice_id} hasDeadline={row.due_on !== null} terms={terms} />;
 }
 
 /** The notice as a member of staff it reached sees it, or one sent to the whole school's parents. */
-function ReceivedNotice({ school, row, copy }: { school: string; row: StaffNoticeRow; copy: Copy }) {
+function ReceivedNotice({ school, row, copy, terms }: { school: string; row: StaffNoticeRow; copy: Copy; terms: Terms }) {
   const due = row.due_on ? (dayInWords(row.due_on) ?? row.due_on) : null;
   const level = row.level as "urgent" | "waiting" | "information";
   return (
@@ -231,7 +232,7 @@ function ReceivedNotice({ school, row, copy }: { school: string; row: StaffNotic
                   )}
                 </p>
               )}
-              <DoneOrKnown school={school} row={row} copy={copy} />
+              <DoneOrKnown school={school} row={row} copy={copy} terms={terms} />
             </div>
           ) : (
             <p className="text-[15px] leading-[1.5] text-muted">{copy.received.schoolWide}</p>

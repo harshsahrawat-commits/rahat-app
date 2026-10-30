@@ -11071,7 +11071,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:74",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:75",
      "from": "screen",
      "targets": [
       "/[school]/notices"
@@ -11081,7 +11081,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:192",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:193",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -11369,12 +11369,12 @@
    "actions": [
     {
      "action": "notices.markNoticeDone",
-     "at": "app/[school]/notices/[noticeId]/NoticeDone.tsx:12",
+     "at": "app/[school]/notices/[noticeId]/NoticeDone.tsx:15",
      "from": "screen"
     },
     {
      "action": "notices.withdrawNotice",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:13",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:16",
      "from": "screen"
     },
     {

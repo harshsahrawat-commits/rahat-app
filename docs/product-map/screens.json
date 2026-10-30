@@ -6340,13 +6340,13 @@
      "label": "Withdraw",
      "does": "Takes the notice out of every list; anyone who opens it sees that it was withdrawn",
      "calls": "app/actions/notices.withdrawNotice",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:26"
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:29"
     },
     {
      "label": "Done / I know",
      "does": "Takes the notice out of the person's 'Waiting for you' and bell, and counts in the sender's report",
      "calls": "app/actions/notices.markNoticeDone",
-     "at": "app/[school]/notices/[noticeId]/NoticeDone.tsx:41"
+     "at": "app/[school]/notices/[noticeId]/NoticeDone.tsx:44"
     }
    ],
    "leadsTo": [
@@ -6360,19 +6360,19 @@
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:192"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:193"
     },
     {
      "label": "Withdraw",
      "to": "/[school]/notices/[noticeId]",
      "when": "The sender, once it is withdrawn: the same page, saying so",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:32"
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:35"
     },
     {
      "label": "Withdraw and correct",
      "to": "/[school]/notices/new",
      "when": "The sender, once it is withdrawn",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:32",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:35",
      "toNote": "/[school]/notices/new?from=<the withdrawn notice>, the form filled in from it"
     },
     {
@@ -8546,13 +8546,13 @@
      "label": "Done / I know",
      "does": "Marks the notice done for the whole family: every child of the family it reached, and their other parent too. It leaves 'Waiting for you' and the bell at once, and the page says the day. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
      "calls": "app/api/parent/notices/[noticeId]/done",
-     "at": "app/parent/ParentNotice.tsx:175"
+     "at": "app/parent/ParentNotice.tsx:177"
     },
     {
      "label": "Send reply",
      "does": "Sends the family's reply to the sender: the first reply counts for the family and marks the notice done for them, so it leaves 'Waiting for you' and the bell. Says the endpoint's words if it can't, for example 'Replies to this notice have closed.' or 'Your family has already replied.'",
      "calls": "app/api/parent/notices/[noticeId]/reply",
-     "at": "app/parent/ParentNotice.tsx:259"
+     "at": "app/parent/ParentNotice.tsx:261"
     }
    ],
    "leadsTo": [

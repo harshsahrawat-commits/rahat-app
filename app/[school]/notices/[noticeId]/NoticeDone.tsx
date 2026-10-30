@@ -7,27 +7,30 @@
  * without asks only to be known. Either takes it out of their "Waiting for
  * you" and their bell, and counts in the sender's report. The page then
  * redraws, saying when they pressed it.
+ *
+ * It builds its own words from the school's terms: the page's words hold
+ * functions, and a function can't travel from the server to the browser.
  */
 
 import { markNoticeDone } from "@/app/actions/notices";
-import type { noticesCopy } from "@/lib/notices/compose";
+import { noticesCopy } from "@/lib/notices/compose";
+import type { Terms } from "@/lib/terms";
 import { PrimaryButton } from "../../admin/ui/buttons";
 import { FormMessage } from "../../admin/ui/fields";
 import { useSetupAction } from "../../admin/ui/useSetupAction";
-
-type ReceivedCopy = ReturnType<typeof noticesCopy>["received"];
 
 export default function NoticeDone({
   school,
   noticeId,
   hasDeadline,
-  copy,
+  terms,
 }: {
   school: string;
   noticeId: string;
   hasDeadline: boolean;
-  copy: ReceivedCopy;
+  terms: Terms;
 }) {
+  const copy = noticesCopy(terms).received;
   const action = useSetupAction();
   return (
     <div className="space-y-2">

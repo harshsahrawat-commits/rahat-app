@@ -474,7 +474,7 @@ export default function NoticeForm({
                 copy.levels[level]
               )}
             </p>
-            <p className="mt-1 text-[15px] leading-[1.5] text-muted">{copy.lands[level]}</p>
+            <p className="mt-1 text-[15px] leading-[1.5] text-muted">{level === "waiting" && !dueOn ? copy.landsNoDeadline : copy.lands[level]}</p>
           </div>
         </div>
       </aside>
