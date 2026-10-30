@@ -105,8 +105,8 @@ export default async function ChildRemarkPage({
               const current = c.subjectId === page.chosen.subjectId;
               return (
                 <li key={c.subjectId ?? "whole"}>
-                  {/* The remark already open is not a link: opening it again at a new address
-                      could leave a Save waiting on that navigation (#429). */}
+                  {/* The remark already open is marked, not a link: pressing it would only
+                      open the same remark again. */}
                   {current ? (
                     <span
                       aria-current="page"

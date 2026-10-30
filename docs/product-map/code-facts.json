@@ -15231,13 +15231,13 @@
    ],
    "links": [
     {
-     "kind": "push",
+     "kind": "assign",
      "computed": "back",
      "at": "app/[school]/remarks/RemarkWriter.tsx:67",
      "from": "screen"
     },
     {
-     "kind": "push",
+     "kind": "assign",
      "computed": "back",
      "at": "app/[school]/remarks/RemarkWriter.tsx:80",
      "from": "screen"
@@ -15546,12 +15546,12 @@
    "actions": [
     {
      "action": "remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:20",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:21",
      "from": "screen"
     },
     {
      "action": "remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:20",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:21",
      "from": "screen"
     },
     {
