@@ -290,7 +290,8 @@ builds, with what changed on 25 October.
 ### 4.4 Loading NextGen
 
 The loader is a Rahat-team tool that writes an already-validated package
-through the same checks the screens use, never updating or deleting, with a
+through the same checks the screens use, never deleting and never changing a
+record except as the school would (a place ending, a test published), with a
 mapping from the package's ids to Rahat's so a re-run is safe
 (`docs/school-onboarding-plan.md`, phase 7).
 
@@ -303,7 +304,9 @@ mapping from the package's ids to Rahat's so a re-run is safe
   test-bank format the five gates share. The school's shape loads in full, the
   day-by-day records only up to the day of loading (the owner, 30 October 2026).
   Built so far: the import format (`docs/school-import-format.md`), `school:check`,
-  `school:create` and the mini package.
+  `school:create` and the mini package; then `import_records` (migration
+  `20261030210000`, which also lets a load keep each mark's and each test
+  release's own moment) and `school:import`.
 - **Second half** (step 6): each remaining family as its screens arrive: clubs
   and houses (NextGen has four houses), timetable, leave, PTM, fees, transport,
   reports.

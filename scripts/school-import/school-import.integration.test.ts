@@ -1,15 +1,24 @@
 // The loading tools against a real database (docs/school-import-format.md):
 // school:create makes the school with Rahat's defaults and an admin who can
-// sign in, and a second run changes nothing. Runs on a database of its own
+// sign in, and a second run changes nothing; school:import loads the mini
+// school up to a loading day through the tables' own rules, keeps the
+// package's moments, adds nothing on a second run, carries on when the
+// loading day moves, and names each record a rule refuses. Runs on a database of its own
 // on the RLS suite's disposable server, with the real migrations replayed.
 //
 // Self-skips when RLS_TEST_DATABASE_URL is unset, so `npm test` stays green
 // with no database; `npm run test:rls` and the CI job set it.
 
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSchool, parseCreateArgs } from "./school-create.mjs";
+import { importPackage } from "./school-import.mjs";
 import { freshDatabase } from "./test-database";
+
+type Report = Awaited<ReturnType<typeof importPackage>>;
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
 const dbDescribe = BASE ? describe : describe.skip;
@@ -76,5 +85,455 @@ dbDescribe("school:create", () => {
     ).rejects.toThrow(/cannot be a school's address/);
     const left = await db.query("select count(*)::int as n from auth.users where email = 'a@api.test'");
     expect(left.rows[0].n).toBe(0);
+  });
+});
+
+dbDescribe("school:import", () => {
+  let db: pg.Client;
+  let school: string;
+  const UP_TO = "2026-10-30";
+  const made: string[] = [];
+  /** Each kind's [loaded, already in, waiting, left out]. */
+  const counts = (report: Report) =>
+    Object.fromEntries(Object.entries(report.tallies).map(([k, t]) => [k, [t.loaded, t.there, t.waiting, t.leftOut]]));
+  const value = async <T>(sql: string, params: unknown[] = []): Promise<T> => (await db.query(sql, params)).rows[0]?.v as T;
+  const iso = (d: Date) => d.toISOString();
+  const DIYA_EVS = [
+    { source: "section_default", status: "active", f: "2025-04-01", t: "2025-11-30" },
+    { source: "chosen", status: "exempt", f: "2025-12-01", t: "2026-01-31" },
+    { source: "section_default", status: "active", f: "2026-02-01", t: "2026-03-31" },
+    { source: "section_default", status: "active", f: "2026-04-01", t: null },
+  ];
+  /** One child's lines for one subject, oldest first. */
+  const subjectLines = async (schoolId: string, child: string, subject: string) =>
+    (
+      await db.query(
+        `select se.source, se.status, se.valid_from::text as f, se.valid_to::text as t
+           from public.subject_enrollments se
+           join public.students s on s.id = se.student_id
+           join public.subjects sj on sj.id = se.subject_id
+          where s.school_id = $1 and s.full_name = $2 and sj.name = $3
+          order by se.valid_from, se.source desc`,
+        [schoolId, child, subject],
+      )
+    ).rows;
+  /** A copy of the mini school under another name, its records changed by `edit`. */
+  const copyOfMini = (slug: string) => {
+    const dir = mkdtempSync(join(tmpdir(), `rahat-${slug}-`));
+    made.push(dir);
+    cpSync(MINI, dir, { recursive: true });
+    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    manifest.school = { ...manifest.school, name: slug, slug };
+    writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
+    const edit = (kind: string, change: (r: Record<string, unknown>) => Record<string, unknown>) => {
+      const path = join(dir, `${kind}.jsonl`);
+      const lines = readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.stringify(change(JSON.parse(l))));
+      writeFileSync(path, lines.join("\n") + "\n");
+    };
+    /** Add records of one kind, and count them in the manifest. */
+    const add = (kind: string, records: Record<string, unknown>[]) => {
+      appendFileSync(join(dir, `${kind}.jsonl`), records.map((r) => JSON.stringify(r) + "\n").join(""));
+      const m = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+      m.files[kind] += records.length;
+      writeFileSync(join(dir, "package.json"), JSON.stringify(m));
+    };
+    return { dir, edit, add };
+  };
+
+  beforeAll(async () => {
+    const url = await freshDatabase(BASE as string, "rahat_school_import_load");
+    db = new pg.Client({ connectionString: url });
+    await db.connect();
+  }, 120_000);
+
+  afterAll(async () => {
+    await db?.end();
+    while (made.length) rmSync(made.pop() as string, { recursive: true, force: true });
+  });
+
+  it("refuses a school school:create has not made", async () => {
+    await expect(importPackage(db, MINI, { upTo: UP_TO })).rejects.toThrow(/no school at \/mini-school: npm run school:create/);
+  });
+
+  it("loads the mini school up to the loading day, and leaves what came after waiting", async () => {
+    school = (await createSchool(db, parseCreateArgs(["--package", MINI, "--admin-email", "admin@mini-school.test"]))).schoolId;
+    const report = await importPackage(db, MINI, { upTo: UP_TO });
+    expect(report.problems).toEqual([]);
+    expect(counts(report)).toEqual({
+      sessions: [2, 0, 0, 0],
+      classes: [2, 0, 0, 0],
+      sections: [3, 0, 0, 0],
+      subjects: [5, 0, 0, 0],
+      class_subjects: [11, 0, 0, 0],
+      staff: [6, 0, 0, 0],
+      responsibilities: [6, 0, 0, 0],
+      groups: [11, 0, 0, 0],
+      teaching: [11, 0, 0, 0],
+      children: [21, 0, 0, 0],
+      places: [31, 0, 0, 0],
+      subject_choices: [13, 0, 0, 0],
+      guardians: [39, 0, 0, 0],
+      guardian_links: [41, 0, 0, 0],
+      calendar_weeks: [2, 0, 0, 0],
+      calendar_days: [8, 0, 0, 0],
+      // The register of 2 November, a test held in December and its marks,
+      // a remark and a notice written after 30 October wait.
+      attendance: [286, 0, 10, 0],
+      tests: [4, 0, 1, 0],
+      marks: [32, 0, 9, 0],
+      mark_corrections: [1, 0, 0, 0],
+      releases: [4, 0, 0, 0],
+      remarks: [2, 0, 1, 0],
+      notices: [3, 0, 1, 0],
+    });
+    // The Hindi test of 28 October is held, two marks are in and it is not
+    // published: the teacher's work waiting, as at a real school.
+    expect(
+      await value("select count(*)::int as v from public.assessments where school_id = $1 and published_at is null", [school]),
+    ).toBe(1);
+  });
+
+  it("leaves the school as the screens would: the current session, places ended or current, a child gone, an exemption", async () => {
+    expect(
+      await value("select a.name as v from public.schools s join public.academic_sessions a on a.id = s.current_session_id where s.id = $1", [school]),
+    ).toBe("2026-27");
+    const ayaan = await db.query(
+      `select e.status, e.valid_to::text as to, a.left_on::text as left_on, a.leaving_reason
+         from public.students s
+         join public.student_admissions a on a.student_id = s.id
+         join public.enrollments e on e.student_id = s.id and e.valid_to is not null and e.valid_from >= '2026-04-01'
+        where s.school_id = $1 and s.full_name = 'Ayaan Mini'`,
+      [school],
+    );
+    expect(ayaan.rows).toEqual([{ status: "withdrawn", to: "2026-08-31", left_on: "2026-08-31", leaving_reason: "Moved to another city" }]);
+    // Every child still at school has one current place, in 2026-27.
+    expect(
+      await value(
+        `select count(*)::int as v from public.enrollments e join public.academic_sessions a on a.id = e.session_id
+          where e.school_id = $1 and e.valid_to is null and a.name = '2026-27'`,
+        [school],
+      ),
+    ).toBe(20);
+    // Ira's exemption from EVS ends her whole-Section EVS the day before.
+    const ira = await db.query(
+      `select se.source, se.status, se.valid_from::text as f, se.valid_to::text as t
+         from public.subject_enrollments se
+         join public.students s on s.id = se.student_id
+         join public.subjects sj on sj.id = se.subject_id
+        where s.school_id = $1 and s.full_name = 'Ira Mini' and sj.name = 'EVS' and se.valid_from >= '2026-04-01'
+        order by se.valid_from`,
+      [school],
+    );
+    expect(ira.rows).toEqual([
+      { source: "section_default", status: "active", f: "2026-04-01", t: "2026-07-31" },
+      { source: "chosen", status: "exempt", f: "2026-08-01", t: null },
+    ]);
+    // So does Vihaan's last December, in a session that has ended; in 5-A he takes EVS again.
+    expect(await subjectLines(school, "Vihaan Mini", "EVS")).toEqual([
+      { source: "section_default", status: "active", f: "2025-04-01", t: "2025-11-30" },
+      { source: "chosen", status: "exempt", f: "2025-12-01", t: "2026-03-31" },
+      { source: "section_default", status: "active", f: "2026-04-01", t: null },
+    ]);
+    // Diya's ended in January: she was back in 4-A's EVS group from 1 February.
+    expect(await subjectLines(school, "Diya Mini", "EVS")).toEqual(DIYA_EVS);
+    // The PTM moved from 25 to 18 July: the first is off the calendar from the moment the second was written.
+    const ptm = await db.query(
+      `select starts_on::text as day, removed_at, created_at, replaces_id is not null as replaces
+         from public.calendar_days where school_id = $1 and kind = 'ptm' order by starts_on`,
+      [school],
+    );
+    expect(ptm.rows.map((r) => [r.day, r.replaces, r.removed_at && iso(r.removed_at)])).toEqual([
+      ["2026-07-18", true, null],
+      ["2026-07-25", false, iso(ptm.rows[0].created_at)],
+    ]);
+  });
+
+  it("keeps the package's own moments: a mark, a register line, a test's releases, a correction", async () => {
+    const tz = "+05:30";
+    expect(
+      iso(
+        await value(
+          `select m.mark_changed_at as v from public.marks m join public.students s on s.id = m.student_id
+             join public.assessments a on a.id = m.assessment_id
+            where a.school_id = $1 and a.name = 'Annual examination' and s.full_name = 'Aanya Mini'`,
+          [school],
+        ),
+      ),
+    ).toBe(iso(new Date(`2026-03-06T17:00:00${tz}`)));
+    expect(await value("select count(*)::int as v from public.attendance where school_id = $1 and marked_at is null", [school])).toBe(0);
+    // The corrected test: published, shared, then unshared, unpublished,
+    // published and shared again at the correction's moment.
+    const steps = await db.query(
+      `select r.step, r.at from public.assessment_releases r join public.assessments a on a.id = r.assessment_id
+        where a.school_id = $1 and a.name = 'Periodic test 1' and a.conducted_on = '2026-07-15' order by r.seq`,
+      [school],
+    );
+    const at = (s: string) => iso(new Date(`${s}${tz}`));
+    expect(steps.rows.map((r) => [r.step, iso(r.at)])).toEqual([
+      ["published", at("2026-07-20T15:30:00")],
+      ["shared", at("2026-07-21T09:00:00")],
+      ["unshared", at("2026-07-24T11:00:00")],
+      ["unpublished", at("2026-07-24T11:00:00")],
+      ["published", at("2026-07-24T11:00:00")],
+      ["shared", at("2026-07-24T11:00:00")],
+    ]);
+    // Parents see the corrected mark as "Corrected on 24 July": changed after it was first shared.
+    const corrected = await db.query(
+      `select m.obtained_marks::float as marks, m.mark_changed_at > (
+                select min(r.at) from public.assessment_releases r where r.assessment_id = a.id and r.step = 'shared'
+              ) as corrected
+         from public.marks m join public.assessments a on a.id = m.assessment_id
+        where a.school_id = $1 and a.conducted_on = '2026-07-15' and m.obtained_marks is not null
+        order by corrected desc, m.student_id
+        limit 2`,
+      [school],
+    );
+    expect(corrected.rows).toEqual([
+      { marks: 12, corrected: true },
+      { marks: expect.any(Number), corrected: false },
+    ]);
+  });
+
+  it("adds nothing the second time", async () => {
+    const report = await importPackage(db, MINI, { upTo: UP_TO });
+    expect(report.problems).toEqual([]);
+    for (const [kind, [loaded, , , leftOut]] of Object.entries(counts(report))) {
+      expect([kind, loaded, leftOut]).toEqual([kind, 0, 0]);
+    }
+    expect(counts(report).children).toEqual([0, 21, 0, 0]);
+    expect(counts(report).attendance).toEqual([0, 286, 10, 0]);
+  });
+
+  it("loads what was waiting when the loading day moves on", async () => {
+    const report = await importPackage(db, MINI, { upTo: "2027-03-31" });
+    expect(report.problems).toEqual([]);
+    const c = counts(report);
+    expect([c.attendance, c.tests, c.marks, c.releases, c.remarks, c.notices]).toEqual([
+      [10, 286, 0, 0],
+      [1, 4, 0, 0],
+      [9, 32, 0, 0],
+      [1, 4, 0, 0],
+      [1, 2, 0, 0],
+      [1, 3, 0, 0],
+    ]);
+  });
+
+  it("leaves out a record a rule refuses, names it, and loads the rest", async () => {
+    const { dir, edit } = copyOfMini("spoiled-school");
+    // A mark above its test's maximum, and a second Class teacher for 4-A.
+    edit("marks", (r) => (r.test === "tst-26-4-eng" && r.child === "ch-11" ? { ...r, marks: 25 } : r));
+    edit("responsibilities", (r) => (r.id === "r-exam" ? { ...r, code: "class_teacher", section: "s26-4a" } : r));
+
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@spoiled-school.test"]));
+    const report = await importPackage(db, dir, { upTo: UP_TO });
+    expect(report.problems).toEqual([
+      { kind: "responsibilities", key: "r-exam", problem: expect.stringMatching(/already has a Class teacher on those dates/) },
+      { kind: "marks", key: "tst-26-4-eng ch-11", problem: expect.stringMatching(/cannot be above the test's maximum/) },
+    ]);
+    const c = counts(report);
+    expect(c.responsibilities).toEqual([5, 0, 0, 1]);
+    expect(c.marks).toEqual([31, 0, 9, 1]);
+    expect(c.children).toEqual([21, 0, 0, 0]);
+    // The English test of 4-A stays unpublished while a mark of it is out.
+    expect(c.releases).toEqual([3, 0, 1, 0]);
+    const english = () =>
+      db.query(
+        `select a.published_at is not null as published, count(m.id)::int as marks
+           from public.assessments a join public.schools s on s.id = a.school_id
+           left join public.marks m on m.assessment_id = a.id
+          where s.slug = 'spoiled-school' and a.conducted_on = '2026-07-16'
+          group by a.id`,
+      );
+    expect((await english()).rows).toEqual([{ published: false, marks: 9 }]);
+
+    // Put right, the package loads the rest: the mark, then the publishing.
+    for (const kind of ["marks", "responsibilities"]) cpSync(join(MINI, `${kind}.jsonl`), join(dir, `${kind}.jsonl`));
+    const again = await importPackage(db, dir, { upTo: UP_TO });
+    expect(again.problems).toEqual([]);
+    expect([counts(again).responsibilities, counts(again).marks, counts(again).releases]).toEqual([
+      [1, 5, 0, 0],
+      [1, 31, 9, 0],
+      [1, 3, 0, 0],
+    ]);
+    expect((await english()).rows).toEqual([{ published: true, marks: 10 }]);
+  });
+
+  it("keeps the order of days across loading days: the current session, exemptions before their place ends, a mark with its test's publishing", async () => {
+    const { dir, edit, add } = copyOfMini("later-school");
+    // The package names no current session: the loading day's is current.
+    edit("sessions", (r) => ({ ...r, current: undefined }));
+    // Kabir is exempt from EVS twice in 4-A: in November, and from 15 December to 15 January.
+    const kabir = { child: "ch-04", session: "s25", subject: "evs", exempt: true };
+    add("subject_choices", [
+      { id: "sc-ch-04-evs-1", ...kabir, from: "2025-11-01", to: "2025-11-30" },
+      { id: "sc-ch-04-evs-2", ...kabir, from: "2025-12-15", to: "2026-01-15" },
+    ]);
+    // The Hindi test of 28 October is published on 2 November, and its
+    // marks do not say when they were given.
+    edit("tests", (r) => (r.id === "tst-26-5-hin" ? { ...r, published_at: "2026-11-02T10:00:00+05:30", published_by: "st-t3" } : r));
+    edit("marks", (r) => (r.test === "tst-26-5-hin" ? { ...r, given_at: undefined } : r));
+    const later = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@later-school.test"]))).schoolId;
+    const hindiMarks = () =>
+      db.query(
+        `select m.mark_changed_at as at from public.marks m join public.assessments a on a.id = m.assessment_id
+          where a.school_id = $1 and a.name = 'Periodic test 2' and a.component = 'oral'`,
+        [later],
+      );
+
+    const current = () =>
+      value("select a.name as v from public.schools s join public.academic_sessions a on a.id = s.current_session_id where s.id = $1", [later]);
+
+    // Loaded to 15 November 2025 first: the children's places in 4-A are
+    // current, Kabir's first exemption is in and still open, and the
+    // exemptions from 1 December on wait.
+    expect((await importPackage(db, dir, { upTo: "2025-11-15" })).problems).toEqual([]);
+    expect(await current()).toBe("2025-26");
+    const second = await importPackage(db, dir, { upTo: UP_TO });
+    expect(second.problems).toEqual([]);
+    expect(await current()).toBe("2026-27");
+    expect(await subjectLines(later, "Vihaan Mini", "EVS")).toEqual([
+      { source: "section_default", status: "active", f: "2025-04-01", t: "2025-11-30" },
+      { source: "chosen", status: "exempt", f: "2025-12-01", t: "2026-03-31" },
+      { source: "section_default", status: "active", f: "2026-04-01", t: null },
+    ]);
+    expect(await subjectLines(later, "Diya Mini", "EVS")).toEqual(DIYA_EVS);
+    // Kabir's first exemption ended before his second began.
+    expect(await subjectLines(later, "Kabir Mini", "EVS")).toEqual([
+      { source: "section_default", status: "active", f: "2025-04-01", t: "2025-10-31" },
+      { source: "chosen", status: "exempt", f: "2025-11-01", t: "2025-11-30" },
+      { source: "section_default", status: "active", f: "2025-12-01", t: "2025-12-14" },
+      { source: "chosen", status: "exempt", f: "2025-12-15", t: "2026-01-15" },
+      { source: "section_default", status: "active", f: "2026-01-16", t: "2026-03-31" },
+      { source: "section_default", status: "active", f: "2026-04-01", t: null },
+    ]);
+    // The Hindi marks count as given on 2 November, after this loading day.
+    expect((await hindiMarks()).rows).toEqual([]);
+    expect(counts(second).marks).toEqual([30, 0, 11, 0]);
+
+    expect((await importPackage(db, dir, { upTo: "2027-03-31" })).problems).toEqual([]);
+    expect((await hindiMarks()).rows.map((m) => iso(m.at))).toEqual([
+      iso(new Date("2026-11-02T10:00:00+05:30")),
+      iso(new Date("2026-11-02T10:00:00+05:30")),
+    ]);
+  });
+
+  it("ends an exemption in the Section the child moved to, over one loading day or several", async () => {
+    // Reyansh starts 2025-26 in 4-B, is exempt from EVS from June to August,
+    // and moves to 4-A on 15 July: EVS comes back in 4-A from 1 September.
+    const reyansh = [
+      { source: "section_default", status: "active", f: "2025-04-01", t: "2025-05-31" },
+      { source: "chosen", status: "exempt", f: "2025-06-01", t: "2025-08-31" },
+      { source: "section_default", status: "active", f: "2025-09-01", t: "2026-03-31" },
+      { source: "section_default", status: "active", f: "2026-04-01", t: null },
+    ];
+    for (const [n, days] of [[UP_TO], ["2025-07-01", UP_TO], ["2025-08-15", UP_TO]].entries()) {
+      const slug = `moving-school-${n}`;
+      const { dir, edit, add } = copyOfMini(slug);
+      add("sections", [{ id: "s25-4b", session: "s25", class: "c4", name: "B", capacity: 30 }]);
+      add("groups", [{ id: "g-s25-4b-evs", session: "s25", subject: "evs", kind: "whole_section", sections: ["s25-4b"] }]);
+      edit("places", (r) =>
+        r.id === "p-ch-06-25" ? { ...r, section: "s25-4b", to: "2025-07-14", ended_as: "section_changed" } : r,
+      );
+      add("places", [
+        { id: "p-ch-06-25-4a", child: "ch-06", section: "s25-4a", from: "2025-07-15", to: "2026-03-31", ended_as: "promoted", roll_no: "6" },
+      ]);
+      add("subject_choices", [
+        { id: "sc-ch-06-evs", child: "ch-06", session: "s25", subject: "evs", from: "2025-06-01", to: "2025-08-31", exempt: true },
+      ]);
+      const school = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]))).schoolId;
+      for (const upTo of days) expect((await importPackage(db, dir, { upTo })).problems).toEqual([]);
+      expect(await subjectLines(school, "Reyansh Mini", "EVS")).toEqual(reyansh);
+    }
+  });
+
+  it("keeps what a member of staff left out did waiting until they are in", async () => {
+    const { dir, edit } = copyOfMini("notice-school");
+    // 4-A's English group, which she teaches, closed on 15 October.
+    edit("groups", (r) => (r.id === "g-s26-4a-eng" ? { ...r, closed_on: "2026-10-15" } : r));
+    const staff = join(dir, "staff.jsonl");
+    // Sunita's post title belongs to the Principal, so she is left out.
+    writeFileSync(
+      staff,
+      readFileSync(staff, "utf8").replace('"designation":"PRT","joined_on":"2020-07-01"', '"designation":"Principal","joined_on":"2020-07-01"'),
+    );
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@notice-school.test"]));
+    const first = await importPackage(db, dir, { upTo: UP_TO });
+    expect(first.problems).toEqual(
+      expect.arrayContaining([
+        { kind: "notices", key: "n-staff", problem: "1 of the people it reached was not loaded (st-t2)" },
+        { kind: "releases", key: "tst-26-4-eng", problem: "st-t2, who published it, was not loaded" },
+      ]),
+    );
+    // The 116 register lines she marked up to the loading day wait too.
+    expect(counts(first).attendance).toEqual([170, 0, 10, 116]);
+    const sunita = () =>
+      db.query(
+        `select (select n.recipient_count from public.notices n where n.school_id = s.id and n.audience = 'staff') as notice,
+                (select st.full_name from public.assessments a join public.staff st on st.id = a.published_by
+                  where a.school_id = s.id and a.conducted_on = '2026-07-16') as published_by,
+                (select count(*)::int from public.attendance a join public.staff st on st.id = a.marked_by
+                  where a.school_id = s.id and st.full_name = 'Sunita Rao Mini') as marked
+           from public.schools s where s.slug = 'notice-school'`,
+      );
+    expect((await sunita()).rows).toEqual([{ notice: null, published_by: null, marked: 0 }]);
+    // Her group stays open, so she can still be given it.
+    const english = () =>
+      db.query(
+        `select g.closed_on::text as closed, (select count(*)::int from public.teaching_assignments ta where ta.teaching_group_id = g.id) as teachers
+           from public.import_records ir join public.teaching_groups g on g.id = ir.rahat_id join public.schools s on s.id = ir.school_id
+          where s.slug = 'notice-school' and ir.kind = 'groups' and ir.source_id = 'g-s26-4a-eng'`,
+      );
+    expect((await english()).rows).toEqual([{ closed: null, teachers: 0 }]);
+
+    // Put right, the next run brings in all she did.
+    cpSync(join(MINI, "staff.jsonl"), staff);
+    const again = await importPackage(db, dir, { upTo: UP_TO });
+    expect(again.problems).toEqual([]);
+    expect(counts(again).notices).toEqual([1, 2, 1, 0]);
+    expect((await sunita()).rows).toEqual([{ notice: 3, published_by: "Sunita Rao Mini", marked: 116 }]);
+    expect((await english()).rows).toEqual([{ closed: "2026-10-15", teachers: 1 }]);
+  });
+
+  it("keeps a child's admission open while one of their places is left out", async () => {
+    const { dir, edit } = copyOfMini("held-school");
+    // Ayaan, who left on 31 August, has a place in 5-A that starts before
+    // his place in 4-A ends.
+    edit("places", (r) => (r.id === "p-ch-10-26" ? { ...r, from: "2026-03-25" } : r));
+    const school = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@held-school.test"]))).schoolId;
+    const places = (child: string) =>
+      db.query(
+        `select e.valid_from::text as f, e.valid_to::text as t from public.enrollments e join public.students s on s.id = e.student_id
+          where s.school_id = $1 and s.full_name = $2 order by e.valid_from`,
+        [school, child],
+      );
+    const leftOn = (child: string) =>
+      value(
+        `select a.left_on::text as v from public.student_admissions a join public.students s on s.id = a.student_id
+          where s.school_id = $1 and s.full_name = $2`,
+        [school, child],
+      );
+
+    const first = await importPackage(db, dir, { upTo: UP_TO });
+    expect(first.problems).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "places", key: "p-ch-10-26" })]));
+    // His admission stays open, so the place can still go in.
+    expect((await places("Ayaan Mini")).rows).toEqual([{ f: "2025-04-01", t: "2026-03-31" }]);
+    expect(await leftOn("Ayaan Mini")).toBe(null);
+
+    // Put right, the next run brings it in and then closes the admission.
+    cpSync(join(MINI, "places.jsonl"), join(dir, "places.jsonl"));
+    expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
+    expect((await places("Ayaan Mini")).rows).toEqual([
+      { f: "2025-04-01", t: "2026-03-31" },
+      { f: "2026-04-01", t: "2026-08-31" },
+    ]);
+    expect(await leftOn("Ayaan Mini")).toBe("2026-08-31");
+  });
+
+  it("refuses a package with problems, before writing anything", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rahat-broken-"));
+    made.push(dir);
+    cpSync(MINI, dir, { recursive: true });
+    writeFileSync(join(dir, "places.jsonl"), readFileSync(join(dir, "places.jsonl"), "utf8").replace('"section":"s26-4a"', '"section":"nowhere"'));
+    await expect(importPackage(db, dir, { upTo: UP_TO })).rejects.toThrow(/problem\(s\); npm run school:check/);
   });
 });

@@ -18,7 +18,8 @@
     "migrations:checksums": "node scripts/migrations-checksums.mjs",
     "wipe:test-data": "node scripts/wipe-school-data.mjs",
     "school:check": "node scripts/school-import/school-check.mjs",
-    "school:create": "node scripts/school-import/school-create.mjs"
+    "school:create": "node scripts/school-import/school-create.mjs",
+    "school:import": "node scripts/school-import/school-import.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
