@@ -1143,10 +1143,10 @@ and news chosen for the child's Class.
 | 2 | "Share with parents" for tests, and each child's results | Waits for step 5 |
 | 3 | The performance chart | Waits for step 5 |
 | 4 | Remarks, permanent once shared | Waits for step 5. The remark drafter already leaves out a child's rank (#96, PR #140) |
-| 5 | Notices to parents, from whoever is responsible for the audience | Group 1 of the [build plan](build-plan.md) (25 October 2026) |
+| 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; JEV sets the level once its key is in |
 | Then | News from hand-picked, trusted sources, refreshed every day. It starts with a research step; nothing is designed yet | Not started |
 
-Builds 2 to 5 wait for step 5 because tests then belong to teaching groups and
+Builds 2 to 4 wait for step 5 because tests then belong to teaching groups and
 children have dated places in Sections; they will be rebuilt on that model.
 
 The owner's decisions:

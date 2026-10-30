@@ -1,0 +1,91 @@
+import { NextResponse } from "next/server";
+import { resolveApiSession } from "@/lib/supabase/api-session";
+import { createRateLimiter } from "@/lib/rate-limit";
+import { familyNotices } from "@/lib/notices/parent-items";
+
+export const runtime = "nodejs";
+
+// Opened from a list or the bell, once per notice per visit, and once more
+// after Done or "I know".
+const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
+
+/** The same answer for a notice that is someone else's and one that never existed. */
+const NOT_YOURS = "That notice wasn't sent to your family.";
+
+/**
+ * GET /api/parent/notices/[noticeId] — one notice the school sent the family,
+ * for its page (app/parent/(family)/notices/[noticeId]): its words, from whom,
+ * to whom and when, its deadline, how urgent it is, which of the children it
+ * reached, and whether a parent has pressed Done or "I know" on it
+ * (lib/notices/parent-items.ts). A withdrawn notice answers that it was
+ * withdrawn, without its text.
+ *
+ * Read through `parent_notices()`, which gives the caller only the notices
+ * that reached a child they have confirmed (migration 20261029180000), so a
+ * member of staff, a parent of another family and a made-up id are all
+ * answered with the same 404: whether the notice exists is not this
+ * endpoint's to say.
+ */
+export async function GET(req: Request, { params }: { params: Promise<{ noticeId: string }> }) {
+  const session = await resolveApiSession(req);
+  if (!session) {
+    return json({ ok: false, error: "Sign in again." }, 401);
+  }
+
+  const limit = limiter.check(session.user.id);
+  if (!limit.ok) {
+    const retryAfterSec = Math.max(1, Math.ceil(limit.retryAfterMs / 1000));
+    return json({ ok: false, error: "Too many at once. Wait a moment." }, 429, {
+      "Retry-After": String(retryAfterSec),
+    });
+  }
+
+  const { noticeId } = await params;
+  // A malformed id would make the comparison below meaningless; it is answered like a stranger's.
+  if (!isUuid(noticeId)) {
+    return json({ ok: false, error: NOT_YOURS }, 404);
+  }
+
+  const sent = await session.supabase.rpc("parent_notices");
+  if (sent.error) return failed(session.user.id, sent.error);
+  const rows = (sent.data ?? []).filter((r) => r.notice_id.toLowerCase() === noticeId.toLowerCase());
+  if (rows.length === 0) {
+    return json({ ok: false, error: NOT_YOURS }, 404);
+  }
+
+  // The children's names, for "For Aarav and Riya"; the same order as the family list.
+  const students = await session.supabase
+    .from("students")
+    .select("id, full_name")
+    .in("id", [...new Set(rows.map((r) => r.student_id))])
+    .is("archived_at", null)
+    .order("full_name", { ascending: true });
+  if (students.error) return failed(session.user.id, students.error);
+
+  const notice = familyNotices(rows, new Map((students.data ?? []).map((s) => [s.id, s.full_name])))[0];
+  if (!notice) {
+    return json({ ok: false, error: NOT_YOURS }, 404);
+  }
+  return json({ ok: true, notice });
+}
+
+/** A read failed: never the parent's fault, so the rate slot goes back. */
+function failed(userId: string, error: unknown) {
+  limiter.forget(userId);
+  console.error("[parent/notices/:id] read failed:", error);
+  return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value: string): boolean {
+  return UUID_RE.test(value);
+}
+
+/** Every parent response is private and uncacheable — one family's notices. */
+function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "private, no-store", ...headers },
+  });
+}

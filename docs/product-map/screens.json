@@ -94,37 +94,43 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:53"
+     "at": "components/app/SideMenu.tsx:65"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:56"
+     "at": "components/app/SideMenu.tsx:68"
+    },
+    {
+     "label": "Notices",
+     "to": "/[school]/notices",
+     "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
+     "at": "components/app/SideMenu.tsx:72"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:60"
+     "at": "components/app/SideMenu.tsx:77"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:65"
+     "at": "components/app/SideMenu.tsx:82"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:73"
+     "at": "components/app/SideMenu.tsx:90"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:78"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ]
   },
@@ -170,6 +176,18 @@
      "when": "Every page of the parent side, a parent whose child was marked absent today (on the page, 'I know' takes the card's button's place)",
      "at": "components/app/WaitingCard.tsx:86",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "Read the notice (the card's button, on a parent's pages)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "A parent sent a notice that needs the family (Urgent, or Needs you), until a parent presses Done or I know on it",
+     "at": "components/app/WaitingCard.tsx:63"
+    },
+    {
+     "label": "[a notice] (a row in the bell's panel, on the parent side)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Every page of the parent side, a parent sent a notice that needs the family",
+     "at": "components/app/WaitingCard.tsx:86"
     }
    ]
   },
@@ -204,6 +222,18 @@
      "when": "Every page of the parent side, a parent whose child was absent on an earlier day in the last 30 days",
      "at": "components/app/InformationCard.tsx:87",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "Read the notice (the card's button, on a parent's pages)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "A parent sent a notice for information in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[a notice] (a row of For your information in the bell's panel, on the parent side)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Every page of the parent side, a parent sent a notice for information in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ]
   },
@@ -430,6 +460,24 @@
    ]
   },
   {
+   "file": "app/parent/FamilyGate.tsx",
+   "name": "Family gate, in front of every parent page but the home: it lets in a parent with a confirmed child and nothing waiting for their answer",
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    }
+   ]
+  },
+  {
    "file": "app/actions/auth.ts",
    "name": "Signing out",
    "leadsTo": [
@@ -624,9 +672,11 @@
    "purpose": "A staff member's start page, the same for every member of staff. It shows what is waiting for them, led by today's register for a Class teacher and the admissions work for the staff who admit children, what is new for them, and what they hold today.",
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
-    "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds three kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a Sunday, on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
+    "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds four kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a Sunday, on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
+    "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
-    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.')",
+    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From \u2026, to \u2026' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days",
+    "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
     "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
@@ -806,6 +856,36 @@
      "toNote": "each item leads where its gap is closed"
     },
     {
+     "label": "Read the notice (a card in Waiting for you)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "A notice sent to the person that needs them, until they press Done or 'I know'",
+     "at": "components/app/WaitingCard.tsx:63"
+    },
+    {
+     "label": "[an item] (a row in the bell's panel)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Side menu, from the bell, a notice that needs the person and has reached its start-by day",
+     "at": "components/app/WaitingCard.tsx:86"
+    },
+    {
+     "label": "Read the notice (an item in For your information)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "A notice sent to the person for their information, in the last 30 days, not cleared",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Side menu, from the bell, a notice sent to the person for their information",
+     "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "Read the notice (What's happening in school)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
+     "at": "app/[school]/page.tsx:269"
+    },
+    {
      "label": "Open the register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Teacher, after picking a class",
@@ -815,7 +895,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:195"
+     "at": "app/[school]/page.tsx:231"
     },
     {
      "label": "Rahat (wordmark)",
@@ -827,13 +907,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:65"
+     "at": "components/app/SideMenu.tsx:82"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:56"
+     "at": "components/app/SideMenu.tsx:68"
     },
     {
      "label": "Sign out on this device",
@@ -846,6 +926,12 @@
      "to": "/app",
      "when": "Wrong school in the address (parent, staff of another school). /app then sends a parent to /parent and staff to their own school",
      "at": "app/[school]/layout.tsx:146"
+    },
+    {
+     "label": "Read the reply / Open the notice (an item in For your information)",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "A notice the person sent that asked for a reply: the family replied, or replies closed with none, in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
     }
    ],
    "access": [
@@ -882,7 +968,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:70",
+     "at": "app/[school]/page.tsx:79",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -894,7 +980,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:70",
+     "at": "app/[school]/page.tsx:79",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -903,12 +989,12 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:63",
+     "at": "app/[school]/waiting.ts:66",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : [],"
     }
    ],
-   "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark.",
-   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). Rahat has no school calendar yet, so a register waits on every day of the session but Sunday, holidays included (the owner's choice, 28 October 2026, until the school's calendar for the year, which the admin will upload in School set-up, exists). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count."
+   "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
+   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). Rahat has no school calendar yet, so a register waits on every day of the session but Sunday, holidays included (the owner's choice, 28 October 2026, until the school's calendar for the year, which the admin will upload in School set-up, exists). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed."
   },
   {
    "route": "/[school]/me",
@@ -6006,6 +6092,357 @@
    "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
+   "route": "/[school]/notices",
+   "name": "Notices",
+   "area": "Staff",
+   "purpose": "Lets a member of staff who may write notices start a new one and see the notices they sent, each with whom it went to and how it is going. Never who has read it.",
+   "shows": [
+    "The heading 'Notices', the button 'Write a notice', and 'Notices you send reach the families and staff you choose, on their home page and in their bell.'",
+    "'Notices you sent', newest first, from the last year: each row the title, 'To Parents of 8-B' (or 'All staff', 'Aarav Sharma's parents'\u2026) \u00b7 '29 October 2026 at 4:10 pm' \u00b7 'Deadline: \u2026' when there is one; on the right 'Urgent' with a red dot, 'Needs them' or 'For information', or 'Withdrawn', and '34 families \u00b7 30 done' ('12 members of staff' for staff) A notice that asked for a reply says 'Replied', 'No reply yet', or 'No reply' once replies have closed, in place of how many are done",
+    "With none: 'You haven't sent a notice yet.'",
+    "The side menu, where 'Notices' is marked as the current place"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "Write a notice",
+     "to": "/[school]/notices/new",
+     "when": null,
+     "at": "app/[school]/notices/page.tsx:50"
+    },
+    {
+     "label": "A notice's row",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Every notice the person sent",
+     "at": "app/[school]/notices/page.tsx:86"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who may not write a notice to anyone, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office"
+     ],
+     "result": "opens",
+     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (to all staff), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
+     "at": "app/[school]/notices/page.tsx:34",
+     "text": "if (kinds.length === 0) {"
+    },
+    {
+     "people": [
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
+     "at": "app/[school]/notices/page.tsx:39",
+     "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Everyone who may write a notice sees the same page with their own sent notices; what they may write to shows on 'Write a notice'. Everyone else on staff is told who the page is for.",
+   "asBuilt": "The person's notices come from sent_notices() (migration 20261029180000) with their counts: how many it reached, how many have no parent on Rahat, how many are done. Whether to show the page comes from notice_audiences(). Rahat keeps no read state. No database change beyond that migration."
+  },
+  {
+   "route": "/[school]/notices/new",
+   "name": "Write a notice",
+   "area": "Staff",
+   "purpose": "Lets a member of staff write one notice to a group Rahat records that they may write to, see how many it reaches today, and send it. A notice is never edited once sent.",
+   "shows": [
+    "'Notices' (back), the heading 'Write a notice', and 'Write it once, for everyone you choose. Once it's sent it can't be changed, only withdrawn.' (after 'Withdraw and correct': 'This is the notice you withdrew. Correct it, then send it again.')",
+    "'Who is it for?': the person's choices under 'Parents' ('Parents of the whole school', 'Parents of some Classes', 'Parents of a Section', 'Parents of a teaching group', 'One child's parents') and 'Staff' ('All staff', 'Teachers of some Classes', 'Teachers of a subject'), only those their work gives them, in the school's own words for Class and Section",
+    "Then the second question: 'Which Classes?' (ticks), 'Which Section?', 'Which teaching group?', 'Which subject?' (menus), or 'Find the child' (type two letters of the name or the admission number; up to 20 children within reach, each with their Section)",
+    "'Reaches 34 families today.' (or '12 members of staff'), with '2 of them have no parent on Rahat yet, so they won't see it until they sign in.'; 'Counting who it reaches\u2026' while counting, and 'Nobody is in this group today.'",
+    "'Title', 'The notice', 'Deadline' (optional), 'About how many days does this take?' once there is a deadline, and 'Urgent', with where it will land: 'It goes to their \"For your information\"\u2026', '\u2026their \"Waiting for you\"\u2026', or '\u2026top of their \"Waiting for you\", marked Urgent\u2026'",
+    "With 'One child's parents' chosen, an 'Ask for a reply' tick: 'Their parents can write back, up to 1,000 characters. The first reply counts for the family. Replies close 7 days after sending, or on the deadline if that is later.' Ticked, the notice goes to their 'Waiting for you'. Asked of any other group, it is refused: 'Only a notice to one child's parents can ask for a reply.'",
+    "'Send' asks 'Send this to Parents of 8-B? It reaches 34 families today.' and 'Once it's sent, it can't be changed. You can withdraw it.', with 'Send now' and 'Go back'; errors in words beside their field",
+    "The side menu, where 'Notices' is marked as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Send now",
+     "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick, the deadline or a reply asked for",
+     "calls": "app/actions/notices.sendNotice",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:202"
+    },
+    {
+     "label": "Find the child (typing)",
+     "does": "Looks for children within the person's reach by name or admission number",
+     "calls": "app/api/notices/children",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:566"
+    },
+    {
+     "label": "Who it reaches (as the choice changes)",
+     "does": "Counts the families or staff the choice reaches today, before Send",
+     "calls": "app/api/notices/reach",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:140"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Notices (back)",
+     "to": "/[school]/notices",
+     "when": null,
+     "at": "app/[school]/notices/new/page.tsx:60"
+    },
+    {
+     "label": "Cancel",
+     "to": "/[school]/notices",
+     "when": null,
+     "at": "app/[school]/notices/new/NoticeForm.tsx:430"
+    },
+    {
+     "label": "Send now",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "Once the notice is sent",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:204",
+     "toNote": "/[school]/notices/<the new notice>?sent=<how many it reached>"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "Staff who may not write a notice to anyone, a parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office"
+     ],
+     "result": "opens",
+     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (to all staff), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
+     "at": "app/[school]/notices/new/page.tsx:47",
+     "text": "if (kinds.length === 0) {"
+    },
+    {
+     "people": [
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
+     "at": "app/[school]/notices/new/page.tsx:49",
+     "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
+    }
+   ],
+   "differences": "Each person is offered only the groups their work gives them: the whole school for the Principal kind and the office, an in-charge's Classes, a Class teacher's Section, a teacher's teaching groups, one child's parents for anyone whose work reaches the child; all staff for the Principal kind and the admin, the teachers of some Classes or a subject by responsibility. Everyone else is told who the page is for.",
+   "asBuilt": "The choices come from notice_audiences(), the count from notice_reach(), the child search from notice_children(), and sending from send_notice() (with 'Ask for a reply' for one child's parents), all in migration 20261029180000, which checks the same rules again. The level is the sender's own choices until JEV is switched on. Text only: attachments come with the file store. No database change beyond that migration."
+  },
+  {
+   "route": "/[school]/notices/[noticeId]",
+   "name": "A notice",
+   "area": "Staff",
+   "purpose": "Shows its sender (and the school's admin) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going; and lets the sender withdraw it, or withdraw it and write it again. Shows a member of staff it reached the notice, with Done or 'I know'.",
+   "shows": [
+    "'Notices' (back); just after sending, 'Sent to 34 families.' with how many have no parent on Rahat yet",
+    "The title, 'To Parents of 8-B \u00b7 Sent by you on 29 October 2026 at 4:10 pm' (or 'Sent by Ritu Sharma\u2026' for the admin), and 'Deadline: 14 November 2026, about 3 days of work'",
+    "A withdrawn notice: 'Withdrawn by you on 30 October 2026.'",
+    "The text, kept as written ('No text beyond the title.' if none)",
+    "Under the text of a notice that asked for a reply, 'Their reply': 'Aarav Sharma's parents replied on 30 October 2026 at 9:10 am.' and the reply as they wrote it; before one comes, 'No reply yet. Replies close on 5 November 2026.'; after replies close with none, 'No reply came. Replies closed on 5 November 2026.'",
+    "'How it's going': 'Urgent', 'Needs them' or 'For information'; 'Sent to 34 families.'; '2 of them have no parent on Rahat yet, so they can't see it yet.'; '30 of 34 done.' when there is a deadline; and 'Rahat doesn't show who has read a notice.'",
+    "For the sender, while it stands: 'Withdraw' and 'Withdraw and correct', each asking once before anything happens",
+    "The side menu, where 'Notices' is marked as the current place",
+    "For a member of staff it reached: 'Home' (back), the title, 'From Ritu Sharma, to All staff \u00b7 29 October 2026 at 4:10 pm', the deadline, and the text; beside it 'Urgent', 'Needs them' or 'For information', and, while it stands, 'Done' with 'Press Done once you've done what it asks. It then leaves your list.' for a notice with a deadline, or 'I know' with 'Press I know once you've read it\u2026' without one (none for information); once pressed, 'You marked it done on 30 October 2026.' or 'You said you know it on 30 October 2026.'",
+    "For a notice to the parents of the whole school, opened from 'What's happening in school': the same, with 'This went to the parents of the whole school. It's here so you know what families were told.' and nothing to press",
+    "A withdrawn notice, to those it reached: 'Withdrawn by Ritu Sharma on 30 October 2026. Its text is no longer shown.'"
+   ],
+   "actions": [
+    {
+     "label": "Withdraw",
+     "does": "Takes the notice out of every list; anyone who opens it sees that it was withdrawn",
+     "calls": "app/actions/notices.withdrawNotice",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:29"
+    },
+    {
+     "label": "Done / I know",
+     "does": "Takes the notice out of the person's 'Waiting for you' and bell, and counts in the sender's report",
+     "calls": "app/actions/notices.markNoticeDone",
+     "at": "app/[school]/notices/[noticeId]/NoticeDone.tsx:44"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Notices (back)",
+     "to": "/[school]/notices",
+     "when": null,
+     "at": "app/[school]/notices/[noticeId]/page.tsx:62"
+    },
+    {
+     "label": "Home (back)",
+     "to": "/[school]",
+     "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:193"
+    },
+    {
+     "label": "Withdraw",
+     "to": "/[school]/notices/[noticeId]",
+     "when": "The sender, once it is withdrawn: the same page, saying so",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:35"
+    },
+    {
+     "label": "Withdraw and correct",
+     "to": "/[school]/notices/new",
+     "when": "The sender, once it is withdrawn",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:35",
+     "toNote": "/[school]/notices/new?from=<the withdrawn notice>, the form filled in from it"
+    },
+    {
+     "label": "Back to your home page",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:130",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "The notice's sender, the admin, who reads every notice of the school (row-level security, migration 20261029180000), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done or 'I know'",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:62",
+     "text": "if (!n && !reached) notFound();"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:62",
+     "text": "if (!n && !reached) notFound();"
+    }
+   ],
+   "differences": "The sender sees Withdraw and Withdraw and correct while the notice stands; the admin sees the same page without them. A member of staff it reached sees its words with Done or 'I know'; every member of staff can read a notice to the whole school's parents. Everyone else on staff is told the page doesn't exist.",
+   "asBuilt": "The sender's and the admin's view is read from the notices table through the person's own client (row-level security, migration 20261029180000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done and 'I know' mark_notice_done(). No read state is kept. No database change beyond that migration."
+  },
+  {
    "route": "/app",
    "name": "Which school? (shown only to someone on the staff of several schools; otherwise /app only redirects)",
    "area": "Getting in",
@@ -7450,8 +7887,8 @@
     "Pop-up 'This isn't your family?' with 'You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.' and 'Go back' / 'Yes, this isn't my family'. An error line appears if the answer can't be saved.",
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. With nothing there, a muted tick and 'Nothing new'",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
     "Sign-out panel: 'Sign out on this device' and 'Sign out of all my other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
    ],
@@ -7466,7 +7903,7 @@
      "label": "(page opens, the lists)",
      "does": "Reads 'Waiting for you' and 'For your information' for every child, and records the visit at each child's school (what came after the previous one is New). The bell and the page share this one read",
      "calls": "app/api/parent/waiting",
-     "at": "app/parent/ParentLists.tsx:46"
+     "at": "app/parent/ParentLists.tsx:49"
     },
     {
      "label": "I know (a child marked absent today, on the page and in the bell's panel)",
@@ -7591,11 +8028,10 @@
      "at": "app/parent/ParentHome.tsx:51"
     },
     {
-     "label": "[an item] (a card in Waiting for you)",
-     "to": "/parent/children/[studentId]",
-     "when": "never today: the one item a parent has, a child marked absent today, carries 'I know' in place of this link",
-     "at": "components/app/WaitingCard.tsx:63",
-     "toNote": "the child's page, at the register (#register)"
+     "label": "Read the notice (a card in Waiting for you)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "a notice the school sent that needs the family (Urgent, or Needs you)",
+     "at": "components/app/WaitingCard.tsx:63"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
@@ -7603,6 +8039,12 @@
      "when": "Side menu, from the bell, a parent whose child was marked absent today",
      "at": "components/app/WaitingCard.tsx:86",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[a notice] (a row in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Side menu, from the bell, a parent sent a notice that needs the family",
+     "at": "components/app/WaitingCard.tsx:86"
     },
     {
      "label": "See the register (an item in For your information)",
@@ -7617,6 +8059,18 @@
      "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
      "at": "components/app/InformationCard.tsx:87",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "Read the notice (an item in For your information)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "a notice for information sent in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[a notice] (a row of For your information in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -7746,8 +8200,8 @@
     "'One moment.' while the family and the child load",
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'. None on a Sunday",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. With nothing there, a muted tick and 'Nothing new'. This child's items only",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -7767,7 +8221,7 @@
      "label": "(page opens, the lists)",
      "does": "Reads 'Waiting for you' and 'For your information' for every child, and records the visit at each child's school (what came after the previous one is New). The bell and the page share this one read",
      "calls": "app/api/parent/waiting",
-     "at": "app/parent/ParentLists.tsx:46"
+     "at": "app/parent/ParentLists.tsx:49"
     },
     {
      "label": "I know (a child marked absent today, on the page and in the bell's panel)",
@@ -7850,11 +8304,10 @@
      "at": "components/app/SignOutButton.tsx:104"
     },
     {
-     "label": "[an item] (a card in Waiting for you)",
-     "to": "/parent/children/[studentId]",
-     "when": "never today: the one item a parent has, a child marked absent today, carries 'I know' in place of this link",
-     "at": "components/app/WaitingCard.tsx:63",
-     "toNote": "the child's page, at the register (#register)"
+     "label": "Read the notice (a card in Waiting for you)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "a notice the school sent that needs the family (Urgent, or Needs you)",
+     "at": "components/app/WaitingCard.tsx:63"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
@@ -7862,6 +8315,12 @@
      "when": "Side menu, from the bell, a parent whose child was marked absent today",
      "at": "components/app/WaitingCard.tsx:86",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "[a notice] (a row in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Side menu, from the bell, a parent sent a notice that needs the family",
+     "at": "components/app/WaitingCard.tsx:86"
     },
     {
      "label": "See the register (an item in For your information)",
@@ -7876,6 +8335,18 @@
      "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
      "at": "components/app/InformationCard.tsx:87",
      "toNote": "the child's page, at the register (#register)"
+    },
+    {
+     "label": "Read the notice (an item in For your information)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "a notice for information sent in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[a notice] (a row of For your information in the bell's panel)",
+     "to": "/parent/notices/[noticeId]",
+     "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -8041,6 +8512,129 @@
    ],
    "differences": "A parent sees only the guides of the schools where they have said yes to a child, and only their own children's cards. The Class teacher is named only for a child placed in a Section that has one; a child not placed yet shows their Class and its book list. With children at two schools, each school's guide is shown under its name.",
    "asBuilt": "Everything comes from GET /api/parent/guide, which reads parent_welcome_guides() (migration 20261006160000), self-scoped to the parent's own confirmed children. Only the newest book list of a Class is shown; the earlier ones stay with the school. The guide opens by itself only after a yes given in Rahat, so a parent who confirmed before step 11 finds it in the menu instead."
+  },
+  {
+   "route": "/parent/notices/[noticeId]",
+   "name": "The notice's title (the page heading)",
+   "area": "Parents",
+   "purpose": "One notice the school sent the family, opened from 'Waiting for you', 'For your information' or the bell: its words, who sent it and to whom, which of the children it is for, its deadline, how urgent it is, and Done or 'I know' when it needs the family.",
+   "shows": [
+    "'Home', back to the parent's home",
+    "'One moment.' while the notice loads",
+    "The notice's title as the heading; under it 'From Priya Principal Test, to Parents of 4-A \u00b7 29 October 2026 at 2:30 pm', 'For Aarav Test' (each child of the family it reached: 'For Arjun Sharma and Riya Sharma'), and with a deadline 'Deadline: 14 November 2026' or 'Deadline: 14 November 2026, about 6 days of work'",
+    "The notice's text, or 'No text beyond the title.'",
+    "Beside it, under 'What it asks of you': 'Urgent' with a small deep-red dot, 'Needs you' or 'For information'",
+    "A notice that needs the family, with a deadline: 'Press Done once you've done what it asks. It counts for your whole family.' and 'Done'; without one: 'Press I know once you've read it. It counts for your whole family.' and 'I know' ('Saving\u2026' while saving). Once a parent has pressed it, this one or the other: 'Done on 30 October 2026.' or 'Seen on 30 October 2026.' A notice for information has nothing to press",
+    "A notice that asked the family for a reply has, under its text, 'Your reply': a box for up to 1,000 characters, 'It goes to Priya Principal Test. The first reply counts for your family. Replies close on 5 November 2026. 0 of 1,000 characters.', and 'Send reply' ('Sending\u2026'); empty, 'Write your reply first.'. Once a parent has sent it: 'Your family replied on 30 October 2026 at 9:10 am.' and the reply; after replies close with none, 'Replies closed on 5 November 2026.' It has no Done or I know",
+    "A withdrawn notice: 'Withdrawn by Priya Principal Test on 30 October 2026. Its text is no longer shown.', without its text or anything to press",
+    "A notice that wasn't sent to one of their children, or an address that names none: 'Couldn't load' and 'That notice wasn't sent to your family.'"
+   ],
+   "actions": [
+    {
+     "label": "(page opens)",
+     "does": "Loads the notice",
+     "calls": "app/api/parent/notices/[noticeId]",
+     "at": "app/parent/ParentNotice.tsx:51"
+    },
+    {
+     "label": "(page opens, the lists)",
+     "does": "Reads 'Waiting for you' and 'For your information' for the bell, and records the visit at each child's school",
+     "calls": "app/api/parent/waiting",
+     "at": "app/parent/ParentLists.tsx:49"
+    },
+    {
+     "label": "Done / I know",
+     "does": "Marks the notice done for the whole family: every child of the family it reached, and their other parent too. It leaves 'Waiting for you' and the bell at once, and the page says the day. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
+     "calls": "app/api/parent/notices/[noticeId]/done",
+     "at": "app/parent/ParentNotice.tsx:177"
+    },
+    {
+     "label": "Send reply",
+     "does": "Sends the family's reply to the sender: the first reply counts for the family and marks the notice done for them, so it leaves 'Waiting for you' and the bell. Says the endpoint's words if it can't, for example 'Replies to this notice have closed.' or 'Your family has already replied.'",
+     "calls": "app/api/parent/notices/[noticeId]/reply",
+     "at": "app/parent/ParentNotice.tsx:261"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Home",
+     "to": "/parent",
+     "when": null,
+     "at": "app/parent/ParentNotice.tsx:61"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:189",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Couldn't load' and 'That notice wasn't sent to your family.'",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5). A member of staff who is also a parent sees only the notices sent to their own children; the notices their school sent read on the staff side.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only the notices sent to their own confirmed children. A notice that reached two of their children is one notice, naming both, and one press counts for both and for the other parent. A notice for information has nothing to press, and a withdrawn one shows only that it was withdrawn.",
+   "asBuilt": "Everything comes from GET /api/parent/notices/[noticeId], which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds the notice's rows for each child into one (lib/notices/parent-items.ts). Done and 'I know' go to POST /api/parent/notices/[noticeId]/done, which runs mark_notice_done() for every child of the family it reached. Notices are text only until the file store (step 4), and in English. The sender is never told who has read it. A reply goes to POST /api/parent/notices/[noticeId]/reply, which runs reply_to_notice() for the child it reached; nothing goes to a parent's phone or email until the phone apps."
   },
   {
    "route": "/privacy",

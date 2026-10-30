@@ -147,8 +147,78 @@ describe("GET /api/parent/waiting", () => {
     );
   });
 
+  it("gives one item for a notice that reached two of the children, and leaves out a notice the parent cleared", async () => {
+    const notice = (over: Record<string, unknown>) => ({
+      notice_id: "dddddddd-0000-4000-8000-000000000001",
+      school_id: SCHOOL_A,
+      student_id: RIYA,
+      audience_label: "Parents of the whole school",
+      sender_name: "Priya Principal",
+      title: "Sports day on Saturday",
+      body: "Sports uniform.",
+      sent_at: "2026-10-28T04:30:00Z",
+      due_on: "2026-10-31",
+      lead_days: null,
+      level: "waiting",
+      asks_reply: false,
+      replies_close_on: null,
+      withdrawn_at: null,
+      done_at: null,
+      reply_text: null,
+      replied_at: null,
+      ...over,
+    });
+    // Brother and sister at one school.
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_children_display": {
+        data: [
+          { student_id: RIYA, school_id: SCHOOL_A, school_name: "Dev School", class_label: "4-A" },
+          { student_id: ARJUN, school_id: SCHOOL_A, school_name: "Dev School", class_label: "8-B" },
+        ],
+      },
+      "students.select": {
+        data: [
+          { id: ARJUN, full_name: "Arjun Sharma", school_id: SCHOOL_A },
+          { id: RIYA, full_name: "Riya Sharma", school_id: SCHOOL_A },
+        ],
+      },
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.parent_notices": {
+        data: [
+          notice({}),
+          notice({ student_id: ARJUN }),
+          notice({ notice_id: "dddddddd-0000-4000-8000-000000000002", level: "information", title: "Results are out" }),
+        ],
+      },
+      "cleared_items.select": { data: [{ item_key: "notice:dddddddd-0000-4000-8000-000000000002" }] },
+    });
+    const body = await (await GET(req())).json();
+    expect(body.waiting).toEqual([
+      expect.objectContaining({
+        key: "notice:dddddddd-0000-4000-8000-000000000001",
+        what: "Sports day on Saturday",
+        detail: "From Priya Principal · For Arjun Sharma and Riya Sharma",
+        href: "/parent/notices/dddddddd-0000-4000-8000-000000000001",
+        studentIds: [ARJUN, RIYA],
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+    expect(body.information).toEqual([]);
+    expect(supabase.callsFor("cleared_items")).toContainEqual(
+      expect.objectContaining({ method: "in", args: ["item_key", expect.arrayContaining(["notice:dddddddd-0000-4000-8000-000000000002"])] }),
+    );
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
-    for (const broken of ["rpc.parent_children_display", "students.select", "rpc.parent_child_attendance", "rpc.note_visit", "cleared_items.select"]) {
+    for (const broken of [
+      "rpc.parent_children_display",
+      "students.select",
+      "rpc.parent_child_attendance",
+      "rpc.note_visit",
+      "rpc.parent_notices",
+      "cleared_items.select",
+    ]) {
       signedIn({
         ...family,
         "rpc.parent_child_attendance": registers({ [RIYA]: [mark(TODAY, "absent")] }),
