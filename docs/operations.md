@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms)
 read_when: Before any operation on the hosted project, Vercel or a backup, or when regenerating the database types
 kind: living
-verified: 2026-10-30 at 7b38d63
+verified: 2026-10-30 at cef9499
 ---
 
 # Operations
@@ -524,6 +524,21 @@ What both reviewers report, and what they drop in silence, is one standard in on
 **Claude reviews Codex's pull requests** through `.github/workflows/claude-review.yml`, which runs the Claude Code Action on pull requests labelled `built-by-codex`, on every push, and posts the findings as inline comments plus a summary that names the reviewed commit. The prompt is written out in the workflow rather than calling the code-review plugin, because the plugin stops once Claude has commented on a pull request and would leave later commits unread (found by Codex's review of #313); the workflow skips only when the current head commit has already been reviewed. The prompt points at `AGENTS.md`, "## Code Review Rules", rather than restating the standard, so both reviewers follow one wording and there is one place to change it. The summary is posted last, so a run that failed leaves no "Claude review of <sha>" line at all: as with Codex, a review that did not finish cannot be mistaken for one that found nothing. It needs the Claude GitHub App installed on the repository and a repository secret `CLAUDE_CODE_OAUTH_TOKEN`, created by the owner with `claude setup-token` so the runs use the owner's Claude subscription rather than API billing; the token is pasted only into the GitHub secret. The check is informational and is never a required check. Anthropic's hosted Code Review service, which needs no workflow file, is available to Team and Enterprise plans only.
 
 Neither review approves or requests changes; `.github/rulesets/main.json` keeps zero required approving reviews, because a required approval would block the only human account. The merge itself is not guarded in either tool, because the rule above permits it; what stops a bad merge is the ruleset, which refuses a pull request whose checks are red or whose branch is behind `main`.
+
+## Memory's copy in Supermemory
+
+Memory's rows in Rahat's database are the record; Supermemory holds a copy of every version for search by meaning (`docs/memory-plan.md`, section 2). The copy uses Rahat's own key, `SUPERMEMORY_PRODUCT_KEY` (`.env.example`), never a coding agent's. Each person's diary at a school is one namespace (`school-<school>-staff-<user>` or `school-<school>-parent-<user>`) and each school's shared file another (`school-<school>-shared`); every school's spaces start `school-<school>-`, so one school's memory can be found, exported or deleted in one sweep.
+
+A version is sent after the person has seen the save, and marked on its row (`copy_state`: waiting, sent or failed). A failure never fails the save; the person's next write sends their unsent versions again.
+
+**The re-index command** puts the copy back in step with the rows, on a database on this machine only (it refuses any other host, like the loading tools):
+
+```sh
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
+SUPERMEMORY_PRODUCT_KEY=... npm run memory:reindex -- [--school <id>] [--dry-run]
+```
+
+For each school and namespace it sends every version with no copy or never marked sent, in the order noted, and removes every copy with no version behind it (an entry deleted while its copy was on the way, or a delete in Supermemory that failed). `--dry-run` only counts. It prints one line of totals, and exits non-zero when a send failed or a school's copy could not be listed: run it again. A second run sends and removes nothing. On production the clock will send unsent copies (the memory plan's pull request 3).
 
 ## Agent tools: Supermemory and Codex
 

@@ -19,7 +19,8 @@
     "wipe:test-data": "node scripts/wipe-school-data.mjs",
     "school:check": "node scripts/school-import/school-check.mjs",
     "school:create": "node scripts/school-import/school-create.mjs",
-    "school:import": "node scripts/school-import/school-import.mjs"
+    "school:import": "node scripts/school-import/school-import.mjs",
+    "memory:reindex": "node scripts/memory/memory-reindex.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
@@ -33,6 +34,7 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.8",
     "sharp": "^0.35.5",
+    "supermemory": "^5.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
