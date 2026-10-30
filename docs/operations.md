@@ -536,7 +536,7 @@ Sign in at `localhost:3100/sign-in` as any address in `scripts/nextgen/people.js
 **Day to day:**
 
 - **Never `supabase db reset` on NextGen's stack**: it rebuilds an empty database, and the load starts again. Reset the everyday stack as often as you like; it does not touch this one.
-- **A new migration on `main`**: update the app worktree (`git -C ~/Desktop/Rahat-NextGen/app checkout --detach origin/main` after a fetch, then `npm ci`), run `npm run nextgen:stack -- make ~/Desktop/Rahat-NextGen/stack` again, and `supabase migration up --workdir ~/Desktop/Rahat-NextGen/stack`.
+- **A new migration on `main`**: update the app worktree (`git -C ~/Desktop/Rahat-NextGen/app checkout --detach origin/main` after a fetch, then `npm ci`), run `npm run nextgen:stack -- make ~/Desktop/Rahat-NextGen/stack` again, and `supabase migration up --include-all --workdir ~/Desktop/Rahat-NextGen/stack`. `--include-all` also applies a migration dated before the newest one applied, as when two pull requests' migrations merge out of order (Supabase CLI docs, read through Context7).
 - **A later loading day**: `npm run school:import -- ~/Desktop/Rahat-NextGen/package --up-to <date>` adds what happened in between (`docs/school-import-format.md`, "How the loader writes").
 - **Memory**: both stacks together need Docker Desktop's memory; `supabase stop --workdir ~/Desktop/Rahat-NextGen/stack` stops NextGen's and keeps its data, and `supabase start --workdir …` brings it back.
 - **The gates' banks** run here: `npm run bank -- sample --stack ~/Desktop/Rahat-NextGen/stack` (`docs/test-bank-format.md`).
