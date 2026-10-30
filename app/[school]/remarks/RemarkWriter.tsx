@@ -6,7 +6,9 @@
  * the voice feature can later drop into it (step 6). Up to 2,000 characters,
  * with CBSE's hint under the label: "Strengths, what to work on, and how home
  * can help." Save writes it, or changes the teacher's open remark; Delete asks
- * once. Both lead back to the list she came from.
+ * once. Both lead back to the list she came from by a full page load, not a
+ * router.push: in Next.js 15.5 a move made right after a save can stall on
+ * the old page, "Saving…" (#252, #429).
  *
  * A remark never says where a child stands in the class (#96): Save names the
  * words to reword before anything is sent, and the server checks again.
@@ -16,7 +18,6 @@
  */
 
 import { useId, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { deleteRemark, saveRemark } from "@/app/actions/remarks";
 import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { TextAreaField } from "@/app/[school]/admin/ui/fields";
@@ -37,7 +38,6 @@ type Props = {
 };
 
 export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back }: Props) {
-  const router = useRouter();
   const id = useId();
   // The screen's own key for a new remark, so a repeated Save writes one.
   const [key] = useState(() => crypto.randomUUID());
@@ -64,7 +64,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
         setError(result.error);
         return;
       }
-      router.push(back);
+      window.location.assign(back);
     });
   }
 
@@ -77,7 +77,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
         setError(result.error);
         return;
       }
-      router.push(back);
+      window.location.assign(back);
     });
   }
 
