@@ -6,16 +6,21 @@
  *      after their last day there. Its Supermemory space goes first, then the
  *      rows, so a failure leaves the rows to try again next hour. Without a
  *      product key there is no space to remove; the rows still go, and the
- *      re-index command clears any copy left from a time a key was set.
+ *      re-index command clears any copy left from a time a key was set. They
+ *      are taken in a fresh order each hour, so one whose removal keeps
+ *      failing cannot keep the others waiting.
  *   2. Unsent copies. Versions whose copy is waiting or failed, oldest first,
  *      sent as the writer's own next save would send them; a version deleted
  *      while it was being sent has its new copy removed again.
  *
  * Supermemory's API gives no credit balance, so the credit warning is its
  * first refusal: a 402 is counted on its own and logged, the run says so, and
- * the rest wait for the next hour rather than be refused one by one. Sending
- * also stops starting new copies after SEND_BUDGET_MS, so a slow Supermemory
- * cannot keep the run going past its address's time limit.
+ * the rest wait for the next hour rather than be refused one by one.
+ *
+ * One time limit covers the whole run (RUN_BUDGET_MS): leavers may use its
+ * first half, and sending stops starting new copies at its end, so a slow
+ * Supermemory can neither keep the run going past its address's own limit
+ * nor let the leavers use up the hour's sending. What is left waits.
  *
  * Each step reports counts only, never a name, a word of a note or a person's
  * id. Nothing here throws: a failed read is counted and logged, and the next
@@ -33,17 +38,18 @@ type Db = SupabaseClient<Database>;
 export const SENDS_PER_RUN = 200;
 
 /**
- * How long a run keeps starting new sends. One send can take up to about
- * thirty seconds (a 15-second limit, tried twice), so a run ends well inside
- * /api/clock's two minutes.
+ * How long a run keeps starting new work, from its start: leavers in the
+ * first half, sending until the end. One call to Supermemory can take up to
+ * about thirty seconds (a 15-second limit, tried twice), so a run ends well
+ * inside /api/clock's three minutes.
  */
-export const SEND_BUDGET_MS = 60_000;
+export const RUN_BUDGET_MS = 90_000;
 
 export type MemoryClockCounts = {
   /** Leavers whose diary at a school was removed, and the versions that went. */
   leaversRemoved: number;
   versionsRemoved: number;
-  /** Leavers left for the next hour because their space or their rows could not be removed. */
+  /** Leavers left for the next hour: their space or their rows could not be removed, or time ran out. */
   leaversWaiting: number;
   /** Unsent copies sent, failed again, and refused for want of credit (402). */
   copiesSent: number;
@@ -67,9 +73,10 @@ const zero = (): MemoryClockCounts => ({
 });
 
 export type MemoryClockOptions = {
-  /** The clock, in milliseconds; tests pass their own. */
+  /** The clock, in milliseconds, and the leavers' shuffle; tests pass their own. */
   now?: () => number;
-  sendBudgetMs?: number;
+  random?: () => number;
+  budgetMs?: number;
 };
 
 export async function runMemoryClock(
@@ -78,20 +85,44 @@ export async function runMemoryClock(
   options: MemoryClockOptions = {},
 ): Promise<MemoryClockCounts> {
   const now = options.now ?? Date.now;
+  const budget = options.budgetMs ?? RUN_BUDGET_MS;
+  const start = now();
   const counts = zero();
-  await removeLeavers(db, copy, counts);
-  await sendUnsent(db, copy, counts, now() + (options.sendBudgetMs ?? SEND_BUDGET_MS), now);
+  await removeLeavers(db, copy, counts, { before: start + budget / 2, now, random: options.random ?? Math.random });
+  await sendUnsent(db, copy, counts, { before: start + budget, now });
   return counts;
 }
 
-async function removeLeavers(db: Db, copy: MemoryCopy | null, counts: MemoryClockCounts): Promise<void> {
+type Until = { before: number; now: () => number };
+
+/** A copy of the list in a random order (Fisher-Yates). */
+function shuffled<T>(items: readonly T[], random: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+async function removeLeavers(
+  db: Db,
+  copy: MemoryCopy | null,
+  counts: MemoryClockCounts,
+  until: Until & { random: () => number },
+): Promise<void> {
   const { data, error } = await db.rpc("memory_leavers_due");
   if (error) {
     console.error("[clock] reading the leavers due failed:", error.code, error.message);
     counts.readsFailed += 1;
     return;
   }
-  for (const leaver of data ?? []) {
+  const leavers = shuffled(data ?? [], until.random);
+  for (const [i, leaver] of leavers.entries()) {
+    if (until.now() >= until.before) {
+      counts.leaversWaiting += leavers.length - i;
+      break;
+    }
     if (copy && !(await copy.removeNamespace(diaryNamespace(leaver.school_id, "staff", leaver.owner_user_id)))) {
       counts.leaversWaiting += 1;
       continue;
@@ -107,13 +138,7 @@ async function removeLeavers(db: Db, copy: MemoryCopy | null, counts: MemoryCloc
   }
 }
 
-async function sendUnsent(
-  db: Db,
-  copy: MemoryCopy | null,
-  counts: MemoryClockCounts,
-  sendBefore: number,
-  now: () => number,
-): Promise<void> {
+async function sendUnsent(db: Db, copy: MemoryCopy | null, counts: MemoryClockCounts, until: Until): Promise<void> {
   if (!copy) return;
   const { data, error } = await db.rpc("memory_unsent_copies", { p_limit: SENDS_PER_RUN });
   if (error) {
@@ -123,7 +148,7 @@ async function sendUnsent(
   }
   const unsentCopies = data ?? [];
   for (const [i, unsent] of unsentCopies.entries()) {
-    if (counts.outOfCredit > 0 || now() >= sendBefore) {
+    if (counts.outOfCredit > 0 || until.now() >= until.before) {
       counts.copiesPutOff = unsentCopies.length - i;
       break;
     }

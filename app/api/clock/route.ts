@@ -19,9 +19,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// The run stops starting new copies after a minute (SEND_BUDGET_MS); two
-// leaves room for the last of them. The database waits three.
-export const maxDuration = 120;
+// The run stops starting new work after a minute and a half (RUN_BUDGET_MS);
+// three leaves room for the last call to finish. The database waits four.
+export const maxDuration = 180;
 
 const MIN_SECRET_LENGTH = 32;
 

@@ -10,7 +10,8 @@ import { createStandInCopy } from "./stand-in-copy.mjs";
  * it calls (their own rules are tested in supabase/rls.integration.test.ts)
  * and the stand-in copy: a leaver's space goes before their rows, unsent
  * copies are sent and recorded, a version deleted while it was being sent has
- * its copy removed again, a 402 puts the rest off, and time runs out cleanly.
+ * its copy removed again, a 402 puts the rest off, and one time limit covers
+ * the whole run, leavers in its first half, taken in a fresh order each hour.
  */
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -233,10 +234,52 @@ describe("runMemoryClock: unsent copies", () => {
       memory_copy_recorded: () => ok(true),
     });
 
-    const counts = await runMemoryClock(db, copy, { now: () => clock, sendBudgetMs: 60_000 });
+    const counts = await runMemoryClock(db, copy, { now: () => clock, budgetMs: 60_000 });
 
     expect(counts).toMatchObject({ copiesSent: 2, copiesPutOff: 2 });
     expect(memoryOutcome(counts)).toBe("partial");
+  });
+});
+
+describe("runMemoryClock: one time limit for the whole run", () => {
+  const leaver = (n: number) => ({ school_id: SCHOOL, owner_user_id: id(500 + n), entries: 1 });
+
+  it("lets slow leavers use only the first half, so the hour's copies are still sent", async () => {
+    const copy = createStandInCopy();
+    let clock = 0;
+    // Each removal times out: thirty seconds, then a failure.
+    vi.spyOn(copy, "removeNamespace").mockImplementation(async () => {
+      clock += 30_000;
+      return false;
+    });
+    const { db } = fakeDb({
+      memory_leavers_due: () => ok([1, 2, 3, 4, 5].map(leaver)),
+      memory_unsent_copies: () => ok([{ rahat_table: "personal_memory", entry: diaryRow(1) }]),
+      memory_copy_recorded: () => ok(true),
+    });
+
+    const counts = await runMemoryClock(db, copy, { now: () => clock, budgetMs: 90_000 });
+
+    // Two removals start before 45 s; the other three wait for the next hour.
+    expect(copy.removeNamespace).toHaveBeenCalledTimes(2);
+    expect(counts).toMatchObject({ leaversRemoved: 0, leaversWaiting: 5, copiesSent: 1, copiesPutOff: 0 });
+    expect(memoryOutcome(counts)).toBe("partial");
+  });
+
+  it("takes leavers in a fresh order each hour, so one that keeps failing cannot hold the others back", async () => {
+    const order = async (random: () => number) => {
+      const copy = createStandInCopy();
+      const { db, calls } = fakeDb({
+        memory_leavers_due: () => ok([1, 2, 3].map(leaver)),
+        memory_remove_leaver: () => ok(1),
+        memory_unsent_copies: () => ok([]),
+      });
+      await runMemoryClock(db, copy, { random });
+      return calls.filter((c) => c.fn === "memory_remove_leaver").map((c) => c.args.p_user);
+    };
+
+    expect(await order(() => 0.999)).toEqual([id(501), id(502), id(503)]);
+    expect(await order(() => 0)).toEqual([id(502), id(503), id(501)]);
   });
 });
 

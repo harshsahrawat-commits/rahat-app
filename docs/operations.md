@@ -596,8 +596,10 @@ Some work has to happen when nobody is using Rahat, so one database job calls on
 
 Its work today is memory's (`lib/memory/clock.ts`):
 
-- **A leaver's diary.** On the seventh day after a member of staff's last day at a school (`staff.left_on`, India's date), their diary there goes for good: its Supermemory space first, then its rows (`memory_leavers_due`, `memory_remove_leaver`). If the space cannot be removed the rows stay, and the next hour tries again. Their notes on record stay: the shared file belongs to the school. Moving the leaving date later, before the seventh day, keeps the diary.
-- **Unsent copies.** Versions whose copy is waiting or failed, noted at least five minutes earlier, oldest first, at most 200 a run (`memory_unsent_copies`, `memory_copy_recorded`). Sending stops starting new copies after a minute, and at Supermemory's first 402.
+- **A leaver's diary.** On the seventh day after a member of staff's last day at a school (`staff.left_on`, India's date), their diary there goes for good: its Supermemory space first, then its rows (`memory_leavers_due`, `memory_remove_leaver`). If the space cannot be removed the rows stay, and the next hour tries again. Leavers are taken in a fresh order each hour, so one that keeps failing cannot hold the others back. Their notes on record stay: the shared file belongs to the school. Moving the leaving date later, before the seventh day, keeps the diary.
+- **Unsent copies.** Versions whose copy is waiting or failed, noted at least five minutes earlier, oldest first, at most 200 a run (`memory_unsent_copies`, `memory_copy_recorded`). Sending stops at Supermemory's first 402.
+
+One time limit covers each run: it stops starting new work a minute and a half after it starts, and leavers may use only the first half, so a slow Supermemory can neither cut a run off nor let the leavers use up the hour's sending. What is left waits for the next hour, and the run says `partial`.
 
 **The credit warning, for now.** Supermemory's API reports no credit balance (its v5 SDK, checked 31 October 2026: the organisation call gives only the context and the number of namespaces), so the clock cannot warn before the credits run out. It notices when they have: a 402 is counted as `outOfCredit`, the run is `partial`, and the log says "Supermemory refused a copy for want of credit (402)". The warning to the owner and the reminder before the Scale period ends are still to come (#452).
 

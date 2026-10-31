@@ -200,8 +200,8 @@ comment on function public.clock_last_run(uuid) is
 -- pg_cron runs this as the role that scheduled it. The address and the
 -- secret come from Vault at call time; while either is missing it does
 -- nothing. pg_net sends the request in the background and keeps the answer in
--- net._http_response for a few hours. It waits up to three minutes for the
--- answer, longer than /api/clock may run (two), so a slow run is still heard.
+-- net._http_response for a few hours. It waits up to four minutes for the
+-- answer, longer than /api/clock may run (three), so a slow run is still heard.
 create or replace function public.clock_call() returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -217,7 +217,7 @@ begin
     url := v_url,
     body := '{}'::jsonb,
     headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || v_secret),
-    timeout_milliseconds := 180000
+    timeout_milliseconds := 240000
   );
 end;
 $$;
