@@ -105,6 +105,8 @@ type Pg = Awaited<ReturnType<typeof connectLocal>>;
 type Person = GatePerson & { userId: string; client: Db };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** A progress line, so someone watching the log sees where the run is. Counts only. */
+const say = (what: string) => console.log(`[memory gate ${new Date().toISOString().slice(11, 19)}] ${what}`);
 const indiaToday = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 
 /** Run tasks with at most `n` at once. */
@@ -280,6 +282,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       const writers = people.filter((p) => p.side === "staff" && p.children.length > 0).length;
       lines.push(line("People", `${WANT.staff} staff and ${WANT.parents} parents of NextGen`, `${staffCount} staff (${writers} who reach a child), ${parentCount} parents`, staffCount >= WANT.staff && parentCount >= WANT.parents));
 
+      say(`signed in ${people.length} people`);
       plan = planGate(people, { from: "2026-04-01", to: today, seed: GATE_SEED });
       const refs = new Map(plan.writes.map((w) => [w.ref, w]));
       keys.push(...plan.writes.map((w) => w.key), ...plan.corrections.map((c) => c.key));
@@ -320,6 +323,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       lines.push(line("Supermemory from Vercel's Mumbai region", "reported", "not measured by this run: it needs a deployed probe", null));
       lines.push(line("A version sent again with the same id", "reported", `Supermemory ${resent}`, null));
 
+      say("timed Supermemory itself");
       // ── 3. The fixture, written as the app writes it ─────────────────────
       const writeMs: number[] = [];
       const sendMs: number[] = [];
@@ -350,8 +354,10 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
           }
           ids.set(w.ref, result.value);
           await sendAfter(p, w.table, result.value);
+          if (ids.size % 250 === 0) say(`written ${ids.size} of ${plan!.writes.length}`);
         }
       });
+      say(`written ${ids.size} of ${plan.writes.length}`);
 
       // ── 4. No key, no credit, Supermemory down ───────────────────────────
       const someone = people.find((p) => p.side === "staff" && p.children.length > 0)!;
@@ -373,6 +379,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
         lines.push(line(`Writing and reading with ${what}`, "the save and every read work; only search goes quiet", `save and reads ${pages ? "worked" : "FAILED"}; search ${quiet ? "quiet" : "answered"}`, pages && quiet));
       }
 
+      say("outages tried");
       // ── The corrections, closures and deletions ──────────────────────────
       for (const c of plan.corrections) {
         const w = refs.get(c.target)!;
@@ -412,6 +419,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       lines.push(line("Saving an entry (the round trip to the local stack, before any copy)", `no visible delay: under ${WRITE_MARK_MS} ms at the median`, describeTiming(summarize(writeMs)), summarize(writeMs).median < WRITE_MARK_MS));
       lines.push(line("Sending its copy afterwards (the person has already seen the save)", "measured separately", describeTiming(summarize(sendMs)), null));
 
+      say("corrected, closed and deleted; waiting for Supermemory to read the copies");
       // ── 5. The rows and the copy ─────────────────────────────────────────
       const settled = await settle(raw, [...touched], SETTLE_LIMIT_MS);
       notes.push(`Supermemory finished reading the copies ${settled.ms === null ? `not within ${SETTLE_LIMIT_MS / 60_000} minutes (${settled.waiting} still in progress)` : `${Math.round(settled.ms / 1000)} s after the last write`}.`);
@@ -429,6 +437,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       );
       notes.push(`The rows hold ${after.versions} versions; the plan leaves ${versionsLeft(plan)} plus 3 written during the outages.`);
 
+      say(`compared and re-indexed: ${after.sent} to send and ${after.removed} to remove afterwards`);
       // ── 6. The reads, as the database runs them ──────────────────────────
       const counts = await db.query(
         `select owner_user_id as uid, side, count(*)::int as n from public.personal_memory where school_id = $1 group by 1, 2 order by 3 desc`,
@@ -470,6 +479,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       }
       lines.push(line("A child's notes through the app's API, from this Mac", "reported", describeTiming(summarize(api)), null));
 
+      say("reads timed");
       // ── 7. The thirty questions, the stale result, the deleted notes ─────
       const searchMs: number[] = [];
       async function ask(q: GateQuestion): Promise<boolean> {
@@ -511,6 +521,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       }
       lines.push(line("Deleted notes, searched for afterwards", "not found: deleting a note removes what was derived from it", `${resurfaced} of ${plan.goneQuestions.length} found again`, resurfaced === 0));
 
+      say(`asked the thirty questions: ${score} answered`);
       // ── 8. The questions' spaces deleted, re-indexed from the rows ───────
       const spaces = new Set(
         plan.questions.map((q) => {
@@ -521,6 +532,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       for (const ns of spaces) await copy.removeNamespace(ns);
       await sleep(30_000); // a space's deletion settles before its copies are sent again
       const rebuilt = await runReindex({ db, copy, schoolId: school, log: quietLog });
+      say(`deleted ${spaces.size} spaces and re-indexed ${rebuilt.sent} copies; waiting for Supermemory again`);
       const resettled = await settle(raw, [...spaces], SETTLE_LIMIT_MS);
       const second = new Map<string, boolean>();
       for (const q of plan.questions) second.set(q.id, await ask(q));
@@ -534,6 +546,7 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       // ── 9. Credits ───────────────────────────────────────────────────────
       lines.push(line("Credits used", "reported", `Supermemory gives no balance (#452); calls made: ${calls.add} adds (each "instant", one extra operation), ${calls.search} searches, ${calls.list} lists, ${calls.documentDeletes} document deletes, ${calls.namespaceDeletes} space deletes`, null));
     } finally {
+      say("cleaning up");
       if (school && !KEEP) {
         try {
           notes.push(await cleanUp(db, copy, school, keys, touched));
@@ -583,6 +596,7 @@ async function settle(raw: Supermemory, spaces: string[], limitMs: number): Prom
       }
     }
     if (waiting === 0) return { ms: Date.now() - start, waiting };
+    say(`${waiting} copies still being read by Supermemory`);
     await new Promise((r) => setTimeout(r, 15_000));
   }
   return { ms: null, waiting };
