@@ -15286,6 +15286,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TPRI);
         expect(await visit("/students/[studentId]", "child", s.stuPriA)).toBe(true);
         expect(await inForce()).toEqual([]);
+        // Taken out and opened again within the minute: back in Recent, and
+        // still one visit.
+        await client.query("select remove_from_recent($1, 'child', $2)", [S1, s.stuPriA]);
+        expect(await visit("/students/[studentId]", "child", s.stuPriA)).toBe(false);
+        expect(await inForce()).toEqual([]);
+        expect((await visits()).length).toBe(2);
       });
     });
 
