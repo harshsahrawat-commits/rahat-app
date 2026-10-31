@@ -2802,6 +2802,7 @@ export type Database = {
           school_days: number
           school_id: string
           scores: NonNullable<Json>
+          steady: NonNullable<Json>
           summarised_on: string
           user_id: string
         }
@@ -2813,6 +2814,7 @@ export type Database = {
           school_days?: number
           school_id: string
           scores?: NonNullable<Json>
+          steady?: NonNullable<Json>
           summarised_on: string
           user_id: string
         }
@@ -2824,6 +2826,7 @@ export type Database = {
           school_days?: number
           school_id?: string
           scores?: NonNullable<Json>
+          steady?: NonNullable<Json>
           summarised_on?: string
           user_id?: string
         }
@@ -5433,7 +5436,18 @@ export type Database = {
       guardian_has_confirmed_link: { Args: { gdn: string; sch: string }; Returns: boolean }
       guardians_in_scope: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Called only inside the habits functions (no grant to anyone).
+      habits_away_day: { Args: { d: string; s: string }; Returns: boolean }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_found: { Args: { p_school: string; p_user: string; p_window: string[] }; Returns: Json }
+      // Called only inside the habits functions (no grant to anyone).
       habits_key_check: { Args: { p_key: string }; Returns: undefined }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_link_scores: {
+        Args: { p_habits: Json; p_night: string; p_school: string; p_user: string }
+        Returns: Json
+      }
+      // Rahat's clock only (service_role), lib/habits/clock.ts.
+      habits_nightly: { Args: { p_max?: number; p_now?: string; p_until?: string }; Returns: Json }
       // Called only inside the habits functions (no grant to anyone).
       habits_own_in_force: {
         Args: { p_id: string; p_kinds: string[] }
@@ -5462,6 +5476,10 @@ export type Database = {
       habits_staff_check: { Args: { s: string }; Returns: string }
       // Called only inside the habits functions (no grant to anyone).
       habits_subject_check: { Args: { p_id: string; p_kind: string; s: string }; Returns: undefined }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_summarise: { Args: { p_night: string; p_school: string; p_user: string }; Returns: boolean }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_window: { Args: { p_night: string; p_school: string; p_user: string }; Returns: string[] }
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }

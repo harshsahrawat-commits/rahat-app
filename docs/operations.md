@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-10-31 at b095750
+verified: 2026-11-01 at 9065e17
 ---
 
 # Operations
@@ -594,12 +594,20 @@ For each school and namespace it sends every version with no copy or never marke
 
 Some work has to happen when nobody is using Rahat, so one database job calls one Rahat address each hour (migration `20261031200000`; the build plan, "The clock"). The `pg_cron` job `rahat-clock` runs at seven minutes past every hour and calls `public.clock_call()`, which reads the address and a secret from Supabase Vault (`rahat_clock_url`, `rahat_clock_secret`) and posts to the address through `pg_net`, with the secret as its bearer token. While either secret is missing it does nothing. The address, `POST /api/clock` (`app/api/clock/route.ts`), compares the token with `RAHAT_CLOCK_SECRET` (`.env.example`) and answers 503 without one, 401 to a wrong one. Each run is one row in `public.clock_runs`, started before the work and finished after it, with its outcome (`ok`, `partial` or `failed`) and counts only: never a name, a word of a note or a person's id. An admin will see when it last ran through `clock_last_run()` (a set-up gap, still to build).
 
-Its work today is memory's (`lib/memory/clock.ts`):
+Its work is memory's (`lib/memory/clock.ts`), then habits' (`lib/habits/clock.ts`). Memory's:
 
 - **A leaver's diary.** On the seventh day after a member of staff's last day at a school (`staff.left_on`, India's date), their diary there goes for good: its Supermemory space first, then its rows (`memory_leavers_due`, `memory_remove_leaver`). If the space cannot be removed the rows stay, and the next hour tries again. Leavers are taken in a fresh order each hour, so one that keeps failing cannot hold the others back. Their notes on record stay: the shared file belongs to the school. Moving the leaving date later, before the seventh day, keeps the diary.
 - **Unsent copies.** Versions whose copy is waiting or failed, noted at least five minutes earlier, oldest first, at most 200 a run (`memory_unsent_copies`, `memory_copy_recorded`). Sending stops at Supermemory's first 402.
 
 One time limit covers each run: it stops starting new work a minute and a half after it starts, and leavers may use only the first half, so a slow Supermemory can neither cut a run off nor let the leavers use up the hour's sending. What is left waits for the next hour, and the run says `partial`.
+
+Habits' is one database function, `habits_nightly()` (migration `20261101120000`; `docs/habits-plan.md`, section 2), called with up to 500 person-nights at a time until nobody is behind, for at most 45 seconds after memory's work:
+
+- **The nightly summary.** For every current member of staff, each night not yet summarised, oldest first, up to the night before the last 1 a.m. in India: their habits, how steady each is and their Quick link scores, one `habit_summaries` row a night, and that night's counts with no names (`habit_counts`). A night when the whole school was closed or in exams changes nothing. A clock that was down for a while catches up over the next hours, and the run says `partial` while someone is still behind.
+- **Raw visits after 90 days.** Deleted 5,000 at a time, and only once nobody is behind, so a night is never summarised from half its visits.
+- **A leaver's habits.** On the seventh day after their last day, every habits row of theirs at that school goes.
+
+The run is `failed` only when both parts failed, and `ok` only when both were; anything between is `partial`. Its summary keeps each part's counts apart: `{ memory, habits }`.
 
 **The credit warning, for now.** Supermemory's API reports no credit balance (its v5 SDK, checked 31 October 2026: the organisation call gives only the context and the number of namespaces), so the clock cannot warn before the credits run out. It notices when they have: a 402 is counted as `outOfCredit`, the run is `partial`, and the log says "Supermemory refused a copy for want of credit (402)". The warning to the owner and the reminder before the Scale period ends are still to come (#452).
 

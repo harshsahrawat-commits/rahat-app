@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -7,7 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /**
  * Rahat's clock (migration 20261031200000; docs/operations.md, "Rahat's
  * clock"). Once an hour the database's pg_cron job calls this address, and it
- * does the work nobody's visit would: today, memory's (lib/memory/clock.ts).
+ * does the work nobody's visit would: memory's (lib/memory/clock.ts), then
+ * habits' nightly summary (lib/habits/clock.ts), each reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -19,8 +21,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// The run stops starting new work after a minute and a half (RUN_BUDGET_MS);
-// three leaves room for the last call to finish. The database waits four.
+// Memory stops starting new work after a minute and a half (RUN_BUDGET_MS),
+// habits after 45 seconds more (HABITS_BUDGET_MS); three minutes leaves room
+// for the last call to finish. The database waits four.
 export const maxDuration = 180;
 
 const MIN_SECRET_LENGTH = 32;
@@ -63,17 +66,28 @@ export async function POST(request: Request) {
   }
 
   const memory = await runMemoryClock(db, memoryCopy());
-  const outcome = memoryOutcome(memory);
+  // Habits' night, beside memory's work and not inside it: each keeps its
+  // own counts in the run's summary.
+  const habits = await runHabitsClock(db);
+  const outcome = runOutcome(memoryOutcome(memory), habitsOutcome(habits));
 
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits }, outcome === "failed" ? 500 : 200);
+}
+
+type Outcome = "ok" | "partial" | "failed";
+
+/** One word for the run: failed only when every part failed, ok only when every part was. Not exported: a route file may export only what Next.js reads. */
+function runOutcome(...parts: Outcome[]): Outcome {
+  if (parts.every((p) => p === "failed")) return "failed";
+  return parts.every((p) => p === "ok") ? "ok" : "partial";
 }
