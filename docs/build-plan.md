@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-31 at 0816c68
+verified: 2026-10-31 at b095750
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -211,7 +211,10 @@ builds, with what changed on 25 October.
   1's marks flow). Built so far (30 October 2026): the tables, their writing
   and reading functions and `children_i_may_read()` (#308), migration
   `20261031120000`; then the operations, the staff actions, the parent routes,
-  the copy in Supermemory with its stand-in, and the re-index command.
+  the copy in Supermemory with its stand-in, and the re-index command; then
+  the clock, migration `20261031200000`: each hour it sends unsent copies and
+  removes a leaver's diary on the seventh day (`docs/operations.md`, "Rahat's
+  clock").
 - Front end: My memory (staff and parent); notes on the child's page and the
   application; what changed, and the person's own commitments, which since
   decision 3 have no block of their own on the home page (where they go was
@@ -352,7 +355,10 @@ a conversation or written to a file in the repository.
 3. **A credit warning before it runs out.** The clock reads the credit balance
    once a day and warns the owner well before it runs out, so a heavy coding
    session cannot silently stop schools' search; and a reminder before the
-   three months of the Scale plan end, to choose the plan after.
+   three months of the Scale plan end, to choose the plan after. Supermemory's
+   API reports no balance (checked 31 October 2026), so for now the clock
+   notices the first refusal (402) and logs it; the warning to the owner and
+   the reminder are #452.
 4. **The risk accepted.** On 29 September 2026 the credits ran out and saving
    failed for two days. With one account the coding agents and the schools stop
    together. The memory plan limits the damage: every page keeps working, and

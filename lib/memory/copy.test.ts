@@ -139,7 +139,7 @@ function fakeClient() {
     search: vi.fn(),
     list: vi.fn(),
     documents: { delete: vi.fn(async () => ({})) },
-    namespaces: { list: vi.fn() },
+    namespaces: { list: vi.fn(), delete: vi.fn(async () => ({})) },
   };
 }
 
@@ -178,6 +178,17 @@ describe("the copy over Supermemory's SDK", () => {
     client.documents.delete.mockRejectedValueOnce(new Error("down"));
     expect(await copy.remove("ns-1", ["doc-1"])).toBe(false);
     expect(await copy.remove("ns-1", [])).toBe(true);
+  });
+
+  it("removes a whole namespace, takes one that is not there as removed, and says when it could not", async () => {
+    const client = fakeClient();
+    const copy = createSupermemoryCopy("sm_product", { client: client as never, log: () => {} })!;
+    expect(await copy.removeNamespace("ns-1")).toBe(true);
+    expect(client.namespaces.delete).toHaveBeenCalledWith("ns-1");
+    client.namespaces.delete.mockRejectedValueOnce(Object.assign(new Error("Not found"), { statusCode: 404 }));
+    expect(await copy.removeNamespace("ns-2")).toBe(true);
+    client.namespaces.delete.mockRejectedValueOnce(Object.assign(new Error("Server error"), { statusCode: 500 }));
+    expect(await copy.removeNamespace("ns-3")).toBe(false);
   });
 
   it("searches one namespace, narrowed to a child when asked, and answers each version once at its best", async () => {
@@ -230,6 +241,9 @@ describe("the stand-in", () => {
     expect(await copy.listNamespaces("ns-")).toEqual(["ns-1"]);
     await copy.remove("ns-1", [id(10)]);
     expect(await copy.listDocuments("ns-1")).toEqual([]);
+    await copy.send("ns-2", doc);
+    await copy.removeNamespace("ns-2");
+    expect(await copy.listNamespaces("ns-")).toEqual([]);
     copy.failing = true;
     expect(await copy.send("ns-1", doc)).toEqual({ ok: false, reason: "stand-in told to fail" });
     expect(await copy.search("ns-1", "trip")).toBeNull();

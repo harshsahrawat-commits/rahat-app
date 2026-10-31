@@ -1,8 +1,8 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the three document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-10-31 at 0816c68
+verified: 2026-10-31 at b095750
 ---
 
 # Operations
@@ -588,7 +588,39 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
 SUPERMEMORY_PRODUCT_KEY=... npm run memory:reindex -- [--school <id>] [--dry-run]
 ```
 
-For each school and namespace it sends every version with no copy or never marked sent, in the order noted, and removes every copy with no version behind it (an entry deleted while its copy was on the way, or a delete in Supermemory that failed). `--dry-run` only counts. It prints one line of totals, and exits non-zero when a send failed or a school's copy could not be listed: run it again. A second run sends and removes nothing. On production the clock will send unsent copies (the memory plan's pull request 3).
+For each school and namespace it sends every version with no copy or never marked sent, in the order noted, and removes every copy with no version behind it (an entry deleted while its copy was on the way, or a delete in Supermemory that failed). `--dry-run` only counts. It prints one line of totals, and exits non-zero when a send failed or a school's copy could not be listed: run it again. A second run sends and removes nothing. On production Rahat's clock sends unsent copies each hour (next section); the command is for a local database, or for putting a whole school back after something went wrong.
+
+## Rahat's clock
+
+Some work has to happen when nobody is using Rahat, so one database job calls one Rahat address each hour (migration `20261031200000`; the build plan, "The clock"). The `pg_cron` job `rahat-clock` runs at seven minutes past every hour and calls `public.clock_call()`, which reads the address and a secret from Supabase Vault (`rahat_clock_url`, `rahat_clock_secret`) and posts to the address through `pg_net`, with the secret as its bearer token. While either secret is missing it does nothing. The address, `POST /api/clock` (`app/api/clock/route.ts`), compares the token with `RAHAT_CLOCK_SECRET` (`.env.example`) and answers 503 without one, 401 to a wrong one. Each run is one row in `public.clock_runs`, started before the work and finished after it, with its outcome (`ok`, `partial` or `failed`) and counts only: never a name, a word of a note or a person's id. An admin will see when it last ran through `clock_last_run()` (a set-up gap, still to build).
+
+Its work today is memory's (`lib/memory/clock.ts`):
+
+- **A leaver's diary.** On the seventh day after a member of staff's last day at a school (`staff.left_on`, India's date), their diary there goes for good: its Supermemory space first, then its rows (`memory_leavers_due`, `memory_remove_leaver`). If the space cannot be removed the rows stay, and the next hour tries again. Leavers are taken in a fresh order each hour, so one that keeps failing cannot hold the others back. Their notes on record stay: the shared file belongs to the school. Moving the leaving date later, before the seventh day, keeps the diary.
+- **Unsent copies.** Versions whose copy is waiting or failed, noted at least five minutes earlier, oldest first, at most 200 a run (`memory_unsent_copies`, `memory_copy_recorded`). Sending stops at Supermemory's first 402.
+
+One time limit covers each run: it stops starting new work a minute and a half after it starts, and leavers may use only the first half, so a slow Supermemory can neither cut a run off nor let the leavers use up the hour's sending. What is left waits for the next hour, and the run says `partial`.
+
+**The credit warning, for now.** Supermemory's API reports no credit balance (its v5 SDK, checked 31 October 2026: the organisation call gives only the context and the number of namespaces), so the clock cannot warn before the credits run out. It notices when they have: a 402 is counted as `outOfCredit`, the run is `partial`, and the log says "Supermemory refused a copy for want of credit (402)". The warning to the owner and the reminder before the Scale period ends are still to come (#452).
+
+**Setting it up on production**, once, by the owner (a production write outside a migration, so it needs the owner's approval). Do it after the migration is live and the route is deployed:
+
+1. Make a secret on the Mac and keep it out of any conversation: `openssl rand -hex 32`.
+2. Vercel, project settings, Environment Variables: `RAHAT_CLOCK_SECRET`, Production only, marked Sensitive. Redeploy so the running app reads it.
+3. Supabase dashboard, SQL editor, on the production project:
+
+   ```sql
+   select vault.create_secret('https://app.userahat.com/api/clock', 'rahat_clock_url', 'Where Rahat''s clock calls');
+   select vault.create_secret('<the same secret>', 'rahat_clock_secret', 'The bearer token of Rahat''s clock');
+   ```
+
+   To change the secret later, set the new value in Vercel and redeploy, then `select vault.update_secret((select id from vault.secrets where name = 'rahat_clock_secret'), '<new secret>');`. Between the two steps the clock is refused (401) and simply tries again the next hour.
+
+**Checking it**, over the read-only connection: `select started_at, finished_at, outcome, summary from public.clock_runs order by started_at desc limit 5;`. A row with no `finished_at` is a run that was cut off. If the read-only role may read them, `cron.job_run_details` shows each call and `net._http_response` the address's answer for a few hours.
+
+**On the local stack** the job is scheduled too (the stack has `pg_cron` and `pg_net`), but Vault holds no secrets, so it does nothing. To try it, set `RAHAT_CLOCK_SECRET` in `.env.local`, and create the two secrets in the local database with the address `http://host.docker.internal:3000/api/clock`; or call the address yourself with `curl -X POST -H "Authorization: Bearer $RAHAT_CLOCK_SECRET" http://localhost:3000/api/clock`. The tenant-isolation suite's plain Postgres has neither extension, so there the migration leaves the schedule out and the suite tests everything else.
+
+**Before promoting migration `20261031200000`**, check over the read-only connection that production has neither extension yet: `select extname from pg_extension where extname in ('pg_cron', 'pg_net');` should answer nothing. Its reverse drops both, which is right only while this migration is what enabled them; if either is already there, change the reverse to leave it before the push.
 
 ## Agent tools: Supermemory and Codex
 

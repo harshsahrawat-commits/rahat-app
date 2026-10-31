@@ -14411,6 +14411,138 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("Rahat's clock and memory's upkeep (20261031200000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const deniedFor = async (uid: string, sql: string, params: unknown[] = []) =>
+      expect(asUser(uid, (c) => c.query(sql, params))).rejects.toThrow(/permission denied/i);
+    /** Inside inTx, on the owner connection: run as service_role, then back to the owner. */
+    const asClock = async <T>(fn: () => Promise<T>): Promise<T> => {
+      await client.query("set local role service_role");
+      try {
+        return await fn();
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    /** Inside inTx, signed in as TPRI: one staff-side diary entry. */
+    const diaryEntry = async (body: string) =>
+      one(
+        await client.query<{ id: string }>("select remember($1, $2, 'staff', 'note', $3, null) as id", [S1, randomUUID(), body]),
+      ).id;
+    /** On the owner connection: move a version's noting back, past the guard, so the clock may pick it up. */
+    const notedAgo = async (table: string, id: string, minutes: number) => {
+      await client.query("set local session_replication_role = replica");
+      await client.query(`update ${table} set noted_at = now() - make_interval(mins => $2) where id = $1`, [id, minutes]);
+      await client.query("set local session_replication_role = origin");
+    };
+
+    it("clock_runs is the clock's alone: it starts and finishes a run, and nobody signed in reads it", async () => {
+      for (const uid of [ADM, P1, TPRI]) await deniedFor(uid, "select id from clock_runs");
+      await inTx(async () => {
+        await asClock(async () => {
+          const run = one(await client.query<{ id: string }>("insert into clock_runs default values returning id")).id;
+          await client.query(`update clock_runs set finished_at = now(), outcome = 'ok', summary = '{"sent": 1}' where id = $1`, [run]);
+          expect((await attempt("update clock_runs set started_at = now() - interval '1 day' where id = $1", [run]))?.message).toMatch(/permission denied/i);
+          expect((await attempt("delete from clock_runs"))?.message).toMatch(/permission denied/i);
+        });
+        // A run that finished has its outcome, and only the three outcomes.
+        expect((await attempt("insert into clock_runs (finished_at) values (now())"))?.code).toBe("23514");
+        expect((await attempt("insert into clock_runs (finished_at, outcome) values (now(), 'fine')"))?.code).toBe("23514");
+      });
+    });
+
+    it("clock_last_run answers a school's admin only", async () => {
+      await inTx(async (as) => {
+        await client.query("insert into clock_runs (started_at, finished_at, outcome) values (now() - interval '2 hours', now() - interval '2 hours', 'ok')");
+        await client.query("insert into clock_runs (started_at, finished_at, outcome) values (now() - interval '1 hour', now() - interval '1 hour', 'failed')");
+        await as(ADM);
+        const rows = (await client.query<{ ok: boolean; later: boolean }>(
+          "select last_ok_at < last_run_at as later, last_ok_at is not null as ok from clock_last_run($1)", [S1],
+        )).rows;
+        expect(rows).toEqual([{ ok: true, later: true }]);
+        expect((await client.query("select * from clock_last_run($1)", [S2])).rows).toEqual([]);
+        await as(P1);
+        expect((await client.query("select * from clock_last_run($1)", [S1])).rows).toEqual([]);
+      });
+    });
+
+    it("the unsent copies are the clock's: oldest first, five minutes after noting, and it records what Supermemory answered", async () => {
+      await deniedFor(TPRI, "select * from memory_unsent_copies(10)");
+      await deniedFor(TPRI, "select memory_copy_recorded('personal_memory', $1, 'failed')", [randomUUID()]);
+      await inTx(async (as) => {
+        await as(TPRI);
+        const older = await diaryEntry("Send the PTM slips by Friday.");
+        const old = await diaryEntry("Mother asks for calls after 6 pm.");
+        const fresh = await diaryEntry("Written just now.");
+        const onRecord = one(
+          await client.query<{ id: string }>("select note_for_record($1, $2, 'Must sit in front.', null, $3, null) as id", [S1, randomUUID(), s.stuPriA]),
+        ).id;
+        await as(null);
+        await notedAgo("personal_memory", older, 30);
+        await notedAgo("personal_memory", old, 10);
+        await notedAgo("record_notes", onRecord, 20);
+        await asClock(async () => {
+          const unsent = async () =>
+            (await client.query<{ rahat_table: string; id: string; body: string }>(
+              "select rahat_table, entry ->> 'id' as id, entry ->> 'body' as body from memory_unsent_copies(50)",
+            )).rows;
+          expect(await unsent()).toEqual([
+            { rahat_table: "personal_memory", id: older, body: "Send the PTM slips by Friday." },
+            { rahat_table: "record_notes", id: onRecord, body: "Must sit in front." },
+            { rahat_table: "personal_memory", id: old, body: "Mother asks for calls after 6 pm." },
+          ]);
+          expect((await unsent()).map((r) => r.id)).not.toContain(fresh);
+          const recorded = async (table: string, id: string, state: string, doc: string | null) =>
+            one(await client.query<{ ok: boolean }>("select memory_copy_recorded($1, $2, $3, $4) as ok", [table, id, state, doc])).ok;
+          expect(await recorded("personal_memory", older, "sent", older)).toBe(true);
+          expect(await recorded("record_notes", onRecord, "failed", null)).toBe(true);
+          expect(await recorded("personal_memory", randomUUID(), "sent", "gone")).toBe(false);
+          expect((await unsent()).map((r) => r.id)).toEqual([onRecord, old]);
+          expect((await attempt("select memory_copy_recorded('personal_memory', $1, 'sent', null)", [old]))?.hint).toBe("memory_copy");
+          expect((await attempt("select memory_copy_recorded('events', $1, 'failed', null)", [old]))?.hint).toBe("memory_copy");
+        });
+        const row = one(await client.query<{ copy_state: string; copy_document_id: string }>(
+          "select copy_state, copy_document_id from personal_memory where id = $1", [older],
+        ));
+        expect(row).toEqual({ copy_state: "sent", copy_document_id: older });
+      });
+    });
+
+    it("a leaver's diary goes on the seventh day after their last day, not before; their notes on record stay", async () => {
+      await deniedFor(ADM, "select * from memory_leavers_due()");
+      await deniedFor(ADM, "select memory_remove_leaver($1, $2)", [S1, TPRI]);
+      await inTx(async (as) => {
+        await as(TPRI);
+        await diaryEntry("Ring the transport office about route 4.");
+        const onRecord = one(
+          await client.query<{ id: string }>("select note_for_record($1, $2, 'Must sit in front.', null, $3, null) as id", [S1, randomUUID(), s.stuPriA]),
+        ).id;
+        await as(null);
+        const leftOn = (days: number) =>
+          client.query(`update staff set left_on = ${TODAY} - $3::integer where school_id = $1 and user_id = $2`, [S1, TPRI, days]);
+        const due = () =>
+          asClock(async () =>
+            (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_leavers_due()")).rows,
+          );
+        await leftOn(6);
+        expect(await due()).toEqual([]);
+        expect(await asClock(() => hintFrom("select memory_remove_leaver($1, $2)", [S1, TPRI]))).toBe("memory_not_due");
+        await leftOn(7);
+        expect(await due()).toEqual([{ school_id: S1, owner_user_id: TPRI, entries: 1 }]);
+        expect(one(await asClock(() => client.query<{ n: number }>("select memory_remove_leaver($1, $2) as n", [S1, TPRI]))).n).toBe(1);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from personal_memory where owner_user_id = $1 and school_id = $2", [TPRI, S1])).n).toBe(0);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from record_notes where id = $1", [onRecord])).n).toBe(1);
+        expect(await due()).toEqual([]);
+      });
+    });
+
+    it("clock_call is nobody's to call but the schedule's owner", async () => {
+      const can = async (role: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.clock_call()', 'execute') as ok", [role])).ok;
+      for (const role of ["anon", "authenticated", "service_role"]) expect(await can(role)).toBe(false);
+    });
+  });
+
   describe("school calendar (20261030140000, 20261030160000)", () => {
     const EXM2 = "00000000-7272-7272-7272-000000000001"; // Teacher, made examination in-charge below
     const WEEK = "select save_calendar_week($1, $2, $3) as id";
