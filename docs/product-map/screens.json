@@ -293,37 +293,37 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:85"
+     "at": "app/parent/ParentSideMenu.tsx:86"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:90"
+     "at": "app/parent/ParentSideMenu.tsx:91"
     },
     {
      "label": "School calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:100"
+     "at": "app/parent/ParentSideMenu.tsx:101"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:105"
+     "at": "app/parent/ParentSideMenu.tsx:106"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:113"
+     "at": "app/parent/ParentSideMenu.tsx:114"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:117"
+     "at": "app/parent/ParentSideMenu.tsx:118"
     }
    ]
   },
@@ -6396,7 +6396,7 @@
     "A '\u2190 Students' link",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
-    "'Personal details': Date of birth (shown as stored, year-month-day), for those it reaches",
+    "'Personal details': Date of birth, written as '21 Oct 2013', for those it reaches",
     "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone and email) or 'None recorded yet.', for those it reaches",
     "'Parent's sign-in', for whoever admits children and for the admin: 'One parent signs in to Rahat for Anika, and sees Anika only after confirming that Anika is their child.', then 'No parent signs in to Rahat for Anika yet.' when none does, and each parent on the record with their relation ('Pooja Parent Test (Mother, main contact)') and 'Signs in to Rahat with parent@dev-school.test.' (the sign-in's own address) or 'Doesn't sign in to Rahat.', and what they have answered: 'Hasn't confirmed that Anika is their child yet.', 'Confirmed Anika on 6 Oct, 9:10 am.' or 'Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.' The admin sees 'The office gives and changes parents' sign-ins; as the admin you can see them.'",
     "Arriving from 'Admit a child' (?signIn=), the part first says what admitting did: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.', 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', or 'Rahat couldn't give the sign-in when the child was admitted. Give it below.'",
@@ -6459,7 +6459,7 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:185"
+     "at": "app/[school]/students/[studentId]/page.tsx:186"
     },
     {
      "label": "A test in 'Marks'",
@@ -6543,7 +6543,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:106",
+     "at": "app/[school]/students/[studentId]/page.tsx:107",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -6557,7 +6557,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:119",
+     "at": "app/[school]/students/[studentId]/page.tsx:120",
      "text": "if (!student) notFound();"
     },
     {
@@ -6571,7 +6571,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:105",
+     "at": "app/[school]/students/[studentId]/page.tsx:106",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],

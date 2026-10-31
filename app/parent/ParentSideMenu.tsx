@@ -6,7 +6,8 @@
  * both share (components/app/MenuFrame.tsx). Home, then each of the parent's
  * children by name, then, once there is a child, the School calendar of
  * their Classes (the school calendar flow, step 5) and the school's Welcome
- * guide (docs/admissions.md, step 11). At the foot, the address they sign in with,
+ * guide (docs/admissions.md, step 11). At the foot, the name the school
+ * recorded for them (the address they sign in with until that is known, #446),
  * My details, "Switch to staff side" for someone who is also on a school's
  * staff (never shown otherwise), and Sign out. The bell sits beside the
  * Rahat name, as on the staff side, with every child's "Waiting for you" and
@@ -38,7 +39,7 @@ import ListClearButton from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
 
 export default function ParentSideMenu({ name, startCollapsed }: { name: string; startCollapsed: boolean }) {
-  const [family, setFamily] = useState<{ children: ChildRow[]; staff: boolean }>({ children: [], staff: false });
+  const [family, setFamily] = useState<{ children: ChildRow[]; staff: boolean; name?: string }>({ children: [], staff: false });
   const place = parentPlace(usePathname() ?? "");
   const { lists } = useParentLists();
   const read = lists?.ok ? lists.value : null;
@@ -46,7 +47,7 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
   useEffect(() => {
     // A failed read keeps what the menu already shows.
     function take(read: FamilyRead) {
-      if (read.ok) setFamily({ children: menuChildren(read.value), staff: read.staff });
+      if (read.ok) setFamily({ children: menuChildren(read.value), staff: read.staff, name: read.name });
     }
     function onRead(e: Event) {
       take((e as CustomEvent<FamilyRead>).detail);
@@ -59,7 +60,7 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
   return (
     <MenuFrame
       home="/parent"
-      name={name}
+      name={family.name ?? name}
       startCollapsed={startCollapsed}
       bell={
         // Nothing until the first read answers, so a bell never shows "Couldn't load" while it is on its way.

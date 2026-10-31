@@ -115,6 +115,13 @@ describe("reading the family", () => {
     expect(await fetchChildren()).toEqual({ ok: true, value: [], staff: true });
   });
 
+  it("passes on the name the school recorded for the parent, and none when it is blank (#446)", async () => {
+    respond({ ok: true, staff: false, name: " Sunita Sharma ", children: [] });
+    expect(await fetchChildren()).toEqual({ ok: true, value: [], staff: false, name: "Sunita Sharma" });
+    respond({ ok: true, staff: false, name: "  ", children: [] });
+    expect((await fetchChildren()).name).toBeUndefined();
+  });
+
   it("announces each read in the browser, so the side menu shows a child the moment a page knows them", async () => {
     const page = new EventTarget();
     vi.stubGlobal("window", page);

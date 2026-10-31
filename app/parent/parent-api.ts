@@ -84,8 +84,9 @@ export function fetchPending(): Promise<Loaded<PendingRow[]>> {
   return request("/api/parent/pending", (b) => (b.pending ?? []) as PendingRow[]);
 }
 
-/** What a read of the family answers: the children, and whether the person is also staff. */
-export type FamilyRead = Loaded<ChildRow[]> & { staff: boolean };
+/** What a read of the family answers: the children, whether the person is also
+ *  staff, and the name the school recorded for them, when there is one (#446). */
+export type FamilyRead = Loaded<ChildRow[]> & { staff: boolean; name?: string };
 
 /**
  * The browser event each read of the family is announced with, so the side
@@ -102,9 +103,10 @@ export async function fetchChildren(): Promise<FamilyRead> {
   const answer = await request("/api/parent/children", (b) => ({
     children: (b.children ?? []) as ChildRow[],
     staff: b.staff === true,
+    name: typeof b.name === "string" && b.name.trim() !== "" ? b.name.trim() : undefined,
   }));
   const read: FamilyRead = answer.ok
-    ? { ok: true, value: answer.value.children, staff: answer.value.staff }
+    ? { ok: true, value: answer.value.children, staff: answer.value.staff, name: answer.value.name }
     : { ...answer, staff: false };
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FAMILY_READ, { detail: read }));
   return read;

@@ -47,9 +47,10 @@ export default async function ParentLayout({
   // Collapsed or not, as the person left it on this computer, on either side.
   const startCollapsed = menuCollapsed((await cookies()).get(MENU_COOKIE)?.value);
 
-  // A parent's name is the school's record, which the parent side does not
-  // read, so the menu shows the address they sign in with. min-w-0 lets a wide
-  // page shrink beside the menu instead of pushing it away.
+  // A parent's name is the school's record, which the parent side reads only
+  // through /api/parent/children, so the menu starts with the address they
+  // sign in with and shows the recorded name once that read answers (#446).
+  // min-w-0 lets a wide page shrink beside the menu instead of pushing it away.
   return (
     <ParentListsProvider>
       <div className="flex min-h-dvh">
