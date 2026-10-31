@@ -308,9 +308,9 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
       for (let i = 0; i < 12; i += 1) {
         await sleep(15_000);
         const again = await raw.list(probeNs, "documents", { page: 1, limit: 100, include: { content: true } });
-        const d = again.documents.find((x) => x.id === "probe-0");
+        const d = (again.documents ?? []).find((x) => x.id === "probe-0");
         zero = d;
-        if (d && d.system.status === "done" && d.system.updatedAt >= resentAt) break;
+        if (d && d.system?.status === "done" && (d.system?.updatedAt ?? "") >= resentAt) break;
       }
       const resent = !zero?.content ? "could not be read back" : zero.content.includes("nine") ? (zero.content.includes("closed") ? "added to the old words" : "kept the old words") : "replaced the old words";
       await copy.removeNamespace(probeNs);
@@ -578,8 +578,8 @@ async function settle(raw: Supermemory, spaces: string[], limitMs: number): Prom
     for (const ns of spaces) {
       for (let page = 1; ; page += 1) {
         const answer = await raw.list(ns, "documents", { page, limit: 100 });
-        waiting += answer.documents.filter((d) => !["done", "failed"].includes(d.system.status) || d.system.dreamingStatus === "dreaming").length;
-        if (page >= answer.pagination.totalPages) break;
+        waiting += (answer.documents ?? []).filter((d) => !["done", "failed"].includes(d.system?.status ?? "") || d.system?.dreamingStatus === "dreaming").length;
+        if (page >= (answer.pagination?.totalPages ?? 1)) break;
       }
     }
     if (waiting === 0) return { ms: Date.now() - start, waiting };
