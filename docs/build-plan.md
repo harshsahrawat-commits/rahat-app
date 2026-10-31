@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-30 at bde727b
+verified: 2026-10-30 at 535eb34
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -26,7 +26,7 @@ what they share, what the everyday school work under them is, what changed on
 a capability's decision, that plan file changed in the same pull request
 (section 9).
 
-**Most of this is not built yet.** Step 0 is done, and step 1 is under way: the side menu, "Your responsibilities", the per-person row, and "Waiting for you" with the bell (decisions 3 and 6a, sections 4.2 and 6 say what is built).
+**Most of this is not built yet.** Step 0 is done, and so is step 1, group 1's flows, apart from switching JEV on for notices (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader, and step 3, memory, are under way (sections 4.3 and 4.4).
 
 ## 1. The picture
 
@@ -204,14 +204,17 @@ builds, with what changed on 25 October.
 **1. Memory** ([plan](memory-plan.md); about nine pull requests, one migration)
 
 - Back end: the diary (`personal_memory`) and the shared file on a child
-  (`record_notes`), one row per version; the test release history; the
-  database functions the screens ask (`my_memory_list`, `memory_about`,
-  `child_timeline`, `changes_since`, `place_as_of`); the operations; the copy in
-  Supermemory behind an interface with a stand-in for tests; the clock, first
-  used here.
+  (`record_notes`), one row per version; the database functions the screens
+  ask (`my_memory_list`, `memory_about`, `child_timeline`, `place_as_of`); the
+  operations; the copy in Supermemory behind an interface with a stand-in for
+  tests; the clock, first used here. The test release history is built (step
+  1's marks flow). Built so far (30 October 2026): the tables, their writing
+  and reading functions and `children_i_may_read()` (#308), migration
+  `20261031120000`.
 - Front end: My memory (staff and parent); notes on the child's page and the
-  application; "Since you last looked", "Coming up" and the parent's "What
-  changed"; the search box and "Related".
+  application; what changed, and the person's own commitments, which since
+  decision 3 have no block of their own on the home page (where they go was
+  put to the owner on 30 October 2026, #407); the search box and "Related".
 - Gate: the hypothesis test on NextGen (the memory plan, section 3).
 - Changed: the grace period for a leaver (decision 8); the account and its guard
   rails (decision 9); the per-person row is built in group 1 and reused.
