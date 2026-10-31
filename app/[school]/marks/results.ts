@@ -206,26 +206,26 @@ export type ResultSection = { id: string; label: string };
  * published tests of (groups_i_see_published), through the Sections it draws
  * on. The Sections they are Class teacher of are left out, being in "Your
  * Class" (the owner, 29 October 2026).
+ *
+ * The database finds them (result_sections_i_see): listing the groups here
+ * put thousands of ids in one request for a Principal, which the API refused
+ * as too long (#442).
  */
 export async function readResultSections(actor: StaffActor, leaveOut: readonly string[]): Promise<ResultSection[]> {
   const { supabase, schoolId } = actor;
-  const groupIds = readData(await supabase.rpc("groups_i_see_published")) ?? [];
-  if (groupIds.length === 0) return [];
-  const links =
-    readData(await supabase.from("teaching_group_sections").select("section_id").eq("school_id", schoolId).in("teaching_group_id", groupIds)) ?? [];
-  const ids = [...new Set(links.map((l) => l.section_id))].filter((id) => !leaveOut.includes(id));
+  const found = readData(await supabase.rpc("result_sections_i_see", { p_school_id: schoolId })) ?? [];
+  const ids = [...new Set(found)].filter((id) => !leaveOut.includes(id));
   if (ids.length === 0) return [];
-  const today = todayInIndia();
   const sections =
     readData(
       await supabase
         .from("sections")
-        .select("id, name, class_levels(name, short_name, sort_order), academic_sessions(starts_on, ends_on)")
+        .select("id, name, class_levels(name, short_name, sort_order)")
         .eq("school_id", schoolId)
         .in("id", ids),
     ) ?? [];
   return sections
-    .filter((s) => s.class_levels && s.academic_sessions && s.academic_sessions.starts_on <= today && s.academic_sessions.ends_on >= today)
+    .filter((s) => s.class_levels)
     .map((s) => ({
       id: s.id,
       label: sectionLabel({ name: s.class_levels!.name, shortName: s.class_levels!.short_name }, s.name),

@@ -5719,6 +5719,7 @@ export type Database = {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined
       }
+      result_sections_i_see: { Args: { p_school_id: string }; Returns: string[] }
       save_calendar_days: {
         Args: { p_days: Json; p_file?: string; p_session: string }
         Returns: string[]

@@ -20,6 +20,9 @@
     "school:check": "node scripts/school-import/school-check.mjs",
     "school:create": "node scripts/school-import/school-create.mjs",
     "school:import": "node scripts/school-import/school-import.mjs",
+    "school:signin": "node scripts/school-import/school-signin.mjs",
+    "nextgen:stack": "node scripts/nextgen/stack.mjs",
+    "bank": "node scripts/test-bank/bank.mjs",
     "memory:reindex": "node scripts/memory/memory-reindex.mjs"
   },
   "dependencies": {

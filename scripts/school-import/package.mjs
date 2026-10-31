@@ -503,7 +503,7 @@ export function recordKey(kind, r) {
 // ── reading ──────────────────────────────────────────────────────────────────
 
 /**
- * @typedef {{ name: string, slug: string, board?: string | null, udise_code?: string | null }} PackageSchool
+ * @typedef {{ name: string, slug: string, board?: string | null, udise_code?: string | null, admin_name?: string | null }} PackageSchool
  * @typedef {{ format: string, source: string, school: PackageSchool, files: Record<string, number> }} Manifest
  * @typedef {{ kind: string, line: number, key: string, problem: string }} Problem
  */
@@ -529,6 +529,9 @@ export function readManifest(dir) {
   }
   if (typeof m.school?.name !== "string" || !m.school.name.trim() || typeof m.school?.slug !== "string") {
     throw new PackageRefusal("package.json names the school and its slug");
+  }
+  if (m.school.admin_name != null && (typeof m.school.admin_name !== "string" || !m.school.admin_name.trim())) {
+    throw new PackageRefusal("package.json's admin_name, when given, is the admin's name");
   }
   if (typeof m.files !== "object" || m.files === null) throw new PackageRefusal("package.json lists its files");
   for (const [kind, count] of Object.entries(m.files)) {

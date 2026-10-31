@@ -6772,7 +6772,7 @@
     }
    ],
    "differences": "Teachers see the groups they teach and enter marks for; the principal, the office, the counsellor, the admin and those with a responsibility see Sections' published results; someone with one choice goes straight to it.",
-   "asBuilt": "The groups come from groups_i_mark() and the Sections from groups_i_see_published() through the Sections each group draws on (#64), leaving out the Sections the person is Class teacher of today."
+   "asBuilt": "The groups come from groups_i_mark() and the Sections from result_sections_i_see(): the Sections of today's session that a group of groups_i_see_published() draws on (#64; one call since #442), leaving out the Sections the person is Class teacher of today."
   },
   {
    "route": "/[school]/marks/groups/[groupId]",
