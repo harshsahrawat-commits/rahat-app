@@ -343,6 +343,16 @@ begin
     return false;
   end if;
 
+  -- An item taken out of Recent returns once the person opens it again,
+  -- even within the minute below, when no new visit is written.
+  if p_subject_id is not null then
+    update public.habit_arrangement a
+       set ended_at = now(), ended_by = 'person'
+     where a.user_id = v_me and a.school_id = p_school_id
+       and a.kind = 'recent_removed' and a.key = p_subject_kind || ':' || p_subject_id::text
+       and a.ended_at is null;
+  end if;
+
   -- The same screen about the same thing within a minute is one visit: a
   -- reload, or the back button, is not a second opening.
   if exists (
@@ -357,15 +367,6 @@ begin
 
   insert into public.habit_visits (school_id, user_id, screen, subject_kind, subject_id, from_screen)
   values (p_school_id, v_me, p_screen, p_subject_kind, p_subject_id, p_from_screen);
-
-  -- An item taken out of Recent returns once the person opens it again.
-  if p_subject_id is not null then
-    update public.habit_arrangement a
-       set ended_at = now(), ended_by = 'person'
-     where a.user_id = v_me and a.school_id = p_school_id
-       and a.kind = 'recent_removed' and a.key = p_subject_kind || ':' || p_subject_id::text
-       and a.ended_at is null;
-  end if;
   return true;
 end;
 $$;
