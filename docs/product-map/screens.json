@@ -6050,49 +6050,49 @@
      "label": "Admit a child",
      "does": "Opens the 'Admit a child' page. Shown only to whoever holds 'admit children'",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:146"
+     "at": "app/[school]/students/page.tsx:150"
     },
     {
      "label": "Find",
      "does": "Searches the register for children whose name holds the words, or whose admission number starts with them, and lists up to 50 in name order",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:167"
+     "at": "app/[school]/students/page.tsx:171"
     },
     {
      "label": "Clear",
      "does": "Takes the search away and keeps the rest of the page as it was",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:181"
+     "at": "app/[school]/students/page.tsx:185"
     },
     {
      "label": "A Section (<8-B>, N children)",
      "does": "Opens that Section's children under its Class, on this page, which loads afresh at that Class; pressed again it folds them",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:223"
+     "at": "app/[school]/students/page.tsx:227"
     },
     {
      "label": "Fold",
      "does": "Folds the opened Section, landing back at its Class",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:242"
+     "at": "app/[school]/students/page.tsx:246"
     },
     {
      "label": "Show them / Hide them",
      "does": "Shows or hides the children in no Section today, 100 at a time",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:276"
+     "at": "app/[school]/students/page.tsx:280"
     },
     {
      "label": "Previous 100 / Next 100",
      "does": "Shows the previous or next 100 children in no Section today",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:300"
+     "at": "app/[school]/students/page.tsx:304"
     },
     {
      "label": "A child's name (Open <name>'s record)",
      "does": "Opens that child's record",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:86"
+     "at": "app/[school]/students/page.tsx:89"
     },
     {
      "label": "Sign out on this device",
@@ -6118,13 +6118,13 @@
      "label": "Admit a child",
      "to": "/[school]/students/admit",
      "when": "Whoever holds 'admit children' (the office by default; anyone the admin gives it to)",
-     "at": "app/[school]/students/page.tsx:146"
+     "at": "app/[school]/students/page.tsx:150"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": "From a search, an opened Section, or the children in no Section today",
-     "at": "app/[school]/students/page.tsx:86"
+     "at": "app/[school]/students/page.tsx:89"
     },
     {
      "label": "Rahat (wordmark)",
@@ -6184,7 +6184,7 @@
      ],
      "result": "opens",
      "note": "Every staff kind sees the same page. There is no role check; the school is the one in the address",
-     "at": "app/[school]/students/page.tsx:106",
+     "at": "app/[school]/students/page.tsx:109",
      "text": "const actor = await staffForPage(school);"
     }
    ],

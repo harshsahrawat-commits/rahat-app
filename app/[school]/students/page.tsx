@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import ScrollToHash from "@/components/app/ScrollToHash";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -28,13 +28,16 @@ export const metadata = { title: "Students — Rahat" };
  * the address (?q=, ?section=, ?others=, ?from=), so Back and a shared link
  * show the same thing.
  *
- * Opening a Section, folding it, clearing a search and paging through the
- * children in no Section are plain links that load the page afresh, like the
- * search form, landing on the row the person was at (#class-…, #others). An
- * in-page move would redraw this long page in a transition, which Next.js 15.5
- * can leave stuck on the old page until a reload (#252, vercel/next.js#98305):
- * on NextGen's copy a Section button did nothing in ten presses of ten.
- * Opening a child's record stays an ordinary link to another page. When Rahat
+ * Every link on the page is a plain one that loads the next page afresh, like
+ * the search form: opening a Section, folding it, clearing a search, paging
+ * through the children in no Section, opening a child's record and "Admit a
+ * child". A Next.js <Link> from this long page moves in a transition, which
+ * Next.js 15.5 can leave stuck on the old page until a reload (#252,
+ * vercel/next.js#98305): on NextGen's copy a Section button did nothing in
+ * ten presses of ten, and a child's name in eight of eight. The moves within
+ * the page land on the row the person was at (#class-…, #others), through
+ * ScrollToHash, because the page streams in behind the school's loading
+ * screen and the browser looks for the # before the row is there. When Rahat
  * moves to Next.js 16 these can go back to <Link>.
  *
  * Two things are deliberately not shown on a row. The hidden primary/secondary
@@ -82,14 +85,14 @@ const H2 = "font-heading font-semibold text-text text-[22px] leading-tight";
 function ChildCard({ href, name, detail, label }: { href: string; name: string; detail: string; label: string }) {
   return (
     <li className="bg-bg border border-border rounded-md">
-      <Link
+      <a
         href={href}
         className="flex flex-col justify-center min-h-[56px] min-w-0 px-4 py-3 rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]"
         aria-label={label}
       >
         <span className="text-text text-[18px] truncate hover:underline underline-offset-4 decoration-muted">{name}</span>
         {detail ? <span className="text-muted text-[15px] tabular-nums truncate">{detail}</span> : null}
-      </Link>
+      </a>
     </li>
   );
 }
@@ -139,15 +142,16 @@ export default async function StudentsPage({
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+      <ScrollToHash />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
         {admits ? (
-          <Link
+          <a
             href={`/${school}/students/admit`}
             className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
           >
             {copy.admit}
-          </Link>
+          </a>
         ) : null}
       </div>
       <p className="mt-2 text-muted text-[18px]">
