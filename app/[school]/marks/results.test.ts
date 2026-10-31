@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { IDS_PER_READ, inPieces, readChildResults, readSectionResults } from "./results";
+
+// What PostgREST hands back in one response at most (db-max-rows).
+const CAP = 1000;
+
+function actorWith(responses: MockResponses) {
+  const supabase = createMockSupabase({ user: { id: "u1" }, responses });
+  const actor = {
+    supabase: supabase as unknown as StaffActor["supabase"],
+    schoolId: "s1",
+    slug: "nextgen",
+    staffId: "st1",
+    role: "principal",
+    fullName: "Rachna Yadav",
+    codes: [],
+  } as unknown as StaffActor;
+  return { actor, supabase };
+}
+
+/** The ids a chain's .in(column, ids) names, or null. */
+const inList = (chain: CallRecord[], column: string) =>
+  (chain.find((c) => c.method === "in" && c.args[0] === column)?.args[1] as string[] | undefined) ?? null;
+
+/** The rows a chain's .range(from, to) asks for, as PostgREST would answer: never more than CAP. */
+function page<T>(rows: T[], chain: CallRecord[]): T[] {
+  const range = chain.find((c) => c.method === "range");
+  if (!range) return rows.slice(0, CAP);
+  const [from, to] = range.args as [number, number];
+  return rows.slice(from, Math.min(to + 1, from + CAP));
+}
+
+const test = (i: number) => ({
+  id: `t${i}`,
+  name: `Unit test ${i}`,
+  conducted_on: `20${String(14 + Math.floor(i / 100)).padStart(2, "0")}-07-${String((i % 28) + 1).padStart(2, "0")}`,
+  max_marks: 25,
+  teaching_group_id: `g${i % 70}`,
+});
+
+describe("inPieces", () => {
+  it("cuts a list into pieces of at most the size, in order", () => {
+    expect(inPieces([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(inPieces([], 2)).toEqual([]);
+  });
+});
+
+describe("one child's results (#456)", () => {
+  function childWith(testCount: number) {
+    const tests = Array.from({ length: testCount }, (_, i) => test(i));
+    const marks = tests.map((t, i) => ({ assessment_id: t.id, status: "submitted", obtained_marks: i % 26 }));
+    return actorWith({
+      "marks.select": (chain) => ({ data: page(marks, chain) }),
+      "assessments.select": (chain) => ({ data: tests.filter((t) => inList(chain, "id")?.includes(t.id)) }),
+      "teaching_groups.select": (chain) => ({
+        data: (inList(chain, "id") ?? []).map((id) => ({ id, subject_id: "sub1" })),
+      }),
+      "subjects.select": { data: [{ id: "sub1", name: "Mathematics" }] },
+      "rpc.test_average": { data: [{ class_average: 18 }] },
+    });
+  }
+
+  it("names at most 50 tests and 50 groups in one request, and still reads every one of a child's hundreds", async () => {
+    const { actor, supabase } = childWith(320);
+    const results = await readChildResults(actor, "child1");
+
+    expect(results).toHaveLength(320);
+    const testLists = supabase.callsFor("assessments").filter((c) => c.method === "in").map((c) => c.args[1] as string[]);
+    expect(testLists.length).toBe(7);
+    expect(Math.max(...testLists.map((l) => l.length))).toBeLessThanOrEqual(IDS_PER_READ);
+    expect(new Set(testLists.flat()).size).toBe(320);
+    const groupLists = supabase.callsFor("teaching_groups").filter((c) => c.method === "in").map((c) => c.args[1] as string[]);
+    expect(Math.max(...groupLists.map((l) => l.length))).toBeLessThanOrEqual(IDS_PER_READ);
+    expect(results.every((r) => r.subject === "Mathematics" && r.average === 18)).toBe(true);
+    expect(supabase.callsFor("rpc.test_average")).toHaveLength(320);
+  });
+
+  it("reads a child's marks past the 1,000 rows one response holds", async () => {
+    const { actor } = childWith(1200);
+    expect(await readChildResults(actor, "child1")).toHaveLength(1200);
+  });
+
+  it("lists the newest first", async () => {
+    const { actor } = childWith(3);
+    const results = await readChildResults(actor, "child1");
+    expect(results.map((r) => r.conductedOn)).toEqual([...results.map((r) => r.conductedOn)].sort().reverse());
+  });
+});
+
+describe("a Section's results", () => {
+  it("reads every mark of a Section with many tests, past the 1,000 rows one response holds", async () => {
+    const tests = Array.from({ length: 60 }, (_, i) => ({ ...test(i), teaching_group_id: "g1" }));
+    const children = Array.from({ length: 35 }, (_, i) => ({
+      student_id: `c${i}`,
+      roll_no: String(i + 1).padStart(2, "0"),
+      students: { full_name: `Child ${i}` },
+    }));
+    const marks = tests.flatMap((t) =>
+      children.map((c) => ({ assessment_id: t.id, student_id: c.student_id, status: "submitted", obtained_marks: 20 })),
+    );
+    const { actor, supabase } = actorWith({
+      "sections.select": { data: { id: "sec8b", name: "B", class_levels: { name: "Class VIII", short_name: "8" } } },
+      "teaching_group_sections.select": { data: [{ teaching_group_id: "g1" }] },
+      "enrollments.select": { data: children },
+      "assessments.select": { data: tests },
+      "marks.select": (chain) => ({
+        data: page(
+          marks.filter((m) => inList(chain, "assessment_id")?.includes(m.assessment_id)),
+          chain,
+        ),
+      }),
+      "teaching_groups.select": { data: [{ id: "g1", subject_id: "sub1" }] },
+      "subjects.select": { data: [{ id: "sub1", name: "Mathematics" }] },
+      "rpc.test_average": { data: [{ class_average: 20 }] },
+    });
+
+    const results = await readSectionResults(actor, "sec8b");
+
+    expect(results?.label).toBe("8-B");
+    const count = [...(results?.marks.values() ?? [])].reduce((n, byChild) => n + byChild.size, 0);
+    expect(count).toBe(60 * 35);
+    const lists = supabase.callsFor("marks").filter((c) => c.method === "in" && c.args[0] === "assessment_id");
+    expect(Math.max(...lists.map((c) => (c.args[1] as string[]).length))).toBeLessThanOrEqual(IDS_PER_READ);
+  });
+});
