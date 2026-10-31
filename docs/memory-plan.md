@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-10-26 at c3d86e1
+verified: 2026-10-30 at ba2bc59
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -13,10 +13,20 @@ capabilities (memory; an agent for every user; agents talking to each other and
 acting ahead of time; an interface that learns each person's habits; documents
 worked on inside Rahat) gets its own planning session, then all five plans are
 put together, their relations checked, gaps found, and only then is anything
-built. So **nothing here is built yet**, and this plan deliberately says nothing
-about how capability 1 relates to the other four: that belongs to the combined
-session. The code facts below were checked at `e257c50`; check them again
-before building.
+built. This plan deliberately says nothing about how capability 1 relates to
+the other four: that belongs to the combined session. The code facts below were
+checked at `e257c50`; check them again before building.
+
+**Built so far** (step 3 of the build plan, 30 October 2026): the first step's
+database, migration `20261031120000`: the diary (`personal_memory`) and the
+shared file on a child or an application (`record_notes`), one row per version,
+with their row rules and guards; writing them (`remember`, `correct_memory`,
+`close_memory`, `memory_done`, `forget_memory`, `note_for_record`,
+`correct_record_note`, `close_record_note`, and `remove_record_note` for the
+admin) and recording their copy (`memory_copy_made`); the reads
+`my_memory_list`, `memory_about`, `application_notes`, `place_as_of` and
+`child_timeline`; and `children_i_may_read()`, which answers for staff and
+parents alike (#308). Nothing on screen yet.
 
 **Changed on 25 October 2026**, when the five plans were put together in the
 [build plan](build-plan.md), with the owner: a leaver's diary and its copy are
@@ -25,6 +35,13 @@ admin able to restore them in between (decision 3); the copy lives in the
 existing Supermemory account, with guard rails (decision 4); the per-person row
 is built with group 1's home page and this plan uses it; the clock is built in
 this plan's operations step, its first user. Nothing else here changes.
+
+**Open since 27 October 2026** (#407): the home page became two sections,
+"Waiting for you" and "For your information" (the build plan, decision 3), so
+where "Coming up" (decision 6) and the parent's "What changed" now go, and
+who hears of a new note on record, are questions put to the owner on 30
+October 2026 (the planning brief for step 3). "Since you last looked" below
+means what "For your information" now shows.
 
 ## 1. What capability 1 is, for a school in daily use
 
@@ -90,10 +107,12 @@ later the agent.
 
 - **Two new tables in Rahat**, one row per version, under the same row rules as
   marks and health: `personal_memory` (the diary) and `record_notes` (the shared
-  file). Plus a per-person state row (`last_seen_at`) and a release history for
-  tests, because unpublishing a test wiped its publish and share dates
-  (`supabase/migrations/20261003180000_access_rule_in_force.sql:767-783`). The
-  release history is built: `assessment_releases`, every Publish, Unpublish,
+  file), built in migration `20261031120000`. The per-person state row is
+  built as `person_state` (migration `20261027120000`, #401). A release
+  history for tests was needed because unpublishing a test wiped its publish
+  and share dates
+  (`supabase/migrations/20261003180000_access_rule_in_force.sql:767-783`). It
+  is built: `assessment_releases`, every Publish, Unpublish,
   Share and Un-share with who and when, written by the database and never
   changed (migration `20261030120000`, step 1's marks flow).
 - **Each row carries** when it was noted (set by Rahat), when it is about (the
@@ -143,13 +162,15 @@ later the agent.
   the rules before showing anything. The agent, when it comes, uses the same
   operations as the screens.
 
-**What exists today** (checked at `e257c50`): the register's dates (places,
+**What existed** (checked at `e257c50`; since then the home page's "For your
+information" and `person_state` replaced "New in your classes", and the side
+menu's rows under the name hold My details and the switch between sides,
+`components/app/sign-out-copy.ts`, with no place yet for "My memory"): the register's dates (places,
 responsibilities, abilities, admissions, attendance, tests); the ledger keeps old
 rows but signed-in people cannot read it and no screen does (`lib/events.ts:39`
 is the only use); no notes, remarks or preferences tables; no per-person state
 since the tour went with step 5a (#195); "New in your classes" is the one view
-of change (`lib/school/new-in-my-classes.ts:28`); the name menu reserves a place
-for "My memory" (`components/app/SignOutButton.tsx:7`); the product map's draft
+of change (`lib/school/new-in-my-classes.ts:28`); the product map's draft
 `changes/my-memory` (3 October) describes this page plus a plain-words change
 box, which is capability 2.
 
@@ -203,12 +224,13 @@ owner in the local environment.
 ## 4. Build order (a dependency order, no dates)
 
 1. **Interfaces** (one pull request, one migration): the two tables, the
-   per-person state row, the test release history (both since built: #401 and
-   step 1's marks flow), the database functions the
-   screens ask (`my_memory_list`, `memory_about`, `child_timeline`,
-   `changes_since`, `place_as_of`), the row rules, the namespace names, and
-   their tenant-isolation tests. Everything else is written against these
-   shapes.
+   database functions the screens ask (`my_memory_list`, `memory_about`,
+   `child_timeline`, `place_as_of`, and the reads "For your information" needs
+   once the open questions above are settled, in place of `changes_since`),
+   the row rules, and their tenant-isolation tests. Everything else is written
+   against these shapes. Built in migration `20261031120000`; the per-person
+   state row and the test release history it once listed were built earlier
+   (#401, and step 1's marks flow).
 2. **Operations** (one pull request): remember, correct, close, forget, list my
    memory, notes about a child, a child's timeline, what changed since a time, a
    child's place as of a date; the mirror to Supermemory behind an interface
