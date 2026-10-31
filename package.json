@@ -22,7 +22,8 @@
     "school:import": "node scripts/school-import/school-import.mjs",
     "school:signin": "node scripts/school-import/school-signin.mjs",
     "nextgen:stack": "node scripts/nextgen/stack.mjs",
-    "bank": "node scripts/test-bank/bank.mjs"
+    "bank": "node scripts/test-bank/bank.mjs",
+    "memory:reindex": "node scripts/memory/memory-reindex.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
@@ -36,6 +37,7 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.8",
     "sharp": "^0.35.5",
+    "supermemory": "^5.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
