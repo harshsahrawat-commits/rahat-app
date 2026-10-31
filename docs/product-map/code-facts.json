@@ -981,7 +981,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -1215,27 +1215,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -1301,7 +1301,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/[area]",
@@ -1332,7 +1338,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -1641,27 +1647,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -1727,7 +1733,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/calendar",
@@ -1770,7 +1782,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2079,27 +2091,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -2205,7 +2217,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/classes/[classId]",
@@ -2258,7 +2276,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2582,27 +2600,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -2698,7 +2716,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/classes",
@@ -2742,7 +2766,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -3056,27 +3080,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -3167,7 +3191,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/guide",
@@ -3194,7 +3224,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -3503,27 +3533,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -3604,7 +3634,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin",
@@ -3655,7 +3691,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -3977,27 +4013,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -4033,7 +4069,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/session",
@@ -4054,7 +4096,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -4363,27 +4405,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -4489,7 +4531,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/settings",
@@ -4510,7 +4558,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -4819,27 +4867,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -4930,7 +4978,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/staff/[staffId]",
@@ -4981,7 +5035,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -5305,27 +5359,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -5441,7 +5495,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/staff",
@@ -5508,7 +5568,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -5817,27 +5877,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -6028,7 +6088,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/subjects/[classId]",
@@ -6087,7 +6153,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -6411,27 +6477,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -6507,7 +6573,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/subjects",
@@ -6564,7 +6636,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -6873,27 +6945,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -6984,7 +7056,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admin/teaching",
@@ -7051,7 +7129,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -7360,27 +7438,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -7471,7 +7549,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/[applicationId]/accept",
@@ -7576,7 +7660,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -7810,27 +7894,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -7901,7 +7985,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/[applicationId]",
@@ -8012,7 +8102,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -8251,27 +8341,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -8342,7 +8432,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/entry-level/claims",
@@ -8431,7 +8527,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -8660,27 +8756,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -8741,7 +8837,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/entry-level/draws",
@@ -8813,7 +8915,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9042,27 +9144,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -9123,7 +9225,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/entry-level/draws/screen",
@@ -9183,7 +9291,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9422,27 +9530,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -9498,7 +9606,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/entry-level/draws/slips",
@@ -9552,7 +9666,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9791,27 +9905,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -9862,7 +9976,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/entry-level/lists",
@@ -9949,7 +10069,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -10178,27 +10298,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -10279,7 +10399,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/entry-level",
@@ -10373,7 +10499,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -10607,27 +10733,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -10698,7 +10824,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/entry-level/questions",
@@ -10775,7 +10907,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -11004,27 +11136,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -11080,7 +11212,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions",
@@ -11167,7 +11305,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -11396,27 +11534,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -11467,7 +11605,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/poster",
@@ -11521,7 +11665,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -11755,27 +11899,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -11826,7 +11970,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/admissions/settings",
@@ -11910,7 +12060,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -12144,27 +12294,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -12250,7 +12400,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/calendar",
@@ -12280,7 +12436,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -12529,27 +12685,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -12610,7 +12766,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/marks/groups/[groupId]",
@@ -12654,7 +12816,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -12898,27 +13060,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -12994,7 +13156,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/marks",
@@ -13048,7 +13216,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -13302,27 +13470,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -13383,7 +13551,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/marks/sections/[sectionId]",
@@ -13428,7 +13602,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -13672,27 +13846,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -13753,7 +13927,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/marks/tests/[testId]",
@@ -13777,7 +13957,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -14021,27 +14201,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -14137,7 +14317,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/me",
@@ -14170,7 +14356,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -14414,27 +14600,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -14515,7 +14701,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/notices/[noticeId]",
@@ -14559,7 +14751,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -14818,27 +15010,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -14899,7 +15091,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/notices/new",
@@ -14977,7 +15175,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -15201,27 +15399,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -15282,6 +15480,11 @@
      "route": "/api/notices/children",
      "at": "app/[school]/notices/new/NoticeForm.tsx:566",
      "from": "screen"
+    },
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
     }
    ]
   },
@@ -15349,7 +15552,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -15573,27 +15776,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -15644,7 +15847,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]",
@@ -15708,7 +15917,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -15968,27 +16177,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -16029,7 +16238,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/remarks/children/[studentId]",
@@ -16061,7 +16276,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -16305,27 +16520,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -16396,7 +16611,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/remarks/groups/[groupId]",
@@ -16437,7 +16658,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -16681,27 +16902,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -16762,7 +16983,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/remarks",
@@ -16816,7 +17043,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -17070,27 +17297,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -17151,7 +17378,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/remarks/sections/[sectionId]",
@@ -17192,7 +17425,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -17436,27 +17669,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -17522,7 +17755,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/sections/[sectionId]/attendance",
@@ -17585,7 +17824,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -17819,27 +18058,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -17900,7 +18139,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/students/[studentId]",
@@ -17951,7 +18196,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -18210,27 +18455,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -18301,7 +18546,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/students/admit",
@@ -18376,7 +18627,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -18600,27 +18851,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -18691,7 +18942,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/students",
@@ -18721,7 +18978,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -18965,27 +19222,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -19046,7 +19303,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/[school]/your-class",
@@ -19123,7 +19386,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -19372,27 +19635,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:84",
+     "at": "app/[school]/layout.tsx:85",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:157",
+     "at": "app/[school]/layout.tsx:158",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:42",
+     "at": "app/[school]/layout.tsx:43",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:109",
+     "at": "app/[school]/layout.tsx:110",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:156",
+     "at": "app/[school]/layout.tsx:157",
      "from": "layout"
     },
     {
@@ -19453,7 +19716,13 @@
      "from": "layout"
     }
    ],
-   "api": []
+   "api": [
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
   },
   {
    "route": "/app",
