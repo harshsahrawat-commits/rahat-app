@@ -1,0 +1,148 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST } from "./route";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { runMemoryClock } from "@/lib/memory/clock";
+import { memoryCopy } from "@/lib/memory/operations";
+
+// The address the database calls each hour. What is tested is its contract:
+// nothing runs without a long enough secret or with a wrong one, each run is a
+// clock_runs row started before the work and finished after it, and the
+// answer carries counts only. Memory's work itself is lib/memory/clock.test.ts.
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("@/lib/memory/operations", () => ({ memoryCopy: vi.fn(() => null) }));
+vi.mock("@/lib/memory/clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/memory/clock")>();
+  return { ...actual, runMemoryClock: vi.fn() };
+});
+
+const SECRET = "a".repeat(40);
+const RUN_ID = "00000000-0000-4000-8000-000000000001";
+
+const COUNTS = {
+  leaversRemoved: 1,
+  versionsRemoved: 4,
+  leaversWaiting: 0,
+  copiesSent: 2,
+  copiesFailed: 0,
+  outOfCredit: 0,
+  copiesPutOff: 0,
+  readsFailed: 0,
+};
+
+/** Wire clock_runs: insert().select().single() and update().eq(). */
+function wireRuns(startError: { code: string; message: string } | null = null) {
+  const single = vi.fn(async () => (startError ? { data: null, error: startError } : { data: { id: RUN_ID }, error: null }));
+  const insert = vi.fn(() => ({ select: vi.fn(() => ({ single })) }));
+  const eq = vi.fn(async () => ({ error: null }));
+  const update = vi.fn(() => ({ eq }));
+  const from = vi.fn(() => ({ insert, update }));
+  vi.mocked(createAdminClient).mockReturnValue({ from } as unknown as ReturnType<typeof createAdminClient>);
+  return { from, insert, update, eq };
+}
+
+function call(authorization?: string) {
+  return POST(
+    new Request("https://app.example/api/clock", {
+      method: "POST",
+      headers: authorization ? { authorization } : {},
+      body: "{}",
+    }),
+  );
+}
+
+beforeEach(() => {
+  vi.mocked(createAdminClient).mockReset();
+  vi.mocked(runMemoryClock).mockReset().mockResolvedValue({ ...COUNTS });
+  vi.stubEnv("RAHAT_CLOCK_SECRET", SECRET);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("POST /api/clock", () => {
+  it("answers 503 and runs nothing while the secret is unset or too short", async () => {
+    for (const value of ["", "short-secret"]) {
+      vi.stubEnv("RAHAT_CLOCK_SECRET", value);
+      const res = await call(`Bearer ${value}`);
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ ok: false, error: "unconfigured" });
+    }
+    expect(createAdminClient).not.toHaveBeenCalled();
+    expect(runMemoryClock).not.toHaveBeenCalled();
+  });
+
+  it("answers 401 and runs nothing without the right bearer token", async () => {
+    for (const header of [undefined, SECRET, `Bearer ${"b".repeat(40)}`, `Bearer ${SECRET}x`, `Basic ${SECRET}`]) {
+      const res = await call(header);
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ ok: false, error: "unauthorized" });
+    }
+    expect(createAdminClient).not.toHaveBeenCalled();
+    expect(runMemoryClock).not.toHaveBeenCalled();
+  });
+
+  it("starts a run, does memory's work, finishes the run with its outcome and counts, and is never cached", async () => {
+    const runs = wireRuns();
+
+    const res = await call(`Bearer ${SECRET}`);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS });
+    expect(runs.from).toHaveBeenCalledWith("clock_runs");
+    expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
+    expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
+    expect(runs.update).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS }, finished_at: expect.any(String) }),
+    );
+    expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
+    // The run's start is recorded before the work begins.
+    expect(runs.insert.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runMemoryClock).mock.invocationCallOrder[0]);
+  });
+
+  it("calls a partial run partial, and a run that could read nothing failed, with a 500", async () => {
+    wireRuns();
+    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, copiesFailed: 1 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
+
+    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 2 });
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ ok: false, outcome: "failed" });
+  });
+
+  it("still does the work when the run's start could not be recorded", async () => {
+    const runs = wireRuns({ code: "42501", message: "permission denied for table clock_runs" });
+
+    const res = await call(`Bearer ${SECRET}`);
+
+    expect(res.status).toBe(200);
+    expect(runMemoryClock).toHaveBeenCalled();
+    expect(runs.update).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 without the service-role key, and never says why in the body", async () => {
+    vi.mocked(createAdminClient).mockImplementation(() => {
+      throw new Error("SUPABASE_SECRET_KEY is not set. Admin operations are unavailable.");
+    });
+
+    const res = await call(`Bearer ${SECRET}`);
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, error: "unconfigured" });
+    expect(runMemoryClock).not.toHaveBeenCalled();
+  });
+
+  it("passes Rahat's copy when there is one", async () => {
+    wireRuns();
+    const copy = { send: vi.fn() };
+    vi.mocked(memoryCopy).mockReturnValueOnce(copy as unknown as ReturnType<typeof memoryCopy>);
+
+    await call(`Bearer ${SECRET}`);
+
+    expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), copy);
+  });
+});
