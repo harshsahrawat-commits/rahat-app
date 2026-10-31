@@ -22,9 +22,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // Memory stops starting new work after a minute and a half (RUN_BUDGET_MS),
-// habits after 45 seconds more (HABITS_BUDGET_MS); three minutes leaves room
-// for the last call to finish. The database waits four.
+// habits after 45 seconds more (HABITS_BUDGET_MS) and never later than
+// STOP_STARTING_MS into the run, which leaves half a minute of the three for
+// the last call to finish and the run to be recorded. The database waits four.
 export const maxDuration = 180;
+const STOP_STARTING_MS = 150_000;
 
 const MIN_SECRET_LENGTH = 32;
 
@@ -40,6 +42,7 @@ function answer(body: Record<string, unknown>, status: number) {
 }
 
 export async function POST(request: Request) {
+  const runStarted = Date.now();
   const secret = process.env.RAHAT_CLOCK_SECRET?.trim() ?? "";
   if (secret.length < MIN_SECRET_LENGTH) {
     console.error("[clock] RAHAT_CLOCK_SECRET is not set, or is shorter than 32 characters; nothing ran");
@@ -68,7 +71,7 @@ export async function POST(request: Request) {
   const memory = await runMemoryClock(db, memoryCopy());
   // Habits' night, beside memory's work and not inside it: each keeps its
   // own counts in the run's summary.
-  const habits = await runHabitsClock(db);
+  const habits = await runHabitsClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   const outcome = runOutcome(memoryOutcome(memory), habitsOutcome(habits));
 
   if (started.data) {

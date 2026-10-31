@@ -601,7 +601,7 @@ Its work is memory's (`lib/memory/clock.ts`), then habits' (`lib/habits/clock.ts
 
 One time limit covers each run: it stops starting new work a minute and a half after it starts, and leavers may use only the first half, so a slow Supermemory can neither cut a run off nor let the leavers use up the hour's sending. What is left waits for the next hour, and the run says `partial`.
 
-Habits' is one database function, `habits_nightly()` (migration `20261101120000`; `docs/habits-plan.md`, section 2), called with up to 500 person-nights at a time until nobody is behind, for at most 45 seconds after memory's work:
+Habits' is one database function, `habits_nightly()` (migration `20261101120000`; `docs/habits-plan.md`, section 2), called with up to 500 person-nights at a time until nobody is behind. It starts no call 45 seconds after memory's work ends, nor two and a half minutes into the run, so the last call and the run's record fit inside the route's three minutes; a run left no time for habits says `partial`:
 
 - **The nightly summary.** For every current member of staff, each night not yet summarised, oldest first, up to the night before the last 1 a.m. in India: their habits, how steady each is and their Quick link scores, one `habit_summaries` row a night, and that night's counts with no names (`habit_counts`). A night when the whole school was closed or in exams changes nothing. A clock that was down for a while catches up over the next hours, and the run says `partial` while someone is still behind.
 - **Raw visits after 90 days.** Deleted 5,000 at a time, and only once nobody is behind, so a night is never summarised from half its visits.

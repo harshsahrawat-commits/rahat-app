@@ -35,7 +35,7 @@ const COUNTS = {
   readsFailed: 0,
 };
 
-const HABITS = { nights: 12, people: 3, behind: 0, visitsDeleted: 40, leaversRemoved: 0, callsFailed: 0 };
+const HABITS = { nights: 12, people: 3, behind: 0, visitsDeleted: 40, leaversRemoved: 0, calls: 1, callsFailed: 0 };
 
 /** Wire clock_runs: insert().select().single() and update().eq(). */
 function wireRuns(startError: { code: string; message: string } | null = null) {
@@ -106,7 +106,10 @@ describe("POST /api/clock", () => {
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
-    expect(runHabitsClock).toHaveBeenCalledWith(expect.anything());
+    // Habits may not start a call later than two and a half minutes into the run.
+    const stopBy = vi.mocked(runHabitsClock).mock.calls[0]![1]!.stopBy!;
+    expect(stopBy - Date.now()).toBeGreaterThan(149_000);
+    expect(stopBy - Date.now()).toBeLessThanOrEqual(150_000);
     expect(runs.update).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS }, finished_at: expect.any(String) }),
     );

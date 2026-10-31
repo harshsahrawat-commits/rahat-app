@@ -36,7 +36,7 @@ describe("runHabitsClock", () => {
 
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("habits_nightly", { p_max: NIGHTS_PER_CALL });
-    expect(counts).toEqual({ nights: 30, people: 30, behind: 0, visitsDeleted: 120, leaversRemoved: 2, callsFailed: 0 });
+    expect(counts).toEqual({ nights: 30, people: 30, behind: 0, visitsDeleted: 120, leaversRemoved: 2, calls: 1, callsFailed: 0 });
     expect(habitsOutcome(counts)).toBe("ok");
   });
 
@@ -50,7 +50,7 @@ describe("runHabitsClock", () => {
     const counts = await runHabitsClock(db);
 
     expect(rpc).toHaveBeenCalledTimes(3);
-    expect(counts).toEqual({ nights: 1080, people: 55, behind: 0, visitsDeleted: 900, leaversRemoved: 0, callsFailed: 0 });
+    expect(counts).toEqual({ nights: 1080, people: 55, behind: 0, visitsDeleted: 900, leaversRemoved: 0, calls: 3, callsFailed: 0 });
   });
 
   it("stops when a call summarises nothing, so a stuck night cannot spin the run", async () => {
@@ -77,8 +77,29 @@ describe("runHabitsClock", () => {
 
     // 20 s after the first call there is time left; 40 s after, there is not.
     expect(rpc).toHaveBeenCalledTimes(2);
-    expect(counts).toMatchObject({ nights: 1000, behind: 4, callsFailed: 0 });
+    expect(counts).toMatchObject({ nights: 1000, behind: 4, calls: 2, callsFailed: 0 });
     expect(habitsOutcome(counts)).toBe("partial");
+  });
+
+  it("starts no call after the moment the route gives, even with budget left, and calls that partial", async () => {
+    let t = 100_000;
+    const answers = [night({ nights: 500, behind: 9 }), night({ nights: 500, behind: 4 })];
+    const rpc = vi.fn(async () => {
+      t += 20_000;
+      return answers.shift()!;
+    });
+    const db = { rpc } as unknown as SupabaseClient<Database>;
+
+    // 45 seconds of budget, but the run must stop starting work at 110 s.
+    const counts = await runHabitsClock(db, { now: () => t, stopBy: 110_000 });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(counts).toMatchObject({ nights: 500, behind: 9, calls: 1 });
+
+    // Already past it: no call at all, and the run says so.
+    const none = await runHabitsClock(db, { now: () => t, stopBy: 110_000 });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(none).toMatchObject({ nights: 0, calls: 0, callsFailed: 0 });
+    expect(habitsOutcome(none)).toBe("partial");
   });
 
   it("gives itself 45 seconds by default", () => {
@@ -95,7 +116,7 @@ describe("runHabitsClock", () => {
     const counts = await runHabitsClock(db);
 
     expect(rpc).toHaveBeenCalledTimes(2);
-    expect(counts).toMatchObject({ nights: 500, behind: 2, callsFailed: 1 });
+    expect(counts).toMatchObject({ nights: 500, behind: 2, calls: 2, callsFailed: 1 });
     expect(console.error).toHaveBeenCalledWith(
       "[clock] habits_nightly failed:",
       "57014",
@@ -110,7 +131,7 @@ describe("runHabitsClock", () => {
 
     const counts = await runHabitsClock(db);
 
-    expect(counts).toEqual({ nights: 0, people: 0, behind: 0, visitsDeleted: 0, leaversRemoved: 0, callsFailed: 1 });
+    expect(counts).toEqual({ nights: 0, people: 0, behind: 0, visitsDeleted: 0, leaversRemoved: 0, calls: 1, callsFailed: 1 });
     expect(habitsOutcome(counts)).toBe("failed");
   });
 
@@ -119,6 +140,6 @@ describe("runHabitsClock", () => {
 
     const counts = await runHabitsClock(db);
 
-    expect(counts).toEqual({ nights: 0, people: 0, behind: 0, visitsDeleted: 0, leaversRemoved: 0, callsFailed: 0 });
+    expect(counts).toEqual({ nights: 0, people: 0, behind: 0, visitsDeleted: 0, leaversRemoved: 0, calls: 1, callsFailed: 0 });
   });
 });

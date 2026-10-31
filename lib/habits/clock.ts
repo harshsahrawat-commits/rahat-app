@@ -12,6 +12,10 @@
  * calls again while someone is still behind and the run has time left. Most
  * hours find nothing to do and cost one small call.
  *
+ * Time: no call starts 45 seconds after habits' part began, nor after the
+ * moment the route gives (stopBy), which keeps the whole run inside the
+ * route's three minutes however long memory's part took.
+ *
  * Counts only, never a name or an id. Nothing here throws: a failed call is
  * counted and logged, and the next hour tries again.
  */
@@ -35,23 +39,37 @@ export type HabitsClockCounts = {
   behind: number;
   visitsDeleted: number;
   leaversRemoved: number;
-  /** Calls to habits_nightly() that failed. */
+  /** Calls to habits_nightly() made, and those that failed. */
+  calls: number;
   callsFailed: number;
 };
 
 export type HabitsClockOptions = {
   now?: () => number;
   budgetMs?: number;
+  /** No call starts at or after this moment (ms), whatever is left of the budget. */
+  stopBy?: number;
 };
 
 export async function runHabitsClock(db: Db, options: HabitsClockOptions = {}): Promise<HabitsClockCounts> {
   const now = options.now ?? Date.now;
-  const deadline = now() + (options.budgetMs ?? HABITS_BUDGET_MS);
-  const counts: HabitsClockCounts = { nights: 0, people: 0, behind: 0, visitsDeleted: 0, leaversRemoved: 0, callsFailed: 0 };
+  const deadline = Math.min(now() + (options.budgetMs ?? HABITS_BUDGET_MS), options.stopBy ?? Infinity);
+  const counts: HabitsClockCounts = {
+    nights: 0,
+    people: 0,
+    behind: 0,
+    visitsDeleted: 0,
+    leaversRemoved: 0,
+    calls: 0,
+    callsFailed: 0,
+  };
 
   // Each call goes on where the last stopped; stop when nobody is behind,
-  // when a call fails, or when the time is up.
+  // when a call fails or summarises nothing, or when the time is up. The time
+  // is checked before each call, the first included.
   for (;;) {
+    if (now() >= deadline) return counts;
+    counts.calls += 1;
     const { data, error } = await db.rpc("habits_nightly", { p_max: NIGHTS_PER_CALL });
     if (error) {
       counts.callsFailed += 1;
@@ -64,13 +82,18 @@ export async function runHabitsClock(db: Db, options: HabitsClockOptions = {}): 
     counts.visitsDeleted += r.visitsDeleted;
     counts.leaversRemoved += r.leaversRemoved;
     counts.behind = r.behind;
-    if (r.behind === 0 || r.nights === 0 || now() >= deadline) return counts;
+    if (r.behind === 0 || r.nights === 0) return counts;
   }
 }
 
-/** The run's outcome for clock_runs, the same three words as memory's. */
+/**
+ * The run's outcome for clock_runs, the same three words as memory's. A run
+ * left no time to call at all is partial: nothing failed, and the next hour
+ * goes on.
+ */
 export function habitsOutcome(counts: HabitsClockCounts): "ok" | "partial" | "failed" {
   if (counts.callsFailed > 0) return counts.nights > 0 ? "partial" : "failed";
+  if (counts.calls === 0) return "partial";
   return counts.behind > 0 ? "partial" : "ok";
 }
 
