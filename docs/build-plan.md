@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-31 at b095750
+verified: 2026-10-31 at 19670ce
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -265,15 +265,17 @@ builds, with what changed on 25 October.
   connection arrive from group 1's notices; the thread shows in the Rahat bar,
   not a bubble's chat.
 
-**4. Habits** ([plan](habits-plan.md); about twelve pull requests, one migration)
+**4. Habits** ([plan](habits-plan.md); seven pull requests, two migrations, since 31 October 2026)
 
 - Back end: the visit record; the nightly summary, on the one clock; the
   person's arrangement and its undo; the no-names view for the Rahat team.
-- Front end: the home page's lead and "Today for you"; Quick links, in the side
-  menu; Recent; remembered choices; the habits page, "How Rahat arranges your
-  screens".
-- Gate: the fixture on simulated NextGen visits, then a week with a few teachers
-  on NextGen data (their local sign-ins come from decision 2).
+- Front end: no home page block of its own (31 October 2026): habit breaks ties
+  in "Waiting for you", and a usual screen becomes a suggested Quick link; Quick
+  links, in the side menu under the school's own places; Recent; remembered
+  choices; the habits page, "How Rahat arranges your screens".
+- Gate: a simulated school year that runs in minutes as an automated test, and a
+  walkthrough on the Mac; no real-teacher week (31 October 2026: real teachers
+  first use habits at the first pilot school).
 - Changed: the nightly job runs on the one clock; a leaver's summary follows the
   grace period; the spoken door ("pin the register for me") arrives with the
   voice step.

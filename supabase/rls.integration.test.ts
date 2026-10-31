@@ -15041,6 +15041,400 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  // 20261101090000: habits' first migration (docs/habits-plan.md). The record
+  // of the screens a member of staff opens, the nightly summaries, the
+  // person's arrangement with its history, and the no-names counts. Each
+  // person reaches only their own rows while they are current staff; nobody
+  // else does, the principal and the admin included; parents have none; and
+  // every write goes through the functions, never the tables.
+  describe("habits: the visits, summaries and arrangement are the person's own (20261101090000)", () => {
+    const VISIT = "select record_visit($1, $2, $3, $4, $5) as ok";
+    /** Inside inTx, signed in: record one visit, and answer whether it was recorded. */
+    const visit = async (screen: string, kind: string | null = null, id: string | null = null, from: string | null = null, school = S1) =>
+      one(await client.query<{ ok: boolean }>(VISIT, [school, screen, kind, id, from])).ok;
+    const visitHint = (screen: string, kind: string | null = null, id: string | null = null, from: string | null = null, school = S1) =>
+      hintFrom(VISIT, [school, screen, kind, id, from]);
+    const visits = async () =>
+      (await client.query<{ user_id: string; screen: string }>("select user_id, screen from habit_visits order by id")).rows;
+    /** Inside inTx, signed in: the person's arrangement rows in force, as "kind key". */
+    const inForce = async () =>
+      (
+        await client.query<{ row: string }>(
+          "select kind || ' ' || key as row from habit_arrangement where ended_at is null order by kind, key",
+        )
+      ).rows.map((r) => r.row);
+    /** On the owner connection inside inTx: what the nightly summary would write for one person. */
+    const summary = (uid: string, night: string, keys: string[]) =>
+      client.query(
+        `insert into habit_summaries (school_id, user_id, summarised_on, school_days, habits)
+         values ($1, $2, $3::date, 20, $4::jsonb)`,
+        [S1, uid, night, JSON.stringify(keys.map((key) => ({ key, screen: "/sections/[sectionId]/attendance", hour: 8 })))],
+      );
+    /** On the owner connection inside inTx: a change Rahat made on one person's screens. */
+    const change = (uid: string, key: string, habit: string) =>
+      insId(
+        `insert into habit_arrangement (school_id, user_id, kind, key, value, because)
+         values ($1, $2, 'change', $3, jsonb_build_object('slot', 'quick_links', 'habit', $4::text),
+                 'Rahat put this here because you open it most mornings.') returning id`,
+        [S1, uid, key, habit],
+      );
+    const REGISTER = "/sections/[sectionId]/attendance";
+
+    it("a member of staff records their own visits, and reads only their own: never a colleague's, the principal's or the admin's", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        expect(await visit(REGISTER, "section", s.secPriA, "/")).toBe(true);
+        expect(await visit("/students/[studentId]", "child", s.stuPriA, REGISTER)).toBe(true);
+        await as(TSEC);
+        expect(await visit("/")).toBe(true);
+        await as(ADM);
+        const me = one(await client.query<{ id: string }>("select my_staff_id($1) as id", [S1])).id;
+        expect(await visit("/admin/staff/[staffId]", "staff", me)).toBe(true);
+        await as(P2);
+        expect(await visit("/", null, null, null, S2)).toBe(true);
+
+        await as(TPRI);
+        expect(await visits()).toEqual([
+          { user_id: TPRI, screen: REGISTER },
+          { user_id: TPRI, screen: "/students/[studentId]" },
+        ]);
+        for (const uid of [TSEC, ADM, P2]) {
+          await as(uid);
+          expect((await visits()).map((v) => v.user_id), uid).toEqual([uid]);
+        }
+        // The principal of the school reads nobody's.
+        await as(P1);
+        expect(await visits()).toEqual([]);
+      });
+    });
+
+    it("parents, a member of staff whose last day has passed, a stranger and anyone at another school record nothing", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query(
+          `update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2`,
+          [TSEC, S1],
+        );
+        for (const uid of [GPAR, GPAR2, TSEC, GPAR4]) {
+          await as(uid);
+          expect(await visitHint("/"), uid).toBe("habits_not_staff");
+          expect(await visitHint("/", null, null, null, S2), uid).toBe("habits_not_staff");
+        }
+        // School 1's principal at school 2.
+        await as(P1);
+        expect(await visitHint("/", null, null, null, S2)).toBe("habits_not_staff");
+      });
+      // Nobody signed in reaches the function.
+      await client.query("begin");
+      try {
+        await client.query("set local role anon");
+        await expect(client.query(VISIT, [S1, "/", null, null, null])).rejects.toThrow(/permission denied/i);
+      } finally {
+        await client.query("rollback");
+      }
+    });
+
+    it("a visit keeps the screen's pattern, never an address, and is about one record of the school", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        for (const screen of [
+          "students",
+          "/Students",
+          "/students/",
+          `/students/${s.stuPriA}`,
+          "/students/[studentId]?tab=family",
+          "/students/[student id]",
+          `/${"a".repeat(160)}`,
+        ]) {
+          expect(await visitHint(screen), screen).toBe("habits_screen");
+        }
+        expect(await visitHint("/", null, null, `/students/${s.stuPriA}`)).toBe("habits_screen");
+        // A record of another school, a record of another kind, a kind with no record.
+        expect(await visitHint("/students/[studentId]", "child", s.stuS2)).toBe("habits_subject");
+        expect(await visitHint("/students/[studentId]", "child", s.secPriA)).toBe("habits_subject");
+        expect(await visitHint("/students/[studentId]", "child", null)).toBe("habits_subject");
+        expect(await visitHint("/students/[studentId]", "pupil", s.stuPriA)).toBe("habits_subject");
+        expect(await visits()).toEqual([]);
+      });
+    });
+
+    it("the same screen about the same record within a minute is one visit", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        expect(await visit(REGISTER, "section", s.secPriA)).toBe(true);
+        expect(await visit(REGISTER, "section", s.secPriA)).toBe(false);
+        expect(await visit(REGISTER, "section", s.secPriB)).toBe(true);
+        await as(null);
+        await client.query("update habit_visits set visited_at = now() - interval '2 minutes' where user_id = $1", [TPRI]);
+        await as(TPRI);
+        expect(await visit(REGISTER, "section", s.secPriA)).toBe(true);
+        expect((await visits()).length).toBe(3);
+      });
+    });
+
+    it("nobody signed in writes the tables directly, and nobody signed in reads the no-names counts", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        await visit("/");
+        for (const sql of [
+          `insert into habit_visits (school_id, user_id, screen) values ('${S1}', '${TPRI}', '/')`,
+          "update habit_visits set screen = '/students'",
+          "delete from habit_visits",
+          `insert into habit_summaries (school_id, user_id, summarised_on) values ('${S1}', '${TPRI}', '2026-11-01')`,
+          "update habit_summaries set school_days = 20",
+          "delete from habit_summaries",
+          `insert into habit_arrangement (school_id, user_id, kind, key) values ('${S1}', '${TPRI}', 'pin', '/')`,
+          "update habit_arrangement set ended_at = now(), ended_by = 'person'",
+          "delete from habit_arrangement",
+          "select * from habit_counts",
+          `insert into habit_counts (school_id, account_kind, month, weekday, hour, screen) values ('${S1}', 'teacher', '2026-11-01', 1, 8, '/')`,
+        ]) {
+          expect(await attempt(sql), sql).toMatchObject({ message: expect.stringMatching(/permission denied/i) });
+        }
+      });
+      for (const role of ["anon", "service_role"]) {
+        for (const sql of ["select * from habit_counts", "select * from habit_visits", "select * from habit_arrangement"]) {
+          await client.query("begin");
+          try {
+            await client.query(`set local role ${role}`);
+            await expect(client.query(sql), `${role}: ${sql}`).rejects.toThrow(/permission denied/i);
+          } finally {
+            await client.query("rollback");
+          }
+        }
+      }
+    });
+
+    it("the no-names counts keep to a kind, a month's first day, a weekday and an hour", async () => {
+      await inTx(async () => {
+        const COUNT =
+          "insert into habit_counts (school_id, account_kind, month, weekday, hour, screen, visits) values ($1, $2, $3, $4, $5, $6, $7)";
+        expect(await attempt(COUNT, [S1, "office", "2026-11-01", 3, 10, "/admissions", 4])).toBeNull();
+        for (const bad of [
+          [S1, "", "2026-11-01", 3, 10, "/admissions", 1],
+          [S1, "office", "2026-11-02", 3, 10, "/admissions", 1],
+          [S1, "office", "2026-11-01", 8, 10, "/admissions", 1],
+          [S1, "office", "2026-11-01", 3, 24, "/admissions", 1],
+          [S1, "office", "2026-11-01", 3, 10, "/admissions", -1],
+        ]) {
+          expect(await attempt(COUNT, bad), JSON.stringify(bad)).toMatchObject({ code: "23514" });
+        }
+      });
+    });
+
+    it("Quick links hold four pins; pinning again answers the same pin, and an unpinned page stays in the history", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const PIN = "select pin_page($1, $2, $3, $4) as id";
+        const pin = async (screen: string, kind: string | null = null, id: string | null = null) =>
+          one(await client.query<{ id: string }>(PIN, [S1, screen, kind, id])).id;
+        const register = await pin(REGISTER, "section", s.secPriA);
+        expect(await pin(REGISTER, "section", s.secPriA)).toBe(register);
+        await pin("/students");
+        await pin("/marks");
+        await pin("/students/[studentId]", "child", s.stuPriA);
+        expect(await hintFrom(PIN, [S1, "/remarks", null, null])).toBe("habits_four_pins");
+        expect(await hintFrom(PIN, [S1, "/students/[studentId]", "child", s.stuS2])).toBe("habits_subject");
+
+        // A colleague cannot unpin it; the person can, and the pin is kept, ended.
+        await as(TSEC);
+        expect(await hintFrom("select unpin_page($1)", [register])).toBe("habits_not_yours");
+        await as(TPRI);
+        await client.query("select unpin_page($1)", [register]);
+        expect(await hintFrom("select unpin_page($1)", [register])).toBe("habits_not_yours");
+        expect(await pin("/remarks")).not.toBe(register);
+        expect(
+          one(await client.query<{ n: number }>("select count(*)::int as n from habit_arrangement where kind = 'pin'")).n,
+        ).toBe(5);
+        expect((await inForce()).filter((r) => r.startsWith("pin "))).toEqual([
+          "pin /marks",
+          "pin /remarks",
+          "pin /students",
+          `pin /students/[studentId]|child:${s.stuPriA}`,
+        ]);
+      });
+    });
+
+    it("a remembered choice is kept in place, reset in one step, and nobody else's", async () => {
+      await inTx(async (as) => {
+        await as(OFF);
+        const CHOOSE = "select remember_choice($1, $2, $3::jsonb)";
+        await client.query(CHOOSE, [S1, "admissions.filters", JSON.stringify({ status: "submitted" })]);
+        await client.query(CHOOSE, [S1, "admissions.filters", JSON.stringify({ status: "accepted" })]);
+        expect(
+          (await client.query<{ value: unknown }>("select value from habit_arrangement where kind = 'choice' and ended_at is null")).rows,
+        ).toEqual([{ value: { value: { status: "accepted" } } }]);
+        expect(await hintFrom(CHOOSE, [S1, "admissions filters", "1"])).toBe("habits_key");
+        await as(TPRI);
+        expect(await inForce()).toEqual([]);
+        await as(OFF);
+        await client.query(CHOOSE, [S1, "admissions.filters", null]);
+        expect(await inForce()).toEqual([]);
+      });
+    });
+
+    it("an item taken out of Recent returns once the person opens it again", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        await visit("/students/[studentId]", "child", s.stuPriA);
+        await client.query("select remove_from_recent($1, 'child', $2)", [S1, s.stuPriA]);
+        await client.query("select remove_from_recent($1, 'child', $2)", [S1, s.stuPriA]);
+        expect(await inForce()).toEqual([`recent_removed child:${s.stuPriA}`]);
+        expect(await hintFrom("select remove_from_recent($1, 'child', $2)", [S1, s.stuS2])).toBe("habits_subject");
+        await as(null);
+        await client.query("update habit_visits set visited_at = now() - interval '2 minutes' where user_id = $1", [TPRI]);
+        await as(TPRI);
+        expect(await visit("/students/[studentId]", "child", s.stuPriA)).toBe(true);
+        expect(await inForce()).toEqual([]);
+      });
+    });
+
+    it("Put it back ends a change, keeps it in the history, and keeps it away for four weeks; only the person can", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const id = await change(TPRI, "quick_links:/marks", "h1");
+        await as(TSEC);
+        expect(await hintFrom("select put_it_back($1)", [id])).toBe("habits_not_yours");
+        await as(P1);
+        expect(await hintFrom("select put_it_back($1)", [id])).toBe("habits_not_yours");
+        await as(TPRI);
+        expect(await inForce()).toEqual(["change quick_links:/marks"]);
+        await client.query("select put_it_back($1)", [id]);
+        expect(await inForce()).toEqual(["dismissed quick_links:/marks"]);
+        const kept = one(await client.query<{ ended_by: string }>("select ended_by from habit_arrangement where id = $1", [id]));
+        expect(kept.ended_by).toBe("person");
+        // Put back twice: one dismissal in force, its four weeks from the second.
+        await as(null);
+        const again = await change(TPRI, "quick_links:/marks", "h1");
+        await as(TPRI);
+        await client.query("select put_it_back($1)", [again]);
+        expect(await inForce()).toEqual(["dismissed quick_links:/marks"]);
+      });
+    });
+
+    it("Forget this removes one habit from every kept summary and ends the change resting on it, leaving the rest", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await summary(TPRI, "2026-10-30", ["h1", "h2"]);
+        await summary(TPRI, "2026-10-31", ["h1", "h2"]);
+        await summary(TSEC, "2026-10-31", ["h1"]);
+        await change(TPRI, "quick_links:/marks", "h1");
+        await change(TPRI, "quick_links:/remarks", "h2");
+        await as(TPRI);
+        await client.query("select forget_habit($1, 'h1')", [S1]);
+        const keys = (await client.query<{ keys: string[] }>(
+          "select array(select e ->> 'key' from jsonb_array_elements(habits) e) as keys from habit_summaries order by summarised_on",
+        )).rows.map((r) => r.keys);
+        expect(keys).toEqual([["h2"], ["h2"]]);
+        expect(await inForce()).toEqual(["change quick_links:/remarks", "forgotten h1"]);
+        // A colleague's summary keeps their own h1.
+        await as(TSEC);
+        expect(
+          one(await client.query<{ n: number }>("select jsonb_array_length(habits) as n from habit_summaries")).n,
+        ).toBe(1);
+      });
+    });
+
+    it("Stop changing my screens puts everything back and keeps what was noticed", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await summary(TPRI, "2026-10-31", ["h1"]);
+        await change(TPRI, "quick_links:/marks", "h1");
+        await as(TPRI);
+        await visit("/");
+        await client.query("select pin_page($1, '/students')", [S1]);
+        await client.query("select stop_changing_my_screens($1)", [S1]);
+        await client.query("select stop_changing_my_screens($1)", [S1]);
+        expect(await inForce()).toEqual(["exit stop_changing", "pin /students"]);
+        expect((await visits()).length).toBe(1);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from habit_summaries")).n).toBe(1);
+        // Visits are still recorded.
+        expect(await visit("/students")).toBe(true);
+        await client.query("select start_arranging_again($1)", [S1]);
+        expect(await inForce()).toEqual(["pin /students"]);
+      });
+    });
+
+    it("Forget everything removes the record, keeps the pins and the switch, and records nothing more until started again", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await summary(TPRI, "2026-10-31", ["h1"]);
+        await summary(TSEC, "2026-10-31", ["h1"]);
+        await change(TPRI, "quick_links:/marks", "h1");
+        await as(TSEC);
+        await visit("/");
+        await as(TPRI);
+        await visit("/");
+        await client.query("select pin_page($1, '/students')", [S1]);
+        await client.query("select remember_choice($1, 'marks.picker', '\"x\"'::jsonb)", [S1]);
+        await client.query("select forget_everything($1)", [S1]);
+        expect(await inForce()).toEqual(["exit forget_everything", "exit stop_changing", "pin /students"]);
+        expect(await visits()).toEqual([]);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from habit_summaries")).n).toBe(0);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from habit_arrangement")).n).toBe(3);
+        expect(await visit("/students")).toBe(false);
+        expect(await visits()).toEqual([]);
+        // A colleague's record is untouched.
+        await as(TSEC);
+        expect((await visits()).length).toBe(1);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from habit_summaries")).n).toBe(1);
+        // Started again, Rahat records from the next visit.
+        await as(TPRI);
+        await client.query("select start_arranging_again($1)", [S1]);
+        expect(await visit("/students")).toBe(true);
+        expect(await inForce()).toEqual(["pin /students"]);
+      });
+    });
+
+    it("from the day after a member of staff's last day their rows are hidden, and a corrected leaving date brings them back", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await summary(TSEC, "2026-10-31", ["h1"]);
+        await as(TSEC);
+        await visit("/");
+        await client.query("select pin_page($1, '/students')", [S1]);
+        await as(null);
+        await client.query(
+          `update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2`,
+          [TSEC, S1],
+        );
+        await as(TSEC);
+        expect(await visits()).toEqual([]);
+        expect(await inForce()).toEqual([]);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from habit_summaries")).n).toBe(0);
+        expect(await hintFrom("select forget_everything($1)", [S1])).toBe("habits_not_staff");
+        // The admin corrects the date: everything is there again, untouched.
+        await as(null);
+        await client.query("update staff set left_on = null where user_id = $1 and school_id = $2", [TSEC, S1]);
+        await as(TSEC);
+        expect((await visits()).length).toBe(1);
+        expect(await inForce()).toEqual(["pin /students"]);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from habit_summaries")).n).toBe(1);
+      });
+    });
+
+    it("the arrangement's own rules: a change says why, an exit is one of two, and an ended row says by whom", async () => {
+      await inTx(async () => {
+        const ROW =
+          "insert into habit_arrangement (school_id, user_id, kind, key, because, ended_at, ended_by) values ($1, $2, $3, $4, $5, $6, $7)";
+        for (const bad of [
+          ["change", "quick_links:/marks", null, null, null],
+          ["pin", "/marks", "because", null, null],
+          ["exit", "stop_everything", null, null, null],
+          ["pin", "/marks", null, new Date().toISOString(), null],
+          ["pin", "/marks", null, null, "person"],
+          ["pin", "/marks", null, new Date().toISOString(), "school"],
+          ["pin", "has space", null, null, null],
+          ["shortcut", "/marks", null, null, null],
+        ]) {
+          expect(await attempt(ROW, [S1, TPRI, ...bad]), JSON.stringify(bad)).toMatchObject({ code: "23514" });
+        }
+        expect(await attempt(ROW, [S1, TPRI, "pin", "/marks", null, null, null])).toBeNull();
+        expect(await attempt(ROW, [S1, TPRI, "pin", "/marks", null, null, null])).toMatchObject({ code: "23505" });
+      });
+    });
+  });
+
 
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `

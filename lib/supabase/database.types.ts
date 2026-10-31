@@ -2708,6 +2708,176 @@ export type Database = {
           },
         ]
       }
+      habit_arrangement: {
+        Row: {
+          because: string | null
+          ended_at: string | null
+          ended_by: string | null
+          id: string
+          key: string
+          kind: string
+          school_id: string
+          started_at: string
+          user_id: string
+          value: NonNullable<Json>
+        }
+        Insert: {
+          because?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          key: string
+          kind: string
+          school_id: string
+          started_at?: string
+          user_id: string
+          value?: NonNullable<Json>
+        }
+        Update: {
+          because?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          key?: string
+          kind?: string
+          school_id?: string
+          started_at?: string
+          user_id?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_arrangement_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      habit_counts: {
+        Row: {
+          account_kind: string
+          hour: number
+          month: string
+          school_id: string
+          screen: string
+          visits: number
+          weekday: number
+        }
+        Insert: {
+          account_kind: string
+          hour: number
+          month: string
+          school_id: string
+          screen: string
+          visits?: number
+          weekday: number
+        }
+        Update: {
+          account_kind?: string
+          hour?: number
+          month?: string
+          school_id?: string
+          screen?: string
+          visits?: number
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_counts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      habit_summaries: {
+        Row: {
+          created_at: string
+          first_seen_on: string | null
+          habits: NonNullable<Json>
+          id: string
+          school_days: number
+          school_id: string
+          scores: NonNullable<Json>
+          summarised_on: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          first_seen_on?: string | null
+          habits?: NonNullable<Json>
+          id?: string
+          school_days?: number
+          school_id: string
+          scores?: NonNullable<Json>
+          summarised_on: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          first_seen_on?: string | null
+          habits?: NonNullable<Json>
+          id?: string
+          school_days?: number
+          school_id?: string
+          scores?: NonNullable<Json>
+          summarised_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_summaries_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      habit_visits: {
+        Row: {
+          from_screen: string | null
+          id: number
+          school_id: string
+          screen: string
+          subject_id: string | null
+          subject_kind: string | null
+          user_id: string
+          visited_at: string
+        }
+        Insert: {
+          from_screen?: string | null
+          id?: never
+          school_id: string
+          screen: string
+          subject_id?: string | null
+          subject_kind?: string | null
+          user_id: string
+          visited_at?: string
+        }
+        Update: {
+          from_screen?: string | null
+          id?: never
+          school_id?: string
+          screen?: string
+          subject_id?: string | null
+          subject_kind?: string | null
+          user_id?: string
+          visited_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_visits_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       identity_claims: {
         Row: {
           claim_type: string
@@ -5251,6 +5421,8 @@ export type Database = {
           twin_set: string | null
         }[]
       }
+      forget_everything: { Args: { p_school_id: string }; Returns: undefined }
+      forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }
       groups_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -5260,6 +5432,36 @@ export type Database = {
       // each other's table and recursing (migration 20260806120000).
       guardian_has_confirmed_link: { Args: { gdn: string; sch: string }; Returns: boolean }
       guardians_in_scope: { Args: Record<PropertyKey, never>; Returns: string[] }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_key_check: { Args: { p_key: string }; Returns: undefined }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_own_in_force: {
+        Args: { p_id: string; p_kinds: string[] }
+        Returns: {
+          because: string | null
+          ended_at: string | null
+          ended_by: string | null
+          id: string
+          key: string
+          kind: string
+          school_id: string
+          started_at: string
+          user_id: string
+          value: NonNullable<Json>
+        }
+        SetofOptions: {
+          from: "*"
+          to: "habit_arrangement"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_screen_check: { Args: { p_screen: string }; Returns: undefined }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_staff_check: { Args: { s: string }; Returns: string }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_subject_check: { Args: { p_id: string; p_kind: string; s: string }; Returns: undefined }
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
@@ -5640,6 +5842,10 @@ export type Database = {
         }[]
       }
       permission_code_is_known: { Args: { code: string }; Returns: boolean }
+      pin_page: {
+        Args: { p_school_id: string; p_screen: string; p_subject_id?: string; p_subject_kind?: string }
+        Returns: string
+      }
       place_as_of: {
         Args: { p_on: string; p_student: string; s: string }
         Returns: {
@@ -5674,6 +5880,7 @@ export type Database = {
       publish_entry_list: { Args: { p_list_id: string; p_seen: string }; Returns: undefined }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
+      put_it_back: { Args: { p_change: string }; Returns: undefined }
       record_application_documents: {
         Args: { p_reference: string; p_slug: string }
         Returns: Json
@@ -5715,6 +5922,16 @@ export type Database = {
             Args: { p_at: string; p_class_level_id: string; p_method: string; p_place: string; p_scheme_id: string }
             Returns: string[]
           }
+      record_visit: {
+        Args: {
+          p_from_screen?: string
+          p_school_id: string
+          p_screen: string
+          p_subject_id?: string
+          p_subject_kind?: string
+        }
+        Returns: boolean
+      }
       // Kept by hand: a child marked absent has no mark, and a test may have
       // no date and no term; Postgres records no nullability for a RETURNS
       // TABLE column.
@@ -5758,8 +5975,13 @@ export type Database = {
         }
         Returns: string
       }
+      remember_choice: { Args: { p_control: string; p_school_id: string; p_value: Json }; Returns: undefined }
       remove_calendar_day: { Args: { p_day: string }; Returns: undefined }
       remove_calendar_week: { Args: { p_week: string }; Returns: undefined }
+      remove_from_recent: {
+        Args: { p_school_id: string; p_subject_id: string; p_subject_kind: string }
+        Returns: undefined
+      }
       remove_record_note: { Args: { p_note: string }; Returns: string[] }
       reply_to_notice: {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
@@ -5869,8 +6091,10 @@ export type Database = {
           withdrawn_at: string | null
         }[]
       }
+      start_arranging_again: { Args: { p_school_id: string }; Returns: undefined }
       start_entry_list_notice: { Args: { p_list_id: string }; Returns: boolean }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
+      stop_changing_my_screens: { Args: { p_school_id: string }; Returns: undefined }
       submit_admission_application: {
         Args: { p_application: Json; p_slug: string }
         Returns: Json
@@ -5888,6 +6112,7 @@ export type Database = {
       }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      unpin_page: { Args: { p_pin: string }; Returns: undefined }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
       withdraw_student: {
         Args: { p_on: string; p_reason: string; p_student_id: string }
