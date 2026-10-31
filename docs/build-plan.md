@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-10-30 at 535eb34
+verified: 2026-10-31 at 0816c68
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -210,7 +210,8 @@ builds, with what changed on 25 October.
   tests; the clock, first used here. The test release history is built (step
   1's marks flow). Built so far (30 October 2026): the tables, their writing
   and reading functions and `children_i_may_read()` (#308), migration
-  `20261031120000`.
+  `20261031120000`; then the operations, the staff actions, the parent routes,
+  the copy in Supermemory with its stand-in, and the re-index command.
 - Front end: My memory (staff and parent); notes on the child's page and the
   application; what changed, and the person's own commitments, which since
   decision 3 have no block of their own on the home page (where they go was

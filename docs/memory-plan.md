@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-10-30 at ba2bc59
+verified: 2026-10-31 at 0816c68
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -26,7 +26,13 @@ with their row rules and guards; writing them (`remember`, `correct_memory`,
 admin) and recording their copy (`memory_copy_made`); the reads
 `my_memory_list`, `memory_about`, `application_notes`, `place_as_of` and
 `child_timeline`; and `children_i_may_read()`, which answers for staff and
-parents alike (#308). Nothing on screen yet.
+parents alike (#308). Then the operations (`lib/memory/operations.ts`): the
+staff side's actions (`app/actions/memory.ts`), the parent routes
+(`/api/parent/memory` and `/api/parent/memory/[entryId]`), the copy in
+Supermemory behind one interface (`lib/memory/copy.mjs`) with a stand-in for
+tests (`lib/memory/stand-in-copy.mjs`), sent after the person has seen the
+save, and the re-index command (`npm run memory:reindex`,
+`docs/operations.md`, "Memory's copy in Supermemory"). Nothing on screen yet.
 
 **Changed on 25 October 2026**, when the five plans were put together in the
 [build plan](build-plan.md), with the owner: a leaver's diary and its copy are
@@ -185,6 +191,19 @@ database". Our plugin experience: search of 4 to 9 seconds and errors on 7
 October, and two days of refusals when credits ran out; the vendor's target is
 under 300 ms at the median. Free tier $5 of credits a month, Pro $19, Max $100,
 Scale $399.
+
+**Supermemory, read again on 30 October 2026 from the SDK itself**
+(`supermemory` 5.0.3, the version Rahat installs; its own types and
+`MIGRATION.md`, since Context7's pages still showed the v3 and v4 calls): every
+call names its namespace first (`client.add(namespace, { content, id, date,
+metadata })`, `client.search(namespace, { query, filter })`,
+`client.list(namespace, "documents")`, `client.documents.delete(namespace, {
+ids })`); a caller's own document id replaces `customId`, and adding again
+with the same id appends to that document; metadata values are text, numbers,
+true or false, or lists of text; deleting a document "permanently" removes it
+"and their derived knowledge"; a namespace or id is at most 100 letters,
+digits, '-', '_' or '.'; and the SDK falls back to `SUPERMEMORY_API_KEY` when
+given no key, so Rahat always passes its own.
 
 **The research check** (the labs, the research literature, startups; key
 quotes verified): nothing contradicts approach B. Anthropic's cookbook says
