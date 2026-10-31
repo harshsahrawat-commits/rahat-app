@@ -7229,7 +7229,7 @@
     }
    ],
    "differences": "Everyone who may write a notice sees the same page with their own sent notices; what they may write to shows on 'Write a notice'. Everyone else on staff is told who the page is for.",
-   "asBuilt": "The person's notices come from sent_notices() (migration 20261029180000) with their counts: how many it reached, how many have no parent on Rahat, how many are done. Whether to show the page comes from notice_audiences(). Rahat keeps no read state. No database change beyond that migration."
+   "asBuilt": "The person's notices come from sent_notices() (migration 20261029180000) with their counts: how many it reached, how many have no parent on Rahat, how many are done. A notice loaded from the school's history is the person's by their staff record, as it carries no sign-in account (migration 20261031130000, #443). Whether to show the page comes from notice_audiences(). Rahat keeps no read state."
   },
   {
    "route": "/[school]/notices/new",
@@ -7482,7 +7482,7 @@
     }
    ],
    "differences": "The sender sees Withdraw and Withdraw and correct while the notice stands; the admin sees the same page without them. A member of staff it reached sees its words with Done or 'I know'; every member of staff can read a notice to the whole school's parents. Everyone else on staff is told the page doesn't exist.",
-   "asBuilt": "The sender's and the admin's view is read from the notices table through the person's own client (row-level security, migration 20261029180000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done and 'I know' mark_notice_done(). No read state is kept. No database change beyond that migration."
+   "asBuilt": "The sender's and the admin's view is read from the notices table through the person's own client (row-level security, migration 20261029180000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done and 'I know' mark_notice_done(). The sender is recognised by their sign-in account, or by their staff record for a notice loaded from the school's history (migration 20261031130000, #443). No read state is kept."
   },
   {
    "route": "/app",

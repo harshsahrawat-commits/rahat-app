@@ -70,7 +70,7 @@ export type OneNotice = SentNotice & {
   leadDays: number | null;
   urgent: boolean;
   senderName: string;
-  /** The signed-in person sent it: they may withdraw it. */
+  /** The signed-in person sent it, or their staff record did: they may withdraw it. */
   mine: boolean;
   /** What it was sent to, so "Withdraw and correct" can fill the form in again. */
   targets: string[];
@@ -88,7 +88,7 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     await actor.supabase
       .from("notices")
       .select(
-        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, asks_reply",
+        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, asks_reply",
       )
       .eq("school_id", actor.schoolId)
       .eq("id", id)
@@ -147,7 +147,8 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     done,
     toParents: reachesParents(audience),
     senderName: n.sender_name,
-    mine: n.sender_user_id === userId,
+    // By their account, or by their staff record for a notice loaded from the school's history (#443).
+    mine: n.sender_user_id === userId || (n.sender_staff_id !== null && n.sender_staff_id === actor.staffId),
     targets,
     asksReply: n.asks_reply,
     replies: replied ? 1 : 0,
