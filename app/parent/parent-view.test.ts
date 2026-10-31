@@ -300,6 +300,13 @@ describe("the side menu", () => {
     expect(parentPlace("/parent/me")).toEqual({ kind: "me" });
   });
 
+  it("raises Notices on the family's notices and on each notice's own page (#448)", () => {
+    expect(parentPlace("/parent/notices")).toEqual({ kind: "notices" });
+    expect(parentPlace("/parent/notices/")).toEqual({ kind: "notices" });
+    expect(parentPlace("/parent/notices/dddddddd-0000-4000-8000-000000000001")).toEqual({ kind: "notices" });
+    expect(parentPlace("/parent/noticesx")).toBeNull();
+  });
+
   it("raises a child on their own page, by the id in its address", () => {
     expect(parentPlace(childPath("c1"))).toEqual({ kind: "child", id: "c1" });
     expect(parentPlace(childPath("a b/c"))).toEqual({ kind: "child", id: "a b/c" });

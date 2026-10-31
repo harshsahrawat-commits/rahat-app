@@ -293,37 +293,43 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:85"
+     "at": "app/parent/ParentSideMenu.tsx:87"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:90"
+     "at": "app/parent/ParentSideMenu.tsx:92"
+    },
+    {
+     "label": "Notices",
+     "to": "/parent/notices",
+     "when": "A parent with at least one confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:102"
     },
     {
      "label": "School calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:100"
+     "at": "app/parent/ParentSideMenu.tsx:107"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:105"
+     "at": "app/parent/ParentSideMenu.tsx:112"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:113"
+     "at": "app/parent/ParentSideMenu.tsx:120"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:117"
+     "at": "app/parent/ParentSideMenu.tsx:124"
     }
    ]
   },
@@ -738,7 +744,7 @@
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From \u2026, to \u2026' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma \u00b7 Published 12 Nov 2026 \u00b7 Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break \u00b7 Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week \u00b7 Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
-    "'Your responsibilities', for everyone: a list of what the person holds today, in this order: 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
+    "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
     "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, School calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment\u2026' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button"
@@ -766,7 +772,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:142"
+     "at": "app/[school]/page.tsx:154"
     },
     {
      "label": "Class (Choose a class)",
@@ -944,7 +950,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:272"
+     "at": "app/[school]/page.tsx:284"
     },
     {
      "label": "Open the register",
@@ -956,7 +962,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:234"
+     "at": "app/[school]/page.tsx:246"
     },
     {
      "label": "Rahat (wordmark)",
@@ -6396,7 +6402,7 @@
     "A '\u2190 Students' link",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
-    "'Personal details': Date of birth (shown as stored, year-month-day), for those it reaches",
+    "'Personal details': Date of birth, written as '21 Oct 2013', for those it reaches",
     "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone and email) or 'None recorded yet.', for those it reaches",
     "'Parent's sign-in', for whoever admits children and for the admin: 'One parent signs in to Rahat for Anika, and sees Anika only after confirming that Anika is their child.', then 'No parent signs in to Rahat for Anika yet.' when none does, and each parent on the record with their relation ('Pooja Parent Test (Mother, main contact)') and 'Signs in to Rahat with parent@dev-school.test.' (the sign-in's own address) or 'Doesn't sign in to Rahat.', and what they have answered: 'Hasn't confirmed that Anika is their child yet.', 'Confirmed Anika on 6 Oct, 9:10 am.' or 'Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.' The admin sees 'The office gives and changes parents' sign-ins; as the admin you can see them.'",
     "Arriving from 'Admit a child' (?signIn=), the part first says what admitting did: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.', 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', or 'Rahat couldn't give the sign-in when the child was admitted. Give it below.'",
@@ -6459,7 +6465,7 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:185"
+     "at": "app/[school]/students/[studentId]/page.tsx:186"
     },
     {
      "label": "A test in 'Marks'",
@@ -6543,7 +6549,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:106",
+     "at": "app/[school]/students/[studentId]/page.tsx:107",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -6557,7 +6563,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:119",
+     "at": "app/[school]/students/[studentId]/page.tsx:120",
      "text": "if (!student) notFound();"
     },
     {
@@ -6571,7 +6577,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:105",
+     "at": "app/[school]/students/[studentId]/page.tsx:106",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -7434,7 +7440,7 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:62"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:75"
     },
     {
      "label": "Home (back)",
@@ -9618,6 +9624,106 @@
    ],
    "differences": "A parent sees only the guides of the schools where they have said yes to a child, and only their own children's cards. The Class teacher is named only for a child placed in a Section that has one; a child not placed yet shows their Class and its book list. With children at two schools, each school's guide is shown under its name.",
    "asBuilt": "Everything comes from GET /api/parent/guide, which reads parent_welcome_guides() (migration 20261006160000), self-scoped to the parent's own confirmed children. Only the newest book list of a Class is shown; the earlier ones stay with the school. The guide opens by itself only after a yes given in Rahat, so a parent who confirmed before step 11 finds it in the menu instead."
+  },
+  {
+   "route": "/parent/notices",
+   "name": "Notices (parent)",
+   "area": "Parents",
+   "purpose": "Every notice the school sent the family in the last year, newest first, so a parent can find one again once it has left the home page (#448; the owner's choice (a), 31 October 2026). One page for the whole family, from the side menu.",
+   "shows": [
+    "The heading 'Notices' and 'What the school has sent your family in the last year, newest first. Open one to read it.'",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the notices can't be read",
+    "Each notice once, however many of the children it reached, newest first: its title, then 'From <sender> \u00b7 For <children> \u00b7 <day it was sent>'; on the right 'Urgent' (red) or 'Needs you' on one still waiting for Done, 'I know' or a reply, and 'Withdrawn' on one the sender took back (its text is no longer shown on its page). With none: 'The school hasn't sent your family a notice in the last year.'",
+    "The parent side menu, with 'Notices' marked"
+   ],
+   "actions": [
+    {
+     "label": "A notice's title",
+     "does": "Opens that notice's page",
+     "calls": null,
+     "at": "app/parent/FamilyNotices.tsx:76"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A notice's title",
+     "to": "/parent/notices/[noticeId]",
+     "when": null,
+     "at": "app/parent/FamilyNotices.tsx:76"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:189",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only the notices that reached their own confirmed children.",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only the notices that reached one of their confirmed children, from the last 365 days; a notice that reached two of them shows once, naming both.",
+   "asBuilt": "Everything comes from GET /api/parent/notices, which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds each notice's rows into one (lib/notices/parent-items.ts, familyNotices). 'Needs you' follows the same rule as 'Waiting for you' (needsFamily). The page is read-only; Done, 'I know' and the reply are on the notice's own page."
   },
   {
    "route": "/parent/notices/[noticeId]",

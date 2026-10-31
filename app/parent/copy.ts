@@ -80,6 +80,14 @@ export const PARENT_COPY = {
    * admin wrote, with each child's Class teacher and book list. Rendered as
    * "<welcomeTo> <school name>." when the family has one school.
    */
+  /** The family's notices from the last year (#448; the owner's choice (a), 31 October 2026). */
+  notices: {
+    menu: "Notices",
+    heading: "Notices",
+    intro: "What the school has sent your family in the last year, newest first. Open one to read it.",
+    none: "The school hasn't sent your family a notice in the last year.",
+    withdrawn: "Withdrawn",
+  },
   calendar: {
     menu: "School calendar",
     heading: "School calendar",

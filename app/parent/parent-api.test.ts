@@ -10,6 +10,7 @@ import {
   fetchGuide,
   fetchPending,
   fetchNotice,
+  fetchNotices,
   fetchWaiting,
   markNoticeDone,
   replyToNotice,
@@ -113,6 +114,13 @@ describe("reading the family", () => {
   it("passes on whether the person is also on a school's staff (#202)", async () => {
     respond({ ok: true, staff: true, children: [] });
     expect(await fetchChildren()).toEqual({ ok: true, value: [], staff: true });
+  });
+
+  it("passes on the name the school recorded for the parent, and none when it is blank (#446)", async () => {
+    respond({ ok: true, staff: false, name: " Sunita Sharma ", children: [] });
+    expect(await fetchChildren()).toEqual({ ok: true, value: [], staff: false, name: "Sunita Sharma" });
+    respond({ ok: true, staff: false, name: "  ", children: [] });
+    expect((await fetchChildren()).name).toBeUndefined();
   });
 
   it("announces each read in the browser, so the side menu shows a child the moment a page knows them", async () => {
@@ -230,6 +238,17 @@ describe("the parent's two lists", () => {
     expect(calls[0]!.url).toBe("/api/parent/cleared");
     expect(lastInit().method).toBe("POST");
     expect(JSON.parse(String(lastInit().body))).toEqual({ schoolId: "s1", key: "absent:c1:2026-10-29" });
+  });
+});
+
+describe("the family's notices (#448)", () => {
+  it("asks /api/parent/notices for the last year's, and an absent list is an empty one", async () => {
+    const notice = { id: "n1", title: "Sports day", children: [{ id: "c1", name: "Riya Sharma" }] };
+    respond({ ok: true, notices: [notice] });
+    expect(await fetchNotices()).toEqual({ ok: true, value: [notice] });
+    expect(calls[0]!.url).toBe("/api/parent/notices");
+    respond({ ok: true });
+    expect(await fetchNotices()).toEqual({ ok: true, value: [] });
   });
 });
 

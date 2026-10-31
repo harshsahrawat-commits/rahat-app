@@ -1133,7 +1133,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -1483,7 +1484,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -1920,7 +1922,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -2407,7 +2410,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -2890,7 +2894,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -3341,7 +3346,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -3801,7 +3807,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -4199,7 +4206,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -4654,7 +4662,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -5124,7 +5133,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -5650,7 +5660,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -6228,7 +6239,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -6704,7 +6716,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -7190,7 +7203,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -7684,7 +7698,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -8119,7 +8134,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -8537,7 +8553,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -8918,7 +8935,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -9287,7 +9305,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -9655,7 +9674,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -10051,7 +10071,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -10474,7 +10495,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -10875,7 +10897,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -11266,7 +11289,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -11619,7 +11643,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -12007,7 +12032,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -12406,7 +12432,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -12779,7 +12806,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -13172,7 +13200,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -13551,7 +13580,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -13899,7 +13929,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -14291,7 +14322,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -14500,7 +14532,8 @@
      "at": "app/[school]/notices/[noticeId]/page.tsx:75",
      "from": "screen",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -14678,7 +14711,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -14882,7 +14916,8 @@
      "at": "app/[school]/notices/new/NoticeForm.tsx:430",
      "from": "screen",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -14904,7 +14939,8 @@
      "at": "app/[school]/notices/new/page.tsx:60",
      "from": "screen",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -15063,7 +15099,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -15434,7 +15471,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -15630,7 +15668,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:234",
+     "at": "app/[school]/page.tsx:246",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -15639,7 +15677,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:272",
+     "at": "app/[school]/page.tsx:284",
      "from": "screen"
     },
     {
@@ -15810,7 +15848,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -15889,7 +15928,7 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:98",
+     "at": "app/[school]/page.tsx:106",
      "from": "screen"
     },
     {
@@ -15904,7 +15943,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:230",
+     "at": "app/[school]/page.tsx:242",
      "from": "screen"
     },
     {
@@ -16174,7 +16213,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -16549,7 +16589,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -16927,7 +16968,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -17302,7 +17344,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -17664,7 +17707,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -17897,7 +17941,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:185",
+     "at": "app/[school]/students/[studentId]/page.tsx:186",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -18059,7 +18103,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -18130,27 +18175,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:105",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:107",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:119",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
      "at": "app/[school]/students/[studentId]/page.tsx:106",
      "from": "screen"
     },
     {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:108",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:120",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/students/[studentId]/page.tsx:107",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:121",
+     "at": "app/[school]/students/[studentId]/page.tsx:122",
      "from": "screen"
     },
     {
@@ -18453,7 +18498,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -18827,7 +18873,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -19228,7 +19275,8 @@
      "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
-      "/[school]/notices"
+      "/[school]/notices",
+      "/parent/notices"
      ]
     },
     {
@@ -19661,7 +19709,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:85",
+     "at": "app/parent/ParentSideMenu.tsx:87",
      "from": "layout",
      "targets": [
       "/parent"
@@ -19671,7 +19719,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -19681,7 +19729,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:117",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout",
      "targets": [
       "/app"
@@ -19689,14 +19737,20 @@
     },
     {
      "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:100",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:112",
      "from": "layout"
     },
     {
@@ -19866,7 +19920,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:85",
+     "at": "app/parent/ParentSideMenu.tsx:87",
      "from": "layout",
      "targets": [
       "/parent"
@@ -19876,7 +19930,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -19886,7 +19940,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:117",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout",
      "targets": [
       "/app"
@@ -19894,14 +19948,20 @@
     },
     {
      "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:100",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:112",
      "from": "layout"
     },
     {
@@ -20019,7 +20079,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:85",
+     "at": "app/parent/ParentSideMenu.tsx:87",
      "from": "layout",
      "targets": [
       "/parent"
@@ -20029,7 +20089,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -20039,7 +20099,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:117",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout",
      "targets": [
       "/app"
@@ -20047,14 +20107,20 @@
     },
     {
      "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:100",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:112",
      "from": "layout"
     },
     {
@@ -20200,7 +20266,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:85",
+     "at": "app/parent/ParentSideMenu.tsx:87",
      "from": "layout",
      "targets": [
       "/parent"
@@ -20210,7 +20276,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -20220,7 +20286,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:117",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout",
      "targets": [
       "/app"
@@ -20228,14 +20294,203 @@
     },
     {
      "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:100",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:112",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/parent/layout.tsx:45",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:165",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:60",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:87",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/MenuFrame.tsx:114",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MenuFrame.tsx:163",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:63",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:86",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/parent/layout.tsx:45",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
+   "route": "/parent/notices",
+   "file": "app/parent/(family)/notices/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/parent/layout.tsx",
+    "app/parent/(family)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "computed": "${NOTICES_PATH}/${n.id}",
+     "at": "app/parent/FamilyNotices.tsx:76",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "push",
+     "computed": "leaveFor",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "app/parent/ParentSideMenu.tsx:87",
+     "from": "layout",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/parent/me",
+     "pattern": "/parent/me",
+     "at": "app/parent/ParentSideMenu.tsx:120",
+     "from": "layout",
+     "targets": [
+      "/parent/me"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "app/parent/ParentSideMenu.tsx:124",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "CALENDAR_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:107",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "GUIDE_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:112",
      "from": "layout"
     },
     {
@@ -20374,7 +20629,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:85",
+     "at": "app/parent/ParentSideMenu.tsx:87",
      "from": "layout",
      "targets": [
       "/parent"
@@ -20384,7 +20639,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -20394,7 +20649,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:117",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout",
      "targets": [
       "/app"
@@ -20402,14 +20657,20 @@
     },
     {
      "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:100",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:112",
      "from": "layout"
     },
     {
@@ -20604,7 +20865,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:85",
+     "at": "app/parent/ParentSideMenu.tsx:87",
      "from": "layout",
      "targets": [
       "/parent"
@@ -20614,7 +20875,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -20624,7 +20885,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:117",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout",
      "targets": [
       "/app"
@@ -20632,14 +20893,20 @@
     },
     {
      "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:100",
+     "at": "app/parent/ParentSideMenu.tsx:107",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:112",
      "from": "layout"
     },
     {

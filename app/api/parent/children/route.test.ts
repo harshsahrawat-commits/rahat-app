@@ -269,6 +269,37 @@ describe("GET /api/parent/children", () => {
     expect(res.status).toBe(502);
   });
 
+  it("gives the name the school recorded on the caller's own guardian record (#446)", async () => {
+    const supabase = signedIn({
+      "rpc.parent_children_display": { data: [label()] },
+      "students.select": { data: [row()] },
+      "guardians.select": { data: [{ full_name: "  " }, { full_name: "Sunita Iyer" }] },
+    });
+
+    const res = await GET(req());
+
+    const body = (await res.json()) as { name?: string };
+    expect(body.name).toBe("Sunita Iyer");
+    const calls = supabase.callsFor("guardians");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", expect.any(String)] }));
+  });
+
+  it("leaves the name out when none is recorded, or the read of it fails, and still answers the family", async () => {
+    signedIn({ "rpc.parent_children_display": { data: [] }, "guardians.select": { data: [] } });
+    expect(await (await GET(req())).json()).toEqual({ ok: true, staff: false, children: [] });
+
+    signedIn({
+      "rpc.parent_children_display": { data: [label()] },
+      "students.select": { data: [row()] },
+      "guardians.select": { error: { message: "boom" } },
+    });
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { name?: string; children: unknown[] };
+    expect(body.name).toBeUndefined();
+    expect(body.children).toHaveLength(1);
+  });
+
   it("marks every response private and uncacheable", async () => {
     signedIn({ "students.select": { data: [row()] } });
     const res = await GET(req());

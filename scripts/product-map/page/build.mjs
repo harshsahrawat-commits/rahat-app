@@ -110,6 +110,7 @@ const SHORT = {
   "/[school]/notices": "Notices",
   "/[school]/notices/new": "Write a notice",
   "/[school]/notices/[noticeId]": "A notice",
+  "/parent/notices": "Notices (parent)",
   "/parent/notices/[noticeId]": "A notice, for a parent",
   "/[school]/remarks": "Remarks",
   "/[school]/remarks/groups/[groupId]": "A group's remarks",

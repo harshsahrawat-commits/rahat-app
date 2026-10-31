@@ -11,6 +11,11 @@
  * average is the whole group's, from the database (test_average), empty below
  * five marks. A failed read throws (readData; #75).
  *
+ * A child with years of marks has hundreds of tests, so no request names more
+ * than IDS_PER_READ ids (a longer address is refused, "URI too long": #442,
+ * #456), lists of marks are read a page at a time past PostgREST's cap of
+ * 1,000 rows, and the class averages are asked for a few tests at a time.
+ *
  * Server-only.
  */
 
@@ -41,13 +46,48 @@ export type SectionResults = {
   marks: Map<string, Map<string, MarkValue>>;
 };
 
+/** Ids one request names: a short enough address (#442, #456). */
+export const IDS_PER_READ = 50;
+/** Class averages asked for at once: one call each, so a child's hundreds of tests are not hundreds of calls together. */
+const AVERAGES_AT_ONCE = 20;
+// What we ask PostgREST for in one response; it may hand back fewer.
+const PAGE_SIZE = 1000;
+
+/** A list cut into pieces of at most `size`. */
+export function inPieces<T>(list: readonly T[], size = IDS_PER_READ): T[][] {
+  const pieces: T[][] = [];
+  for (let i = 0; i < list.length; i += size) pieces.push(list.slice(i, i + size));
+  return pieces;
+}
+
+/**
+ * Every row of a read, page by page until an empty page (lib/register.ts says
+ * why a short page proves nothing). `page` builds the same ordered query for
+ * the rows from..to.
+ */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; ) {
+    const got = readData(await page(from, from + PAGE_SIZE - 1)) ?? [];
+    if (got.length === 0) break;
+    rows.push(...got);
+    from += got.length;
+  }
+  return rows;
+}
+
 async function averages(actor: StaffActor, testIds: readonly string[]): Promise<Map<string, number | null>> {
-  const answers = await Promise.all(
-    testIds.map(async (id) => {
-      const row = (readData(await actor.supabase.rpc("test_average", { p_test: id })) ?? [])[0];
-      return [id, row?.class_average === null || row?.class_average === undefined ? null : Number(row.class_average)] as const;
-    }),
-  );
+  const answers: (readonly [string, number | null])[] = [];
+  for (const piece of inPieces(testIds, AVERAGES_AT_ONCE)) {
+    answers.push(
+      ...(await Promise.all(
+        piece.map(async (id) => {
+          const row = (readData(await actor.supabase.rpc("test_average", { p_test: id })) ?? [])[0];
+          return [id, row?.class_average === null || row?.class_average === undefined ? null : Number(row.class_average)] as const;
+        }),
+      )),
+    );
+  }
   return new Map(answers);
 }
 
@@ -55,12 +95,16 @@ async function averages(actor: StaffActor, testIds: readonly string[]): Promise<
 async function subjectsOfGroups(actor: StaffActor, groupIds: readonly string[]): Promise<Map<string, string>> {
   if (groupIds.length === 0) return new Map();
   const { supabase, schoolId } = actor;
-  const [groupsRes, subjectsRes] = await Promise.all([
-    supabase.from("teaching_groups").select("id, subject_id").eq("school_id", schoolId).in("id", [...groupIds]),
+  const [groups, subjectsRes] = await Promise.all([
+    Promise.all(
+      inPieces(groupIds).map(
+        async (ids) => readData(await supabase.from("teaching_groups").select("id, subject_id").eq("school_id", schoolId).in("id", ids)) ?? [],
+      ),
+    ),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
   ]);
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
-  return new Map((readData(groupsRes) ?? []).map((g) => [g.id, subjectName.get(g.subject_id) ?? ""] as const));
+  return new Map(groups.flat().map((g) => [g.id, subjectName.get(g.subject_id) ?? ""] as const));
 }
 
 /** A Section's label, or null when the address names no Section of the school. */
@@ -117,16 +161,20 @@ export async function readSectionResults(actor: StaffActor, sectionId: string): 
   const [marksRows, subjectOf, average] = await Promise.all([
     tests.length === 0 || childIds.length === 0
       ? Promise.resolve([])
-      : supabase
-          .from("marks")
-          .select("assessment_id, student_id, status, obtained_marks")
-          .eq("school_id", schoolId)
-          .in(
-            "assessment_id",
-            tests.map((t) => t.id),
-          )
-          .in("student_id", childIds)
-          .then((r) => readData(r) ?? []),
+      : Promise.all(
+          inPieces(tests.map((t) => t.id)).map((ids) =>
+            allRows((from, to) =>
+              supabase
+                .from("marks")
+                .select("assessment_id, student_id, status, obtained_marks")
+                .eq("school_id", schoolId)
+                .in("assessment_id", ids)
+                .in("student_id", childIds)
+                .order("id", { ascending: true })
+                .range(from, to),
+            ),
+          ),
+        ).then((pieces) => pieces.flat()),
     subjectsOfGroups(actor, [...new Set(tests.map((t) => t.teaching_group_id))]),
     averages(
       actor,
@@ -159,21 +207,32 @@ export type ChildResult = ResultTest & { subject: string; mark: MarkValue };
 /** One child's published results the person may see, newest first. */
 export async function readChildResults(actor: StaffActor, studentId: string): Promise<ChildResult[]> {
   const { supabase, schoolId } = actor;
-  const marks = readData(await supabase.from("marks").select("assessment_id, status, obtained_marks").eq("school_id", schoolId).eq("student_id", studentId)) ?? [];
+  const marks = await allRows((from, to) =>
+    supabase
+      .from("marks")
+      .select("assessment_id, status, obtained_marks")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
   if (marks.length === 0) return [];
-  const tests =
-    readData(
-      await supabase
-        .from("assessments")
-        .select("id, name, conducted_on, max_marks, teaching_group_id")
-        .eq("school_id", schoolId)
-        .in(
-          "id",
-          marks.map((m) => m.assessment_id),
-        )
-        .not("published_at", "is", null)
-        .is("archived_at", null),
-    ) ?? [];
+  const tests = (
+    await Promise.all(
+      inPieces([...new Set(marks.map((m) => m.assessment_id))]).map(
+        async (ids) =>
+          readData(
+            await supabase
+              .from("assessments")
+              .select("id, name, conducted_on, max_marks, teaching_group_id")
+              .eq("school_id", schoolId)
+              .in("id", ids)
+              .not("published_at", "is", null)
+              .is("archived_at", null),
+          ) ?? [],
+      ),
+    )
+  ).flat();
   const [subjectOf, average] = await Promise.all([
     subjectsOfGroups(actor, [...new Set(tests.map((t) => t.teaching_group_id))]),
     averages(

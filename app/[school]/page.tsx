@@ -56,7 +56,7 @@ import { readStaffWork } from "./admin/staff/work-read";
 import AnotherClass, { type ClassChoice } from "./AnotherClass";
 import { homeCopy } from "./home-copy";
 import { staffInformation } from "./information";
-import { responsibilityLines } from "./my-responsibilities";
+import { responsibilityLines, roleInSchool } from "./my-responsibilities";
 import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
 import { readCalendarNews } from "./calendar-news";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
@@ -84,7 +84,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -94,6 +94,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     readStaffChanges(actor),
     readHidesSchoolNews(actor),
     readCalendarNews(actor, today),
+    // The person's post title and kind of account, for the first line of
+    // "Your responsibilities" (#447).
+    supabase
+      .from("staff")
+      .select("staff_designations(name), staff_kinds(name)")
+      .eq("id", actor.staffId)
+      .eq("school_id", schoolId)
+      .maybeSingle(),
   ]);
   if (!waiting || !information || !notices) notFound();
   const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today, calendarNews);
@@ -102,7 +110,11 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const mine = work.get(actor.staffId) ?? { teaching: [], duties: [] };
 
   const words = homeCopy(termsFor(settings));
-  const held = responsibilityLines(mine, words.responsibilities, new Map(kinds.map((k, i) => [k.code, i] as const)), today);
+  const myRow = readData(me);
+  const role = roleInSchool(
+    myRow ? { designation: myRow.staff_designations?.name ?? null, kind: myRow.staff_kinds?.name ?? null } : null,
+  );
+  const held = responsibilityLines(mine, words.responsibilities, new Map(kinds.map((k, i) => [k.code, i] as const)), today, role);
 
   // Every Section of the current session, for "another class", in the
   // school's order of Classes.

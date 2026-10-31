@@ -10,6 +10,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { sectionLabel } from "@/lib/school/labels";
 import { isAdminRole } from "@/lib/roles";
 import { todayInIndia } from "@/lib/attendance/register";
+import { formatDate } from "@/lib/dates";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
@@ -214,7 +215,7 @@ export default async function StudentRecordPage({
           ) : null}
         </dl>
 
-        {sees.details ? <Panel heading="Personal details" rows={[{ label: "Date of birth", value: details?.date_of_birth ?? null }]} /> : null}
+        {sees.details ? <Panel heading="Personal details" rows={[{ label: "Date of birth", value: details?.date_of_birth ? formatDate(details.date_of_birth) : null }]} /> : null}
         {sees.family ? (
           <>
             <Panel

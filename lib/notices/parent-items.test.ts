@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   familyNotices,
   joinNames,
+  needsFamily,
   noticeKey,
   PARENT_NOTICE_COPY,
   parentNoticeInformation,
@@ -134,6 +135,39 @@ describe("a notice that asks the family for a reply", () => {
 
   it("carries no close day on a notice that asked for nothing", () => {
     expect(familyNotices([row({ replies_close_on: "2026-11-04" })], NAMES)[0]).toMatchObject({ asksReply: false, repliesCloseOn: null, reply: null });
+  });
+});
+
+describe("whether a notice still needs the family, for the Notices page (#448)", () => {
+  const one = (over: Partial<ParentNoticeRow> = {}) => familyNotices([row(over)], NAMES)[0]!;
+
+  it("is true for one that asks something and is not done", () => {
+    expect(needsFamily(one(), TODAY)).toBe(true);
+    expect(needsFamily(one({ level: "urgent" }), TODAY)).toBe(true);
+  });
+
+  it("is false once done, for information, or withdrawn", () => {
+    expect(needsFamily(one({ done_at: "2026-10-28T06:00:00Z" }), TODAY)).toBe(false);
+    expect(needsFamily(one({ level: "information" }), TODAY)).toBe(false);
+    expect(needsFamily(one({ withdrawn_at: "2026-10-28T06:00:00Z" }), TODAY)).toBe(false);
+  });
+
+  it("follows a reply: waiting while replies are open, not once replied or closed", () => {
+    expect(needsFamily(one({ asks_reply: true, replies_close_on: "2026-11-04" }), TODAY)).toBe(true);
+    expect(
+      needsFamily(one({ asks_reply: true, replies_close_on: "2026-11-04", reply_text: "Yes", replied_at: "2026-10-28T06:00:00Z" }), TODAY),
+    ).toBe(false);
+    expect(needsFamily(one({ asks_reply: true, replies_close_on: "2026-10-28" }), TODAY)).toBe(false);
+  });
+
+  it("agrees with Waiting for you", () => {
+    const notices = familyNotices(
+      [row({ notice_id: "a" }), row({ notice_id: "b", level: "information" }), row({ notice_id: "c", done_at: "2026-10-28T06:00:00Z" })],
+      NAMES,
+    );
+    expect(notices.filter((n) => needsFamily(n, TODAY)).map((n) => n.id)).toEqual(
+      parentNoticeWaiting(notices, TODAY).map((i) => i.key.replace("notice:", "")),
+    );
   });
 });
 

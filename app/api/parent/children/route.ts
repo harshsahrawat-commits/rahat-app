@@ -38,6 +38,14 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * STAFF. `staff` says whether the caller holds a staff row (row-level rules let
  * a member of staff read their own). The parent pages send a member of staff
  * with no family here back to their own home (the owner's decision, #202).
+ *
+ * NAME. `name` is the name the school recorded for the caller on their own
+ * guardian record, for the foot of the side menu, where staff see their own
+ * name (#446). A parent reads their own guardian rows once they have said yes
+ * to a child (guardians_select_parent). A parent at two schools has a row at
+ * each; the first one recorded gives the name. It is left out when there is
+ * none, and when that read fails: the menu then shows the address they sign
+ * in with, as before, rather than losing the children.
  */
 export async function GET(req: Request) {
   const session = await resolveApiSession(req);
@@ -53,11 +61,20 @@ export async function GET(req: Request) {
     });
   }
 
-  const [{ data: display, error: displayError }, { data: staffRows, error: staffError }] = await Promise.all([
+  const [{ data: display, error: displayError }, { data: staffRows, error: staffError }, guardians] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase.from("staff").select("id").eq("user_id", session.user.id).limit(1),
+    session.supabase
+      .from("guardians")
+      .select("full_name")
+      .eq("user_id", session.user.id)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(5),
   ]);
   if (displayError || staffError) return failed(session.user.id, displayError ?? staffError);
+  if (guardians.error) console.error("[parent/children] name read failed:", guardians.error);
+  const name = (guardians.data ?? []).map((g) => g.full_name?.trim()).find((n) => n) || undefined;
 
   const labels = new Map(
     (display ?? []).map((row) => [
@@ -66,7 +83,7 @@ export async function GET(req: Request) {
     ]),
   );
   const staff = (staffRows ?? []).length > 0;
-  if (labels.size === 0) return json({ ok: true, staff, children: [] });
+  if (labels.size === 0) return json({ ok: true, staff, name, children: [] });
 
   const { data, error } = await session.supabase
     .from("students")
@@ -79,6 +96,7 @@ export async function GET(req: Request) {
   return json({
     ok: true,
     staff,
+    name,
     children: (data ?? []).map((row) => ({
       id: row.id,
       fullName: row.full_name,
