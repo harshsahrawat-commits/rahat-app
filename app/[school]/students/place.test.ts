@@ -52,6 +52,15 @@ describe("placeOf", () => {
     });
   });
 
+  it("finds today's Section when last session's place was never ended, bounded by its session's last day", () => {
+    // Two open places, 7-B in 2025-26 and 8-B in 2026-27: the older one lasts
+    // only to 31 March 2026, its session's last day, as the caller passes it.
+    expect(placeOf([stint("7-B", "2025-04-01", "2026-03-31", "active"), stint("8-B", "2026-04-01", "2027-03-31", "active")], TODAY)).toEqual({
+      kind: "in",
+      label: "8-B",
+    });
+  });
+
   it("reads the places in any order", () => {
     expect(placeOf([stint("7-B", "2025-04-01", "2026-03-31", "withdrawn"), stint("6-A", "2024-04-01", "2025-03-31")], TODAY)).toEqual({
       kind: "withdrawn",

@@ -11,7 +11,11 @@
  * the line says "Withdrawn from 8-B", never "left the school".
  */
 
-/** One place a child has held, or will hold, with its Section's label. */
+/**
+ * One place a child has held, or will hold, with its Section's label. An open
+ * place's last day is its session's last day (enrollments_guard), so the
+ * caller passes that as validTo; null only when no last day is known.
+ */
 export type Stint = {
   validFrom: string;
   validTo: string | null;

@@ -162,7 +162,7 @@ async function placesOf(actor: StaffActor, ids: readonly string[], today: string
       allRows((from, to) =>
         supabase
           .from("enrollments")
-          .select("student_id, valid_from, valid_to, status, sections(name, class_levels(name, short_name))")
+          .select("student_id, valid_from, valid_to, status, sections(name, class_levels(name, short_name), academic_sessions(ends_on))")
           .eq("school_id", schoolId)
           .in("student_id", chunk)
           .order("id", { ascending: true })
@@ -175,7 +175,10 @@ async function placesOf(actor: StaffActor, ids: readonly string[], today: string
     const label = labelOf(row.sections);
     if (!label) continue;
     const list = stints.get(row.student_id) ?? [];
-    list.push({ validFrom: row.valid_from, validTo: row.valid_to, status: row.status, label });
+    // An open place lasts at most to its session's last day (enrollments_guard),
+    // so next session's place can start while this one is still open.
+    const lastDay = row.valid_to ?? row.sections?.academic_sessions?.ends_on ?? null;
+    list.push({ validFrom: row.valid_from, validTo: lastDay, status: row.status, label });
     stints.set(row.student_id, list);
   }
   return new Map(ids.map((id) => [id, placeOf(stints.get(id) ?? [], today)]));
