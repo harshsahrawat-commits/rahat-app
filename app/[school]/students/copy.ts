@@ -36,7 +36,7 @@ export function studentsCopy(t: Terms) {
       label: "Find a child by name or admission number",
       button: "Find",
       clear: "Clear",
-      found: (count: number, q: string) => `${children(count)} match "${q}".`,
+      found: (count: number, q: string) => `${children(count)} ${count === 1 ? "matches" : "match"} "${q}".`,
       none: (q: string) => `No child on the register matches "${q}".`,
       more: `More than ${SEARCH_LIMIT} children match. Type more of the name to find fewer.`,
     },

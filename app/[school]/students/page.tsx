@@ -28,6 +28,15 @@ export const metadata = { title: "Students — Rahat" };
  * the address (?q=, ?section=, ?others=, ?from=), so Back and a shared link
  * show the same thing.
  *
+ * Opening a Section, folding it, clearing a search and paging through the
+ * children in no Section are plain links that load the page afresh, like the
+ * search form, landing on the row the person was at (#class-…, #others). An
+ * in-page move would redraw this long page in a transition, which Next.js 15.5
+ * can leave stuck on the old page until a reload (#252, vercel/next.js#98305):
+ * on NextGen's copy a Section button did nothing in ten presses of ten.
+ * Opening a child's record stays an ordinary link to another page. When Rahat
+ * moves to Next.js 16 these can go back to <Link>.
+ *
  * Two things are deliberately not shown on a row. The hidden primary/secondary
  * split is an internal access rule, and in many schools "Division" means
  * Section (issue #84; docs/school-architecture.md part 14). And the record's
@@ -47,16 +56,20 @@ type View = { q: string; section: string | null; others: boolean; from: number }
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
-/** The page's address for a view: only what is open goes in it. */
-function hrefFor(school: string, view: View): string {
+/** The page's address for a view: only what is open goes in it; `at` is the place on the page to land. */
+function hrefFor(school: string, view: View, at?: string): string {
   const params = new URLSearchParams();
   if (view.q) params.set("q", view.q);
   if (view.section) params.set("section", view.section);
   if (view.others) params.set("others", "1");
   if (view.others && view.from > 0) params.set("from", String(view.from));
   const query = params.toString();
-  return `/${school}/students${query ? `?${query}` : ""}`;
+  return `/${school}/students${query ? `?${query}` : ""}${at ? `#${at}` : ""}`;
 }
+
+/** Where a Class's row is on the page, for landing back on it. */
+const classAnchor = (name: string) => `class-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+const OTHERS_ANCHOR = "others";
 
 const CHIP =
   "inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md border text-[16px] transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
@@ -165,9 +178,9 @@ export default async function StudentsPage({
                       ? copy.search.more
                       : copy.search.found(found.children.length, view.q)}
                 </p>
-                <Link href={hrefFor(school, { ...view, q: "" })} scroll={false} className={TEXT_LINK}>
+                <a href={hrefFor(school, { ...view, q: "" })} className={TEXT_LINK}>
                   {copy.search.clear}
-                </Link>
+                </a>
               </div>
               {found.children.length > 0 ? (
                 <ul className={`mt-4 ${GRID}`}>
@@ -196,8 +209,9 @@ export default async function StudentsPage({
               <ul className="mt-4 border-t border-border">
                 {classes.map((klass) => {
                   const openHere = opened && klass.sections.some((s) => s.id === opened.id);
+                  const anchor = classAnchor(klass.name);
                   return (
-                    <li key={klass.name} className="border-b border-border py-4">
+                    <li key={klass.name} id={anchor} className="border-b border-border py-4 scroll-mt-4">
                       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                         <h3 className="w-40 shrink-0 text-text text-[18px] font-medium">{klass.name}</h3>
                         <ul className="flex flex-wrap gap-2">
@@ -205,16 +219,15 @@ export default async function StudentsPage({
                             const isOpen = opened?.id === s.id;
                             return (
                               <li key={s.id}>
-                                <Link
-                                  href={hrefFor(school, { ...view, section: isOpen ? null : s.id })}
-                                  scroll={false}
+                                <a
+                                  href={hrefFor(school, { ...view, section: isOpen ? null : s.id }, anchor)}
                                   aria-current={isOpen ? "true" : undefined}
                                   aria-label={copy.sections.chip(s.label, s.count)}
                                   className={`${CHIP} ${isOpen ? "bg-primary text-on-primary border-primary hover:bg-primary-hover" : "bg-bg text-text border-edge hover:border-muted"}`}
                                 >
                                   <span className="font-medium">{s.label}</span>
                                   <span className={`tabular-nums ${isOpen ? "" : "text-muted"}`}>{s.count}</span>
-                                </Link>
+                                </a>
                               </li>
                             );
                           })}
@@ -226,9 +239,9 @@ export default async function StudentsPage({
                             <p className="text-text text-[18px] font-medium">
                               {copy.sections.open(opened.label, openChildren.length)}
                             </p>
-                            <Link href={hrefFor(school, { ...view, section: null })} scroll={false} className={TEXT_LINK}>
+                            <a href={hrefFor(school, { ...view, section: null }, anchor)} className={TEXT_LINK}>
                               {copy.sections.fold}
-                            </Link>
+                            </a>
                           </div>
                           {openChildren.length === 0 ? (
                             <p className="mt-2 text-muted text-[18px]">{copy.sections.empty}</p>
@@ -254,13 +267,15 @@ export default async function StudentsPage({
             </>
           )}
 
-          <h2 className={`mt-12 ${H2}`}>{copy.others.heading}</h2>
+          <h2 id={OTHERS_ANCHOR} className={`mt-12 scroll-mt-4 ${H2}`}>
+            {copy.others.heading}
+          </h2>
           <div className="mt-2 flex flex-wrap items-center gap-x-6">
             <p className="text-muted text-[18px]">{othersCount === 0 ? copy.others.none : copy.others.count(othersCount)}</p>
             {othersCount > 0 ? (
-              <Link href={hrefFor(school, { ...view, others: !view.others, from: 0 })} scroll={false} className={TEXT_LINK}>
+              <a href={hrefFor(school, { ...view, others: !view.others, from: 0 }, OTHERS_ANCHOR)} className={TEXT_LINK}>
                 {view.others ? copy.others.hide : copy.others.show}
-              </Link>
+              </a>
             ) : null}
           </div>
           {others && others.children.length > 0 ? (
@@ -282,14 +297,14 @@ export default async function StudentsPage({
                     {copy.others.range(others.from + 1, others.from + others.children.length, others.total)}
                   </p>
                   {others.from > 0 ? (
-                    <Link href={hrefFor(school, { ...view, from: Math.max(0, others.from - OTHERS_PAGE) })} scroll={false} className={TEXT_LINK}>
+                    <a href={hrefFor(school, { ...view, from: Math.max(0, others.from - OTHERS_PAGE) }, OTHERS_ANCHOR)} className={TEXT_LINK}>
                       {copy.others.previous}
-                    </Link>
+                    </a>
                   ) : null}
                   {others.from + others.children.length < others.total ? (
-                    <Link href={hrefFor(school, { ...view, from: others.from + OTHERS_PAGE })} scroll={false} className={TEXT_LINK}>
+                    <a href={hrefFor(school, { ...view, from: others.from + OTHERS_PAGE }, OTHERS_ANCHOR)} className={TEXT_LINK}>
                       {copy.others.next}
-                    </Link>
+                    </a>
                   ) : null}
                 </div>
               ) : null}
