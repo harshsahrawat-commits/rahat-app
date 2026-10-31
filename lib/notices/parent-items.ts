@@ -190,14 +190,25 @@ export const repliesOpen = (n: FamilyNotice, today: string) =>
   n.asksReply && n.reply === null && n.withdrawnAt === null && n.repliesCloseOn !== null && today <= n.repliesCloseOn;
 
 /**
+ * Whether a notice still needs the family: it asks something of them (Urgent
+ * or "Needs you"), and no parent has pressed Done or "I know" on it, or, if
+ * it asked for a reply, replied while replies are open. A withdrawn notice
+ * needs nothing.
+ */
+export function needsFamily(n: FamilyNotice, today: string): boolean {
+  return (
+    n.withdrawnAt === null && n.level !== "information" && n.doneAt === null && (!n.asksReply || repliesOpen(n, today))
+  );
+}
+
+/**
  * The notices waiting for the family: those that need them, until a parent
  * presses Done or "I know", or replies to one that asked; one that asked and
  * whose replies closed without one is no longer waiting.
  */
 export function parentNoticeWaiting(notices: readonly FamilyNotice[], today: string): (WaitingItem & NoticeWhose)[] {
   return notices
-    .filter((n) => n.withdrawnAt === null && n.level !== "information" && n.doneAt === null)
-    .filter((n) => !n.asksReply || repliesOpen(n, today))
+    .filter((n) => needsFamily(n, today))
     .map((n) => ({
       key: noticeKey(n.id),
       what: n.title,

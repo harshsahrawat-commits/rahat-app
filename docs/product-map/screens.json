@@ -293,37 +293,43 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:86"
+     "at": "app/parent/ParentSideMenu.tsx:87"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:91"
+     "at": "app/parent/ParentSideMenu.tsx:92"
+    },
+    {
+     "label": "Notices",
+     "to": "/parent/notices",
+     "when": "A parent with at least one confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:102"
     },
     {
      "label": "School calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:101"
+     "at": "app/parent/ParentSideMenu.tsx:107"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:106"
+     "at": "app/parent/ParentSideMenu.tsx:112"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:114"
+     "at": "app/parent/ParentSideMenu.tsx:120"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:118"
+     "at": "app/parent/ParentSideMenu.tsx:124"
     }
    ]
   },
@@ -7434,7 +7440,7 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:62"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:75"
     },
     {
      "label": "Home (back)",
@@ -9618,6 +9624,106 @@
    ],
    "differences": "A parent sees only the guides of the schools where they have said yes to a child, and only their own children's cards. The Class teacher is named only for a child placed in a Section that has one; a child not placed yet shows their Class and its book list. With children at two schools, each school's guide is shown under its name.",
    "asBuilt": "Everything comes from GET /api/parent/guide, which reads parent_welcome_guides() (migration 20261006160000), self-scoped to the parent's own confirmed children. Only the newest book list of a Class is shown; the earlier ones stay with the school. The guide opens by itself only after a yes given in Rahat, so a parent who confirmed before step 11 finds it in the menu instead."
+  },
+  {
+   "route": "/parent/notices",
+   "name": "Notices (parent)",
+   "area": "Parents",
+   "purpose": "Every notice the school sent the family in the last year, newest first, so a parent can find one again once it has left the home page (#448; the owner's choice (a), 31 October 2026). One page for the whole family, from the side menu.",
+   "shows": [
+    "The heading 'Notices' and 'What the school has sent your family in the last year, newest first. Open one to read it.'",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the notices can't be read",
+    "Each notice once, however many of the children it reached, newest first: its title, then 'From <sender> \u00b7 For <children> \u00b7 <day it was sent>'; on the right 'Urgent' (red) or 'Needs you' on one still waiting for Done, 'I know' or a reply, and 'Withdrawn' on one the sender took back (its text is no longer shown on its page). With none: 'The school hasn't sent your family a notice in the last year.'",
+    "The parent side menu, with 'Notices' marked"
+   ],
+   "actions": [
+    {
+     "label": "A notice's title",
+     "does": "Opens that notice's page",
+     "calls": null,
+     "at": "app/parent/FamilyNotices.tsx:76"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A notice's title",
+     "to": "/parent/notices/[noticeId]",
+     "when": null,
+     "at": "app/parent/FamilyNotices.tsx:76"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:189",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only the notices that reached their own confirmed children.",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only the notices that reached one of their confirmed children, from the last 365 days; a notice that reached two of them shows once, naming both.",
+   "asBuilt": "Everything comes from GET /api/parent/notices, which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds each notice's rows into one (lib/notices/parent-items.ts, familyNotices). 'Needs you' follows the same rule as 'Waiting for you' (needsFamily). The page is read-only; Done, 'I know' and the reply are on the notice's own page."
   },
   {
    "route": "/parent/notices/[noticeId]",

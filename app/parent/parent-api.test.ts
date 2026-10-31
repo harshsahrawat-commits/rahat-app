@@ -10,6 +10,7 @@ import {
   fetchGuide,
   fetchPending,
   fetchNotice,
+  fetchNotices,
   fetchWaiting,
   markNoticeDone,
   replyToNotice,
@@ -237,6 +238,17 @@ describe("the parent's two lists", () => {
     expect(calls[0]!.url).toBe("/api/parent/cleared");
     expect(lastInit().method).toBe("POST");
     expect(JSON.parse(String(lastInit().body))).toEqual({ schoolId: "s1", key: "absent:c1:2026-10-29" });
+  });
+});
+
+describe("the family's notices (#448)", () => {
+  it("asks /api/parent/notices for the last year's, and an absent list is an empty one", async () => {
+    const notice = { id: "n1", title: "Sports day", children: [{ id: "c1", name: "Riya Sharma" }] };
+    respond({ ok: true, notices: [notice] });
+    expect(await fetchNotices()).toEqual({ ok: true, value: [notice] });
+    expect(calls[0]!.url).toBe("/api/parent/notices");
+    respond({ ok: true });
+    expect(await fetchNotices()).toEqual({ ok: true, value: [] });
   });
 });
 

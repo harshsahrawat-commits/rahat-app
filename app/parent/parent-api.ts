@@ -223,6 +223,11 @@ export function clearListItem(schoolId: string, key: string): Promise<Loaded<nul
   return request("/api/parent/cleared", () => null, post({ schoolId, key }));
 }
 
+/** The family's notices from the last year, newest first, for the Notices page (#448). */
+export function fetchNotices(): Promise<Loaded<FamilyNotice[]>> {
+  return request("/api/parent/notices", (b) => (b.notices ?? []) as FamilyNotice[]);
+}
+
 /** One notice the school sent the family. 404s for anyone else's and for an id that never existed, identically. */
 export function fetchNotice(noticeId: string): Promise<Loaded<FamilyNotice>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}`, (b) => b.notice as FamilyNotice);

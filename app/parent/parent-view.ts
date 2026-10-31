@@ -255,19 +255,26 @@ export function childPath(studentId: string): string {
 // ── The side menu ────────────────────────────────────────────────────────────
 
 /** The places in the parent's side menu a page can belong to. */
-export type ParentPlace = { kind: "home" } | { kind: "child"; id: string } | { kind: "guide" } | { kind: "calendar" } | { kind: "me" };
+export type ParentPlace =
+  | { kind: "home" }
+  | { kind: "child"; id: string }
+  | { kind: "notices" }
+  | { kind: "guide" }
+  | { kind: "calendar" }
+  | { kind: "me" };
 
 /**
  * Which place in the side menu (ParentSideMenu.tsx) the page at this address
  * belongs to, so the menu can raise it as the current page. A child's page
- * belongs to that child, by the id in its address. A page that belongs to no
- * place raises none.
+ * belongs to that child, by the id in its address; a notice's page belongs to
+ * Notices. A page that belongs to no place raises none.
  */
 export function parentPlace(pathname: string): ParentPlace | null {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (path === "/parent") return { kind: "home" };
   if (path === GUIDE_PATH) return { kind: "guide" };
   if (path === CALENDAR_PATH) return { kind: "calendar" };
+  if (path === NOTICES_PATH || path.startsWith(`${NOTICES_PATH}/`)) return { kind: "notices" };
   if (path === "/parent/me") return { kind: "me" };
   const child = /^\/parent\/children\/([^/]+)$/.exec(path);
   if (child) {
@@ -381,4 +388,7 @@ export const GUIDE_PATH = "/parent/guide";
 
 /** The family's School calendar (the school calendar flow, step 5). */
 export const CALENDAR_PATH = "/parent/calendar";
+
+/** The family's notices from the last year (#448). */
+export const NOTICES_PATH = "/parent/notices";
 
