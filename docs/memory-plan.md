@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-10-31 at 0816c68
+verified: 2026-10-31 at b095750
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -32,7 +32,15 @@ staff side's actions (`app/actions/memory.ts`), the parent routes
 Supermemory behind one interface (`lib/memory/copy.mjs`) with a stand-in for
 tests (`lib/memory/stand-in-copy.mjs`), sent after the person has seen the
 save, and the re-index command (`npm run memory:reindex`,
-`docs/operations.md`, "Memory's copy in Supermemory"). Nothing on screen yet.
+`docs/operations.md`, "Memory's copy in Supermemory"). Then Rahat's clock,
+migration `20261031200000` (`app/api/clock/route.ts`, `lib/memory/clock.ts`,
+`docs/operations.md`, "Rahat's clock"): each hour it sends the copies still
+waiting and, on the seventh day after a member of staff's last day, removes
+their diary and its Supermemory space; `clock_last_run()` is there for the
+admin's set-up gap, which is still to build. Nothing on screen yet. Supermemory
+reports no credit balance, so the clock notices a 402 but cannot warn before
+it (#452); a parent's diary after their children leave is an open question
+(#453).
 
 **Changed on 25 October 2026**, when the five plans were put together in the
 [build plan](build-plan.md), with the owner: a leaver's diary and its copy are

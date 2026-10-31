@@ -1569,6 +1569,30 @@ export type Database = {
           },
         ]
       }
+      clock_runs: {
+        Row: {
+          finished_at: string | null
+          id: string
+          outcome: string | null
+          started_at: string
+          summary: Json
+        }
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          outcome?: string | null
+          started_at?: string
+          summary?: Json
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          outcome?: string | null
+          started_at?: string
+          summary?: Json
+        }
+        Relationships: []
+      }
       consents: {
         Row: {
           captured_by: string | null
@@ -5115,6 +5139,13 @@ export type Database = {
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
+      // Called only by the pg_cron job rahat-clock (no grant to anyone).
+      clock_call: { Args: Record<PropertyKey, never>; Returns: number | null }
+      // Kept by hand: either time is null before the clock has run.
+      clock_last_run: {
+        Args: { s: string }
+        Returns: { last_ok_at: string | null; last_run_at: string | null }[]
+      }
       close_memory: { Args: { p_entry: string; p_until: string }; Returns: undefined }
       close_record_note: { Args: { p_note: string; p_until: string }; Returns: undefined }
       codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
@@ -5258,8 +5289,23 @@ export type Database = {
         Args: { p_document_id?: string; p_entry: string; p_memory_ids?: string[]; p_state: string }
         Returns: undefined
       }
+      memory_copy_recorded: {
+        Args: { p_document_id?: string; p_entry: string; p_state: string; p_table: string }
+        Returns: boolean
+      }
       memory_done: { Args: { p_done: boolean; p_entry: string }; Returns: undefined }
+      // Called only inside memory_leavers_due and memory_remove_leaver (no grant to anyone).
+      memory_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
+      memory_leavers_due: {
+        Args: Record<PropertyKey, never>
+        Returns: { entries: number; owner_user_id: string; school_id: string }[]
+      }
+      memory_remove_leaver: { Args: { p_user: string; s: string }; Returns: number }
       memory_side_open: { Args: { p_side: string; s: string }; Returns: boolean }
+      memory_unsent_copies: {
+        Args: { p_limit?: number }
+        Returns: { entry: Json; rahat_table: string }[]
+      }
       move_student: {
         Args: {
           p_enrollment_id: string
