@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-10-31 at b095750
+verified: 2026-11-01 at 9065e17
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -37,7 +37,8 @@ migration `20261031200000` (`app/api/clock/route.ts`, `lib/memory/clock.ts`,
 `docs/operations.md`, "Rahat's clock"): each hour it sends the copies still
 waiting and, on the seventh day after a member of staff's last day, removes
 their diary and its Supermemory space; `clock_last_run()` is there for the
-admin's set-up gap, which is still to build. Nothing on screen yet. Supermemory
+admin's set-up gap, which is still to build. Then the gate's code (section 3,
+`npm run memory:gate`), written and not yet run. Nothing on screen yet. Supermemory
 reports no credit balance, so the clock notices a 402 but cannot warn before
 it (#452); a parent's diary after their children leave is an open question
 (#453).
@@ -247,6 +248,30 @@ entries for twenty NextGen staff and twenty parents, about real NextGen
 children, spread across a session with corrections and closures. It is not part
 of the NextGen package. The test needs a product Supermemory key, placed by the
 owner in the local environment.
+
+**How it runs** (built 1 November 2026, not yet run). The fixture is
+`lib/memory/gate/fixture.ts`: 2,000 diary entries and 500 notes on record,
+then 200 corrections, 100 closures and 100 deletions, the same every run
+(seed `memory-gate-v1`); the thirty facts the questions ask about are each
+written once and never changed. The run is `lib/memory/gate.live.test.ts`,
+skipped unless asked for: on the Mac, with NextGen's stack running and
+`SUPERMEMORY_PRODUCT_KEY` in `.env.local`, `npm run memory:gate`. It signs in
+the test bank's people (`scripts/nextgen/people.json`) and enough more from
+NextGen's register to make twenty staff and twenty parents
+(`memory-gate.staff-NN@nextgen.test`, `memory-gate.parent-NN@nextgen.test`).
+It writes as each of them through memory's operations, as the app does, and
+times the reads as the database runs them (`EXPLAIN ANALYZE`, as the person).
+It scores each question by re-reading Supermemory's hits through the rows'
+rules, as the screens will (`lib/memory/gate/score.ts`). It writes the report,
+each line against its pass mark, beside the stack folder
+(`memory-gate-report-<date>.md`). Then it removes its rows and spaces, unless
+`MEMORY_GATE_KEEP=1`. It is a test of its own rather than a bank
+(`docs/test-bank-format.md`): a bank compares what a person reads, and the gate
+also times things and talks to Supermemory. Three lines are reported from
+elsewhere. "Since you last looked" is timed with the home page's pull request,
+which builds its reads. The tenant-isolation suite is CI's RLS integration
+check. Supermemory from Vercel's Mumbai region needs a deployed probe. "No
+visible delay" is read as a save under 200 ms at the median.
 
 ## 4. Build order (a dependency order, no dates)
 

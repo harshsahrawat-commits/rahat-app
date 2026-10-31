@@ -23,7 +23,8 @@
     "school:signin": "node scripts/school-import/school-signin.mjs",
     "nextgen:stack": "node scripts/nextgen/stack.mjs",
     "bank": "node scripts/test-bank/bank.mjs",
-    "memory:reindex": "node scripts/memory/memory-reindex.mjs"
+    "memory:reindex": "node scripts/memory/memory-reindex.mjs",
+    "memory:gate": "SKIP_MEMORY_GATE=0 vitest run lib/memory/gate.live.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
