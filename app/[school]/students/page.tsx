@@ -1,16 +1,32 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import { todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
+import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
-import { fetchRegisterRows } from "@/lib/register";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { termsFor } from "@/lib/terms";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { OTHERS_PAGE, studentsCopy } from "./copy";
+import { readOthers, readOverview, readSectionChildren, searchChildren } from "./read";
 
 export const metadata = { title: "Students — Rahat" };
 
 /**
- * The school-wide register (parent program P1.6): every student the school
- * knows, including ones not yet placed in a Section ("Not placed in a
- * Section", step 5a). Reads are school-wide for staff (ADR 0011).
+ * The school's children (parent program P1.6), opening on a search box and
+ * this session's Sections folded until opened, each with its count; the
+ * children who have left, or are not in a Section yet, are found through the
+ * search or the list at the foot (#445; the owner's choice (a), 31 October
+ * 2026). "Recent", the children the person opened last, joins under the
+ * search box with habits (step 4, PR 5).
+ *
+ * The page sends children only for what the person opens or searches: at
+ * NextGen's 3,500 children it used to send all of them, 4.8 MB. The count
+ * line is still the database's (read.ts). What the person has open lives in
+ * the address (?q=, ?section=, ?others=, ?from=), so Back and a shared link
+ * show the same thing.
  *
  * Two things are deliberately not shown on a row. The hidden primary/secondary
  * split is an internal access rule, and in many schools "Division" means
@@ -26,73 +42,261 @@ export const metadata = { title: "Students — Rahat" };
  * Whoever holds "admit children" (pupils.admit; the office by default) has
  * an "Admit a child" button here (docs/admissions.md, step 1).
  */
+
+type View = { q: string; section: string | null; others: boolean; from: number };
+
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+
+/** The page's address for a view: only what is open goes in it. */
+function hrefFor(school: string, view: View): string {
+  const params = new URLSearchParams();
+  if (view.q) params.set("q", view.q);
+  if (view.section) params.set("section", view.section);
+  if (view.others) params.set("others", "1");
+  if (view.others && view.from > 0) params.set("from", String(view.from));
+  const query = params.toString();
+  return `/${school}/students${query ? `?${query}` : ""}`;
+}
+
+const CHIP =
+  "inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md border text-[16px] transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+const TEXT_LINK =
+  "inline-flex items-center min-h-[44px] text-text text-[16px] font-medium underline underline-offset-4 decoration-muted hover:decoration-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 rounded-sm";
+const GRID = "grid gap-2 lg:grid-cols-2 2xl:grid-cols-3";
+const H2 = "font-heading font-semibold text-text text-[22px] leading-tight";
+
+/** One child: their name opens their record; the line under it says the rest. */
+function ChildCard({ href, name, detail, label }: { href: string; name: string; detail: string; label: string }) {
+  return (
+    <li className="bg-bg border border-border rounded-md">
+      <Link
+        href={href}
+        className="flex flex-col justify-center min-h-[56px] min-w-0 px-4 py-3 rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]"
+        aria-label={label}
+      >
+        <span className="text-text text-[18px] truncate hover:underline underline-offset-4 decoration-muted">{name}</span>
+        {detail ? <span className="text-muted text-[15px] tabular-nums truncate">{detail}</span> : null}
+      </Link>
+    </li>
+  );
+}
+
 export default async function StudentsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ school: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { school } = await params;
+  const asked = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const { supabase, schoolId } = actor;
+  const today = todayInIndia();
 
-  // Paged read (`lib/register.ts`): the count line below is rendered from this
-  // array, so it must be the WHOLE register — an unpaged select truncates at
-  // PostgREST's row cap without saying so, and the count then lies.
-  const students = await fetchRegisterRows(supabase, schoolId);
+  const sectionAsked = first(asked.section);
+  const fromAsked = Number.parseInt(first(asked.from), 10);
+  const view: View = {
+    q: first(asked.q).trim().slice(0, 80),
+    section: isUuid(sectionAsked) ? sectionAsked : null,
+    others: first(asked.others) === "1",
+    from: Number.isFinite(fromAsked) && fromAsked > 0 ? fromAsked : 0,
+  };
+
+  const [settings, overview, found] = await Promise.all([
+    readSchoolSettings(supabase, schoolId),
+    readOverview(actor, today),
+    view.q ? searchChildren(actor, view.q, today) : null,
+  ]);
+  const copy = studentsCopy(termsFor(settings));
   const admits = can(actor, "pupils.admit");
+  const { registerCount, classes, placedIds } = overview;
+  const othersCount = Math.max(0, registerCount - placedIds.size);
+
+  // Only a Section of this session's opens; any other address shows them folded.
+  const opened = view.section ? classes.flatMap((c) => c.sections).find((s) => s.id === view.section) ?? null : null;
+  const [openChildren, others] = await Promise.all([
+    opened ? readSectionChildren(actor, opened.id, today) : null,
+    view.others && othersCount > 0 ? readOthers(actor, placedIds, view.from, today) : null,
+  ]);
+
+  const record = (id: string) => `/${school}/students/${id}`;
+  const admNo = (no: string | null) => (no ? copy.adm(no) : "");
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
-            Students
-          </h1>
-          {admits ? (
-            <Link
-              href={`/${school}/students/admit`}
-              className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-            >
-              Admit a child
-            </Link>
-          ) : null}
-        </div>
-        <p className="mt-2 text-muted text-[18px]">
-          {students.length === 0
-            ? "No students on the register yet."
-            : students.length === 1
-              ? "1 student on the register."
-              : `${students.length} students on the register.`}
-        </p>
-
-        {students.length > 0 ? (
-          // The whole width (owner's rule; issue #94): the list runs in two
-          // columns on a laptop and three on a large monitor, reading across.
-          <ul className="mt-8 grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
-            {students.map((s) => (
-              <li key={s.id} className="bg-bg border border-border rounded-md">
-                <Link
-                  href={`/${school}/students/${s.id}`}
-                  className="flex flex-col justify-center min-h-[56px] min-w-0 px-4 py-3 rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]"
-                  aria-label={`Open ${s.full_name}'s record`}
-                >
-                  <span className="text-text text-[18px] truncate hover:underline underline-offset-4 decoration-muted">
-                    {s.full_name}
-                  </span>
-                  {s.admission_no ? (
-                    <span className="text-muted text-[15px] tabular-nums">Adm {s.admission_no}</span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={`mt-8 text-text text-[18px] ${PROSE}`}>
-            No children are on the register yet.
-          </p>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
+        {admits ? (
+          <Link
+            href={`/${school}/students/admit`}
+            className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          >
+            {copy.admit}
+          </Link>
+        ) : null}
       </div>
+      <p className="mt-2 text-muted text-[18px]">
+        {copy.count(registerCount, overview.hasSession ? placedIds.size : null)}
+      </p>
+
+      {registerCount === 0 ? (
+        <p className={`mt-8 text-text text-[18px] ${PROSE}`}>{copy.empty}</p>
+      ) : (
+        <>
+          <form method="get" action={`/${school}/students`} role="search" className="mt-8 max-w-[760px]">
+            <label htmlFor="find-a-child" className="block text-text text-[18px] font-medium">
+              {copy.search.label}
+            </label>
+            <div className="mt-2 flex gap-3">
+              <Input id="find-a-child" name="q" type="search" defaultValue={view.q} autoComplete="off" className="flex-1" />
+              <Button type="submit">{copy.search.button}</Button>
+            </div>
+          </form>
+
+          {found ? (
+            <div className="mt-6" aria-live="polite">
+              <div className="flex flex-wrap items-center gap-x-6">
+                <p className="text-text text-[18px]">
+                  {found.children.length === 0
+                    ? copy.search.none(view.q)
+                    : found.more
+                      ? copy.search.more
+                      : copy.search.found(found.children.length, view.q)}
+                </p>
+                <Link href={hrefFor(school, { ...view, q: "" })} scroll={false} className={TEXT_LINK}>
+                  {copy.search.clear}
+                </Link>
+              </div>
+              {found.children.length > 0 ? (
+                <ul className={`mt-4 ${GRID}`}>
+                  {found.children.map((c) => (
+                    <ChildCard
+                      key={c.id}
+                      href={record(c.id)}
+                      name={c.name}
+                      detail={[copy.place(c.place), admNo(c.admissionNo)].filter(Boolean).join(" · ")}
+                      label={copy.openRecord(c.name)}
+                    />
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
+          <h2 className={`mt-12 ${H2}`}>{copy.sections.heading}</h2>
+          {!overview.hasSession ? (
+            <p className="mt-2 text-muted text-[18px]">{copy.sections.noSession}</p>
+          ) : classes.length === 0 ? (
+            <p className="mt-2 text-muted text-[18px]">{copy.sections.none}</p>
+          ) : (
+            <>
+              <p className="mt-2 text-muted text-[18px]">{copy.sections.hint}</p>
+              <ul className="mt-4 border-t border-border">
+                {classes.map((klass) => {
+                  const openHere = opened && klass.sections.some((s) => s.id === opened.id);
+                  return (
+                    <li key={klass.name} className="border-b border-border py-4">
+                      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                        <h3 className="w-40 shrink-0 text-text text-[18px] font-medium">{klass.name}</h3>
+                        <ul className="flex flex-wrap gap-2">
+                          {klass.sections.map((s) => {
+                            const isOpen = opened?.id === s.id;
+                            return (
+                              <li key={s.id}>
+                                <Link
+                                  href={hrefFor(school, { ...view, section: isOpen ? null : s.id })}
+                                  scroll={false}
+                                  aria-current={isOpen ? "true" : undefined}
+                                  aria-label={copy.sections.chip(s.label, s.count)}
+                                  className={`${CHIP} ${isOpen ? "bg-primary text-on-primary border-primary hover:bg-primary-hover" : "bg-bg text-text border-edge hover:border-muted"}`}
+                                >
+                                  <span className="font-medium">{s.label}</span>
+                                  <span className={`tabular-nums ${isOpen ? "" : "text-muted"}`}>{s.count}</span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                      {openHere && opened && openChildren ? (
+                        <div className="mt-4">
+                          <div className="flex flex-wrap items-center gap-x-6">
+                            <p className="text-text text-[18px] font-medium">
+                              {copy.sections.open(opened.label, openChildren.length)}
+                            </p>
+                            <Link href={hrefFor(school, { ...view, section: null })} scroll={false} className={TEXT_LINK}>
+                              {copy.sections.fold}
+                            </Link>
+                          </div>
+                          {openChildren.length === 0 ? (
+                            <p className="mt-2 text-muted text-[18px]">{copy.sections.empty}</p>
+                          ) : (
+                            <ul className={`mt-3 ${GRID}`}>
+                              {openChildren.map((c) => (
+                                <ChildCard
+                                  key={c.id}
+                                  href={record(c.id)}
+                                  name={c.name}
+                                  detail={[c.rollNo ? copy.sections.roll(c.rollNo) : "", admNo(c.admissionNo)].filter(Boolean).join(" · ")}
+                                  label={copy.openRecord(c.name)}
+                                />
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+
+          <h2 className={`mt-12 ${H2}`}>{copy.others.heading}</h2>
+          <div className="mt-2 flex flex-wrap items-center gap-x-6">
+            <p className="text-muted text-[18px]">{othersCount === 0 ? copy.others.none : copy.others.count(othersCount)}</p>
+            {othersCount > 0 ? (
+              <Link href={hrefFor(school, { ...view, others: !view.others, from: 0 })} scroll={false} className={TEXT_LINK}>
+                {view.others ? copy.others.hide : copy.others.show}
+              </Link>
+            ) : null}
+          </div>
+          {others && others.children.length > 0 ? (
+            <div className="mt-4">
+              <ul className={GRID}>
+                {others.children.map((c) => (
+                  <ChildCard
+                    key={c.id}
+                    href={record(c.id)}
+                    name={c.name}
+                    detail={[copy.place(c.place), admNo(c.admissionNo)].filter(Boolean).join(" · ")}
+                    label={copy.openRecord(c.name)}
+                  />
+                ))}
+              </ul>
+              {others.total > OTHERS_PAGE ? (
+                <div className="mt-4 flex flex-wrap items-center gap-x-6">
+                  <p className="text-muted text-[16px] tabular-nums">
+                    {copy.others.range(others.from + 1, others.from + others.children.length, others.total)}
+                  </p>
+                  {others.from > 0 ? (
+                    <Link href={hrefFor(school, { ...view, from: Math.max(0, others.from - OTHERS_PAGE) })} scroll={false} className={TEXT_LINK}>
+                      {copy.others.previous}
+                    </Link>
+                  ) : null}
+                  {others.from + others.children.length < others.total ? (
+                    <Link href={hrefFor(school, { ...view, from: others.from + OTHERS_PAGE })} scroll={false} className={TEXT_LINK}>
+                      {copy.others.next}
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }

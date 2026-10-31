@@ -6034,13 +6034,15 @@
    "route": "/[school]/students",
    "name": "Students",
    "area": "Staff",
-   "purpose": "The whole school's list of children, so staff can open a child's record; for whoever admits children, the way to admit a new one.",
+   "purpose": "The school's children, so staff can find a child and open their record: a search, this session's Sections with their children, and the children who have left or are not in a Section yet; for whoever admits children, the way to admit a new one.",
    "shows": [
     "The heading 'Students'",
     "For whoever holds 'admit children' (the office by default): an 'Admit a child' button beside the heading",
-    "A count: 'No students on the register yet.', '1 student on the register.' or 'N students on the register.'",
-    "Every child who is not archived, sorted by name, in two or three columns. Each shows the name and 'Adm <number>' when there is one",
-    "When there are none: 'No children are on the register yet.'",
+    "A count from the database: 'No students on the register yet.', or 'N students on the register, M of them in this session's Sections.' ('N students on the register.' when no session is current). The school's own words for Class and Section throughout",
+    "'Find a child by name or admission number', a search box with 'Find'. After a search: 'N children match \"<words>\".', 'No child on the register matches \"<words>\".' or, past 50, 'More than 50 children match. Type more of the name to find fewer.', with 'Clear', and each child found with where they are today (their Section, 'Joins 8-B on <date>', 'Withdrawn from 8-B on <date>', 'Completed 12-A on <date>', 'Last in 7-B, until <date>' or 'Not placed in a Section yet') and 'Adm <number>'",
+    "'This session's Sections': 'Open a Section to see its children.', then each Class of the current session in the school's order, with its Sections as buttons showing how many children each has today. An opened Section shows '<8-B>: N children today' with 'Fold' and its children in roll order, each with 'Roll <n>' and 'Adm <number>'. 'No Sections are set up in this session yet.' or 'No session is current yet, so there are no Sections to show.' when there are none",
+    "'Children who have left, or are not in a Section yet': 'N children on the register are in no Section today.' with 'Show them' (or 'Every child on the register is in a Section today.'). Shown, they come 100 at a time in name order, each with where they are today as in the search, with '1 to 100 of N' and 'Previous 100' / 'Next 100'",
+    "When there are no children at all: 'No children are on the register yet.' and nothing else",
     "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
@@ -6048,13 +6050,49 @@
      "label": "Admit a child",
      "does": "Opens the 'Admit a child' page. Shown only to whoever holds 'admit children'",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:54"
+     "at": "app/[school]/students/page.tsx:133"
+    },
+    {
+     "label": "Find",
+     "does": "Searches the register for children whose name holds the words, or whose admission number starts with them, and lists up to 50 in name order",
+     "calls": null,
+     "at": "app/[school]/students/page.tsx:154"
+    },
+    {
+     "label": "Clear",
+     "does": "Takes the search away and keeps the rest of the page as it was",
+     "calls": null,
+     "at": "app/[school]/students/page.tsx:168"
+    },
+    {
+     "label": "A Section (<8-B>, N children)",
+     "does": "Opens that Section's children under its Class, on this page; pressed again it folds them",
+     "calls": null,
+     "at": "app/[school]/students/page.tsx:209"
+    },
+    {
+     "label": "Fold",
+     "does": "Folds the opened Section",
+     "calls": null,
+     "at": "app/[school]/students/page.tsx:229"
+    },
+    {
+     "label": "Show them / Hide them",
+     "does": "Shows or hides the children in no Section today, 100 at a time",
+     "calls": null,
+     "at": "app/[school]/students/page.tsx:261"
+    },
+    {
+     "label": "Previous 100 / Next 100",
+     "does": "Shows the previous or next 100 children in no Section today",
+     "calls": null,
+     "at": "app/[school]/students/page.tsx:285"
     },
     {
      "label": "A child's name (Open <name>'s record)",
      "does": "Opens that child's record",
      "calls": null,
-     "at": "app/[school]/students/page.tsx:78"
+     "at": "app/[school]/students/page.tsx:73"
     },
     {
      "label": "Sign out on this device",
@@ -6080,13 +6118,13 @@
      "label": "Admit a child",
      "to": "/[school]/students/admit",
      "when": "Whoever holds 'admit children' (the office by default; anyone the admin gives it to)",
-     "at": "app/[school]/students/page.tsx:54"
+     "at": "app/[school]/students/page.tsx:133"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
-     "when": null,
-     "at": "app/[school]/students/page.tsx:76"
+     "when": "From a search, an opened Section, or the children in no Section today",
+     "at": "app/[school]/students/page.tsx:73"
     },
     {
      "label": "Rahat (wordmark)",
@@ -6145,13 +6183,13 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Every staff kind sees the same full list. There is no role check; the school is the one in the address on this page; the school is the one in the address",
-     "at": "app/[school]/students/page.tsx:35",
+     "note": "Every staff kind sees the same page. There is no role check; the school is the one in the address",
+     "at": "app/[school]/students/page.tsx:93",
      "text": "const actor = await staffForPage(school);"
     }
    ],
-   "differences": "The list is the same for every staff kind. Whoever holds 'admit children' (the office by default) also sees 'Admit a child'. The side menu differs: the admin sees School set-up and Students; everyone else on staff sees Students.",
-   "asBuilt": "The page takes the school from the address, so someone on the staff of two schools sees each school's own children (#209). Archived children are left out. There is no search, no filter and no class or Section on a row. Children are added from 'Admit a child' (docs/admissions.md, step 1); the paperwork pipeline that used to add them was parked on 2 October 2026 (#210)."
+   "differences": "The page is the same for every staff kind. Whoever holds 'admit children' (the office by default) also sees 'Admit a child'. The side menu differs: the admin sees School set-up and Students; everyone else on staff sees Students.",
+   "asBuilt": "The page takes the school from the address, so someone on the staff of two schools sees each school's own children (#209). Archived children are left out. It sends children only for what the person searches or opens: it used to send every child the school ever had, 4.8 MB at NextGen's 3,500 (#445; the owner's choice (a), 31 October 2026). What is open lives in the address (?q=, ?section=, ?others=, ?from=). Where a child is comes from their places in Sections, which every member of staff reads; 'Withdrawn' is also how a child leaves a Section while staying at the school, so the page never says 'left the school'. 'Recent' (the children the person opened last) joins under the search with habits. Children are added from 'Admit a child' (docs/admissions.md, step 1)."
   },
   {
    "route": "/[school]/students/admit",

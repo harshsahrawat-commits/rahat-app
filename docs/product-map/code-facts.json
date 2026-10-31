@@ -18659,7 +18659,7 @@
      "kind": "link",
      "written": "/${school}/students/admit",
      "pattern": "/*/students/admit",
-     "at": "app/[school]/students/page.tsx:54",
+     "at": "app/[school]/students/page.tsx:133",
      "from": "screen",
      "targets": [
       "/[school]/students/admit"
@@ -18667,14 +18667,9 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/students/${s.id}",
-     "pattern": "/*/students/*",
-     "at": "app/[school]/students/page.tsx:76",
-     "from": "screen",
-     "targets": [
-      "/[school]/students/[studentId]",
-      "/[school]/students/admit"
-     ]
+     "computed": "href",
+     "at": "app/[school]/students/page.tsx:73",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -18903,12 +18898,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/page.tsx:36",
+     "at": "app/[school]/students/page.tsx:94",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/page.tsx:35",
+     "at": "app/[school]/students/page.tsx:93",
      "from": "screen"
     },
     {
