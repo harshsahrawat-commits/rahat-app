@@ -15630,7 +15630,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:234",
+     "at": "app/[school]/page.tsx:246",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -15639,7 +15639,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:272",
+     "at": "app/[school]/page.tsx:284",
      "from": "screen"
     },
     {
@@ -15889,7 +15889,7 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:98",
+     "at": "app/[school]/page.tsx:106",
      "from": "screen"
     },
     {
@@ -15904,7 +15904,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:230",
+     "at": "app/[school]/page.tsx:242",
      "from": "screen"
     },
     {

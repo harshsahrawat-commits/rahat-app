@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DutyItem, StaffWork, TeachingItem } from "./admin/staff/work-read";
 import { homeCopy } from "./home-copy";
-import { responsibilityLines } from "./my-responsibilities";
+import { responsibilityLines, roleInSchool } from "./my-responsibilities";
 import { termsFor } from "@/lib/terms";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -157,12 +157,39 @@ describe("other responsibilities", () => {
   });
 });
 
+describe("the person's role in the school comes first (#447)", () => {
+  it("is their post title when the admin gave one, else their kind of account", () => {
+    expect(roleInSchool({ designation: "Vice Principal", kind: "Principal" })).toBe("Vice Principal");
+    expect(roleInSchool({ designation: null, kind: "Office" })).toBe("Office");
+    expect(roleInSchool({ designation: " ", kind: "Counsellor" })).toBe("Counsellor");
+    expect(roleInSchool({ designation: null, kind: null })).toBeNull();
+    expect(roleInSchool(null)).toBeNull();
+  });
+
+  it("stands before everything else, so a Principal who teaches nothing still has a line", () => {
+    expect(responsibilityLines({ teaching: [], duties: [] }, words, new Map(), TODAY, "Principal")).toEqual([
+      { key: "role", what: "Principal", where: null },
+    ]);
+    const work: StaffWork = { teaching: [teaching("Mathematics", [["8-B", 30]])], duties: [duty("class_teacher", "Class teacher", "8-B")] };
+    expect(responsibilityLines(work, words, new Map(), TODAY, "TGT").map((l) => l.what)).toEqual([
+      "TGT",
+      "Class teacher of 8-B",
+      "Subject teacher, Mathematics",
+    ]);
+  });
+});
+
 describe("the home page", () => {
   const page = readFileSync(path.join(here, "page.tsx"), "utf8");
 
   it("reads the person's own work, as School set-up shows it, and nobody else's", () => {
     expect(page).toMatch(/readStaffWork\(supabase, schoolId, .*, actor\.staffId\);\n/);
     expect(page).toMatch(/responsibilityLines\(mine, words\.responsibilities/);
+  });
+
+  it("reads the role from the person's own staff record", () => {
+    expect(page).toMatch(/\.select\("staff_designations\(name\), staff_kinds\(name\)"\)\s*\.eq\("id", actor\.staffId\)/);
+    expect(page).toMatch(/today, role\);/);
   });
 
   it("always tells the person how to put right what is missing", () => {

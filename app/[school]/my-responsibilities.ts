@@ -8,6 +8,11 @@
  *   - In charge of the Robotics Club (a responsibility the school added)
  * The lines come from the same assignments School set-up shows on the
  * person's own page (admin/staff/work-read.ts), so the two never disagree.
+ * The first line is the person's role in the school as the admin recorded
+ * it: their post title (Principal, Vice Principal, TGT) when they have one,
+ * else their kind of account (Office, Counsellor). So a Principal who teaches
+ * nothing still sees what they are, not "Nothing is recorded for you yet"
+ * (#447; the owner's choice (a), 31 October 2026).
  * Only what holds today is listed: the dates the admin gives decide it, so a
  * Class teacher of 8-B this year is Class teacher of 7-B next year with no
  * change here. A closed teaching group drops off at once, as it did before:
@@ -31,16 +36,28 @@ export type ResponsibilityWords = {
 };
 
 /**
+ * The person's role in the school, for the first line: their post title when
+ * the admin gave one, else the name of their kind of account; null when
+ * neither is recorded.
+ */
+export function roleInSchool(staff: { designation: string | null; kind: string | null } | null): string | null {
+  const title = staff?.designation?.trim();
+  if (title) return title;
+  return staff?.kind?.trim() || null;
+}
+
+/**
  * The person's responsibilities today, in the order the owner wrote them:
- * Class teacher first, then each subject they teach with its Sections, then
- * their other responsibilities in the school's own order (`order`, from the
- * list in School set-up).
+ * their role in the school (roleInSchool), then Class teacher, then each
+ * subject they teach with its Sections, then their other responsibilities in
+ * the school's own order (`order`, from the list in School set-up).
  */
 export function responsibilityLines(
   work: StaffWork,
   words: ResponsibilityWords,
   order: ReadonlyMap<string, number>,
   today: string,
+  role: string | null = null,
 ): ResponsibilityLine[] {
   const duties = work.duties.filter((d) => isCurrent(d, today));
   const classTeacher = duties
@@ -79,5 +96,6 @@ export function responsibilityLines(
     .sort((a, b) => rank(a.code) - rank(b.code) || a.label.localeCompare(b.label))
     .map((d) => ({ key: d.id, what: d.label, where: d.where }));
 
-  return [...classTeacher, ...subjects, ...others];
+  const roleLine = role ? [{ key: "role", what: role, where: null }] : [];
+  return [...roleLine, ...classTeacher, ...subjects, ...others];
 }
