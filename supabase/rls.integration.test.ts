@@ -13250,6 +13250,86 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a notice loaded from the school's history is its sender's own by their staff record: read, Sent, sent_by_me and Withdraw (20261031130000, #443)", async () => {
+      await inTx(async (as) => {
+        // As the school loader writes one: the sender's staff record and name, no account.
+        const loaded = async (sender: string, audience: "school" | "child") => {
+          const id = await insId(
+            `insert into notices (school_id, sender_staff_id, sender_name, request_key, audience, student_id, audience_label,
+                                  title, level, sent_at, sent_on, recipient_count)
+             values ($1, $2, 'loaded', gen_random_uuid(), $3, $4, 'Loaded', 'PTM on Saturday', 'information',
+                     now() - interval '3 days', ${TODAY} - 3, 1)
+             returning id`,
+            [S1, await staffOf(sender), audience, audience === "child" ? s.stuPriA : null],
+          );
+          await client.query("insert into notice_recipients (notice_id, school_id, student_id, on_rahat) values ($1, $2, $3, true)", [
+            id,
+            S1,
+            s.stuPriA,
+          ]);
+          return id;
+        };
+        const byP1 = await loaded(P1, "school");
+        const byTpri = await loaded(TPRI, "child");
+        const ids = async (sql: string, params: unknown[] = []) =>
+          (await client.query<{ id: string }>(sql, params)).rows.map((r) => r.id);
+        const read = () => ids("select id from notices");
+        const reached = () => ids("select distinct notice_id as id from notice_recipients");
+        const iSent = () => ids("select notices_i_sent() as id");
+        const sentList = () => ids("select notice_id as id from sent_notices($1)", [S1]);
+        const sentByMe = async (notice: string) =>
+          (
+            await client.query<{ sent_by_me: boolean | null }>("select sent_by_me from staff_notices($1) where notice_id = $2", [
+              S1,
+              notice,
+            ])
+          ).rows[0]?.sent_by_me;
+
+        await as(P1);
+        for (const list of [await read(), await reached(), await iSent(), await sentList()]) {
+          expect(list).toContain(byP1);
+          expect(list).not.toContain(byTpri);
+        }
+        expect(await sentByMe(byP1)).toBe(true);
+        await as(TPRI);
+        expect(await read()).toEqual([byTpri]);
+        expect(await sentList()).toEqual([byTpri]);
+        expect(await sentByMe(byP1)).toBe(false);
+        await as(ADM);
+        expect(await read()).toEqual(expect.arrayContaining([byP1, byTpri]));
+        for (const uid of [TSEC, CNS, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await read(), uid).toEqual([]);
+          expect(await reached(), uid).toEqual([]);
+          expect(await iSent(), uid).toEqual([]);
+          expect(await sentList(), uid).toEqual([]);
+        }
+        await as(TSEC);
+        expect(await sentByMe(byP1)).toBe(false);
+
+        // Only the member of staff it names withdraws it.
+        for (const uid of [TSEC, P1, ADM]) {
+          await as(uid);
+          expect(await hintFrom("select withdraw_notice($1)", [byTpri]), uid).toBe("notice_not_yours");
+        }
+        await as(TPRI);
+        expect(await hintFrom("select withdraw_notice($1)", [byTpri])).toBe("no error");
+        await as(null);
+        expect(
+          one(await client.query("select actor_id from events where entity_id = $1 and action = 'notice.withdrawn'", [byTpri])).actor_id,
+        ).toBe(await staffOf(TPRI));
+
+        // Past their last day, the sender reads nothing of theirs and withdraws nothing.
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [P1, S1]);
+        await as(P1);
+        expect(await read()).toEqual([]);
+        expect(await reached()).toEqual([]);
+        expect(await iSent()).toEqual([]);
+        expect(await sentList()).toEqual([]);
+        expect(await hintFrom("select withdraw_notice($1)", [byP1])).toBe("notice_not_yours");
+      });
+    });
+
     it("nobody signed in reaches notices or their functions", async () => {
       const someone = "00000000-0000-0000-0000-000000000000";
       for (const sql of [

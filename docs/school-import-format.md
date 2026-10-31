@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-10-30 at aa08382
+verified: 2026-10-30 at 535eb34
 ---
 
 # The school import format
@@ -348,3 +348,6 @@ How the converter reads NextGen, where a choice had to be made:
   again, all at the correction's moment.
 - **Notices are written as sent**, to the people the package says they reached, at the level
   "For your information", with the audience named as the notice form names it ("Parents of 5-A").
+  A loaded notice carries its sender's staff record and no sign-in account (most staff have none
+  at load time); Rahat recognises the sender by that record, so they find it in their Sent list,
+  open it and can withdraw it once they sign in (migration `20261031130000`, #443).
