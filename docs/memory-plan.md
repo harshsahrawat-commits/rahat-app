@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-11-01 at 9065e17
+verified: 2026-11-01 at ada2c23
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -208,7 +208,8 @@ call names its namespace first (`client.add(namespace, { content, id, date,
 metadata })`, `client.search(namespace, { query, filter })`,
 `client.list(namespace, "documents")`, `client.documents.delete(namespace, {
 ids })`); a caller's own document id replaces `customId`, and adding again
-with the same id appends to that document; metadata values are text, numbers,
+with the same id appends to that document, while `client.documents.update(namespace,
+id, { content })` replaces its words; metadata values are text, numbers,
 true or false, or lists of text; deleting a document "permanently" removes it
 "and their derived knowledge"; a namespace or id is at most 100 letters,
 digits, '-', '_' or '.'; and the SDK falls back to `SUPERMEMORY_API_KEY` when
@@ -289,8 +290,9 @@ worked out the reader's reach (`children_in_scope`, about 50 ms at NextGen's
 size) three and seven times instead of once. Migration
 `20261101140000_memory_reads_once.sql` makes it once. Two findings for the
 screens: a version sent again to Supermemory with the same id is added to the
-old words, not put in their place, so a closed entry or a commitment marked
-done changes its copy by removing the old document and sending a new one; and
+old words, not put in their place, so a version sent before (a closed entry, a
+commitment marked done) now replaces its document's words through Supermemory's
+update, and the gate's next run checks that against Supermemory itself; and
 the re-index command rebuilds about 57 copies a minute, one at a time.
 
 ## 4. Build order (a dependency order, no dates)

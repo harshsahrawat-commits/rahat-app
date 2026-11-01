@@ -336,12 +336,26 @@ describe.skipIf(SKIP)("memory's gate on NextGen (live, makes paid Supermemory ca
           if (d && d.system?.status === "done" && (d.system?.updatedAt ?? "") >= resentAt) break;
         }
         const resent = !zero?.content ? "could not be read back" : zero.content.includes("nine") ? (zero.content.includes("closed") ? "added to the old words" : "kept the old words") : "replaced the old words";
+        // The way the copy sends a version again (copy.mjs): the id it was
+        // sent under before, which replaces the words through update.
+        const replacedAt = new Date().toISOString();
+        await copy.send(probeNs, { id: "probe-1", content: "Probe 1: the library is closed for the inspection.", date: today, metadata: {}, context: "" }, "probe-1");
+        let one: { content?: string | null } | undefined;
+        for (let i = 0; i < 12; i += 1) {
+          await sleep(15_000);
+          const again = await raw.list(probeNs, "documents", { page: 1, limit: 100, include: { content: true } });
+          const d = (again.documents ?? []).find((x) => x.id === "probe-1");
+          one = d;
+          if (d && d.system?.status === "done" && (d.system?.updatedAt ?? "") >= replacedAt) break;
+        }
+        const replaced = !one?.content ? "could not be read back" : one.content.includes("nine") ? (one.content.includes("closed") ? "added to the old words" : "kept the old words") : "replaced the old words";
         await copy.removeNamespace(probeNs);
         for (const [what, ms] of Object.entries(probe)) {
           lines.push(line(`Supermemory ${what}, from this Mac`, "reported", describeTiming(summarize(ms)), null));
         }
         lines.push(line("Supermemory from Vercel's Mumbai region", "reported", "not measured by this run: it needs a deployed probe", null));
         lines.push(line("A version sent again with the same id", "reported", `Supermemory ${resent}`, null));
+        lines.push(line("A version sent again as the copy sends it (replacing its words)", "the old words replaced", `Supermemory ${replaced}`, replaced === "replaced the old words"));
 
         say("timed Supermemory itself");
       }
