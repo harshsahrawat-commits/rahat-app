@@ -1,0 +1,154 @@
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  becauseLine,
+  canPin,
+  inPlaces,
+  linkCandidates,
+  MAX_QUICK_LINKS,
+  pinKey,
+  SCREEN_TITLES,
+  screenNeeds,
+  titleAbout,
+  type ArrangementRow,
+} from "./quick-links";
+
+// Quick links' rules (habits, slot 2): which rows are links and in what
+// order, the four places, the line under a suggestion, and that every page
+// Quick links can name is a page Rahat has.
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const at = (minute: number) => `2026-11-01T08:${String(minute).padStart(2, "0")}:00+05:30`;
+
+const pin = (n: number, value: Record<string, unknown>, minute = n): ArrangementRow => ({
+  id: id(n),
+  kind: "pin",
+  key: String(value.screen),
+  value,
+  started_at: at(minute),
+});
+const suggestion = (n: number, value: Record<string, unknown>, minute = n): ArrangementRow => ({
+  id: id(n),
+  kind: "change",
+  key: `link:${String(value.screen)}`,
+  value: { slot: "link", night: "2026-10-30", ...value },
+  started_at: at(minute),
+});
+
+describe("linkCandidates", () => {
+  it("puts the pins first, in the order pinned, then Rahat's suggestions", () => {
+    const rows = [
+      suggestion(1, { screen: "/your-class", hour: 13 }),
+      pin(3, { screen: "/students" }),
+      pin(2, { screen: "/sections/[sectionId]/attendance", subject_kind: "section", subject_id: id(70) }),
+    ];
+    const got = linkCandidates(rows);
+    expect(got.map((l) => [l.screen, l.suggested])).toEqual([
+      ["/sections/[sectionId]/attendance", false],
+      ["/students", false],
+      ["/your-class", true],
+    ]);
+    expect(got[0]).toMatchObject({ subjectKind: "section", subjectId: id(70) });
+    expect(got[2]).toMatchObject({ hour: 13, weekday: null });
+  });
+
+  it("leaves out a suggestion whose page is pinned already, other changes, and anything that names no page Rahat keeps", () => {
+    const rows = [
+      pin(1, { screen: "/your-class" }),
+      suggestion(2, { screen: "/your-class", hour: 13 }),
+      { ...suggestion(3, { screen: "/marks" }), value: { slot: "lead", screen: "/marks" } },
+      pin(4, { screen: "/students/1f0c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b" }),
+      pin(5, { screen: "/students/[studentId]", subject_kind: "pupil", subject_id: id(9) }),
+      pin(6, { screen: "/students/[studentId]", subject_kind: "child" }),
+    ];
+    expect(linkCandidates(rows).map((l) => l.id)).toEqual([id(1)]);
+  });
+});
+
+describe("inPlaces", () => {
+  it("keeps four, every pin first, a suggestion only in a place the pins leave", () => {
+    const links = [
+      { id: "s1", suggested: true },
+      { id: "p1", suggested: false },
+      { id: "p2", suggested: false },
+      { id: "s2", suggested: true },
+      { id: "p3", suggested: false },
+    ];
+    expect(MAX_QUICK_LINKS).toBe(4);
+    expect(inPlaces(links).map((l) => l.id)).toEqual(["p1", "p2", "p3", "s1"]);
+    const fourPins = ["a", "b", "c", "d"].map((x) => ({ id: x, suggested: false }));
+    expect(inPlaces([{ id: "s", suggested: true }, ...fourPins]).map((l) => l.id)).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("becauseLine", () => {
+  it("says the part of the day, or the weekday, and never the hour", () => {
+    expect(becauseLine(8, null)).toBe("You open it most mornings");
+    expect(becauseLine(13, null)).toBe("You open it most afternoons");
+    expect(becauseLine(18, null)).toBe("You open it most evenings");
+    expect(becauseLine(9, 2)).toBe("You open it most Tuesdays");
+    expect(becauseLine(null, null)).toBe("You open it most days");
+  });
+});
+
+describe("screenNeeds", () => {
+  it("names the menu's place a page belongs to, and none for what every member of staff has", () => {
+    expect(screenNeeds("/admin/staff/[staffId]")).toBe("isAdmin");
+    expect(screenNeeds("/admin")).toBe("isAdmin");
+    expect(screenNeeds("/admissions/entry-level/claims")).toBe("runsAdmissions");
+    expect(screenNeeds("/students/admit")).toBe("runsAdmissions");
+    expect(screenNeeds("/your-class")).toBe("isClassTeacher");
+    expect(screenNeeds("/marks/tests/[testId]")).toBe("usesMarks");
+    expect(screenNeeds("/remarks/children/[studentId]")).toBe("writesRemarks");
+    expect(screenNeeds("/notices/new")).toBe("writesNotices");
+    expect(screenNeeds("/notices")).toBe("writesNotices");
+    // A notice's own page opens for whoever it reached.
+    expect(screenNeeds("/notices/[noticeId]")).toBeNull();
+    expect(screenNeeds("/students/[studentId]")).toBeNull();
+    expect(screenNeeds("/sections/[sectionId]/attendance")).toBeNull();
+    expect(screenNeeds("/calendar")).toBeNull();
+  });
+});
+
+describe("the pages Quick links can name", () => {
+  // Every staff page, as its route's own path under app/[school]/.
+  function routes(dir: string, base = ""): string[] {
+    const out: string[] = [];
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) out.push(...routes(full, `${base}/${entry}`));
+      else if (entry === "page.tsx") out.push(base || "/");
+    }
+    return out;
+  }
+  const pages = new Set(routes(join(process.cwd(), "app/[school]")));
+
+  it("are all real pages", () => {
+    for (const screen of Object.keys(SCREEN_TITLES)) expect(pages, screen).toContain(screen);
+    for (const screen of pages) {
+      if (titleAbout(screen, "x") !== null) expect(screen, screen).toMatch(/\[[a-zA-Z]+Id\]/);
+    }
+  });
+
+  it("are every page but Home, a page whose name is in the address, and page not found", () => {
+    const unpinnable = [...pages].filter((screen) => !canPin(screen, screen.includes("Id]") ? id(1) : null)).sort();
+    expect(unpinnable).toEqual(["/", "/[...rest]", "/admin/[area]"]);
+  });
+
+  it("are named as their pages are", () => {
+    expect(titleAbout("/sections/[sectionId]/attendance", "7-C")).toBe("7-C register");
+    expect(titleAbout("/marks/groups/[groupId]", "Science, 8-B")).toBe("Marks, Science, 8-B");
+    expect(titleAbout("/students/[studentId]", "Asha Rao")).toBe("Asha Rao");
+    expect(titleAbout("/students", "x")).toBeNull();
+    expect(SCREEN_TITLES["/your-class"]).toBe("Your Class");
+    expect(SCREEN_TITLES["/admissions"]).toBe("Applications");
+  });
+});
+
+describe("pinKey", () => {
+  it("is the key pin_page() gives a page", () => {
+    expect(pinKey({ screen: "/students", subjectKind: null, subjectId: null })).toBe("/students");
+    expect(pinKey({ screen: "/students/[studentId]", subjectKind: "child", subjectId: id(5) })).toBe(`/students/[studentId]|child:${id(5)}`);
+  });
+});

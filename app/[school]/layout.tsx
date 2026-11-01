@@ -16,6 +16,7 @@ import { mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supaba
 import { isAdminRole } from "@/lib/roles";
 import { BELL_COPY, bellCount } from "@/lib/waiting/items";
 import { staffInformation } from "./information";
+import { readQuickLinks } from "./quick-links";
 import { staffWaiting } from "./waiting";
 
 // The tab title follows what the layout shows. schoolBySlug() is cached per
@@ -208,10 +209,22 @@ export default async function SchoolLayout({
   // (./waiting.ts, ./information.ts); reading the second records the visit, so
   // every page counts as being in Rahat. A failed read shows that part of the
   // bell as "Couldn't load", never as nothing there, and does not stop the
-  // page.
-  const [waiting, information] = await Promise.all([
+  // page. The person's Quick links too (./quick-links.ts): a failed read only
+  // leaves them out of the menu, as with the menu's rows.
+  const [waiting, information, quickLinks] = await Promise.all([
     staffWaiting(school).catch(() => null),
     staffInformation(school).catch(() => null),
+    readQuickLinks(supabase, found.id, school, {
+      isAdmin,
+      runsAdmissions,
+      isClassTeacher,
+      usesMarks,
+      writesRemarks,
+      writesNotices,
+    }).catch((e) => {
+      console.error("[quick-links] read failed:", e);
+      return null;
+    }),
   ]);
 
   // The menu down the left and the page beside it, across the whole width of
@@ -221,6 +234,8 @@ export default async function SchoolLayout({
       <SideMenu
         name={me.data?.full_name || fallbackName}
         school={school}
+        schoolId={found.id}
+        quickLinks={quickLinks}
         isAdmin={isAdmin}
         runsAdmissions={runsAdmissions}
         isClassTeacher={isClassTeacher}
