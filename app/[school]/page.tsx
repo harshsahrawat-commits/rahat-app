@@ -29,6 +29,9 @@
  *     hold today, the subjects they teach with their Sections among them, so
  *     they can ask the admin to put right anything missing; the admin is
  *     sent to School set-up instead (#404).
+ * The first time Rahat changes anything for the person from how they use it
+ * (habits, capability 4), one line under the greeting says so, once, with a
+ * link to "How Rahat arranges your screens" (components/app/HabitsNotice.tsx).
  * There is no co-class teacher (the owner, 1 October 2026), and no tour
  * (#81). The school comes from the address (#34).
  */
@@ -55,6 +58,7 @@ import InformationCard from "@/components/app/InformationCard";
 import ClearButton from "@/components/app/ClearButton";
 import QuietLine from "@/components/app/QuietLine";
 import PutItBack from "@/components/app/PutItBack";
+import HabitsNotice from "@/components/app/HabitsNotice";
 import { readResponsibilityKinds } from "./admin/staff/read";
 import { readStaffWork } from "./admin/staff/work-read";
 import AnotherClass, { type ClassChoice, type ClassGuess } from "./AnotherClass";
@@ -66,6 +70,7 @@ import { readCalendarNews } from "./calendar-news";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
 import { staffGuesses } from "./guesses";
+import { readShowsHabitsNotice } from "./me/habits/read";
 
 type ClassNames = { name: string; short_name: string } | null;
 
@@ -93,7 +98,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -111,6 +116,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       .eq("id", actor.staffId)
       .eq("school_id", schoolId)
       .maybeSingle(),
+    // Habits' one-time notice, once Rahat has changed something for the
+    // person; a failed read leaves it out, since nothing depends on it.
+    readShowsHabitsNotice(supabase, schoolId).catch((e: unknown) => {
+      console.error("[home] habits notice read failed:", e);
+      return false;
+    }),
   ]);
   if (!waiting || !information || !notices) notFound();
   const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today, calendarNews);
@@ -181,6 +192,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {words.title(actor.fullName)}
       </h1>
+      {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
       <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="min-w-0 space-y-12">

@@ -8,9 +8,11 @@ import { readCount, readData } from "@/lib/supabase/read-guard";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { GUESS_COPY } from "@/lib/habits/guesses";
 import PutItBack from "@/components/app/PutItBack";
+import HabitsNotice from "@/components/app/HabitsNotice";
 import QuietLine from "@/components/app/QuietLine";
 import WaitingCard from "@/components/app/WaitingCard";
 import { staffWaiting } from "../waiting";
+import { readShowsHabitsNotice } from "../me/habits/read";
 import { calendarCopy } from "./calendar/copy";
 import { ADMIN_COPY, setUpAreas } from "./copy";
 import { requireAdminSchool } from "./guard";
@@ -30,7 +32,9 @@ import { readSetupGaps } from "./setup-gaps";
 // from the same reads (./setup-gaps.ts), so the line and the list agree.
 // Once the admin's own month has switched habits' tie-break on, work equally
 // urgent and due the same day is in the order they usually open it, with its
-// line and "Put it back" under the list, as on the home page.
+// line and "Put it back" under the list, as on the home page; and the first
+// time Rahat changes anything for them, habits' one-time notice under the
+// introduction (components/app/HabitsNotice.tsx).
 export default async function AdminOverview({
   params,
 }: {
@@ -42,7 +46,14 @@ export default async function AdminOverview({
   const copy = ADMIN_COPY.overview;
   const status = copy.status;
   const supabase = await createClient();
-  const waiting = await staffWaiting(school);
+  const [waiting, habitsNotice] = await Promise.all([
+    staffWaiting(school),
+    // Habits' one-time notice, as on the home page; a failed read leaves it out.
+    readShowsHabitsNotice(supabase, found.id).catch((e: unknown) => {
+      console.error("[admin] habits notice read failed:", e);
+      return false;
+    }),
+  ]);
   if (!waiting) notFound();
 
   // Plain queries, no embeds: schools and academic_sessions point at each
@@ -188,6 +199,7 @@ export default async function AdminOverview({
         {copy.title}
       </h1>
       <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro(terms)}</p>
+      {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={found.id} /> : null}
 
       <section aria-labelledby="waiting" className="mt-12">
         <h2 id="waiting" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">

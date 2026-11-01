@@ -19,7 +19,7 @@
 
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { WEEKDAYS } from "./quick-links";
-import { hrefFor, isScreen, isUuid } from "./screens";
+import { hrefFor, isScreen, isSubjectKind, isUuid, type SubjectKind } from "./screens";
 
 /** A Section's register: the one screen the pre-fill guesses for. */
 export const REGISTER_SCREEN = "/sections/[sectionId]/attendance";
@@ -31,6 +31,7 @@ export const GUESS_KEYS = ["prefill", "order"] as const;
 export type SummaryHabit = {
   key: string;
   screen: string;
+  subjectKind: SubjectKind | null;
   subjectId: string | null;
   /** 1 (Monday) to 7 (Sunday) for a weekday's habit; null for most days. */
   weekday: number | null;
@@ -64,9 +65,11 @@ export function parseHabits(value: unknown): SummaryHabit[] {
     const days = whole(h.days, 0, 1000);
     const weekday = h.weekday === undefined || h.weekday === null ? null : whole(h.weekday, 1, 7);
     const subjectId = h.subject_id === undefined || h.subject_id === null ? null : isUuid(h.subject_id) ? h.subject_id.toLowerCase() : undefined;
-    if (typeof h.key !== "string" || !isScreen(h.screen) || hour === null || days === null || subjectId === undefined) return [];
+    const subjectKind = subjectId === null ? null : isSubjectKind(h.subject_kind) ? h.subject_kind : undefined;
+    if (typeof h.key !== "string" || !isScreen(h.screen) || hour === null || days === null) return [];
+    if (subjectId === undefined || subjectKind === undefined) return [];
     if (h.weekday !== undefined && h.weekday !== null && weekday === null) return [];
-    return [{ key: h.key, screen: h.screen, subjectId, weekday, hour, days }];
+    return [{ key: h.key, screen: h.screen, subjectKind, subjectId, weekday, hour, days }];
   });
 }
 

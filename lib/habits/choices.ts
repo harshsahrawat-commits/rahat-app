@@ -30,6 +30,12 @@ export const CONTROLS = {
   claimsClass: "admissions.claims_class",
   /** The session the admin's Subjects page shows. */
   subjectsSession: "admin.subjects_session",
+  /**
+   * Not a control: that the person has seen the one-time notice the first time
+   * Rahat changed something for them (components/app/HabitsNotice.tsx), kept
+   * as a remembered choice so it needs no table of its own.
+   */
+  habitsNotice: "home.habits_notice",
 } as const;
 
 export type Control = (typeof CONTROLS)[keyof typeof CONTROLS];

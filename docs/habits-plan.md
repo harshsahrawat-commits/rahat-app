@@ -165,6 +165,14 @@ made by hand.
 Pins a person made by hand are never touched. During the silent month the page
 carries one line: "Rahat is learning how you use it; nothing changes for about
 a month." Nothing about it appears on the home page.
+Built 1 November 2026 ([page.tsx](../app/[school]/me/habits/page.tsx),
+[arrangement.ts](../lib/habits/arrangement.ts)): the page opens from My details,
+says each habit as "Most Tuesdays around 9 am, you open 7-C register", and,
+once an exit is on, offers "Let Rahat arrange my screens again" (the owner's
+answer on that is pending; recommended yes). The one-time notice sits under
+the greeting on the home page, and under the introduction on School set-up for
+the admin, from the first change Rahat makes for the person until they press
+"See what changed" or "OK"; it is kept as a remembered choice.
 
 **How it sits in the fixed frame.** Staff have the side menu down the left
 since 26 October 2026: the Rahat name to the home page, Home, Students,
