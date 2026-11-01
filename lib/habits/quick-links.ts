@@ -180,6 +180,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/calendar": "School calendar",
   "/me": "My details",
   "/me/habits": "How Rahat arranges your screens",
+  "/memory": "My memory",
   "/admissions": "Applications",
   "/admissions/settings": "Admissions settings",
   "/admissions/poster": "QR poster",

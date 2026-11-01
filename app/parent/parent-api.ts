@@ -1,3 +1,4 @@
+import type { DiaryRow } from "@/components/memory/my-memory";
 import type { FamilyCalendar } from "@/lib/calendar/parent";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
@@ -241,4 +242,42 @@ export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
 /** The family's reply to a notice that asked for one; the first reply counts for the family. */
 export function replyToNotice(noticeId: string, text: string): Promise<Loaded<null>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/reply`, () => null, post({ text }));
+}
+
+// ── My memory: the parent's own diary at each school (the memory plan, pull request 5) ──
+
+/** The parent's diary at one school, newest first: the current version of each entry. */
+export function fetchMemory(schoolId: string): Promise<Loaded<DiaryRow[]>> {
+  return request(`/api/parent/memory?schoolId=${encodeURIComponent(schoolId)}`, (b) => (Array.isArray(b.entries) ? (b.entries as DiaryRow[]) : []));
+}
+
+/** A new note or preference. The key is the screen's own id for this save, so a repeated Save writes one entry. */
+export function saveMemory(entry: {
+  schoolId: string;
+  key: string;
+  kind: "note" | "preference";
+  body: string;
+  aboutOn: string | null;
+  studentId: string | null;
+}): Promise<Loaded<string>> {
+  return request("/api/parent/memory", (b) => String(b.id), post(entry));
+}
+
+function patch(payload: unknown): RequestInit {
+  return { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) };
+}
+
+/** New words for an entry; the old ones are kept, marked corrected. */
+export function correctMemory(entryId: string, change: { key: string; body: string; aboutOn: string | null }): Promise<Loaded<string>> {
+  return request(`/api/parent/memory/${encodeURIComponent(entryId)}`, (b) => String(b.id), patch({ action: "correct", ...change }));
+}
+
+/** No longer true from a day, or true again with null. */
+export function closeMemory(entryId: string, until: string | null): Promise<Loaded<null>> {
+  return request(`/api/parent/memory/${encodeURIComponent(entryId)}`, () => null, patch({ action: "close", until }));
+}
+
+/** Deletes an entry for good, every version of it. */
+export function forgetMemory(entryId: string): Promise<Loaded<null>> {
+  return request(`/api/parent/memory/${encodeURIComponent(entryId)}`, () => null, { method: "DELETE" });
 }
