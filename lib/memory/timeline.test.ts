@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { timelineLines, type TimelineEvent } from "./timeline";
+
+/** "What changed" on a child's page: the database's events in a teacher's words. */
+
+const ev = (happened_on: string, what: string, detail: string | null, ref_id: string | null = null): TimelineEvent => ({
+  happened_on,
+  at: null,
+  what,
+  detail,
+  ref_id,
+});
+
+describe("timelineLines", () => {
+  it("reads a move between Sections as one line, with the Class teacher who starts that day", () => {
+    const lines = timelineLines([
+      ev("2026-09-03", "class_teacher", "Ritu Sharma", "ra-2"),
+      ev("2026-09-03", "left_section", "8-D", "sec-d"),
+      ev("2026-09-03", "placed", "8-B", "sec-b"),
+    ]);
+    expect(lines.map((l) => [l.when, l.what])).toEqual([["Thursday, 3 September 2026", "Moved from 8-D to 8-B. Class teacher: Ritu Sharma"]]);
+  });
+
+  it("writes each other kind of event in words, newest first as the database gives them", () => {
+    const lines = timelineLines([
+      ev("2026-10-29", "note_on_record", "Ritu Sharma", "chain-1"),
+      ev("2026-10-14", "remarks_shared", "3"),
+      ev("2026-10-13", "remarks_shared", "1"),
+      ev("2026-07-01", "class_teacher", "Sunita Rao", "ra-1"),
+      ev("2026-04-01", "placed", "8-D", "sec-d"),
+      ev("2019-04-08", "admitted", "Class 1", "adm-1"),
+      ev("2027-03-31", "left", "Moved to another city", "adm-1"),
+    ]);
+    expect(lines.map((l) => l.what)).toEqual([
+      "Ritu Sharma put a note on the record",
+      "3 remarks shared with the family",
+      "A remark shared with the family",
+      "Class teacher: Sunita Rao",
+      "Placed in 8-D",
+      "Admitted to Class 1",
+      "Left the school: Moved to another city",
+    ]);
+  });
+
+  it("leaves out what it has no words for, and gives every line its own key", () => {
+    const lines = timelineLines([
+      ev("2026-10-20", "something_new", "x"),
+      ev("2026-10-20", "note_on_record", null, "c1"),
+      ev("2026-10-20", "note_on_record", null, "c1"),
+    ]);
+    expect(lines.map((l) => l.what)).toEqual(["A note was put on the record", "A note was put on the record"]);
+    expect(new Set(lines.map((l) => l.key)).size).toBe(2);
+  });
+
+  it("keeps two places starting on one day as separate lines", () => {
+    const lines = timelineLines([ev("2026-04-01", "placed", "8-B", "a"), ev("2026-04-01", "placed", "8-C", "b")]);
+    expect(lines.map((l) => l.what)).toEqual(["Placed in 8-B", "Placed in 8-C"]);
+  });
+});
