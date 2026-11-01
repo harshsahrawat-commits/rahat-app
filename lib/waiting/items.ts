@@ -7,8 +7,8 @@
  * WHAT IS IN IT: everything that needs the person, their routine work
  * included (today's register), and later what a person or the school sends
  * them. Each source reads its own records and returns these items
- * (app/[school]/waiting.ts for staff); notices, requests and documents add
- * theirs later.
+ * (app/[school]/waiting.ts for staff), the person's own promises with a date
+ * among them (./promise-items.ts); requests and documents add theirs later.
  *
  * THE ORDER (the owner, 26 October 2026): Urgent first, pinned; then Due soon;
  * then the rest; each by its date, the nearest first.
@@ -74,6 +74,13 @@ export type WaitingItem = {
    * child marked absent today (./child-attendance.ts).
    */
   clears?: boolean;
+  /**
+   * One of the person's own promises (its diary entry's id): the button,
+   * "Done", marks the promise done instead of opening `href`
+   * (./promise-items.ts; the memory plan, Q1). The side drawing it
+   * hands that button in, as it does "I know".
+   */
+  promise?: string;
 };
 
 /** The day the work should start: the deadline less the bell's window, or less the item's own lead. */

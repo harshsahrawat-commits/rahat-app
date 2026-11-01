@@ -1010,7 +1010,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -1203,13 +1203,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -1261,17 +1261,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -1294,6 +1294,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -1378,7 +1383,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -1571,13 +1576,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -1704,17 +1709,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -1737,6 +1742,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -1833,7 +1843,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -2026,13 +2036,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -2159,17 +2169,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -2232,6 +2242,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -2338,7 +2353,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -2531,13 +2546,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -2679,17 +2694,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -2742,6 +2757,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -2845,7 +2865,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -3038,13 +3058,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -3176,17 +3196,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -3234,6 +3254,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -3319,7 +3344,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -3512,13 +3537,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -3645,17 +3670,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -3696,6 +3721,11 @@
      "from": "layout"
     },
     {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -3732,7 +3762,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:211",
+     "at": "app/[school]/admin/page.tsx:217",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -3749,13 +3779,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "screen"
     },
     {
@@ -3797,7 +3827,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -4031,12 +4061,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:41",
+     "at": "app/[school]/admin/page.tsx:42",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:35",
+     "at": "app/[school]/admin/page.tsx:36",
      "from": "screen"
     },
     {
@@ -4051,17 +4081,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "screen"
     },
     {
@@ -4136,6 +4166,11 @@
     }
    ],
    "actions": [
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
+     "from": "screen"
+    },
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
@@ -4213,7 +4248,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -4406,13 +4441,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -4539,17 +4574,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -4612,6 +4647,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -4686,7 +4726,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -4879,13 +4919,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -5012,17 +5052,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -5070,6 +5110,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -5174,7 +5219,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -5367,13 +5412,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -5515,17 +5560,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -5598,6 +5643,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -5724,7 +5774,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -5917,13 +5967,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -6050,17 +6100,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -6211,6 +6261,11 @@
      "from": "layout"
     },
     {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -6325,7 +6380,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -6518,13 +6573,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -6666,17 +6721,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -6709,6 +6764,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -6819,7 +6879,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -7012,13 +7072,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -7145,17 +7205,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -7203,6 +7263,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -7328,7 +7393,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -7521,13 +7586,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -7654,17 +7719,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -7712,6 +7777,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -7850,7 +7920,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -8033,13 +8103,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -8121,17 +8191,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -8164,6 +8234,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -8303,7 +8378,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -8486,13 +8561,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -8584,17 +8659,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -8672,6 +8747,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -8789,7 +8869,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -8972,13 +9052,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -9055,17 +9135,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -9088,6 +9168,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -9193,7 +9278,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -9376,13 +9461,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -9459,17 +9544,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -9492,6 +9577,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -9580,7 +9670,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -9763,13 +9853,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -9856,17 +9946,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -9884,6 +9974,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -9966,7 +10061,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -10149,13 +10244,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -10242,17 +10337,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -10265,6 +10360,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -10380,7 +10480,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -10563,13 +10663,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -10646,17 +10746,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -10699,6 +10799,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -10821,7 +10926,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -11004,13 +11109,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -11092,17 +11197,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -11135,6 +11240,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -11240,7 +11350,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -11423,13 +11533,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -11506,17 +11616,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -11534,6 +11644,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -11663,7 +11778,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -11846,13 +11961,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -11934,17 +12049,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -11957,6 +12072,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -12044,7 +12164,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -12227,13 +12347,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -12315,17 +12435,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -12338,6 +12458,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -12450,7 +12575,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -12633,13 +12758,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -12721,17 +12846,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -12779,6 +12904,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -12857,7 +12987,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -13050,13 +13180,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -13123,17 +13253,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -13151,6 +13281,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -13248,7 +13383,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -13441,13 +13576,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -13509,17 +13644,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -13552,6 +13687,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -13659,7 +13799,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -13852,13 +13992,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -13930,17 +14070,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -13958,6 +14098,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -14056,7 +14201,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -14249,13 +14394,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -14317,17 +14462,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -14345,6 +14490,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -14422,7 +14572,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -14615,13 +14765,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -14683,17 +14833,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -14746,6 +14896,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -14832,7 +14987,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -15025,13 +15180,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -15093,17 +15248,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -15141,6 +15296,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -15232,7 +15392,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -15425,13 +15585,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -15503,17 +15663,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -15586,6 +15746,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -15683,7 +15848,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -15876,13 +16041,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -15949,17 +16114,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -15987,6 +16152,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -16098,7 +16268,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -16281,13 +16451,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -16359,17 +16529,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -16387,6 +16557,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -16486,7 +16661,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -16669,13 +16844,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -16747,17 +16922,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -16770,6 +16945,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -16813,7 +16993,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:274",
+     "at": "app/[school]/page.tsx:280",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -16822,7 +17002,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:312",
+     "at": "app/[school]/page.tsx:318",
      "from": "screen"
     },
     {
@@ -16840,13 +17020,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "screen"
     },
     {
@@ -16882,7 +17062,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -17079,42 +17259,42 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:87",
+     "at": "app/[school]/page.tsx:88",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:114",
+     "at": "app/[school]/page.tsx:115",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:86",
+     "at": "app/[school]/page.tsx:87",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:89",
+     "at": "app/[school]/page.tsx:90",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:270",
+     "at": "app/[school]/page.tsx:276",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "screen"
     },
     {
@@ -17167,6 +17347,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "screen"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "screen"
     },
     {
@@ -17257,7 +17442,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -17450,13 +17635,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -17518,17 +17703,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -17556,6 +17741,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -17650,7 +17840,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -17843,13 +18033,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -17911,17 +18101,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -17939,6 +18129,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -18046,7 +18241,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -18239,13 +18434,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -18317,17 +18512,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -18345,6 +18540,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -18439,7 +18639,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -18632,13 +18832,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -18700,17 +18900,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -18733,6 +18933,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -18829,7 +19034,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -19012,13 +19217,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -19100,17 +19305,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -19133,6 +19338,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -19232,7 +19442,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -19425,13 +19635,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -19508,17 +19718,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -19591,6 +19801,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -19699,7 +19914,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -19882,13 +20097,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -19960,17 +20175,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     }
    ],
@@ -20003,6 +20218,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -20087,7 +20307,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -20280,13 +20500,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -20348,17 +20568,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -20376,6 +20596,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -20511,7 +20736,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -20704,13 +20929,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -20777,17 +21002,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:74",
+     "at": "app/[school]/waiting.ts:78",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:79",
+     "at": "app/[school]/waiting.ts:83",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:81",
+     "at": "app/[school]/waiting.ts:85",
      "from": "layout"
     },
     {
@@ -20805,6 +21030,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -21148,7 +21378,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -21178,13 +21408,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -21214,6 +21444,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -21269,13 +21504,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "screen"
     },
     {
@@ -21365,7 +21600,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -21407,6 +21642,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -21530,7 +21770,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -21560,13 +21800,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -21596,6 +21836,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -21719,7 +21964,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -21749,13 +21994,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -21785,6 +22030,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -21912,7 +22162,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -21942,13 +22192,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -21978,6 +22228,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -22101,7 +22356,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -22131,13 +22386,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -22167,6 +22422,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -22287,7 +22547,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -22317,13 +22577,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "layout"
     }
    ],
@@ -22373,6 +22633,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
@@ -22453,13 +22718,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:63",
+     "at": "components/app/WaitingCard.tsx:64",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:86",
+     "at": "components/app/WaitingCard.tsx:87",
      "from": "screen"
     },
     {
@@ -22529,7 +22794,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:165",
+     "at": "components/app/Bell.tsx:173",
      "from": "layout"
     },
     {
@@ -22576,6 +22841,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:12",
      "from": "layout"
     },
     {
