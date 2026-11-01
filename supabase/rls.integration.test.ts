@@ -19,7 +19,7 @@
 // suite refuses to run unless the database host is localhost or 127.0.0.1, and
 // refuses the local Supabase stack's own database — see assertLocalDatabase().
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
@@ -6955,7 +6955,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record, issued documents and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -6967,6 +6967,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "admission_applications",
           "attendance",
           "enrollments",
+          "issued_documents",
           "marks",
           "notice_recipients",
           "notices",
@@ -15511,6 +15512,713 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+
+  describe("documents' core: the Workspace, files, layouts, issuing and the release to families (20261101200000)", () => {
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    const BODY = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Annual day on 14 November." }] }] };
+    const CREATE = "select create_document($1, 'document', $2, $3::jsonb) as id";
+    /** Inside inTx, signed in: a new Rahat document in the person's own Workspace. */
+    const newDoc = async (title = "Annual day circular") =>
+      one(await client.query<{ id: string }>(CREATE, [S1, title, JSON.stringify(BODY)])).id;
+    /** Inside inTx, signed in: what the person may do with a document. */
+    const access = async (doc: string) => one(await client.query<{ a: string | null }>("select document_access($1) as a", [doc])).a;
+    /** Inside inTx, signed in: the working documents the table rule lets the person read. */
+    const docsSeen = async () => (await client.query<{ id: string }>("select id from workspace_documents order by id")).rows.map((r) => r.id);
+    /** On the owner connection inside inTx: someone stopped working at the school on 1 May 2026. */
+    const leaves = (uid: string) => client.query("update staff set left_on = '2026-05-01' where user_id = $1 and school_id = $2", [uid, S1]);
+    /** On the owner connection inside inTx: a file arrived in the bucket, as the storage service writes it. */
+    const putObject = (name: string, mimetype: string, size: number) =>
+      client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2::jsonb)", [
+        name,
+        JSON.stringify({ mimetype, size }),
+      ]);
+    /** On the owner connection inside inTx: Rahat's server records a file it stored itself. */
+    async function serverFile(kind: "application/pdf" | "image/png" = "application/pdf"): Promise<string> {
+      const id = randomUUID();
+      await client.query("select record_server_file($1, $2, $3, $4, 52000, $5, 'made.pdf', null)", [
+        S1,
+        id,
+        `${S1}/issued/${id}.${kind === "application/pdf" ? "pdf" : "png"}`,
+        kind,
+        sha(id),
+      ]);
+      return id;
+    }
+    const START = "select id, number, issued_on::text as issued_on from start_issue($1, $2, $3, $4, $5, $6, $7, $8)";
+    type IssueOpts = { kind?: string; student?: string | null; title?: string; replaces?: string | null; code?: string; hash?: string | null };
+    const startParams = (o: IssueOpts = {}) => [
+      S1,
+      o.kind ?? "report_card",
+      o.title ?? "Report card, Term 1",
+      o.student === undefined ? s.stuPriA : o.student,
+      null,
+      null,
+      o.replaces ?? null,
+      o.hash === undefined ? sha(o.code ?? randomUUID()) : o.hash,
+    ];
+    /** Inside inTx, signed in: Issue, part one. */
+    const start = async (o: IssueOpts = {}) =>
+      one(await client.query<{ id: string; number: string; issued_on: string }>(START, startParams(o)));
+    const startHint = (o: IssueOpts = {}) => hintFrom(START, startParams(o));
+    /** On the owner connection inside inTx: Issue, part two, as Rahat's server does it. */
+    async function print(issue: string): Promise<void> {
+      await client.query("select finish_issue($1, $2)", [issue, await serverFile()]);
+    }
+    /** On the owner connection inside inTx: the admin sets the number prefix. */
+    async function prefix(): Promise<void> {
+      await client.query(
+        "insert into document_settings (school_id, number_prefix) values ($1, 'NGPS') on conflict (school_id) do update set number_prefix = 'NGPS'",
+        [S1],
+      );
+    }
+    /** On the owner connection inside inTx: a member of staff becomes Class teacher of a Section. */
+    async function makeClassTeacher(uid: string, section: string): Promise<void> {
+      await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [section]);
+      await client.query(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+         values ($1, (select id from staff where user_id = $2 and school_id = $1), 'class_teacher', $3, '2026-04-01')`,
+        [S1, uid, section],
+      );
+    }
+
+    it("a document is its owner's and the people it is shared with by name, while they are current staff", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const doc = await newDoc();
+        expect(await docsSeen()).toEqual([doc]);
+        const v1 = one(
+          await client.query<{ version_no: number; fingerprint: string; body: unknown }>(
+            "select version_no, fingerprint, body from document_versions where document_id = $1",
+            [doc],
+          ),
+        );
+        expect(v1.version_no).toBe(1);
+        expect(v1.body).toEqual(BODY);
+        // The database sets the fingerprint from the body itself.
+        const fp = one(await client.query<{ f: string }>("select encode(sha256(convert_to(body::text, 'UTF8')), 'hex') as f from document_versions where document_id = $1", [doc])).f;
+        expect(v1.fingerprint).toBe(fp);
+        // Nobody else reads it: not the principal, not the admin, not another school, not a parent.
+        for (const uid of [TSEC, P1, ADM, CNS, P2, GPAR]) {
+          await as(uid);
+          expect(await docsSeen(), uid).toEqual([]);
+          expect((await client.query("select 1 from document_versions where document_id = $1", [doc])).rowCount, uid).toBe(0);
+          expect(await access(doc), uid).toBeNull();
+        }
+        // The owner shares, by name, with current staff of the school only.
+        await as(TPRI);
+        expect(await hintFrom("select share_document($1, $2, 'view')", [doc, TSEC])).toBe("no error");
+        expect(await hintFrom("select share_document($1, $2, 'view')", [doc, P2])).toBe("documents_share");
+        expect(await hintFrom("select share_document($1, $2, 'view')", [doc, GPAR])).toBe("documents_share");
+        expect(await hintFrom("select share_document($1, $2, 'view')", [doc, TPRI])).toBe("documents_share");
+        expect(await hintFrom("select share_document($1, $2, 'comment')", [doc, CNS])).toBe("documents_share");
+        await as(TSEC);
+        expect(await access(doc)).toBe("view");
+        expect(await docsSeen()).toEqual([doc]);
+        expect((await client.query("select user_id from document_shares where document_id = $1", [doc])).rowCount).toBe(1);
+        // Only the owner shares.
+        expect(await hintFrom("select share_document($1, $2, 'view')", [doc, CNS])).toBe("documents_no_access");
+        // Sharing again changes the access.
+        await as(TPRI);
+        await client.query("select share_document($1, $2, 'edit')", [doc, TSEC]);
+        await as(TSEC);
+        expect(await access(doc)).toBe("edit");
+        // Someone who leaves reads nothing, the owner included.
+        await as(null);
+        await leaves(TSEC);
+        await as(TSEC);
+        expect(await docsSeen()).toEqual([]);
+        expect(await access(doc)).toBeNull();
+        await as(null);
+        await leaves(TPRI);
+        await as(TPRI);
+        expect(await docsSeen()).toEqual([]);
+      });
+    });
+
+    it("nobody writes the tables directly: every change goes through the functions", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const doc = await newDoc();
+        const writes: [string, unknown[]][] = [
+          ["insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', 'x')", [S1, TPRI]],
+          ["update workspace_documents set title = 'x' where id = $1", [doc]],
+          ["delete from workspace_documents where id = $1", [doc]],
+          ["update document_versions set body = '{}' where document_id = $1", [doc]],
+          ["insert into document_shares (document_id, school_id, user_id, access) values ($1, $2, $3, 'edit')", [doc, S1, TSEC]],
+          ["insert into document_comments (document_id, school_id, body) values ($1, $2, 'x')", [doc, S1]],
+          ["insert into files (school_id, storage_path, content_type, size_bytes, sha256, original_name) values ($1, $2, 'text/plain', 1, $3, 'x')", [S1, `${S1}/x`, sha("x")]],
+          ["insert into document_settings (school_id, number_prefix) values ($1, 'XX')", [S1]],
+          ["insert into document_layouts (school_id, kind, name, body, source) values ($1, 'letter', 'x', '{}', 'blank')", [S1]],
+          ["insert into issue_requests (school_id, section_id, kind, title) values ($1, $2, 'report_card', 'x')", [S1, s.secPriA]],
+          ["update issued_documents set title = 'x'", []],
+        ];
+        for (const [sql, params] of writes) {
+          expect((await attempt(sql, params))?.code, sql).toBe("42501");
+        }
+      });
+    });
+
+    it("one person edits at a time under a lock, and a save on top of an older version is refused", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const doc = await newDoc();
+        await client.query("select share_document($1, $2, 'edit')", [doc, TSEC]);
+        await client.query("select share_document($1, $2, 'view')", [doc, CNS]);
+        const SAVE = "select save_document($1, $2, $3::jsonb, $4) as n";
+        const save = (seen: number, name: string | null = null, body: unknown = BODY) => hintFrom(SAVE, [doc, seen, JSON.stringify(body), name]);
+        expect(await save(1)).toBe("documents_not_locked");
+        expect(await hintFrom("select lock_document($1)", [doc])).toBe("no error");
+        // Someone else's live lock is refused, unless they take over after asking.
+        await as(TSEC);
+        expect(await hintFrom("select lock_document($1)", [doc])).toBe("documents_locked");
+        expect(await hintFrom("select lock_document($1, true)", [doc])).toBe("no error");
+        await as(TPRI);
+        expect(await save(1)).toBe("documents_not_locked");
+        await as(TSEC);
+        expect(one(await client.query<{ n: number }>(SAVE, [doc, 1, JSON.stringify(BODY), null])).n).toBe(2);
+        // A save against the version before is refused: the screen offers a copy.
+        expect(await save(1)).toBe("documents_stale");
+        expect(one(await client.query<{ n: number }>(SAVE, [doc, 2, JSON.stringify(BODY), " Sent to the principal "])).n).toBe(3);
+        expect(await save(3, null, [1, 2])).toBe("documents_body");
+        const versions = await client.query<{ version_no: number; name: string | null }>(
+          "select version_no, name from document_versions where document_id = $1 order by version_no",
+          [doc],
+        );
+        expect(versions.rows).toEqual([
+          { version_no: 1, name: null },
+          { version_no: 2, name: null },
+          { version_no: 3, name: "Sent to the principal" },
+        ]);
+        // A viewer never locks; a lapsed lock is anyone's who may edit.
+        await as(CNS);
+        expect(await hintFrom("select lock_document($1)", [doc])).toBe("documents_no_access");
+        await as(null);
+        await client.query("update workspace_documents set locked_until = now() - interval '1 minute' where id = $1", [doc]);
+        await as(TPRI);
+        expect(await hintFrom("select lock_document($1)", [doc])).toBe("no error");
+        // Letting go is the holder's alone.
+        await as(TSEC);
+        await client.query("select unlock_document($1)", [doc]);
+        await as(TPRI);
+        expect(one(await client.query<{ b: string }>("select locked_by::text as b from workspace_documents where id = $1", [doc])).b).toBe(TPRI);
+        // Unsharing someone takes their lock with them.
+        await client.query("select share_document($1, $2, 'edit')", [doc, TSEC]);
+        await as(TSEC);
+        await client.query("select lock_document($1, true)", [doc]);
+        await as(TPRI);
+        await client.query("select unshare_document($1, $2)", [doc, TSEC]);
+        expect(one(await client.query<{ b: string | null }>("select locked_by::text as b from workspace_documents where id = $1", [doc])).b).toBeNull();
+      });
+    });
+
+    it("comments sit beside the document; renaming needs edit; delete and restore are the owner's, and the clock empties the Deleted list after 30 days", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const doc = await newDoc();
+        await client.query("select share_document($1, $2, 'view')", [doc, TSEC]);
+        await client.query("select share_document($1, $2, 'view')", [doc, CNS]);
+        const COMMENT = "select comment_on_document($1, $2, $3::jsonb, $4) as id";
+        const ownComment = one(await client.query<{ id: string }>(COMMENT, [doc, "Check the date", '{"block":"p1"}', null])).id;
+        await as(TSEC);
+        const theirs = one(await client.query<{ id: string }>(COMMENT, [doc, "Is it the 14th?", '{"block":"p1","quote":"14 November"}', null])).id;
+        const reply = one(await client.query<{ id: string }>(COMMENT, [doc, "Yes", "{}", theirs])).id;
+        expect(await hintFrom(COMMENT, [doc, "A reply to a reply", "{}", reply])).toBe("documents_comment");
+        expect(await hintFrom(COMMENT, [doc, "   ", "{}", null])).toBe("documents_comment");
+        expect(await hintFrom(COMMENT, [doc, "x".repeat(2001), "{}", null])).toBe("documents_comment");
+        expect(await hintFrom(COMMENT, [doc, "Anchored", "[]", null])).toBe("documents_comment");
+        expect((await client.query("select id from document_comments where document_id = $1", [doc])).rowCount).toBe(3);
+        // A comment's author resolves it; so does anyone who may edit; a viewer does not resolve another's.
+        expect(await hintFrom("select resolve_comment($1)", [theirs])).toBe("no error");
+        await as(CNS);
+        expect(await hintFrom("select resolve_comment($1)", [ownComment])).toBe("documents_no_access");
+        expect(await hintFrom("select rename_document($1, 'Mine now')", [doc])).toBe("documents_no_access");
+        await as(TPRI);
+        expect(await hintFrom("select resolve_comment($1)", [ownComment])).toBe("no error");
+        expect(await hintFrom("select rename_document($1, '  ')", [doc])).toBe("documents_title");
+        expect(await hintFrom("select rename_document($1, ' Annual day, final ')", [doc])).toBe("no error");
+        // Deleting is the owner's; the document stays readable in the Deleted list, and nothing changes it there.
+        await as(TSEC);
+        expect(await hintFrom("select delete_document($1)", [doc])).toBe("documents_no_access");
+        await as(TPRI);
+        expect(await hintFrom("select delete_document($1)", [doc])).toBe("no error");
+        expect(await hintFrom("select lock_document($1)", [doc])).toBe("documents_deleted");
+        expect(await hintFrom(COMMENT, [doc, "Too late", "{}", null])).toBe("documents_deleted");
+        await as(TSEC);
+        expect(await docsSeen()).toEqual([doc]);
+        expect(await hintFrom("select restore_document($1)", [doc])).toBe("documents_no_access");
+        await as(TPRI);
+        expect(await hintFrom("select restore_document($1)", [doc])).toBe("no error");
+        // The clock removes documents deleted more than 30 days ago, except one an issue came from.
+        const old = await newDoc("Old");
+        const recent = await newDoc("Recent");
+        const issuedFrom = await newDoc("Issued from");
+        // The principal issues from a document only once it is shared with them.
+        await as(null);
+        await prefix();
+        await as(P1);
+        expect(await hintFrom(START, [S1, "circular", "Annual day", null, null, issuedFrom, null, sha(randomUUID())])).toBe("documents_issue");
+        await as(TPRI);
+        await client.query("select share_document($1, $2, 'view')", [issuedFrom, P1]);
+        await as(P1);
+        const issue = one(
+          await client.query<{ id: string }>(START, [S1, "circular", "Annual day", null, null, issuedFrom, null, sha(randomUUID())]),
+        ).id;
+        expect(issue).toBeTruthy();
+        await as(null);
+        await client.query(
+          `update workspace_documents set deleted_at = now() - case when id = $2 then interval '29 days' else interval '31 days' end, deleted_by = $4
+            where id in ($1, $2, $3)`,
+          [old, recent, issuedFrom, TPRI],
+        );
+        expect(one(await client.query<{ n: number }>("select documents_purge_deleted() as n")).n).toBe(1);
+        expect((await client.query("select id from workspace_documents where id = $1", [old])).rowCount).toBe(0);
+        expect((await client.query("select id from document_versions where document_id = $1", [old])).rowCount).toBe(0);
+        expect((await client.query("select id from workspace_documents where id in ($1, $2)", [recent, issuedFrom])).rowCount).toBe(2);
+      });
+    });
+
+    it("an upload is recorded from the bucket at the person's own path, once, and read by its uploader and through what refers to it", async () => {
+      await inTx(async (as) => {
+        const fid = randomUUID();
+        const RECORD = "select record_upload($1, $2, $3, $4) as id";
+        await as(TPRI);
+        expect(await hintFrom(RECORD, [S1, fid, "Plan.pdf", sha("plan")])).toBe("documents_file");
+        await as(null);
+        await putObject(`${S1}/uploads/${TPRI}/${fid}.pdf`, "application/pdf", 120000);
+        const big = randomUUID();
+        await putObject(`${S1}/uploads/${TPRI}/${big}.pdf`, "application/pdf", 26214401);
+        await as(TSEC);
+        // Another person's path is not theirs to record.
+        expect(await hintFrom(RECORD, [S1, fid, "Plan.pdf", sha("plan")])).toBe("documents_file");
+        await as(P2);
+        expect(await hintFrom(RECORD, [S1, fid, "Plan.pdf", sha("plan")])).toBe("documents_not_staff");
+        await as(TPRI);
+        expect(await hintFrom(RECORD, [S1, big, "Huge.pdf", sha("huge")])).toBe("documents_file");
+        expect(one(await client.query<{ id: string }>(RECORD, [S1, fid, " Plan.pdf ", sha("plan")])).id).toBe(fid);
+        expect(one(await client.query<{ id: string }>(RECORD, [S1, fid, "Plan.pdf", sha("plan")])).id).toBe(fid);
+        const row = one(
+          await client.query<{ storage_path: string; content_type: string; size_bytes: string; original_name: string }>(
+            "select storage_path, content_type, size_bytes::text, original_name from files where id = $1",
+            [fid],
+          ),
+        );
+        expect(row).toEqual({ storage_path: `${S1}/uploads/${TPRI}/${fid}.pdf`, content_type: "application/pdf", size_bytes: "120000", original_name: "Plan.pdf" });
+        // Only the uploader's own file goes into their Workspace.
+        await as(TSEC);
+        expect((await client.query("select id from files where id = $1", [fid])).rowCount).toBe(0);
+        expect(await hintFrom("select create_document($1, 'upload', 'Plan', null, $2)", [S1, fid])).toBe("documents_file");
+        await as(TPRI);
+        const up = one(await client.query<{ id: string }>("select create_document($1, 'upload', 'Plan', null, $2) as id", [S1, fid])).id;
+        expect(await hintFrom("select lock_document($1)", [up])).toBe("documents_kind");
+        expect((await client.query("select id from document_versions where document_id = $1", [up])).rowCount).toBe(0);
+        await client.query("select share_document($1, $2, 'view')", [up, TSEC]);
+        await as(TSEC);
+        expect((await client.query("select id from files where id = $1", [fid])).rowCount).toBe(1);
+        for (const uid of [P1, ADM, P2, GPAR]) {
+          await as(uid);
+          expect((await client.query("select id from files where id = $1", [fid])).rowCount, uid).toBe(0);
+        }
+      });
+    });
+
+    it("the admin sets the school's look and its layouts; staff read the settings and the active layouts only", async () => {
+      await inTx(async (as) => {
+        const SETTINGS = "select set_document_settings($1, $2, $3, $4, $5::jsonb)";
+        await as(P1);
+        expect(await hintFrom(SETTINGS, [S1, "NGPS", "tinos", null, "{}"])).toBe("documents_not_admin");
+        await as(ADM);
+        expect(await hintFrom(SETTINGS, [S1, "ngps", "tinos", null, "{}"])).toBe("documents_settings");
+        expect(await hintFrom(SETTINGS, [S1, "NGPS", null, null, "{}"])).toBe("documents_settings");
+        expect(await hintFrom(SETTINGS, [S1, "NGPS", "comic", null, "{}"])).toBe("documents_settings");
+        await as(null);
+        const pdf = await serverFile("application/pdf");
+        const png = await serverFile("image/png");
+        await as(ADM);
+        expect(await hintFrom(SETTINGS, [S1, "NGPS", "tinos", pdf, "{}"])).toBe("documents_settings");
+        expect(await hintFrom(SETTINGS, [S1, "NGPS", "carlito", png, '{"lines":["NextGen Public School"]}'])).toBe("no error");
+        for (const [uid, n] of [[TPRI, 1], [OFF, 1], [P2, 0], [GPAR, 0]] as const) {
+          await as(uid);
+          expect((await client.query("select school_id from document_settings")).rowCount, uid).toBe(n);
+        }
+        // The school's logo is any staff member's to read; an example card is the admin's.
+        await as(TPRI);
+        expect((await client.query("select id from files where id = $1", [png])).rowCount).toBe(1);
+
+        const DRAFT = "select save_layout_draft($1, $2, $3, $4::jsonb, $5, $6, $7::jsonb, $8) as id";
+        const draft = (o: { kind?: string; name?: string; source?: string; example?: string | null; unplaced?: string; replaces?: string | null } = {}) => [
+          S1,
+          o.kind ?? "report_card",
+          o.name ?? "Holistic Progress Card, Classes 3 to 5",
+          JSON.stringify({ type: "layout", content: [] }),
+          o.source ?? "cbse_hpc",
+          o.example ?? null,
+          o.unplaced ?? "[]",
+          o.replaces ?? null,
+        ];
+        await as(P1);
+        expect(await hintFrom(DRAFT, draft())).toBe("documents_not_admin");
+        await as(ADM);
+        expect(await hintFrom(DRAFT, draft({ kind: "payslip" }))).toBe("documents_layout");
+        expect(await hintFrom(DRAFT, draft({ name: " " }))).toBe("documents_layout");
+        expect(await hintFrom(DRAFT, draft({ source: "example" }))).toBe("documents_layout");
+        expect(await hintFrom(DRAFT, draft({ source: "blank", example: pdf }))).toBe("documents_layout");
+        const first = one(await client.query<{ id: string }>(DRAFT, draft())).id;
+        const fromExample = one(
+          await client.query<{ id: string }>(DRAFT, draft({ name: "Our own card", source: "example", example: pdf, unplaced: '["Roll no."]' })),
+        ).id;
+        await as(TPRI);
+        expect((await client.query("select id from document_layouts")).rowCount).toBe(0);
+        await as(ADM);
+        expect((await client.query("select id from document_layouts")).rowCount).toBe(2);
+        // Nothing unplaced may be left at activation.
+        expect(await hintFrom("select activate_layout($1)", [fromExample])).toBe("documents_layout");
+        await client.query("select change_layout_draft($1, $2::jsonb, '[]'::jsonb)", [fromExample, JSON.stringify({ type: "layout", content: [1] })]);
+        expect(await hintFrom("select activate_layout($1)", [fromExample])).toBe("no error");
+        expect(await hintFrom("select activate_layout($1)", [first])).toBe("no error");
+        expect(await hintFrom("select change_layout_draft($1, '{}'::jsonb)", [first])).toBe("documents_layout");
+        // A new version of an active layout is a draft that replaces it; activating it retires the old one.
+        const second = one(await client.query<{ id: string }>(DRAFT, draft({ replaces: first }))).id;
+        expect(await hintFrom(DRAFT, draft({ kind: "certificate", replaces: first }))).toBe("documents_layout");
+        await client.query("select activate_layout($1)", [second]);
+        const states = await client.query<{ id: string; status: string }>(
+          "select id, status from document_layouts where id in ($1, $2) order by status",
+          [first, second],
+        );
+        expect(states.rows).toEqual([
+          { id: second, status: "active" },
+          { id: first, status: "retired" },
+        ]);
+        await as(TPRI);
+        expect((await client.query<{ id: string }>("select id from document_layouts order by id")).rows.map((r) => r.id).sort()).toEqual(
+          [second, fromExample].sort(),
+        );
+        // The example card itself is the admin's to read.
+        expect((await client.query("select id from files where id = $1", [pdf])).rowCount).toBe(0);
+        await as(ADM);
+        expect((await client.query("select id from files where id = $1", [pdf])).rowCount).toBe(1);
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect((await client.query("select id from document_layouts")).rowCount, uid).toBe(0);
+        }
+        // The prefix is fixed once anything has been issued with it.
+        await as(P1);
+        await start();
+        await as(ADM);
+        expect(await hintFrom(SETTINGS, [S1, "NGPS2", "carlito", png, "{}"])).toBe("documents_settings");
+        expect(await hintFrom(SETTINGS, [S1, "NGPS", "arimo", png, "{}"])).toBe("no error");
+      });
+    });
+
+    it("Issue numbers documents without gaps, by whoever may issue, and freezes them", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        expect(await startHint()).toBe("documents_no_prefix");
+        await as(null);
+        await prefix();
+        // A Teacher, the office and another school's principal do not issue.
+        for (const uid of [TPRI, OFF, P2, GPAR]) {
+          await as(uid);
+          expect(await startHint(), uid).toBe("documents_not_issuer");
+        }
+        await as(P1);
+        expect(await startHint({ student: null })).toBe("documents_kind");
+        expect(await startHint({ kind: "circular" })).toBe("documents_kind");
+        expect(await startHint({ kind: "payslip" })).toBe("documents_kind");
+        expect(await startHint({ title: " " })).toBe("documents_title");
+        expect(await startHint({ hash: "not-a-hash" })).toBe("documents_issue");
+        expect(await startHint({ student: s.stuS2 })).toBe("documents_not_issuer");
+        const today = one(await client.query<{ d: string }>("select ((now() at time zone 'Asia/Kolkata')::date)::text as d")).d;
+        const a = await start();
+        const b = await start({ student: s.stuSec });
+        const c = await start({ kind: "circular", student: null, title: "Annual day" });
+        expect([a.number, b.number, c.number]).toEqual(["NGPS/RC/2026-27/0001", "NGPS/RC/2026-27/0002", "NGPS/CR/2026-27/0001"]);
+        expect(a.issued_on).toBe(today);
+        // The admin issues too.
+        await as(ADM);
+        expect((await start({ kind: "letter", student: null, title: "Letter to the district" })).number).toBe("NGPS/LT/2026-27/0001");
+        await as(null);
+        const ledger = await client.query<{ n: number }>(
+          "select count(*)::int as n from events where school_id = $1 and action = 'document.issued'",
+          [S1],
+        );
+        expect(one(ledger).n).toBe(4);
+        // Who reads them: the child's details rule, the issuer, the admin, and every member of staff for the school's own.
+        const readable = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select id from issued_documents")).rows.map((r) => r.id);
+        };
+        expect((await readable(P1)).length).toBe(4);
+        expect((await readable(ADM)).length).toBe(4);
+        expect((await readable(TPRI)).sort()).toEqual(expect.arrayContaining([a.id, c.id]));
+        expect(await readable(TPRI)).not.toContain(b.id);
+        expect(await readable(TSEC)).toContain(b.id);
+        expect(await readable(TSEC)).not.toContain(a.id);
+        expect(await readable(P2)).toEqual([]);
+        expect(await readable(GPAR)).toEqual([]);
+        // Frozen: nothing changes and nothing is deleted, even on the owner's connection; the PDF is filed once, and only a PDF.
+        await as(null);
+        expect((await attempt("update issued_documents set number = 'X' where id = $1", [a.id]))?.hint).toBe("documents_issue");
+        expect((await attempt("delete from issued_documents where id = $1", [a.id]))?.hint).toBe("documents_issue");
+        const png = await serverFile("image/png");
+        expect((await attempt("select finish_issue($1, $2)", [a.id, png]))?.hint).toBe("documents_issue");
+        await print(a.id);
+        expect((await attempt("select finish_issue($1, $2)", [a.id, await serverFile()]))?.hint).toBe("documents_issue");
+        expect((await attempt("update issued_documents set printed_at = now() - interval '1 day' where id = $1", [a.id]))?.hint).toBe(
+          "documents_issue",
+        );
+      });
+    });
+
+    it("the verification read is the server's alone, answers only once printed, and says when a correction replaced it; nothing about a child", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const verify = async (code: string) => {
+          await as(null);
+          await client.query("set local role service_role");
+          const r = await client.query("select * from verify_document($1)", [code]);
+          await client.query("reset role");
+          return r;
+        };
+        await as(P1);
+        const a = await start({ code: "first-code-1234" });
+        expect((await verify("first-code-1234")).rowCount).toBe(0);
+        await print(a.id);
+        const valid = await verify("first-code-1234");
+        expect(valid.fields.map((f) => f.name)).toEqual(["school_name", "kind", "number", "issued_on", "status", "replaced_by"]);
+        expect(one(valid)).toMatchObject({ school_name: "School One", kind: "report_card", number: "NGPS/RC/2026-27/0001", status: "valid", replaced_by: null });
+        expect((await verify("wrong-code-1234")).rowCount).toBe(0);
+        expect((await verify("short")).rowCount).toBe(0);
+        // A correction is a new issue naming the old; the old reads "replaced" once the new one is printed.
+        await as(P1);
+        expect(await startHint({ replaces: a.id, student: s.stuSec })).toBe("documents_issue");
+        const fix = await start({ replaces: a.id, code: "second-code-1234" });
+        expect(fix.number).toBe("NGPS/RC/2026-27/0002");
+        expect(await startHint({ replaces: a.id })).toBe("documents_issue");
+        expect(one(await verify("first-code-1234")).status).toBe("valid");
+        await print(fix.id);
+        expect(one(await verify("first-code-1234"))).toMatchObject({ status: "replaced", replaced_by: "NGPS/RC/2026-27/0002" });
+        expect(one(await verify("second-code-1234")).status).toBe("valid");
+        // Only Rahat's server calls it: neither a signed-in person nor anon.
+        await as(TPRI);
+        expect((await attempt("select * from verify_document('first-code-1234')"))?.code).toBe("42501");
+        await as(null);
+        await client.query("set local role anon");
+        expect((await attempt("select * from verify_document('first-code-1234')"))?.code).toBe("42501");
+        await client.query("reset role");
+      });
+    });
+
+    it("Send to the principal is the Class teacher's; release after the PTM shows a printed card to the confirmed family", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await makeClassTeacher(TPRI, s.secPriA);
+        const SEND = "select send_for_issue($1, 'report_card', $2, $3) as id";
+        await as(TSEC);
+        expect(await hintFrom(SEND, [s.secPriA, "Report cards for 3-A", null])).toBe("documents_not_class_teacher");
+        await as(TPRI);
+        const req = one(await client.query<{ id: string }>(SEND, [s.secPriA, "Report cards for 3-A", null])).id;
+        expect(one(await client.query<{ id: string }>(SEND, [s.secPriA, "Report cards for 3-A, Term 1", "All 32 checked"])).id).toBe(req);
+        for (const [uid, n] of [[TPRI, 1], [P1, 1], [ADM, 1], [TSEC, 0], [OFF, 0], [P2, 0], [GPAR, 0]] as const) {
+          await as(uid);
+          expect((await client.query("select id from issue_requests")).rowCount, uid).toBe(n);
+        }
+        await as(TSEC);
+        expect(await hintFrom("select close_issue_request($1)", [req])).toBe("documents_not_issuer");
+        await as(P1);
+        expect(await hintFrom("select close_issue_request($1)", [req])).toBe("no error");
+        await as(TPRI);
+        expect(one(await client.query<{ id: string }>(SEND, [s.secPriA, "Report cards for 3-A, again", null])).id).not.toBe(req);
+
+        // The principal issues 3-A's card for stuPriA and 7-A's for stuSec; one more for stuPriA stays unprinted.
+        await as(P1);
+        const card = await start();
+        const other = await start({ student: s.stuSec });
+        const unprinted = await start({ title: "Report card, Term 2" });
+        await as(null);
+        await print(card.id);
+        await print(other.id);
+        const parentSees = async (uid: string, student: string) => {
+          await as(uid);
+          return client.query<{ number: string; storage_path: string; replaced: boolean }>(
+            "select number, storage_path, replaced from parent_child_documents($1)",
+            [student],
+          );
+        };
+        expect((await parentSees(GPAR, s.stuPriA)).rowCount).toBe(0);
+        await as(TSEC);
+        expect(await hintFrom("select release_section_report_cards($1)", [s.secPriA])).toBe("documents_not_class_teacher");
+        await as(TPRI);
+        expect(one(await client.query<{ n: number }>("select release_section_report_cards($1) as n", [s.secPriA])).n).toBe(1);
+        expect(one(await client.query<{ n: number }>("select release_section_report_cards($1) as n", [s.secPriA])).n).toBe(0);
+        const seen = await parentSees(GPAR, s.stuPriA);
+        expect(seen.rows).toEqual([{ number: card.number, storage_path: expect.stringMatching(new RegExp(`^${S1}/issued/`)), replaced: false }]);
+        // Another child's family, an unconfirmed link, and a child of a Section not released see nothing.
+        expect((await parentSees(GPAR, s.stuSec)).rowCount).toBe(0);
+        expect((await parentSees(GPAR3, s.stuSec)).rowCount).toBe(0);
+        expect((await parentSees(GPAR2, s.stuPriA)).rowCount).toBe(0);
+        await as(null);
+        const flags = await client.query<{ id: string; released: boolean }>(
+          "select id, family_visible_from is not null as released from issued_documents where id in ($1, $2, $3) order by number",
+          [card.id, other.id, unprinted.id],
+        );
+        expect(Object.fromEntries(flags.rows.map((r) => [r.id, r.released]))).toEqual({ [card.id]: true, [other.id]: false, [unprinted.id]: false });
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from events where action = 'report_cards.released' and entity_id = $1", [s.secPriA])).n).toBe(1);
+        // Released once, for good.
+        expect((await attempt("update issued_documents set family_visible_from = null where id = $1", [card.id]))?.hint).toBe("documents_issue");
+      });
+    });
+
+    it("the admin hands a leaver's documents to a member of current staff", async () => {
+      await inTx(async (as) => {
+        await as(TSEC);
+        const one1 = await newDoc("Science fair");
+        const two = await newDoc("Lab rota");
+        await client.query("select share_document($1, $2, 'edit')", [two, TPRI]);
+        const HAND = "select hand_over_documents($1, $2, $3) as n";
+        await as(ADM);
+        expect(await hintFrom(HAND, [S1, TSEC, TPRI])).toBe("documents_share");
+        await as(null);
+        await leaves(TSEC);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, TSEC, TPRI])).toBe("documents_not_admin");
+        await as(ADM);
+        expect(await hintFrom(HAND, [S1, TSEC, P2])).toBe("documents_share");
+        expect(one(await client.query<{ n: number }>(HAND, [S1, TSEC, TPRI])).n).toBe(2);
+        await as(TPRI);
+        expect(await access(one1)).toBe("own");
+        expect(await access(two)).toBe("own");
+        expect((await client.query("select user_id from document_shares where document_id = $1", [two])).rowCount).toBe(0);
+      });
+    });
+
+    it("an upload nothing refers to is erased by the clock 30 days after it arrived, its record kept; never an issued PDF, an example card or the logo", async () => {
+      await inTx(async (as) => {
+        const RECORD = "select record_upload($1, $2, $3, $4) as id";
+        const upload = async (uid: string, type: string, ext: string) => {
+          const id = randomUUID();
+          await as(null);
+          await putObject(`${S1}/uploads/${uid}/${id}.${ext}`, type, 1000);
+          await as(uid);
+          await client.query(RECORD, [S1, id, `file.${ext}`, sha(id)]);
+          return id;
+        };
+        const gone = await upload(TPRI, "application/pdf", "pdf"); // its document leaves the Deleted list
+        const kept = await upload(TPRI, "application/pdf", "pdf"); // its document stays
+        const fresh = await upload(TPRI, "text/plain", "txt"); // never used, uploaded today
+        const stray = await upload(TPRI, "text/plain", "txt"); // never used, uploaded long ago
+        const logo = await upload(ADM, "image/png", "png");
+        const example = await upload(ADM, "application/pdf", "pdf");
+        await as(TPRI);
+        const goneDoc = one(await client.query<{ id: string }>("select create_document($1, 'upload', 'Old plan', null, $2) as id", [S1, gone])).id;
+        await client.query("select create_document($1, 'upload', 'Plan', null, $2)", [S1, kept]);
+        await client.query("select delete_document($1)", [goneDoc]);
+        await as(ADM);
+        await client.query("select set_document_settings($1, 'NGPS', 'tinos', $2, '{}'::jsonb)", [S1, logo]);
+        await client.query("select save_layout_draft($1, 'report_card', 'Our card', '{}'::jsonb, 'example', $2)", [S1, example]);
+        await as(null);
+        const pdf = await serverFile();
+        await as(P1);
+        const issue = await start();
+        await as(null);
+        await client.query("select finish_issue($1, $2)", [issue.id, pdf]);
+        await client.query("update files set uploaded_at = now() - interval '40 days' where id <> $1", [fresh]);
+        await client.query("update workspace_documents set deleted_at = now() - interval '31 days' where id = $1", [goneDoc]);
+        expect(one(await client.query<{ n: number }>("select documents_purge_deleted() as n")).n).toBe(1);
+        const claim = async () =>
+          (await client.query<{ file_id: string }>("select file_id from documents_claim_unused_uploads()")).rows.map((r) => r.file_id).sort();
+        // Only the two unused uploads; asked again before the bytes are confirmed gone, the same two.
+        expect(await claim()).toEqual([gone, stray].sort());
+        expect(await claim()).toEqual([gone, stray].sort());
+        // A claimed upload is read by nobody and goes into nothing again.
+        await as(TPRI);
+        expect((await client.query("select id from files where id = any($1)", [[gone, stray]])).rowCount).toBe(0);
+        expect((await client.query("select id from files where id = $1", [kept])).rowCount).toBe(1);
+        expect(await hintFrom("select create_document($1, 'upload', 'Again', null, $2)", [S1, stray])).toBe("documents_file");
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select documents_uploads_erased($1) as n", [[gone, stray, kept]])).n).toBe(2);
+        expect(await claim()).toEqual([]);
+        // The record stays, with its fingerprint.
+        const rows = await client.query<{ erased: boolean; sha256: string }>(
+          "select erased_at is not null as erased, sha256 from files where id = $1",
+          [gone],
+        );
+        expect(one(rows)).toEqual({ erased: true, sha256: sha(gone) });
+        // Nothing but an upload is ever claimed, even by hand on the owner's connection.
+        expect((await attempt("update files set erasing_since = now() where id = $1", [pdf]))?.code).toBe("23514");
+      });
+    });
+
+    it("the functions are signed-in only, the server's (the verification read among them) are the service role's, and the helpers are no one's", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      const signedIn = [
+        "document_access(uuid)",
+        "issued_document_readable(uuid)",
+        "file_readable(uuid)",
+        "parent_child_documents(uuid)",
+        "record_upload(uuid,uuid,text,text)",
+        "create_document(uuid,text,text,jsonb,uuid,boolean)",
+        "lock_document(uuid,boolean)",
+        "unlock_document(uuid)",
+        "save_document(uuid,integer,jsonb,text)",
+        "rename_document(uuid,text)",
+        "share_document(uuid,uuid,text)",
+        "unshare_document(uuid,uuid)",
+        "comment_on_document(uuid,text,jsonb,uuid)",
+        "resolve_comment(uuid)",
+        "delete_document(uuid)",
+        "restore_document(uuid)",
+        "hand_over_documents(uuid,uuid,uuid)",
+        "set_document_settings(uuid,text,text,uuid,jsonb)",
+        "save_layout_draft(uuid,text,text,jsonb,text,uuid,jsonb,uuid)",
+        "change_layout_draft(uuid,jsonb,jsonb)",
+        "activate_layout(uuid)",
+        "documents_may_issue(uuid,uuid)",
+        "start_issue(uuid,text,text,uuid,uuid,uuid,uuid,text)",
+        "send_for_issue(uuid,text,text,text)",
+        "close_issue_request(uuid)",
+        "release_section_report_cards(uuid)",
+      ];
+      const serverOnly = [
+        "record_server_file(uuid,uuid,text,text,bigint,text,text,uuid)",
+        "documents_purge_deleted(integer)",
+        "finish_issue(uuid,uuid)",
+        "verify_document(text)",
+        "documents_claim_unused_uploads(integer)",
+        "documents_uploads_erased(uuid[])",
+      ];
+      const noOnes = [
+        "documents_staff_check(uuid)",
+        "documents_kind_code(text)",
+        "documents_for_change(uuid,text)",
+        "documents_fingerprint(jsonb)",
+        "save_document_version_unchecked(uuid,uuid,jsonb,text,uuid)",
+        "documents_layout_body_ok(jsonb,jsonb)",
+        "documents_file_in_use(uuid)",
+        "issued_documents_guard()",
+      ];
+      for (const fn of signedIn) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of serverOnly) {
+        expect(await can("service_role", fn), fn).toBe(true);
+        expect(await can("authenticated", fn), fn).toBe(false);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of noOnes) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+      const bucket = one(
+        await client.query<{ public: boolean; file_size_limit: string }>(
+          "select public, file_size_limit::text from storage.buckets where id = 'workspace-files'",
+        ),
+      );
+      expect(bucket).toEqual({ public: false, file_size_limit: "26214400" });
+    });
+  });
 
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
