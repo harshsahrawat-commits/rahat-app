@@ -5,9 +5,11 @@
  * decision 3; the owner, 26 and 27 October 2026). The bell counts only what
  * is waiting; these items never add to it.
  *
- * WHAT IS IN IT: today, the children new to the person's classes
- * (./new-child-item.ts). Marks, remarks and notices add theirs later, each as
- * this one kind of item.
+ * WHAT IS IN IT: each source makes this one kind of item; the staff list's
+ * sources are named in app/[school]/information.ts (among them the children
+ * new to the person's classes, ./new-child-item.ts, and a colleague's new
+ * note on a child's record, ./note-item.ts), and the parent's in
+ * lib/parent/waiting.ts.
  *
  * HOW LONG (Q4, option (a), 27 October 2026): an item stays 30 days or until
  * the person clears it. A cleared item is remembered by its key in

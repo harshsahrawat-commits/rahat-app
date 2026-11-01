@@ -21,6 +21,7 @@
  * children".
  */
 
+import { cache } from "react";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { sectionLabel } from "@/lib/school/labels";
@@ -114,14 +115,27 @@ export async function inSlices<T>(ids: readonly string[], read: (slice: string[]
   return out;
 }
 
-export async function readNewInMyClasses(
+/** The person's classes today: the Sections they are Class teacher of, and the teaching groups they teach. */
+export type MyClasses = { classSections: ReadonlySet<string>; groups: string[] };
+
+/** A dated row held today: started, and not ended before today (valid_to is the last day). */
+export const heldToday = (today: string) => `valid_to.is.null,valid_to.gte.${today}`;
+
+/**
+ * The Sections the person is Class teacher of today and the teaching groups
+ * they teach today, from their own dated assignments. Also what tells them
+ * of a new note on a child's record (lib/memory/new-notes.ts), so it is read
+ * once per request for both (React's cache, by the same client and words).
+ */
+export function readMyClasses(
   supabase: ServerSupabase,
   { schoolId, staffId, today }: { schoolId: string; staffId: string; today: string },
-): Promise<NewChild[]> {
-  // Held today: started, and not ended before today (valid_to is the last day).
-  const currentToday = `valid_to.is.null,valid_to.gte.${today}`;
-  const since = newSince(today);
+): Promise<MyClasses> {
+  return myClassesOnce(supabase, schoolId, staffId, today);
+}
 
+const myClassesOnce = cache(async (supabase: ServerSupabase, schoolId: string, staffId: string, today: string): Promise<MyClasses> => {
+  const currentToday = heldToday(today);
   const [responsibilities, teaching] = await Promise.all([
     supabase
       .from("responsibility_assignments")
@@ -143,6 +157,16 @@ export async function readNewInMyClasses(
     (readData(responsibilities) ?? []).map((r) => r.section_id).filter((id): id is string => id !== null),
   );
   const groups = [...new Set((readData(teaching) ?? []).map((t) => t.teaching_group_id))];
+  return { classSections, groups };
+});
+
+export async function readNewInMyClasses(
+  supabase: ServerSupabase,
+  { schoolId, staffId, today }: { schoolId: string; staffId: string; today: string },
+): Promise<NewChild[]> {
+  const currentToday = heldToday(today);
+  const since = newSince(today);
+  const { classSections, groups } = await readMyClasses(supabase, { schoolId, staffId, today });
 
   // The children of the person's groups whose membership began in the 30 days:
   // a child joining a Section joins its groups the same day.
