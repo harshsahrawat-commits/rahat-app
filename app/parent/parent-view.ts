@@ -261,6 +261,7 @@ export type ParentPlace =
   | { kind: "notices" }
   | { kind: "guide" }
   | { kind: "calendar" }
+  | { kind: "memory" }
   | { kind: "me" };
 
 /**
@@ -275,6 +276,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === GUIDE_PATH) return { kind: "guide" };
   if (path === CALENDAR_PATH) return { kind: "calendar" };
   if (path === NOTICES_PATH || path.startsWith(`${NOTICES_PATH}/`)) return { kind: "notices" };
+  if (path === MEMORY_PATH) return { kind: "memory" };
   if (path === "/parent/me") return { kind: "me" };
   const child = /^\/parent\/children\/([^/]+)$/.exec(path);
   if (child) {
@@ -391,4 +393,7 @@ export const CALENDAR_PATH = "/parent/calendar";
 
 /** The family's notices from the last year (#448). */
 export const NOTICES_PATH = "/parent/notices";
+
+/** My memory, the parent's own notes (the memory plan, pull request 5). */
+export const MEMORY_PATH = "/parent/memory";
 

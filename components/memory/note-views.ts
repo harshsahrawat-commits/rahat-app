@@ -1,7 +1,8 @@
 /**
  * The notes about a child or an application, as their reader sees them
  * (the memory plan, pull request 6): the rows memory_about and
- * application_notes answer, put into words for NoteItem.
+ * application_notes answer, put into words for NoteItem. My memory (pull
+ * request 5) puts its rows into the same shape (components/memory/my-memory.ts).
  * Dates are in words ("Thursday, 29 October 2026"); the day a note was
  * written is India's day.
  */
@@ -46,7 +47,10 @@ const day = (iso: string) => dayWithWeekday(iso) ?? iso;
 export function noteView(row: NoteRow): NoteView {
   const notedOn = todayInIndia(new Date(row.noted_at));
   const written = row.corrected ? NOTES_COPY.corrected(day(notedOn)) : NOTES_COPY.noted(day(notedOn));
-  const parts = [row.on_record ? NOTES_COPY.by_writer(row.writer_name ?? "A colleague", written.charAt(0).toLowerCase() + written.slice(1)) : written];
+  // A note on record names its writer; on the writer's own list (My memory,
+  // which passes no name) it needs none.
+  const writer = row.on_record ? (row.writer_name ?? (row.mine ? null : "A colleague")) : null;
+  const parts = [writer ? NOTES_COPY.by_writer(writer, written.charAt(0).toLowerCase() + written.slice(1)) : written];
   if (row.about_on !== notedOn) parts[0] += `, ${NOTES_COPY.about(day(row.about_on))}`;
   if (row.until_on) parts.push(NOTES_COPY.closedFrom(day(row.until_on)));
   const promise =

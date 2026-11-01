@@ -62,6 +62,7 @@ export type MenuPlace =
   | "calendar"
   | "admissions"
   | "setUp"
+  | "memory"
   | "me";
 
 /**
@@ -82,6 +83,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("calendar")) return "calendar";
   if (under("admissions")) return "admissions";
   if (under("admin")) return "setUp";
+  if (under("memory")) return "memory";
   if (under("me")) return "me";
   return null;
 }
@@ -110,7 +112,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * megaphone, added with notices on 29 October 2026, calls out; Your Class's
  * cap tips and Marks' pen writes, added with marks on 30 October 2026;
  * Remarks' speech bubble nods, added with remarks the same day; and the
- * School calendar's page turns, added with the calendar the same day. Once,
+ * School calendar's page turns, added with the calendar the same day; and
+ * My memory's book lifts, added with memory on 1 November 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -125,6 +128,7 @@ export const ICON_MOVES = {
   page: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:rotate-6",
   turn: "motion-safe:group-hover/row:rotate-90",
   grow: "motion-safe:group-hover/row:scale-112",
+  lift: "motion-safe:group-hover/row:-translate-y-[2px] motion-safe:group-hover/row:scale-110",
   slide: "motion-safe:group-hover/row:translate-x-1",
 } as const;
 
