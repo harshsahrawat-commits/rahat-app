@@ -17,6 +17,7 @@ import {
   PAGE_SIZE,
   preferences,
   readFilter,
+  searchPool,
   type DiaryRow,
   type MemoryFilter,
   type MemoryItem,
@@ -139,8 +140,9 @@ export default async function MyMemoryPage({
   }));
 
   const items = memoryItems(diary, record, terms.Section);
-  const kept = filterItems(items, filter);
   const ways = preferences(diary, terms.Section);
+  // A search reaches the preferences too; the cards keep them on their own card.
+  const kept = filterItems(mode === "search" ? searchPool(items, ways) : items, filter);
   const promises = comingUp(diary, today);
   const isAdmin = isAdminRole(actor.role);
   const filtered = filter.words !== "" || filter.about !== "" || filter.closed;

@@ -87,6 +87,27 @@ describe("parentCards", () => {
     expect(cards[1]!.empty).toBe("Nothing noted yet.");
   });
 
+  it("keeps a card whose notes are all no longer true, with its link to them", () => {
+    const closedOnly = parentMemory([
+      row({ entry_id: "k1", student_id: "s2", child_name: "Kabir Sharma", until_on: "2026-10-30" }),
+      row({ entry_id: "k2", student_id: "s2", child_name: "Kabir Sharma", until_on: "2026-10-29" }),
+      row({ entry_id: "old", until_on: "2026-10-30" }),
+      row({ entry_id: "gone", child_masked: true, until_on: "2026-10-30" }),
+      row({ entry_id: "left", student_id: "s9", child_name: "Meera Sharma", until_on: "2026-10-30" }),
+    ]);
+    const cards = parentCards(closedOnly, children);
+    expect(cards.map((c) => [c.key, c.heading, c.sub, c.entries.length, c.link?.text ?? null, c.empty])).toEqual([
+      ["child:s1", "Riya Sharma", "4-A", 0, null, "Nothing noted yet."],
+      ["child:s2", "Kabir Sharma", "", 0, "See the 2 notes that are no longer true", "Nothing here is still true."],
+      ["child:s9", "Meera Sharma", "", 0, "See the 1 note that is no longer true", "Nothing here is still true."],
+      ["masked", "Children no longer linked to you", "", 0, "See the 1 note that is no longer true", "Nothing here is still true."],
+      ["none", "Not about a child", "", 0, "See the 1 note that is no longer true", "Nothing here is still true."],
+      ["ways", "What I prefer", "", 0, "Add one", "Nothing here yet."],
+    ]);
+    expect(parentCardNotes(closedOnly, "child:s2").closed.map((n) => n.view.entryId)).toEqual(["k1", "k2"]);
+    expect(parentCardHeading("child:s9", closedOnly, children)).toBe("Meera Sharma");
+  });
+
   it("opens one card's whole list, with what is no longer true apart", () => {
     const list = parentCardNotes(m, "child:s1");
     expect(list.notes.map((n) => n.view.entryId)).toEqual(["r1", "r2", "r3"]);

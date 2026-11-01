@@ -14936,13 +14936,13 @@
     {
      "kind": "link",
      "computed": "${filterHref(base, { ...filter, shown: filter.shown + PAGE_SIZE })}#your-notes",
-     "at": "app/[school]/memory/page.tsx:288",
+     "at": "app/[school]/memory/page.tsx:290",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${filterHref(more.base, { ...more.filter, shown: more.filter.shown + PAGE_SIZE })}#your-notes",
-     "at": "app/[school]/memory/page.tsx:343",
+     "at": "app/[school]/memory/page.tsx:345",
      "from": "screen"
     },
     {
@@ -15190,22 +15190,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/memory/page.tsx:73",
+     "at": "app/[school]/memory/page.tsx:74",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/memory/page.tsx:83",
+     "at": "app/[school]/memory/page.tsx:84",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/memory/page.tsx:72",
+     "at": "app/[school]/memory/page.tsx:73",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/memory/page.tsx:145",
+     "at": "app/[school]/memory/page.tsx:147",
      "from": "screen"
     },
     {
@@ -18881,7 +18881,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:223",
+     "at": "app/[school]/students/[studentId]/page.tsx:227",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -19126,27 +19126,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:121",
+     "at": "app/[school]/students/[studentId]/page.tsx:124",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:123",
+     "at": "app/[school]/students/[studentId]/page.tsx:126",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:135",
+     "at": "app/[school]/students/[studentId]/page.tsx:138",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:122",
+     "at": "app/[school]/students/[studentId]/page.tsx:125",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:137",
+     "at": "app/[school]/students/[studentId]/page.tsx:140",
      "from": "screen"
     },
     {

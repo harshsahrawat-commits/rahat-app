@@ -15,7 +15,8 @@
  *   child's page, where every note about the child is, or the card's whole
  *   list on this page (?about=), where each can be corrected, closed, done
  *   or deleted.
- * - Words to find (?q=) show every entry holding them, as one list.
+ * - Words to find (?q=) show every entry holding them, as one list, the
+ *   preferences among them (searchPool).
  *
  * The filter (the words, the card, and whether to show what is no longer
  * true) travels in the address, so it works without the browser running
@@ -123,7 +124,8 @@ export function diaryItem(row: DiaryRow, sectionWord: string): MemoryItem {
   const view = noteView({ ...row, on_record: false, mine: true, writer_name: null });
   return {
     view,
-    heading: aboutDiary(row, sectionWord),
+    // A preference is about how the person works, so a search names it so.
+    heading: row.kind === "preference" ? COPY.howIWork : aboutDiary(row, sectionWord),
     readers: COPY.onlyYou,
     card: diaryCard(row),
     // A preference's card says who reads it once, above them all.
@@ -171,13 +173,25 @@ export function recordItem(row: OwnRecordRow): MemoryItem {
   };
 }
 
+const newestFirst = (a: MemoryItem, b: MemoryItem) =>
+  a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : a.view.entryId.localeCompare(b.view.entryId);
+
 /** Every note, promise and note on record, newest first; preferences are kept apart. */
 export function memoryItems(diary: readonly DiaryRow[], record: readonly OwnRecordRow[], sectionWord: string): MemoryItem[] {
   const items = [
     ...diary.filter((r) => r.kind !== "preference").map((r) => diaryItem(r, sectionWord)),
     ...record.map(recordItem),
   ];
-  return items.sort((a, b) => (a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : a.view.entryId.localeCompare(b.view.entryId)));
+  return items.sort(newestFirst);
+}
+
+/**
+ * What words to find are looked for in: every item and every preference,
+ * newest first. The preferences have a card of their own, but a search
+ * reaches them too, under "How I like to work".
+ */
+export function searchPool(items: readonly MemoryItem[], ways: { current: readonly MemoryItem[]; closed: readonly MemoryItem[] }): MemoryItem[] {
+  return [...items, ...ways.current, ...ways.closed].sort(newestFirst);
 }
 
 export type MemoryFilter = {

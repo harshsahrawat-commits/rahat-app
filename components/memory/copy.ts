@@ -91,6 +91,9 @@ export const CARD_COPY = {
   seeAllOrAdd: (n: number) => `See all ${n}, or add one`,
   linkLabel: (text: string, heading: string) => `${text}: ${heading}`,
   nothingYet: "Nothing noted yet.",
+  /** A card whose notes are all no longer true: they are still kept, behind its link. */
+  nothingTrue: "Nothing here is still true.",
+  seeClosed: (n: number) => (n === 1 ? "See the 1 note that is no longer true" : `See the ${n} notes that are no longer true`),
   back: "Back to all of My memory",
   nothingHere: "Nothing here now.",
 } as const;

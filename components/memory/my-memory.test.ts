@@ -10,6 +10,7 @@ import {
   PAGE_SIZE,
   preferences,
   readFilter,
+  searchPool,
   type DiaryRow,
   type OwnRecordRow,
 } from "./my-memory";
@@ -132,6 +133,26 @@ describe("the filter", () => {
     expect(ids({ words: "SLOWLY reads" })).toEqual(["aarav"]);
     // The words find the child's name too.
     expect(ids({ words: "priya" })).toEqual(["r1"]);
+  });
+
+  it("looks for the words in the preferences too, named as how the person likes to work", () => {
+    const ways = preferences(
+      [
+        diary({ entry_id: "calls", kind: "preference", body: "No calls before 9 am.", noted_at: "2026-10-31T06:00:00Z" }),
+        diary({ entry_id: "lunch", kind: "preference", body: "No calls at lunch.", until_on: "2026-10-30" }),
+      ],
+      "Section",
+    );
+    const pool = searchPool(items, ways);
+    const found = (f: Partial<ReturnType<typeof readFilter>>) =>
+      filterItems(pool, { ...readFilter({}), ...f }).map((i) => [i.view.entryId, i.heading]);
+    expect(found({ words: "calls" })).toEqual([["calls", "How I like to work"]]);
+    expect(found({ words: "calls", closed: true })).toEqual([
+      ["calls", "How I like to work"],
+      ["lunch", "How I like to work"],
+    ]);
+    // The cards keep the preferences on their own card: the items hold none.
+    expect(filterItems(items, { ...readFilter({}), words: "calls" })).toEqual([]);
   });
 
   it("writes the address back, leaving out what is as it starts", () => {

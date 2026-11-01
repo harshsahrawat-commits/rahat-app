@@ -85,36 +85,50 @@ export function parentCardHeading(key: string, memory: ParentMemory, children: r
  * The cards of one school's diary: a card for each of the parent's children
  * there, in the family list's order, even with nothing noted yet; then a
  * child they wrote about who is not among them, a child no longer linked,
- * what is about no child, and "What I prefer". A card counts what still
- * holds; its link opens its whole list in place, so it carries no address.
+ * what is about no child, and "What I prefer". A card counts and shows what
+ * still holds; its link opens its whole list in place, so it carries no
+ * address. A card whose notes are all no longer true keeps its link, to
+ * those notes, so nothing the parent wrote is out of reach.
  */
 export function parentCards(memory: ParentMemory, children: readonly { id: string; fullName: string; classLabel: string | null }[]): MemoryCard[] {
-  const groups = new Map<string, ParentNote[]>();
-  for (const n of memory.notes) {
-    const list = groups.get(n.card);
-    if (list) list.push(n);
-    else groups.set(n.card, [n]);
-  }
+  const group = (notes: readonly ParentNote[]) => {
+    const groups = new Map<string, ParentNote[]>();
+    for (const n of notes) {
+      const list = groups.get(n.card);
+      if (list) list.push(n);
+      else groups.set(n.card, [n]);
+    }
+    return groups;
+  };
+  const current = group(memory.notes);
+  const closed = group(memory.notesClosed);
   const card = (key: string, heading: string, sub: (n: number) => string): MemoryCard => {
-    const list = groups.get(key) ?? [];
+    const list = current.get(key) ?? [];
+    const gone = closed.get(key)?.length ?? 0;
     return {
       key,
       heading,
       sub: sub(list.length),
       entries: cardEntries(list, entryOf),
-      link: list.length > 0 ? { text: openText(list.length), href: null } : null,
-      empty: CARD_COPY.nothingYet,
+      link: list.length > 0 ? { text: openText(list.length), href: null } : gone > 0 ? { text: CARD_COPY.seeClosed(gone), href: null } : null,
+      empty: list.length === 0 && gone > 0 ? CARD_COPY.nothingTrue : CARD_COPY.nothingYet,
     };
   };
+  // A count only of what still holds, so a card of closed notes alone says none.
+  const count = (n: number) => (n === 0 ? "" : CARD_COPY.count(n));
   const listed = new Set(children.map((c) => `child:${c.id}`));
   const cards = children.map((c) =>
     card(`child:${c.id}`, c.fullName, (n) => (n === 0 ? (c.classLabel ?? "") : c.classLabel ? CARD_COPY.place(c.classLabel, n) : CARD_COPY.count(n))),
   );
-  for (const [key, list] of groups) {
-    if (key.startsWith("child:") && !listed.has(key)) cards.push(card(key, list[0]!.heading, CARD_COPY.count));
+  // Newest first, as the endpoint sends them: what still holds before what does not.
+  const others = new Map<string, string>();
+  for (const n of [...memory.notes, ...memory.notesClosed]) {
+    if (n.card.startsWith("child:") && !listed.has(n.card) && !others.has(n.card)) others.set(n.card, n.heading);
   }
-  if (groups.has("masked")) cards.push(card("masked", COPY.noLongerLinkedCard, CARD_COPY.count));
-  if (groups.has("none")) cards.push(card("none", COPY.notAboutChild, CARD_COPY.count));
+  for (const [key, heading] of others) cards.push(card(key, heading, count));
+  const holds = (key: string) => current.has(key) || closed.has(key);
+  if (holds("masked")) cards.push(card("masked", COPY.noLongerLinkedCard, count));
+  if (holds("none")) cards.push(card("none", COPY.notAboutChild, count));
   cards.push({
     key: "ways",
     heading: COPY.preferencesHeading,
