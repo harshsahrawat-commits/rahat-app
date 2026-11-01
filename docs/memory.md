@@ -47,9 +47,9 @@ Three kinds of remembered things, kept apart:
   By date). An entry can be corrected, marked no longer true, or deleted for
   good.
 - **The person's view of change.** Not a store but a view. On the home page,
-  "For your information" (staff) and "What changed" (parents) say what changed
-  since the person last looked; "Waiting for you" and the bell hold their
-  promises; each child's page has "What changed".
+  "For your information" says what changed since the person last looked, for
+  staff and parents alike; "Waiting for you" and the bell hold their promises;
+  each child's page on the staff side has "What changed".
 
 Rules every part obeys: memory never changes the register (a note may say the
 phone number changed; the record changes only on its screen); memory never
@@ -164,7 +164,8 @@ want of credit but cannot warn before it (#452).
   it that the reader may read.
 - **A child's page**: "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
-  record", "What changed" and "See … as of" a date.
+  record", "What changed" and "See … as of" a date. The admin sees only the
+  notes for the record, each with "Remove", and no note box.
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the
   same note box, for notes read by everyone who handles admissions.
 - **The home page and the bell**: a promise sits in "Waiting for you" and the
@@ -179,10 +180,13 @@ want of credit but cannot warn before it (#452).
 **Parents.**
 
 - **My memory** (`/parent/memory`, `app/parent/(family)/memory/page.tsx`): their
-  own notes and preferences, private to them (decision 5), in the same cards.
-- **What changed**: the home page's list for each child, including when the
+  own notes, a card per child, and their preferences under "What I prefer",
+  private to them (decision 5).
+- **For your information**: the list on the parent's home page and each child's
+  page, which the plan called the parent's "What changed", including when the
   child moved Section or the Section has a new Class teacher (the owner's answer
-  Q2 (a), `parent_child_changes`, `lib/waiting/child-changes.ts`).
+  Q2 (a), `parent_child_changes`, `lib/waiting/child-changes.ts`). Parents never
+  see the staff side's "What changed" or any note for the record.
 
 The words on these screens are in `components/memory/copy.ts`,
 `app/parent/copy.ts` and `lib/memory/words.ts`.
@@ -286,7 +290,7 @@ tests sit beside their files (`lib/memory/*.test.ts`,
 | 5 | Do parents write entries? | Yes: notes and preferences, on the parent side, private to them (15 October 2026) |
 | 6 | Promises with dates | Yes, a kind of diary entry, in "Waiting for you", the bell and My memory's Promises until Done (15 October 2026; placed on 30 October, #407) |
 | Q1 | Promises the person did not date themselves | Rahat picks them up from saved notes (30 October 2026); the note's sentence word for word, nothing added when unsure, measured first on made-up notes (1 November 2026) |
-| Q2 | Where "what changed" shows | No new block: "For your information" for staff, "What changed" for parents, including a child's move to another Section and a new Class teacher; the child's page keeps the dated story (30 October 2026) |
+| Q2 | Where "what changed" shows | No new block: "For your information", for staff and parents alike, including a child's move to another Section and a new Class teacher; the child's page keeps the dated story (30 October 2026) |
 | Q3 | Who is told of a new note for the record | The child's Class teacher and subject teachers, never the principal or vice principal (30 October 2026); Rahat choosing the audience note by note, and telling the parent, comes later (section 8) |
 | Q4 | The remarks panel | Shows the teacher's own notes about the child (30 October 2026) |
 | Q5 | What Supermemory learns | A page per person comes later (section 8); until then nothing it infers is shown (30 October 2026) |
