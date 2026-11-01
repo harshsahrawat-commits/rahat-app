@@ -13,6 +13,9 @@
  *
  * Only the places a person can use appear, as in the header before it; the
  * pages themselves still refuse whoever is not theirs.
+ *
+ * Under the places, the person's Quick links (components/app/QuickLinks.tsx;
+ * habits, the owner's Q2 a of 31 October 2026), so nothing above them moves.
  */
 
 import { usePathname } from "next/navigation";
@@ -30,7 +33,9 @@ import {
   Users,
 } from "lucide-react";
 import Bell, { type BellInformation, type BellList } from "./Bell";
+import type { QuickLink } from "@/lib/habits/quick-links";
 import MenuFrame, { MenuLink } from "./MenuFrame";
+import QuickLinks from "./QuickLinks";
 import { SIGN_OUT_COPY } from "./sign-out-copy";
 import { currentPlace, MENU_COPY } from "./side-menu";
 
@@ -38,6 +43,10 @@ type SideMenuProps = {
   /** The person's name (or, without one, their email or phone), above My details. */
   name: string;
   school: string;
+  /** The school's id, for the Quick links' changes. */
+  schoolId: string;
+  /** The person's Quick links (app/[school]/quick-links.ts); null when they could not be read, and the menu goes without. */
+  quickLinks: QuickLink[] | null;
   /** The school's admin: School set-up appears. */
   isAdmin: boolean;
   /** The admin, or someone who holds "admit children": Admissions appears (docs/admissions.md, step 6). */
@@ -67,6 +76,8 @@ type SideMenuProps = {
 export default function SideMenu({
   name,
   school,
+  schoolId,
+  quickLinks,
   isAdmin,
   runsAdmissions,
   isClassTeacher,
@@ -85,6 +96,7 @@ export default function SideMenu({
       name={name}
       startCollapsed={startCollapsed}
       bell={<Bell list={bell} information={information} home={`/${school}`} school={school} />}
+      quickLinks={quickLinks ? <QuickLinks schoolId={schoolId} links={quickLinks} /> : null}
       places={
         <>
           <li>

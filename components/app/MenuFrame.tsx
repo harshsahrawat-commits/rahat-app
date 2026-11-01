@@ -13,7 +13,9 @@
  *
  * It opens expanded. Collapsing is each person's choice, remembered on that
  * computer in a cookie both layouts read (components/app/side-menu.ts), so the
- * menu arrives as it was left, on either side. Collapsed, a row's name appears
+ * menu arrives as it was left, on either side. On the staff side the person's
+ * Quick links sit under the places (habits, the owner's Q2 a of 31 October
+ * 2026), so nothing above them moves. Collapsed, a row's name appears
  * beside its icon on hover and keyboard focus, and Escape hides it.
  */
 
@@ -33,6 +35,7 @@ export default function MenuFrame({
   startCollapsed,
   places,
   foot,
+  quickLinks = null,
   bell = null,
 }: {
   /** Where the Rahat name at the top leads: the person's home on this side. */
@@ -45,6 +48,8 @@ export default function MenuFrame({
   places: React.ReactNode;
   /** The rows at the foot above Sign out, as list items of MenuLink. */
   foot: React.ReactNode;
+  /** The person's Quick links, under the places, on a side that has them (components/app/QuickLinks.tsx). */
+  quickLinks?: React.ReactNode;
   /** The bell beside the Rahat name, on a side that has one. */
   bell?: React.ReactNode;
 }) {
@@ -130,6 +135,8 @@ export default function MenuFrame({
 
         <ul className="flex flex-col gap-1">{places}</ul>
 
+        {quickLinks}
+
         <div className="mt-auto border-t border-border pt-3">
           {collapsed ? null : <p className="truncate px-3 pb-1 text-[15px] leading-[1.5] text-muted">{name}</p>}
           <ul className="flex flex-col gap-1">
@@ -142,6 +149,11 @@ export default function MenuFrame({
       </nav>
     </Collapsed.Provider>
   );
+}
+
+/** Whether the menu is collapsed, for a part of it drawn outside this file (the Quick links). */
+export function useMenuCollapsed(): boolean {
+  return useContext(Collapsed);
 }
 
 /** A row of the menu that leads to a place, raised when it is the page shown. */
