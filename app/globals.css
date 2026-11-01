@@ -111,4 +111,16 @@
     left: 1rem;
     top: 1rem;
   }
+
+  /* The open side menu's places and Quick links when they scroll on a short
+     screen (components/app/MenuFrame.tsx): a soft shadow along the bottom edge
+     while more is below, which matters on a Mac that hides scroll bars. The
+     sheet-coloured cover moves with the content and hides the shadow once the
+     end is reached; the shadow stays put at the edge. */
+  .menu-scroll {
+    background:
+      linear-gradient(to top, var(--color-surface) 50%, transparent) bottom / 100% 24px no-repeat local,
+      radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--color-text) 16%, transparent), transparent) bottom / 100% 10px no-repeat scroll;
+    background-color: var(--color-surface);
+  }
 }

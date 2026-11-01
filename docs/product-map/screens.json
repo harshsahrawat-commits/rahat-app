@@ -81,7 +81,7 @@
      "label": "Each row of the menu (the places each side gives it)",
      "to": "/[school]",
      "when": "Everyone",
-     "at": "components/app/MenuFrame.tsx:175",
+     "at": "components/app/MenuFrame.tsx:183",
      "toNote": "the rows of the staff side menu or of the parent side menu, below"
     }
    ]
@@ -173,7 +173,7 @@
      "label": "[a Quick link] (the menu open: a pin, or a suggestion with Keep and Remove)",
      "to": "/[school]/your-class",
      "when": "Every page of the staff side, someone with a pin or a suggestion in force",
-     "at": "components/app/QuickLinks.tsx:133",
+     "at": "components/app/QuickLinks.tsx:142",
      "toNote": "each link leads to the page pinned or suggested: any staff page but Home, a page whose name is in the address, and page not found, when the person can open it today"
     }
    ]

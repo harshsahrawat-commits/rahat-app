@@ -102,20 +102,29 @@ export default function QuickLinks({ schoolId, links }: { schoolId: string; link
 
   if (shown.length === 0 && !pinnable) return null;
   return (
-    // Under the places and above the foot; on a short screen it scrolls
-    // rather than pushing the foot off the screen.
-    <section aria-labelledby="quick-links" className="mt-3 min-h-0 overflow-y-auto border-t border-border pt-1">
+    // Under the places and above the foot, at its full height: on a short
+    // screen it scrolls with the places (MenuFrame), so Keep and Remove are
+    // never cut off inside a box of their own.
+    <section aria-labelledby="quick-links" className="mt-3 border-t border-border pt-1">
       <div className="flex min-h-[44px] items-center justify-between gap-2 pl-3">
-        <h2 id="quick-links" className="text-[15px] font-medium leading-[1.5] text-muted">
+        <h2 id="quick-links" className="whitespace-nowrap text-[15px] font-medium leading-[1.5] text-muted">
           {QUICK_LINKS_COPY.heading}
         </h2>
         {herePin ? (
-          <button type="button" disabled={busy} onClick={() => void send({ action: "unpin", id: herePin.id }, herePin.id)} className={`${SMALL_BUTTON} text-muted hover:text-text`}>
+          // "Unpin" alone, so it stays on the heading's line in the menu's
+          // width; the full words are what a screen reader hears.
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={QUICK_LINKS_COPY.unpinLabel}
+            onClick={() => void send({ action: "unpin", id: herePin.id }, herePin.id)}
+            className={`${SMALL_BUTTON} shrink-0 whitespace-nowrap text-muted hover:text-text`}
+          >
             <PinOff size={16} strokeWidth={2} aria-hidden="true" />
             {QUICK_LINKS_COPY.unpin}
           </button>
         ) : pinnable ? (
-          <button type="button" disabled={busy} onClick={pinHere} className={`${SMALL_BUTTON} text-primary`}>
+          <button type="button" disabled={busy} onClick={pinHere} className={`${SMALL_BUTTON} shrink-0 whitespace-nowrap text-primary`}>
             <Pin size={16} strokeWidth={2} aria-hidden="true" />
             {QUICK_LINKS_COPY.pin}
           </button>
