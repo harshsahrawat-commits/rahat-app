@@ -353,6 +353,8 @@ function CardList({
   const shownAll = more?.filter.closed ?? false;
   const list = shownAll ? [...items, ...closed].sort((a, b) => (a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : 0)) : items;
   const limit = more ? more.filter.shown : list.length;
+  // Only entries that are no longer true: they show at once, not behind a fold.
+  const onlyClosed = list.length === 0 && closed.length > 0;
   return (
     <div className="mt-4 min-w-0">
       {list.length > 0 ? (
@@ -361,6 +363,8 @@ function CardList({
             <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} related={related} />
           ))}
         </ul>
+      ) : onlyClosed ? (
+        <p className="text-[15px] leading-[1.5] text-muted">{CARD_COPY.nothingTrue}</p>
       ) : empty ? (
         <p className="text-[15px] leading-[1.5] text-muted">{empty}</p>
       ) : null}
@@ -372,7 +376,7 @@ function CardList({
         </p>
       ) : null}
       {!shownAll && closed.length > 0 ? (
-        <details className="mt-3">
+        <details className="mt-3" open={onlyClosed}>
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-primary hover:text-primary-hover">
             {NOTES_COPY.showClosed(closed.length)}
           </summary>

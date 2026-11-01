@@ -109,7 +109,7 @@ export const CARD_COPY = {
 export const MY_MEMORY_COPY = {
   title: "My memory",
   intro:
-    "What you noted in Rahat, child by child. Your own notes are read by you alone: not the principal, not the admin, not the next Class teacher. A note you put on the record is read by the staff who teach that child.",
+    "What you noted in Rahat, child by child. Your own notes are read by you alone, and by nobody else at the school. A note you put on the record is read by the staff who teach that child.",
 
   writeHeading: "Write a note",
   boxLabel: "Your note",

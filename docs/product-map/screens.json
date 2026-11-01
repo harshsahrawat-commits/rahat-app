@@ -1263,7 +1263,7 @@
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:369"
+     "at": "app/[school]/memory/page.tsx:373"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
