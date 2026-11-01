@@ -1,0 +1,72 @@
+/**
+ * The words of memory's notes on a child's page and an application (the
+ * memory plan, pull request 6), in one place so the note box, each note and
+ * "What changed" say the same thing. Refusals come from lib/memory/words.ts,
+ * shared with the parent side.
+ */
+
+export const NOTES_COPY = {
+  heading: "Notes",
+  boxLabelChild: (first: string) => `A note about ${first}`,
+  boxLabelApplication: "A note about this application",
+  who: "Who reads it",
+  private: "Only I see this",
+  record: "For the record",
+  recordHintChild: (first: string) => `For the record: the staff who teach or look after ${first} read it. Families never see it.`,
+  recordHintApplication: "For the record: everyone who handles admissions reads it.",
+  privateHint: "Only you read it: not the principal, not the admin, not the next Class teacher.",
+  by: "By",
+  byHint: "A date makes it a promise.",
+  byOnRecord: "A note for the record has no date to be done by.",
+  aboutOn: "It is about",
+  empty: "Write something first.",
+  save: "Save note",
+  saving: "Saving…",
+  saved: "Saved",
+
+  onRecordHeading: "For the record",
+  onRecordLeadChild: (first: string) => `Read by the staff who teach or look after ${first}. Families never see these.`,
+  onRecordLeadApplication: "Read by everyone who handles admissions.",
+  yoursHeading: "Your notes",
+  yoursLead: "Only you see these.",
+  noneOnRecord: "Nothing on the record yet.",
+  noneYours: "You have no notes here yet.",
+
+  noted: (when: string) => `Noted ${when}`,
+  corrected: (when: string) => `Corrected ${when}`,
+  about: (when: string) => `about ${when}`,
+  by_writer: (who: string, when: string) => `${who}, ${when}`,
+  promise: (when: string) => `Promise, by ${when}`,
+  promiseDone: (when: string) => `Promise, by ${when}: done`,
+  closedFrom: (when: string) => `No longer true from ${when}`,
+
+  markDone: "Done",
+  notDone: "Not done after all",
+  correct: "Correct",
+  correctLabel: "Correct this note",
+  saveCorrection: "Save correction",
+  cancel: "Cancel",
+  close: "No longer true",
+  reopen: "True again",
+  delete: "Delete",
+  deleteAria: "Delete this note",
+  deleteQuestion: "Delete this note for good? Rahat keeps no copy, and it cannot be brought back.",
+  deleteConfirm: "Delete for good",
+  deleting: "Deleting…",
+  remove: "Remove",
+  removeAria: "Remove this note from the record",
+  removeQuestion: "Remove this note from the record for everyone? It cannot be brought back.",
+  removeConfirm: "Remove for good",
+  removing: "Removing…",
+  showClosed: (n: number) => (n === 1 ? "1 note that is no longer true" : `${n} notes that are no longer true`),
+
+  whatChanged: "What changed",
+  asOfLabel: (first: string) => `See ${first} as of`,
+  asOfShow: "Show",
+  asOfPlace: (when: string, first: string, section: string, teacher: string | null) =>
+    teacher ? `On ${when} ${first} was in ${section}. ${first}'s Class teacher was ${teacher}.` : `On ${when} ${first} was in ${section}, with no Class teacher recorded.`,
+  asOfNone: (when: string, first: string, sectionWord: string) => `On ${when} ${first} had no place in a ${sectionWord}.`,
+  asOfBadDay: "That date doesn't look right. Pick it again.",
+  nothingChanged: "Nothing recorded yet.",
+  earlier: (n: number) => (n === 1 ? "1 earlier line" : `${n} earlier lines`),
+} as const;

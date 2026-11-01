@@ -49,7 +49,7 @@ export type MemoryResult<T> = { ok: true; value: T } | { ok: false; refusal: Mem
 export type CopiesToRemove = { namespace: string; documentIds: string[] };
 
 /** The longest entry the database takes (memory_text_checks). */
-export const MEMORY_MAX = 2000;
+export { MEMORY_MAX } from "./limits";
 
 const HINTS: Record<string, MemoryRefusal> = {
   memory_not_member: "not_member",
