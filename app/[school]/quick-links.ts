@@ -4,17 +4,19 @@
  * suggestions in force, each named, each re-checked against what the person
  * can open today, at most four.
  *
- * Re-checked twice, as docs/habits-plan.md asks ("What never changes"): the
- * page must belong to a place the menu shows the person (Admissions, Marks,
- * School set-up and the rest), and the record it is about must be one the
- * person can read now, through the same row rules the page itself reads
- * under. A link that fails either is set aside, not deleted, and returns once
- * the person can open it again; usage never grants access, and a record the
- * person cannot read is never named.
+ * Re-checked, as docs/habits-plan.md asks ("What never changes"): the page
+ * must belong to a place the menu shows the person (Admissions, Marks,
+ * School set-up and the rest), the record it is about must be one the person
+ * can read now, through the same row rules the page itself reads under, and
+ * a page that asks more than that (a Section's register asks "Take
+ * attendance" for that Section, a group's marks that the person keeps them)
+ * is asked it the way the page asks it. A link that fails any of these is set
+ * aside, not deleted, and returns once the person can open it again; usage
+ * never grants access, and a record the person cannot read is never named.
  *
  * Read by the staff layout on every page, so it is a handful of small reads:
  * the person's own arrangement rows, then one read for each kind of record
- * the links are about.
+ * the links are about, and one for each such page among them.
  */
 
 import type { createClient } from "@/lib/supabase/server";
@@ -31,8 +33,10 @@ import {
   type QuickLinkReach,
 } from "@/lib/habits/quick-links";
 import { sectionLabel } from "@/lib/school/labels";
-import { staffForPage } from "@/lib/school/staff-actor";
-import { describeGroups } from "./marks/read";
+import { codesForChild, codesForSection, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
+import { describeGroups, readMarkGroups } from "./marks/read";
+import { readRemarkGroups, writesRemarks } from "./remarks/read";
+import { readMyClassSections } from "./your-class/read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -57,8 +61,9 @@ export async function readQuickLinks(
   });
   if (candidates.length === 0) return [];
 
-  const names = await readNames(supabase, schoolId, slug, candidates);
+  const [names, opens] = await Promise.all([readNames(supabase, schoolId, slug, candidates), opensNow(slug, candidates)]);
   const links = candidates.flatMap((c): QuickLink[] => {
+    if (c.subjectId && Object.hasOwn(PAGE_CHECKS, c.screen) && !opens.has(`${c.screen}|${c.subjectId}`)) return [];
     const href = hrefFor(slug, c.screen, c.subjectId);
     const name = c.subjectId ? names.get(c.subjectId) : undefined;
     const title = c.subjectId ? (name ? titleAbout(c.screen, name) : null) : (SCREEN_TITLES[c.screen] ?? null);
@@ -77,6 +82,60 @@ export async function readQuickLinks(
     ];
   });
   return inPlaces(links);
+}
+
+/** Of some records, those the person may open a page about: the page's own answer. */
+type PageCheck = (actor: StaffActor, ids: readonly string[]) => Promise<readonly string[]>;
+
+/** The records among ids for which the person holds a code, by the database's own answer for each. */
+const holding =
+  (codesFor: (actor: StaffActor, id: string) => Promise<readonly string[]>, code: string): PageCheck =>
+  async (actor, ids) =>
+    (await Promise.all(ids.map(async (id) => ((await codesFor(actor, id)).includes(code) ? [id] : [])))).flat();
+
+/**
+ * The pages about one record that ask more than whether the person can read
+ * the record's name, each asked the way the page itself asks it (its
+ * page.tsx): a link to one of them that the page would refuse is set aside.
+ */
+const PAGE_CHECKS: Record<string, PageCheck> = {
+  // Whoever takes this Section's attendance (codes_for_section).
+  "/sections/[sectionId]/attendance": holding(codesForSection, "attendance.mark"),
+  // A Section in "Results you can see".
+  "/marks/sections/[sectionId]": async (actor) =>
+    readData(await actor.supabase.rpc("result_sections_i_see", { p_school_id: actor.schoolId })) ?? [],
+  // A group whose marks the person keeps (groups_i_mark).
+  "/marks/groups/[groupId]": async (actor) => (await readMarkGroups(actor)).map((g) => g.id),
+  // The Class teacher's own Section today, for someone who writes remarks.
+  "/remarks/sections/[sectionId]": async (actor) =>
+    writesRemarks(actor) ? (await readMyClassSections(actor)).map((s) => s.id) : [],
+  // A group the person teaches today, for someone who writes remarks.
+  "/remarks/groups/[groupId]": async (actor) => (writesRemarks(actor) ? (await readRemarkGroups(actor)).map((g) => g.id) : []),
+  // A child the person may write a remark about (codes_for_child).
+  "/remarks/children/[studentId]": holding(codesForChild, "remarks.write"),
+};
+
+/**
+ * Which of the links to such pages the person may open now, as
+ * "screen|record id"; only the checks the links need are asked.
+ */
+async function opensNow(
+  slug: string,
+  links: readonly { screen: string; subjectId: string | null }[],
+): Promise<Set<string>> {
+  const asked = links.filter((l) => l.subjectId && Object.hasOwn(PAGE_CHECKS, l.screen));
+  if (asked.length === 0) return new Set();
+  const actor = await staffForPage(slug);
+  if (!actor) return new Set();
+  const screens = [...new Set(asked.map((l) => l.screen))];
+  const open = await Promise.all(
+    screens.map(async (screen) => {
+      const ids = [...new Set(asked.filter((l) => l.screen === screen).map((l) => l.subjectId!))];
+      const allowed = new Set(await PAGE_CHECKS[screen]!(actor, ids));
+      return ids.filter((id) => allowed.has(id)).map((id) => `${screen}|${id}`);
+    }),
+  );
+  return new Set(open.flat());
 }
 
 /**

@@ -7,12 +7,27 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 // against the menu's places and the person's row rules, at most four. Row
 // rules keeping the rows the person's own are the tenant-isolation suite's.
 
-const { mockStaffForPage, mockDescribeGroups } = vi.hoisted(() => ({
-  mockStaffForPage: vi.fn(),
-  mockDescribeGroups: vi.fn(),
+const mocks = vi.hoisted(() => ({
+  staffForPage: vi.fn(),
+  codesForSection: vi.fn(),
+  codesForChild: vi.fn(),
+  describeGroups: vi.fn(),
+  readMarkGroups: vi.fn(),
+  readRemarkGroups: vi.fn(),
+  readMyClassSections: vi.fn(),
 }));
-vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockStaffForPage }));
-vi.mock("./marks/read", () => ({ describeGroups: mockDescribeGroups }));
+const { staffForPage: mockStaffForPage, describeGroups: mockDescribeGroups } = mocks;
+vi.mock("@/lib/school/staff-actor", () => ({
+  staffForPage: mocks.staffForPage,
+  codesForSection: mocks.codesForSection,
+  codesForChild: mocks.codesForChild,
+}));
+vi.mock("./marks/read", () => ({ describeGroups: mocks.describeGroups, readMarkGroups: mocks.readMarkGroups }));
+vi.mock("./remarks/read", () => ({
+  readRemarkGroups: mocks.readRemarkGroups,
+  writesRemarks: (actor: { codes: string[] }) => actor.codes.includes("remarks.write"),
+}));
+vi.mock("./your-class/read", () => ({ readMyClassSections: mocks.readMyClassSections }));
 
 import { readQuickLinks } from "./quick-links";
 
@@ -27,11 +42,13 @@ function db(responses: MockResponses) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 describe("readQuickLinks", () => {
   it("names each link, pins first, and puts a suggestion's line under it", async () => {
+    mockStaffForPage.mockResolvedValue({ schoolId: SCHOOL, codes: [] });
+    mocks.codesForSection.mockResolvedValue(["attendance.mark"]);
     const { client, mock } = db({
       "habit_arrangement.select": {
         data: [
@@ -79,8 +96,9 @@ describe("readQuickLinks", () => {
   });
 
   it("names a group as Marks does, and a test by its name and its group's", async () => {
-    mockStaffForPage.mockResolvedValue({ schoolId: SCHOOL });
+    mockStaffForPage.mockResolvedValue({ schoolId: SCHOOL, codes: [] });
     mockDescribeGroups.mockResolvedValue([{ id: id(60), label: "Science, 8-B" }]);
+    mocks.readMarkGroups.mockResolvedValue([{ id: id(60) }]);
     const { client } = db({
       "habit_arrangement.select": {
         data: [
@@ -93,7 +111,65 @@ describe("readQuickLinks", () => {
     });
     const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
     expect(links.map((l) => l.title)).toEqual(["Marks, Science, 8-B", "Unit test 2, Science, 8-B"]);
-    expect(mockDescribeGroups).toHaveBeenCalledWith({ schoolId: SCHOOL }, [id(60)]);
+    expect(mockDescribeGroups).toHaveBeenCalledWith({ schoolId: SCHOOL, codes: [] }, [id(60)]);
+  });
+
+  it("sets aside a link to a page that would refuse the person now, asked as the page asks it", async () => {
+    // A member of staff who reads every Section's and child's name, but no
+    // longer takes 7-C's register, keeps 8-B Science's marks, sees 6-A's
+    // results or may write about Asha; the ones they still may stay.
+    mocks.codesForSection.mockImplementation(async (_a: unknown, s: string) => (s === id(71) ? ["attendance.mark"] : []));
+    mocks.codesForChild.mockResolvedValue([]);
+    mocks.readMarkGroups.mockResolvedValue([]);
+    mocks.readRemarkGroups.mockResolvedValue([{ id: id(61) }]);
+    mocks.readMyClassSections.mockResolvedValue([]);
+    mockDescribeGroups.mockResolvedValue([
+      { id: id(60), label: "Science, 8-B" },
+      { id: id(61), label: "English, 8-B" },
+    ]);
+    const pin = (n: number, screen: string, kind: string, subject: number) => ({
+      id: id(n),
+      kind: "pin",
+      key: "x",
+      value: { screen, subject_kind: kind, subject_id: id(subject) },
+      started_at: at(n),
+    });
+    const { client, mock } = db({
+      "habit_arrangement.select": {
+        data: [
+          pin(1, "/sections/[sectionId]/attendance", "section", 70),
+          pin(2, "/sections/[sectionId]/attendance", "section", 71),
+          pin(3, "/marks/groups/[groupId]", "group", 60),
+          pin(4, "/remarks/groups/[groupId]", "group", 61),
+          pin(5, "/remarks/children/[studentId]", "child", 80),
+          pin(6, "/marks/sections/[sectionId]", "section", 72),
+          pin(7, "/remarks/sections/[sectionId]", "section", 70),
+        ],
+        error: null,
+      },
+      "sections.select": {
+        data: [70, 71, 72].map((n) => ({ id: id(n), name: "ABC"[n - 70], class_levels: { name: "Class 7", short_name: "7" } })),
+        error: null,
+      },
+      "students.select": { data: [{ id: id(80), full_name: "Asha Rao" }], error: null },
+      "rpc.result_sections_i_see": { data: [], error: null },
+    });
+    const actor = { schoolId: SCHOOL, codes: ["remarks.write"], supabase: client };
+    mockStaffForPage.mockResolvedValue(actor);
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", { ...everyone, writesRemarks: true });
+    expect(links.map((l) => l.title)).toEqual(["7-B register", "Remarks, English, 8-B"]);
+    expect(mocks.codesForSection.mock.calls.map((c) => c[1]).sort()).toEqual([id(70), id(71)]);
+    expect(mocks.codesForChild).toHaveBeenCalledWith(actor, id(80));
+    expect(mock.callsFor("rpc.result_sections_i_see")[0]!.args).toEqual([{ p_school_id: SCHOOL }]);
+  });
+
+  it("asks a page's own question only when a link to that page is there", async () => {
+    const { client } = db({
+      "habit_arrangement.select": { data: [{ id: id(1), kind: "pin", key: "x", value: { screen: "/calendar" }, started_at: at(1) }], error: null },
+    });
+    expect((await readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).map((l) => l.title)).toEqual(["School calendar"]);
+    expect(mockStaffForPage).not.toHaveBeenCalled();
+    expect(mocks.codesForSection).not.toHaveBeenCalled();
   });
 
   it("throws when a read fails, so the menu leaves Quick links out rather than showing them empty", async () => {
