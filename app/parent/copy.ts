@@ -81,6 +81,29 @@ export const PARENT_COPY = {
    * "<welcomeTo> <school name>." when the family has one school.
    */
   /** The family's notices from the last year (#448; the owner's choice (a), 31 October 2026). */
+  /** My memory: the parent's own diary at each school (the memory plan, pull request 5; decision 5). */
+  memory: {
+    menu: "My memory",
+    heading: "My memory",
+    intro: "Notes for yourself about your children and the school. Only you read them: not the school, not the teachers.",
+    writeHeading: "Write a note",
+    boxLabel: "Your note",
+    privateHint: "Only you read it: not the school, not the teachers.",
+    about: "About",
+    aboutNothing: "Nothing in particular",
+    save: "Save note",
+    listHeading: "Your notes",
+    none: "You haven't written a note yet.",
+    notAboutChild: "Not about a child",
+    noLongerLinked: "A child no longer linked to you",
+    onlyYou: "Only you",
+    preferencesHeading: "What I prefer",
+    preferencesLead: "Only you read these: the school doesn't.",
+    preferencesNone: "Nothing here yet.",
+    addPreference: "Add something you prefer",
+    addPreferenceSave: "Add",
+  },
+
   notices: {
     menu: "Notices",
     heading: "Notices",

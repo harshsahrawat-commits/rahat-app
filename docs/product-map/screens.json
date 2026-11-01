@@ -299,43 +299,49 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:87"
+     "at": "app/parent/ParentSideMenu.tsx:88"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:92"
+     "at": "app/parent/ParentSideMenu.tsx:93"
     },
     {
      "label": "Notices",
      "to": "/parent/notices",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:102"
+     "at": "app/parent/ParentSideMenu.tsx:103"
     },
     {
      "label": "School calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:107"
+     "at": "app/parent/ParentSideMenu.tsx:108"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:112"
+     "at": "app/parent/ParentSideMenu.tsx:113"
+    },
+    {
+     "label": "My memory",
+     "to": "/parent/memory",
+     "when": "Once there is a confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:123"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:120"
+     "at": "app/parent/ParentSideMenu.tsx:127"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:124"
+     "at": "app/parent/ParentSideMenu.tsx:131"
     }
    ]
   },
@@ -9846,6 +9852,119 @@
    ],
    "differences": "A parent sees only the notices that reached one of their confirmed children, from the last 365 days; a notice that reached two of them shows once, naming both.",
    "asBuilt": "Everything comes from GET /api/parent/notices, which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds each notice's rows into one (lib/notices/parent-items.ts, familyNotices). 'Needs you' follows the same rule as 'Waiting for you' (needsFamily). The page is read-only; Done, 'I know' and the reply are on the notice's own page."
+  },
+  {
+   "route": "/parent/memory",
+   "name": "My memory (parent)",
+   "area": "Parents",
+   "purpose": "A parent's own notes and preferences at each school their children are at, read by nobody else: not the school, not the teachers (the memory plan, pull request 5; decision 5). From the side menu, once there is a child.",
+   "shows": [
+    "The heading 'My memory' and 'Notes for yourself about your children and the school. Only you read them: not the school, not the teachers.'",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the diary can't be read",
+    "For each school (under its name when there is more than one): 'Write a note', with About (Nothing in particular, or one of their children there) and It is about; 'Your notes', newest first, each with the child it is about ('Not about a child', 'A child no longer linked to you') and 'Only you'; what is no longer true under '1 note that is no longer true'",
+    "'What I prefer': the parent's preferences, 'Only you read these: the school doesn't.', and 'Add something you prefer'",
+    "The parent side menu, with 'My memory' marked"
+   ],
+   "actions": [
+    {
+     "label": "Save note",
+     "does": "A note in the parent's own diary at that school, about one of their children there or nothing",
+     "calls": "POST /api/parent/memory",
+     "at": "app/parent/MemoryBox.tsx:59"
+    },
+    {
+     "label": "Correct (then 'Save correction')",
+     "does": "A new version of the note; the old wording stays, dated",
+     "calls": "PATCH /api/parent/memory/[entryId]",
+     "at": "app/parent/MemoryNote.tsx:122"
+    },
+    {
+     "label": "No longer true / True again",
+     "does": "Closes a note from today, or opens it again",
+     "calls": "PATCH /api/parent/memory/[entryId]",
+     "at": "app/parent/MemoryNote.tsx:126"
+    },
+    {
+     "label": "Delete (then 'Delete for good')",
+     "does": "Deletes the note for good, every version, in Rahat and in Supermemory",
+     "calls": "DELETE /api/parent/memory/[entryId]",
+     "at": "app/parent/MemoryNote.tsx:137"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:189",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own notes.",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only their own diary at each school where they have a confirmed child; never the school's notes on record about the child (decision 1).",
+   "asBuilt": "Everything comes from GET /api/parent/memory, which reads my_memory_list (migration 20261031120000) for the signed-in parent; writes go through POST /api/parent/memory and /api/parent/memory/[entryId]. Parents keep notes and preferences only: no promises with a date, nothing for the record."
   },
   {
    "route": "/parent/notices/[noticeId]",
