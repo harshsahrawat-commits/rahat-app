@@ -52,6 +52,16 @@ describe("a person's own promise in Waiting for you", () => {
     expect(inBell(item, "2026-11-14")).toBe(true);
   });
 
+  it("says when Rahat picked it up from the person's note, and carries Not a promise; the person's own does not", () => {
+    const rahats = promiseItem("dev-school", promise({ source: "rahat" }));
+    expect(rahats.detail).toBe("Rahat picked this up from your note");
+    expect(rahats.promiseByRahat).toBe(true);
+    expect(rahats.action).toBe("Done");
+    const own = promiseItem("dev-school", promise({ source: "page" }));
+    expect(own.detail).toBe(PROMISE_ITEM_COPY.detail);
+    expect(own.promiseByRahat).toBeUndefined();
+  });
+
   it("is never something a person sent, so it says nothing about when it arrived", () => {
     const item = promiseItem("dev-school", promise());
     expect(item.arrived).toBeNull();
@@ -64,7 +74,7 @@ describe("a person's own promise in Waiting for you", () => {
 // (components/app/side-menu.test.ts does the same). A card for a promise has
 // no link of its own, so a page that drew one without the button would leave
 // the person a card they cannot act on.
-describe("every staff list that draws Waiting for you gives a promise its Done", () => {
+describe("every staff list that draws Waiting for you gives a promise its Done, and Rahat's its Not a promise", () => {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const source = (file: string) =>
     readFileSync(path.join(root, file), "utf8")
@@ -72,10 +82,14 @@ describe("every staff list that draws Waiting for you gives a promise its Done",
       .replace(/\/\/[^\n]*/g, "");
 
   it.each(["app/[school]/page.tsx", "app/[school]/admin/page.tsx"])("%s", (file) => {
-    expect(source(file)).toMatch(/clear=\{item\.promise \? <PromiseDoneButton school=\{school\} entryId=\{item\.promise\}/);
+    expect(source(file)).toMatch(
+      /clear=\{\s*item\.promise \? \(\s*<PromiseDoneButton school=\{school\} entryId=\{item\.promise\} what=\{item\.what\} byRahat=\{item\.promiseByRahat\}/,
+    );
   });
 
   it("the bell's panel", () => {
-    expect(source("components/app/Bell.tsx")).toMatch(/item\.promise \? \(\s*<PromiseDoneButton school=\{school\} entryId=\{item\.promise\}/);
+    expect(source("components/app/Bell.tsx")).toMatch(
+      /item\.promise \? \(\s*<PromiseDoneButton school=\{school\} entryId=\{item\.promise\} what=\{item\.what\} byRahat=\{item\.promiseByRahat\}/,
+    );
   });
 });

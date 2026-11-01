@@ -14411,6 +14411,147 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("Rahat picks up promises from saved notes (20261101210000)", () => {
+      const PROMISE = "select rahat_promise($1, $2, $3, $4::date, 'jev-1.14.0') as id";
+      const day = async (offset: number) => one(await client.query<{ d: string }>(`select (${TODAY} + ${offset})::text as d`)).d;
+      /** Inside inTx, signed in: what rahat_promise answered (the promise's id or null), or the hint that refused it. */
+      const pickUp = async (table: string, version: string, body: string, due: string) => {
+        await client.query("savepoint pick_up");
+        try {
+          const id = one(await client.query<{ id: string | null }>(PROMISE, [table, version, body, due])).id;
+          await client.query("release savepoint pick_up");
+          return id;
+        } catch (e) {
+          await client.query("rollback to savepoint pick_up");
+          return (e as PgError).hint ?? "no hint";
+        }
+      };
+
+      it("adds the promise once per note, in the note's own words, due from today to a year ahead, as its writer", async () => {
+        await inTx(async (as) => {
+          const friday = await day(3);
+          await as(TPRI);
+          const note = await remember("staff", { student: s.stuPriA, body: "Riya was absent on Monday. I will call her mother on Friday." });
+          expect(await hintFrom(PROMISE, ["personal_memory", note, "I will call her father.", friday])).toBe("memory_body");
+          expect(await hintFrom(PROMISE, ["personal_memory", note, "   ", friday])).toBe("memory_body");
+          expect(await hintFrom(PROMISE, ["personal_memory", note, "I will call her mother on Friday.", await day(-1)])).toBe("memory_dates");
+          expect(await hintFrom(PROMISE, ["personal_memory", note, "I will call her mother on Friday.", await day(367)])).toBe("memory_dates");
+          expect(await hintFrom(PROMISE, ["diary", note, "I will call her mother on Friday.", friday])).toBe("memory_not_yours");
+          // Nobody else picks a promise up from it, the principal included.
+          for (const uid of [P1, ADM, TSEC]) {
+            await as(uid);
+            expect(await hintFrom(PROMISE, ["personal_memory", note, "I will call her mother on Friday.", friday]), uid).toBe("memory_not_yours");
+          }
+          await as(TPRI);
+          const promise = await pickUp("personal_memory", note, " I will call her mother on Friday. ", friday);
+          expect(promise).toMatch(/^[0-9a-f-]{36}$/);
+          // Once per note: again, or after the note is corrected, adds nothing.
+          expect(await pickUp("personal_memory", note, "I will call her mother on Friday.", friday)).toBeNull();
+          const corrected = one(
+            await client.query<{ id: string }>("select correct_memory($1, gen_random_uuid(), 'I will call her mother on Friday at 4.') as id", [note]),
+          ).id;
+          expect(await pickUp("personal_memory", corrected, "I will call her mother on Friday at 4.", friday)).toBeNull();
+          const list = await client.query<{ kind: string; body: string; due_on: string; student_id: string }>(
+            "select kind, body, due_on::text, student_id from my_memory_list($1, 'staff') where kind = 'commitment'",
+            [S1],
+          );
+          expect(list.rows).toEqual([{ kind: "commitment", body: "I will call her mother on Friday.", due_on: friday, student_id: s.stuPriA }]);
+          expect(one(await client.query("select source, about_on = " + TODAY + " as today from personal_memory where id = $1", [promise]))).toEqual({
+            source: "rahat",
+            today: true,
+          });
+          // The reads are nobody's to read or write directly, the writer's included.
+          expect((await attempt("select * from rahat_promise_reads"))?.message).toMatch(/permission denied/i);
+          expect((await attempt("delete from rahat_promise_reads"))?.message).toMatch(/permission denied/i);
+          await as(null);
+          expect(
+            (await client.query("select from_table, from_chain = $2 as same_note, promise_chain = $3 as same_promise, outcome, model from rahat_promise_reads where owner_user_id = $1", [TPRI, note, promise])).rows,
+          ).toEqual([{ from_table: "personal_memory", same_note: true, same_promise: true, outcome: "promise", model: "jev-1.14.0" }]);
+        });
+      });
+
+      it("reads only a current, still-true staff note: a preference, a promise, a closed or corrected note adds nothing", async () => {
+        await inTx(async (as) => {
+          const today = await day(0);
+          await as(TPRI);
+          const preference = await remember("staff", { kind: "preference", body: "Calls after 6 pm today." });
+          expect(await pickUp("personal_memory", preference, "Calls after 6 pm today.", today)).toBeNull();
+          const own = await remember("staff", { kind: "commitment", due: today, body: "Send the slips today." });
+          expect(await pickUp("personal_memory", own, "Send the slips today.", today)).toBeNull();
+          const closed = await remember("staff", { body: "I'll send the slips today." });
+          await client.query(`select close_memory($1, ${TODAY})`, [closed]);
+          expect(await pickUp("personal_memory", closed, "I'll send the slips today.", today)).toBeNull();
+          const old = await remember("staff", { body: "I'll send the slips today." });
+          await client.query("select correct_memory($1, gen_random_uuid(), 'Sent the slips.')", [old]);
+          expect(await pickUp("personal_memory", old, "I'll send the slips today.", today)).toBeNull();
+          await as(GPAR);
+          const parents = await remember("parent", { student: s.stuPriA, body: "I'll sign the slip today." });
+          expect(await hintFrom(PROMISE, ["personal_memory", parents, "I'll sign the slip today.", today])).toBe("memory_not_member");
+          // A leaver picks nothing up from the day after their last.
+          await as(TPRI);
+          const note = await remember("staff", { body: "I'll send the slips today." });
+          await as(null);
+          await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          await as(TPRI);
+          expect(await hintFrom(PROMISE, ["personal_memory", note, "I'll send the slips today.", today])).toBe("memory_not_member");
+        });
+      });
+
+      it("picks up a promise from a note on record for its writer alone, about the same child", async () => {
+        await inTx(async (as) => {
+          const friday = await day(3);
+          await as(TPRI);
+          const onRecord = await noteForRecord({ body: "Weak eyesight. I'll tell the counsellor by Friday." });
+          await as(P1);
+          expect(await hintFrom(PROMISE, ["record_notes", onRecord, "I'll tell the counsellor by Friday.", friday])).toBe("memory_not_yours");
+          await as(TPRI);
+          const promise = await pickUp("record_notes", onRecord, "I'll tell the counsellor by Friday.", friday);
+          expect(promise).toMatch(/^[0-9a-f-]{36}$/);
+          expect(await pickUp("record_notes", onRecord, "I'll tell the counsellor by Friday.", friday)).toBeNull();
+          expect(one(await client.query("select kind, source, student_id, side from personal_memory where id = $1", [promise]))).toEqual({
+            kind: "commitment",
+            source: "rahat",
+            student_id: s.stuPriA,
+            side: "staff",
+          });
+          // The writer's own diary only: the principal, who reads the note on record, sees no promise.
+          await as(P1);
+          expect(await ids("select id from personal_memory")).toEqual([]);
+        });
+      });
+
+      it("\"Not a promise\" takes Rahat's promise off for good, and its note is never picked up again; a promise of the person's own stays theirs to delete", async () => {
+        await inTx(async (as) => {
+          const friday = await day(3);
+          await as(TPRI);
+          const note = await remember("staff", { body: "I'll send the PTM slips by Friday." });
+          const promise = (await pickUp("personal_memory", note, "I'll send the PTM slips by Friday.", friday)) as string;
+          const changed = one(
+            await client.query<{ id: string }>("select correct_memory($1, gen_random_uuid(), 'I''ll send the PTM slips by Friday noon.') as id", [promise]),
+          ).id;
+          await as(null);
+          await client.query("update personal_memory set copy_state = 'sent', copy_document_id = 'doc-p1' where id = $1", [promise]);
+          await client.query("update personal_memory set copy_state = 'sent', copy_document_id = 'doc-p2' where id = $1", [changed]);
+          await as(P1);
+          expect(await hintFrom("select not_a_promise($1)", [changed])).toBe("memory_not_yours");
+          await as(TPRI);
+          expect(await hintFrom("select not_a_promise($1)", [promise])).toBe("memory_replaced");
+          const own = await remember("staff", { kind: "commitment", due: friday, body: "Send the slips." });
+          expect(await hintFrom("select not_a_promise($1)", [own])).toBe("memory_kind");
+          expect(await hintFrom("select not_a_promise($1)", [note])).toBe("memory_kind");
+          const gone = (await client.query<{ d: string }>("select not_a_promise($1) as d", [changed])).rows.map((r) => r.d).sort();
+          expect(gone).toEqual(["doc-p1", "doc-p2"]);
+          expect(await ids("select id from personal_memory where chain_id = $1", [promise])).toEqual([]);
+          const again = one(await client.query<{ id: string }>("select correct_memory($1, gen_random_uuid(), 'I''ll send the PTM slips by Friday, all of them.') as id", [note])).id;
+          expect(await pickUp("personal_memory", again, "I'll send the PTM slips by Friday, all of them.", friday)).toBeNull();
+          await as(null);
+          expect(
+            one(await client.query("select outcome, decided_at is not null as decided from rahat_promise_reads where owner_user_id = $1", [TPRI])),
+          ).toEqual({ outcome: "not_a_promise", decided: true });
+        });
+      });
+    });
+
     it("nobody signed in reaches memory or its functions", async () => {
       const someone = "00000000-0000-0000-0000-000000000000";
       for (const sql of [
@@ -14422,6 +14563,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         `select close_memory('${someone}', null)`,
         `select memory_done('${someone}', true)`,
         `select forget_memory('${someone}')`,
+        "select * from rahat_promise_reads",
+        `select rahat_promise('personal_memory', '${someone}', 'x', current_date, 'jev')`,
+        `select not_a_promise('${someone}')`,
         `select note_for_record('${S1}', gen_random_uuid(), 'x', null, '${someone}')`,
         `select correct_record_note('${someone}', gen_random_uuid(), 'x')`,
         `select close_record_note('${someone}', null)`,
@@ -14454,6 +14598,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "close_memory(uuid,date)",
         "memory_done(uuid,boolean)",
         "forget_memory(uuid)",
+        "rahat_promise(text,uuid,text,date,text)",
+        "not_a_promise(uuid)",
         "note_for_record(uuid,uuid,text,date,uuid,uuid,text)",
         "correct_record_note(uuid,uuid,text,date)",
         "close_record_note(uuid,date)",

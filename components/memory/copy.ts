@@ -128,6 +128,9 @@ export const MY_MEMORY_COPY = {
   done: "Done",
   doneLabel: (what: string) => `Done: ${what}`,
   saving: "Saving…",
+  byRahat: "Rahat picked this up from your note",
+  notAPromise: "Not a promise",
+  notAPromiseLabel: (what: string) => `Not a promise: ${what}`,
 
   cardsHeading: "By child",
   none: "You haven't noted anything yet. Write a note here, or from a child's page.",
