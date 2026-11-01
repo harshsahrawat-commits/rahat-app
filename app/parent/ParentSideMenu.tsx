@@ -9,7 +9,8 @@
  * their Classes (the school calendar flow, step 5) and the school's Welcome
  * guide (docs/admissions.md, step 11). At the foot, the name the school
  * recorded for them (the address they sign in with until that is known, #446),
- * My details, "Switch to staff side" for someone who is also on a school's
+ * My memory once there is a child (their own notes; the memory plan, pull
+ * request 5), My details, "Switch to staff side" for someone who is also on a school's
  * staff (never shown otherwise), and Sign out. The bell sits beside the
  * Rahat name, as on the staff side, with every child's "Waiting for you" and
  * "For your information" (ParentLists.tsx); its "I know" and Clear go through
@@ -27,14 +28,14 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, Backpack, BookOpen, CalendarDays, CircleUserRound, House, Megaphone } from "lucide-react";
+import { ArrowLeftRight, Backpack, BookMarked, BookOpen, CalendarDays, CircleUserRound, House, Megaphone } from "lucide-react";
 import MenuFrame, { MenuLink } from "@/components/app/MenuFrame";
 import Bell from "@/components/app/Bell";
 import { MENU_COPY } from "@/components/app/side-menu";
 import { SIGN_OUT_COPY } from "@/components/app/sign-out-copy";
 import { PARENT_COPY } from "./copy";
 import { FAMILY_READ, fetchChildren, type FamilyRead } from "./parent-api";
-import { CALENDAR_PATH, childPath, GUIDE_PATH, menuChildren, NOTICES_PATH, parentPlace, type ChildRow } from "./parent-view";
+import { CALENDAR_PATH, childPath, GUIDE_PATH, MEMORY_PATH, menuChildren, NOTICES_PATH, parentPlace, type ChildRow } from "./parent-view";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import ListClearButton from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
@@ -116,6 +117,12 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
       }
       foot={
         <>
+          {/* A diary is kept where the parent has a child (memory_side_open). */}
+          {family.children.length > 0 ? (
+            <li>
+              <MenuLink href={MEMORY_PATH} icon={BookMarked} move="lift" label={PARENT_COPY.memory.menu} current={place?.kind === "memory"} />
+            </li>
+          ) : null}
           <li>
             <MenuLink href="/parent/me" icon={CircleUserRound} move="grow" label={SIGN_OUT_COPY.myDetails} current={place?.kind === "me"} />
           </li>
