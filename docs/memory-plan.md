@@ -157,7 +157,11 @@ later the agent.
 - **Screens**: "My memory" under the person's name on the staff side
   (`/[school]/memory`) and the parent side (`/parent/memory`), from the staff
   side menu's rows under the name (`components/app/SideMenu.tsx`) and the
-  parent side menu's (`app/parent/ParentSideMenu.tsx`); on a
+  parent side menu's (`app/parent/ParentSideMenu.tsx`), laid out as a card per
+  child, each with its newest notes and a link to the rest, then a card for
+  each Section and the other notes, and one for the person's preferences
+  (layout B, `components/memory/cards.ts`: the owner chose it on 1 November
+  2026 over one long list, which looked cluttered); on a
   child's page a note box with "Only I see this" or "For the record", then "Your
   notes", "For the record", "What changed" and an "as of" date; on the home page
   "Since you last looked" and "Coming up"; the same note box on an application;

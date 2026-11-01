@@ -74,48 +74,69 @@ export const NOTES_COPY = {
   earlier: (n: number) => (n === 1 ? "1 earlier line" : `${n} earlier lines`),
 } as const;
 
-/** My memory on the staff side (the memory plan, pull request 5; layout A, one list). */
+/**
+ * The cards of My memory on both sides (layout B, a card per child: the
+ * owner's choice of 1 November 2026, over one long list;
+ * components/memory/cards.ts).
+ */
+export const CARD_COPY = {
+  count: (n: number) => (n === 1 ? "1 note" : `${n} notes`),
+  place: (place: string, n: number) => `${place}, ${n === 1 ? "1 note" : `${n} notes`}`,
+  seeIt: "See it",
+  seeAll: (n: number) => `See all ${n}`,
+  childPage: (first: string) => `${first}'s page`,
+  seeAllOnPage: (n: number, first: string) => `See all ${n} on ${first}'s page`,
+  addOne: "Add one",
+  seeItOrAdd: "See it, or add one",
+  seeAllOrAdd: (n: number) => `See all ${n}, or add one`,
+  linkLabel: (text: string, heading: string) => `${text}: ${heading}`,
+  nothingYet: "Nothing noted yet.",
+  back: "Back to all of My memory",
+  nothingHere: "Nothing here now.",
+} as const;
+
+/** My memory on the staff side (the memory plan, pull request 5; layout B, a card per child). */
 export const MY_MEMORY_COPY = {
   title: "My memory",
   intro:
-    "Everything you noted in Rahat, newest first. Your own notes are read by you alone: not the principal, not the admin, not the next Class teacher. A note you put on the record is read by the staff who teach that child.",
+    "What you noted in Rahat, child by child. Your own notes are read by you alone: not the principal, not the admin, not the next Class teacher. A note you put on the record is read by the staff who teach that child.",
 
   writeHeading: "Write a note",
   boxLabel: "Your note",
   aboutHint: "To note something about another child, open the child's page from Students.",
   aboutHintNoClass: "To note something about a child, open the child's page from Students.",
 
-  listHeading: "Your notes",
   search: "Search your memory",
-  child: "Child",
-  anyChild: "Any child",
-  notAboutChild: "Not about a child",
-  show: "Show",
-  everything: "Everything",
-  notes: "Notes",
-  promises: "Promises",
-  onRecord: "Put on the record",
   includeClosed: "Show what is no longer true",
-  find: "Show",
+  find: "Search",
   clear: "Clear",
+
+  promisesHeading: "Promises",
+  promisesNone: "No promises waiting. A note with a By date becomes one.",
+  dueBy: (when: string) => `By ${when}`,
+  wasDue: (when: string) => `Was due ${when}`,
+  done: "Done",
+  doneLabel: (what: string) => `Done: ${what}`,
+  saving: "Saving…",
+
+  cardsHeading: "By child",
+  none: "You haven't noted anything yet. Write a note here, or from a child's page.",
+  resultsHeading: "Search results",
   shown: (n: number, of: number) => `${n} of ${of} shown`,
   showOlder: "Show older",
-  none: "You haven't noted anything yet. Write a note here, or from a child's page.",
   noneMatch: "Nothing matches. Try other words, or clear the search.",
 
   onlyYou: "Only you",
   onRecordChild: (first: string) => `On the record: read by the staff who teach ${first}`,
   onRecordApplication: "On the record: read by everyone who handles admissions",
   onRecordPlain: "On the record",
+  notAboutChild: "Not about a child",
   aboutSection: (sectionWord: string, label: string) => `${sectionWord} ${label}`,
   aboutApplication: "An admission application",
   aboutColleague: (name: string) => `About ${name}`,
   aboutMasked: "A child you no longer teach",
-
-  comingUp: "Coming up",
-  comingUpNone: "No promises waiting. A note with a By date becomes one.",
-  dueBy: (when: string) => `By ${when}`,
-  wasDue: (when: string) => `Was due ${when}`,
+  applicationsCard: "Admission applications",
+  maskedCard: "Children you no longer teach",
 
   howIWork: "How I like to work",
   howIWorkLead: "Only you read these.",

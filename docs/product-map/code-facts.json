@@ -14929,14 +14929,26 @@
    "links": [
     {
      "kind": "link",
-     "computed": "${action}#your-notes",
-     "at": "app/[school]/memory/MemoryFilterForm.tsx:54",
+     "computed": "action",
+     "at": "app/[school]/memory/MemoryFilterForm.tsx:36",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${filterHref(base, { ...filter, shown: filter.shown + PAGE_SIZE })}#your-notes",
-     "at": "app/[school]/memory/page.tsx:180",
+     "at": "app/[school]/memory/page.tsx:288",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "${filterHref(more.base, { ...more.filter, shown: more.filter.shown + PAGE_SIZE })}#your-notes",
+     "at": "app/[school]/memory/page.tsx:343",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "card.link.href",
+     "at": "components/memory/MemoryCards.tsx:40",
      "from": "screen"
     },
     {
@@ -15178,22 +15190,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/memory/page.tsx:59",
+     "at": "app/[school]/memory/page.tsx:73",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/memory/page.tsx:68",
+     "at": "app/[school]/memory/page.tsx:83",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/memory/page.tsx:58",
+     "at": "app/[school]/memory/page.tsx:72",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/memory/page.tsx:132",
+     "at": "app/[school]/memory/page.tsx:145",
      "from": "screen"
     },
     {
@@ -15316,6 +15328,11 @@
     {
      "action": "memory.saveMemoryEntry",
      "at": "components/memory/PreferenceBox.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/memory/PromiseDone.tsx:13",
      "from": "screen"
     },
     {
@@ -21256,6 +21273,12 @@
     "app/parent/(family)/layout.tsx"
    ],
    "links": [
+    {
+     "kind": "link",
+     "computed": "card.link.href",
+     "at": "components/memory/MemoryCards.tsx:40",
+     "from": "screen"
+    },
     {
      "kind": "redirect",
      "written": "/sign-in",

@@ -23,15 +23,13 @@ const COPY = NOTES_COPY;
 
 type Props = {
   note: ParentNote;
-  /** "Only you": shown beside what it is about, as on the staff side. */
-  readers: string;
   /** Today in India, as YYYY-MM-DD: the day "No longer true" starts. */
   today: string;
   /** Called once a change is made, so the page reads the diary again. */
   onChanged: () => Promise<void>;
 };
 
-export default function MemoryNote({ note, readers, today, onChanged }: Props) {
+export default function MemoryNote({ note, today, onChanged }: Props) {
   const id = useId();
   const v = note.view;
   const [editing, setEditing] = useState(false);
@@ -72,13 +70,9 @@ export default function MemoryNote({ note, readers, today, onChanged }: Props) {
 
   return (
     <li className="px-5 py-4">
-      <p className="text-[15px] leading-[1.5]">
-        <span className="font-semibold text-text">{note.heading}</span>
-        <span className="text-muted">{` · ${readers}`}</span>
-      </p>
       {editing ? (
         <form
-          className="mt-1 flex flex-col gap-3"
+          className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             saveCorrection();
@@ -113,7 +107,7 @@ export default function MemoryNote({ note, readers, today, onChanged }: Props) {
           </div>
         </form>
       ) : (
-        <p className={`mt-1 text-[18px] leading-[1.5] whitespace-pre-line ${v.closed ? "text-muted" : "text-text"}`}>{v.body}</p>
+        <p className={`text-[18px] leading-[1.5] whitespace-pre-line ${v.closed ? "text-muted" : "text-text"}`}>{v.body}</p>
       )}
       <p className="mt-1 text-[15px] leading-[1.5] text-muted">{v.meta}</p>
       {!editing ? (

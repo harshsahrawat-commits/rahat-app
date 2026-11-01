@@ -38,7 +38,7 @@ const COPY = NOTES_COPY;
 type Props = {
   slug: string;
   note: NoteView;
-  /** On My memory: what the note is about ("Priya Singh") and who reads it ("Only you"). */
+  /** On My memory: what the note is about ("Priya Singh") and who reads it ("Only you"); a card's own list gives only who reads it. */
   heading?: string;
   readers?: string;
   /** The school's admin, who removes notes on record. */
@@ -109,13 +109,13 @@ export default function NoteItem({ slug, note, isAdmin, today, heading, readers 
 
   return (
     <li className="px-5 py-4">
-      {heading ? (
+      {heading || readers ? (
         <p className="text-[15px] leading-[1.5]">
-          <span className="font-semibold text-text">{heading}</span>
-          {readers ? <span className="text-muted">{` · ${readers}`}</span> : null}
+          {heading ? <span className="font-semibold text-text">{heading}</span> : null}
+          {readers ? <span className="text-muted">{heading ? ` · ${readers}` : readers}</span> : null}
         </p>
       ) : null}
-      {note.promise ? <p className={`${heading ? "mt-1 " : ""}text-[15px] font-medium text-text`}>{note.promise}</p> : null}
+      {note.promise ? <p className={`${heading || readers ? "mt-1 " : ""}text-[15px] font-medium text-text`}>{note.promise}</p> : null}
       {editing ? (
         <form
           className="mt-1 flex flex-col gap-3"

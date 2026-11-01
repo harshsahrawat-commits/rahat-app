@@ -1091,13 +1091,15 @@
    "route": "/[school]/memory",
    "name": "My memory",
    "area": "Staff",
-   "purpose": "Everything a member of staff noted in Rahat, newest first: their own notes and promises (read by them alone) and the notes they put on the record, with what each is about and who reads it; the promises still to keep; and how they like to work.",
+   "purpose": "Everything a member of staff noted in Rahat, a card per child (layout B, the owner's choice of 1 November 2026): their own notes and promises (read by them alone) and the notes they put on the record, the promises still to keep, and how they like to work.",
    "shows": [
-    "The heading 'My memory' and who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
+    "The heading 'My memory' and 'What you noted in Rahat, child by child', with who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
     "'Write a note': the note box, about 'Nothing in particular' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
-    "'Your notes': 'Search your memory' (words matched in the person's own notes), Child, Show (Everything, Notes, Promises, Put on the record), 'Show what is no longer true'; then each note with what it is about ('Priya Singh', 'Section 8-B', 'Not about a child', 'A child you no longer teach') and who reads it ('Only you', 'On the record: read by the staff who teach Priya'); '20 of 48 shown' and 'Show older'",
-    "'Coming up': the promises not yet done, soonest first, 'By Friday, 6 November 2026' or 'Was due \u2026'",
-    "'How I like to work': the person's preferences, 'Only you read these.', and 'Add how you like to work'"
+    "'Search your memory' (words matched in the person's own notes), 'Show what is no longer true', Search, and Clear once something is searched",
+    "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due \u2026' and Done",
+    "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, \u2026', 'Only you, promise, by \u2026') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
+    "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'",
+    "'Search results' (?q=): every entry holding the words, with what it is about and who reads it; '20 of 48 shown' and 'Show older'; 'Nothing matches. Try other words, or clear the search.'"
    ],
    "actions": [
     {
@@ -1114,9 +1116,15 @@
     },
     {
      "label": "Done / Not done after all",
-     "does": "Marks a promise done, or not done",
+     "does": "Marks a promise done, or not done, in a card's whole list or the search results",
      "calls": "app/actions/memory.markCommitmentDone",
      "at": "components/memory/NoteItem.tsx:163"
+    },
+    {
+     "label": "Done (on a card in Promises)",
+     "does": "Marks the promise done; it leaves Promises",
+     "calls": "app/actions/memory.markCommitmentDone",
+     "at": "components/memory/PromiseDone.tsx:24"
     },
     {
      "label": "Correct (then 'Save correction')",
@@ -1145,16 +1153,34 @@
    ],
    "leadsTo": [
     {
-     "label": "Show older",
-     "to": "/[school]/memory",
-     "when": "More notes than are shown",
-     "at": "app/[school]/memory/page.tsx:180"
-    },
-    {
      "label": "Clear",
      "to": "/[school]/memory",
-     "when": "Something is filtered",
-     "at": "app/[school]/memory/MemoryFilterForm.tsx:54"
+     "when": "Something is searched, or what is no longer true is shown",
+     "at": "app/[school]/memory/MemoryFilterForm.tsx:36"
+    },
+    {
+     "label": "Show older",
+     "to": "/[school]/memory",
+     "when": "More found than are shown",
+     "at": "app/[school]/memory/page.tsx:288"
+    },
+    {
+     "label": "Show older",
+     "to": "/[school]/memory",
+     "when": "A card's whole list is longer than is shown",
+     "at": "app/[school]/memory/page.tsx:343"
+    },
+    {
+     "label": "Priya's page / See all 3 on Priya's page",
+     "to": "/[school]/students/[studentId]",
+     "when": "A child's card: the child's page, at its notes",
+     "at": "components/memory/MemoryCards.tsx:40"
+    },
+    {
+     "label": "See it / See all 2 / See all 3, or add one",
+     "to": "/[school]/memory",
+     "when": "Any other card: its whole list on this page",
+     "at": "components/memory/MemoryCards.tsx:40"
     }
    ],
    "access": [
@@ -1178,7 +1204,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
-     "at": "app/[school]/memory/page.tsx:58",
+     "at": "app/[school]/memory/page.tsx:72",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -9857,12 +9883,13 @@
    "route": "/parent/memory",
    "name": "My memory (parent)",
    "area": "Parents",
-   "purpose": "A parent's own notes and preferences at each school their children are at, read by nobody else: not the school, not the teachers (the memory plan, pull request 5; decision 5). From the side menu, once there is a child.",
+   "purpose": "A parent's own notes and preferences at each school their children are at, a card per child (layout B, the owner's choice of 1 November 2026), read by nobody else: not the school, not the teachers (the memory plan, pull request 5; decision 5). From the side menu, once there is a child.",
    "shows": [
-    "The heading 'My memory' and 'Notes for yourself about your children and the school. Only you read them: not the school, not the teachers.'",
+    "The heading 'My memory' and 'Notes for yourself about your children and the school, child by child. Only you read them: not the school, not the teachers.'",
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the diary can't be read",
-    "For each school (under its name when there is more than one): 'Write a note', with About (Nothing in particular, or one of their children there) and It is about; 'Your notes', newest first, each with the child it is about ('Not about a child', 'A child no longer linked to you') and 'Only you'; what is no longer true under '1 note that is no longer true'",
-    "'What I prefer': the parent's preferences, 'Only you read these: the school doesn't.', and 'Add something you prefer'",
+    "For each school (under its name when there is more than one): 'Write a note', with About (Nothing in particular, or one of their children there) and It is about",
+    "'By child': a card for each of their children there ('Riya Sharma', '4-A, 3 notes'), even with 'Nothing noted yet.'; then 'Children no longer linked to you', 'Not about a child' and 'What I prefer'; each card shows its two newest notes with the day noted, and 'See it', 'See all 3' or 'See all 2, or add one'",
+    "A card's whole list, opened in place: 'Back to all of My memory', the card's heading, each note with Correct, No longer true and Delete; what is no longer true under '1 note that is no longer true'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add something you prefer'",
     "The parent side menu, with 'My memory' marked"
    ],
    "actions": [
@@ -9892,6 +9919,12 @@
     }
    ],
    "leadsTo": [
+    {
+     "label": "A card's link",
+     "to": "/parent/memory",
+     "when": "Never as an address on the parent side: there a card's link opens its whole list in place",
+     "at": "components/memory/MemoryCards.tsx:40"
+    },
     {
      "label": "automatic redirect",
      "to": "/parent",

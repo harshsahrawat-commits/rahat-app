@@ -1,25 +1,33 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import MemoryCards from "@/components/memory/MemoryCards";
 import NoteBox, { type AboutChoices } from "@/components/memory/NoteBox";
 import NoteItem from "@/components/memory/NoteItem";
 import PreferenceBox from "@/components/memory/PreferenceBox";
-import { MY_MEMORY_COPY as COPY, NOTES_COPY } from "@/components/memory/copy";
+import PromiseDone from "@/components/memory/PromiseDone";
+import { CARD_COPY, MY_MEMORY_COPY as COPY, NOTES_COPY } from "@/components/memory/copy";
 import {
-  childChoices,
+  cardHeading,
   comingUp,
   filterHref,
   filterItems,
+  memoryCards,
   memoryItems,
+  memoryMode,
   PAGE_SIZE,
   preferences,
   readFilter,
   type DiaryRow,
+  type MemoryFilter,
+  type MemoryItem,
   type OwnRecordRow,
 } from "@/components/memory/my-memory";
 import { todayInIndia } from "@/lib/attendance/register";
 import { listMyMemory } from "@/lib/memory/operations";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isAdminRole } from "@/lib/roles";
+import { sectionLabel } from "@/lib/school/labels";
+import { inSlices } from "@/lib/school/new-in-my-classes";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { readData } from "@/lib/supabase/read-guard";
@@ -28,16 +36,19 @@ import { readMyClassSections } from "../your-class/read";
 import MemoryFilterForm from "./MemoryFilterForm";
 
 // My memory for a member of staff (the memory plan, pull request 5; layout
-// A, one list, newest first), from the row under their name at the foot of
-// the side menu. Everything they wrote in Rahat: their own diary (notes and
-// promises, read by them alone) and the notes they put on the record about
-// the children and applications they still reach, each saying what it is
-// about and who reads it; "Coming up", the promises still to keep; and "How
-// I like to work", their preferences. A note box writes a new note, about
-// nothing in particular or, for a Class teacher, about their Section or one
-// of its children; notes about any other child are written from the child's
-// page. Correct, No longer true, Done and Delete work here as on a child's
-// page.
+// B, a card per child: the owner's choice of 1 November 2026), from the row
+// under their name at the foot of the side menu. Everything they wrote in
+// Rahat: their own diary (notes and promises, read by them alone) and the
+// notes they put on the record about the children and applications they
+// still reach. At the top, a note box (about nothing in particular or, for a
+// Class teacher, their Section or one of its children; notes about any other
+// child are written from the child's page) and the search. Then
+// "Promises", the promises still to keep, each with Done; and a card for
+// each child they wrote about, each Section, colleague and the rest, and
+// "How I like to work" (components/memory/my-memory.ts, memoryCards). A
+// child's card leads to the child's page; any other card opens its whole
+// list here (?about=), where Correct, No longer true, Done and Delete work
+// as on a child's page. Words to find (?q=) show what holds them as one list.
 //
 // Every read is the database's own: my_memory_list answers only the
 // person's own diary while they are on the school's staff, and the row rule
@@ -45,6 +56,9 @@ import MemoryFilterForm from "./MemoryFilterForm";
 // reach (migration 20261031120000). The [school] layout above has already
 // turned away anyone not of the school.
 export const metadata: Metadata = { title: `${COPY.title} — Rahat` };
+
+const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
+const LINK = "inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline-offset-4 hover:text-primary-hover hover:underline";
 
 export default async function MyMemoryPage({
   params,
@@ -60,6 +74,7 @@ export default async function MyMemoryPage({
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
   const filter = readFilter(query);
+  const mode = memoryMode(filter);
   const base = `/${school}/memory`;
 
   const {
@@ -125,123 +140,223 @@ export default async function MyMemoryPage({
 
   const items = memoryItems(diary, record, terms.Section);
   const kept = filterItems(items, filter);
-  const shown = kept.slice(0, filter.shown);
-  const filtered = filter.words !== "" || filter.about !== "" || filter.kind !== "all" || filter.closed;
-  const promises = comingUp(diary, today);
   const ways = preferences(diary, terms.Section);
+  const promises = comingUp(diary, today);
   const isAdmin = isAdminRole(actor.role);
+  const filtered = filter.words !== "" || filter.about !== "" || filter.closed;
+  // The heading of the one card whose whole list shows; null when the person holds nothing on it.
+  const focusHeading = mode === "card" ? cardHeading(filter.about, items.find((i) => i.card === filter.about)) : null;
+
+  // Each child's Section today, for the cards ("8-B, 3 notes"), read only when the cards show.
+  const childIds = mode === "cards" ? [...new Set(kept.flatMap((i) => (i.card.startsWith("child:") && i.childId ? [i.childId] : [])))] : [];
+  const childPlaces = new Map(
+    (
+      await inSlices(childIds, async (slice) =>
+        readData(
+          await supabase
+            .from("enrollments")
+            .select("student_id, sections(name, class_levels(name, short_name))")
+            .eq("school_id", schoolId)
+            .in("student_id", slice)
+            .lte("valid_from", today)
+            .or(`valid_to.is.null,valid_to.gte.${today}`),
+        ) ?? [],
+      )
+    ).flatMap((p) => {
+      const levels = p.sections?.class_levels;
+      return p.sections && levels ? [[p.student_id, sectionLabel({ name: levels.name, shortName: levels.short_name }, p.sections.name)] as const] : [];
+    }),
+  );
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.title}</h1>
       <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{COPY.intro}</p>
 
-      <div className="mt-10 grid items-start gap-12 xl:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
-        <div className="min-w-0">
-          <section aria-labelledby="write-heading">
-            <h2 id="write-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
-              {COPY.writeHeading}
-            </h2>
-            <div className="mt-4">
-              <NoteBox
-                slug={school}
-                studentId={null}
-                applicationId={null}
-                label={COPY.boxLabel}
-                recordHint=""
-                sourcePlace="my memory"
-                today={today}
-                about={about}
-              />
-            </div>
-          </section>
-
-          <section id="your-notes" aria-labelledby="list-heading" className="mt-12 scroll-mt-8">
-            <h2 id="list-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
-              {COPY.listHeading}
-            </h2>
-            {items.length > 0 ? (
-              <MemoryFilterForm action={base} filter={filter} childOptions={childChoices(items)} filtered={filtered} />
-            ) : null}
-            {shown.length > 0 ? (
-              <>
-                <p className="mt-6 text-[15px] text-muted" role="status">
-                  {COPY.shown(shown.length, kept.length)}
-                </p>
-                <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
-                  {shown.map((item) => (
-                    <NoteItem key={item.view.entryId} slug={school} note={item.view} isAdmin={isAdmin} today={today} heading={item.heading} readers={item.readers} />
-                  ))}
-                </ul>
-                {kept.length > shown.length ? (
-                  <p className="mt-4">
-                    {/* A plain link, not next/link: on a long page Next.js 15.5 can stall an in-app move (#252). */}
-                    <a
-                      href={`${filterHref(base, { ...filter, shown: filter.shown + PAGE_SIZE })}#your-notes`}
-                      className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline-offset-4 hover:text-primary-hover hover:underline"
-                    >
-                      {COPY.showOlder}
-                    </a>
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <p className="mt-6 text-[18px] leading-[1.55] text-muted">{items.length > 0 ? COPY.noneMatch : COPY.none}</p>
-            )}
-          </section>
+      <section aria-labelledby="write-heading" className="mt-10 max-w-[880px]">
+        <h2 id="write-heading" className={H2}>
+          {COPY.writeHeading}
+        </h2>
+        <div className="mt-4">
+          <NoteBox
+            slug={school}
+            studentId={null}
+            applicationId={null}
+            label={COPY.boxLabel}
+            recordHint=""
+            sourcePlace="my memory"
+            today={today}
+            about={about}
+          />
         </div>
+      </section>
 
-        <aside className="flex min-w-0 flex-col gap-12">
-          <section aria-labelledby="coming-up-heading">
-            <h2 id="coming-up-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
-              {COPY.comingUp}
+      <div className="mt-10">
+        <MemoryFilterForm action={base} filter={filter} filtered={filtered} />
+      </div>
+
+      {mode === "cards" ? (
+        <>
+          <section id="promises" aria-labelledby="promises-heading" className="mt-12 scroll-mt-8">
+            <h2 id="promises-heading" className={H2}>
+              {COPY.promisesHeading}
             </h2>
             {promises.length > 0 ? (
-              <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
+              <ul className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {promises.map((p) => (
-                  <li key={p.entryId} className="px-5 py-4">
-                    <p className="text-[18px] leading-[1.45] text-text">{p.body}</p>
+                  <li key={p.entryId} className="flex min-w-0 flex-col rounded-xl border border-border px-5 py-4">
+                    <p className="line-clamp-3 whitespace-pre-line text-[18px] leading-[1.45] text-text">{p.body}</p>
                     <p className={`mt-1 text-[15px] leading-[1.5] ${p.overdue ? "font-medium text-primary-hover" : "text-muted"}`}>{p.when}</p>
+                    <PromiseDone slug={school} entryId={p.entryId} what={p.body} />
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-[15px] leading-[1.5] text-muted">{COPY.comingUpNone}</p>
+              <p className="mt-3 text-[15px] leading-[1.5] text-muted">{COPY.promisesNone}</p>
             )}
           </section>
 
-          <section aria-labelledby="how-heading">
-            <h2 id="how-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
-              {COPY.howIWork}
+          <section id="your-notes" aria-labelledby="cards-heading" className="mt-12 scroll-mt-8">
+            <h2 id="cards-heading" className={H2}>
+              {COPY.cardsHeading}
             </h2>
-            <p className="mt-1 text-[15px] leading-[1.5] text-muted">{COPY.howIWorkLead}</p>
-            {ways.current.length > 0 ? (
-              <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
-                {ways.current.map((w) => (
-                  <NoteItem key={w.view.entryId} slug={school} note={w.view} isAdmin={isAdmin} today={today} />
+            {kept.length === 0 ? <p className="mt-3 text-[18px] leading-[1.55] text-muted">{COPY.none}</p> : null}
+            <MemoryCards
+              cards={memoryCards(kept, filter.closed ? [...ways.current, ...ways.closed] : ways.current, {
+                slug: school,
+                base,
+                closed: filter.closed,
+                places: childPlaces,
+              })}
+            />
+          </section>
+        </>
+      ) : mode === "card" ? (
+        <section id="your-notes" aria-labelledby="card-heading" className="mt-12 scroll-mt-8">
+          <a href={filterHref(base, { ...filter, about: "", shown: PAGE_SIZE })} className={LINK}>
+            {CARD_COPY.back}
+          </a>
+          {filter.about === "ways" ? (
+            <>
+              <h2 id="card-heading" className={`mt-2 ${H2}`}>
+                {COPY.howIWork}
+              </h2>
+              <p className="mt-1 text-[15px] leading-[1.5] text-muted">{COPY.howIWorkLead}</p>
+              <div className="mt-4 grid items-start gap-12 xl:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
+                <CardList slug={school} items={ways.current} closed={ways.closed} isAdmin={isAdmin} today={today} empty={COPY.howIWorkNone} />
+                <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+                  <PreferenceBox slug={school} today={today} />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 id="card-heading" className={`mt-2 ${H2}`}>
+                {focusHeading ?? CARD_COPY.nothingHere}
+              </h2>
+              <div className="max-w-[960px]">
+                <CardList
+                  slug={school}
+                  items={kept.filter((i) => !i.view.closed)}
+                  closed={filterItems(items, { ...filter, closed: true }).filter((i) => i.view.closed)}
+                  isAdmin={isAdmin}
+                  today={today}
+                  empty={focusHeading ? CARD_COPY.nothingHere : ""}
+                  more={{ base, filter }}
+                />
+              </div>
+            </>
+          )}
+        </section>
+      ) : (
+        <section id="your-notes" aria-labelledby="results-heading" className="mt-12 max-w-[960px] scroll-mt-8">
+          <h2 id="results-heading" className={H2}>
+            {COPY.resultsHeading}
+          </h2>
+          {kept.length > 0 ? (
+            <>
+              <p className="mt-3 text-[15px] text-muted" role="status">
+                {COPY.shown(Math.min(filter.shown, kept.length), kept.length)}
+              </p>
+              <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
+                {kept.slice(0, filter.shown).map((item) => (
+                  <NoteItem key={item.view.entryId} slug={school} note={item.view} isAdmin={isAdmin} today={today} heading={item.heading} readers={item.readers} />
                 ))}
               </ul>
-            ) : (
-              <p className="mt-3 text-[15px] leading-[1.5] text-muted">{COPY.howIWorkNone}</p>
-            )}
-            {ways.closed.length > 0 ? (
-              <details className="mt-3">
-                <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-primary hover:text-primary-hover">
-                  {NOTES_COPY.showClosed(ways.closed.length)}
-                </summary>
-                <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
-                  {ways.closed.map((w) => (
-                    <NoteItem key={w.view.entryId} slug={school} note={w.view} isAdmin={isAdmin} today={today} />
-                  ))}
-                </ul>
-              </details>
-            ) : null}
-            <div className="mt-4 rounded-xl border border-border bg-surface p-5 sm:p-6">
-              <PreferenceBox slug={school} today={today} />
-            </div>
-          </section>
-        </aside>
-      </div>
+              {kept.length > filter.shown ? (
+                <p className="mt-4">
+                  <a href={`${filterHref(base, { ...filter, shown: filter.shown + PAGE_SIZE })}#your-notes`} className={LINK}>
+                    {COPY.showOlder}
+                  </a>
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="mt-3 text-[18px] leading-[1.55] text-muted">{COPY.noneMatch}</p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One card's whole list: what still holds, newest first, then what is no
+ * longer true under a closed line (or among them, when the filter asks for
+ * it). Each note says who reads it, as the card's heading already says what
+ * it is about.
+ */
+function CardList({
+  slug,
+  items,
+  closed,
+  isAdmin,
+  today,
+  empty,
+  more,
+}: {
+  slug: string;
+  items: readonly MemoryItem[];
+  closed: readonly MemoryItem[];
+  isAdmin: boolean;
+  today: string;
+  empty: string;
+  /** For a list that can be long: where "Show older" leads. */
+  more?: { base: string; filter: MemoryFilter };
+}) {
+  const shownAll = more?.filter.closed ?? false;
+  const list = shownAll ? [...items, ...closed].sort((a, b) => (a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : 0)) : items;
+  const limit = more ? more.filter.shown : list.length;
+  return (
+    <div className="mt-4 min-w-0">
+      {list.length > 0 ? (
+        <ul className="divide-y divide-border rounded-xl border border-border">
+          {list.slice(0, limit).map((item) => (
+            <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} />
+          ))}
+        </ul>
+      ) : empty ? (
+        <p className="text-[15px] leading-[1.5] text-muted">{empty}</p>
+      ) : null}
+      {more && list.length > limit ? (
+        <p className="mt-4">
+          <a href={`${filterHref(more.base, { ...more.filter, shown: more.filter.shown + PAGE_SIZE })}#your-notes`} className={LINK}>
+            {COPY.showOlder}
+          </a>
+        </p>
+      ) : null}
+      {!shownAll && closed.length > 0 ? (
+        <details className="mt-3">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-primary hover:text-primary-hover">
+            {NOTES_COPY.showClosed(closed.length)}
+          </summary>
+          <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
+            {closed.map((item) => (
+              <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} />
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }
