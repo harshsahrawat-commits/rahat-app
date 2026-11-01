@@ -219,9 +219,11 @@ builds, with what changed on 25 October.
   application; what changed, and the person's own commitments, which since
   decision 3 have no block of their own on the home page (where they go was
   put to the owner on 30 October 2026, #407); the search box and "Related".
-- Gate: the hypothesis test on NextGen (the memory plan, section 3). Its
-  code is built (`npm run memory:gate`; the memory plan, "How it runs") and
-  waits for its first run on the Mac.
+- Gate: the hypothesis test on NextGen (the memory plan, section 3). First
+  run 1 November 2026 (`npm run memory:gate`; the memory plan, "The first
+  run"): every line passed but three reads, which migration
+  `20261101140000_memory_reads_once.sql` makes fast; the reads are timed
+  again with `npm run memory:gate:reads`.
 - Changed: the grace period for a leaver (decision 8); the account and its guard
   rails (decision 9); the per-person row is built in group 1 and reused.
 

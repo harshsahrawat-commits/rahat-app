@@ -249,7 +249,7 @@ children, spread across a session with corrections and closures. It is not part
 of the NextGen package. The test needs a product Supermemory key, placed by the
 owner in the local environment.
 
-**How it runs** (built 1 November 2026, not yet run). The fixture is
+**How it runs** (built and first run 1 November 2026). The fixture is
 `lib/memory/gate/fixture.ts`: 2,000 diary entries and 500 notes on record,
 then 200 corrections, 100 closures and 100 deletions, the same every run
 (seed `memory-gate-v1`); the thirty facts the questions ask about are each
@@ -272,6 +272,26 @@ elsewhere. "Since you last looked" is timed with the home page's pull request,
 which builds its reads. The tenant-isolation suite is CI's RLS integration
 check. Supermemory from Vercel's Mumbai region needs a deployed probe. "No
 visible delay" is read as a save under 200 ms at the median.
+`npm run memory:gate:reads` runs the people, the rows and the reads alone,
+with no copy and no call to Supermemory, in minutes; with
+`MEMORY_GATE_TRY_SQL=<file>` it also times each read with a candidate
+migration applied inside the read's own transaction, rolled back, so the
+stack never changes.
+
+**The first run** (1 November 2026, on the Mac, 62 minutes): 30 of 30
+questions answered, before and after the questions' spaces were deleted and
+rebuilt from the rows; a save at 18 ms at the median; the save and every read
+kept working with no key, no credit and Supermemory down; rows and copy equal
+after the re-index; nothing found again after a delete. Three reads missed
+100 ms for a member of staff who reaches every child: "My memory" (about
+150 ms) and a child's story by date (about 360 ms), because the database
+worked out the reader's reach (`children_in_scope`, about 50 ms at NextGen's
+size) three and seven times instead of once. Migration
+`20261101140000_memory_reads_once.sql` makes it once. Two findings for the
+screens: a version sent again to Supermemory with the same id is added to the
+old words, not put in their place, so a closed entry or a commitment marked
+done changes its copy by removing the old document and sending a new one; and
+the re-index command rebuilds about 57 copies a minute, one at a time.
 
 ## 4. Build order (a dependency order, no dates)
 
