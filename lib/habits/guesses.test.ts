@@ -24,7 +24,7 @@ const TUESDAY = "2026-11-10";
 const THURSDAY = "2026-11-12";
 
 function habit(over: Partial<SummaryHabit> = {}): SummaryHabit {
-  return { key: "k", screen: REGISTER_SCREEN, subjectId: null, weekday: null, hour: 8, days: 20, ...over };
+  return { key: "k", screen: REGISTER_SCREEN, subjectKind: null, subjectId: null, weekday: null, hour: 8, days: 20, ...over };
 }
 
 function item(over: Partial<WaitingItem> = {}): WaitingItem {
@@ -51,11 +51,12 @@ describe("parseHabits: a summary's habits as the night writes them", () => {
       { key: "d", screen: "/your-class", weekday: 9, hour: 9, days: 3 },
       { key: "e", screen: "/your-class", hour: 24, days: 3 },
       { key: "f", screen: REGISTER_SCREEN, subject_id: "not-an-id", hour: 8, days: 3 },
+      { key: "g", screen: REGISTER_SCREEN, subject_kind: "pupil", subject_id: id(1), hour: 8, days: 3 },
       "not a habit",
     ]);
     expect(habits).toEqual([
-      { key: "a", screen: REGISTER_SCREEN, subjectId: id(1), weekday: null, hour: 8, days: 18 },
-      { key: "b", screen: "/your-class", subjectId: null, weekday: 2, hour: 14, days: 4 },
+      { key: "a", screen: REGISTER_SCREEN, subjectKind: "section", subjectId: id(1), weekday: null, hour: 8, days: 18 },
+      { key: "b", screen: "/your-class", subjectKind: null, subjectId: null, weekday: 2, hour: 14, days: 4 },
     ]);
     expect(parseHabits(null)).toEqual([]);
     expect(parseHabits({})).toEqual([]);

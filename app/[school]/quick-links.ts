@@ -142,9 +142,9 @@ async function opensNow(
 /**
  * The name of each record the links are about, by its id, read under the
  * person's own row rules: a record they cannot read has no name, and its link
- * is set aside.
+ * is set aside. "How Rahat arranges your screens" names its habits by it too.
  */
-async function readNames(
+export async function readNames(
   supabase: ServerSupabase,
   schoolId: string,
   slug: string,

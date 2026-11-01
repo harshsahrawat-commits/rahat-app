@@ -39,7 +39,8 @@
  *   );
  */
 
-export type MockResult = { data?: unknown; error?: unknown };
+/** `count` stands in for a `{ count: "exact" }` read, as readCount() takes it. */
+export type MockResult = { data?: unknown; error?: unknown; count?: number | null };
 export type MockResponseValue =
   | MockResult
   | ((chain: CallRecord[]) => MockResult);
@@ -113,10 +114,12 @@ export function createMockSupabase(
               typeof responseOrFn === "function"
                 ? responseOrFn(chain)
                 : (responseOrFn ?? { data: null, error: null });
-            // Normalize so `data` and `error` are always present.
+            // Normalize so `data` and `error` are always present, and `count`
+            // when the response gives one.
             const normalized = {
               data: baseResult.data ?? null,
               error: baseResult.error ?? null,
+              ...(baseResult.count !== undefined ? { count: baseResult.count } : {}),
             };
             return Promise.resolve(normalized).then(onFulfilled, onRejected);
           };

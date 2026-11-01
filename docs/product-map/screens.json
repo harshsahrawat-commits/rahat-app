@@ -791,6 +791,7 @@
    "purpose": "A staff member's start page, the same for every member of staff. It shows what is waiting for them, led by today's register for a Class teacher and the admissions work for the staff who admit children, what is new for them, and what they hold today.",
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
+    "Once Rahat has changed something for them from how they use it, one line under the greeting, once: 'Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Put it back\" beside it.', with 'See what changed' and 'OK'",
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
@@ -839,7 +840,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:192"
+     "at": "app/[school]/page.tsx:204"
     },
     {
      "label": "Class (Choose a class)",
@@ -1044,7 +1045,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:338"
+     "at": "app/[school]/page.tsx:350"
     },
     {
      "label": "Open the register",
@@ -1056,7 +1057,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:300"
+     "at": "app/[school]/page.tsx:312"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1105,6 +1106,12 @@
      "to": "/[school]/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the admin told everyone about",
      "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "See what changed (the one-time notice)",
+     "to": "/[school]/me/habits",
+     "when": "Once Rahat has changed something for the person, until they press it or OK",
+     "at": "components/app/HabitsNotice.tsx:30"
     }
    ],
    "access": [
@@ -1141,7 +1148,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:91",
+     "at": "app/[school]/page.tsx:96",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1153,7 +1160,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:91",
+     "at": "app/[school]/page.tsx:96",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1321,12 +1328,13 @@
    "route": "/[school]/me",
    "name": "My details",
    "area": "Staff",
-   "purpose": "A member of staff's own details: their name and phone, their sign-in email (changed with a code sent to the new address), and light or dark on this device.",
+   "purpose": "A member of staff's own details: their name and phone, their sign-in email (changed with a code sent to the new address), light or dark on this device, and the way to how Rahat arranges their screens.",
    "shows": [
     "'\u2190 Back to your home', the heading 'My details' and one line on what it holds",
     "'You': Your name and Your phone (optional, an Indian mobile), with Save; 'Saved.' after",
     "'Your sign-in email': 'You sign in with <email>.' and 'Change your email', which asks for the new address and sends a six-digit code to it, then asks for the code; after it, 'Your sign-in email is now <email>.' (and 'We have told your old address, and your school's admin.' when those emails went)",
-    "'How Rahat looks': Light or dark, Follow this device / Light / Dark, remembered on this device"
+    "'How Rahat looks': Light or dark, Follow this device / Light / Dark, remembered on this device",
+    "'How Rahat arranges your screens': one line on what that page holds, and 'See how Rahat arranges your screens'"
    ],
    "actions": [
     {
@@ -1353,7 +1361,13 @@
      "label": "\u2190 Back to your home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/me/page.tsx:30"
+     "at": "app/[school]/me/page.tsx:33"
+    },
+    {
+     "label": "See how Rahat arranges your screens",
+     "to": "/[school]/me/habits",
+     "when": null,
+     "at": "app/[school]/me/page.tsx:49"
     }
    ],
    "access": [
@@ -1377,7 +1391,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff of the school opens their own details.",
-     "at": "app/[school]/me/page.tsx:18",
+     "at": "app/[school]/me/page.tsx:21",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -1401,6 +1415,105 @@
    ],
    "differences": null,
    "asBuilt": "On production the email change needs two dashboard settings first (docs/operations.md, 'Hosted settings read in the dashboard'): the Change email address template, and Secure email change off. Without an email key the notices are skipped, and the page then says only that the email changed."
+  },
+  {
+   "route": "/[school]/me/habits",
+   "name": "How Rahat arranges your screens",
+   "area": "Staff",
+   "purpose": "Everything Rahat changed on a member of staff's screens from how they use it, each with why and 'Put it back'; every habit it noticed, in words, each with 'Forget this'; and the two ways to turn it off, kept apart. Nobody else sees it.",
+   "shows": [
+    "'\u2190 Back to My details', the heading 'How Rahat arranges your screens' and one line: Rahat notices which pages you open and when, and nobody else sees this page, not the principal, not the admin",
+    "During the person's first month (fewer than 20 days on which they opened Rahat) with nothing noticed yet: only 'Rahat is learning how you use it; nothing changes for about a month.'",
+    "'What Rahat changed for you': each change in force, oldest first, with why, such as '8-B register in your Quick links' and 'You open it most mornings', each with 'Put it back'; 'Nothing yet.' when there are none",
+    "'What Rahat has noticed': one line on what Rahat records (which page, when, and which class, child or application; never what you typed), then each habit in words, such as 'Most Tuesdays around 9 am, you open 7-C register', each with 'Forget this'",
+    "'Turn it off': 'Stop changing my screens' (puts everything back and keeps what was noticed) and 'Forget everything' (asks first: 'Forget everything Rahat noticed? This can't be undone.'), each with what it does",
+    "Once either is on, 'Turned off' with what it means, and 'Let Rahat arrange my screens again'"
+   ],
+   "actions": [
+    {
+     "label": "Put it back",
+     "does": "Ends that one change; a suggested page stays away four weeks",
+     "calls": "app/api/habits/put-back (put_it_back)",
+     "at": "app/[school]/me/habits/HabitsControls.tsx:74"
+    },
+    {
+     "label": "Forget this",
+     "does": "Takes that habit out of every summary kept for the person and ends what rests on it; the visits stay for Recent",
+     "calls": "app/api/habits/arrangement (forget_habit)",
+     "at": "app/[school]/me/habits/HabitsControls.tsx:94"
+    },
+    {
+     "label": "Stop changing my screens",
+     "does": "Puts back everything Rahat changed and changes nothing more; Rahat keeps what it noticed",
+     "calls": "app/api/habits/arrangement (stop_changing_my_screens)",
+     "at": "app/[school]/me/habits/HabitsControls.tsx:134"
+    },
+    {
+     "label": "Forget everything",
+     "does": "After the question, removes every visit, summary and change for the person, stops recording, and keeps the pages they pinned themselves",
+     "calls": "app/api/habits/arrangement (forget_everything)",
+     "at": "app/[school]/me/habits/HabitsControls.tsx:148"
+    },
+    {
+     "label": "Let Rahat arrange my screens again",
+     "does": "Ends either exit; after 'Forget everything' Rahat learns again from the next visit, with a new month",
+     "calls": "app/api/habits/arrangement (start_arranging_again)",
+     "at": "app/[school]/me/habits/HabitsControls.tsx:122"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Back to My details",
+     "to": "/[school]/me",
+     "when": null,
+     "at": "app/[school]/me/habits/page.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff of the school opens their own page; nobody sees anyone else's.",
+     "at": "app/[school]/me/habits/page.tsx:21",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own page is under their own school's address.",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "Every member of staff sees only their own: their own changes, habits and exits, by the row rules of habit_arrangement and habit_summaries. Parents have no such page.",
+   "asBuilt": "The changes and exits are the person's habit_arrangement rows in force; the habits are those of their latest habit_summaries row, each page named as Quick links name it (a record they can no longer read is said without its name). The first month is read from that summary's school_days. 'Let Rahat arrange my screens again' is built pending the owner's answer on whether an exit can be turned back on (recommended yes)."
   },
   {
    "route": "/[school]/[...rest]",
@@ -1518,6 +1631,7 @@
    "purpose": "The admin's starting point: what in the set-up needs them, what a school sets up in Rahat, in order, and how far each part has got.",
    "shows": [
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
+    "Once Rahat has changed something for the admin from how they use it, the same one-time line under the introduction as on the home page, with 'See what changed' and 'OK'",
     "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the admin's own month of habits has switched the tie-break on, the pages they usually open first come first. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "'What to set up': eight cards, Step 1 to Step 8, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings, Welcome guide",
@@ -1552,49 +1666,49 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:225"
+     "at": "app/[school]/admin/page.tsx:237"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:225"
+     "at": "app/[school]/admin/page.tsx:237"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:225"
+     "at": "app/[school]/admin/page.tsx:237"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:225"
+     "at": "app/[school]/admin/page.tsx:237"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:225"
+     "at": "app/[school]/admin/page.tsx:237"
     },
     {
      "label": "Who teaches what (Step 6 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:225"
+     "at": "app/[school]/admin/page.tsx:237"
     },
     {
      "label": "Settings (Step 7 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:225"
+     "at": "app/[school]/admin/page.tsx:237"
     },
     {
      "label": "Welcome guide (Step 8 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:225"
+     "at": "app/[school]/admin/page.tsx:237"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
@@ -1709,6 +1823,12 @@
      "to": "/[school]/students",
      "when": null,
      "at": "components/app/SideMenu.tsx:95"
+    },
+    {
+     "label": "See what changed (the one-time notice)",
+     "to": "/[school]/me/habits",
+     "when": "Once Rahat has changed something for the person, until they press it or OK",
+     "at": "components/app/HabitsNotice.tsx:30"
     }
    ],
    "access": [
@@ -1727,7 +1847,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:41",
+     "at": "app/[school]/admin/page.tsx:45",
      "text": "const found = await requireAdminSchool(school);"
     },
     {

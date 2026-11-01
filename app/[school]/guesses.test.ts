@@ -39,7 +39,7 @@ describe("readGuesses", () => {
     expect(await readGuesses(client as never, SCHOOL)).toEqual({
       order: id(1),
       prefill: id(2),
-      habits: [{ key: "a", screen: REGISTER_SCREEN, subjectId: id(7), weekday: 2, hour: 9, days: 5 }],
+      habits: [{ key: "a", screen: REGISTER_SCREEN, subjectKind: "section", subjectId: id(7), weekday: 2, hour: 9, days: 5 }],
     });
     const summary = mock.callsFor("habit_summaries");
     expect(summary).toContainEqual(expect.objectContaining({ method: "order", args: ["summarised_on", { ascending: false }] }));
