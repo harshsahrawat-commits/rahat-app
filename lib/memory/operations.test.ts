@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { createStandInCopy } from "./stand-in-copy.mjs";
+import { diaryNamespace, documentFor, sharedNamespace } from "./copy.mjs";
 import {
   copyAfterWrite,
+  findRelated,
   forgetEntry,
   refusalFor,
   remember,
   removeCopies,
   removeRecordNote,
+  searchOwnMemory,
   sendCopies,
 } from "./operations";
 
@@ -209,5 +212,64 @@ describe("the copy", () => {
     expect(copy.sent.map((s) => s.id)).toEqual([id(1), id(5)]);
     const unsentQuery = supabase.callsFor("personal_memory").filter((c) => c.method === "eq").map((c) => c.args);
     expect(unsentQuery).toContainEqual(["owner_user_id", USER]);
+  });
+});
+
+describe("searching by meaning (the memory plan, pull request 8)", () => {
+  const STAFF = id(3);
+  const CHILD = id(40);
+
+  async function filled() {
+    const copy = createStandInCopy();
+    const mine = diaryNamespace(SCHOOL, "staff", USER);
+    await copy.send(mine, documentFor("personal_memory", row(10, { body: "Kabir's reading log is missing again.", student_id: CHILD })));
+    await copy.send(mine, documentFor("personal_memory", row(11, { body: "Library books to return before the reading week." })));
+    const shared = sharedNamespace(SCHOOL);
+    await copy.send(shared, documentFor("record_notes", row(20, { body: "Reading glasses: Kabir sits in front.", student_id: CHILD, writer_staff_id: STAFF })));
+    await copy.send(shared, documentFor("record_notes", row(21, { body: "Kabir's reading log: support twice a week.", student_id: CHILD, writer_staff_id: id(4) })));
+    return copy;
+  }
+
+  it("looks in the person's own diary and their own notes on record, never a colleague's", async () => {
+    const hits = await searchOwnMemory(await filled(), { schoolId: SCHOOL, userId: USER, staffId: STAFF }, "reading");
+    expect(hits!.map((h) => h.entryId).sort()).toEqual([id(10), id(11), id(20)]);
+  });
+
+  it("answers null without a copy, without words, or when a search fails, so the page matches the words itself", async () => {
+    const who = { schoolId: SCHOOL, userId: USER, staffId: STAFF };
+    expect(await searchOwnMemory(null, who, "reading")).toBeNull();
+    const copy = await filled();
+    expect(await searchOwnMemory(copy, who, "  ")).toBeNull();
+    copy.failing = true;
+    expect(await searchOwnMemory(copy, who, "reading")).toBeNull();
+  });
+
+  it("finds what is related to a note about a child among what the reader may see about that child, the entry itself left out", async () => {
+    const copy = await filled();
+    const supabase = db({
+      "personal_memory.select": { data: { chain_id: id(10), body: "Kabir's reading log is missing again.", student_id: CHILD, application_id: null } },
+      "rpc.memory_about": {
+        data: [
+          { entry_id: id(10), chain_id: id(10), on_record: false, mine: true, kind: "note", body: "Kabir's reading log is missing again.", about_on: "2026-10-30", until_on: null, due_on: null, done_at: null, noted_at: "2026-10-30T09:00:00Z", corrected: false, writer_name: null },
+          { entry_id: id(21), chain_id: id(21), on_record: true, mine: false, kind: "note", body: "Kabir's reading log: support twice a week.", about_on: "2026-10-30", until_on: null, due_on: null, done_at: null, noted_at: "2026-10-30T09:01:00Z", corrected: false, writer_name: "Ritu Sharma" },
+        ],
+      },
+    });
+    const related = await findRelated(supabase as never, copy, { schoolId: SCHOOL, userId: USER }, { id: id(10), onRecord: false });
+    expect(related!.map((r) => r.entry_id)).toEqual([id(21)]);
+    expect(supabase.callsFor("personal_memory")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", id(10)] }));
+  });
+
+  it("answers nothing for an entry the reader may not see, and null when Supermemory cannot say", async () => {
+    const copy = await filled();
+    const none = db({ "record_notes.select": { data: null } });
+    expect(await findRelated(none as never, copy, { schoolId: SCHOOL, userId: USER }, { id: id(20), onRecord: true })).toEqual([]);
+    const seen = db({
+      "personal_memory.select": { data: { chain_id: id(11), body: "Library books to return.", student_id: null, application_id: null } },
+      "rpc.my_memory_list": { data: [] },
+    });
+    copy.failing = true;
+    expect(await findRelated(seen as never, copy, { schoolId: SCHOOL, userId: USER }, { id: id(11), onRecord: false })).toBeNull();
+    expect(await findRelated(seen as never, null, { schoolId: SCHOOL, userId: USER }, { id: id(11), onRecord: false })).toBeNull();
   });
 });

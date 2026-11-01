@@ -62,6 +62,13 @@ export const NOTES_COPY = {
   removeConfirm: "Remove for good",
   removing: "Removing…",
   showClosed: (n: number) => (n === 1 ? "1 note that is no longer true" : `${n} notes that are no longer true`),
+  /** "Related" under an entry on My memory (pull request 8): what Rahat found alike, read through the reader's rules. */
+  related: "Related",
+  relatedAria: "Show related notes",
+  relatedHide: "Hide related",
+  relatedLooking: "Looking…",
+  relatedNone: "Nothing related found.",
+  relatedLead: "Notes like this one that you may read:",
 
   whatChanged: "What changed",
   asOfLabel: (first: string) => `See ${first} as of`,
@@ -126,6 +133,9 @@ export const MY_MEMORY_COPY = {
   none: "You haven't noted anything yet. Write a note here, or from a child's page.",
   resultsHeading: "Search results",
   shown: (n: number, of: number) => `${n} of ${of} shown`,
+  /** When the words were looked for by meaning: the closest first, not the newest. */
+  found: (n: number, of: number) => (n === of ? `${n} found, the closest first` : `${n} of ${of} found, the closest first`),
+  showMore: "Show more",
   showOlder: "Show older",
   noneMatch: "Nothing matches. Try other words, or clear the search.",
 
