@@ -5,6 +5,7 @@ import { nextgenStatus } from "@/scripts/nextgen/stack.mjs";
 import { connectLocal, inTransaction } from "@/scripts/school-import/db.mjs";
 import { readPeople } from "@/scripts/school-import/school-signin.mjs";
 import { COVER_TEACHER, demoScenario, type AwayDays, type DemoPerson } from "./demo-month";
+import { MENU_PLACES } from "./quick-links";
 import { addDays, simulateYear, type AccountKind } from "./simulated-year";
 
 /**
@@ -26,7 +27,11 @@ import { addDays, simulateYear, type AccountKind } from "./simulated-year";
  *      has visits is left as they are, so running it twice changes nothing.
  *   4. Runs the nightly summary up to last night, as the clock does.
  *   5. Prints, for each person, how many habits Rahat shows and what it
- *      changed for them, and fails if the demo would not show the slots.
+ *      changed for them, and fails if the demo would not show the slots:
+ *      a suggested Quick link for everyone with a habit on a page the side
+ *      menu does not already hold (Harsh's choice (a), 1 November 2026: a
+ *      page the menu holds is never suggested), and the cover teacher's
+ *      pre-fill and order.
  *
  * Counts and page names only; no key or address with a password is printed.
  */
@@ -171,14 +176,17 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
       // 5. What each person will see.
       let failures = 0;
       for (const p of people) {
-        const shown =
+        const habits =
           (
-            await db.query<{ n: number }>(
-              `select coalesce(jsonb_array_length(habits), 0)::int as n from public.habit_summaries
+            await db.query<{ habits: { screen: string }[] }>(
+              `select habits from public.habit_summaries
                 where user_id = $1 and school_id = $2 order by summarised_on desc limit 1`,
               [p.userId, school.id],
             )
-          ).rows[0]?.n ?? 0;
+          ).rows[0]?.habits ?? [];
+        const shown = habits.length;
+        // A habit Rahat could suggest: not the day's register, not a page in the side menu.
+        const beyondMenu = habits.filter((h) => h.screen !== "/sections/[sectionId]/attendance" && !MENU_PLACES.includes(h.screen));
         const changes = (
           await db.query<{ key: string; slot: string; screen: string | null }>(
             `select key, value ->> 'slot' as slot, value ->> 'screen' as screen from public.habit_arrangement
@@ -188,11 +196,13 @@ describe.skipIf(SKIP)("habits' demo months on NextGen (local only)", () => {
         ).rows;
         const links = changes.filter((c) => c.slot === "link").map((c) => c.screen);
         const guesses = changes.filter((c) => c.slot !== "link").map((c) => c.key);
-        say(`${p.email}: ${shown} habits; Quick links suggested: ${links.join(", ") || "none"}; switched on: ${guesses.join(", ") || "none"}`);
-        if (links.length === 0) failures += 1;
+        const none = beyondMenu.length > 0 ? "none" : "none (every usual page is in the side menu)";
+        say(`${p.email}: ${shown} habits; Quick links suggested: ${links.join(", ") || none}; switched on: ${guesses.join(", ") || "none"}`);
+        if (links.length === 0 && beyondMenu.length > 0) failures += 1;
+        if (links.some((l) => l !== null && MENU_PLACES.includes(l))) failures += 1;
         if (p.email === COVER_TEACHER && !(guesses.includes("prefill") && guesses.includes("order"))) failures += 1;
       }
-      expect(failures, "someone in the demo would see no change; read the lines above").toBe(0);
+      expect(failures, "someone in the demo would miss a change, or be suggested a page the menu holds; read the lines above").toBe(0);
     } finally {
       await db.end();
     }

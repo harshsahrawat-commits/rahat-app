@@ -14,6 +14,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { COVER_TEACHER, demoScenario, type DemoPerson } from "./demo-month";
+import { MENU_PLACES } from "./quick-links";
 import { addDays, madeUpId, simulateYear } from "./simulated-year";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
@@ -130,10 +131,18 @@ dbDescribe("the demo's months, through the nightly summary", () => {
     for (const c of cover) expect(c.because.length).toBeGreaterThan(0);
   });
 
-  it("suggests a Quick link to everyone with a page they open most days", async () => {
+  it("suggests a Quick link to everyone with a page beyond the side menu they open most days, and never a page the menu holds", async () => {
+    // The principal's Notices and School calendar, the office's
+    // Applications and Your Class are in the side menu (Harsh's choice (a),
+    // 1 November 2026): the principal and the office are suggested nothing.
+    // The cover teacher's and the 4-B Class teacher's daily pages are their
+    // register and Your Class: nothing either.
+    const beyond = ["teacher.music@nextgen.test", "admin@nextgen.test"];
     for (const p of PEOPLE) {
       const links = (await changesOf(p.email)).filter((c) => c.slot === "link");
-      expect(links.length, p.email).toBeGreaterThanOrEqual(1);
+      for (const l of links) expect(MENU_PLACES, `${p.email}: ${l.screen}`).not.toContain(l.screen);
+      if (beyond.includes(p.email)) expect(links.length, p.email).toBeGreaterThanOrEqual(1);
+      else expect(links, p.email).toEqual([]);
     }
   });
 });
