@@ -8,7 +8,8 @@
  * (components/app/Bell.tsx). The person's
  * places: Home, Students, the School calendar, and, for those who use them,
  * Your Class, Marks, Remarks, Notices, Admissions and School set-up. At the
- * foot: My details, the parent side for someone who is both (never the
+ * foot: My memory (everything the person noted; the memory plan, pull
+ * request 5), My details, the parent side for someone who is both (never the
  * admin), then Sign out.
  *
  * Only the places a person can use appear, as in the header before it; the
@@ -18,6 +19,7 @@
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
+  BookMarked,
   CalendarDays,
   CircleUserRound,
   ClipboardList,
@@ -132,6 +134,9 @@ export default function SideMenu({
       }
       foot={
         <>
+          <li>
+            <MenuLink href={`/${school}/memory`} icon={BookMarked} move="lift" label={SIGN_OUT_COPY.myMemory} current={place === "memory"} />
+          </li>
           <li>
             <MenuLink href={`/${school}/me`} icon={CircleUserRound} move="grow" label={SIGN_OUT_COPY.myDetails} current={place === "me"} />
           </li>

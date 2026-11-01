@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-11-01 at ada2c23
+verified: 2026-11-01 at 5617e1c
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -157,7 +157,11 @@ later the agent.
 - **Screens**: "My memory" under the person's name on the staff side
   (`/[school]/memory`) and the parent side (`/parent/memory`), from the staff
   side menu's rows under the name (`components/app/SideMenu.tsx`) and the
-  parent side menu's (`app/parent/ParentSideMenu.tsx`); on a
+  parent side menu's (`app/parent/ParentSideMenu.tsx`), laid out as a card per
+  child, each with its newest notes and a link to the rest, then a card for
+  each Section and the other notes, and one for the person's preferences
+  (layout B, `components/memory/cards.ts`: the owner chose it on 1 November
+  2026 over one long list, which looked cluttered); on a
   child's page a note box with "Only I see this" or "For the record", then "Your
   notes", "For the record", "What changed" and an "as of" date; on the home page
   "Since you last looked" and "Coming up"; the same note box on an application;
@@ -180,7 +184,7 @@ later the agent.
 **What existed** (checked at `e257c50`; since then the home page's "For your
 information" and `person_state` replaced "New in your classes", and the side
 menu's rows under the name hold My details and the switch between sides,
-`components/app/sign-out-copy.ts`, with no place yet for "My memory"): the register's dates (places,
+`components/app/sign-out-copy.ts`, where pull request 5 added "My memory"): the register's dates (places,
 responsibilities, abilities, admissions, attendance, tests); the ledger keeps old
 rows but signed-in people cannot read it and no screen does (`lib/events.ts:39`
 is the only use); no notes, remarks or preferences tables; no per-person state
