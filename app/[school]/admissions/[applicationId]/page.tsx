@@ -30,6 +30,9 @@ import { applicationCopy, type ApplicationCopy } from "./copy";
 import Decisions from "./Decisions";
 import EntryOffer from "./EntryOffer";
 import GiveSignIn from "./GiveSignIn";
+import NotesPanel from "@/components/memory/NotesPanel";
+import { NOTES_COPY } from "@/components/memory/copy";
+import { notesOnApplication } from "@/lib/memory/operations";
 
 export const metadata = { title: "Application — Rahat" };
 
@@ -45,7 +48,10 @@ const LINK_SECONDS = 600;
  * XI. An accepted application links to the child it admitted. The admin sees the page and
  * changes nothing (the owner, 5 October 2026). An entry-level application
  * (step 14) shows the group it applies in and the points claimed, each claim
- * with what the family said and its proof, for the office to check.
+ * with what the family said and its proof, for the office to check. Under
+ * it, memory's notes on the application (the memory plan, pull request 6):
+ * whoever admits children writes them, for themselves or for the record; the
+ * admin reads the notes on record and removes one.
  *
  * Everything is read through the person's own client, so row-level security
  * decides; only after that read does the server make short-lived links to the
@@ -151,6 +157,9 @@ export default async function ApplicationPage({
   }
 
   const decides = can(actor, "pupils.admit");
+  // Memory's notes on the application (the memory plan, pull request 6):
+  // whoever admits children writes them; the admin reads them and removes one.
+  const noteRows = await notesOnApplication(supabase, schoolId, app.id);
 
   // An accepted application's parent sign-in (steps 9 and 9a): who signs in
   // for the child now, read as the child's record reads it (the office may have
@@ -467,6 +476,22 @@ export default async function ApplicationPage({
             </ol>
           </Block>
         </aside>
+      </div>
+
+      <div className="mt-12 max-w-[64rem]">
+        <NotesPanel
+          slug={school}
+          rows={noteRows}
+          studentId={null}
+          applicationId={app.id}
+          boxLabel={NOTES_COPY.boxLabelApplication}
+          recordHint={NOTES_COPY.recordHintApplication}
+          recordLead={NOTES_COPY.onRecordLeadApplication}
+          sourcePlace="application page"
+          canWrite={decides}
+          isAdmin={isAdminRole(actor.role)}
+          today={today}
+        />
       </div>
     </section>
   );

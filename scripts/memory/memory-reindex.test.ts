@@ -101,6 +101,15 @@ describe("runReindex", () => {
     expect(again).toMatchObject({ sent: 0, removed: 0, inStep: 3 });
   });
 
+  it("replaces the copy of a version sent before whose later send failed, instead of adding to it", async () => {
+    const copy = createStandInCopy();
+    const first = diary(1);
+    await copy.send(DIARY, documentFor("personal_memory", first));
+    const closed = { ...diary(1, "failed"), until_on: "2026-11-01", copy_document_id: id(1) };
+    await runReindex({ db: fakeDb([closed], []), copy, log: () => {} });
+    expect(copy.namespaces.get(DIARY)!.get(id(1))!.content).toBe(documentFor("personal_memory", closed).content);
+  });
+
   it("only counts on a dry run", async () => {
     const copy = createStandInCopy();
     const db = fakeDb([diary(1, "waiting")], []);

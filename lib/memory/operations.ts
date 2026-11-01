@@ -49,7 +49,7 @@ export type MemoryResult<T> = { ok: true; value: T } | { ok: false; refusal: Mem
 export type CopiesToRemove = { namespace: string; documentIds: string[] };
 
 /** The longest entry the database takes (memory_text_checks). */
-export const MEMORY_MAX = 2000;
+export { MEMORY_MAX } from "./limits";
 
 const HINTS: Record<string, MemoryRefusal> = {
   memory_not_member: "not_member",
@@ -281,8 +281,10 @@ export async function placeAsOf(db: Db, schoolId: string, studentId: string, on:
 
 /**
  * Sends these versions to Supermemory in the order they were noted, and
- * records each answer on the row (memory_copy_made). A version deleted
- * between the send and the record has its new copy removed again.
+ * records each answer on the row (memory_copy_made). A version sent before
+ * (closed, or a promise done) replaces its earlier copy rather than adding to
+ * it. A version deleted between the send and the record has its new copy
+ * removed again.
  */
 export async function sendCopies(db: Db, copy: MemoryCopy | null, table: MemoryTable, ids: string[]): Promise<{ sent: number; failed: number }> {
   const tally = { sent: 0, failed: 0 };
@@ -294,7 +296,7 @@ export async function sendCopies(db: Db, copy: MemoryCopy | null, table: MemoryT
   }
   for (const row of (data ?? []) as MemoryRow[]) {
     const namespace = namespaceFor(table, row);
-    const answer = await copy.send(namespace, documentFor(table, row));
+    const answer = await copy.send(namespace, documentFor(table, row), row.copy_document_id ?? null);
     const recorded = await db.rpc(
       "memory_copy_made",
       answer.ok ? { p_entry: row.id, p_state: "sent", p_document_id: answer.documentId } : { p_entry: row.id, p_state: "failed" },
