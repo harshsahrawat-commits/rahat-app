@@ -5476,6 +5476,8 @@ export type Database = {
         }
       }
       // Called only inside the habits functions (no grant to anyone).
+      habits_passes: { Args: { p_score: Json; p_strict: boolean }; Returns: boolean }
+      // Called only inside the habits functions (no grant to anyone).
       habits_screen_check: { Args: { p_screen: string }; Returns: undefined }
       // Called only inside the habits functions (no grant to anyone).
       habits_staff_check: { Args: { s: string }; Returns: string }
@@ -5488,6 +5490,11 @@ export type Database = {
       }
       // Called only inside the habits functions (no grant to anyone).
       habits_summarise: { Args: { p_night: string; p_school: string; p_user: string }; Returns: boolean }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_switch_guesses: {
+        Args: { p_habits: Json; p_night: string; p_school: string; p_scores: Json; p_user: string }
+        Returns: undefined
+      }
       // Called only inside the habits functions (no grant to anyone).
       habits_tally: {
         Args: { p_night: string; p_occasions: number; p_recency: number; p_right: number; p_score: Json }

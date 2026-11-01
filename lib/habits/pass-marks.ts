@@ -9,10 +9,13 @@
 // what leads or what a picker opens on, the pre-fill by habit and the
 // tie-break in "Waiting for you", shows for a person only once it is right on
 // at least 80% of at least 20 occasions spread over three weeks, and right
-// more often than plain recency. A suggested Quick link has its own bar, half
-// the days, which the nightly summary applies itself (habits_link_scores).
+// more often than plain recency; once the person has put it back twice, on
+// 90% (the plan: "after two reversals of the same slot that person's bar for
+// it rises"). The nightly summary applies the same mark itself
+// (habits_passes()) when it switches a guess on. A suggested Quick link has
+// its own bar, half the days (habits_link_scores).
 //
-// Pure, so the pages and the simulated school year read the same rule.
+// Pure, so the simulated school year holds the database to the same rule.
 
 export const MIN_OCCASIONS = 20;
 /** First to last occasion at least two weeks apart: occasions in three weeks. */
@@ -41,14 +44,17 @@ export function tally(score: GuessScore | undefined, night: string, occasions: n
   };
 }
 
-/** Whether a score, as read from a summary, has passed. Anything unreadable has not. */
-export function guessPasses(score: unknown): boolean {
+/**
+ * Whether a score, as read from a summary, has passed; strict once the person
+ * has put the guess back twice. Anything unreadable has not.
+ */
+export function guessPasses(score: unknown, strict = false): boolean {
   if (typeof score !== "object" || score === null) return false;
   const s = score as Partial<GuessScore>;
   const { occasions, right, recency, first, last } = s;
   if (typeof occasions !== "number" || typeof right !== "number" || typeof recency !== "number") return false;
   if (typeof first !== "string" || typeof last !== "string") return false;
   const span = (Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86_400_000;
-  // 80% in whole numbers (right * 5 >= occasions * 4), so 28 of 35 passes.
-  return occasions >= MIN_OCCASIONS && span >= MIN_SPAN_DAYS && right * 5 >= occasions * 4 && right > recency;
+  // 80% (90% when strict) in whole numbers, so 28 of 35 passes.
+  return occasions >= MIN_OCCASIONS && span >= MIN_SPAN_DAYS && right * 10 >= occasions * (strict ? 9 : 8) && right > recency;
 }

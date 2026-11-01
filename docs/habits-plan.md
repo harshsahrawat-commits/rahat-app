@@ -84,7 +84,11 @@ shows only once its habit is shown. The pre-fill beats the last choice only
 for someone whose Section depends on the day; for someone who covers the same
 Section every week the last choice already opens on it, so the pre-fill stays
 off for them, as decision 8 asks. The simulated school year's weekday teacher
-therefore covers 7-C on Tuesdays and 6-B on Thursdays.
+therefore covers 7-C on Tuesdays and 6-B on Thursdays. Each guess carries its
+line and "Put it back" like any change: the nightly summary switches the
+pre-fill and the tie-break on for a person as a change Rahat made once its
+score passes and a shown habit gives it work (`habits_switch_guesses()`), and
+after two "Put it back" of the same guess its bar rises from 80% to 90%.
 
 ## 1. What this is for a school in daily use
 

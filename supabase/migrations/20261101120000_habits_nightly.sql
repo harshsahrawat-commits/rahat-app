@@ -9,10 +9,11 @@
 -- small read; and the summaries are kept, so the habit history outlives the
 -- 90 days the raw visits are kept (docs/habits-plan.md, section 2, and
 -- decision 4, agreed with the owner on 20 October 2026; the habits brief of
--- 31 October 2026). Nothing on screen uses a summary yet: the Quick links'
--- suggestions, the pre-fill by habit and the tie-break in "Waiting for you"
--- read it from habits pull request 5, once the simulated school year passes
--- (Harsh's Q4).
+-- 31 October 2026). The same night switches on what the habits have earned,
+-- each as a change Rahat made with its line and "Put it back": a suggested
+-- Quick link, the pre-fill by habit and the tie-break in "Waiting for you",
+-- which the screens of habits pull request 5 show; the simulated school year
+-- is the gate they pass first (Harsh's Q4).
 --
 -- THE RULE, the plan's own, with no model (decision 5):
 --   - The person's window is their last 20 school days, a school day being a
@@ -528,6 +529,96 @@ revoke execute on function public.habits_suggest_links(uuid, uuid, date, jsonb, 
 comment on function public.habits_suggest_links(uuid, uuid, date, jsonb, jsonb) is
   'The suggested Quick links of a member of staff after a night''s summary (decision 9): a suggestion ends once its page is pinned, is no longer a habit, or a pin needs its place; one new suggestion at most a week, into an empty place of the four, from the night''s link scores, never the register, never a page put back in the last four weeks, at three quarters of the days after two put back; nothing while an exit is in force. Called only by the habits functions.';
 
+-- Whether a guess's silent score passes (decision 8): at least 20 occasions
+-- over at least two weeks, right on at least four in five of them (nine in
+-- ten once the person has put the guess back twice), and more often right
+-- than plain recency. lib/habits/pass-marks.ts says the same.
+create or replace function public.habits_passes(p_score jsonb, p_strict boolean) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(
+    (p_score ->> 'occasions')::integer >= 20
+    and (p_score ->> 'last')::date - (p_score ->> 'first')::date >= 14
+    and (p_score ->> 'right')::integer * 10 >= (p_score ->> 'occasions')::integer * (case when p_strict then 9 else 8 end)
+    and (p_score ->> 'right')::integer > (p_score ->> 'recency')::integer,
+    false
+  );
+$$;
+revoke execute on function public.habits_passes(jsonb, boolean) from public, anon, authenticated, service_role;
+comment on function public.habits_passes(jsonb, boolean) is
+  'Whether a silent score passes decision 8''s mark: 20 occasions over two weeks, 80% right (90% after two put back), beating plain recency. Called only by the habits functions.';
+
+-- The pre-fill by habit and the tie-break, after a night's summary: each is
+-- switched on for the person, as a change Rahat made with its line and "Put
+-- it back", once its silent score passes and a shown habit gives it
+-- something to do, and ended once either stops. Which Section the chooser
+-- opens on, and which work comes first, the screens work out each day from
+-- the shown habits (lib/habits/guesses.ts).
+create or replace function public.habits_switch_guesses(p_user uuid, p_school uuid, p_night date, p_habits jsonb, p_scores jsonb)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  c_register constant text := '/sections/[sectionId]/attendance';
+  v_slot text;
+  v_on boolean;
+  v_strict boolean;
+begin
+  if exists (
+    select 1 from public.habit_arrangement a
+     where a.user_id = p_user and a.school_id = p_school and a.kind = 'exit' and a.ended_at is null
+  ) then
+    return;
+  end if;
+
+  foreach v_slot in array array['prefill', 'order'] loop
+    v_strict := (
+      select count(*) from public.habit_arrangement a
+       where a.user_id = p_user and a.school_id = p_school and a.kind = 'dismissed' and a.key = v_slot
+    ) >= 2;
+    v_on := public.habits_passes(p_scores -> v_slot, v_strict) and case v_slot
+      -- A Section the person takes on a weekday, other than one they take
+      -- every day (their own Class's, waiting for them).
+      when 'prefill' then exists (
+        select 1 from jsonb_array_elements(p_habits) h
+         where h ->> 'screen' = c_register and h ? 'subject_id' and h ? 'weekday'
+           and not exists (
+             select 1 from jsonb_array_elements(p_habits) o
+              where o ->> 'screen' = c_register and not o ? 'weekday' and o ->> 'subject_id' = h ->> 'subject_id'
+           )
+      )
+      -- Two pages the person usually opens at different hours.
+      else (select count(distinct (h ->> 'hour')) from jsonb_array_elements(p_habits) h) >= 2
+    end;
+
+    if not v_on then
+      update public.habit_arrangement a
+         set ended_at = now(), ended_by = 'rahat', value = a.value || '{"ended": "gone"}'::jsonb
+       where a.user_id = p_user and a.school_id = p_school
+         and a.kind = 'change' and a.key = v_slot and a.ended_at is null;
+    elsif not exists (
+      select 1 from public.habit_arrangement a
+       where a.user_id = p_user and a.school_id = p_school and a.kind = 'change' and a.key = v_slot and a.ended_at is null
+    ) and not exists (
+      select 1 from public.habit_arrangement d
+       where d.user_id = p_user and d.school_id = p_school and d.kind = 'dismissed' and d.key = v_slot
+         and (d.started_at at time zone 'Asia/Kolkata')::date > p_night - 28
+    ) then
+      insert into public.habit_arrangement (school_id, user_id, kind, key, value, because)
+      values (
+        p_school, p_user, 'change', v_slot,
+        jsonb_build_object('slot', v_slot, 'night', p_night),
+        case v_slot
+          when 'prefill' then 'Chosen by the day, because on some weekdays you take the same other class''s register most weeks'
+          else 'Work due the same day is in the order you usually open it'
+        end
+      );
+    end if;
+  end loop;
+end;
+$$;
+revoke execute on function public.habits_switch_guesses(uuid, uuid, date, jsonb, jsonb) from public, anon, authenticated, service_role;
+comment on function public.habits_switch_guesses(uuid, uuid, date, jsonb, jsonb) is
+  'The pre-fill by habit and the tie-break of a member of staff after a night''s summary: each switched on (a change row with its line) once its silent score passes and a shown habit gives it work, ended once either stops; never within four weeks of being put back; nothing while an exit is in force. Called only by the habits functions.';
+
 -- ─── §3 one person's night ──────────────────────────────────────────────────
 
 -- Summarises one night for one member of staff at one school, continuing
@@ -639,6 +730,7 @@ begin
   end if;
 
   perform public.habits_suggest_links(p_user, p_school, p_night, v_habits, v_links);
+  perform public.habits_switch_guesses(p_user, p_school, p_night, v_habits, v_guesses);
 
   -- The night's visits, without names, for the Rahat team.
   insert into public.habit_counts as c (school_id, account_kind, month, weekday, hour, screen, visits)

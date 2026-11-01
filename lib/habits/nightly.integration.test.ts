@@ -154,6 +154,15 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     ).rows;
   const inForce = (rows: Suggestion[]) => rows.filter((r) => r.ended_at === null);
 
+  /** Who has the pre-fill by habit or the tie-break switched on now. */
+  const switchedOn = async (slot: "prefill" | "order") =>
+    (
+      await db.query<{ user_id: string }>(
+        "select user_id from habit_arrangement where school_id = $1 and kind = 'change' and key = $2 and ended_at is null order by 1",
+        [SCHOOL, slot],
+      )
+    ).rows.map((r) => r.user_id);
+
   it("summarises every night of every person, and leaves nobody behind", async () => {
     expect(first.behind).toBe(0);
     expect(first.people).toBe(20);
@@ -226,6 +235,75 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     // whose cover depends on the day, the order for a Class teacher.
     expect(guessPasses(sql.get(`${userOf("cover-teacher")}|${lastDay}`)!.prefill)).toBe(true);
     expect(guessPasses(sql.get(`${userOf("class-teacher-8-B")}|${lastDay}`)!.ord)).toBe(true);
+  });
+
+  it("switches the pre-fill and the tie-break on for exactly those whose silent score passes, each with its line", async () => {
+    const REGISTER = "/sections/[sectionId]/attendance";
+    type Shown = { screen: string; subject_id?: string; weekday?: number; hour: number };
+    // Something for the guess to do: a Section taken on a weekday that is not
+    // taken every day; two habits at different hours.
+    const hasWork = (slot: "prefill" | "order", habits: Shown[]) =>
+      slot === "prefill"
+        ? habits.some(
+            (h) =>
+              h.screen === REGISTER &&
+              h.subject_id &&
+              h.weekday !== undefined &&
+              !habits.some((o) => o.screen === REGISTER && o.weekday === undefined && o.subject_id === h.subject_id),
+          )
+        : new Set(habits.map((h) => h.hour)).size >= 2;
+    const nights = await db.query<{ user_id: string; habits: Shown[]; scores: Record<string, unknown> }>(
+      "select user_id, habits, scores from habit_summaries where school_id = $1 and summarised_on = $2",
+      [SCHOOL, lastDay],
+    );
+    for (const slot of ["prefill", "order"] as const) {
+      const expected = nights.rows.filter((r) => guessPasses(r.scores[slot]) && hasWork(slot, r.habits)).map((r) => r.user_id);
+      expect(await switchedOn(slot), slot).toEqual([...expected].sort());
+    }
+    expect(await switchedOn("prefill")).toEqual([userOf("cover-teacher")]);
+    const order = await switchedOn("order");
+    for (const person of scenario.people) {
+      if (person.key.startsWith("class-teacher-")) expect(order, person.key).toContain(userOf(person.key));
+      if (person.key.startsWith("drifter-")) expect(order, person.key).not.toContain(userOf(person.key));
+    }
+    const lines = await db.query<{ because: string }>(
+      "select distinct because from habit_arrangement where school_id = $1 and kind = 'change' and key in ('prefill', 'order')",
+      [SCHOOL],
+    );
+    expect(lines.rows.map((r) => r.because).sort()).toEqual([
+      "Chosen by the day, because on some weekdays you take the same other class's register most weeks",
+      "Work due the same day is in the order you usually open it",
+    ]);
+  });
+
+  it("marks a score passed exactly as the plain rule does, and higher after two put back", async () => {
+    const at = (occasions: number, right: number, recency: number, first = "2026-07-01", last = "2026-07-20") => ({
+      occasions,
+      right,
+      recency,
+      first,
+      last,
+    });
+    const scores = [
+      at(20, 16, 3),
+      at(20, 15, 3),
+      at(20, 18, 3),
+      at(19, 19, 0),
+      at(20, 16, 16),
+      at(30, 20, 3, "2026-07-01", "2026-07-14"),
+      at(30, 24, 3, "2026-07-01", "2026-07-15"),
+      at(35, 28, 2),
+      at(35, 31, 2),
+      at(35, 32, 2),
+      { occasions: 20, right: 20, recency: 0 },
+      null,
+    ];
+    for (const score of scores) {
+      for (const strict of [false, true]) {
+        const r = await db.query<{ ok: boolean }>("select habits_passes($1::jsonb, $2) as ok", [JSON.stringify(score), strict]);
+        expect(r.rows[0]!.ok, `${JSON.stringify(score)} ${strict}`).toBe(guessPasses(score, strict));
+      }
+    }
   });
 
   it("keeps the silent month: twenty days with a visit before anything is found", async () => {
@@ -517,6 +595,38 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(inForce(await suggestionsOf(keeper)).map((r) => r.key)).not.toContain("link:/your-class");
   });
 
+  it("keeps a pre-fill put back away for four weeks, and ends a guess after the exit", async () => {
+    const cover = userOf("cover-teacher");
+    const [prefill] = (
+      await db.query<{ id: string }>(
+        "select id from habit_arrangement where user_id = $1 and kind = 'change' and key = 'prefill' and ended_at is null",
+        [cover],
+      )
+    ).rows;
+    expect(prefill).toBeTruthy();
+    // "Put it back", as the teacher, by the function the chooser will call.
+    await asStaff(cover, "select put_it_back($1)", [prefill!.id]);
+    await db.query("update habit_arrangement set started_at = $2 where user_id = $1 and kind = 'dismissed' and key = 'prefill'", [
+      cover,
+      morningAfter(addDays(lastDay, 12)),
+    ]);
+    const night13 = addDays(lastDay, 13);
+    await nightly(night13, morningAfter(night13));
+    expect(await switchedOn("prefill")).toEqual([]);
+
+    // Four weeks on, it is switched on again; the one who stopped Rahat
+    // changing their screens has no tie-break, and never gets one back.
+    await db.query("update habit_arrangement set started_at = $2 where user_id = $1 and kind = 'dismissed' and key = 'prefill'", [
+      cover,
+      morningAfter(addDays(lastDay, -27)),
+    ]);
+    const night14 = addDays(lastDay, 14);
+    await nightly(night14, morningAfter(night14));
+    expect(await switchedOn("prefill")).toEqual([cover]);
+    expect(await switchedOn("order")).not.toContain(userOf("class-teacher-6-A"));
+    expect(await switchedOn("order")).toContain(userOf("class-teacher-7-A"));
+  });
+
   it("is the clock's alone: nobody signed in can run it, nor any of its parts", async () => {
     const grants = await db.query<{ fn: string; anon: boolean; authenticated: boolean; service: boolean }>(
       `select p.proname as fn,
@@ -526,7 +636,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.proname in
               ('habits_nightly', 'habits_summarise', 'habits_found', 'habits_window', 'habits_link_scores', 'habits_away_day',
-               'habits_tally', 'habits_guess_scores', 'habits_suggest_links')
+               'habits_tally', 'habits_guess_scores', 'habits_suggest_links', 'habits_passes', 'habits_switch_guesses')
         order by 1`,
     );
     expect(grants.rows).toEqual([
@@ -535,8 +645,10 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
       { fn: "habits_guess_scores", anon: false, authenticated: false, service: false },
       { fn: "habits_link_scores", anon: false, authenticated: false, service: false },
       { fn: "habits_nightly", anon: false, authenticated: false, service: true },
+      { fn: "habits_passes", anon: false, authenticated: false, service: false },
       { fn: "habits_suggest_links", anon: false, authenticated: false, service: false },
       { fn: "habits_summarise", anon: false, authenticated: false, service: false },
+      { fn: "habits_switch_guesses", anon: false, authenticated: false, service: false },
       { fn: "habits_tally", anon: false, authenticated: false, service: false },
       { fn: "habits_window", anon: false, authenticated: false, service: false },
     ]);

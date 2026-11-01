@@ -12,9 +12,10 @@
 --
 -- WHAT IT LOSES. Each summary's steadiness (habit_summaries.steady). The
 -- summaries themselves, the visits and the no-names counts stay, as the first
--- migration's tables. The suggested Quick links in force are put back (ended
--- by Rahat), since nothing would end them any more; their rows stay as
--- history, as the first migration keeps every change.
+-- migration's tables. The suggested Quick links, the pre-fill by habit and
+-- the tie-break in force are put back (ended by Rahat), since nothing would
+-- end them any more; their rows stay as history, as the first migration keeps
+-- every change.
 --
 -- HOW TO USE IT, only if the nightly summary has to come out: deploy
 -- application code that no longer calls habits_nightly() first (Rahat's
@@ -26,10 +27,12 @@ set lock_timeout = '10s';
 
 update public.habit_arrangement
    set ended_at = now(), ended_by = 'rahat', value = value || '{"ended": "gone"}'::jsonb
- where kind = 'change' and ended_at is null and value ->> 'slot' = 'link';
+ where kind = 'change' and ended_at is null and value ->> 'slot' in ('link', 'prefill', 'order');
 
 drop function public.habits_nightly(date, integer, timestamptz);
 drop function public.habits_summarise(uuid, uuid, date);
+drop function public.habits_switch_guesses(uuid, uuid, date, jsonb, jsonb);
+drop function public.habits_passes(jsonb, boolean);
 drop function public.habits_suggest_links(uuid, uuid, date, jsonb, jsonb);
 drop function public.habits_guess_scores(uuid, uuid, date, jsonb, jsonb);
 drop function public.habits_tally(jsonb, date, integer, integer, integer);

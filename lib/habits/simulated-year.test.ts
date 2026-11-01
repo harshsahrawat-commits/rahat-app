@@ -190,6 +190,24 @@ describe("the pre-fill and the tie-break over the simulated year (decision 8)", 
   });
 });
 
+describe("the pass mark (decision 8)", () => {
+  const score = (occasions: number, right: number, recency = 0, last = "2026-07-20") => ({ occasions, right, recency, first: "2026-07-01", last });
+
+  it("asks 80% of at least 20 occasions over two weeks, and more right than plain recency", () => {
+    expect(guessPasses(score(20, 16))).toBe(true);
+    expect(guessPasses(score(20, 15))).toBe(false);
+    expect(guessPasses(score(19, 19))).toBe(false);
+    expect(guessPasses(score(30, 30, 0, "2026-07-14"))).toBe(false);
+    expect(guessPasses(score(20, 16, 16))).toBe(false);
+    expect(guessPasses({ occasions: 20, right: 20, recency: 0 })).toBe(false);
+  });
+
+  it("rises to 90% once the person has put the guess back twice", () => {
+    expect(guessPasses(score(20, 17), true)).toBe(false);
+    expect(guessPasses(score(20, 18), true)).toBe(true);
+  });
+});
+
 describe("the pre-fill's guess, day by day", () => {
   const REGISTER = "/sections/[sectionId]/attendance";
   const sevenC = madeUpId("section:7-C");
