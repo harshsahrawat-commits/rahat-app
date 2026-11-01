@@ -3877,6 +3877,56 @@ export type Database = {
           },
         ]
       }
+      rahat_promise_reads: {
+        Row: {
+          decided_at: string | null
+          from_chain: string
+          from_table: string
+          from_version: string
+          id: string
+          model: string
+          outcome: string
+          owner_user_id: string
+          promise_chain: string
+          read_at: string
+          school_id: string
+        }
+        Insert: {
+          decided_at?: string | null
+          from_chain: string
+          from_table: string
+          from_version: string
+          id?: string
+          model: string
+          outcome?: string
+          owner_user_id: string
+          promise_chain: string
+          read_at?: string
+          school_id: string
+        }
+        Update: {
+          decided_at?: string | null
+          from_chain?: string
+          from_table?: string
+          from_version?: string
+          id?: string
+          model?: string
+          outcome?: string
+          owner_user_id?: string
+          promise_chain?: string
+          read_at?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_promise_reads_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       record_notes: {
         Row: {
           about_on: string
@@ -6257,6 +6307,7 @@ export type Database = {
         }[]
       }
       normalize_admission_no: { Args: { raw: string }; Returns: string }
+      not_a_promise: { Args: { p_entry: string }; Returns: string[] }
       // Kept by hand: section, grade and subject can be empty (an unnamed
       // Section, a Class with no level, and attendance carries no subject
       // since step 5a), but Postgres records no nullability for a RETURNS
@@ -6569,6 +6620,16 @@ export type Database = {
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
       put_it_back: { Args: { p_change: string }; Returns: undefined }
+      rahat_promise: {
+        Args: {
+          p_body: string
+          p_due_on: string
+          p_from_table: string
+          p_from_version: string
+          p_model: string
+        }
+        Returns: string
+      }
       record_application_documents: {
         Args: { p_reference: string; p_slug: string }
         Returns: Json

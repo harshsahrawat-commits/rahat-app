@@ -236,6 +236,21 @@ describe("Coming up and How I like to work", () => {
     ]);
   });
 
+  it("marks the promises Rahat picked up from the person's notes, and only those", () => {
+    const list = comingUp(
+      [
+        diary({ entry_id: "rahats", kind: "commitment", body: "I'll call Mrs Gupta on Friday.", due_on: "2026-11-06" }),
+        diary({ entry_id: "own", kind: "commitment", body: "Send the PTM slips", due_on: "2026-11-07" }),
+      ],
+      "2026-11-01",
+      new Set(["rahats"]),
+    );
+    expect(list.map((p) => [p.entryId, p.byRahat])).toEqual([
+      ["rahats", true],
+      ["own", false],
+    ]);
+  });
+
   it("keeps the preferences apart from the list, with what is no longer true aside", () => {
     const ways = preferences(
       [diary({ entry_id: "p1", kind: "preference" }), diary({ entry_id: "p2", kind: "preference", until_on: "2026-10-30" }), diary({ entry_id: "n1" })],

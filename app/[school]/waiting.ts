@@ -118,7 +118,7 @@ async function promiseItems(actor: StaffActor, slug: string): Promise<WaitingIte
     readData(
       await actor.supabase
         .from("personal_memory")
-        .select("id, body, due_on, noted_at")
+        .select("id, body, due_on, noted_at, source")
         .eq("school_id", actor.schoolId)
         .eq("side", "staff")
         .eq("kind", "commitment")

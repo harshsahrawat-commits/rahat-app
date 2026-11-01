@@ -807,7 +807,7 @@
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "The fifth kind, for a teacher who keeps a group's marks: 'Enter marks: Unit Test 1 (Mathematics, 8-B)' for each test held and not yet published, with 'No marks entered yet', '12 of 35 marked', 'Every child has a mark: ready to publish' or, for a test parents saw before, 'Being corrected: publish and share it again when it's done'; due on the test's 'Marks due by' day (when none was given, the date set for the exam week the test is in, otherwise a week after the test, moved to the next school day if that is a holiday), so it enters the bell two days before; 'Enter marks', or 'Publish' once every child has a mark. It leaves the list when the test is published",
-    "The sixth kind, for everyone: each of the person's own promises from My memory that has a By date, is not yet done and is still true ('Send the PTM slips', 'Your promise, from My memory', 'Due in 2 days' or 'Overdue: due 6 Nov 2026'), with 'Done' in place of a link. It enters the bell two school days before its date, like every dated item, and leaves the list once they press Done, here, in the bell's panel or on My memory. Nobody else's promises are ever listed",
+    "The sixth kind, for everyone: each of the person's own promises from My memory that has a By date, is not yet done and is still true ('Send the PTM slips', 'Your promise, from My memory', 'Due in 2 days' or 'Overdue: due 6 Nov 2026'), with 'Done' in place of a link. It enters the bell two school days before its date, like every dated item, and leaves the list once they press Done, here, in the bell's panel or on My memory. A promise Rahat picked up from one of their notes reads 'Rahat picked this up from your note' and has 'Not a promise' beside Done, which takes it off for good. Nobody else's promises are ever listed",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
     "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From \u2026, to \u2026' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma \u00b7 Published 12 Nov 2026 \u00b7 Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record \u00b7 Your class \u00b7 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list",
@@ -846,7 +846,13 @@
      "label": "Done (one of the person's own promises in Waiting for you, on the home page and in the bell's panel)",
      "does": "Marks the promise done in the person's diary: it leaves the list and the bell, and the page redraws. 'Not done after all' on My memory puts it back. Says why if it couldn't",
      "calls": "app/actions/memory.markCommitmentDone",
-     "at": "components/app/PromiseDoneButton.tsx:40"
+     "at": "components/app/PromiseDoneButton.tsx:46"
+    },
+    {
+     "label": "Not a promise (beside Done, on a promise Rahat picked up from the person's note)",
+     "does": "Takes the promise off the person's list for good, every version and its copy in Supermemory; Rahat never picks that note up again. Says why if it couldn't",
+     "calls": "app/actions/memory.markNotAPromise",
+     "at": "components/app/PromiseDoneButton.tsx:62"
     },
     {
      "label": "Take attendance for another class",
@@ -1057,7 +1063,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:350"
+     "at": "app/[school]/page.tsx:354"
     },
     {
      "label": "Open the register",
@@ -1069,7 +1075,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:312"
+     "at": "app/[school]/page.tsx:316"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1197,7 +1203,7 @@
     "The heading 'My memory' and 'What you noted in Rahat, child by child', with who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
     "'Write a note': the note box, about 'Nothing in particular' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
     "'Search your memory' (the words looked for by meaning; only the words matched when Supermemory cannot answer), 'Show what is no longer true', Search, and Clear once something is searched",
-    "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due \u2026' and Done; each also waits in 'Waiting for you' on the home page and in the bell",
+    "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due \u2026' and Done; one Rahat picked up from a note also says 'Rahat picked this up from your note' and has 'Not a promise'; each also waits in 'Waiting for you' on the home page and in the bell",
     "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, \u2026', 'Only you, promise, by \u2026') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
     "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
     "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'"
@@ -1205,7 +1211,7 @@
    "actions": [
     {
      "label": "Save note",
-     "does": "A note in the person's own diary (a promise with a By date), or with 'For the record' a note on the child's shared record",
+     "does": "A note in the person's own diary (a promise with a By date), or with 'For the record' a note on the child's shared record. Just after the save, Rahat reads a note without a By date once (only while Rahat has its TypeSafe key): a sentence that says the writer will do something by a day goes on their Promises, in the note's own words, marked 'Rahat picked this up from your note'",
      "calls": "app/actions/memory.saveMemoryEntry",
      "at": "components/memory/NoteBox.tsx:101"
     },
@@ -1225,7 +1231,13 @@
      "label": "Done (on a card in Promises)",
      "does": "Marks the promise done; it leaves Promises",
      "calls": "app/actions/memory.markCommitmentDone",
-     "at": "components/memory/PromiseDone.tsx:24"
+     "at": "components/memory/PromiseDone.tsx:29"
+    },
+    {
+     "label": "Not a promise (on a card in Promises that says Rahat picked it up from your note)",
+     "does": "Takes the promise off for good, every version and its copy; Rahat never picks that note up again",
+     "calls": "app/actions/memory.markNotAPromise",
+     "at": "components/memory/PromiseDone.tsx:38"
     },
     {
      "label": "Correct (then 'Save correction')",
@@ -1269,13 +1281,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:314"
+     "at": "app/[school]/memory/page.tsx:324"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:376"
+     "at": "app/[school]/memory/page.tsx:386"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1670,7 +1682,13 @@
      "label": "Done (one of the admin's own promises in Waiting for you)",
      "does": "Marks the promise done in the admin's diary: it leaves the list and the bell, and the page redraws",
      "calls": "app/actions/memory.markCommitmentDone",
-     "at": "components/app/PromiseDoneButton.tsx:40"
+     "at": "components/app/PromiseDoneButton.tsx:46"
+    },
+    {
+     "label": "Not a promise (beside Done, on a promise Rahat picked up from the admin's note)",
+     "does": "Takes the promise off the admin's list for good; Rahat never picks that note up again",
+     "calls": "app/actions/memory.markNotAPromise",
+     "at": "components/app/PromiseDoneButton.tsx:62"
     }
    ],
    "leadsTo": [
@@ -1678,49 +1696,49 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:237"
+     "at": "app/[school]/admin/page.tsx:241"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:237"
+     "at": "app/[school]/admin/page.tsx:241"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:237"
+     "at": "app/[school]/admin/page.tsx:241"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:237"
+     "at": "app/[school]/admin/page.tsx:241"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:237"
+     "at": "app/[school]/admin/page.tsx:241"
     },
     {
      "label": "Who teaches what (Step 6 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:237"
+     "at": "app/[school]/admin/page.tsx:241"
     },
     {
      "label": "Settings (Step 7 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:237"
+     "at": "app/[school]/admin/page.tsx:241"
     },
     {
      "label": "Welcome guide (Step 8 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:237"
+     "at": "app/[school]/admin/page.tsx:241"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",

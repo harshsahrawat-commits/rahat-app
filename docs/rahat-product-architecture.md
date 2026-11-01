@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-10-30 at 6de35ac
+verified: 2026-11-01 at 891910b
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -250,7 +250,12 @@ floor and the rule that the sender's own choices decide while there is no key
 are in `lib/notices/level.ts`; the bank of thirty notices, each labelled
 with its reason, is `lib/notices/level-bank.ts`, and `npm run test:jev`
 reports JEV's agreement, its fall-backs and the sender's own choices beside
-them.
+them. The second caller, Rahat picking up a promise from a saved note, asks
+several Nouls about one note in one request (`jevAsker`), while code reads
+the dates: its questions and truth table are `lib/memory/promise-reader.ts`,
+its labelled notes `lib/memory/promise-bank.ts` (forty-two, then twice
+twenty held out), and `npm run test:jev:promises` measures it two ways (the
+note alone, and with the writer's post beside it).
 
 ## 8. Personalised without per-school code
 

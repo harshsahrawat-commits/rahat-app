@@ -213,7 +213,11 @@ export default async function AdminOverview({
                 key={item.key}
                 item={item}
                 today={waiting.today}
-                clear={item.promise ? <PromiseDoneButton school={school} entryId={item.promise} what={item.what} /> : undefined}
+                clear={
+                      item.promise ? (
+                        <PromiseDoneButton school={school} entryId={item.promise} what={item.what} byRahat={item.promiseByRahat} />
+                      ) : undefined
+                    }
               />
             ))}
           </ul>

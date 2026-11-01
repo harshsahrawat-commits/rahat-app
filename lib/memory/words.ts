@@ -13,6 +13,7 @@ export const MEMORY_WORDS = {
   empty: "Write something first.",
   tooLong: `An entry is up to ${MEMORY_MAX.toLocaleString("en-IN")} characters. Shorten it a little.`,
   badDate: "That date doesn't look right. Pick it again.",
+  notRahats: "This promise is one you wrote. Mark it Done, or delete it from My memory.",
   refusals: {
     not_member: "You don't keep notes at this school on this side.",
     kind: "Only a note or a preference can be saved here.",

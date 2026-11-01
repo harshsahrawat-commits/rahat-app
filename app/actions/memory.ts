@@ -13,6 +13,11 @@
  * the save, the version is copied to Supermemory (lib/memory/operations.ts),
  * and a failed copy never fails the save.
  *
+ * After a staff note is saved, Rahat reads it once for a dated promise of
+ * the writer's own and puts it on their list (the memory plan, pull request
+ * 9; lib/memory/operations.ts, pickUpPromise), also after the person has seen
+ * the save, so a slow or failed read never holds up or fails a save.
+ *
  * The school comes from the address (#34). A read that fails while checking
  * answers "Couldn't reach Rahat just now", never a wrong refusal (#142).
  */
@@ -32,7 +37,10 @@ import {
   forgetEntry,
   markDone,
   memoryCopy,
+  notAPromise,
   noteForRecord,
+  pickUpPromise,
+  promiseAsker,
   remember,
   removeCopies,
   removeRecordNote,
@@ -83,6 +91,16 @@ function place(value: unknown): string | null {
 /** After the save is seen: copy what was written, and anything of the person's still unsent. */
 function copyLater(actor: StaffActor, table: MemoryTable, id: string) {
   after(() => copyAfterWrite(actor.supabase, memoryCopy(), { table, ids: [id], schoolId: actor.schoolId }));
+}
+
+/**
+ * After the save is seen: Rahat reads the note for a promise of the writer's
+ * own (the memory plan, pull request 9). Nothing without a JEV key.
+ */
+function promiseLater(actor: StaffActor, table: MemoryTable, id: string, body: string) {
+  const asker = promiseAsker();
+  if (!asker) return;
+  after(() => pickUpPromise(actor.supabase, asker, memoryCopy(), { table, id, body, schoolId: actor.schoolId }));
 }
 
 function answer(result: MemoryResult<string>): MemoryActionResult {
@@ -139,6 +157,8 @@ export async function saveMemoryEntry(slug: string, input: MemoryEntryInput): Pr
         });
   if (!result.ok) return answer(result);
   copyLater(g.actor, "personal_memory", result.value);
+  // A note, new or corrected, may hold a promise; a preference or a promise does not.
+  if (input.kind === "note") promiseLater(g.actor, "personal_memory", result.value, body.value);
   revalidatePath("/[school]", "layout");
   return answer(result);
 }
@@ -164,6 +184,22 @@ export async function markCommitmentDone(slug: string, entryId: string, done: bo
   const result = await markDone(g.actor.supabase, entryId, done);
   if (!result.ok) return { ok: false, error: words.refusals[result.refusal] };
   copyLater(g.actor, "personal_memory", entryId);
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+/**
+ * "Not a promise": takes a promise Rahat picked up off the person's list for
+ * good, every version, and its copies; Rahat never picks that note up again.
+ */
+export async function markNotAPromise(slug: string, entryId: string): Promise<Done> {
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!isUuid(entryId)) return { ok: false, error: words.refusals.not_yours };
+  const result = await notAPromise(g.actor.supabase, entryId);
+  if (!result.ok) return { ok: false, error: result.refusal === "kind" ? words.notRahats : words.refusals[result.refusal] };
+  const gone = result.value;
+  after(() => removeCopies(memoryCopy(), gone));
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }
@@ -221,6 +257,7 @@ export async function saveNoteOnRecord(slug: string, input: RecordNoteInput): Pr
         });
   if (!result.ok) return answer(result);
   copyLater(g.actor, "record_notes", result.value);
+  promiseLater(g.actor, "record_notes", result.value, body.value);
   revalidatePath("/[school]", "layout");
   return answer(result);
 }

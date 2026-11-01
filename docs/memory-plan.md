@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-11-01 at c380b65
+verified: 2026-11-01 at 891910b
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -61,6 +61,31 @@ parent's "What changed", mean what "For your information" shows; a new note on
 record is told there to the child's Class teacher and subject teachers, and
 never to its writer (built: `lib/memory/new-notes.ts`, read through the
 reader's own row rules, so it needs no database function).
+
+**Changed on 1 November 2026**: Rahat picks up promises (the owner's answer
+Q1 of 30 October, and answers 1 (a), 2 (a) and 3 (a) of 1 November). Just
+after a member of staff saves a note without a By date, in their diary or on
+record, Rahat reads it once (`lib/memory/promise-reader.ts`: code finds the
+days the note names and works out each one, day first as in India; JEV
+answers two yes-or-no questions per sentence, "does it say the writer will do
+something themselves?" and "is it a to-do?", and one per day, "is it still to
+happen?"; code decides, and counts a to-do in the writer's own note as
+theirs). A promise goes on the writer's own Promises
+and "Waiting for you" in the note's own words, due from today to a year ahead,
+marked "Rahat picked this up from your note", with "Not a promise", which
+takes it off for good. When JEV is unsure, nothing is added. Once per note,
+corrections included (migration `20261101210000`: `rahat_promise`,
+`not_a_promise` and the table of reads, which holds no words). Only while
+Rahat has its TypeSafe key; it is measured on eighty-two made-up notes before
+it is switched on (`npm run test:jev:promises`). The first run, on forty-two,
+asked JEV for the parts of the date as TypeSafe's date cookbook does: it added
+no promise that was not one, but left clear dates unsettled and read "9/11"
+as 11 September, so the date moved into code, with twenty fresh notes the
+reader was never tuned on. The second run caught every "I'll…" promise but
+missed most to-dos written as instructions ("Send 4-A's marks to the office
+by Friday"), so the to-do question was added, with twenty more fresh notes
+(the owner's answers of 1 November, 18:04 and 18:18 UTC). The writer's post
+beside the note made no net difference in two runs, so the note goes alone.
 
 ## 1. What capability 1 is, for a school in daily use
 
