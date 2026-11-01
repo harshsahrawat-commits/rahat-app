@@ -58,7 +58,9 @@ the owner placed this plan's home page pieces in them. "Coming up" (decision
 bell, until they press Done (built: `lib/waiting/promise-items.ts`), and is
 "Promises" above the cards on My memory, where the item leads. "Since you last looked" below, and the
 parent's "What changed", mean what "For your information" shows; a new note on
-record is told there to the child's Class teacher and subject teachers.
+record is told there to the child's Class teacher and subject teachers, and
+never to its writer (built: `lib/memory/new-notes.ts`, read through the
+reader's own row rules, so it needs no database function).
 
 ## 1. What capability 1 is, for a school in daily use
 
