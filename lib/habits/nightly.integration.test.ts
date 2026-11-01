@@ -367,6 +367,62 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(after.rows[0]!.keys).toEqual(before.rows[0]!.keys.filter((k) => k !== register));
   });
 
+  it("forgets a weekday's habit alone, and keeps the same page at the same hour on another weekday", async () => {
+    // A school and a teacher of their own, so the year's counts are untouched:
+    // 7-C's register at ten on every Monday and Tuesday for four weeks, and
+    // Students at three on the other three days. Two weekday habits for the
+    // register (8 of 20 days is too few for an every-day one).
+    const school = madeUpId("school:two-weekdays");
+    const teacher = madeUpId("user:two-weekdays");
+    const section = madeUpId("section:two-weekdays");
+    await db.query("insert into schools (id, slug, name) values ($1, 'two-weekdays', 'Two Weekdays School')", [school]);
+    await db.query("insert into auth.users (id, email) values ($1, 'two-weekdays@habits.test')", [teacher]);
+    await db.query(
+      `insert into staff (id, school_id, user_id, role, full_name, email)
+       values (gen_random_uuid(), $1, $2, 'teacher', 'Two Weekdays', 'two-weekdays@habits.test')`,
+      [school, teacher],
+    );
+    const register = "/sections/[sectionId]/attendance";
+    for (let week = 0; week < 4; week++) {
+      for (let day = 0; day < 5; day++) {
+        const date = addDays("2026-06-01", week * 7 + day);
+        const onRegister = day < 2;
+        await db.query(
+          `insert into habit_visits (school_id, user_id, screen, subject_kind, subject_id, visited_at)
+           values ($1, $2, $3, $4, $5, $6)`,
+          [school, teacher, onRegister ? register : "/students", onRegister ? "section" : null, onRegister ? section : null, `${date}T${onRegister ? "10:15" : "15:10"}:00+05:30`],
+        );
+      }
+    }
+    const keys = async () =>
+      (
+        await db.query<{ keys: string[] }>(
+          "select array(select e ->> 'key' from jsonb_array_elements(habits_found($1, $2, habits_window($1, $2, '2026-06-26'))) e order by 1) as keys",
+          [teacher, school],
+        )
+      ).rows[0]!.keys;
+    const monday = `${register}|${section}|1|10`;
+    const tuesday = `${register}|${section}|2|10`;
+    expect(await keys()).toEqual([monday, tuesday, "/students|-|*|15"].sort());
+
+    // "Forget this" on Monday's, recorded after the four weeks.
+    await db.query(
+      "insert into habit_arrangement (school_id, user_id, kind, key, started_at) values ($1, $2, 'forgotten', $3, '2026-06-27T09:00:00+05:30')",
+      [school, teacher, monday],
+    );
+    expect(await keys()).toEqual([tuesday, "/students|-|*|15"].sort());
+
+    // An every-day habit forgotten ignores its hour's visits on every day.
+    await db.query(
+      "insert into habit_arrangement (school_id, user_id, kind, key, started_at) values ($1, $2, 'forgotten', '/students|-|*|15', '2026-06-27T09:00:00+05:30')",
+      [school, teacher],
+    );
+    expect(await keys()).toEqual([tuesday]);
+
+    await db.query("delete from habit_arrangement where school_id = $1", [school]);
+    await db.query("delete from habit_visits where school_id = $1", [school]);
+  });
+
   it("removes a leaver's visits, summaries and arrangement on the seventh day after their last day, and only then", async () => {
     const leaver = userOf("counselor");
     const today = addDays(lastDay, 2);

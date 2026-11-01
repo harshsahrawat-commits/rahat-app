@@ -25,7 +25,9 @@
 --   - The home page and the admin's School set-up are where everyone lands,
 --     never habits themselves.
 --   - "Forget this": the visits before the habit was forgotten no longer
---     count towards it (forget_habit() recorded when).
+--     count towards it (forget_habit() recorded when); for a weekday's habit,
+--     only that weekday's visits, so the same page at the same hour on
+--     another weekday keeps its own habit.
 --   - Steadiness: a habit is found on 28 nights in a row before it shows, and
 --     missing on 28 nights in a row before it goes; on a whole-school holiday
 --     or exam day in the school calendar nothing is counted and nothing
@@ -167,9 +169,13 @@ begin
          and (v.visited_at at time zone 'Asia/Kolkata')::date = any (p_window)
          and v.screen not in ('/', '/admin')
     ),
+    -- A forgotten habit's whole key: a weekday's habit ignores only that
+    -- weekday's visits, so the same page at the same hour on another
+    -- weekday keeps its own habit; an every-day habit (*) ignores them all.
     forgotten as (
       select split_part(a.key, '|', 1) as screen,
              nullif(split_part(a.key, '|', 2), '-') as subject,
+             split_part(a.key, '|', 3) as weekday,
              split_part(a.key, '|', 4) as hour,
              a.started_at
         from public.habit_arrangement a
@@ -184,6 +190,7 @@ begin
         where f.screen = vis.screen
           and f.subject is not distinct from vis.subject_id::text
           and f.hour = vis.hour::text
+          and (f.weekday = '*' or f.weekday = extract(isodow from vis.d)::integer::text)
           and vis.visited_at < f.started_at
      )
      group by vis.screen, vis.subject_id, vis.hour
