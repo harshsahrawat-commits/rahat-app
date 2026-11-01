@@ -133,9 +133,17 @@ export default function MenuFrame({
           )}
         </div>
 
-        <ul className="flex flex-col gap-1">{places}</ul>
+        {/* Open, the places and the Quick links scroll together on a short
+            screen, so the foot stays and no link or its Keep and Remove is
+            cut off inside a small box; a soft shadow at the bottom edge says
+            there is more (app/globals.css, .menu-scroll). Collapsed, nothing
+            scrolls: the names beside the icons sit outside the menu, where a
+            scrolling box would clip them. */}
+        <div className={collapsed ? "contents" : "menu-scroll -mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto px-1"}>
+          <ul className="flex flex-col gap-1">{places}</ul>
 
-        {quickLinks}
+          {quickLinks}
+        </div>
 
         <div className="mt-auto border-t border-border pt-3">
           {collapsed ? null : <p className="truncate px-3 pb-1 text-[15px] leading-[1.5] text-muted">{name}</p>}

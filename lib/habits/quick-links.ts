@@ -27,7 +27,8 @@ export const MAX_QUICK_LINKS = 4;
 export const QUICK_LINKS_COPY = {
   heading: "Quick links",
   pin: "Pin this page",
-  unpin: "Unpin this page",
+  unpin: "Unpin",
+  unpinLabel: "Unpin this page",
   pinned: "Pinned",
   suggested: "Suggested",
   keep: "Keep",
