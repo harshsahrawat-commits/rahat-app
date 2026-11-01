@@ -1,13 +1,16 @@
 /**
  * The right-hand side of the Subjects page: for the session shown, each Class
  * in the school's order with the subjects taught to the whole Section and each
- * named choice. A Class's name leads to its own page, where they are set.
+ * named choice. A Class's name leads to its own page, where they are set. The
+ * Class whose page the admin opened last says "Last opened" (habits,
+ * capability 4), in its place in the school's order.
  *
  * Only reads: it renders on the server. When something must come first (a
  * session, the Classes, the subjects), it says what and links there.
  */
 
 import Link from "next/link";
+import { RECENT_COPY } from "@/lib/habits/copy";
 import type { Terms } from "@/lib/terms";
 import { subjectsCopy } from "./copy";
 import type { ClassSubjectsSummary } from "./logic";
@@ -27,6 +30,7 @@ export default function TaughtInEachClass({
   currentId,
   classes,
   hasSubjects,
+  lastOpenedId = null,
 }: {
   school: string;
   terms: Terms;
@@ -35,6 +39,8 @@ export default function TaughtInEachClass({
   currentId: string | null;
   classes: readonly ClassSummaryView[];
   hasSubjects: boolean;
+  /** The Class whose page the admin opened last, if any. */
+  lastOpenedId?: string | null;
 }) {
   const words = subjectsCopy(terms);
   const copy = words.taught;
@@ -93,13 +99,18 @@ export default function TaughtInEachClass({
                     key={c.id}
                     className="px-4 py-3 sm:px-5 md:grid md:grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] md:items-start md:gap-6"
                   >
-                    <h3 className="font-heading font-semibold text-[18px] leading-[1.3]">
+                    <h3 className="flex flex-wrap items-center gap-x-3 font-heading font-semibold text-[18px] leading-[1.3]">
                       <Link
                         href={`${base}/subjects/${c.id}?session=${encodeURIComponent(shown.id)}`}
                         className={`inline-flex min-h-[44px] items-center ${LINK}`}
                       >
                         {c.name}
                       </Link>
+                      {c.id === lastOpenedId ? (
+                        <span className="rounded-full border border-border bg-bg px-2 py-0.5 font-body text-[13px] font-normal text-muted">
+                          {RECENT_COPY.lastOpened}
+                        </span>
+                      ) : null}
                     </h3>
                     <div className="pb-2 text-[15px] leading-[1.55] text-text md:py-2.5">
                       {whole.length > 0 ? <p>{copy.whole(whole)}</p> : null}

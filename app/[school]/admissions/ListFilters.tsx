@@ -3,7 +3,9 @@
 /**
  * The session and Class menus of the applications list: choosing one changes
  * the address (?session=, ?class=), and the page reads the list again with it.
- * The status filters beside them are plain links.
+ * The status filters beside them are plain links. With every filter cleared
+ * the address is ?all=1, the whole list, so that the page does not open the
+ * person's remembered filters instead (./remembered-filters.ts).
  */
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -26,10 +28,11 @@ export default function ListFilters({
 
   function choose(key: "session" | "class", value: string) {
     const next = new URLSearchParams(params.toString());
+    next.delete("all");
     if (value) next.set(key, value);
     else next.delete(key);
     const query = next.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    router.replace(`${pathname}?${query || "all=1"}`, { scroll: false });
   }
 
   return (

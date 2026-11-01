@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+import RecentList from "@/components/app/RecentList";
 import ScrollToHash from "@/components/app/ScrollToHash";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { todayInIndia } from "@/lib/attendance/register";
+import { RECENT_COPY } from "@/lib/habits/copy";
+import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -10,7 +13,7 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { OTHERS_PAGE, studentsCopy } from "./copy";
-import { readOthers, readOverview, readSectionChildren, searchChildren } from "./read";
+import { readChildrenByIds, readOthers, readOverview, readSectionChildren, searchChildren } from "./read";
 
 export const metadata = { title: "Students — Rahat" };
 
@@ -19,8 +22,9 @@ export const metadata = { title: "Students — Rahat" };
  * this session's Sections folded until opened, each with its count; the
  * children who have left, or are not in a Section yet, are found through the
  * search or the list at the foot (#445; the owner's choice (a), 31 October
- * 2026). "Recent", the children the person opened last, joins under the
- * search box with habits (step 4, PR 5).
+ * 2026). Under the search box, "Recent": the children the person opened last,
+ * newest first, each removable (habits, capability 4; lib/habits/recent.ts).
+ * It makes way for the answer while the person is searching.
  *
  * The page sends children only for what the person opens or searches: at
  * NextGen's 3,500 children it used to send all of them, 4.8 MB. The count
@@ -120,10 +124,11 @@ export default async function StudentsPage({
     from: Number.isFinite(fromAsked) && fromAsked > 0 ? fromAsked : 0,
   };
 
-  const [settings, overview, found] = await Promise.all([
+  const [settings, overview, found, recentIds] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readOverview(actor, today),
     view.q ? searchChildren(actor, view.q, today) : null,
+    view.q ? [] : readRecent(supabase, schoolId, "child"),
   ]);
   const copy = studentsCopy(termsFor(settings));
   const admits = can(actor, "pupils.admit");
@@ -132,10 +137,13 @@ export default async function StudentsPage({
 
   // Only a Section of this session's opens; any other address shows them folded.
   const opened = view.section ? classes.flatMap((c) => c.sections).find((s) => s.id === view.section) ?? null : null;
-  const [openChildren, others] = await Promise.all([
+  const [openChildren, others, recentFound] = await Promise.all([
     opened ? readSectionChildren(actor, opened.id, today) : null,
     view.others && othersCount > 0 ? readOthers(actor, placedIds, view.from, today) : null,
+    readChildrenByIds(actor, recentIds, today),
   ]);
+  // A child the person can no longer read, or no longer on the register, drops out here.
+  const recent = inRecentOrder(recentIds, recentFound);
 
   const record = (id: string) => `/${school}/students/${id}`;
   const admNo = (no: string | null) => (no ? copy.adm(no) : "");
@@ -200,6 +208,23 @@ export default async function StudentsPage({
                 </ul>
               ) : null}
             </div>
+          ) : null}
+
+          {recent.length > 0 ? (
+            <RecentList
+              className="mt-10"
+              schoolId={schoolId}
+              kind="child"
+              words={{ heading: RECENT_COPY.heading, remove: RECENT_COPY.remove }}
+              items={recent.map((c) => ({
+                id: c.id,
+                href: record(c.id),
+                title: c.name,
+                detail: [copy.place(c.place), admNo(c.admissionNo)].filter(Boolean).join(" · "),
+                label: copy.openRecord(c.name),
+                removeLabel: RECENT_COPY.removeLabel(c.name),
+              }))}
+            />
           ) : null}
 
           <h2 className={`mt-12 ${H2}`}>{copy.sections.heading}</h2>

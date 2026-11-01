@@ -8,8 +8,9 @@
  * state is also a word, never a colour alone (docs/product-look.md).
  *
  * An item that asks only to be known, such as a child marked absent today,
- * carries "I know" in place of its link (`clears`): the side drawing it hands
- * that button in, as it does Clear (./InformationCard.tsx).
+ * carries "I know" in place of its link (`clears`), and one of the person's
+ * own promises carries "Done" (`promise`, ./PromiseDoneButton.tsx): the side
+ * drawing it hands that button in, as it does Clear (./InformationCard.tsx).
  *
  * No hooks, so the home page draws it on the server and the bell's panel in
  * the browser.
@@ -57,7 +58,7 @@ export default function WaitingCard({ item, today, clear }: { item: WaitingItem;
         {item.detail ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{item.detail}</p> : null}
         <When item={item} today={today} />
       </div>
-      {item.clears ? (
+      {item.clears || item.promise ? (
         clear
       ) : (
         <Link href={item.href} aria-label={`${item.action}: ${item.what}`} className={ACTION}>
@@ -91,7 +92,7 @@ export function WaitingRow({
         {item.detail ? <span className="block text-muted text-[14px] leading-[1.5]">{item.detail}</span> : null}
         <When item={item} today={today} />
       </Link>
-      {item.clears ? clear : null}
+      {item.clears || item.promise ? clear : null}
     </li>
   );
 }

@@ -79,3 +79,14 @@ describe("app/[school]/not-found — a missing page inside the school", () => {
     expect(boundary).not.toMatch(/layout\/Header|layout\/Footer|NotFoundHeader|<main\b/);
   });
 });
+
+describe("app/[school]/layout — habits' recorder", () => {
+  it("draws the recorder only after the check that the person is staff of this school", () => {
+    // The recorder reports visits to /api/habits/visit; drawn before the
+    // membership check it would at least try to record a refused page.
+    const check = layout.indexOf("if (!found)");
+    const recorder = layout.indexOf("<VisitRecorder");
+    expect(recorder).toBeGreaterThan(check);
+    expect(layout).toMatch(/<VisitRecorder schoolId=\{found\.id\} \/>/);
+  });
+});

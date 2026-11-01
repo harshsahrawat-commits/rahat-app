@@ -10,6 +10,7 @@ import {
   PAGE_SIZE,
   preferences,
   readFilter,
+  searchItems,
   searchPool,
   type DiaryRow,
   type OwnRecordRow,
@@ -242,5 +243,73 @@ describe("Coming up and How I like to work", () => {
     );
     expect(ways.current.map((w) => w.view.entryId)).toEqual(["p1"]);
     expect(ways.closed.map((w) => w.view.entryId)).toEqual(["p2"]);
+  });
+});
+
+describe("searchItems (the memory plan, pull request 8)", () => {
+  const items = memoryItems(
+    [
+      diary({ entry_id: "calls", body: "Mother asks for calls after 6 pm.", noted_at: "2026-10-28T06:00:00Z" }),
+      diary({ entry_id: "phonics", body: "Kabir mixes up b and d; try phonics cards.", student_id: "kabir", child_name: "Kabir Rao", noted_at: "2026-10-20T06:00:00Z" }),
+      diary({ entry_id: "reading", body: "Kabir's reading log is missing again.", student_id: "kabir", child_name: "Kabir Rao", noted_at: "2026-10-25T06:00:00Z" }),
+      diary({ entry_id: "old", body: "Reading corner books to return.", until_on: "2026-10-30", noted_at: "2026-10-30T06:00:00Z" }),
+    ],
+    [],
+    "Section",
+  );
+  const asked = (words: string, extra: Partial<ReturnType<typeof readFilter>> = {}) => ({ ...readFilter({ q: words }), ...extra });
+
+  it("puts what stands clear by meaning first, then the other entries holding the words, and leaves out the rest", () => {
+    // Supermemory scores every entry a little alike (the probe of 1 November 2026).
+    const { items: kept, way } = searchItems(items, asked("reading"), [
+      { entryId: "phonics", similarity: 0.68 },
+      { entryId: "calls", similarity: 0.56 },
+      { entryId: "reading", similarity: 0.55 },
+    ]);
+    expect(way).toBe("meaning");
+    expect(kept.map((i) => i.view.entryId)).toEqual(["phonics", "reading"]);
+  });
+
+  it("keeps a close group above the first clear drop, the closest first", () => {
+    const { items: kept } = searchItems(items, asked("letters"), [
+      { entryId: "reading", similarity: 0.66 },
+      { entryId: "phonics", similarity: 0.7 },
+      { entryId: "calls", similarity: 0.58 },
+    ]);
+    expect(kept.map((i) => i.view.entryId)).toEqual(["phonics", "reading"]);
+  });
+
+  it("finds nothing by meaning when no entry stands clear of the others", () => {
+    const { items: kept, way } = searchItems(items, asked("bus"), [
+      { entryId: "calls", similarity: 0.55 },
+      { entryId: "phonics", similarity: 0.54 },
+      { entryId: "reading", similarity: 0.53 },
+    ]);
+    expect(way).toBe("meaning");
+    expect(kept).toEqual([]);
+  });
+
+  it("drops what Supermemory found that is not the person's own before looking for the drop, and keeps the rest of the filter", () => {
+    const { items: kept } = searchItems(items, asked("reading", { about: "child:kabir" }), [
+      { entryId: "someone-elses", similarity: 0.99 },
+      { entryId: "calls", similarity: 0.9 },
+      { entryId: "old", similarity: 0.9 },
+      { entryId: "phonics", similarity: 0.66 },
+      { entryId: "reading", similarity: 0.6 },
+    ]);
+    // "calls" is about no child, and "old" is no longer true: the filter leaves both out.
+    expect(kept.map((i) => i.view.entryId)).toEqual(["phonics", "reading"]);
+  });
+
+  it("matches the words in the person's own entries when Supermemory cannot answer", () => {
+    const { items: kept, way } = searchItems(items, asked("reading"), null);
+    expect(way).toBe("words");
+    expect(kept.map((i) => i.view.entryId)).toEqual(["reading"]);
+  });
+
+  it("is the plain filter when there are no words", () => {
+    const { items: kept, way } = searchItems(items, readFilter({}), [{ entryId: "phonics", similarity: 0.9 }]);
+    expect(way).toBe("words");
+    expect(kept.map((i) => i.view.entryId)).toEqual(["calls", "reading", "phonics"]);
   });
 });

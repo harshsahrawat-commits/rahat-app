@@ -12,7 +12,9 @@
  * their subject's, the office and the counsellor every Section. A Class
  * teacher's own Section is not here: it is in "Your Class" (the owner, 29
  * October 2026). Someone with a single choice goes straight to it, since a
- * question with one answer only slows them down.
+ * question with one answer only slows them down. The card the person opened
+ * last says "Last opened", in its place: the lists keep the school's order
+ * (habits, capability 4; lib/habits/recent.ts).
  *
  * The school comes from the address (#34); every read that fails reaches the
  * "couldn't load" screen, never an empty list (#75).
@@ -21,6 +23,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { RECENT_COPY } from "@/lib/habits/copy";
+import { readLastOpened } from "@/lib/habits/recent";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { MARKS_COPY as COPY } from "./copy";
@@ -29,6 +33,12 @@ import { readResultSections } from "./results";
 import { readMyClassSections } from "../your-class/read";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
+
+/** The two screens a card opens, as habits keeps them (lib/habits/screens.ts). */
+const GROUP_SCREEN = "/marks/groups/[groupId]";
+const SECTION_SCREEN = "/marks/sections/[sectionId]";
+const LAST_TAG =
+  "shrink-0 rounded-full border border-border bg-surface px-2 py-0.5 text-[13px] font-normal text-muted no-underline";
 
 export default async function MarksPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
@@ -44,8 +54,13 @@ export default async function MarksPage({ params }: { params: Promise<{ school: 
   if (onlyGroup) redirect(`/${school}/marks/groups/${onlyGroup.id}`);
   const onlySection = sections.length === 1 && groups.length === 0 ? sections[0] : undefined;
   if (onlySection) redirect(`/${school}/marks/sections/${onlySection.id}`);
+  const last =
+    groups.length + sections.length > 1
+      ? await readLastOpened(actor.supabase, actor.schoolId, [GROUP_SCREEN, SECTION_SCREEN])
+      : null;
+  const isLast = (screen: string, id: string) => last?.screen === screen && last.subjectId === id;
   const card =
-    "flex min-h-[64px] items-center rounded-md border border-border bg-bg px-4 py-3 text-[18px] font-medium text-text hover:border-muted hover:underline underline-offset-4 decoration-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+    "flex min-h-[64px] flex-wrap items-center gap-2 rounded-md border border-border bg-bg px-4 py-3 text-[18px] font-medium text-text hover:border-muted hover:underline underline-offset-4 decoration-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -67,7 +82,8 @@ export default async function MarksPage({ params }: { params: Promise<{ school: 
                 {groups.map((g) => (
                   <li key={g.id}>
                     <Link href={`/${school}/marks/groups/${g.id}`} className={card}>
-                      {g.label}
+                      <span className="min-w-0 flex-1">{g.label}</span>
+                      {isLast(GROUP_SCREEN, g.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
                     </Link>
                   </li>
                 ))}
@@ -82,7 +98,8 @@ export default async function MarksPage({ params }: { params: Promise<{ school: 
                 {sections.map((s) => (
                   <li key={s.id}>
                     <Link href={`/${school}/marks/sections/${s.id}`} className={card}>
-                      {s.label}
+                      <span className="min-w-0 flex-1">{s.label}</span>
+                      {isLast(SECTION_SCREEN, s.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
                     </Link>
                   </li>
                 ))}

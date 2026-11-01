@@ -1,0 +1,205 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+// The Quick links' read: the person's own rows, named, each re-checked
+// against the menu's places and the person's row rules, at most four. Row
+// rules keeping the rows the person's own are the tenant-isolation suite's.
+
+const mocks = vi.hoisted(() => ({
+  staffForPage: vi.fn(),
+  codesForSection: vi.fn(),
+  codesForChild: vi.fn(),
+  describeGroups: vi.fn(),
+  readMarkGroups: vi.fn(),
+  readRemarkGroups: vi.fn(),
+  readMyClassSections: vi.fn(),
+  staffNotices: vi.fn(),
+}));
+const { staffForPage: mockStaffForPage, describeGroups: mockDescribeGroups } = mocks;
+vi.mock("@/lib/school/staff-actor", () => ({
+  staffForPage: mocks.staffForPage,
+  codesForSection: mocks.codesForSection,
+  codesForChild: mocks.codesForChild,
+}));
+vi.mock("./marks/read", () => ({ describeGroups: mocks.describeGroups, readMarkGroups: mocks.readMarkGroups }));
+vi.mock("./remarks/read", () => ({
+  readRemarkGroups: mocks.readRemarkGroups,
+  writesRemarks: (actor: { codes: string[] }) => actor.codes.includes("remarks.write"),
+}));
+vi.mock("./your-class/read", () => ({ readMyClassSections: mocks.readMyClassSections }));
+vi.mock("./notices/received", () => ({ staffNotices: mocks.staffNotices }));
+
+import { readQuickLinks } from "./quick-links";
+
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const at = (n: number) => `2026-11-01T08:${String(n).padStart(2, "0")}:00+05:30`;
+const everyone = { isAdmin: false, runsAdmissions: false, isClassTeacher: true, usesMarks: true, writesRemarks: false, writesNotices: false };
+
+function db(responses: MockResponses) {
+  const mock = createMockSupabase({ user: { id: "t-1" }, responses });
+  return { mock, client: mock as unknown as SupabaseClient<Database> };
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+describe("readQuickLinks", () => {
+  it("names each link, pins first, and puts a suggestion's line under it", async () => {
+    mockStaffForPage.mockResolvedValue({ schoolId: SCHOOL, codes: [] });
+    mocks.codesForSection.mockResolvedValue(["attendance.mark"]);
+    const { client, mock } = db({
+      "habit_arrangement.select": {
+        data: [
+          { id: id(1), kind: "change", key: "link:/your-class", value: { slot: "link", screen: "/your-class", hour: 13 }, started_at: at(1) },
+          {
+            id: id(2),
+            kind: "pin",
+            key: "x",
+            value: { screen: "/sections/[sectionId]/attendance", subject_kind: "section", subject_id: id(70) },
+            started_at: at(2),
+          },
+          { id: id(3), kind: "pin", key: "x", value: { screen: "/students/[studentId]", subject_kind: "child", subject_id: id(80) }, started_at: at(3) },
+        ],
+        error: null,
+      },
+      "sections.select": { data: [{ id: id(70), name: "C", class_levels: { name: "Class 7", short_name: "7" } }], error: null },
+      "students.select": { data: [{ id: id(80), full_name: "Asha Rao" }], error: null },
+    });
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    expect(links.map((l) => [l.title, l.href, l.suggested, l.because])).toEqual([
+      ["7-C register", `/sunrise/sections/${id(70)}/attendance`, false, null],
+      ["Asha Rao", `/sunrise/students/${id(80)}`, false, null],
+      ["Your Class", "/sunrise/your-class", true, "You open it most afternoons"],
+    ]);
+    const rows = mock.callsFor("habit_arrangement");
+    expect(rows).toContainEqual(expect.objectContaining({ method: "in", args: ["kind", ["pin", "change"]] }));
+    expect(rows).toContainEqual(expect.objectContaining({ method: "is", args: ["ended_at", null] }));
+  });
+
+  it("sets aside a link to a record the person cannot read now, or to a place the menu does not show them", async () => {
+    const { client } = db({
+      "habit_arrangement.select": {
+        data: [
+          { id: id(1), kind: "pin", key: "x", value: { screen: "/students/[studentId]", subject_kind: "child", subject_id: id(80) }, started_at: at(1) },
+          { id: id(2), kind: "pin", key: "x", value: { screen: "/admissions" }, started_at: at(2) },
+          { id: id(3), kind: "pin", key: "x", value: { screen: "/calendar" }, started_at: at(3) },
+        ],
+        error: null,
+      },
+      // The child is no longer in the person's reach: the row rules return nothing.
+      "students.select": { data: [], error: null },
+    });
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    expect(links.map((l) => l.title)).toEqual(["School calendar"]);
+  });
+
+  it("names a notice that reached the person as its page does, for someone who writes none", async () => {
+    // A teacher pinned a notice from the Principal: the notices table shows
+    // them only what they sent, and the notice reached them.
+    mocks.staffNotices.mockResolvedValue([
+      { notice_id: id(90), title: "Sports day on Friday" },
+      { notice_id: id(92), title: "Not pinned" },
+    ]);
+    const notice = (n: number, subject: number) => ({
+      id: id(n),
+      kind: "pin",
+      key: "x",
+      value: { screen: "/notices/[noticeId]", subject_kind: "notice", subject_id: id(subject) },
+      started_at: at(n),
+    });
+    const { client } = db({
+      "habit_arrangement.select": { data: [notice(1, 90), notice(2, 91)], error: null },
+      "notices.select": { data: [], error: null },
+    });
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    // The one that reached them; one that neither reached them nor is theirs is set aside.
+    expect(links.map((l) => [l.title, l.href])).toEqual([["Sports day on Friday", `/sunrise/notices/${id(90)}`]]);
+    expect(mocks.staffNotices).toHaveBeenCalledWith("sunrise");
+  });
+
+  it("names a group as Marks does, and a test by its name and its group's", async () => {
+    mockStaffForPage.mockResolvedValue({ schoolId: SCHOOL, codes: [] });
+    mockDescribeGroups.mockResolvedValue([{ id: id(60), label: "Science, 8-B" }]);
+    mocks.readMarkGroups.mockResolvedValue([{ id: id(60) }]);
+    const { client } = db({
+      "habit_arrangement.select": {
+        data: [
+          { id: id(1), kind: "pin", key: "x", value: { screen: "/marks/groups/[groupId]", subject_kind: "group", subject_id: id(60) }, started_at: at(1) },
+          { id: id(2), kind: "pin", key: "x", value: { screen: "/marks/tests/[testId]", subject_kind: "test", subject_id: id(61) }, started_at: at(2) },
+        ],
+        error: null,
+      },
+      "assessments.select": { data: [{ id: id(61), name: "Unit test 2", teaching_group_id: id(60) }], error: null },
+    });
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", everyone);
+    expect(links.map((l) => l.title)).toEqual(["Marks, Science, 8-B", "Unit test 2, Science, 8-B"]);
+    expect(mockDescribeGroups).toHaveBeenCalledWith({ schoolId: SCHOOL, codes: [] }, [id(60)]);
+  });
+
+  it("sets aside a link to a page that would refuse the person now, asked as the page asks it", async () => {
+    // A member of staff who reads every Section's and child's name, but no
+    // longer takes 7-C's register, keeps 8-B Science's marks, sees 6-A's
+    // results or may write about Asha; the ones they still may stay.
+    mocks.codesForSection.mockImplementation(async (_a: unknown, s: string) => (s === id(71) ? ["attendance.mark"] : []));
+    mocks.codesForChild.mockResolvedValue([]);
+    mocks.readMarkGroups.mockResolvedValue([]);
+    mocks.readRemarkGroups.mockResolvedValue([{ id: id(61) }]);
+    mocks.readMyClassSections.mockResolvedValue([]);
+    mockDescribeGroups.mockResolvedValue([
+      { id: id(60), label: "Science, 8-B" },
+      { id: id(61), label: "English, 8-B" },
+    ]);
+    const pin = (n: number, screen: string, kind: string, subject: number) => ({
+      id: id(n),
+      kind: "pin",
+      key: "x",
+      value: { screen, subject_kind: kind, subject_id: id(subject) },
+      started_at: at(n),
+    });
+    const { client, mock } = db({
+      "habit_arrangement.select": {
+        data: [
+          pin(1, "/sections/[sectionId]/attendance", "section", 70),
+          pin(2, "/sections/[sectionId]/attendance", "section", 71),
+          pin(3, "/marks/groups/[groupId]", "group", 60),
+          pin(4, "/remarks/groups/[groupId]", "group", 61),
+          pin(5, "/remarks/children/[studentId]", "child", 80),
+          pin(6, "/marks/sections/[sectionId]", "section", 72),
+          pin(7, "/remarks/sections/[sectionId]", "section", 70),
+        ],
+        error: null,
+      },
+      "sections.select": {
+        data: [70, 71, 72].map((n) => ({ id: id(n), name: "ABC"[n - 70], class_levels: { name: "Class 7", short_name: "7" } })),
+        error: null,
+      },
+      "students.select": { data: [{ id: id(80), full_name: "Asha Rao" }], error: null },
+      "rpc.result_sections_i_see": { data: [], error: null },
+    });
+    const actor = { schoolId: SCHOOL, codes: ["remarks.write"], supabase: client };
+    mockStaffForPage.mockResolvedValue(actor);
+    const links = await readQuickLinks(client as never, SCHOOL, "sunrise", { ...everyone, writesRemarks: true });
+    expect(links.map((l) => l.title)).toEqual(["7-B register", "Remarks, English, 8-B"]);
+    expect(mocks.codesForSection.mock.calls.map((c) => c[1]).sort()).toEqual([id(70), id(71)]);
+    expect(mocks.codesForChild).toHaveBeenCalledWith(actor, id(80));
+    expect(mock.callsFor("rpc.result_sections_i_see")[0]!.args).toEqual([{ p_school_id: SCHOOL }]);
+  });
+
+  it("asks a page's own question only when a link to that page is there", async () => {
+    const { client } = db({
+      "habit_arrangement.select": { data: [{ id: id(1), kind: "pin", key: "x", value: { screen: "/calendar" }, started_at: at(1) }], error: null },
+    });
+    expect((await readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).map((l) => l.title)).toEqual(["School calendar"]);
+    expect(mockStaffForPage).not.toHaveBeenCalled();
+    expect(mocks.codesForSection).not.toHaveBeenCalled();
+  });
+
+  it("throws when a read fails, so the menu leaves Quick links out rather than showing them empty", async () => {
+    const { client } = db({ "habit_arrangement.select": { data: null, error: { code: "42501", message: "permission denied" } } });
+    await expect(readQuickLinks(client as never, SCHOOL, "sunrise", everyone)).rejects.toBeTruthy();
+  });
+});

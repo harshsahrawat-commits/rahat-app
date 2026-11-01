@@ -14,9 +14,11 @@
  * many of the children it reached, each child's results as they are shared
  * or corrected (lib/waiting/marks-items.ts), each parent-teacher meeting's
  * remarks once the Class teacher shares them (lib/waiting/remarks-items.ts),
- * and the changes to the school calendar the admin told families about
+ * the changes to the school calendar the admin told families about
  * (lib/waiting/calendar-items.ts), one item however many of the children it
- * touches; these three for their information only. A teacher's questions add
+ * touches, and the changes in each child's class: a move to another Section,
+ * a new Class teacher (lib/waiting/child-changes.ts; the memory plan, Q2);
+ * these four for their information only. A teacher's questions add
  * theirs as their flow is built (docs/build-plan.md, step 1).
  *
  * Each child's line for today reads the school calendar too: on a day the
@@ -34,6 +36,7 @@ import {
   type ChildToday,
 } from "@/lib/waiting/child-attendance";
 import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/calendar-items";
+import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { resultItems } from "@/lib/waiting/marks-items";
@@ -81,8 +84,9 @@ const NO_CALENDAR: FamilyCalendarToday = { days: new Map(), news: [] };
 
 /**
  * The two lists from each child's register, the family's notices, each
- * child's shared results and remarks and the calendar changes the family was
- * told about, leaving out what the parent cleared (named by `clearedName`).
+ * child's shared results and remarks, the calendar changes the family was
+ * told about and the changes in each child's class, leaving out what the
+ * parent cleared (named by `clearedName`).
  */
 export function familyLists(
   children: readonly FamilyChild[],
@@ -93,6 +97,7 @@ export function familyLists(
   results: ReadonlyMap<string, readonly ResultRow[]> = new Map(),
   remarks: ReadonlyMap<string, readonly RemarkMeeting[]> = new Map(),
   calendar: FamilyCalendarToday = NO_CALENDAR,
+  changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose)[] = [];
   const information: (InfoItem & Whose)[] = [];
@@ -106,6 +111,7 @@ export function familyLists(
       ...absenceInformation(child, own, today),
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
+      ...childChangeItems(child, changes.get(child.id) ?? [], today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -140,6 +146,7 @@ export function possibleKeys(
   results: ReadonlyMap<string, readonly ResultRow[]> = new Map(),
   remarks: ReadonlyMap<string, readonly RemarkMeeting[]> = new Map(),
   calendarNews: readonly FamilyCalendarNews[] = [],
+  changes: ReadonlyMap<string, readonly ChildChange[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -148,6 +155,7 @@ export function possibleKeys(
       ...absenceInformation(child, own, today),
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
+      ...childChangeItems(child, changes.get(child.id) ?? [], today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,

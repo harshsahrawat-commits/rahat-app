@@ -227,6 +227,37 @@ export async function searchChildren(
 }
 
 /**
+ * These children, where each is today, keyed by id: the person's Recent
+ * (lib/habits/recent.ts). A child no longer on the register (archived), or
+ * not one the person can read, is simply not in the answer.
+ */
+export async function readChildrenByIds(
+  actor: StaffActor,
+  ids: readonly string[],
+  today: string,
+): Promise<Map<string, ChildWithPlace>> {
+  if (ids.length === 0) return new Map();
+  const { supabase, schoolId } = actor;
+  const rows =
+    readData(
+      await supabase
+        .from("students")
+        .select("id, full_name, admission_no")
+        .eq("school_id", schoolId)
+        .is("archived_at", null)
+        .in("id", [...ids]),
+    ) ?? [];
+  const places = await placesOf(
+    actor,
+    rows.map((c) => c.id),
+    today,
+  );
+  return new Map(
+    rows.map((c) => [c.id, { id: c.id, name: c.full_name, admissionNo: c.admission_no, place: places.get(c.id)! }]),
+  );
+}
+
+/**
  * The children on the register in no Section of this session today (those
  * who have left, and any not placed yet), in name order, OTHERS_PAGE of them
  * from `from`, with where each is.

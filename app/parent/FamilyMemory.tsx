@@ -160,6 +160,9 @@ function Notes({
   today: string;
   onChanged: () => Promise<void>;
 }) {
+  // Only notes that are no longer true: the card's link said "See the 1
+  // note that is no longer true", so they show at once, not behind a fold.
+  const onlyClosed = notes.length === 0 && closed.length > 0;
   return (
     <div className="mt-3">
       {notes.length > 0 ? (
@@ -169,10 +172,10 @@ function Notes({
           ))}
         </ul>
       ) : (
-        <p className="text-[15px] leading-[1.5] text-muted">{empty}</p>
+        <p className="text-[15px] leading-[1.5] text-muted">{onlyClosed ? CARD_COPY.nothingTrue : empty}</p>
       )}
       {closed.length > 0 ? (
-        <details className="mt-3">
+        <details className="mt-3" open={onlyClosed}>
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-primary hover:text-primary-hover">
             {NOTES_COPY.showClosed(closed.length)}
           </summary>

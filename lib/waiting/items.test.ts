@@ -89,6 +89,23 @@ describe("the order: Urgent, Due soon, then the rest, each by date", () => {
     expect(standing(item({ dueOn: "2026-11-20" }), TODAY)).toBe("later");
   });
 
+  it("breaks a tie by habit only when given one, before the words and never across a standing or a day", () => {
+    const marks = item({ key: "marks", what: "Enter marks: Science", dueOn: TODAY, href: "/s/marks/t1" });
+    const register = item({ key: "register", what: "Your class: 8-B", dueOn: TODAY, href: "/s/sections/a/attendance" });
+    const notice = item({ key: "notice", what: "A notice", dueOn: TODAY, href: "/s/notices/n1" });
+    const tomorrow = item({ key: "tomorrow", what: "Your class: 8-B", dueOn: "2026-11-11", href: "/s/sections/a/attendance" });
+    const urgent = item({ key: "urgent", what: "Zebra", urgent: true, dueOn: "2026-11-30", href: "/s/z" });
+    const hours: Record<string, number> = { "/s/sections/a/attendance": 8, "/s/marks/t1": 14, "/s/z": 23 };
+    const rank = (i: WaitingItem) => hours[i.href] ?? null;
+    const all = [tomorrow, notice, marks, register, urgent];
+    // Without one: the words decide.
+    expect(inOrder(all, TODAY).map((i) => i.key)).toEqual(["urgent", "notice", "marks", "register", "tomorrow"]);
+    // With one: the register at 8 before the marks at 2 in the afternoon,
+    // both before the notice the person has no habit for; the urgent item and
+    // tomorrow's stay where their standing and day put them.
+    expect(inOrder(all, TODAY, rank).map((i) => i.key)).toEqual(["urgent", "register", "marks", "notice", "tomorrow"]);
+  });
+
   it("leaves the list it was given as it was", () => {
     const items = [item({ key: "x", dueOn: "2026-11-20" }), item({ key: "y", dueOn: TODAY })];
     inOrder(items, TODAY);

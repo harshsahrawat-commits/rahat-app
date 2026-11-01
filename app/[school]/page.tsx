@@ -29,6 +29,9 @@
  *     hold today, the subjects they teach with their Sections among them, so
  *     they can ask the admin to put right anything missing; the admin is
  *     sent to School set-up instead (#404).
+ * The first time Rahat changes anything for the person from how they use it
+ * (habits, capability 4), one line under the greeting says so, once, with a
+ * link to "How Rahat arranges your screens" (components/app/HabitsNotice.tsx).
  * There is no co-class teacher (the owner, 1 October 2026), and no tour
  * (#81). The school comes from the address (#34).
  */
@@ -43,6 +46,9 @@ import { sectionLabel } from "@/lib/school/labels";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
+import { GUESS_COPY, isoWeekday, NO_GUESSES, prefillSection, REGISTER_SCREEN } from "@/lib/habits/guesses";
+import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import { noticesCopy } from "@/lib/notices/compose";
@@ -50,10 +56,13 @@ import { schoolNewsItems, type NewsItem } from "@/lib/notices/staff-items";
 import WaitingCard from "@/components/app/WaitingCard";
 import InformationCard from "@/components/app/InformationCard";
 import ClearButton from "@/components/app/ClearButton";
+import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import QuietLine from "@/components/app/QuietLine";
+import PutItBack from "@/components/app/PutItBack";
+import HabitsNotice from "@/components/app/HabitsNotice";
 import { readResponsibilityKinds } from "./admin/staff/read";
 import { readStaffWork } from "./admin/staff/work-read";
-import AnotherClass, { type ClassChoice } from "./AnotherClass";
+import AnotherClass, { type ClassChoice, type ClassGuess } from "./AnotherClass";
 import { homeCopy } from "./home-copy";
 import { staffInformation } from "./information";
 import { responsibilityLines, roleInSchool } from "./my-responsibilities";
@@ -61,8 +70,14 @@ import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/r
 import { readCalendarNews } from "./calendar-news";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
+import { staffGuesses } from "./guesses";
+import { readShowsHabitsNotice } from "./me/habits/read";
 
 type ClassNames = { name: string; short_name: string } | null;
+
+/** How many registers the chooser's Recent holds: a short group above the long list. */
+const CHOOSER_RECENT = 5;
+
 type SectionNames = { name: string | null; class_levels: ClassNames } | null;
 
 function labelOf(section: SectionNames): string | null {
@@ -84,7 +99,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
 
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -102,6 +117,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       .eq("id", actor.staffId)
       .eq("school_id", schoolId)
       .maybeSingle(),
+    // Habits' one-time notice, once Rahat has changed something for the
+    // person; a failed read leaves it out, since nothing depends on it.
+    readShowsHabitsNotice(supabase, schoolId).catch((e: unknown) => {
+      console.error("[home] habits notice read failed:", e);
+      return false;
+    }),
   ]);
   if (!waiting || !information || !notices) notFound();
   const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today, calendarNews);
@@ -117,8 +138,16 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const held = responsibilityLines(mine, words.responsibilities, new Map(kinds.map((k, i) => [k.code, i] as const)), today, role);
 
   // Every Section of the current session, for "another class", in the
-  // school's order of Classes.
+  // school's order of Classes; and, first, the registers the person opened
+  // last (habits' Recent), of those Sections only. It opens on the Section
+  // the person chose there last, if it is still one of them; or, once the
+  // person's month has switched the pre-fill by habit on, on the Section they
+  // usually take on this weekday (lib/habits/guesses.ts). A failed read of
+  // the guesses leaves the last choice, which is still right.
   let choices: ClassChoice[] = [];
+  let recentChoices: ClassChoice[] = [];
+  let lastChoice: string | null = null;
+  let classGuess: ClassGuess | null = null;
   const currentSession = schoolRow ? readData(schoolRow)?.current_session_id : null;
   if (teacher && currentSession) {
     const sections =
@@ -137,6 +166,26 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }),
       )
       .map((s) => ({ id: s.id, label: labelOf(s)!, group: s.class_levels!.name }));
+    const [recentIds, remembered, guesses] = await Promise.all([
+      readRecent(supabase, schoolId, "section", { screens: [REGISTER_SCREEN], limit: CHOOSER_RECENT }),
+      readChoice(supabase, schoolId, CONTROLS.anotherClass),
+      staffGuesses(school).catch(() => NO_GUESSES),
+    ]);
+    recentChoices = inRecentOrder(recentIds, new Map(choices.map((c) => [c.id, c] as const)));
+    lastChoice = oneOf(
+      remembered,
+      choices.map((c) => c.id),
+    );
+    const byDay = guesses.prefill ? prefillSection(guesses.habits, today) : null;
+    const chosen = byDay && byDay !== lastChoice ? choices.find((c) => c.id === byDay) : undefined;
+    if (chosen && guesses.prefill) {
+      classGuess = {
+        sectionId: chosen.id,
+        change: guesses.prefill,
+        line: GUESS_COPY.prefill(chosen.label, isoWeekday(today)),
+        label: GUESS_COPY.prefillPutBack(chosen.label),
+      };
+    }
   }
 
   return (
@@ -144,6 +193,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">
         {words.title(actor.fullName)}
       </h1>
+      {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
       <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="min-w-0 space-y-12">
@@ -154,12 +204,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             {waiting.items.length > 0 ? (
               <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
                 {waiting.items.map((item) => (
-                  <WaitingCard key={item.key} item={item} today={waiting.today} />
+                  <WaitingCard
+                    key={item.key}
+                    item={item}
+                    today={waiting.today}
+                    clear={item.promise ? <PromiseDoneButton school={school} entryId={item.promise} what={item.what} /> : undefined}
+                  />
                 ))}
               </ul>
             ) : (
               <QuietLine short={BELL_COPY.quiet} sentence={BELL_COPY.none} className="mt-3 text-[18px] leading-[1.55]" />
             )}
+            {waiting.order ? (
+              <PutItBack className="mt-2" change={waiting.order} line={GUESS_COPY.order} label={GUESS_COPY.orderPutBack} />
+            ) : null}
 
             {/* A small action under the list, not a list item: any teacher
                 takes any class's attendance, when its Class teacher is away. */}
@@ -171,7 +229,15 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 <div className="mt-1">
                   <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{words.another.hint}</p>
                   {choices.length > 0 ? (
-                    <AnotherClass slug={school} choices={choices} words={words.another} />
+                    <AnotherClass
+                      slug={school}
+                      choices={choices}
+                      recent={recentChoices}
+                      last={lastChoice}
+                      guess={classGuess}
+                      remember={{ schoolId, control: CONTROLS.anotherClass }}
+                      words={words.another}
+                    />
                   ) : (
                     <p className="mt-4 text-text text-[18px]">{words.another.none}</p>
                   )}

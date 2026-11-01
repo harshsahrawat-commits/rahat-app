@@ -26,6 +26,7 @@ const layouts = ["../../app/[school]/layout.tsx", "../../app/parent/layout.tsx"]
 const row = stripComments(readFileSync(path.join(here, "MenuRow.tsx"), "utf8"));
 const signOut = stripComments(readFileSync(path.join(here, "SignOutButton.tsx"), "utf8"));
 const bell = stripComments(readFileSync(path.join(here, "Bell.tsx"), "utf8"));
+const quickLinks = stripComments(readFileSync(path.join(here, "QuickLinks.tsx"), "utf8"));
 
 describe("which place the menu raises as the current page", () => {
   it("raises Home on the school's home page, with or without a closing slash", () => {
@@ -187,6 +188,17 @@ describe("the frame both sides share", () => {
 
   it("says what its collapse button will do", () => {
     expect(frame).toMatch(/aria-label=\{collapsed \? MENU_COPY\.expand : MENU_COPY\.collapse\}/);
+  });
+  it("scrolls the places and the Quick links together when open on a short screen, never the Quick links in a box of their own, and never when collapsed", () => {
+    // A 723-pixel-high window hid a suggestion's Keep and Remove inside the
+    // Quick links' own scrolling box (the habits browser check, 1 November
+    // 2026). Collapsed, the names beside the icons sit outside the menu, where
+    // a scrolling box would clip them, and so do the bell's and Sign out's
+    // panels, which stay outside it.
+    expect(frame).toMatch(/className=\{collapsed \? "contents" : "menu-scroll [^"]*\bmin-h-0\b[^"]*\boverflow-y-auto\b[^"]*"\}>\s*<ul className="flex flex-col gap-1">\{places\}<\/ul>\s*\{quickLinks\}\s*<\/div>/);
+    expect(quickLinks).not.toMatch(/overflow-y-auto/);
+    expect(frame.indexOf("menu-scroll")).toBeGreaterThan(frame.indexOf("{bell}"));
+    expect(frame.indexOf("menu-scroll")).toBeLessThan(frame.indexOf("<SignOutButton"));
   });
 });
 

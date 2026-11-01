@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-11-01 at 5617e1c
+verified: 2026-11-01 at c380b65
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -51,12 +51,16 @@ existing Supermemory account, with guard rails (decision 4); the per-person row
 is built with group 1's home page and this plan uses it; the clock is built in
 this plan's operations step, its first user. Nothing else here changes.
 
-**Open since 27 October 2026** (#407): the home page became two sections,
-"Waiting for you" and "For your information" (the build plan, decision 3), so
-where "Coming up" (decision 6) and the parent's "What changed" now go, and
-who hears of a new note on record, are questions put to the owner on 30
-October 2026 (the planning brief for step 3). "Since you last looked" below
-means what "For your information" now shows.
+**Changed on 30 October 2026** (#407): the home page had become two sections,
+"Waiting for you" and "For your information" (the build plan, decision 3), and
+the owner placed this plan's home page pieces in them. "Coming up" (decision
+6) is the person's own promises with a By date in "Waiting for you" and the
+bell, until they press Done (built: `lib/waiting/promise-items.ts`), and is
+"Promises" above the cards on My memory, where the item leads. "Since you last looked" below, and the
+parent's "What changed", mean what "For your information" shows; a new note on
+record is told there to the child's Class teacher and subject teachers, and
+never to its writer (built: `lib/memory/new-notes.ts`, read through the
+reader's own row rules, so it needs no database function).
 
 ## 1. What capability 1 is, for a school in daily use
 
@@ -178,8 +182,12 @@ later the agent.
   rule and in the shared rule as reader and remover only. Staff who have left
   get nothing from the next day, as every helper already filters on `left_on`.
   A search result from Supermemory is a pointer; Rahat reads the rows through
-  the rules before showing anything. The agent, when it comes, uses the same
-  operations as the screens.
+  the rules before showing anything. Supermemory scores every entry a little
+  alike (0.51 to 0.68 in a probe on 1 November 2026, its own threshold of 0.5
+  keeping everything), so a search shows by meaning only the entries before
+  the first clear drop in score, then the entries holding the words
+  (`standingOut` in `lib/memory/related.ts`). The agent, when it comes, uses
+  the same operations as the screens.
 
 **What existed** (checked at `e257c50`; since then the home page's "For your
 information" and `person_state` replaced "New in your classes", and the side

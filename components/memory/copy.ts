@@ -14,7 +14,7 @@ export const NOTES_COPY = {
   record: "For the record",
   recordHintChild: (first: string) => `For the record: the staff who teach or look after ${first} read it. Families never see it.`,
   recordHintApplication: "For the record: everyone who handles admissions reads it.",
-  privateHint: "Only you read it: not the principal, not the admin, not the next Class teacher.",
+  privateHint: "Only you read it, nobody else at the school.",
   by: "By",
   byHint: "A date makes it a promise.",
   byOnRecord: "A note for the record has no date to be done by.",
@@ -62,6 +62,13 @@ export const NOTES_COPY = {
   removeConfirm: "Remove for good",
   removing: "Removing…",
   showClosed: (n: number) => (n === 1 ? "1 note that is no longer true" : `${n} notes that are no longer true`),
+  /** "Related" under an entry on My memory (pull request 8): what Rahat found alike, read through the reader's rules. */
+  related: "Related",
+  relatedAria: "Show related notes",
+  relatedHide: "Hide related",
+  relatedLooking: "Looking…",
+  relatedNone: "Nothing related found.",
+  relatedLead: "Notes like this one that you may read:",
 
   whatChanged: "What changed",
   asOfLabel: (first: string) => `See ${first} as of`,
@@ -102,7 +109,7 @@ export const CARD_COPY = {
 export const MY_MEMORY_COPY = {
   title: "My memory",
   intro:
-    "What you noted in Rahat, child by child. Your own notes are read by you alone: not the principal, not the admin, not the next Class teacher. A note you put on the record is read by the staff who teach that child.",
+    "What you noted in Rahat, child by child. Your own notes are read by you alone, and by nobody else at the school. A note you put on the record is read by the staff who teach that child.",
 
   writeHeading: "Write a note",
   boxLabel: "Your note",
@@ -126,6 +133,9 @@ export const MY_MEMORY_COPY = {
   none: "You haven't noted anything yet. Write a note here, or from a child's page.",
   resultsHeading: "Search results",
   shown: (n: number, of: number) => `${n} of ${of} shown`,
+  /** When the words were looked for by meaning: the closest first, not the newest. */
+  found: (n: number, of: number) => (n === of ? `${n} found, the closest first` : `${n} of ${of} found, the closest first`),
+  showMore: "Show more",
   showOlder: "Show older",
   noneMatch: "Nothing matches. Try other words, or clear the search.",
 

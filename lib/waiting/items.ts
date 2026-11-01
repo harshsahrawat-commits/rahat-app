@@ -7,11 +7,15 @@
  * WHAT IS IN IT: everything that needs the person, their routine work
  * included (today's register), and later what a person or the school sends
  * them. Each source reads its own records and returns these items
- * (app/[school]/waiting.ts for staff); notices, requests and documents add
- * theirs later.
+ * (app/[school]/waiting.ts for staff), the person's own promises with a date
+ * among them (./promise-items.ts); requests and documents add theirs later.
  *
  * THE ORDER (the owner, 26 October 2026): Urgent first, pinned; then Due soon;
- * then the rest; each by its date, the nearest first.
+ * then the rest; each by its date, the nearest first. Items equally urgent
+ * and due the same day go in the order of their words, unless the person's
+ * own month has switched the tie-break on (habits, capability 4; Q1 a of the
+ * habits brief, 31 October 2026): then the pages they usually open first come
+ * first (lib/habits/guesses.ts), and only then the words.
  *
  * THE BELL counts an item once its "start by" day has come: the deadline less
  * the time the job takes. For now that time is the same for every item, so an
@@ -74,6 +78,13 @@ export type WaitingItem = {
    * child marked absent today (./child-attendance.ts).
    */
   clears?: boolean;
+  /**
+   * One of the person's own promises (its diary entry's id): the button,
+   * "Done", marks the promise done instead of opening `href`
+   * (./promise-items.ts; the memory plan, Q1). The side drawing it
+   * hands that button in, as it does "I know".
+   */
+  promise?: string;
 };
 
 /** The day the work should start: the deadline less the bell's window, or less the item's own lead. */
@@ -120,12 +131,29 @@ const RANK: Record<Standing, number> = { urgent: 0, soon: 1, later: 2 };
 /** An item's date for the order: its deadline, or the day it arrived. */
 const dateOf = (item: WaitingItem) => item.dueOn ?? item.arrivedOn;
 
-/** The list in its order, a new array. */
-export function inOrder<T extends WaitingItem>(items: readonly T[], today: string): T[] {
+/**
+ * Where habit puts an item among those equally urgent and due the same day:
+ * the hour the person usually opens its page, or null for a page they have
+ * no habit for. Only the tie-break passes one (lib/habits/guesses.ts).
+ */
+export type HabitRank = (item: WaitingItem) => number | null;
+
+/** The earlier usual hour first, and a page the person usually opens before one they do not. */
+function byHabit(a: WaitingItem, b: WaitingItem, rank: HabitRank | undefined): number {
+  if (!rank) return 0;
+  const ra = rank(a);
+  const rb = rank(b);
+  if (ra === null || rb === null) return ra === rb ? 0 : ra === null ? 1 : -1;
+  return ra - rb;
+}
+
+/** The list in its order, a new array; with a habit rank, it breaks ties before the words do. */
+export function inOrder<T extends WaitingItem>(items: readonly T[], today: string, rank?: HabitRank): T[] {
   return [...items].sort(
     (a, b) =>
       RANK[standing(a, today)] - RANK[standing(b, today)] ||
       dateOf(a).localeCompare(dateOf(b)) ||
+      byHabit(a, b, rank) ||
       a.what.localeCompare(b.what, "en", { numeric: true }) ||
       a.key.localeCompare(b.key),
   );

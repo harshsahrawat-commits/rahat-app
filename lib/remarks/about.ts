@@ -3,11 +3,12 @@
 // child only with themselves, never with other children. These are the parts
 // worked out from what the database hands back: the child's results grouped
 // by year and subject, their attendance this year, and the stretches of
-// three or more days away in a row. Ordinary code, read by the pages in
-// app/[school]/remarks; the database decides which results and days the
-// teacher may see.
+// three or more days away in a row; and the teacher's own notes about the
+// child. Ordinary code, read by the pages in app/[school]/remarks; the
+// database decides which results, days and notes the teacher may see.
 
 import type { AttendanceStatus } from "@/lib/attendance/register";
+import { splitNotes, type NoteRow, type NoteView } from "@/components/memory/note-views";
 
 /** One published test of the child's, as remark_child_results() gives it. */
 export type ResultRow = {
@@ -119,4 +120,15 @@ export function summariseAttendance(days: readonly AttendanceDay[]): AttendanceS
   }
   close();
   return { present, absent, onLeave, stretches: stretches.reverse() };
+}
+
+/**
+ * The teacher's own notes about the child (the memory plan's Q4, the owner,
+ * 30 October 2026): the teacher's own diary entries about the child that
+ * are still true, newest first, as memory_about() gives them. The notes on
+ * the child's record are left out, as other teachers' remarks are, so that a
+ * colleague's view does not sway the remark.
+ */
+export function ownNotes(rows: readonly NoteRow[]): NoteView[] {
+  return splitNotes(rows).yours;
 }
