@@ -10378,6 +10378,76 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // The memory plan, Q2 (20261101160000): what changed in a child's class, for the parent.
+      it("parent_child_changes: a confirmed parent hears that their child moved Section, with its Class teacher, and of a new Class teacher; nobody else hears anything", async () => {
+        await inTx(async (as) => {
+          const READ = "select kind, on_day::text, section_label, from_label, class_teacher from parent_child_changes($1) order by kind";
+          const today = (await rowOf<{ d: string }>("select ((now() at time zone 'Asia/Kolkata')::date)::text as d")).d;
+          const before = async (days: number) => (await rowOf<{ d: string }>("select ($1::date - $2::int)::text as d", [today, days])).d;
+          const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+          const nameOf = async (id: string) => (await rowOf<{ n: string }>("select full_name as n from staff where id = $1", [id])).n;
+
+          // TPRI is 3-B's Class teacher since the session's first day: old news, and nothing has moved.
+          await as(null);
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id in ($1, $2)", [s.secPriA, s.secPriB]);
+          const tpri = await staffOf(TPRI);
+          const tsec = await staffOf(TSEC);
+          const [tpriName, tsecName] = [await nameOf(tpri), await nameOf(tsec)];
+          const ct = await insId(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01') returning id",
+            [S1, tpri, s.secPriB],
+          );
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows).toEqual([]);
+
+          // stuPriA moves from 3-A to 3-B two days ago: one move, naming 3-B's Class teacher, and no
+          // "new Class teacher" for a responsibility older than the child's place there.
+          const movedOn = await before(2);
+          await asPlacer(as);
+          await rowOf("select public.move_student($1, $2, $3, '4') as id", [s.enrPriA, s.secPriB, movedOn]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows).toEqual([
+            { kind: "moved", on_day: movedOn, section_label: "3-B", from_label: "3-A", class_teacher: tpriName },
+          ]);
+
+          // 3-B's Class teacher changes today: the family hears of the new one, and the move now names them.
+          await as(null);
+          await client.query("update responsibility_assignments set valid_to = $2 where id = $1", [ct, await before(1)]);
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4)",
+            [S1, tsec, s.secPriB, today],
+          );
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rows).toEqual([
+            { kind: "class_teacher", on_day: today, section_label: "3-B", from_label: null, class_teacher: tsecName },
+            { kind: "moved", on_day: movedOn, section_label: "3-B", from_label: "3-A", class_teacher: tsecName },
+          ]);
+          const arrived = (await client.query<{ late: boolean }>("select arrived_at >= (on_day::timestamp at time zone 'Asia/Kolkata') as late from parent_child_changes($1)", [s.stuPriA])).rows;
+          expect(arrived.every((r) => r.late)).toBe(true);
+
+          // 3-B's other family hears of the new Class teacher for their own child; nobody else hears of stuPriA's.
+          await as(GPAR2);
+          expect((await client.query(READ, [s.stuPriB])).rows.map((r) => r.kind)).toEqual(["class_teacher"]);
+          for (const uid of [GPAR2, GPAR3, TPRI, TSEC, ADM, OFF, P2]) {
+            await as(uid);
+            expect((await client.query(READ, [s.stuPriA])).rowCount, uid).toBe(0);
+          }
+
+          // A no takes it away again.
+          await as(null);
+          await client.query("update student_guardians set denied_at = now(), denied_by = $1 where student_id = $2", [GPAR, s.stuPriA]);
+          await as(GPAR);
+          expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("parent_child_changes is for signed-in people only", async () => {
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.parent_child_changes(uuid)', 'execute') as ok", [role])).ok;
+        expect(await can("authenticated")).toBe(true);
+        expect(await can("anon")).toBe(false);
+      });
+
       it("decisions on an application: only a holder of admit children moves it, one step at a time, from where it was read; every step kept; a test result for IX and XI only", async () => {
         await inTx(async (as) => {
           await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);

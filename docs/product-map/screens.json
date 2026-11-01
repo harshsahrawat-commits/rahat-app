@@ -329,6 +329,18 @@
      "to": "/parent/calendar",
      "when": "Every page of the parent side, a parent whose child's school told families about a change to the calendar of the child's Class in the last 30 days",
      "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "See the welcome guide (the card's button, on a parent's pages)",
+     "to": "/parent/guide",
+     "when": "A parent whose child moved to another Section, or whose child's Section has a new Class teacher, in the last 30 days",
+     "at": "components/app/InformationCard.tsx:60"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
+     "to": "/parent/guide",
+     "when": "Every page of the parent side, a parent whose child moved Section or has a new Class teacher in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ]
   },
@@ -9396,7 +9408,7 @@
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar \u00b7 For Riya Sharma' (every child of the family it reached), 'See the calendar' and 'Clear'. With nothing there, a muted tick and 'Nothing new'",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar \u00b7 For Riya Sharma' (every child of the family it reached), 'See the calendar' and 'Clear'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear'. With nothing there, a muted tick and 'Nothing new'",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
     "Sign-out panel: 'Sign out on this device' and 'Sign out of all my other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
    ],
@@ -9591,6 +9603,19 @@
      "to": "/parent/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the school told the family about",
      "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "See the welcome guide (an item in For your information)",
+     "to": "/parent/guide",
+     "when": "a child moved to another Section, or their Section has a new Class teacher, in the last 30 days, not cleared",
+     "at": "components/app/InformationCard.tsx:60",
+     "toNote": "the guide names each child's Section and Class teacher today"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/parent/guide",
+     "when": "Side menu, from the bell, a child who moved Section or has a new Class teacher in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -9646,7 +9671,7 @@
     }
    ],
    "differences": "A parent with a school waiting for an answer sees only the confirmation questions, one school at a time. With one confirmed child they go straight to that child's page. With two or more they see the list grouped by school. With nothing linked they see 'Nothing linked yet'. A member of staff with no family here is taken to their own home; a member of staff who is also a parent sees only their own children, and has 'Switch to staff side' in the side menu.",
-   "asBuilt": "The list is the person's own confirmed children only (parent_children_display), never everyone their rules let them read; a member of staff with no family here is sent to /app (#202, gap 5). The 'switch account type' between the staff and parent sides is decided but not built. A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. A parent gets a sign-in, and a pending link to the child, when the office accepts the child's application (docs/admissions.md, step 9); a child admitted directly ('Admit a child') gives no parent a sign-in yet. The header wordmark is not a link."
+   "asBuilt": "The list is the person's own confirmed children only (parent_children_display), never everyone their rules let them read; a member of staff with no family here is sent to /app (#202, gap 5). The 'switch account type' between the staff and parent sides is decided but not built. A parent's 'no' is saved, but no staff screen reads it, so the page asks the parent to tell the office. The 'no' does not sign them out automatically; they press 'Sign out'. A parent gets a sign-in, and a pending link to the child, when the office accepts the child's application (docs/admissions.md, step 9); a child admitted directly ('Admit a child') gives no parent a sign-in yet. The header wordmark is not a link. A move and a new Class teacher come from parent_child_changes() (migration 20261101160000), which carries the confirmation gate: a move is a place begun in the 30 days after one that ended as a Section change; a new Class teacher is one whose responsibility began in the 30 days, on or after the child's place in that Section began (a child who moved in hears it in the move), and who has not left."
   },
   {
    "route": "/parent/me",
@@ -9721,7 +9746,7 @@
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
-    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See the calendar'",
+    "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear'",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -9881,6 +9906,19 @@
      "to": "/parent/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the school told the family about",
      "at": "components/app/InformationCard.tsx:87"
+    },
+    {
+     "label": "See the welcome guide (an item in For your information)",
+     "to": "/parent/guide",
+     "when": "a child moved to another Section, or their Section has a new Class teacher, in the last 30 days, not cleared",
+     "at": "components/app/InformationCard.tsx:60",
+     "toNote": "the guide names each child's Section and Class teacher today"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/parent/guide",
+     "when": "Side menu, from the bell, a child who moved Section or has a new Class teacher in the last 30 days",
+     "at": "components/app/InformationCard.tsx:87"
     }
    ],
    "access": [
@@ -9936,7 +9974,7 @@
     }
    ],
    "differences": "The class and school lines show only when known. The 'School year' picker shows only when there is more than one year. A parent with a school still waiting for an answer can't reach this page.",
-   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. Today's line follows the calendar of the child's Class in the session of the child's place that day (parent_child_calendar, migration 20261030140000, with the day's Classes added by 20261030160000), worked out in the browser for the day in India; until the school's calendar exists, 'Today's attendance isn't marked yet' also shows on a holiday. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in."
+   "asBuilt": "Details are read-only; the page itself says corrections come in a later update. With one child, /parent forwards straight back here, so there is no list to go back to; with two or more, the row of names switches between them. Who may see the page is decided in the browser after loading, so 'One moment.' always shows first. The record answers only for the person's own child (parent_children_display): a member of staff with no family here is sent to their own home, and any other child is 'not on your list' (#202). An item about attendance opens this page at the register (#register) once the page and the lists are in. Today's line follows the calendar of the child's Class in the session of the child's place that day (parent_child_calendar, migration 20261030140000, with the day's Classes added by 20261030160000), worked out in the browser for the day in India; until the school's calendar exists, 'Today's attendance isn't marked yet' also shows on a holiday. Remarks come from parent_child_remarks (migration 20261030130000): only those the Class teacher has shared, never one still being written, grouped by the share they went out in. A move and a new Class teacher come from parent_child_changes() (migration 20261101160000), which carries the confirmation gate: a move is a place begun in the 30 days after one that ended as a Section change; a new Class teacher is one whose responsibility began in the 30 days, on or after the child's place in that Section began (a child who moved in hears it in the move), and who has not left."
   },
   {
    "route": "/parent/guide",

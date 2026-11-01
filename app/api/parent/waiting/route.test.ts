@@ -363,6 +363,54 @@ describe("GET /api/parent/waiting", () => {
     );
   });
 
+  it("tells the family a child moved Section, and that a Section has a new Class teacher, leaving out what they cleared", async () => {
+    const change = (over: Record<string, unknown>) => ({
+      kind: "moved",
+      ref_id: "dddddddd-0000-4000-8000-000000000001",
+      on_day: "2026-10-26",
+      section_label: "4-B",
+      from_label: "4-A",
+      class_teacher: "Kavita Rao",
+      arrived_at: "2026-10-25T18:30:00.000Z",
+      ...over,
+    });
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.parent_child_changes": registers({
+        [RIYA]: [change({})],
+        [ARJUN]: [
+          change({ kind: "class_teacher", ref_id: "dddddddd-0000-4000-8000-000000000002", on_day: "2026-10-28", section_label: "8-B", from_label: null, class_teacher: "Mohan Das", arrived_at: "2026-10-28T05:00:00.000Z" }),
+          change({ kind: "class_teacher", ref_id: "dddddddd-0000-4000-8000-000000000003", on_day: "2026-10-20", section_label: "8-B", from_label: null, class_teacher: "Old News", arrived_at: "2026-10-20T05:00:00.000Z" }),
+        ],
+      }),
+      "cleared_items.select": (chain: CallRecord[]) => {
+        const school = chain.find((c) => c.method === "eq" && c.args[0] === "school_id")?.args[1];
+        return { data: school === SCHOOL_B ? [{ item_key: `class-teacher:${ARJUN}:dddddddd-0000-4000-8000-000000000003` }] : [] };
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_changes").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: `class-teacher:${ARJUN}:dddddddd-0000-4000-8000-000000000002`,
+        what: "Mohan Das is Arjun Sharma's Class teacher",
+        detail: "8-B, from 28 Oct 2026",
+        href: "/parent/guide",
+        studentId: ARJUN,
+        schoolId: SCHOOL_B,
+      }),
+      expect.objectContaining({
+        key: `moved:${RIYA}:dddddddd-0000-4000-8000-000000000001`,
+        what: "Riya Sharma moved to 4-B",
+        detail: "From 4-A on 26 Oct 2026 · Class teacher: Kavita Rao",
+        href: "/parent/guide",
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -374,6 +422,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_remarks",
       "rpc.parent_child_calendar",
       "rpc.parent_child_calendar_news",
+      "rpc.parent_child_changes",
       "cleared_items.select",
     ]) {
       signedIn({
