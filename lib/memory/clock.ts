@@ -155,7 +155,7 @@ async function sendUnsent(db: Db, copy: MemoryCopy | null, counts: MemoryClockCo
     const table = unsent.rahat_table as MemoryTable;
     const row = unsent.entry as unknown as MemoryRow;
     const namespace = namespaceFor(table, row);
-    const answer = await copy.send(namespace, documentFor(table, row));
+    const answer = await copy.send(namespace, documentFor(table, row), row.copy_document_id ?? null);
     if (answer.ok) counts.copiesSent += 1;
     else if (answer.reason.startsWith("402")) counts.outOfCredit += 1;
     else counts.copiesFailed += 1;
