@@ -56,6 +56,7 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/admin", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/admin/classes/4a", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/me", "dev-school")).toBe("me");
+    expect(currentPlace("/dev-school/memory", "dev-school")).toBe("memory");
   });
 
   it("raises nothing for a page that belongs to no place, or an address that only starts like one", () => {

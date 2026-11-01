@@ -7,6 +7,7 @@
 export const SIGN_OUT_COPY = {
   /** The menu's last row, which opens the choice. */
   open: "Sign out",
+  myMemory: "My memory",
   myDetails: "My details",
   toParent: "Switch to parent side",
   toStaff: "Switch to staff side",

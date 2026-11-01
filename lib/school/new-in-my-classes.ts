@@ -108,7 +108,7 @@ export function newPlaces(
 }
 
 /** Runs one read per slice of ids, so a long list never makes an address too long to send. */
-async function inSlices<T>(ids: readonly string[], read: (slice: string[]) => PromiseLike<T[]>): Promise<T[]> {
+export async function inSlices<T>(ids: readonly string[], read: (slice: string[]) => PromiseLike<T[]>): Promise<T[]> {
   const out: T[] = [];
   for (let i = 0; i < ids.length; i += 100) out.push(...(await read(ids.slice(i, i + 100))));
   return out;
