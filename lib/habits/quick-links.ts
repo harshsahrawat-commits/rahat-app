@@ -156,6 +156,9 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/your-class")) return "isClassTeacher";
   if (under("/marks")) return "usesMarks";
   if (under("/remarks")) return "writesRemarks";
+  // A notice's own page opens for whoever it reached, writer or not; the
+  // list and "Write a notice" are the Notices place's.
+  if (screen === "/notices/[noticeId]") return null;
   if (under("/notices")) return "writesNotices";
   return null;
 }

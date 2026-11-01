@@ -35,6 +35,7 @@ import {
 import { sectionLabel } from "@/lib/school/labels";
 import { codesForChild, codesForSection, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { describeGroups, readMarkGroups } from "./marks/read";
+import { staffNotices } from "./notices/received";
 import { readRemarkGroups, writesRemarks } from "./remarks/read";
 import { readMyClassSections } from "./your-class/read";
 
@@ -161,7 +162,7 @@ async function readNames(
     ids("application"),
   ];
   const none = Promise.resolve(null);
-  const [sectionRows, childRows, staffRows, classRows, testRows, noticeRows, applicationRows] = await Promise.all([
+  const [sectionRows, childRows, staffRows, classRows, testRows, noticeRows, received, applicationRows] = await Promise.all([
     sections.length
       ? supabase.from("sections").select("id, name, class_levels(name, short_name)").eq("school_id", schoolId).in("id", sections)
       : none,
@@ -171,7 +172,10 @@ async function readNames(
     tests.length
       ? supabase.from("assessments").select("id, name, teaching_group_id").eq("school_id", schoolId).in("id", tests)
       : none,
+    // A notice the person sent (or any, for the admin), and one that reached
+    // them: the two ways its page opens (notices/[noticeId]/page.tsx).
     notices.length ? supabase.from("notices").select("id, title").eq("school_id", schoolId).in("id", notices) : none,
+    notices.length ? staffNotices(slug) : none,
     applications.length
       ? supabase.from("admission_applications").select("id, first_name, last_name").eq("school_id", schoolId).in("id", applications)
       : none,
@@ -185,6 +189,7 @@ async function readNames(
   for (const p of (staffRows && readData(staffRows)) ?? []) if (p.full_name) names.set(p.id, p.full_name);
   for (const k of (classRows && readData(classRows)) ?? []) names.set(k.id, k.name);
   for (const n of (noticeRows && readData(noticeRows)) ?? []) names.set(n.id, n.title);
+  for (const r of received ?? []) if (notices.includes(r.notice_id)) names.set(r.notice_id, r.title);
   for (const a of (applicationRows && readData(applicationRows)) ?? []) {
     names.set(a.id, [a.first_name, a.last_name].filter(Boolean).join(" "));
   }

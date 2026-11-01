@@ -102,6 +102,9 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/marks/tests/[testId]")).toBe("usesMarks");
     expect(screenNeeds("/remarks/children/[studentId]")).toBe("writesRemarks");
     expect(screenNeeds("/notices/new")).toBe("writesNotices");
+    expect(screenNeeds("/notices")).toBe("writesNotices");
+    // A notice's own page opens for whoever it reached.
+    expect(screenNeeds("/notices/[noticeId]")).toBeNull();
     expect(screenNeeds("/students/[studentId]")).toBeNull();
     expect(screenNeeds("/sections/[sectionId]/attendance")).toBeNull();
     expect(screenNeeds("/calendar")).toBeNull();
