@@ -9223,37 +9223,42 @@
     },
     {
      "action": "memory.closeMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.closeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.forgetMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.markCommitmentDone",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.removeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
+     "from": "screen"
+    },
+    {
+     "action": "memory.relatedNotes",
+     "at": "components/memory/RelatedNotes.tsx:17",
      "from": "screen"
     },
     {
@@ -16373,13 +16378,13 @@
     {
      "kind": "link",
      "computed": "${filterHref(base, { ...filter, shown: filter.shown + PAGE_SIZE })}#your-notes",
-     "at": "app/[school]/memory/page.tsx:290",
+     "at": "app/[school]/memory/page.tsx:311",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${filterHref(more.base, { ...more.filter, shown: more.filter.shown + PAGE_SIZE })}#your-notes",
-     "at": "app/[school]/memory/page.tsx:345",
+     "at": "app/[school]/memory/page.tsx:369",
      "from": "screen"
     },
     {
@@ -16639,22 +16644,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/memory/page.tsx:74",
+     "at": "app/[school]/memory/page.tsx:79",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/memory/page.tsx:84",
+     "at": "app/[school]/memory/page.tsx:89",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/memory/page.tsx:73",
+     "at": "app/[school]/memory/page.tsx:78",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/memory/page.tsx:147",
+     "at": "app/[school]/memory/page.tsx:156",
      "from": "screen"
     },
     {
@@ -16756,37 +16761,37 @@
     },
     {
      "action": "memory.closeMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.closeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.forgetMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.markCommitmentDone",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.removeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
@@ -16797,6 +16802,11 @@
     {
      "action": "memory.markCommitmentDone",
      "at": "components/memory/PromiseDone.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "memory.relatedNotes",
+     "at": "components/memory/RelatedNotes.tsx:17",
      "from": "screen"
     },
     {
@@ -21146,37 +21156,42 @@
     },
     {
      "action": "memory.closeMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.closeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.forgetMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.markCommitmentDone",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.removeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:21",
+     "at": "components/memory/NoteItem.tsx:24",
+     "from": "screen"
+    },
+    {
+     "action": "memory.relatedNotes",
+     "at": "components/memory/RelatedNotes.tsx:17",
      "from": "screen"
     },
     {
