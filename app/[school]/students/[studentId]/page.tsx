@@ -81,8 +81,9 @@ export const metadata = { title: "Student — Rahat" };
  * the child as of" a day. The admin reads the notes on record and removes
  * one. Both answers come from the database's own reads (memory_about,
  * child_timeline, place_as_of), which answer only what this reader may see.
- * A child's card on My memory opens the page at its notes (#notes), brought
- * into view once the page has streamed in (ScrollToHash).
+ * A child's card on My memory and "Read the note" in "For your information"
+ * open the page at its notes (#notes), brought into view once the page has
+ * streamed in (ScrollToHash).
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
