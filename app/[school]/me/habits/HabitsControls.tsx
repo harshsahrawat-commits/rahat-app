@@ -60,18 +60,22 @@ function Failed({ show }: { show: boolean }) {
   ) : null;
 }
 
-/** One change Rahat made, with "Put it back". */
+/**
+ * One change Rahat made, with "Put it back". Each row stays on one line, the
+ * words wrapping in their own column, so the button sits at the right end of
+ * every row whatever the length of the reason (#482).
+ */
 export function ChangeItem({ id, what, why }: { id: string; what: string; why: string }) {
   const { busy, gone, failed, press } = usePress();
   if (gone) return null;
   return (
-    <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 px-4 py-3">
-      <div className="min-w-0">
+    <li className="flex items-start justify-between gap-x-6 px-4 py-3">
+      <div className="min-w-0 flex-1">
         <p className="text-text text-[18px] leading-[1.45]">{what}</p>
         <p className="text-muted text-[15px] leading-[1.5]">{why}</p>
         <Failed show={failed} />
       </div>
-      <TextButton busy={busy} aria-label={COPY.changes.putBackLabel(what)} onClick={() => void press("/api/habits/put-back", { id })}>
+      <TextButton busy={busy} className="shrink-0" aria-label={COPY.changes.putBackLabel(what)} onClick={() => void press("/api/habits/put-back", { id })}>
         {COPY.changes.putBack}
       </TextButton>
     </li>
@@ -83,13 +87,14 @@ export function HabitItem({ schoolId, habitKey, words }: { schoolId: string; hab
   const { busy, gone, failed, press } = usePress();
   if (gone) return null;
   return (
-    <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 px-4 py-3">
-      <div className="min-w-0">
+    <li className="flex items-start justify-between gap-x-6 px-4 py-3">
+      <div className="min-w-0 flex-1">
         <p className="text-text text-[18px] leading-[1.45]">{words}</p>
         <Failed show={failed} />
       </div>
       <TextButton
         busy={busy}
+        className="shrink-0"
         aria-label={COPY.habits.forgetLabel(words)}
         onClick={() => void press("/api/habits/arrangement", { action: "forget", schoolId, key: habitKey })}
       >

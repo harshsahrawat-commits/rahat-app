@@ -1446,31 +1446,31 @@
      "label": "Put it back",
      "does": "Ends that one change; a suggested page stays away four weeks",
      "calls": "app/api/habits/put-back (put_it_back)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:74"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:78"
     },
     {
      "label": "Forget this",
      "does": "Takes that habit out of every summary kept for the person and ends what rests on it; the visits stay for Recent",
      "calls": "app/api/habits/arrangement (forget_habit)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:94"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:99"
     },
     {
      "label": "Stop changing my screens",
      "does": "Puts back everything Rahat changed and changes nothing more; Rahat keeps what it noticed",
      "calls": "app/api/habits/arrangement (stop_changing_my_screens)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:134"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:139"
     },
     {
      "label": "Forget everything",
      "does": "After the question, removes every visit, summary and change for the person, stops recording, and keeps the pages they pinned themselves",
      "calls": "app/api/habits/arrangement (forget_everything)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:148"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:153"
     },
     {
      "label": "Let Rahat arrange my screens again",
      "does": "Ends either exit; after 'Forget everything' Rahat learns again from the next visit, with a new month",
      "calls": "app/api/habits/arrangement (start_arranging_again)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:122"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:127"
     }
    ],
    "leadsTo": [
