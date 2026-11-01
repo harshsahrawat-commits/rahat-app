@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-11-01 at 89c112f
+verified: 2026-11-01 at 5617e1c
 ---
 # Capability 1: persistent temporal memory for every user
 
