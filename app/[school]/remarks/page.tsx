@@ -5,7 +5,9 @@
  * she writes about each child as a whole and shares the meeting's remarks,
  * then each group she teaches, where she writes about each child for that
  * subject. Each shows how many children have her remark. Someone with a
- * single choice goes straight to it.
+ * single choice goes straight to it. The card she opened last says "Last
+ * opened", in its place: the lists keep the school's order (habits,
+ * capability 4; lib/habits/recent.ts).
  *
  * The principal and the counsellor, who teach no class, write a remark from
  * a child's page under Students; the side menu shows them no Remarks row.
@@ -17,6 +19,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { RECENT_COPY } from "@/lib/habits/copy";
+import { readLastOpened } from "@/lib/habits/recent";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { readMyClassSections } from "../your-class/read";
@@ -24,6 +28,11 @@ import { REMARKS_COPY as COPY } from "./copy";
 import { readGroupRoster, readRemarkGroups, readSectionRoster, writesRemarks } from "./read";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
+
+/** The two screens a card opens, as habits keeps them (lib/habits/screens.ts). */
+const GROUP_SCREEN = "/remarks/groups/[groupId]";
+const SECTION_SCREEN = "/remarks/sections/[sectionId]";
+const LAST_TAG = "w-fit rounded-full border border-border bg-surface px-2 py-0.5 text-[13px] font-normal text-muted";
 
 export default async function RemarksPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
@@ -36,6 +45,11 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
   if (onlyGroup) redirect(`/${school}/remarks/groups/${onlyGroup.id}`);
   const onlySection = sections.length === 1 && groups.length === 0 ? sections[0] : undefined;
   if (onlySection) redirect(`/${school}/remarks/sections/${onlySection.id}`);
+  const last =
+    groups.length + sections.length > 1
+      ? await readLastOpened(actor.supabase, actor.schoolId, [GROUP_SCREEN, SECTION_SCREEN])
+      : null;
+  const isLast = (screen: string, id: string) => last?.screen === screen && last.subjectId === id;
 
   // How far each list has got: "18 of 32 written".
   const [groupCounts, sectionCounts] = await Promise.all([
@@ -67,6 +81,7 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
                     <Link href={`/${school}/remarks/sections/${s.id}`} className={card}>
                       <span className="group-hover/card:underline underline-offset-4 decoration-muted">{COPY.yourClassLabel(s.label)}</span>
                       <span className={count}>{COPY.written(sectionCounts[i].done, sectionCounts[i].total)}</span>
+                      {isLast(SECTION_SCREEN, s.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
                     </Link>
                   </li>
                 ))}
@@ -84,6 +99,7 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
                     <Link href={`/${school}/remarks/groups/${g.id}`} className={card}>
                       <span className="group-hover/card:underline underline-offset-4 decoration-muted">{g.label}</span>
                       <span className={count}>{COPY.written(groupCounts[i].done, groupCounts[i].total)}</span>
+                      {isLast(GROUP_SCREEN, g.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
                     </Link>
                   </li>
                 ))}

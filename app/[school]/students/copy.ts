@@ -2,7 +2,7 @@
  * The words of the Students page (app/[school]/students/page.tsx): the count,
  * the search, this session's Sections folded until opened, and the children
  * in no Section today (#445; the owner's choice (a) for Q5 of the habits
- * brief, 31 October 2026). "Recent" joins them with habits.
+ * brief, 31 October 2026). "Recent" has habits' own words (lib/habits/copy.ts).
  *
  * The school's own words for Class and Section come from `t`. Plain
  * apostrophes, sentence case, English only.

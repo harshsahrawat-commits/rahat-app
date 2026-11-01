@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import RecentList from "@/components/app/RecentList";
 import ScrollToHash from "@/components/app/ScrollToHash";
+import { RECENT_COPY } from "@/lib/habits/copy";
+import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { PROSE } from "@/lib/page-frame";
 import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
@@ -31,8 +34,10 @@ import { doesLine, readStaffWork } from "./work-read";
 // do and a link to their own page, and on the right the school's own kinds
 // of account and its post titles. Below, for the session shown (?session=,
 // else the current one), who is Class teacher of each Section, and the
-// school's other responsibilities (step 4b). Changes are made by the client
-// components; this server page only reads.
+// school's other responsibilities (step 4b). Above the staff list, "Recent":
+// the people whose page the admin opened last (habits, capability 4;
+// lib/habits/recent.ts). Changes are made by the client components; this
+// server page only reads.
 export async function generateMetadata({
   params,
 }: {
@@ -60,6 +65,9 @@ function kindRank(builtInKey: string | null): number {
 
 const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
 
+/** A person's own page, the screen the staff list's Recent counts (lib/habits/screens.ts). */
+const STAFF_PAGE_SCREEN = "/admin/staff/[staffId]";
+
 export default async function StaffPage({
   params,
   searchParams,
@@ -77,7 +85,7 @@ export default async function StaffPage({
   // Plain queries, no embeds: staff points at staff_kinds and
   // staff_designations by (id, school_id) pairs, and the page joins the three
   // lists itself, which also gives the holder counts in one pass.
-  const [staffRows, kindsRes, designationsRes, sessions, responsibilities, responsibilityKinds, subjectsRes, classesRes] =
+  const [staffRows, kindsRes, designationsRes, sessions, responsibilities, responsibilityKinds, subjectsRes, classesRes, recentIds] =
     await Promise.all([
       readAllStaff(supabase, found.id),
       supabase
@@ -100,6 +108,7 @@ export default async function StaffPage({
         .eq("school_id", found.id)
         .order("sort_order")
         .order("name"),
+      readRecent(supabase, found.id, "staff", { screens: [STAFF_PAGE_SCREEN] }),
     ]);
   const kindRows = (readData(kindsRes) ?? []).sort((a, b) => {
     const ra = kindRank(a.built_in_key);
@@ -176,6 +185,8 @@ export default async function StaffPage({
     leftOn: s.left_on,
     does: doesLine(work.get(s.id), doesWords),
   }));
+  // Someone no longer on the staff list drops out of Recent here.
+  const recent = inRecentOrder(recentIds, new Map(staff.map((p) => [p.id, p] as const)));
 
   // Responsibilities in words: the person's name, the kind's label, and
   // where it applies. A Section of another session is labelled by its id's
@@ -221,6 +232,23 @@ export default async function StaffPage({
       {/* The staff list takes the wider column: its rows are the broadest
           things on the page. The kinds and post titles stack on the right;
           each kind's list of what it can do reads best measured. */}
+      {recent.length > 0 ? (
+        <RecentList
+          className="mt-14"
+          schoolId={found.id}
+          kind="staff"
+          words={{ heading: RECENT_COPY.heading, remove: RECENT_COPY.remove }}
+          items={recent.map((p) => ({
+            id: p.id,
+            href: `/${found.slug}/admin/staff/${p.id}`,
+            title: p.name,
+            detail: p.designationName ?? p.kindName ?? undefined,
+            label: copy.add.open(p.name),
+            removeLabel: RECENT_COPY.removeLabel(p.name),
+          }))}
+        />
+      ) : null}
+
       <div className="mt-14 xl:grid xl:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] xl:gap-12 2xl:gap-16">
         <StaffManager school={found.slug} terms={terms} staff={staff} kinds={kinds} designations={designations} />
         <div className="mt-12 flex min-w-0 flex-col gap-12 xl:mt-0">

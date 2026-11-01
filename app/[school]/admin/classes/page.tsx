@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import RecentList from "@/components/app/RecentList";
+import { RECENT_COPY } from "@/lib/habits/copy";
+import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { PROSE } from "@/lib/page-frame";
 import { numeralsInUse } from "@/lib/school/usual-classes";
 import { schoolBySlug } from "@/lib/supabase/access";
@@ -13,10 +16,15 @@ import { shownSession } from "@/lib/school/sessions";
 import SessionSwitcher from "../ui/SessionSwitcher";
 import { bySectionName } from "./helpers";
 
+/** A Class's own page, the screen the Recent above the Classes counts (lib/habits/screens.ts). */
+const CLASS_PAGE_SCREEN = "/admin/classes/[classId]";
+
 // Classes and Sections (docs/school-architecture.md, part 5): the school's
 // Classes in its order, and each Class's Sections in one session at a time
-// (?session=<id>; the current session unless another is chosen). This server
-// page only reads; the client component changes things.
+// (?session=<id>; the current session unless another is chosen). Above them,
+// "Recent": the Classes whose page the admin opened last (habits, capability
+// 4; lib/habits/recent.ts). This server page only reads; the client component
+// changes things.
 export async function generateMetadata({
   params,
 }: {
@@ -47,7 +55,7 @@ export default async function ClassesPage({
   // No embeds between schools and academic_sessions: the two tables are
   // joined both ways (current_session_id, and each session's school_id), so
   // PostgREST could not tell which join was meant.
-  const [classesRes, sessionsRes, schoolRes] = await Promise.all([
+  const [classesRes, sessionsRes, schoolRes, recentIds] = await Promise.all([
     supabase
       .from("class_levels")
       .select("id, name, short_name, sort_order, standard_level")
@@ -60,6 +68,7 @@ export default async function ClassesPage({
       .eq("school_id", found.id)
       .order("starts_on", { ascending: false }),
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
+    readRecent(supabase, found.id, "class", { screens: [CLASS_PAGE_SCREEN] }),
   ]);
   const classRows = readData(classesRes) ?? [];
   const sessionRows = readData(sessionsRes) ?? [];
@@ -89,6 +98,8 @@ export default async function ClassesPage({
     shortName: c.short_name,
     level: c.standard_level,
   }));
+  // A Class since removed drops out of Recent here.
+  const recent = inRecentOrder(recentIds, new Map(classes.map((c) => [c.id, c] as const)));
 
   return (
     <div>
@@ -96,6 +107,21 @@ export default async function ClassesPage({
         {copy.title}
       </h1>
       <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
+      {recent.length > 0 ? (
+        <RecentList
+          className="mt-8"
+          schoolId={found.id}
+          kind="class"
+          words={{ heading: RECENT_COPY.heading, remove: RECENT_COPY.remove }}
+          items={recent.map((c) => ({
+            id: c.id,
+            href: `/${found.slug}/admin/classes/${c.id}${shown ? `?session=${encodeURIComponent(shown.id)}` : ""}`,
+            title: c.name,
+            label: copy.recentOpen(c.name),
+            removeLabel: RECENT_COPY.removeLabel(c.name),
+          }))}
+        />
+      ) : null}
       {shown && classes.length > 0 ? (
         <SessionSwitcher
           sessions={sessions}

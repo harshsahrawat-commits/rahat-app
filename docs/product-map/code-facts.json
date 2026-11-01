@@ -2803,6 +2803,12 @@
     {
      "kind": "link",
      "computed": "item.href",
+     "at": "components/app/RecentList.tsx:73",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
      "at": "app/[school]/admin/AdminRail.tsx:58",
      "from": "layout"
     },
@@ -3045,17 +3051,17 @@
    "gates": [
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/classes/page.tsx:42",
+     "at": "app/[school]/admin/classes/page.tsx:50",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/classes/page.tsx:27",
+     "at": "app/[school]/admin/classes/page.tsx:35",
      "from": "screen"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/admin/classes/page.tsx:26",
+     "at": "app/[school]/admin/classes/page.tsx:34",
      "from": "screen"
     },
     {
@@ -3247,6 +3253,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/habits/recent",
+     "at": "components/app/RecentList.tsx:55",
+     "from": "screen"
+    },
     {
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
@@ -5646,7 +5657,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/staff/page.tsx:243",
+     "at": "app/[school]/admin/staff/page.tsx:271",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -5656,7 +5667,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/classes?session=${encodeURIComponent(shown.id)}",
      "pattern": "/*/admin/classes",
-     "at": "app/[school]/admin/staff/page.tsx:272",
+     "at": "app/[school]/admin/staff/page.tsx:300",
      "from": "screen",
      "targets": [
       "/[school]/admin/classes"
@@ -5666,6 +5677,12 @@
      "kind": "link",
      "computed": "${basePath}?session=${encodeURIComponent(s.id)}",
      "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/RecentList.tsx:73",
      "from": "screen"
     },
     {
@@ -5953,12 +5970,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/page.tsx:72",
+     "at": "app/[school]/admin/staff/page.tsx:80",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/staff/page.tsx:43",
+     "at": "app/[school]/admin/staff/page.tsx:48",
      "from": "screen"
     },
     {
@@ -6210,6 +6227,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/habits/recent",
+     "at": "components/app/RecentList.tsx:55",
+     "from": "screen"
+    },
     {
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
@@ -13534,7 +13556,7 @@
      "kind": "link",
      "written": "/${school}/marks/groups/${g.id}",
      "pattern": "/*/marks/groups/*",
-     "at": "app/[school]/marks/page.tsx:69",
+     "at": "app/[school]/marks/page.tsx:84",
      "from": "screen",
      "targets": [
       "/[school]/marks/groups/[groupId]"
@@ -13544,7 +13566,7 @@
      "kind": "link",
      "written": "/${school}/marks/sections/${s.id}",
      "pattern": "/*/marks/sections/*",
-     "at": "app/[school]/marks/page.tsx:84",
+     "at": "app/[school]/marks/page.tsx:100",
      "from": "screen",
      "targets": [
       "/[school]/marks/sections/[sectionId]"
@@ -13554,7 +13576,7 @@
      "kind": "redirect",
      "written": "/${school}/marks/groups/${onlyGroup.id}",
      "pattern": "/*/marks/groups/*",
-     "at": "app/[school]/marks/page.tsx:44",
+     "at": "app/[school]/marks/page.tsx:54",
      "from": "screen",
      "targets": [
       "/[school]/marks/groups/[groupId]"
@@ -13564,7 +13586,7 @@
      "kind": "redirect",
      "written": "/${school}/marks/sections/${onlySection.id}",
      "pattern": "/*/marks/sections/*",
-     "at": "app/[school]/marks/page.tsx:46",
+     "at": "app/[school]/marks/page.tsx:56",
      "from": "screen",
      "targets": [
       "/[school]/marks/sections/[sectionId]"
@@ -13809,22 +13831,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/marks/page.tsx:36",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
-     "at": "app/[school]/marks/page.tsx:44",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
      "at": "app/[school]/marks/page.tsx:46",
      "from": "screen"
     },
     {
+     "gate": "redirect",
+     "at": "app/[school]/marks/page.tsx:54",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/marks/page.tsx:56",
+     "from": "screen"
+    },
+    {
      "gate": "staffForPage",
-     "at": "app/[school]/marks/page.tsx:35",
+     "at": "app/[school]/marks/page.tsx:45",
      "from": "screen"
     },
     {
@@ -16747,7 +16769,7 @@
      "kind": "push",
      "written": "/${slug}/sections/${sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/AnotherClass.tsx:38",
+     "at": "app/[school]/AnotherClass.tsx:52",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -16757,7 +16779,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:246",
+     "at": "app/[school]/page.tsx:260",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -16766,7 +16788,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:284",
+     "at": "app/[school]/page.tsx:298",
      "from": "screen"
     },
     {
@@ -17023,27 +17045,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:79",
+     "at": "app/[school]/page.tsx:86",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:106",
+     "at": "app/[school]/page.tsx:113",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:78",
+     "at": "app/[school]/page.tsx:85",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:81",
+     "at": "app/[school]/page.tsx:88",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:242",
+     "at": "app/[school]/page.tsx:256",
      "from": "screen"
     },
     {
@@ -17916,7 +17938,7 @@
      "kind": "link",
      "written": "/${school}/remarks/sections/${s.id}",
      "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/remarks/page.tsx:67",
+     "at": "app/[school]/remarks/page.tsx:81",
      "from": "screen",
      "targets": [
       "/[school]/remarks/sections/[sectionId]"
@@ -17926,7 +17948,7 @@
      "kind": "link",
      "written": "/${school}/remarks/groups/${g.id}",
      "pattern": "/*/remarks/groups/*",
-     "at": "app/[school]/remarks/page.tsx:84",
+     "at": "app/[school]/remarks/page.tsx:99",
      "from": "screen",
      "targets": [
       "/[school]/remarks/groups/[groupId]"
@@ -17936,7 +17958,7 @@
      "kind": "redirect",
      "written": "/${school}/remarks/groups/${onlyGroup.id}",
      "pattern": "/*/remarks/groups/*",
-     "at": "app/[school]/remarks/page.tsx:36",
+     "at": "app/[school]/remarks/page.tsx:45",
      "from": "screen",
      "targets": [
       "/[school]/remarks/groups/[groupId]"
@@ -17946,7 +17968,7 @@
      "kind": "redirect",
      "written": "/${school}/remarks/sections/${onlySection.id}",
      "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/remarks/page.tsx:38",
+     "at": "app/[school]/remarks/page.tsx:47",
      "from": "screen",
      "targets": [
       "/[school]/remarks/sections/[sectionId]"
@@ -18191,22 +18213,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/page.tsx:31",
+     "at": "app/[school]/remarks/page.tsx:40",
      "from": "screen"
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/remarks/page.tsx:36",
+     "at": "app/[school]/remarks/page.tsx:45",
      "from": "screen"
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/remarks/page.tsx:38",
+     "at": "app/[school]/remarks/page.tsx:47",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/remarks/page.tsx:30",
+     "at": "app/[school]/remarks/page.tsx:39",
      "from": "screen"
     },
     {
@@ -19975,7 +19997,7 @@
      "kind": "link",
      "written": "/${school}/students/admit",
      "pattern": "/*/students/admit",
-     "at": "app/[school]/students/page.tsx:150",
+     "at": "app/[school]/students/page.tsx:158",
      "from": "screen",
      "targets": [
       "/[school]/students/admit"
@@ -19984,7 +20006,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/students/page.tsx:89",
+     "at": "app/[school]/students/page.tsx:93",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/RecentList.tsx:73",
      "from": "screen"
     },
     {
@@ -20226,12 +20254,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/page.tsx:110",
+     "at": "app/[school]/students/page.tsx:114",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/page.tsx:109",
+     "at": "app/[school]/students/page.tsx:113",
      "from": "screen"
     },
     {
@@ -20328,6 +20356,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/habits/recent",
+     "at": "components/app/RecentList.tsx:55",
+     "from": "screen"
+    },
     {
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
