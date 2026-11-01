@@ -17,6 +17,33 @@ export function likeness(...lists: readonly (readonly CopyHit[])[]): Map<string,
   return best;
 }
 
+/**
+ * How far a search's own matches stand clear of the rest. Supermemory scores
+ * every entry in a person's memory between about 0.5 and 0.7, whatever the
+ * words: in a probe on 1 November 2026, "WhatsApp" and "reading" scored their
+ * own notes 0.66 to 0.68 and every other note 0.51 to 0.59, in each of its
+ * search modes. So no fixed mark tells a match from the rest (its threshold
+ * of 0.5 kept everything, and 0.8 nothing), but the gap does: the matches sat
+ * about 0.07 above the best of the others, which sat within a hundredth or
+ * two of each other.
+ */
+export const CLEAR_GAP = 0.04;
+
+/**
+ * The entries a search is about: those scored before the first drop of at
+ * least CLEAR_GAP from one score to the next, the best first. None when no
+ * score stands clear, so a search for words nothing is about finds nothing by
+ * meaning rather than every entry ranked. Pass only the reader's own entries,
+ * since a stale or foreign hit would move the drop.
+ */
+export function standingOut(alike: ReadonlyMap<string, number>): Set<string> {
+  const scores = [...alike].sort((a, b) => b[1] - a[1]);
+  for (let i = 1; i < scores.length; i += 1) {
+    if (scores[i - 1]![1] - scores[i]![1] >= CLEAR_GAP) return new Set(scores.slice(0, i).map(([entryId]) => entryId));
+  }
+  return new Set();
+}
+
 /** How many related entries show under one. */
 export const RELATED_SHOWN = 3;
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import ScrollToHash from "@/components/app/ScrollToHash";
 import MemoryCards from "@/components/memory/MemoryCards";
 import NoteBox, { type AboutChoices } from "@/components/memory/NoteBox";
 import NoteItem from "@/components/memory/NoteItem";
@@ -181,6 +182,8 @@ export default async function MyMemoryPage({
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
+      {/* A promise in the bell leads here at #promises; the page streams in after the jump, so bring that part into view once it is in. */}
+      <ScrollToHash />
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.title}</h1>
       <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{COPY.intro}</p>
 
@@ -353,6 +356,8 @@ function CardList({
   const shownAll = more?.filter.closed ?? false;
   const list = shownAll ? [...items, ...closed].sort((a, b) => (a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : 0)) : items;
   const limit = more ? more.filter.shown : list.length;
+  // Only entries that are no longer true: they show at once, not behind a fold.
+  const onlyClosed = list.length === 0 && closed.length > 0;
   return (
     <div className="mt-4 min-w-0">
       {list.length > 0 ? (
@@ -361,6 +366,8 @@ function CardList({
             <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} related={related} />
           ))}
         </ul>
+      ) : onlyClosed ? (
+        <p className="text-[15px] leading-[1.5] text-muted">{CARD_COPY.nothingTrue}</p>
       ) : empty ? (
         <p className="text-[15px] leading-[1.5] text-muted">{empty}</p>
       ) : null}
@@ -372,7 +379,7 @@ function CardList({
         </p>
       ) : null}
       {!shownAll && closed.length > 0 ? (
-        <details className="mt-3">
+        <details className="mt-3" open={onlyClosed}>
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-primary hover:text-primary-hover">
             {NOTES_COPY.showClosed(closed.length)}
           </summary>

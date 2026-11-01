@@ -5757,6 +5757,21 @@ export type Database = {
         Args: { stu: string }
         Returns: { announcement_id: string; created_at: string; what: string }[]
       }
+      // Kept by hand: a move has no Class teacher when its Section has none
+      // today, and a new Class teacher no Section before; Postgres records no
+      // nullability for a RETURNS TABLE column.
+      parent_child_changes: {
+        Args: { stu: string }
+        Returns: {
+          arrived_at: string
+          class_teacher: string | null
+          from_label: string | null
+          kind: string
+          on_day: string
+          ref_id: string
+          section_label: string | null
+        }[]
+      }
       // Kept by hand: a test can have no part of assessment and no date, and
       // an absent child has no mark; Postgres records no nullability for a
       // RETURNS TABLE column.

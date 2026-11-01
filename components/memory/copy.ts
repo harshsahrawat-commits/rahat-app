@@ -14,7 +14,7 @@ export const NOTES_COPY = {
   record: "For the record",
   recordHintChild: (first: string) => `For the record: the staff who teach or look after ${first} read it. Families never see it.`,
   recordHintApplication: "For the record: everyone who handles admissions reads it.",
-  privateHint: "Only you read it: not the principal, not the admin, not the next Class teacher.",
+  privateHint: "Only you read it, nobody else at the school.",
   by: "By",
   byHint: "A date makes it a promise.",
   byOnRecord: "A note for the record has no date to be done by.",
@@ -109,7 +109,7 @@ export const CARD_COPY = {
 export const MY_MEMORY_COPY = {
   title: "My memory",
   intro:
-    "What you noted in Rahat, child by child. Your own notes are read by you alone: not the principal, not the admin, not the next Class teacher. A note you put on the record is read by the staff who teach that child.",
+    "What you noted in Rahat, child by child. Your own notes are read by you alone, and by nobody else at the school. A note you put on the record is read by the staff who teach that child.",
 
   writeHeading: "Write a note",
   boxLabel: "Your note",
