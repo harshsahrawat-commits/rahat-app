@@ -251,11 +251,11 @@ are in `lib/notices/level.ts`; the bank of thirty notices, each labelled
 with its reason, is `lib/notices/level-bank.ts`, and `npm run test:jev`
 reports JEV's agreement, its fall-backs and the sender's own choices beside
 them. The second caller, Rahat picking up a promise from a saved note, asks
-several Nouls and Choices about one note in one request (`jevAsker`): its
-questions and truth table are `lib/memory/promise-reader.ts`, its labelled
-notes `lib/memory/promise-bank.ts`, and `npm run test:jev:promises` measures
-it three ways (the note alone, with the writer's post beside it, and with the
-options reversed).
+several Nouls about one note in one request (`jevAsker`), while code reads
+the dates: its questions and truth table are `lib/memory/promise-reader.ts`,
+its labelled notes `lib/memory/promise-bank.ts` (forty-two, and twenty held
+out), and `npm run test:jev:promises` measures it two ways (the note alone,
+and with the writer's post beside it).
 
 ## 8. Personalised without per-school code
 

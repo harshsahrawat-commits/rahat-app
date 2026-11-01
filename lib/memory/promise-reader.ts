@@ -8,29 +8,34 @@
  * its words, copied from the note as written, and the day it is due.
  *
  * JUDGEMENTS FROM JEV, DECISIONS IN CODE (TypeSafe's skill, version 0.6.2,
- * which the owner asked to be used on 31 October 2026). One request to JEV
- * (lib/jev/system-one.ts, jevAsker) carries:
- *   - one Noul per sentence of the note: does this sentence say the writer
- *     will do something themselves? Code splits the sentences, so the words
- *     on the list are always the note's own and JEV never writes any;
- *   - one Noul on whether the note says by which day at all, the skill's
- *     companion question for the case where nothing fits ("Ask about the
- *     null case separately"), in place of a "none" option;
- *   - the Choice questions of TypeSafe's date cookbook, which read the parts
- *     of the day the promise is due (written as a calendar date, or as today,
- *     tomorrow, the day after or a weekday) and do no date sums. Code turns
- *     the parts into a day, from today in India.
+ * which the owner asked to be used on 31 October 2026).
+ *   - Code finds every day the note names and works out which day each one
+ *     is (findDayPhrases, resolveDay): "Friday", "next Thurs", "tomorrow",
+ *     "10 Nov", "12/11" (day first, as in India). The skill: "Arithmetic,
+ *     dates, exact lookups, and policy usually belong in code", and "Select
+ *     instead of generate". A note that names no day holds no dated promise,
+ *     and JEV is not asked.
+ *   - One request to JEV (lib/jev/system-one.ts, jevAsker) carries one Noul
+ *     per sentence, "does this sentence say the writer will do something
+ *     themselves?", and one Noul per day the note names, "is this a day when
+ *     something is still to happen?", so a day gone by ("Rang her father on
+ *     Monday") is never read as the day a promise is due. Code splits the
+ *     sentences, so the words on the list are always the note's own and JEV
+ *     never writes any.
+ * The first paid measurement (1 November 2026, 42 made-up notes) asked JEV
+ * for the parts of the date instead, as TypeSafe's date cookbook does: it
+ * never added a promise that was not one, but JEV left the date unsettled on
+ * clear notes and read "9/11" as 11 September. Reading the date in code
+ * replaced that.
+ *
  * `decide` is the truth table. A Noul above PROMISE_YES reads as yes and one
  * below PROMISE_NO as no; anything between is unsettled, and an unsettled
- * note adds nothing (the skill, "Probabilities and thresholds": "0.7 and 0.3
- * make good starting thresholds for a Noul"). A date part is used only when
- * the probability of the option JEV chose, which is the likelihood that it is
- * right, is at least PART_SETTLED; a weak part, a day that is not a real day,
- * a past day or one more than a year away adds nothing. The owner's answers
- * of 1 November 2026: (a) the promise sentence word for word, (a) nothing
- * when unsure. JEV's `confidence`, which measures how concentrated an
- * answer's probabilities are and not whether it is right, is never read
- * (the skill, "Confidence is rarely the gate").
+ * answer adds nothing (the skill, "Probabilities and thresholds": "0.7 and
+ * 0.3 make good starting thresholds for a Noul"). The owner's answers of 1
+ * November 2026: (a) the promise sentence word for word, (a) nothing when
+ * unsure. JEV's `confidence`, which measures how concentrated an answer's
+ * probabilities are and not whether it is right, is never read (the skill,
+ * "Confidence is rarely the gate").
  *
  * Every question's wording, its thresholds and the date conventions are here
  * and nowhere else, so they can be read and changed in one place.
@@ -40,48 +45,153 @@
 
 import type { Asked, Asker, Reply } from "@/lib/jev/system-one";
 
-/** Above this, a sentence is a promise; below PROMISE_NO it is not; between, unsettled (the skill's starting thresholds). */
+/** Above this, a Noul reads as yes; below PROMISE_NO as no; between, unsettled (the skill's starting thresholds). */
 export const PROMISE_YES = 0.7;
 export const PROMISE_NO = 0.3;
-/** A date part is read only when JEV gives its chosen option at least this probability. */
-export const PART_SETTLED = 0.7;
 /** The sentences of one note that JEV is asked about; a longer note's later sentences are not read. */
 export const MAX_SENTENCES = 24;
 /** The furthest day a promise Rahat picks up may be due, in days from today. */
 export const FAR_DAYS = 366;
 
-export const MONTHS = [
-  "january",
-  "february",
-  "march",
-  "april",
-  "may",
-  "june",
-  "july",
-  "august",
-  "september",
-  "october",
-  "november",
-  "december",
-] as const;
 export const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+const MONTH_STEMS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-// ─── Before asking: a note with no day in it holds no dated promise ─────────
+// ─── The days a note names, read by code ────────────────────────────────────
 
-// Month names and their short forms ("Sept", "Nov"), except "May", which is
-// usually the verb and counts only beside a number ("5 May", "May 5").
-const MONTH_WORD = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b/i;
-const MAY_DATE = /\b\d{1,2}(st|nd|rd|th)?\s+may\b|\bmay\s+\d{1,2}\b/i;
+/** What a phrase says about a day, before today is known. */
+export type DaySpec =
+  | { kind: "calendar"; day: number; month: number; year: number | null }
+  | { kind: "from_today"; days: 0 | 1 | 2 }
+  | { kind: "weekday"; weekday: Weekday; week: "current" | "next" | "none" };
+
+/** A day named in the note: its words, where they sit, and what they say. */
+export type DayPhrase = { text: string; start: number; end: number; spec: DaySpec };
+
+// Month names and their short forms ("Sept", "Nov"). "May" only ever counts
+// beside a number, because each pattern below needs one.
+const MONTH = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 // Weekdays and their short forms, leaving out "wed", "sat" and "sun", which
 // are also everyday words.
-const WEEKDAY_WORD = /\b(mon(day)?|tues?(day)?|wednesday|thu(rs?)?(day)?|fri(day)?|saturday|sunday)\b/i;
-const NEAR_DAY = /\b(today|tonight|tomorrow|tmrw|tmr|day after)\b/i;
-// A day in numbers, day first as in India: 5/11, 05-11-2026, 5.11.
-const NUMBER_DATE = /\b\d{1,2}[/.-]\d{1,2}([/.-]\d{2,4})?\b/;
+const WEEKDAY = "mon(?:day)?|tue(?:s|sday)?|wednesday|thu(?:rs?|rsday)?|fri(?:day)?|saturday|sunday";
+
+type Pattern = { re: RegExp; spec: (m: RegExpExecArray) => DaySpec | null };
+
+const monthOf = (word: string) => MONTH_STEMS.indexOf(word.slice(0, 3).toLowerCase()) + 1;
+const yearOf = (y: string | undefined) => (y === undefined ? null : y.length === 2 ? 2000 + Number(y) : Number(y));
+const calendar = (day: number, month: number, year: number | null): DaySpec | null =>
+  day >= 1 && day <= 31 && month >= 1 && month <= 12 ? { kind: "calendar", day, month, year } : null;
+const weekdayOf = (word: string): Weekday => WEEKDAYS.find((w) => w.startsWith(word.slice(0, 3).toLowerCase()))!;
+
+/**
+ * The patterns, longest first: a phrase an earlier pattern took is not read
+ * again by a later one ("day after tomorrow" is not also "tomorrow").
+ */
+const PATTERNS: Pattern[] = [
+  // 10 Nov, 10th November, 6th of November, 5 Dec 2027.
+  {
+    re: new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH})\\b(?:\\.?,?\\s+(\\d{4})\\b)?`, "gi"),
+    spec: (m) => calendar(Number(m[1]), monthOf(m[2]!), yearOf(m[3])),
+  },
+  // Nov 10, November 10th, 2026.
+  {
+    re: new RegExp(`\\b(${MONTH})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4})\\b)?`, "gi"),
+    spec: (m) => calendar(Number(m[2]), monthOf(m[1]!), yearOf(m[3])),
+  },
+  // 06/11/2026, 6-11-26, 6.11.2026: day first, as in India. With a dash or a
+  // dot the year must be written, so "7-8 children" and "3.30 pm" are not days.
+  {
+    re: /\b(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})\b/g,
+    spec: (m) => calendar(Number(m[1]), Number(m[3]), yearOf(m[4])),
+  },
+  // 12/11: day first.
+  {
+    re: /(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/g,
+    spec: (m) => calendar(Number(m[1]), Number(m[2]), null),
+  },
+  { re: /\bday\s+after\s+(?:tomorrow|tmrw|tmr)\b/gi, spec: () => ({ kind: "from_today", days: 2 }) },
+  { re: /\b(?:today|tonight)\b/gi, spec: () => ({ kind: "from_today", days: 0 }) },
+  { re: /\b(?:tomorrow|tmrw|tmr)\b/gi, spec: () => ({ kind: "from_today", days: 1 }) },
+  // Friday, this Friday, next Thurs, coming Monday, Friday next week.
+  {
+    re: new RegExp(`\\b(?:(this|next|coming)\\s+)?(${WEEKDAY})\\b(?:\\s+(next|this)\\s+week\\b)?`, "gi"),
+    spec: (m) => {
+      const said = (m[1] ?? m[3] ?? "").toLowerCase();
+      return { kind: "weekday", weekday: weekdayOf(m[2]!), week: said === "next" ? "next" : said === "this" ? "current" : "none" };
+    },
+  },
+];
+
+/** Every day the note names, in the order they appear. */
+export function findDayPhrases(text: string): DayPhrase[] {
+  const found: DayPhrase[] = [];
+  for (const { re, spec } of PATTERNS) {
+    re.lastIndex = 0;
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+      const start = m.index;
+      const end = start + m[0].length;
+      if (found.some((f) => start < f.end && f.start < end)) continue;
+      const s = spec(m);
+      if (s) found.push({ text: m[0], start, end, spec: s });
+    }
+  }
+  return found.sort((a, b) => a.start - b.start);
+}
 
 /** Whether a note names a day at all; without one, JEV is not asked. */
 export function mayHoldPromise(text: string): boolean {
-  return [MONTH_WORD, MAY_DATE, WEEKDAY_WORD, NEAR_DAY, NUMBER_DATE].some((re) => re.test(text));
+  return findDayPhrases(text).length > 0;
+}
+
+/** Calendar sums on YYYY-MM-DD in UTC, so no clock or time zone shifts a day. */
+function utc(isoDay: string): Date {
+  return new Date(`${isoDay}T00:00:00Z`);
+}
+function iso(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+function plus(day: string, n: number): string {
+  const d = utc(day);
+  d.setUTCDate(d.getUTCDate() + n);
+  return iso(d);
+}
+/** Monday 0 to Sunday 6. */
+function dayOfWeek(day: string): number {
+  return (utc(day).getUTCDay() + 6) % 7;
+}
+
+/**
+ * The day a named weekday points to: no week said is the next one on or after
+ * today; "next" is that weekday in the following week, Monday to Sunday;
+ * "this" is this week's, or the coming one when this week's has passed, since
+ * nobody promises to do something on a day gone by.
+ */
+export function resolveWeekday(today: string, weekday: Weekday, week: "current" | "next" | "none"): string {
+  const w = WEEKDAYS.indexOf(weekday);
+  const t = dayOfWeek(today);
+  const monday = plus(today, -t);
+  if (week === "next") return plus(monday, 7 + w);
+  if (week === "current" && w >= t) return plus(monday, w);
+  return plus(today, (w - t + 7) % 7);
+}
+
+/**
+ * The day a phrase names, from today in India, or null when it is not a real
+ * day (31/2). A date with no year is this year's, or next year's when this
+ * year's is more than a month gone ("15 Jan" written in December).
+ */
+export function resolveDay(spec: DaySpec, today: string): string | null {
+  if (spec.kind === "from_today") return plus(today, spec.days);
+  if (spec.kind === "weekday") return resolveWeekday(today, spec.weekday, spec.week);
+  const build = (y: number) => {
+    const candidate = `${y}-${String(spec.month).padStart(2, "0")}-${String(spec.day).padStart(2, "0")}`;
+    return iso(utc(candidate)) === candidate ? candidate : null;
+  };
+  if (spec.year !== null) return build(spec.year);
+  const thisYear = Number(today.slice(0, 4));
+  const near = build(thisYear);
+  if (near !== null && near >= plus(today, -31)) return near;
+  return build(thisYear + 1);
 }
 
 // ─── The sentences, as written ──────────────────────────────────────────────
@@ -127,6 +237,17 @@ export function sentencesOf(text: string): Sentence[] {
   return out;
 }
 
+/** A day JEV is asked about, with the sentence it sits in. */
+export type AskedDay = DayPhrase & { sentence: number };
+
+/** The days that sit inside the sentences JEV is asked about. */
+export function daysInSentences(sentences: Sentence[], days: DayPhrase[]): AskedDay[] {
+  return days.flatMap((d) => {
+    const i = sentences.findIndex((s) => s.start <= d.start && d.end <= s.end);
+    return i < 0 ? [] : [{ ...d, sentence: i }];
+  });
+}
+
 // ─── The questions ──────────────────────────────────────────────────────────
 
 /**
@@ -147,21 +268,15 @@ export function promiseState(note: string, writer?: PromiseWriter | null): Recor
 }
 
 const sentenceId = (i: number) => `sentence_${i}`;
-const ROLE = "the day by which the writer of `note` said they will do something themselves";
-const ABSENT = "The note does not say this, or the day is not written this way.";
-
-/** The year options: this year and the next, since a promise is due within a year. */
-export function yearWindow(today: string): string[] {
-  const y = Number(today.slice(0, 4));
-  return [String(y), String(y + 1)];
-}
+const dayId = (n: number) => `day_${n}`;
 
 /**
- * One request's questions: a Noul for each sentence, a Noul on whether a day
- * is given, and the date's parts. With the writer in the state, each
- * sentence's question points to it.
+ * One request's questions: a Noul for each sentence and a Noul for each day
+ * the note names. With the writer in the state, each sentence's question
+ * points to it. The examples in the criteria share no names with the
+ * labelled notes the questions are measured on (./promise-bank.ts).
  */
-export function promiseQuestions(sentences: Sentence[], today: string, withWriter = false): Record<string, Asked> {
+export function promiseQuestions(sentences: Sentence[], days: AskedDay[], withWriter = false): Record<string, Asked> {
   const questions: Record<string, Asked> = {};
   const who = withWriter ? "the writer, described in `writer`," : "the writer";
   sentences.forEach((s, i) => {
@@ -170,75 +285,24 @@ export function promiseQuestions(sentences: Sentence[], today: string, withWrite
       instructions: `Does this sentence from \`note\` say that ${who} will do something themselves? The sentence: "${s.text}"`,
       criteria: {
         true:
-          'The writer says they will do something, such as "I will call Riya\'s mother on Friday" or "I\'ll send the marks by 5 November", ' +
-          'or writes themselves a task, such as "Call Riya\'s mother on Friday".',
+          'The writer says they will do something, such as "I will ring Riya\'s mother on Friday", or writes a task for themselves, ' +
+          'such as "Collect Riya\'s project tomorrow" or "Hand the sports kit to the PE teacher by Monday".',
         false:
-          'The sentence says what happened, what the writer already did, or what someone else will do, such as "Riya\'s mother will call on Friday", ' +
-          '"Called Riya\'s mother on Monday" or "The office to print the forms".',
+          'The sentence says what happened, what the writer already did, or what someone else is to do, such as "Riya\'s mother will ring on Friday", ' +
+          '"Rang Riya\'s mother on Monday" or "The PE teacher to collect the sports kit by Monday".',
       },
     };
   });
-  const none = { none: ABSENT };
-  questions.has_day = {
-    type: "noul",
-    instructions: "Does `note` say by which day the writer will do something themselves?",
-    criteria: {
-      true: 'A day is given, such as "on Friday", "by 5 November", "tomorrow" or "5/11".',
-      false: 'No day is given, or only a time that names no day, such as "soon", "next week" or "after the exams".',
-    },
-  };
-  questions.mode = {
-    type: "choice",
-    instructions: `How is ${ROLE} written?`,
-    criteria: {
-      absolute: "As a calendar date that names a month or is written in numbers, such as \"5 November\" or \"5/11\".",
-      relative: "As a day relative to today: today, tonight, tomorrow, the day after tomorrow, or a named day of the week such as \"next Thursday\".",
-    },
-  };
-  questions.month = {
-    type: "choice",
-    instructions: `If ${ROLE} is a calendar date, which month is it in? Dates in numbers are day first, as in India: 5/11 is 5 November.`,
-    criteria: { ...Object.fromEntries(MONTHS.map((m) => [m, null])), ...none },
-  };
-  questions.day = {
-    type: "choice",
-    instructions: `If ${ROLE} is a calendar date, which day of the month is it (1 to 31)? Dates in numbers are day first, as in India: 5/11 is 5 November.`,
-    criteria: { ...Object.fromEntries(Array.from({ length: 31 }, (_, d) => [String(d + 1), null])), ...none },
-  };
-  questions.year = {
-    type: "choice",
-    instructions: `If ${ROLE} is a calendar date, which year is it in?`,
-    criteria: {
-      ...Object.fromEntries(yearWindow(today).map((y) => [y, null])),
-      out_of_range: "A year is written for this day, but it is not one of the listed years.",
-      none: "No year is written for this day.",
-    },
-  };
-  questions.day_anchor = {
-    type: "choice",
-    instructions: `If ${ROLE} is relative to today, which day is it?`,
-    criteria: {
-      today: "Today, or tonight.",
-      tomorrow: null,
-      day_after: "The day after tomorrow.",
-      weekday: "A named day of the week.",
-      ...none,
-    },
-  };
-  questions.weekday = {
-    type: "choice",
-    instructions: `If ${ROLE} names a day of the week, which one?`,
-    criteria: { ...Object.fromEntries(WEEKDAYS.map((w) => [w, null])), ...none },
-  };
-  questions.week_offset = {
-    type: "choice",
-    instructions: `If ${ROLE} names a day of the week, which week is it in?`,
-    criteria: {
-      current: 'This week, as in "this Thursday".',
-      next: 'The next week, as in "next Thursday" or "Thursday next week".',
-      none: 'No week is said, as in "on Thursday" or "by Thursday".',
-    },
-  };
+  days.forEach((d, n) => {
+    questions[dayId(n)] = {
+      type: "noul",
+      instructions: `In the sentence "${sentences[d.sentence]!.text}", does "${d.text}" name a day when something is still to happen?`,
+      criteria: {
+        true: 'Something is planned, promised or due on or by that day, such as "Friday" in "I will ring her mother on Friday" or "tomorrow" in "Check the diaries tomorrow".',
+        false: 'Something already happened on that day, such as "Monday" in "She was absent on Monday" or in "Rang her mother on Monday".',
+      },
+    };
+  });
   return questions;
 }
 
@@ -251,8 +315,8 @@ export type NoPromise =
   | "unsettled"
   | "no_date"
   | "date_unsettled"
+  | "two_days"
   | "date_unreadable"
-  | "date_out_of_range"
   | "date_past"
   | "date_far";
 
@@ -266,118 +330,44 @@ function noul(answers: Answers, id: string): number {
   return a.noul;
 }
 
-/** A date part's chosen option, or null when JEV did not settle it. */
-function part(answers: Answers, id: string): string | null {
-  const a = answers[id];
-  if (a?.type !== "choice") throw new Error(`no Choice answer for ${id}`);
-  return (a.probabilities[a.choice] ?? 0) >= PART_SETTLED ? a.choice : null;
-}
-
-/** Calendar sums on YYYY-MM-DD in UTC, so no clock or time zone shifts a day. */
-function utc(iso: string): Date {
-  return new Date(`${iso}T00:00:00Z`);
-}
-function iso(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-function plus(day: string, n: number): string {
-  const d = utc(day);
-  d.setUTCDate(d.getUTCDate() + n);
-  return iso(d);
-}
-/** Monday 0 to Sunday 6. */
-function weekdayOf(day: string): number {
-  return (utc(day).getUTCDay() + 6) % 7;
-}
-
-/**
- * The day a named weekday points to (the cookbook's convention): no week said
- * is the next one on or after today; "next" is that weekday in the following
- * week, Monday to Sunday; "this" is this week's, or the coming one when this
- * week's has passed, since nobody promises to do something on a day gone by.
- */
-export function resolveWeekday(today: string, weekday: (typeof WEEKDAYS)[number], week: "current" | "next" | "none"): string {
-  const w = WEEKDAYS.indexOf(weekday);
-  const t = weekdayOf(today);
-  const monday = plus(today, -t);
-  if (week === "next") return plus(monday, 7 + w);
-  if (week === "current" && w >= t) return plus(monday, w);
-  return plus(today, (w - t + 7) % 7);
-}
-
-type DateRead = { day: string } | { why: NoPromise };
-
-/** The date parts JEV read, turned into a day in code (the cookbook's `assemble`). */
-export function resolveDate(answers: Answers, today: string): DateRead {
-  const hasDay = noul(answers, "has_day");
-  if (hasDay < PROMISE_NO) return { why: "no_date" };
-  if (hasDay <= PROMISE_YES) return { why: "date_unsettled" };
-  const mode = part(answers, "mode");
-  if (mode === null) return { why: "date_unsettled" };
-
-  if (mode === "absolute") {
-    const [month, day, year] = [part(answers, "month"), part(answers, "day"), part(answers, "year")];
-    if (month === null || day === null || year === null) return { why: "date_unsettled" };
-    const m = MONTHS.indexOf(month as (typeof MONTHS)[number]);
-    if (m < 0 || !/^\d+$/.test(day)) return { why: "date_unreadable" };
-    if (year === "out_of_range") return { why: "date_out_of_range" };
-    const build = (y: number) => {
-      const candidate = `${y}-${String(m + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
-      return iso(utc(candidate)) === candidate ? candidate : null;
-    };
-    if (year === "none") {
-      // No year written: this year, or next year when this year's is well past.
-      const thisYear = Number(today.slice(0, 4));
-      const near = build(thisYear);
-      if (near === null) return { why: "date_unreadable" };
-      if (near >= plus(today, -31)) return { day: near };
-      const next = build(thisYear + 1);
-      return next === null ? { why: "date_unreadable" } : { day: next };
-    }
-    const stated = /^\d{4}$/.test(year) ? build(Number(year)) : null;
-    return stated === null ? { why: "date_unreadable" } : { day: stated };
-  }
-
-  if (mode === "relative") {
-    const anchor = part(answers, "day_anchor");
-    if (anchor === null) return { why: "date_unsettled" };
-    if (anchor === "today") return { day: today };
-    if (anchor === "tomorrow") return { day: plus(today, 1) };
-    if (anchor === "day_after") return { day: plus(today, 2) };
-    if (anchor !== "weekday") return { why: "date_unreadable" };
-    const [weekday, week] = [part(answers, "weekday"), part(answers, "week_offset")];
-    if (weekday === null || week === null) return { why: "date_unsettled" };
-    if (!WEEKDAYS.includes(weekday as (typeof WEEKDAYS)[number])) return { why: "date_unreadable" };
-    return { day: resolveWeekday(today, weekday as (typeof WEEKDAYS)[number], week as "current" | "next" | "none") };
-  }
-  return { why: "date_unreadable" };
-}
-
 /**
  * The truth table: which sentences are a promise, and the day it is due.
  *
- *   any sentence above PROMISE_YES | date resolves | day from today to a year | adds
- *   no, and one is unsettled        | (not read)    |                          | nothing ("unsettled")
- *   no, every one below PROMISE_NO  | (not read)    |                          | nothing ("no_promise")
- *   yes                             | no day given, or unsettled, or no real day | | nothing (the date's reason)
- *   yes                             | yes           | no                       | nothing ("date_past" or "date_far")
- *   yes                             | yes           | yes                      | the promise
+ *   promise sentences (any Noul above PROMISE_YES)
+ *     none, and one is unsettled                     -> nothing ("unsettled")
+ *     none, every one below PROMISE_NO               -> nothing ("no_promise")
+ *   the days named from the first promise sentence to the last
+ *     none                                           -> nothing ("no_date")
+ *     any unsettled on "still to happen"             -> nothing ("date_unsettled")
+ *     none still to happen (all days gone by)        -> nothing ("no_date")
+ *     still to happen, naming two different days     -> nothing ("two_days")
+ *     still to happen, not a real day (31/2)         -> nothing ("date_unreadable")
+ *   that one day
+ *     before today, or more than a year away         -> nothing ("date_past", "date_far")
+ *     from today to a year ahead                     -> the promise
  *
  * A promise's words run from the first promise sentence to the last, exactly
  * as the note has them.
  */
-export function decide(note: string, sentences: Sentence[], answers: Answers, today: string): PromiseRead {
+export function decide(note: string, sentences: Sentence[], days: AskedDay[], answers: Answers, today: string): PromiseRead {
   const p = sentences.map((_, i) => noul(answers, sentenceId(i)));
   const yes = p.flatMap((v, i) => (v > PROMISE_YES ? [i] : []));
   if (yes.length === 0) return { kind: "none", why: p.some((v) => v >= PROMISE_NO) ? "unsettled" : "no_promise" };
 
-  const date = resolveDate(answers, today);
-  if ("why" in date) return { kind: "none", why: date.why };
-  if (date.day < today) return { kind: "none", why: "date_past" };
-  if (date.day > plus(today, FAR_DAYS)) return { kind: "none", why: "date_far" };
+  const from = sentences[yes[0]!]!.start;
+  const to = sentences[yes[yes.length - 1]!]!.end;
+  const inside = days.flatMap((d, n) => (d.start >= from && d.end <= to ? [{ d, ahead: noul(answers, dayId(n)) }] : []));
+  if (inside.length === 0) return { kind: "none", why: "no_date" };
+  if (inside.some(({ ahead }) => ahead >= PROMISE_NO && ahead <= PROMISE_YES)) return { kind: "none", why: "date_unsettled" };
+  const due = inside.flatMap(({ d, ahead }) => (ahead > PROMISE_YES ? [resolveDay(d.spec, today)] : []));
+  if (due.length === 0) return { kind: "none", why: "no_date" };
+  if (new Set(due).size > 1) return { kind: "none", why: "two_days" };
+  const day = due[0];
+  if (day === null || day === undefined) return { kind: "none", why: "date_unreadable" };
+  if (day < today) return { kind: "none", why: "date_past" };
+  if (day > plus(today, FAR_DAYS)) return { kind: "none", why: "date_far" };
 
-  const body = note.slice(sentences[yes[0]!]!.start, sentences[yes[yes.length - 1]!]!.end);
-  return { kind: "promise", body, dueOn: date.day };
+  return { kind: "promise", body: note.slice(from, to), dueOn: day };
 }
 
 export type PromiseReading = PromiseRead & { model: string | null; requestId: string | null };
@@ -393,8 +383,9 @@ export async function readForPromise(
   today: string,
   writer: PromiseWriter | null = null,
 ): Promise<PromiseReading> {
-  if (!mayHoldPromise(note)) return { kind: "none", why: "no_date_word", model: null, requestId: null };
   const sentences = sentencesOf(note).slice(0, MAX_SENTENCES);
-  const { answers, model, requestId } = await asker.ask(promiseState(note, writer), promiseQuestions(sentences, today, writer !== null));
-  return { ...decide(note, sentences, answers, today), model, requestId };
+  const days = daysInSentences(sentences, findDayPhrases(note));
+  if (days.length === 0) return { kind: "none", why: "no_date_word", model: null, requestId: null };
+  const { answers, model, requestId } = await asker.ask(promiseState(note, writer), promiseQuestions(sentences, days, writer !== null));
+  return { ...decide(note, sentences, days, answers, today), model, requestId };
 }

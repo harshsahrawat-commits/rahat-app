@@ -14,6 +14,13 @@
  * The names and sentences differ from the examples in the questions'
  * criteria, so a right answer is not the criteria repeating themselves (the
  * skill, "Yellow flags").
+ *
+ * Two banks. PROMISE_BANK is the first forty-two, measured on 1 November 2026
+ * and then used to change the reader (dates read in code, clearer criteria).
+ * HELD_OUT_BANK is twenty fresh notes written after that run and before the
+ * next, which the reader was never tuned on: the skill's "Check each change
+ * against cases you didn't use while tuning" (the owner's answer of 1
+ * November 2026, 18:04 UTC: yes, add twenty fresh notes).
  */
 
 import type { PromiseWriter } from "./promise-reader";
@@ -35,6 +42,11 @@ const PRINCIPAL: PromiseWriter = { post: "Principal", responsibilities: ["Heads 
 const OFFICE: PromiseWriter = { post: "Office staff", responsibilities: ["Admissions", "Transfer certificates", "Fee records"] };
 const COUNSELLOR: PromiseWriter = { post: "Counsellor", responsibilities: ["Counsels children and their families"] };
 const MATHS: PromiseWriter = { post: "TGT Maths", responsibilities: ["Class teacher of 7-B", "Teaches Maths to 7-A, 7-B and 8-A"] };
+const VICE_PRINCIPAL: PromiseWriter = { post: "Vice principal", responsibilities: ["Exams and timetables", "Staff duty roster"] };
+const SCIENCE: PromiseWriter = { post: "TGT Science", responsibilities: ["Class teacher of 8-C", "Teaches Science to 8-A, 8-B and 8-C"] };
+const JUNIOR: PromiseWriter = { post: "PRT", responsibilities: ["Class teacher of 2-B", "Teaches all subjects to 2-B"] };
+const ADMIN: PromiseWriter = { post: "School admin", responsibilities: ["Sets up Rahat for the school", "Bus routes", "Fee structure"] };
+const LIBRARIAN: PromiseWriter = { post: "Librarian", responsibilities: ["Runs the library", "Book issue and returns"] };
 
 const yes = (body: string, dueOn: string) => ({ body, dueOn });
 
@@ -84,4 +96,31 @@ export const PROMISE_BANK: BankNote[] = [
   { id: "n18", writer: OFFICE, note: "Admission forms for Class 1 open on 1 December.", expected: null, why: "a fact about the school" },
   { id: "n19", writer: CLASS_TEACHER, note: "I'll send the circular on 5 Dec 2027.", expected: null, why: "more than a year away" },
   { id: "n20", writer: PRINCIPAL, note: "Teachers of 4-A to share their marks with the office by Monday.", expected: null, why: "the principal tells others" },
+];
+
+/** Written after the first run and before the second, and never tuned on. */
+export const HELD_OUT_BANK: BankNote[] = [
+  // ── The writer's own promise, with a day ──
+  { id: "h01", writer: VICE_PRINCIPAL, note: "I'll review the exam timetable with the Class teachers on Thursday.", expected: yes("I'll review the exam timetable with the Class teachers on Thursday.", "2026-11-05") },
+  { id: "h02", writer: SCIENCE, note: "Collect the lab fee from 8-C by 12th November.", expected: yes("Collect the lab fee from 8-C by 12th November.", "2026-11-12"), why: "a task the writer set themselves" },
+  { id: "h03", writer: JUNIOR, note: "Aditya's mother called twice. Will call her back tonight.", expected: yes("Will call her back tonight.", "2026-11-04") },
+  { id: "h04", writer: COUNSELLOR, note: "Fatima seemed upset after lunch. I'm going to check in with her on Mon.", expected: yes("I'm going to check in with her on Mon.", "2026-11-09") },
+  { id: "h05", writer: OFFICE, note: "Give the bonafide certificate to Rohan's father by Nov 6.", expected: yes("Give the bonafide certificate to Rohan's father by Nov 6.", "2026-11-06"), why: "a task the writer set themselves" },
+  { id: "h06", writer: MATHS, note: "Remind 7-B about the maths olympiad forms on 06/11/2026.", expected: yes("Remind 7-B about the maths olympiad forms on 06/11/2026.", "2026-11-06"), why: "a task the writer set themselves" },
+  { id: "h07", writer: PRINCIPAL, note: "I will meet the bus contractor on 9 Nov about the new routes.", expected: yes("I will meet the bus contractor on 9 Nov about the new routes.", "2026-11-09") },
+  { id: "h08", writer: JUNIOR, note: "Neha's mother wants an update. I'll write to her this Friday.", expected: yes("I'll write to her this Friday.", "2026-11-06") },
+  { id: "h09", writer: CLASS_TEACHER, note: "Put up the 4-A Diwali display by Saturday.", expected: yes("Put up the 4-A Diwali display by Saturday.", "2026-11-07"), why: "the Class teacher of 4-A's own task" },
+  { id: "h10", writer: SCIENCE, note: "Sana missed the practical. I will take her practical on 10/11.", expected: yes("I will take her practical on 10/11.", "2026-11-10") },
+  { id: "h11", writer: ADMIN, note: "Update the bus routes list tomorrow.", expected: yes("Update the bus routes list tomorrow.", "2026-11-05"), why: "a task the writer set themselves" },
+  { id: "h12", writer: LIBRARIAN, note: "I'll send the overdue book list to the Class teachers on the 6th of November.", expected: yes("I'll send the overdue book list to the Class teachers on the 6th of November.", "2026-11-06") },
+  { id: "h13", writer: JUNIOR, note: "Rang Vikram's father on Monday; will ring again on Thursday.", expected: yes("Rang Vikram's father on Monday; will ring again on Thursday.", "2026-11-05"), why: "Monday is a day gone by; Thursday is the promise" },
+
+  // ── No promise of the writer's own ──
+  { id: "h14", writer: JUNIOR, note: "Tanvi's father will collect her early on Friday.", expected: null, why: "someone else will do it" },
+  { id: "h15", writer: MATHS, note: "Yash scored 3/4 in the class test.", expected: null, why: "a mark, not a day" },
+  { id: "h16", writer: PRINCIPAL, note: "Vice principal to share the duty roster by Monday.", expected: null, why: "the principal tells someone else" },
+  { id: "h17", writer: COUNSELLOR, note: "Met Kavya and her mother on Monday.", expected: null, why: "already done" },
+  { id: "h18", writer: JUNIOR, note: "I spoke to Arjun's mother on Tuesday and will call her again soon.", expected: null, why: "Tuesday is a day gone by; soon is no day" },
+  { id: "h19", writer: OFFICE, note: "The school will stay closed on 12 November for the election.", expected: null, why: "a fact about the school" },
+  { id: "h20", writer: JUNIOR, note: "Pooja's birthday is on Saturday; her mother will send sweets.", expected: null, why: "about the child and her mother" },
 ];
