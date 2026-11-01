@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { JEV_MODEL } from "@/lib/ai-models";
 import { jevAsker, type Asked, type AskResult, type Reply } from "@/lib/jev/system-one";
-import { BANK_TODAY, HELD_OUT_BANK, PROMISE_BANK, type BankNote } from "./promise-bank";
+import { BANK_TODAY, HELD_OUT_BANK, PROMISE_BANK, TODO_BANK, type BankNote } from "./promise-bank";
 import { daysInSentences, decide, findDayPhrases, promiseQuestions, promiseState, sentencesOf, type PromiseRead } from "./promise-reader";
 
 /**
@@ -14,8 +14,10 @@ import { daysInSentences, decide, findDayPhrases, promiseQuestions, promiseState
  *   - "note": the note alone, as the reader sends it today;
  *   - "writer": the note with the writer's post and duties beside it, the
  *     owner's idea, kept only if it does better.
- * Both banks run: the first forty-two, which the reader was changed on after
- * the first run, and the twenty held out, which it never was. (The first run
+ * Every bank runs: the first forty-two, which the reader was changed on after
+ * the first run; the twenty held out, written after it; and the twenty to-dos
+ * and look-alikes, written after the to-do question was added and before the
+ * run that checks it (./promise-bank.ts). (The first run
  * also reversed the order of the options of the date Choices, a known weak
  * spot of JEV; the date is now read in code and every question is a Noul,
  * which has no options to order.)
@@ -51,6 +53,7 @@ const VARIANTS: Variant[] = ["note", "writer"];
 const BANKS: { name: string; notes: BankNote[] }[] = [
   { name: "first 42", notes: PROMISE_BANK },
   { name: "held out", notes: HELD_OUT_BANK },
+  { name: "to-dos", notes: TODO_BANK },
 ];
 
 type Run = {
@@ -75,7 +78,7 @@ function said(r: PromiseRead): string {
   return r.kind === "promise" ? `promise "${r.body}" due ${r.dueOn}` : `nothing (${r.why})`;
 }
 
-/** JEV's answers in a line: each sentence's Noul, then each named day's "still to happen" Noul. */
+/** JEV's answers in a line: each sentence's two Nouls, then each named day's "still to happen" Noul. */
 function answerLine(answers: Record<string, Reply> | null): string {
   if (!answers) return "not asked";
   return Object.entries(answers)
@@ -147,6 +150,6 @@ describe.skipIf(SKIP)("JEV on the labelled notes for promises (live, costs a lit
     writeFileSync(out, JSON.stringify({ today: BANK_TODAY, model: JEV_MODEL, runs }, null, 2));
     console.log(["", `Asked for ${JEV_MODEL}, answered by ${models.join(", ")}; every request and answer is in ${out}`, report(runs), ""].join("\n\n"));
     expect(models.length).toBeGreaterThan(0);
-    expect(runs).toHaveLength((PROMISE_BANK.length + HELD_OUT_BANK.length) * VARIANTS.length);
+    expect(runs).toHaveLength((PROMISE_BANK.length + HELD_OUT_BANK.length + TODO_BANK.length) * VARIANTS.length);
   }, 600_000);
 });

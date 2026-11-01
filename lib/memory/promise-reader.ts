@@ -15,18 +15,27 @@
  *     dates, exact lookups, and policy usually belong in code", and "Select
  *     instead of generate". A note that names no day holds no dated promise,
  *     and JEV is not asked.
- *   - One request to JEV (lib/jev/system-one.ts, jevAsker) carries one Noul
- *     per sentence, "does this sentence say the writer will do something
- *     themselves?", and one Noul per day the note names, "is this a day when
+ *   - One request to JEV (lib/jev/system-one.ts, jevAsker) carries two
+ *     Nouls per sentence, "does this sentence say the writer will do
+ *     something themselves?" and "is it written as an item on a to-do
+ *     list?", and one Noul per day the note names, "is this a day when
  *     something is still to happen?", so a day gone by ("Rang her father on
  *     Monday") is never read as the day a promise is due. Code splits the
  *     sentences, so the words on the list are always the note's own and JEV
  *     never writes any.
+ *   - Code decides that a to-do in a note the writer saved is the writer's
+ *     own: nobody else is named to do it. The second paid measurement showed
+ *     why it is asked on its own: asked only the first question, JEV read
+ *     to-dos such as "Send 4-A's marks to the office by Friday" as not saying
+ *     the writer will do anything, which is literally true, and missed nine
+ *     of thirteen.
  * The first paid measurement (1 November 2026, 42 made-up notes) asked JEV
  * for the parts of the date instead, as TypeSafe's date cookbook does: it
  * never added a promise that was not one, but JEV left the date unsettled on
  * clear notes and read "9/11" as 11 September. Reading the date in code
- * replaced that.
+ * replaced that. The writer's post and duties beside the note (the owner's
+ * idea) were measured twice and made no net difference, so the note goes
+ * alone; PromiseWriter stays so the comparison can be run again.
  *
  * `decide` is the truth table. A Noul above PROMISE_YES reads as yes and one
  * below PROMISE_NO as no; anything between is unsettled, and an unsettled
@@ -200,8 +209,10 @@ export type Sentence = { text: string; start: number; end: number };
 
 // A full stop after one of these, or after a single letter (an initial),
 // does not end a sentence.
-const ABBREVIATIONS = new Set([
-  "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "no", "vs", "etc", "e.g", "i.e", "approx", "dept", "govt",
+const ABBREVIATIONS = new Set(["mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "no", "vs", "etc", "e.g", "i.e", "approx", "dept", "govt"]);
+// A short month or weekday ends a sentence only when a capital follows:
+// "on 5 Nov. about the bus" is one sentence, "on 11 Nov. Set the paper" two.
+const DAY_ABBREVIATIONS = new Set([
   "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
   "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
 ]);
@@ -226,6 +237,7 @@ export function sentencesOf(text: string): Sentence[] {
     if (m[1]) {
       const word = (/([A-Za-z.]+)$/.exec(text.slice(start, m.index))?.[1] ?? "").toLowerCase().replace(/^\.+/, "");
       if (m[1] === "." && (ABBREVIATIONS.has(word) || /^[a-z]$/.test(word))) continue;
+      if (m[1] === "." && DAY_ABBREVIATIONS.has(word) && !/^\s+[A-Z]/.test(text.slice(m.index + 1))) continue;
       push(start, m.index + m[1].length);
       start = m.index + m[1].length;
     } else {
@@ -268,12 +280,13 @@ export function promiseState(note: string, writer?: PromiseWriter | null): Recor
 }
 
 const sentenceId = (i: number) => `sentence_${i}`;
+const todoId = (i: number) => `todo_${i}`;
 const dayId = (n: number) => `day_${n}`;
 
 /**
- * One request's questions: a Noul for each sentence and a Noul for each day
- * the note names. With the writer in the state, each sentence's question
- * points to it. The examples in the criteria share no names with the
+ * One request's questions: two Nouls for each sentence and one for each day
+ * the note names. With the writer in the state, each sentence's first
+ * question points to it. The examples in the criteria share no names with the
  * labelled notes the questions are measured on (./promise-bank.ts).
  */
 export function promiseQuestions(sentences: Sentence[], days: AskedDay[], withWriter = false): Record<string, Asked> {
@@ -290,6 +303,16 @@ export function promiseQuestions(sentences: Sentence[], days: AskedDay[], withWr
         false:
           'The sentence says what happened, what the writer already did, or what someone else is to do, such as "Riya\'s mother will ring on Friday", ' +
           '"Rang Riya\'s mother on Monday" or "The PE teacher to collect the sports kit by Monday".',
+      },
+    };
+    questions[todoId(i)] = {
+      type: "noul",
+      instructions: `Is this sentence from \`note\` written as an item on a to-do list? The sentence: "${s.text}"`,
+      criteria: {
+        true: 'It starts with what is to be done, like a to-do list item, such as "Collect the sports kit from the PE teacher on Friday" or "Ring Riya\'s mother tomorrow".',
+        false:
+          'It says who does or did something, or tells what happened or what is on, such as "The PE teacher to collect the sports kit on Friday", ' +
+          '"I will ring Riya\'s mother tomorrow", "Rang Riya\'s mother on Monday" or "The sports meet is on Friday".',
       },
     };
   });
@@ -333,9 +356,10 @@ function noul(answers: Answers, id: string): number {
 /**
  * The truth table: which sentences are a promise, and the day it is due.
  *
- *   promise sentences (any Noul above PROMISE_YES)
- *     none, and one is unsettled                     -> nothing ("unsettled")
- *     none, every one below PROMISE_NO               -> nothing ("no_promise")
+ *   promise sentences: says the writer will do something, or is a to-do
+ *   (either Noul above PROMISE_YES)
+ *     none, and one of their Nouls is unsettled      -> nothing ("unsettled")
+ *     none, every Noul below PROMISE_NO              -> nothing ("no_promise")
  *   the days named from the first promise sentence to the last
  *     none                                           -> nothing ("no_date")
  *     any unsettled on "still to happen"             -> nothing ("date_unsettled")
@@ -350,7 +374,9 @@ function noul(answers: Answers, id: string): number {
  * as the note has them.
  */
 export function decide(note: string, sentences: Sentence[], days: AskedDay[], answers: Answers, today: string): PromiseRead {
-  const p = sentences.map((_, i) => noul(answers, sentenceId(i)));
+  // A sentence is the writer's promise when it says they will do something,
+  // or when it is a to-do in their own note.
+  const p = sentences.map((_, i) => Math.max(noul(answers, sentenceId(i)), noul(answers, todoId(i))));
   const yes = p.flatMap((v, i) => (v > PROMISE_YES ? [i] : []));
   if (yes.length === 0) return { kind: "none", why: p.some((v) => v >= PROMISE_NO) ? "unsettled" : "no_promise" };
 

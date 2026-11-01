@@ -16,10 +16,17 @@ import {
 // Wednesday 4 November 2026.
 const WED = "2026-11-04";
 
-/** JEV's answers in a test: each sentence's Noul, then each named day's "still to happen" Noul. */
-function answers(sentences: number[], days: number[] = []): Record<string, Reply> {
+/**
+ * JEV's answers in a test: each sentence's "will do something" Noul, each
+ * named day's "still to happen" Noul, and each sentence's "to-do" Noul (no,
+ * unless given).
+ */
+function answers(sentences: number[], days: number[] = [], todos: number[] = []): Record<string, Reply> {
   const out: Record<string, Reply> = {};
-  sentences.forEach((v, i) => (out[`sentence_${i}`] = { type: "noul", noul: v }));
+  sentences.forEach((v, i) => {
+    out[`sentence_${i}`] = { type: "noul", noul: v };
+    out[`todo_${i}`] = { type: "noul", noul: todos[i] ?? 0.05 };
+  });
   days.forEach((v, n) => (out[`day_${n}`] = { type: "noul", noul: v }));
   return out;
 }
@@ -125,9 +132,21 @@ describe("sentencesOf", () => {
     for (const s of parts) expect(note.slice(s.start, s.end)).toBe(s.text);
   });
 
-  it("does not split a time, an initial or a short month", () => {
+  it("does not split a time, an initial or a short month inside a sentence", () => {
     expect(sentencesOf("I'll call A. K. Verma at 3.30 pm on 5 Nov. about the bus.").map((s) => s.text)).toEqual([
       "I'll call A. K. Verma at 3.30 pm on 5 Nov. about the bus.",
+    ]);
+  });
+
+  it("splits after a short month or weekday when a new sentence starts, but never after a title", () => {
+    expect(sentencesOf("Lab test is on 11 Nov. Set the paper by 9 Nov.").map((s) => s.text)).toEqual([
+      "Lab test is on 11 Nov.",
+      "Set the paper by 9 Nov.",
+    ]);
+    expect(sentencesOf("Absent on Mon. Call home on Fri. Mrs. Rao agreed.").map((s) => s.text)).toEqual([
+      "Absent on Mon.",
+      "Call home on Fri.",
+      "Mrs. Rao agreed.",
     ]);
   });
 });
@@ -165,6 +184,21 @@ describe("decide, the truth table", () => {
       body: two,
       dueOn: "2026-11-06",
     });
+  });
+
+  it("a to-do in the writer's own note is their promise, though it does not say who will do it", () => {
+    const todo = "Ishaan's mother asked for his marks. Send 4-A's marks to the office by Friday.";
+    const s = sentencesOf(todo);
+    const d = daysInSentences(s, findDayPhrases(todo));
+    expect(decide(todo, s, d, answers([0.05, 0.2], [0.95], [0.02, 0.9]), WED)).toEqual({
+      kind: "promise",
+      body: "Send 4-A's marks to the office by Friday.",
+      dueOn: "2026-11-06",
+    });
+    // Unsure whether it is a to-do, and not saying the writer will do it: nothing.
+    expect(decide(todo, s, d, answers([0.05, 0.2], [0.95], [0.02, 0.5]), WED)).toEqual({ kind: "none", why: "unsettled" });
+    // Neither: no promise.
+    expect(decide(todo, s, d, answers([0.05, 0.2], [0.95], [0.02, 0.1]), WED)).toEqual({ kind: "none", why: "no_promise" });
   });
 
   it("no promise, or one JEV did not settle, adds nothing", () => {
@@ -212,13 +246,15 @@ describe("decide, the truth table", () => {
 });
 
 describe("promiseQuestions", () => {
-  it("asks one Noul per sentence and one per day named, each quoting its sentence, and no Choice", () => {
+  it("asks two Nouls per sentence and one per day named, each quoting its sentence, and no Choice", () => {
     const note = "Mother called on Monday. I'll call back tomorrow.";
     const s = sentencesOf(note);
     const q = promiseQuestions(s, daysInSentences(s, findDayPhrases(note)));
-    expect(Object.keys(q)).toEqual(["sentence_0", "sentence_1", "day_0", "day_1"]);
+    expect(Object.keys(q)).toEqual(["sentence_0", "todo_0", "sentence_1", "todo_1", "day_0", "day_1"]);
     expect(Object.values(q).every((x) => x.type === "noul")).toBe(true);
     expect(q.sentence_1!.instructions).toContain('"I\'ll call back tomorrow."');
+    expect(q.todo_1!.instructions).toContain("to-do list");
+    expect(q.todo_1!.instructions).toContain('"I\'ll call back tomorrow."');
     expect(q.day_0!.instructions).toContain('"Mother called on Monday."');
     expect(q.day_0!.instructions).toContain('"Monday"');
     expect(q.day_1!.instructions).toContain('"tomorrow"');

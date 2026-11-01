@@ -15,12 +15,16 @@
  * criteria, so a right answer is not the criteria repeating themselves (the
  * skill, "Yellow flags").
  *
- * Two banks. PROMISE_BANK is the first forty-two, measured on 1 November 2026
- * and then used to change the reader (dates read in code, clearer criteria).
- * HELD_OUT_BANK is twenty fresh notes written after that run and before the
- * next, which the reader was never tuned on: the skill's "Check each change
- * against cases you didn't use while tuning" (the owner's answer of 1
- * November 2026, 18:04 UTC: yes, add twenty fresh notes).
+ * Three banks, each written before the run that first read it. PROMISE_BANK
+ * is the first forty-two, measured on 1 November 2026 and then used to change
+ * the reader (dates read in code, clearer criteria). HELD_OUT_BANK is twenty
+ * fresh notes written after that run, which the reader was never tuned on:
+ * the skill's "Check each change against cases you didn't use while tuning"
+ * (the owner's answer of 1 November 2026, 18:04 UTC: yes, add twenty fresh
+ * notes). Both showed to-dos written as instructions being missed, so the
+ * reader gained its to-do question; TODO_BANK is twenty more, written after
+ * that and before the run that checks it, with to-dos and the sentences most
+ * likely to be mistaken for one.
  */
 
 import type { PromiseWriter } from "./promise-reader";
@@ -47,6 +51,8 @@ const SCIENCE: PromiseWriter = { post: "TGT Science", responsibilities: ["Class 
 const JUNIOR: PromiseWriter = { post: "PRT", responsibilities: ["Class teacher of 2-B", "Teaches all subjects to 2-B"] };
 const ADMIN: PromiseWriter = { post: "School admin", responsibilities: ["Sets up Rahat for the school", "Bus routes", "Fee structure"] };
 const LIBRARIAN: PromiseWriter = { post: "Librarian", responsibilities: ["Runs the library", "Book issue and returns"] };
+const FIFTH: PromiseWriter = { post: "PRT", responsibilities: ["Class teacher of 5-A", "Teaches English and EVS to 5-A"] };
+const ENGLISH: PromiseWriter = { post: "TGT English", responsibilities: ["Teaches English to 9-A and 9-B"] };
 
 const yes = (body: string, dueOn: string) => ({ body, dueOn });
 
@@ -123,4 +129,31 @@ export const HELD_OUT_BANK: BankNote[] = [
   { id: "h18", writer: JUNIOR, note: "I spoke to Arjun's mother on Tuesday and will call her again soon.", expected: null, why: "Tuesday is a day gone by; soon is no day" },
   { id: "h19", writer: OFFICE, note: "The school will stay closed on 12 November for the election.", expected: null, why: "a fact about the school" },
   { id: "h20", writer: JUNIOR, note: "Pooja's birthday is on Saturday; her mother will send sweets.", expected: null, why: "about the child and her mother" },
+];
+
+/** Written after the to-do question was added and before the run that checks it, and never tuned on. */
+export const TODO_BANK: BankNote[] = [
+  // ── The writer's own promise, with a day: mostly to-dos ──
+  { id: "t01", writer: FIFTH, note: "Check 5-A's spelling notebooks on Thursday.", expected: yes("Check 5-A's spelling notebooks on Thursday.", "2026-11-05"), why: "a to-do" },
+  { id: "t02", writer: ENGLISH, note: "Return the essay drafts to 9-B by 13 Nov.", expected: yes("Return the essay drafts to 9-B by 13 Nov.", "2026-11-13"), why: "a to-do" },
+  { id: "t03", writer: OFFICE, note: "Email the fee receipt to Mrs. Kapoor tomorrow.", expected: yes("Email the fee receipt to Mrs. Kapoor tomorrow.", "2026-11-05"), why: "a to-do" },
+  { id: "t04", writer: VICE_PRINCIPAL, note: "Finalise the invigilation chart by Friday.", expected: yes("Finalise the invigilation chart by Friday.", "2026-11-06"), why: "a to-do" },
+  { id: "t05", writer: COUNSELLOR, note: "Follow up with Ishita's parents next Tuesday.", expected: yes("Follow up with Ishita's parents next Tuesday.", "2026-11-10"), why: "a to-do" },
+  { id: "t06", writer: LIBRARIAN, note: "Order the new Class 3 readers on 16/11.", expected: yes("Order the new Class 3 readers on 16/11.", "2026-11-16"), why: "a to-do" },
+  { id: "t07", writer: PRINCIPAL, note: "Sign the transfer certificates today.", expected: yes("Sign the transfer certificates today.", "2026-11-04"), why: "a to-do" },
+  { id: "t08", writer: MATHS, note: "Kunal's parents asked for his test copy. Send it home on Monday.", expected: yes("Send it home on Monday.", "2026-11-09"), why: "a to-do after what happened" },
+  { id: "t09", writer: ADMIN, note: "Add the new bus stop to Route 4 by 7 Nov.", expected: yes("Add the new bus stop to Route 4 by 7 Nov.", "2026-11-07"), why: "a to-do" },
+  { id: "t10", writer: JUNIOR, note: "I'll take 2-B to the library this Thursday.", expected: yes("I'll take 2-B to the library this Thursday.", "2026-11-05") },
+  { id: "t11", writer: CLASS_TEACHER, note: "Speak to the canteen about 4-A's lunch timings day after tomorrow.", expected: yes("Speak to the canteen about 4-A's lunch timings day after tomorrow.", "2026-11-06"), why: "a to-do" },
+  { id: "t12", writer: SCIENCE, note: "Lab test for 8-C is on 11 Nov. Set the question paper by 9 Nov.", expected: yes("Set the question paper by 9 Nov.", "2026-11-09"), why: "the to-do, not the event" },
+
+  // ── No promise of the writer's own, some of them easy to mistake for a to-do ──
+  { id: "t13", writer: JUNIOR, note: "Told 3-A to bring their library books on Monday.", expected: null, why: "an instruction the writer gave the children" },
+  { id: "t14", writer: PRINCIPAL, note: "Class teachers to collect the consent slips by Friday.", expected: null, why: "the principal tells others" },
+  { id: "t15", writer: OFFICE, note: "Fee counter closed on Saturday.", expected: null, why: "a fact about the school" },
+  { id: "t16", writer: JUNIOR, note: "Collected the picnic money from 2-B on Monday.", expected: null, why: "already done" },
+  { id: "t17", writer: VICE_PRINCIPAL, note: "Annual day rehearsal on 14/11 in the hall.", expected: null, why: "an event" },
+  { id: "t18", writer: COUNSELLOR, note: "Ishita's mother to call me tomorrow.", expected: null, why: "the mother will do it" },
+  { id: "t19", writer: MATHS, note: "Kunal was late on Monday and Tuesday.", expected: null, why: "what happened" },
+  { id: "t20", writer: FIFTH, note: "Remember: the PTM is on 14 November.", expected: null, why: "a reminder of an event, nothing to do" },
 ];

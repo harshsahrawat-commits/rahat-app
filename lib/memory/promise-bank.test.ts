@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BANK_TODAY, HELD_OUT_BANK, PROMISE_BANK } from "./promise-bank";
+import { BANK_TODAY, HELD_OUT_BANK, PROMISE_BANK, TODO_BANK } from "./promise-bank";
 import { findDayPhrases, resolveDay, sentencesOf } from "./promise-reader";
 
 describe("the promise banks", () => {
-  it("has about forty notes, then twenty held out, with unique ids and both kinds of answer in each", () => {
+  it("has about forty notes, then twice twenty held out, with unique ids and both kinds of answer in each", () => {
     expect(PROMISE_BANK.length).toBeGreaterThanOrEqual(40);
     expect(HELD_OUT_BANK).toHaveLength(20);
-    const all = [...PROMISE_BANK, ...HELD_OUT_BANK];
+    expect(TODO_BANK).toHaveLength(20);
+    const all = [...PROMISE_BANK, ...HELD_OUT_BANK, ...TODO_BANK];
     expect(new Set(all.map((b) => b.id)).size).toBe(all.length);
-    for (const bank of [PROMISE_BANK, HELD_OUT_BANK]) {
+    for (const bank of [PROMISE_BANK, HELD_OUT_BANK, TODO_BANK]) {
       expect(bank.filter((b) => b.expected).length).toBeGreaterThan(5);
       expect(bank.filter((b) => !b.expected).length).toBeGreaterThan(5);
     }
@@ -17,6 +18,7 @@ describe("the promise banks", () => {
   it.each([
     ["the first bank", PROMISE_BANK],
     ["the held-out bank", HELD_OUT_BANK],
+    ["the to-do bank", TODO_BANK],
   ])("%s labels every promise with what the reader can give: whole sentences as written, and a day code reads in them", (_, bank) => {
     for (const b of bank.filter((x) => x.expected)) {
       const sentences = sentencesOf(b.note);
