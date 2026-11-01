@@ -1,5 +1,6 @@
 // The simulated school year, run through the database's own nightly summary
-// (migration 20261101120000_habits_nightly.sql): the check habits must pass
+// (migrations 20261101120000_habits_nightly.sql and
+// 20261101230000_habits_links_outside_menu.sql): the check habits must pass
 // before a suggestion is switched on (Harsh's Q4 of the habits brief, 31
 // October 2026; docs/habits-plan.md, section 3, "The gate").
 //
@@ -13,7 +14,8 @@
 // Then what the nightly summary does besides: the silent scores of the
 // pre-fill and the tie-break match the plain rule's night by night, a Quick
 // link's silent score is kept, the suggested Quick links follow their rules
-// ("Put it back", a pin, keeping one, the exit), "Forget this" ignores the
+// ("Put it back", a pin, keeping one, the exit, never a page the side menu
+// already holds), "Forget this" ignores the
 // earlier visits, the no-names counts match the visits, the 90-day deletion
 // keeps the summaries and the counts, and a leaver's rows go on the seventh
 // day.
@@ -28,6 +30,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { freshDatabase } from "@/scripts/school-import/test-database";
 import { guessPasses, tally, type GuessScore } from "./pass-marks";
 import { emptyState, orderNight, prefillNight, rawHabits, stepNight, type FoundHabit, type NightState } from "./plain-rule";
+import { MENU_PLACES } from "./quick-links";
 import { addDays, checkScenario, madeUpId, simulateYear, type SimVisit } from "./simulated-year";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
@@ -38,6 +41,9 @@ const scenario = checkScenario();
 const year = simulateYear(scenario);
 const lastDay = year.days[year.days.length - 1]!.date;
 const userOf = (person: string) => madeUpId(`user:${person}`);
+/** A Class teacher's Section's results: the page Rahat suggests them, outside the side menu. */
+const RESULTS = "/marks/sections/[sectionId]";
+const resultsLink = (person: string) => `link:${RESULTS}|section:${madeUpId(`section:${person.replace("class-teacher-", "")}`)}`;
 
 /** Every person's shown habits on every calendar day, by the plain rule. */
 function plainNights(): Map<string, Map<string, string[]>> {
@@ -332,22 +338,38 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(drifter.rows[0]!.links).toEqual([]);
   });
 
-  it("suggests a Quick link only from a shown habit, never the register, at most one new one a week", async () => {
+  it("suggests a Quick link only from a shown habit, never the register nor a page in the menu, at most one new one a week", async () => {
     for (const key of ["class-teacher-6-A", "class-teacher-7-A", "class-teacher-8-B", "class-teacher-9-A"]) {
       const rows = await suggestionsOf(userOf(key));
       // A Class teacher's own register waits for them every morning: the
-      // page suggested is Your Class, which they open after lunch.
-      expect(inForce(rows).map((r) => r.key), key).toEqual(["link:/your-class"]);
+      // page suggested is their Section's results, which they open after
+      // lunch.
+      expect(inForce(rows).map((r) => r.key), key).toEqual([resultsLink(key)]);
       expect(rows.every((r) => r.value.screen !== "/sections/[sectionId]/attendance"), key).toBe(true);
       const suggestion = inForce(rows)[0]!;
       expect(suggestion.because).toMatch(/^Suggested because you opened it on \d+ of the \d+ days you used Rahat in the last three weeks$/);
-      expect(suggestion.value).toMatchObject({ slot: "link", screen: "/your-class", hour: expect.any(Number) });
+      expect(suggestion.value).toMatchObject({ slot: "link", screen: RESULTS, subject_kind: "section", hour: expect.any(Number) });
       // Not before the habit itself shows: the person's month and four
       // steady weeks (the plain rule shows nothing before 19 August).
       expect(String(suggestion.value.night) >= "2026-08-19", key).toBe(true);
     }
-    // The office is offered Applications.
-    expect(inForce(await suggestionsOf(userOf("office-1"))).map((r) => r.key)).toEqual(["link:/admissions"]);
+    // Never a page the side menu already holds (Harsh's choice (a), 1
+    // November 2026). Every habit of the principal, the counsellor and the
+    // cover teacher leads to one (Notices, School calendar, Students, Marks)
+    // or to a register: nothing is suggested to them, ever. The office's
+    // Applications is in its menu too; "Admit a child", deeper in, may be.
+    for (const key of ["principal", "counselor", "cover-teacher"]) {
+      expect((await suggestionsOf(userOf(key))).map((r) => r.key), key).toEqual([]);
+    }
+    const office = (await Promise.all(["office-1", "office-2", "office-3"].map((key) => suggestionsOf(userOf(key))))).flat();
+    expect(office.length).toBeGreaterThan(0);
+    for (const r of office) expect(r.key).toBe("link:/students/admit");
+    const inMenu = await db.query<{ n: number }>(
+      `select count(*)::int as n from habit_arrangement
+        where school_id = $1 and kind = 'change' and value ->> 'slot' = 'link' and value ->> 'screen' = any ($2)`,
+      [SCHOOL, MENU_PLACES],
+    );
+    expect(inMenu.rows[0]!.n).toBe(0);
     // The people with no routine are offered nothing, ever.
     for (const key of ["drifter-1", "drifter-2", "drifter-3", "drifter-4"]) {
       expect(await suggestionsOf(userOf(key)), key).toEqual([]);
@@ -408,6 +430,27 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
       [SCHOOL, year.days[0]!.date],
     );
     expect(firstNight.rows[0]!.n).toBeGreaterThan(0);
+  });
+
+  it("ends, the next night, a suggestion of a page the menu holds made before the menu's pages were left out", async () => {
+    // As 20261101120000 could have suggested it: Applications, a habit of
+    // the office's.
+    const office = userOf("office-1");
+    const made = (
+      await db.query<{ id: string }>(
+        `insert into habit_arrangement (school_id, user_id, kind, key, value, because)
+         values ($1, $2, 'change', 'link:/admissions', $3, 'Suggested because you opened it on 14 of the 18 days you used Rahat in the last three weeks')
+         returning id`,
+        [SCHOOL, office, JSON.stringify({ slot: "link", screen: "/admissions", hour: 10, night: lastDay })],
+      )
+    ).rows[0]!.id;
+    const night1 = addDays(lastDay, 1);
+    await nightly(night1, morningAfter(night1));
+    const rows = await suggestionsOf(office);
+    expect(inForce(rows)).toEqual([]);
+    const ended = rows.find((r) => r.id === made)!;
+    expect(ended.ended_at).not.toBeNull();
+    expect(ended.value.ended).toBe("in the menu");
   });
 
   it("leaves a forgotten habit out from the next night, and keeps the person's other habits", async () => {
@@ -531,7 +574,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
   it("keeps a suggestion put back away for four weeks, and offers it again after", async () => {
     const teacher = userOf("class-teacher-9-A");
     const [suggestion] = inForce(await suggestionsOf(teacher));
-    expect(suggestion?.key).toBe("link:/your-class");
+    expect(suggestion?.key).toBe(resultsLink("class-teacher-9-A"));
     // "Remove", as the teacher, by the function the side menu will call; the
     // moment it records is moved to the simulated year's end.
     await asStaff(teacher, "select put_it_back($1)", [suggestion!.id]);
@@ -550,22 +593,37 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     ]);
     const night3 = addDays(lastDay, 3);
     await nightly(night3, morningAfter(night3));
-    expect(inForce(await suggestionsOf(teacher)).map((r) => r.key)).toEqual(["link:/your-class"]);
+    expect(inForce(await suggestionsOf(teacher)).map((r) => r.key)).toEqual([resultsLink("class-teacher-9-A")]);
   });
 
   it("never replaces a pin, ends a suggestion once its page is pinned, and suggests nothing after the exit", async () => {
     // Four pins: the suggestion has no place left, and gives way.
     const full = userOf("class-teacher-7-A");
     const [fullBefore] = inForce(await suggestionsOf(full));
-    expect(fullBefore?.key).toBe("link:/your-class");
+    expect(fullBefore?.key).toBe(resultsLink("class-teacher-7-A"));
     for (const screen of ["/students", "/marks", "/calendar", "/notices"]) {
       await asStaff(full, "select pin_page($1, $2)", [SCHOOL, screen]);
     }
     // Keeping one: the teacher pins the suggested page itself.
     const keeper = userOf("class-teacher-7-B");
     const [keeperBefore] = inForce(await suggestionsOf(keeper));
-    expect(keeperBefore?.key).toBe("link:/your-class");
-    await asStaff(keeper, "select pin_page($1, $2)", [SCHOOL, "/your-class"]);
+    expect(keeperBefore?.key).toBe(resultsLink("class-teacher-7-B"));
+    // pin_page() takes only a record of the school: 7-B, as the admin's
+    // set-up would have made it.
+    const session = (await db.query<{ id: string }>("select id from academic_sessions where school_id = $1", [SCHOOL])).rows[0]!.id;
+    const seven = (
+      await db.query<{ id: string }>(
+        "insert into class_levels (school_id, name, short_name, sort_order) values ($1, 'Class 7', '7', 7) returning id",
+        [SCHOOL],
+      )
+    ).rows[0]!.id;
+    await db.query("insert into sections (id, school_id, session_id, class_level_id, name) values ($1, $2, $3, $4, 'B')", [
+      madeUpId("section:7-B"),
+      SCHOOL,
+      session,
+      seven,
+    ]);
+    await asStaff(keeper, "select pin_page($1, $2, 'section', $3)", [SCHOOL, RESULTS, madeUpId("section:7-B")]);
     // "Stop changing my screens": everything put back, nothing new.
     const stopped = userOf("class-teacher-6-A");
     await asStaff(stopped, "select stop_changing_my_screens($1)", [SCHOOL]);
@@ -586,13 +644,13 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(keeperRows.find((r) => r.id === keeperBefore!.id)!.value.ended).toBe("kept");
 
     // A week on, still nothing for the one who stopped it, nor for the full
-    // menu; and the one who kept Your Class is offered nothing that is
+    // menu; and the one who kept 7-B's results is offered nothing that is
     // already pinned.
     const night12 = addDays(lastDay, 12);
     await nightly(night12, morningAfter(night12));
     expect(inForce(await suggestionsOf(stopped))).toEqual([]);
     expect(inForce(await suggestionsOf(full))).toEqual([]);
-    expect(inForce(await suggestionsOf(keeper)).map((r) => r.key)).not.toContain("link:/your-class");
+    expect(inForce(await suggestionsOf(keeper)).map((r) => r.key)).not.toContain(resultsLink("class-teacher-7-B"));
   });
 
   it("keeps a pre-fill put back away for four weeks, and ends a guess after the exit", async () => {
@@ -638,15 +696,14 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     );
     const teacher = userOf("class-teacher-8-A");
     const [suggestion] = inForce(await suggestionsOf(teacher));
-    expect(suggestion?.key).toBe("link:/your-class");
-    // The teacher keeps opening Your Class after the year, so the page still
-    // earns its place when the holiday comes.
+    expect(suggestion?.key).toBe(resultsLink("class-teacher-8-A"));
+    // The teacher keeps opening 8-A's results after the year, so the page
+    // still earns its place when the holiday comes.
     for (const n of [1, 8, 15, 16, 17]) {
-      await db.query("insert into habit_visits (school_id, user_id, screen, visited_at) values ($1, $2, '/your-class', $3)", [
-        SCHOOL,
-        teacher,
-        `${addDays(lastDay, n)}T13:10:00+05:30`,
-      ]);
+      await db.query(
+        "insert into habit_visits (school_id, user_id, screen, subject_kind, subject_id, visited_at) values ($1, $2, $3, 'section', $4, $5)",
+        [SCHOOL, teacher, RESULTS, madeUpId("section:8-A"), `${addDays(lastDay, n)}T13:10:00+05:30`],
+      );
     }
     await asStaff(teacher, "select put_it_back($1)", [suggestion!.id]);
     // Put back so that its four weeks run out on the holiday itself.
@@ -672,7 +729,7 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     // The next school day, it is offered again.
     const after = addDays(holiday, 1);
     await nightly(after, morningAfter(after));
-    expect(inForce(await suggestionsOf(teacher)).map((r) => r.key)).toEqual(["link:/your-class"]);
+    expect(inForce(await suggestionsOf(teacher)).map((r) => r.key)).toEqual([resultsLink("class-teacher-8-A")]);
   });
 
   it("summarises a leaver's last day before their rows go, so its visits are counted, and no night after it", async () => {

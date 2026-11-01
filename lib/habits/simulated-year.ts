@@ -265,8 +265,10 @@ export function checkScenario(seed = 20261031): Scenario {
     routines: [
       // The register every morning, the plan's own example (8:10).
       { screen: REGISTER, subjectKind: "section" as const, subjectId: sec(section), hour: 8, minute: 5, chance: 0.95, inExamWeeks: true },
-      // Your Class after lunch, most days.
-      { screen: "/your-class", hour: 13 + (i % 2), minute: 10, chance: 0.85, inExamWeeks: false },
+      // Their Section's results after lunch, most days: a page deeper than
+      // the side menu's own, so the one Rahat suggests (Harsh's choice (a),
+      // 1 November 2026: never a page the menu already holds).
+      { screen: "/marks/sections/[sectionId]", subjectKind: "section" as const, subjectId: sec(section), hour: 13 + (i % 2), minute: 10, chance: 0.85, inExamWeeks: false },
       // An occasional look at Remarks: not steady enough to be a habit.
       { screen: "/remarks", hour: 15, chance: 0.3 },
     ],

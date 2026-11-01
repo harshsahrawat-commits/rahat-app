@@ -23,6 +23,27 @@ import { isScreen, isSubjectKind, isUuid, type SubjectKind } from "./screens";
 /** Quick links hold four pages (decision 9; Apple's quick actions hold four). */
 export const MAX_QUICK_LINKS = 4;
 
+/**
+ * The pages the side menu's own links open (components/app/SideMenu.tsx):
+ * Rahat never suggests one of these as a Quick link, since the menu already
+ * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
+ * the same list (migration 20261101230000_habits_links_outside_menu.sql),
+ * and the test holds the three together. A person may still pin any of them.
+ */
+export const MENU_PLACES: readonly string[] = [
+  "/",
+  "/your-class",
+  "/students",
+  "/marks",
+  "/remarks",
+  "/notices",
+  "/calendar",
+  "/admissions",
+  "/admin",
+  "/memory",
+  "/me",
+];
+
 /** The words of Quick links, in the menu and the route. */
 export const QUICK_LINKS_COPY = {
   heading: "Quick links",

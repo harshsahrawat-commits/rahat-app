@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,6 +7,7 @@ import {
   inPlaces,
   linkCandidates,
   MAX_QUICK_LINKS,
+  MENU_PLACES,
   pinKey,
   SCREEN_TITLES,
   screenNeeds,
@@ -150,5 +151,29 @@ describe("pinKey", () => {
   it("is the key pin_page() gives a page", () => {
     expect(pinKey({ screen: "/students", subjectKind: null, subjectId: null })).toBe("/students");
     expect(pinKey({ screen: "/students/[studentId]", subjectKind: "child", subjectId: id(5) })).toBe(`/students/[studentId]|child:${id(5)}`);
+  });
+});
+
+describe("MENU_PLACES", () => {
+  // The pages Rahat never suggests, because the side menu already holds them
+  // (Harsh's choice (a), 1 November 2026): the same list in the menu, here
+  // and in the nightly summary.
+  it("are the pages the side menu's own links open", () => {
+    const menu = readFileSync(join(process.cwd(), "components/app/SideMenu.tsx"), "utf8");
+    const opened = [...menu.matchAll(/<MenuLink href=\{`\/\$\{school\}([^`]*)`\}/g)].map((m) => m[1] || "/");
+    expect(opened.length).toBeGreaterThan(5);
+    expect([...opened].sort()).toEqual([...MENU_PLACES].sort());
+  });
+
+  it("are the pages the nightly summary never suggests", () => {
+    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261101230000_habits_links_outside_menu.sql"), "utf8");
+    const list = sql.match(/c_menu constant text\[\] := array\[([^\]]*)\]/);
+    expect(list).not.toBeNull();
+    const pages = [...list![1]!.matchAll(/'([^']*)'/g)].map((m) => m[1]);
+    expect([...pages].sort()).toEqual([...MENU_PLACES].sort());
+  });
+
+  it("are pages a person can still pin, but Home", () => {
+    for (const screen of MENU_PLACES) expect(canPin(screen, null), screen).toBe(screen !== "/");
   });
 });

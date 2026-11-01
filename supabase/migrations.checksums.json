@@ -89,6 +89,7 @@
     "20261101140000_memory_reads_once.sql": "sha256:12e30e45ba2dc6080819e2eb5d55aaeaecb1168b392a02ce8f6100945a81b7b6",
     "20261101160000_parent_child_changes.sql": "sha256:08be7333e59e1ad08d6ab948a752bcd807c5a5a0889eb7d3a924ea3eefec0d1b",
     "20261101200000_documents_core.sql": "sha256:5d2476882dc91cd81628b5d3df5ce28f31054fac66e61d1de6942badea9ce719",
-    "20261101210000_rahat_picks_up_promises.sql": "sha256:519bf2951b0856c33ac15dcb05a03ad2ca9afdd17b2cea65034e6a2d4d0189c0"
+    "20261101210000_rahat_picks_up_promises.sql": "sha256:519bf2951b0856c33ac15dcb05a03ad2ca9afdd17b2cea65034e6a2d4d0189c0",
+    "20261101230000_habits_links_outside_menu.sql": "sha256:579c5256d1f23559fa8c40de4b39c8bc1756cba5c6412d2074c642199bfa55cd"
   }
 }
