@@ -7925,7 +7925,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:171",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:180",
      "from": "screen",
      "targets": [
       "/[school]/admissions"
@@ -7935,7 +7935,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${t.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:194",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:203",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -7948,7 +7948,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:326",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:335",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -7959,7 +7959,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:407",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:416",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -7969,13 +7969,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:430",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:439",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "checkHref",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:567",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:592",
      "from": "screen"
     },
     {
@@ -8206,27 +8206,32 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:66",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:72",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:75",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:81",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:83",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:89",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:65",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:71",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:68",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:74",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:492",
      "from": "screen"
     },
     {
@@ -8324,6 +8329,51 @@
     {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveMemoryEntry",
+     "at": "components/memory/NoteBox.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveNoteOnRecord",
+     "at": "components/memory/NoteBox.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "memory.closeMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.closeNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.forgetMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.removeNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
@@ -17941,7 +17991,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:186",
+     "at": "app/[school]/students/[studentId]/page.tsx:223",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -18175,27 +18225,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:106",
+     "at": "app/[school]/students/[studentId]/page.tsx:121",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:108",
+     "at": "app/[school]/students/[studentId]/page.tsx:123",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:120",
+     "at": "app/[school]/students/[studentId]/page.tsx:135",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:107",
+     "at": "app/[school]/students/[studentId]/page.tsx:122",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:122",
+     "at": "app/[school]/students/[studentId]/page.tsx:137",
      "from": "screen"
     },
     {
@@ -18278,6 +18328,51 @@
     {
      "action": "parent-sign-in.changeParentSignIn",
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:23",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveMemoryEntry",
+     "at": "components/memory/NoteBox.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveNoteOnRecord",
+     "at": "components/memory/NoteBox.tsx:20",
+     "from": "screen"
+    },
+    {
+     "action": "memory.closeMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.closeNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.forgetMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.removeNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {

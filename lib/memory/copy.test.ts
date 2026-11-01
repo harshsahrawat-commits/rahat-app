@@ -138,7 +138,7 @@ function fakeClient() {
     add: vi.fn(async (_ns: string, req: { id?: string }) => ({ id: req.id ?? "generated", status: "queued" })),
     search: vi.fn(),
     list: vi.fn(),
-    documents: { delete: vi.fn(async () => ({})) },
+    documents: { delete: vi.fn(async () => ({})), update: vi.fn(async () => ({})) },
     namespaces: { list: vi.fn(), delete: vi.fn(async () => ({})) },
   };
 }
@@ -157,6 +157,29 @@ describe("the copy over Supermemory's SDK", () => {
       supportingContext: doc.context,
       dreaming: "instant",
     });
+  });
+
+  it("replaces the words of a version sent before, and adds it afresh when Supermemory no longer has it", async () => {
+    const client = fakeClient();
+    const copy = createSupermemoryCopy("sm_product", { client: client as never, log: () => {} })!;
+    const doc = documentFor("personal_memory", { ...diaryRow, until_on: "2026-11-03" });
+    expect(await copy.send("ns-1", doc, id(10))).toEqual({ ok: true, documentId: id(10) });
+    expect(client.documents.update).toHaveBeenCalledWith("ns-1", id(10), {
+      content: doc.content,
+      date: doc.date,
+      metadata: doc.metadata,
+      supportingContext: doc.context,
+      dreaming: "instant",
+    });
+    expect(client.add).not.toHaveBeenCalled();
+
+    client.documents.update.mockRejectedValueOnce(Object.assign(new Error("Not found"), { statusCode: 404 }));
+    expect(await copy.send("ns-1", doc, id(10))).toEqual({ ok: true, documentId: id(10) });
+    expect(client.add).toHaveBeenCalledTimes(1);
+
+    client.documents.update.mockRejectedValueOnce(Object.assign(new Error("Payment required"), { statusCode: 402 }));
+    expect(await copy.send("ns-1", doc, id(10))).toEqual({ ok: false, reason: "402 Payment required" });
+    expect(client.add).toHaveBeenCalledTimes(1);
   });
 
   it("answers a failure instead of throwing, and names it without the request", async () => {
@@ -247,5 +270,16 @@ describe("the stand-in", () => {
     copy.failing = true;
     expect(await copy.send("ns-1", doc)).toEqual({ ok: false, reason: "stand-in told to fail" });
     expect(await copy.search("ns-1", "trip")).toBeNull();
+  });
+
+  it("adds to a version's words when it is sent again under its id alone, as Supermemory does, and replaces them with the id it was sent under", async () => {
+    const copy = createStandInCopy();
+    const doc = documentFor("personal_memory", diaryRow);
+    const closed = documentFor("personal_memory", { ...diaryRow, until_on: "2026-11-03" });
+    await copy.send("ns-1", doc);
+    await copy.send("ns-1", closed);
+    expect(copy.namespaces.get("ns-1")!.get(id(10))!.content).toBe(`${doc.content}\n${closed.content}`);
+    await copy.send("ns-1", closed, id(10));
+    expect(copy.namespaces.get("ns-1")!.get(id(10))!.content).toBe(closed.content);
   });
 });
