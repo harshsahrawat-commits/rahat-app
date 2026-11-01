@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { likeness, relatedFrom, RELATED_SHOWN } from "./related";
+import { CLEAR_GAP, likeness, relatedFrom, RELATED_SHOWN, standingOut } from "./related";
 
 /** "Related" and search by meaning: only the reader's own rows show, the closest first (the memory plan, pull request 8). */
 
@@ -10,6 +10,32 @@ const row = (entry_id: string, extra: Partial<{ chain_id: string; kind: string; 
   until_on: null,
   noted_at: "2026-10-20T06:00:00Z",
   ...extra,
+});
+
+describe("standingOut", () => {
+  const ids = (scores: Record<string, number>) => [...standingOut(new Map(Object.entries(scores)))];
+
+  it("keeps the entries before the first clear drop, as in the probe of 1 November 2026", () => {
+    // "WhatsApp": the preference 0.657, every other note 0.515 to 0.550.
+    expect(ids({ preference: 0.657, homework: 0.55, picnic: 0.545, section: 0.533, reading: 0.532 })).toEqual(["preference"]);
+    // "reading": the reading note 0.684, the rest 0.548 to 0.587.
+    expect(ids({ section: 0.587, reading: 0.684, homework: 0.577, preference: 0.548 })).toEqual(["reading"]);
+  });
+
+  it("keeps a close group together, and looks for the first drop from the top", () => {
+    expect(ids({ a: 0.7, b: 0.69, c: 0.66, d: 0.58, e: 0.3 })).toEqual(["a", "b", "c"]);
+  });
+
+  it("keeps nothing when no score stands clear, or when there is only one", () => {
+    expect(ids({ a: 0.56, b: 0.55, c: 0.54, d: 0.53 })).toEqual([]);
+    expect(ids({ a: 0.68 })).toEqual([]);
+    expect(ids({})).toEqual([]);
+  });
+
+  it("counts a drop of CLEAR_GAP as clear", () => {
+    expect(ids({ a: 0.65, b: 0.65 - CLEAR_GAP - 0.001 })).toEqual(["a"]);
+    expect(ids({ a: 0.65, b: 0.65 - CLEAR_GAP + 0.001 })).toEqual([]);
+  });
 });
 
 describe("likeness", () => {

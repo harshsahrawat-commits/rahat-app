@@ -259,21 +259,43 @@ describe("searchItems (the memory plan, pull request 8)", () => {
   );
   const asked = (words: string, extra: Partial<ReturnType<typeof readFilter>> = {}) => ({ ...readFilter({ q: words }), ...extra });
 
-  it("puts what Supermemory found alike first, the closest first, then the other entries holding the words", () => {
+  it("puts what stands clear by meaning first, then the other entries holding the words, and leaves out the rest", () => {
+    // Supermemory scores every entry a little alike (the probe of 1 November 2026).
     const { items: kept, way } = searchItems(items, asked("reading"), [
-      { entryId: "phonics", similarity: 0.8 },
-      { entryId: "calls", similarity: 0.35 },
+      { entryId: "phonics", similarity: 0.68 },
+      { entryId: "calls", similarity: 0.56 },
+      { entryId: "reading", similarity: 0.55 },
     ]);
     expect(way).toBe("meaning");
-    expect(kept.map((i) => i.view.entryId)).toEqual(["phonics", "calls", "reading"]);
+    expect(kept.map((i) => i.view.entryId)).toEqual(["phonics", "reading"]);
   });
 
-  it("drops what Supermemory found that is not the person's own, and keeps the rest of the filter", () => {
+  it("keeps a close group above the first clear drop, the closest first", () => {
+    const { items: kept } = searchItems(items, asked("letters"), [
+      { entryId: "reading", similarity: 0.66 },
+      { entryId: "phonics", similarity: 0.7 },
+      { entryId: "calls", similarity: 0.58 },
+    ]);
+    expect(kept.map((i) => i.view.entryId)).toEqual(["phonics", "reading"]);
+  });
+
+  it("finds nothing by meaning when no entry stands clear of the others", () => {
+    const { items: kept, way } = searchItems(items, asked("bus"), [
+      { entryId: "calls", similarity: 0.55 },
+      { entryId: "phonics", similarity: 0.54 },
+      { entryId: "reading", similarity: 0.53 },
+    ]);
+    expect(way).toBe("meaning");
+    expect(kept).toEqual([]);
+  });
+
+  it("drops what Supermemory found that is not the person's own before looking for the drop, and keeps the rest of the filter", () => {
     const { items: kept } = searchItems(items, asked("reading", { about: "child:kabir" }), [
       { entryId: "someone-elses", similarity: 0.99 },
       { entryId: "calls", similarity: 0.9 },
       { entryId: "old", similarity: 0.9 },
-      { entryId: "phonics", similarity: 0.5 },
+      { entryId: "phonics", similarity: 0.66 },
+      { entryId: "reading", similarity: 0.6 },
     ]);
     // "calls" is about no child, and "old" is no longer true: the filter leaves both out.
     expect(kept.map((i) => i.view.entryId)).toEqual(["phonics", "reading"]);

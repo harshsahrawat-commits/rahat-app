@@ -31,7 +31,7 @@
 
 import { todayInIndia } from "@/lib/attendance/register";
 import type { CopyHit } from "@/lib/memory/copy.mjs";
-import { likeness } from "@/lib/memory/related";
+import { likeness, standingOut } from "@/lib/memory/related";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { addText, cardEntries, CARD_SHOWN, openText, type CardEntry, type MemoryCard } from "./cards";
 import { CARD_COPY, MY_MEMORY_COPY } from "./copy";
@@ -256,19 +256,22 @@ export type SearchWay = "meaning" | "words";
  * The items a filter keeps once its words are looked for by meaning. `hits`
  * is what Supermemory found alike (lib/memory/operations.ts,
  * searchOwnMemory), or null when it could not answer. Only the person's own
- * items can show: a hit that is not one of them is dropped. The entries found
- * alike come first, the closest first; then any other entry holding the
- * words, newest first, so one not yet copied to Supermemory is still found.
- * Without hits, or without words, it is the plain filter.
+ * items can show: a hit that is not one of them is dropped. Of the rest, only
+ * the entries that stand clear of the others by meaning (standingOut) count
+ * as found, because Supermemory scores every entry a little alike; they come
+ * first, the closest first. Then any other entry holding the words, newest
+ * first, so one not yet copied to Supermemory is still found. Without hits,
+ * or without words, it is the plain filter.
  */
 export function searchItems(items: readonly MemoryItem[], f: MemoryFilter, hits: readonly CopyHit[] | null): { items: MemoryItem[]; way: SearchWay } {
   if (f.words === "" || hits === null) return { items: filterItems(items, f), way: "words" };
-  const alike = likeness(hits);
-  const rest = filterItems(items, { ...f, words: "" });
+  const scores = likeness(hits);
+  const rest = filterItems(items, { ...f, words: "" }).filter((i) => scores.has(i.view.entryId));
+  const clear = standingOut(new Map(rest.map((i) => [i.view.entryId, scores.get(i.view.entryId)!])));
   const found = rest
-    .filter((i) => alike.has(i.view.entryId))
-    .sort((a, b) => alike.get(b.view.entryId)! - alike.get(a.view.entryId)! || (a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : 0));
-  const matched = filterItems(items, f).filter((i) => !alike.has(i.view.entryId));
+    .filter((i) => clear.has(i.view.entryId))
+    .sort((a, b) => scores.get(b.view.entryId)! - scores.get(a.view.entryId)! || (a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : 0));
+  const matched = filterItems(items, f).filter((i) => !clear.has(i.view.entryId));
   return { items: [...found, ...matched], way: "meaning" };
 }
 
