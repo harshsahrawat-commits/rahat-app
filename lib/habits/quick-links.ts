@@ -121,7 +121,8 @@ export function inPlaces<T extends { suggested: boolean }>(links: readonly T[]):
   return [...pins, ...suggestions];
 }
 
-const WEEKDAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
+/** The weekdays in the plural, Monday first, as ISO numbers them from 1. */
+export const WEEKDAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
 
 /**
  * A suggestion's line, from the habit under it (the mock-up the owner chose,
