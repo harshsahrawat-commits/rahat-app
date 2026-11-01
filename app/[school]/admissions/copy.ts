@@ -52,5 +52,7 @@ export function applicationsCopy(t: Terms) {
     empty: "No applications yet. Parents apply from your school's QR poster.",
     noneMatch: "No applications match these filters.",
     showAll: "Show all",
+    /** Beside the count while any filter is on: the whole list, which is also what Rahat opens next time. */
+    clearFilters: "Clear filters",
   };
 }
