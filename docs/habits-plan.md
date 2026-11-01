@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 4, an interface that learns each person'
 read_when: Planning the other capabilities, combining the five plans, or building capability 4
 kind: plan
 delete_when: The habit-learning slots are built and a living document describes them as they are
-verified: 2026-10-31 at b095750
+verified: 2026-11-01 at 9065e17
 ---
 # Capability 4: an interface that learns each person's habits
 
@@ -53,6 +53,24 @@ register is an item there until every child is marked
 ([register-item.ts](../lib/waiting/register-item.ts)). The lead (slot 1) is
 not on the page today; where it fits the two sections is for this capability's
 own planning. Quick links go into the side menu.
+
+**Changed on 31 October 2026**, with the owner, when habits was planned again
+for building (the brief in the project's files, `step-4/habits-plan.md`; #407).
+Slot 1 has no block of its own: a screen the person usually opens that is not
+already waiting becomes a suggested Quick link, and inside "Waiting for you"
+habit breaks ties between items equally urgent and due the same day, in place
+of today's alphabetical last step ([items.ts](../lib/waiting/items.ts)), so the
+home page keeps exactly its two sections (Q1 a). Quick links sit under the
+school's own places in the side menu with a small "Quick links" heading, so
+nothing above them moves (Q2 a). Parents stay out (decision 13 stands, Q3 a).
+There is no real-teacher week: the gate is a simulated school year that runs
+in minutes as an automated test, and a walkthrough on the Mac; real teachers
+first use habits at the first pilot school (Q4). Students opens on a search
+box, then Recent, then this session's children by Class and Section (Q5 a,
+#445). The build is seven pull requests and two migrations: the tables and
+every write first (`20261101090000`), the nightly summary's function with the
+pull request that uses it. Where a line below still speaks of "the home lead"
+or "the lead block", read the suggested Quick link and the tie-break.
 
 ## 1. What this is for a school in daily use
 
@@ -227,7 +245,7 @@ Quick links finally live; and the fixed home page per kind of account
 | 1. Interfaces | The three tables (visits; the habit summary with the person's arrangement; the no-names view), their row rules and tenant-isolation tests; the recorder's shape; the slot contract; the nightly job's shape; the "because" sentence templates; the fixture format; the one migration | One pull request, alone, first | 1 |
 | 2. Recorder and nightly job | Writing a visit after each page is shown; the summary, the 20-school-day rule, the four-week steadiness, suppression after "Put it back", the silent scoring; the 90-day deletion | One pull request, alone, second; no screen changes | 1 |
 | 3. Fixture and gate | Simulated visits for 20 NextGen staff over 25 school days (one planted weekday habit over 20 weeks), with planted habits, planted unpredictable people, a two-week holiday, an exam week and noise, as a Rahat test fixture (NextGen's data holds records, not clicks); the measurements below, reported | One pull request of tests and a report | 1 |
-| 4. Screens | Six side by side in worktrees, Claude Code and Codex, sharing no files beyond the slot contract: the home page's lead block and "Today, for you"; Quick links (pin by hand, then suggested); Recent on Students, the class chooser and the admin's Staff and Classes; remembered choices on the applications filters, the claims Class, the chooser and the session and Class in the admin's Subjects; "How Rahat arranges your screens" with undo, forget and the two exits; the one-time notice and the month's line | Parallel | 6 |
+| 4. Screens | Six side by side in worktrees, Claude Code and Codex, sharing no files beyond the slot contract: the tie-break in "Waiting for you" (31 October 2026, in place of the lead block and "Today, for you"); Quick links (pin by hand, then suggested); Recent on Students, the class chooser and the admin's Staff and Classes; remembered choices on the applications filters, the claims Class, the chooser and the session and Class in the admin's Subjects; "How Rahat arranges your screens" with undo, forget and the two exits; the one-time notice and the month's line | Parallel | 6 |
 | 5. Finish | The teacher trial (below); a walkthrough in Chrome as a teacher, the office, the principal and the admin on a local production build; the product map and the documents; the migration promoted with the owner's approval, the rest merged on green, overnight in Indian time | Sequential | about 2 |
 
 About twelve pull requests, one migration. Every pull request follows the rule
@@ -271,7 +289,7 @@ screens and run as the first part of step 5.
 | 3 | Plausible | Changed by the owner on 25 October 2026: off every page, the website included ("lets not use plausible and if required build something of our own and save the data in supabase or a normal excel sheet or postgres"). A visitor counter of Rahat's own is built later only if it is needed, with its data in Rahat's own database; until then nothing counts visits. The 20 October answer was off the signed-in pages only, with a first-party counter for the website built later |
 | 4 | Keeping | Three tiers: raw visit rows 90 days; each person's habit summary while they are at the school; a no-names view by school and kind of account kept for good |
 | 5 | Models | Rules only in version 1; one measured JEV trial at the gate, and a model that wins it is adopted from a later version, never in version 1, so version 1 has no model spend; capability 2's agent as the spoken door to the arrangement operations later |
-| 6 | "Today, for you" | Ordered by rules about the work, fixed for the day; habit breaks ties only and never hides an item |
+| 6 | "Today, for you" (since 26 October 2026 part of "Waiting for you") | Ordered by rules about the work, fixed for the day; habit breaks ties only and never hides an item. On 31 October 2026: the tie it breaks is between items equally urgent and due the same day |
 | 7 | The silent month | Only for the guessing slots (the home lead, suggested Quick links, a pre-fill by habit); Recent and remembered choices from day one |
 | 8 | Pass mark | 80% per person over at least 20 occasions in 3 weeks, beating plain recency, for anything that changes what leads or pre-fills; 50% for a suggested Quick link |
 | 9 | Quick links | Four; pinned by hand first; a suggestion fills an empty place only and never replaces a pin |
@@ -444,7 +462,9 @@ capabilities for the session that puts the five plans together.
    proposals (capability 2), "Waiting for you" (capability 3), the lead block,
    Quick links and "Today, for you" (this plan). One layout, decided together.
    **Settled 25 October 2026:** five blocks in a fixed order (the build plan,
-   decision 3).
+   decision 3). **Changed 26, 27 and 31 October 2026:** two sections, "Waiting
+   for you" and "For your information", beside "Your responsibilities"; this
+   plan adds no block (Q1 a, above).
 2. The fixed home page per kind of account (decision 15) is the manual flow
    this capability learns on top of; since 26 October 2026 it is one home for
    every member of staff, filled from what the person holds. Where it falls in the order decides when most
