@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newNotesFrom, stillNews, type NoteVersion } from "./new-notes";
+import { newNotesFrom, readNoteVersions, stillNews, type NoteVersion } from "./new-notes";
 
 /**
  * Which notes on record are news to a teacher (the memory plan, Q3): the
@@ -78,5 +78,61 @@ describe("how long a note stays news", () => {
   it("counts the day it was written in India, not in UTC", () => {
     // 20:00 UTC on 11 October is 01:30 on 12 October in India: day 30.
     expect(stillNews("2026-10-11T20:00:00Z", TODAY)).toBe(true);
+  });
+});
+
+describe("reading the versions", () => {
+  /**
+   * A stand-in for the database that answers at most `cap` rows at a time,
+   * as the API does (supabase/config.toml, max_rows), and only the rows of
+   * the children asked for, in the order and range asked for.
+   */
+  function capped(all: NoteVersion[], cap: number) {
+    const asked: { children: string[]; from: number; to: number }[] = [];
+    const supabase = {
+      from: () => {
+        let children: string[] = [];
+        const q = {
+          select: () => q,
+          eq: () => q,
+          gte: () => q,
+          order: () => q,
+          in: (_: string, ids: string[]) => ((children = ids), q),
+          range: (from: number, to: number) => {
+            asked.push({ children, from, to });
+            const rows = all.filter((v) => children.includes(v.student_id!)).sort((a, b) => a.id.localeCompare(b.id));
+            return Promise.resolve({ data: rows.slice(from, Math.min(to + 1, from + cap)), error: null });
+          },
+        };
+        return q;
+      },
+    };
+    return { supabase: supabase as unknown as Parameters<typeof readNoteVersions>[0], asked };
+  }
+
+  const many = (n: number, child: string) =>
+    Array.from({ length: n }, (_, i) => version({ id: `${child}-${String(i).padStart(5, "0")}`, chain_id: `${child}-${i}`, student_id: child }));
+
+  it("reads every version, page by page, when there are more than one read can answer", () => {
+    const { supabase, asked } = capped(many(2345, "priya"), 1000);
+    return readNoteVersions(supabase, { schoolId: "s", children: ["priya"], from: "2026-11-01" }).then((rows) => {
+      expect(rows).toHaveLength(2345);
+      expect(new Set(rows.map((r) => r.id)).size).toBe(2345);
+      expect(asked.map((a) => a.from)).toEqual([0, 1000, 2000, 2345]);
+    });
+  });
+
+  it("still reads every version when the cap is smaller than a page", () => {
+    const { supabase } = capped(many(250, "priya"), 100);
+    return readNoteVersions(supabase, { schoolId: "s", children: ["priya"], from: "2026-11-01" }).then((rows) => expect(rows).toHaveLength(250));
+  });
+
+  it("asks a hundred children at a time", () => {
+    const children = Array.from({ length: 150 }, (_, i) => `child-${i}`);
+    const { supabase, asked } = capped([...many(3, "child-0"), ...many(2, "child-149")], 1000);
+    return readNoteVersions(supabase, { schoolId: "s", children, from: "2026-11-01" }).then((rows) => {
+      expect(rows).toHaveLength(5);
+      expect(asked.filter((a) => a.from === 0).map((a) => a.children.length)).toEqual([100, 50]);
+    });
   });
 });

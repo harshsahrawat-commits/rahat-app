@@ -54,6 +54,9 @@ export type NewNote = {
   notedAt: string;
 };
 
+/** How many note versions one read asks for: the API's own cap (supabase/config.toml, max_rows). */
+const VERSIONS_PAGE = 1000;
+
 /** Whether a note first written at `notedAt` is still news on `today`: within the 30 days, counted in India. */
 export const stillNews = (notedAt: string, today: string) => istDayOf(notedAt) > addDays(today, -INFO_DAYS);
 
@@ -80,6 +83,42 @@ export function newNotesFrom(versions: readonly NoteVersion[], { staffId, today 
     out.push({ chainId, studentId: current.student_id, writerName: current.writer_name, notedAt: first.noted_at });
   }
   return out.sort((a, b) => b.notedAt.localeCompare(a.notedAt) || a.chainId.localeCompare(b.chainId));
+}
+
+/**
+ * Every version of a note on record about these children written since
+ * `from`, a hundred children at a time, each slice read page by page in a
+ * fixed order: the API answers at most 1,000 rows at a time
+ * (supabase/config.toml, max_rows), and a busy week for a hundred children
+ * could hold more, which would silently drop notes. It stops at an empty
+ * page, as lib/register.ts does, so a smaller cap still reads every row. A
+ * failed read throws (readData).
+ */
+export async function readNoteVersions(
+  supabase: ServerSupabase,
+  { schoolId, children, from }: { schoolId: string; children: readonly string[]; from: string },
+): Promise<NoteVersion[]> {
+  return inSlices(children, async (slice) => {
+    const rows: NoteVersion[] = [];
+    for (let at = 0; ; ) {
+      const page =
+        readData(
+          await supabase
+            .from("record_notes")
+            .select("id, chain_id, replaces_id, replaced_at, student_id, writer_staff_id, writer_name, until_on, noted_at")
+            .eq("school_id", schoolId)
+            .in("student_id", slice)
+            .gte("noted_at", from)
+            .order("noted_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(at, at + VERSIONS_PAGE - 1),
+        ) ?? [];
+      if (page.length === 0) break;
+      rows.push(...page);
+      at += page.length;
+    }
+    return rows;
+  });
 }
 
 /** A new note, ready to show: the child's name and Section, and whether the person is the child's Class teacher. */
@@ -128,16 +167,7 @@ export async function readNewNotesInMyClasses(
   // Every version written in the window, a day early so India's day decides
   // (stillNews); newNotesFrom keeps one per note.
   const from = `${addDays(today, -(INFO_DAYS + 1))}T00:00:00+05:30`;
-  const versions = await inSlices(children, async (slice) =>
-    readData(
-      await supabase
-        .from("record_notes")
-        .select("id, chain_id, replaces_id, replaced_at, student_id, writer_staff_id, writer_name, until_on, noted_at")
-        .eq("school_id", schoolId)
-        .in("student_id", slice)
-        .gte("noted_at", from),
-    ) ?? [],
-  );
+  const versions = await readNoteVersions(supabase, { schoolId, children, from });
   const notes = newNotesFrom(versions, { staffId, today });
   if (notes.length === 0) return [];
 
