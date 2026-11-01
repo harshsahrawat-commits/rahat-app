@@ -157,6 +157,15 @@ describe("the copy", () => {
     ]);
   });
 
+  it("sends a version closed after its copy was made as a replacement of that copy, not an addition to it", async () => {
+    const space = `school-${SCHOOL}-staff-${USER}`;
+    const copy = createStandInCopy();
+    await sendCopies(db({ "personal_memory.select": { data: [row(1)] } }) as never, copy, "personal_memory", [id(1)]);
+    const closed = row(1, { until_on: "2026-11-01", copy_state: "sent", copy_document_id: id(1) });
+    await sendCopies(db({ "personal_memory.select": { data: [closed] } }) as never, copy, "personal_memory", [id(1)]);
+    expect(copy.namespaces.get(space)!.get(id(1))!.content).toBe("Note 1\nNo longer true from 2026-11-01.");
+  });
+
   it("records a failed send as failed, to be sent again", async () => {
     const supabase = db({ "personal_memory.select": { data: [row(1)] } });
     const copy = createStandInCopy();

@@ -123,13 +123,6 @@ function decodeSegment(segment: string): string {
   }
 }
 
-/**
- * The pages everyone lands on after signing in, which are never habits
- * themselves (docs/habits-plan.md, section 2): the home page, and the admin's
- * School set-up. They are still recorded, as the screen a person came from.
- */
-export const LANDING_SCREENS: readonly string[] = ["/", "/admin"];
-
 /** The address of a screen at a school, for a link: "/<school>/students/<id>". */
 export function hrefFor(school: string, screen: string, subjectId: string | null): string | null {
   if (!isScreen(screen)) return null;
