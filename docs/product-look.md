@@ -2,7 +2,7 @@
 purpose: How Rahat's screens look (the design system decided on 7 October 2026), where its colours, fonts and sizes live, and the rules every screen follows
 read_when: Changing colours, fonts, text sizes, spacing, corners, hover states, icons, menus or feedback on any product screen
 kind: living
-verified: 2026-11-01 at 4db6ee6
+verified: 2026-11-01 at 9f00f4e
 ---
 # How Rahat's screens look
 
@@ -19,6 +19,7 @@ The owner keeps a visual version of these rules, with live previews of each comp
 - **Five text sizes**, each 1.2 times the one below: 32 (page title), 26 (section), 22 (sub-heading), 18 (body), 15 (small). Nothing a person needs is smaller than 15px. The wordmark is 24.
 - **Three colour families**, in shades: neutrals, wine for what people act on, and deep red only when something needs fixing or is urgent. No green, no yellow, no traffic-light colours; a state is always also a word, an icon or a fill.
 - **What is waiting for a person** (the owner, 27 October 2026): an urgent item carries a small deep-red dot and the word "Urgent" and is pinned on top; an item due soon shows its date in bold wine with a clock and words ("Due today"); the rest show their date in grey. No amber. Drawn by `components/app/WaitingCard.tsx`, the same on the home page, on a parent's pages and in the bell's panel. An item that asks only to be known, such as a child marked absent today, carries "I know" in place of its filled button, and in the bell a quiet "I know" beside the row, where Clear sits. What is only for a person's information is quieter: no date in wine and no filled button, a wine-edged "New" tag on what arrived since their previous visit, an outlined button and a grey "Clear" (`components/app/InformationCard.tsx`). A quiet day keeps the heading and shows a muted tick with two words, "All clear" under "Waiting for you" and "Nothing new" under "For your information", while a screen reader hears the whole sentence (the owner, 29 October 2026; `components/app/QuietLine.tsx`).
+- **A change Rahat made inside a page** (habits, capability 4; `components/app/PutItBack.tsx`): one grey line in 15px saying what Rahat did, about what the person did and never the hour itself ("Rahat put work due the same day in the order you usually open it.", "Rahat chose 7-C because you take its register most Tuesdays."), and beside it "Put it back" in wine, underlined. It sits under what it changed, under "Waiting for you" or under the class chosen by the day, and shows only on a day the change made a difference. One press takes the line away and redraws the page without the change; if that fails the line returns with "Couldn't put it back. Try again." in red.
 - **Errors** are a solid deep red bar at the top with a white-on-red label under each field that needs fixing, each with a warning icon and plain words.
 - **Success** is quiet: a tick and "Saved" beside the button that fades; a grey "Done" box only for completions that matter. **Waiting** matches its length: nothing under a second, a spinner in the button up to ten, a wine progress bar with a count beyond.
 - **Icons** are Lucide at line weight 2, 20px in the page and 22px in a menu, always beside a word.

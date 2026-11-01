@@ -44,6 +44,7 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
 import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
+import { GUESS_COPY, isoWeekday, NO_GUESSES, prefillSection, REGISTER_SCREEN } from "@/lib/habits/guesses";
 import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
@@ -54,9 +55,10 @@ import InformationCard from "@/components/app/InformationCard";
 import ClearButton from "@/components/app/ClearButton";
 import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import QuietLine from "@/components/app/QuietLine";
+import PutItBack from "@/components/app/PutItBack";
 import { readResponsibilityKinds } from "./admin/staff/read";
 import { readStaffWork } from "./admin/staff/work-read";
-import AnotherClass, { type ClassChoice } from "./AnotherClass";
+import AnotherClass, { type ClassChoice, type ClassGuess } from "./AnotherClass";
 import { homeCopy } from "./home-copy";
 import { staffInformation } from "./information";
 import { responsibilityLines, roleInSchool } from "./my-responsibilities";
@@ -64,11 +66,10 @@ import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/r
 import { readCalendarNews } from "./calendar-news";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
+import { staffGuesses } from "./guesses";
 
 type ClassNames = { name: string; short_name: string } | null;
 
-/** A Section's register, the screen the chooser's Recent counts (lib/habits/screens.ts). */
-const REGISTER_SCREEN = "/sections/[sectionId]/attendance";
 /** How many registers the chooser's Recent holds: a short group above the long list. */
 const CHOOSER_RECENT = 5;
 
@@ -128,10 +129,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // Every Section of the current session, for "another class", in the
   // school's order of Classes; and, first, the registers the person opened
   // last (habits' Recent), of those Sections only. It opens on the Section
-  // the person chose there last, if it is still one of them.
+  // the person chose there last, if it is still one of them; or, once the
+  // person's month has switched the pre-fill by habit on, on the Section they
+  // usually take on this weekday (lib/habits/guesses.ts). A failed read of
+  // the guesses leaves the last choice, which is still right.
   let choices: ClassChoice[] = [];
   let recentChoices: ClassChoice[] = [];
   let lastChoice: string | null = null;
+  let classGuess: ClassGuess | null = null;
   const currentSession = schoolRow ? readData(schoolRow)?.current_session_id : null;
   if (teacher && currentSession) {
     const sections =
@@ -150,15 +155,26 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }),
       )
       .map((s) => ({ id: s.id, label: labelOf(s)!, group: s.class_levels!.name }));
-    const [recentIds, remembered] = await Promise.all([
+    const [recentIds, remembered, guesses] = await Promise.all([
       readRecent(supabase, schoolId, "section", { screens: [REGISTER_SCREEN], limit: CHOOSER_RECENT }),
       readChoice(supabase, schoolId, CONTROLS.anotherClass),
+      staffGuesses(school).catch(() => NO_GUESSES),
     ]);
     recentChoices = inRecentOrder(recentIds, new Map(choices.map((c) => [c.id, c] as const)));
     lastChoice = oneOf(
       remembered,
       choices.map((c) => c.id),
     );
+    const byDay = guesses.prefill ? prefillSection(guesses.habits, today) : null;
+    const chosen = byDay && byDay !== lastChoice ? choices.find((c) => c.id === byDay) : undefined;
+    if (chosen && guesses.prefill) {
+      classGuess = {
+        sectionId: chosen.id,
+        change: guesses.prefill,
+        line: GUESS_COPY.prefill(chosen.label, isoWeekday(today)),
+        label: GUESS_COPY.prefillPutBack(chosen.label),
+      };
+    }
   }
 
   return (
@@ -187,6 +203,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             ) : (
               <QuietLine short={BELL_COPY.quiet} sentence={BELL_COPY.none} className="mt-3 text-[18px] leading-[1.55]" />
             )}
+            {waiting.order ? (
+              <PutItBack className="mt-2" change={waiting.order} line={GUESS_COPY.order} label={GUESS_COPY.orderPutBack} />
+            ) : null}
 
             {/* A small action under the list, not a list item: any teacher
                 takes any class's attendance, when its Class teacher is away. */}
@@ -203,6 +222,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                       choices={choices}
                       recent={recentChoices}
                       last={lastChoice}
+                      guess={classGuess}
                       remember={{ schoolId, control: CONTROLS.anotherClass }}
                       words={words.another}
                     />

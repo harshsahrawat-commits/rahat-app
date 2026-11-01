@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { GUIDE_PARTS, isWritten } from "@/lib/school/welcome-guide-rules";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 import { BELL_COPY } from "@/lib/waiting/items";
+import { GUESS_COPY } from "@/lib/habits/guesses";
+import PutItBack from "@/components/app/PutItBack";
 import QuietLine from "@/components/app/QuietLine";
 import WaitingCard from "@/components/app/WaitingCard";
 import PromiseDoneButton from "@/components/app/PromiseDoneButton";
@@ -27,6 +29,9 @@ import { readSetupGaps } from "./setup-gaps";
 // lib/waiting/setup-items.ts), so the admin sees them on landing (the owner,
 // 29 October 2026: a safeguard). The Who teaches what line reads its counts
 // from the same reads (./setup-gaps.ts), so the line and the list agree.
+// Once the admin's own month has switched habits' tie-break on, work equally
+// urgent and due the same day is in the order they usually open it, with its
+// line and "Put it back" under the list, as on the home page.
 export default async function AdminOverview({
   params,
 }: {
@@ -203,6 +208,9 @@ export default async function AdminOverview({
         ) : (
           <QuietLine short={BELL_COPY.quiet} sentence={BELL_COPY.none} className="mt-3 text-[18px] leading-[1.55]" />
         )}
+        {waiting.order ? (
+          <PutItBack className="mt-2" change={waiting.order} line={GUESS_COPY.order} label={GUESS_COPY.orderPutBack} />
+        ) : null}
       </section>
 
       <h2 className="mt-12 font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">

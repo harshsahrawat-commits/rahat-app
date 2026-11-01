@@ -28,6 +28,12 @@
  * days: for the registers, the marks deadlines, and the bell's two days
  * before a deadline (lib/waiting/items.ts, inSchoolDays).
  *
+ * Work equally urgent and due the same day goes in the order the person
+ * usually opens it once their own month has switched the tie-break on
+ * (habits, capability 4; lib/habits/guesses.ts, read in ./guesses.ts). A
+ * failed read of the guesses leaves the plain order, which is still right,
+ * rather than taking the list and the bell away.
+ *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is waiting.
  */
@@ -44,7 +50,8 @@ import { istDayOf } from "@/lib/admissions/status-view";
 import type { StepCode, StepDate } from "@/lib/admissions/entry-scheme-rules";
 import { schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
 import { marksCalendar } from "@/lib/marks/sheet";
-import { inOrder, inSchoolDays, type WaitingItem } from "@/lib/waiting/items";
+import { inSchoolDays, type WaitingItem } from "@/lib/waiting/items";
+import { inHabitOrder, NO_GUESSES } from "@/lib/habits/guesses";
 import { registerItem } from "@/lib/waiting/register-item";
 import { setupItems } from "@/lib/waiting/setup-items";
 import {
@@ -62,6 +69,7 @@ import { enterMarksItem } from "@/lib/waiting/marks-items";
 import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
 import { schoolWords } from "./admin/school-words";
 import { schoolCalendars } from "./calendar-reads";
+import { staffGuesses } from "./guesses";
 import { readSetupGaps } from "./admin/setup-gaps";
 import { readTestsToMark } from "./marks/waiting-reads";
 import { staffNotices } from "./notices/received";
@@ -71,6 +79,8 @@ export type StaffWaiting = {
   today: string;
   /** In their order: Urgent, Due soon, then the rest. */
   items: WaitingItem[];
+  /** The tie-break's change, when habit moved something in the list today; null otherwise. */
+  order: string | null;
 };
 
 /** The list for the person at the school in the address, or null when they are not its staff. */
@@ -79,18 +89,22 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, notices, tests, promises] = await Promise.all([
+  const [registers, admissions, setup, notices, tests, promises, guesses] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     staffNotices(slug),
     readTestsToMark(actor, today),
     promiseItems(actor, slug),
+    staffGuesses(slug).catch((error: unknown) => {
+      console.error("[waiting] couldn't read the person's guesses; the plain order stands:", error);
+      return NO_GUESSES;
+    }),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
   const items = inSchoolDays([...registers, ...admissions, ...setup, ...fromNotices, ...marks, ...promises], calendars);
-  return { today, items: inOrder(items, today) };
+  return { today, ...inHabitOrder(items, today, slug, guesses) };
 });
 
 /**
