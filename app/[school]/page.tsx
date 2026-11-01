@@ -52,6 +52,7 @@ import { schoolNewsItems, type NewsItem } from "@/lib/notices/staff-items";
 import WaitingCard from "@/components/app/WaitingCard";
 import InformationCard from "@/components/app/InformationCard";
 import ClearButton from "@/components/app/ClearButton";
+import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import QuietLine from "@/components/app/QuietLine";
 import { readResponsibilityKinds } from "./admin/staff/read";
 import { readStaffWork } from "./admin/staff/work-read";
@@ -175,7 +176,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             {waiting.items.length > 0 ? (
               <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
                 {waiting.items.map((item) => (
-                  <WaitingCard key={item.key} item={item} today={waiting.today} />
+                  <WaitingCard
+                    key={item.key}
+                    item={item}
+                    today={waiting.today}
+                    clear={item.promise ? <PromiseDoneButton school={school} entryId={item.promise} what={item.what} /> : undefined}
+                  />
                 ))}
               </ul>
             ) : (

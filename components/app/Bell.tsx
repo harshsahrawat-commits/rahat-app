@@ -8,7 +8,8 @@
  * a person sent from the day it arrived, and anything urgent.
  *
  * Pressing it opens a panel beside the menu with those items, each of which
- * opens where it is done, the number of the rest not due yet, then "For your
+ * opens where it is done (a person's own promise carries "Done" beside it,
+ * ./PromiseDoneButton.tsx), the number of the rest not due yet, then "For your
  * information" (lib/waiting/information.ts), which never adds to the count,
  * with its "New" tags and Clear, and the way to the home page, where the
  * whole list is. A disclosure, as Sign out's panel is
@@ -33,6 +34,7 @@ import { INFO_COPY, isNewTo, type InfoItem } from "@/lib/waiting/information";
 import { WaitingRow } from "./WaitingCard";
 import { InformationRow } from "./InformationCard";
 import ClearButton from "./ClearButton";
+import PromiseDoneButton from "./PromiseDoneButton";
 import QuietLine from "./QuietLine";
 
 export type BellList = { today: string; items: WaitingItem[] };
@@ -84,7 +86,13 @@ export default function Bell({
   }, [open]);
 
   const clear = (item: WaitingItem | InfoItem) =>
-    clearFor ? clearFor(item) : school ? <ClearButton school={school} itemKey={item.key} what={item.what} /> : null;
+    clearFor ? (
+      clearFor(item)
+    ) : school && "promise" in item && item.promise ? (
+      <PromiseDoneButton school={school} entryId={item.promise} what={item.what} look="quiet" />
+    ) : school ? (
+      <ClearButton school={school} itemKey={item.key} what={item.what} />
+    ) : null;
 
   const count = list ? bellCount(list.items, list.today) : 0;
   const due = list ? list.items.filter((i) => inBell(i, list.today)) : [];
