@@ -292,12 +292,16 @@ export function checkScenario(seed = 20261031): Scenario {
     people: [
       ...classTeachers,
       {
-        // The plan's weekday habit: on Tuesdays she covers 7-C's first period.
-        key: "maths-teacher-7-c-tuesdays",
+        // The plan's weekday habit: on Tuesdays she covers 7-C's first
+        // period, and on Thursdays 6-B's fourth, so the register she takes
+        // depends on the day: the pre-fill by habit's own case, which her
+        // last choice gets wrong.
+        key: "cover-teacher",
         kind: "teacher",
         noise: 1,
         routines: [
           { screen: REGISTER, subjectKind: "section", subjectId: sec("7-C"), hour: 9, minute: 0, weekday: 2, chance: 0.9, inExamWeeks: true },
+          { screen: REGISTER, subjectKind: "section", subjectId: sec("6-B"), hour: 11, minute: 0, weekday: 4, chance: 0.9, inExamWeeks: true },
           { screen: "/marks", hour: 14, minute: 0, chance: 0.85 },
         ],
       },

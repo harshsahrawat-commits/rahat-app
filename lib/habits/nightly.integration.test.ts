@@ -10,10 +10,13 @@
 // TypeScript (./plain-rule.ts) says. The plain rule itself is held to the
 // gate's pass marks in ./simulated-year.test.ts; so the database is too.
 //
-// Then what the nightly summary does besides: "Forget this" ignores the
+// Then what the nightly summary does besides: the silent scores of the
+// pre-fill and the tie-break match the plain rule's night by night, a Quick
+// link's silent score is kept, the suggested Quick links follow their rules
+// ("Put it back", a pin, keeping one, the exit), "Forget this" ignores the
 // earlier visits, the no-names counts match the visits, the 90-day deletion
-// keeps the summaries and the counts, a leaver's rows go on the seventh day,
-// and a Quick link's silent score is kept.
+// keeps the summaries and the counts, and a leaver's rows go on the seventh
+// day.
 //
 // Runs on a database of its own on the RLS suite's disposable server, with
 // the real migrations replayed (scripts/school-import/test-database.ts).
@@ -23,7 +26,8 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { freshDatabase } from "@/scripts/school-import/test-database";
-import { emptyState, rawHabits, stepNight, type NightState } from "./plain-rule";
+import { guessPasses, tally, type GuessScore } from "./pass-marks";
+import { emptyState, orderNight, prefillNight, rawHabits, stepNight, type FoundHabit, type NightState } from "./plain-rule";
 import { addDays, checkScenario, madeUpId, simulateYear, type SimVisit } from "./simulated-year";
 
 const BASE = process.env.RLS_TEST_DATABASE_URL;
@@ -122,6 +126,34 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     await db?.end();
   });
 
+  /** A call as a signed-in member of staff, by the function the page will call. */
+  const asStaff = async (user: string, sql: string, params: unknown[]) => {
+    await db.query("begin");
+    try {
+      await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+      await db.query("set local role authenticated");
+      const r = await db.query(sql, params);
+      await db.query("commit");
+      return r;
+    } catch (e) {
+      await db.query("rollback");
+      throw e;
+    }
+  };
+
+  type Suggestion = { id: string; key: string; value: Record<string, unknown>; because: string; ended_at: string | null };
+  /** A person's suggested Quick links, in force or ended, oldest first. */
+  const suggestionsOf = async (user: string) =>
+    (
+      await db.query<Suggestion>(
+        `select id, key, value, because, ended_at from habit_arrangement
+          where user_id = $1 and kind = 'change' and value ->> 'slot' = 'link'
+          order by value ->> 'night', id`,
+        [user],
+      )
+    ).rows;
+  const inForce = (rows: Suggestion[]) => rows.filter((r) => r.ended_at === null);
+
   it("summarises every night of every person, and leaves nobody behind", async () => {
     expect(first.behind).toBe(0);
     expect(first.people).toBe(20);
@@ -157,6 +189,45 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(shownAtEnd).toBeGreaterThanOrEqual(25);
   });
 
+  it("scores the pre-fill and the tie-break every night exactly as the plain rule does", async () => {
+    const rows = await db.query<{ user_id: string; night: string; prefill: GuessScore; ord: GuessScore }>(
+      "select user_id, summarised_on::text as night, scores -> 'prefill' as prefill, scores -> 'order' as ord from habit_summaries where school_id = $1",
+      [SCHOOL],
+    );
+    const sql = new Map(rows.rows.map((r) => [`${r.user_id}|${r.night}`, r]));
+    const zero: GuessScore = { occasions: 0, right: 0, recency: 0 };
+    let compared = 0;
+    for (const person of scenario.people) {
+      const visits = year.visits.filter((v) => v.person === person.key);
+      let found: FoundHabit[] = [];
+      let prefill: GuessScore = zero;
+      let order: GuessScore = zero;
+      for (const day of year.days) {
+        if (day.kind !== "holiday" && day.kind !== "exam") {
+          const p = prefillNight(found, visits, day.date);
+          prefill = tally(prefill, day.date, p ? 1 : 0, p?.right ?? 0, p?.recency ?? 0);
+          const o = orderNight(found, visits, day.date);
+          order = tally(order, day.date, o.occasions, o.right, o.recency);
+          found = rawHabits(visits, day.date);
+        }
+        const row = sql.get(`${userOf(person.key)}|${day.date}`);
+        if (!row) {
+          // Before the person's first visit: no summary, and nothing scored.
+          expect(prefill.occasions + order.occasions, `${person.key} on ${day.date}`).toBe(0);
+          continue;
+        }
+        expect(row.prefill, `${person.key}'s pre-fill on ${day.date}`).toEqual(prefill);
+        expect(row.ord, `${person.key}'s order on ${day.date}`).toEqual(order);
+        compared += 1;
+      }
+    }
+    expect(compared).toBeGreaterThan(2000);
+    // And the scores are the gate's: the pre-fill passes for the teacher
+    // whose cover depends on the day, the order for a Class teacher.
+    expect(guessPasses(sql.get(`${userOf("cover-teacher")}|${lastDay}`)!.prefill)).toBe(true);
+    expect(guessPasses(sql.get(`${userOf("class-teacher-8-B")}|${lastDay}`)!.ord)).toBe(true);
+  });
+
   it("keeps the silent month: twenty days with a visit before anything is found", async () => {
     const early = await db.query<{ n: number }>(
       `select count(*)::int as n from habit_summaries
@@ -181,6 +252,48 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
       [userOf("drifter-1"), lastDay],
     );
     expect(drifter.rows[0]!.links).toEqual([]);
+  });
+
+  it("suggests a Quick link only from a shown habit, never the register, at most one new one a week", async () => {
+    for (const key of ["class-teacher-6-A", "class-teacher-7-A", "class-teacher-8-B", "class-teacher-9-A"]) {
+      const rows = await suggestionsOf(userOf(key));
+      // A Class teacher's own register waits for them every morning: the
+      // page suggested is Your Class, which they open after lunch.
+      expect(inForce(rows).map((r) => r.key), key).toEqual(["link:/your-class"]);
+      expect(rows.every((r) => r.value.screen !== "/sections/[sectionId]/attendance"), key).toBe(true);
+      const suggestion = inForce(rows)[0]!;
+      expect(suggestion.because).toMatch(/^Suggested because you opened it on \d+ of the \d+ days you used Rahat in the last three weeks$/);
+      expect(suggestion.value).toMatchObject({ slot: "link", screen: "/your-class", hour: expect.any(Number) });
+      // Not before the habit itself shows: the person's month and four
+      // steady weeks (the plain rule shows nothing before 19 August).
+      expect(String(suggestion.value.night) >= "2026-08-19", key).toBe(true);
+    }
+    // The office is offered Applications.
+    expect(inForce(await suggestionsOf(userOf("office-1"))).map((r) => r.key)).toEqual(["link:/admissions"]);
+    // The people with no routine are offered nothing, ever.
+    for (const key of ["drifter-1", "drifter-2", "drifter-3", "drifter-4"]) {
+      expect(await suggestionsOf(userOf(key)), key).toEqual([]);
+    }
+    // For everyone, new suggestions at least a week apart.
+    const all = await db.query<{ user_id: string; nights: string[] }>(
+      `select user_id, array_agg(value ->> 'night' order by value ->> 'night') as nights from habit_arrangement
+        where school_id = $1 and kind = 'change' and value ->> 'slot' = 'link' group by user_id`,
+      [SCHOOL],
+    );
+    expect(all.rows.length).toBeGreaterThanOrEqual(10);
+    for (const r of all.rows) {
+      for (let i = 1; i < r.nights.length; i += 1) {
+        const gap = (Date.parse(r.nights[i]!) - Date.parse(r.nights[i - 1]!)) / 86_400_000;
+        expect(gap, `${r.user_id}: ${r.nights.join(", ")}`).toBeGreaterThanOrEqual(7);
+      }
+    }
+    // The admin's habit that stopped took its suggestion with it.
+    const admin = await suggestionsOf(userOf("admin"));
+    const subjects = admin.find((r) => r.key === "link:/admin/subjects");
+    if (subjects) {
+      expect(subjects.ended_at).not.toBeNull();
+      expect(subjects.value.ended).toBe("gone");
+    }
   });
 
   it("counts every visit without names, and keeps the counts and summaries through the 90-day deletion", async () => {
@@ -281,6 +394,73 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(counts.rows[0]!.n).toBe(year.visits.length);
   });
 
+  it("keeps a suggestion put back away for four weeks, and offers it again after", async () => {
+    const teacher = userOf("class-teacher-9-A");
+    const [suggestion] = inForce(await suggestionsOf(teacher));
+    expect(suggestion?.key).toBe("link:/your-class");
+    // "Remove", as the teacher, by the function the side menu will call; the
+    // moment it records is moved to the simulated year's end.
+    await asStaff(teacher, "select put_it_back($1)", [suggestion!.id]);
+    await db.query("update habit_arrangement set started_at = $2 where user_id = $1 and kind = 'dismissed'", [
+      teacher,
+      morningAfter(lastDay),
+    ]);
+    const night2 = addDays(lastDay, 2);
+    await nightly(night2, morningAfter(night2));
+    expect(inForce(await suggestionsOf(teacher))).toEqual([]);
+
+    // Four weeks on, it is offered again.
+    await db.query("update habit_arrangement set started_at = $2 where user_id = $1 and kind = 'dismissed'", [
+      teacher,
+      morningAfter(addDays(lastDay, -27)),
+    ]);
+    const night3 = addDays(lastDay, 3);
+    await nightly(night3, morningAfter(night3));
+    expect(inForce(await suggestionsOf(teacher)).map((r) => r.key)).toEqual(["link:/your-class"]);
+  });
+
+  it("never replaces a pin, ends a suggestion once its page is pinned, and suggests nothing after the exit", async () => {
+    // Four pins: the suggestion has no place left, and gives way.
+    const full = userOf("class-teacher-7-A");
+    const [fullBefore] = inForce(await suggestionsOf(full));
+    expect(fullBefore?.key).toBe("link:/your-class");
+    for (const screen of ["/students", "/marks", "/calendar", "/notices"]) {
+      await asStaff(full, "select pin_page($1, $2)", [SCHOOL, screen]);
+    }
+    // Keeping one: the teacher pins the suggested page itself.
+    const keeper = userOf("class-teacher-7-B");
+    const [keeperBefore] = inForce(await suggestionsOf(keeper));
+    expect(keeperBefore?.key).toBe("link:/your-class");
+    await asStaff(keeper, "select pin_page($1, $2)", [SCHOOL, "/your-class"]);
+    // "Stop changing my screens": everything put back, nothing new.
+    const stopped = userOf("class-teacher-6-A");
+    await asStaff(stopped, "select stop_changing_my_screens($1)", [SCHOOL]);
+
+    const night4 = addDays(lastDay, 4);
+    await nightly(night4, morningAfter(night4));
+    const fullRows = await suggestionsOf(full);
+    expect(inForce(fullRows)).toEqual([]);
+    expect(fullRows.find((r) => r.id === fullBefore!.id)!.value.ended).toBe("no place");
+    const pins = await db.query<{ n: number }>(
+      "select count(*)::int as n from habit_arrangement where user_id = $1 and kind = 'pin' and ended_at is null",
+      [full],
+    );
+    expect(pins.rows[0]!.n).toBe(4);
+
+    const keeperRows = await suggestionsOf(keeper);
+    expect(inForce(keeperRows)).toEqual([]);
+    expect(keeperRows.find((r) => r.id === keeperBefore!.id)!.value.ended).toBe("kept");
+
+    // A week on, still nothing for the one who stopped it, nor for the full
+    // menu; and the one who kept Your Class is offered nothing that is
+    // already pinned.
+    const night12 = addDays(lastDay, 12);
+    await nightly(night12, morningAfter(night12));
+    expect(inForce(await suggestionsOf(stopped))).toEqual([]);
+    expect(inForce(await suggestionsOf(full))).toEqual([]);
+    expect(inForce(await suggestionsOf(keeper)).map((r) => r.key)).not.toContain("link:/your-class");
+  });
+
   it("is the clock's alone: nobody signed in can run it, nor any of its parts", async () => {
     const grants = await db.query<{ fn: string; anon: boolean; authenticated: boolean; service: boolean }>(
       `select p.proname as fn,
@@ -289,15 +469,19 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
               has_function_privilege('service_role', p.oid, 'execute') as service
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.proname in
-              ('habits_nightly', 'habits_summarise', 'habits_found', 'habits_window', 'habits_link_scores', 'habits_away_day')
+              ('habits_nightly', 'habits_summarise', 'habits_found', 'habits_window', 'habits_link_scores', 'habits_away_day',
+               'habits_tally', 'habits_guess_scores', 'habits_suggest_links')
         order by 1`,
     );
     expect(grants.rows).toEqual([
       { fn: "habits_away_day", anon: false, authenticated: false, service: false },
       { fn: "habits_found", anon: false, authenticated: false, service: false },
+      { fn: "habits_guess_scores", anon: false, authenticated: false, service: false },
       { fn: "habits_link_scores", anon: false, authenticated: false, service: false },
       { fn: "habits_nightly", anon: false, authenticated: false, service: true },
+      { fn: "habits_suggest_links", anon: false, authenticated: false, service: false },
       { fn: "habits_summarise", anon: false, authenticated: false, service: false },
+      { fn: "habits_tally", anon: false, authenticated: false, service: false },
       { fn: "habits_window", anon: false, authenticated: false, service: false },
     ]);
   });

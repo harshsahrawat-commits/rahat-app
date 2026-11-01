@@ -4,8 +4,9 @@
 // minutes"). The nightly summary in the database is held to the same answers.
 
 import { describe, expect, it } from "vitest";
-import { emptyState, rawHabits, stepNight, type NightState } from "./plain-rule";
-import { checkScenario, plantedHabits, SCREEN_PATTERN, simulateYear, type SimVisit } from "./simulated-year";
+import { guessPasses, tally, type GuessScore } from "./pass-marks";
+import { emptyState, orderNight, prefillNight, rawHabits, stepNight, type FoundHabit, type NightState } from "./plain-rule";
+import { checkScenario, madeUpId, plantedHabits, SCREEN_PATTERN, simulateYear, type SimVisit } from "./simulated-year";
 
 const scenario = checkScenario();
 const year = simulateYear(scenario);
@@ -29,7 +30,29 @@ function runNights(): Map<string, Map<string, Set<string>>> {
   return out;
 }
 
+/** Every person's silent scores of the pre-fill and the tie-break at the year's end. */
+function runScores(): Map<string, { prefill: GuessScore; order: GuessScore }> {
+  const out = new Map<string, { prefill: GuessScore; order: GuessScore }>();
+  for (const person of scenario.people) {
+    const visits = year.visits.filter((v) => v.person === person.key);
+    let found: FoundHabit[] = [];
+    let prefill: GuessScore | undefined;
+    let order: GuessScore | undefined;
+    for (const day of year.days) {
+      if (day.kind === "holiday" || day.kind === "exam") continue;
+      const p = prefillNight(found, visits, day.date);
+      prefill = tally(prefill, day.date, p ? 1 : 0, p?.right ?? 0, p?.recency ?? 0);
+      const o = orderNight(found, visits, day.date);
+      order = tally(order, day.date, o.occasions, o.right, o.recency);
+      found = rawHabits(visits, day.date);
+    }
+    out.set(person.key, { prefill: prefill!, order: order! });
+  }
+  return out;
+}
+
 const nights = runNights();
+const scores = runScores();
 const lastDay = year.days[year.days.length - 1].date;
 const plantedKey = (h: { screen: string; subjectId: string | null; weekday: number | null; hour: number }) =>
   `${h.screen}|${h.subjectId ?? "-"}|${h.weekday ?? "*"}|${h.hour}`;
@@ -46,7 +69,7 @@ describe("the simulated school year", () => {
     expect(year.days.filter((d) => d.kind === "exam").length).toBe(6);
     const tuesdays = new Set(
       year.visits
-        .filter((v) => v.person === "maths-teacher-7-c-tuesdays" && v.screen === "/sections/[sectionId]/attendance")
+        .filter((v) => v.person === "cover-teacher" && v.subjectId === madeUpId("section:7-C"))
         .map((v) => v.at.slice(0, 10)),
     );
     expect(tuesdays.size).toBeGreaterThanOrEqual(16);
@@ -132,10 +155,82 @@ describe("the plain rule over the simulated year", () => {
     expect(admin.get(lastDay)?.has(key)).toBe(false);
   });
 
-  it("finds the Tuesday habit as a Tuesday habit, not an every-day one", () => {
-    const shown = nights.get("maths-teacher-7-c-tuesdays")?.get(lastDay) ?? new Set<string>();
-    const register = [...shown].filter((k) => k.startsWith("/sections/[sectionId]/attendance|"));
-    expect(register).toHaveLength(1);
-    expect(register[0]).toMatch(/\|2\|9$/);
+  it("finds the Tuesday and Thursday habits as weekday habits, not every-day ones", () => {
+    const shown = nights.get("cover-teacher")?.get(lastDay) ?? new Set<string>();
+    const register = [...shown].filter((k) => k.startsWith("/sections/[sectionId]/attendance|")).sort();
+    expect(register).toEqual(
+      [`/sections/[sectionId]/attendance|${madeUpId("section:6-B")}|4|11`, `/sections/[sectionId]/attendance|${madeUpId("section:7-C")}|2|9`].sort(),
+    );
+  });
+});
+
+describe("the pre-fill and the tie-break over the simulated year (decision 8)", () => {
+  const teachers = scenario.people.filter((p) => p.key.startsWith("class-teacher-")).map((p) => p.key);
+
+  it("orders by habit for every Class teacher: right on 80% of at least 20 occasions in three weeks, better than plain recency", () => {
+    for (const key of teachers) {
+      const order = scores.get(key)!.order;
+      expect(guessPasses(order), `${key}: ${JSON.stringify(order)}`).toBe(true);
+    }
+  });
+
+  it("pre-fills by habit for the teacher whose cover depends on the day, and for nobody else", () => {
+    const cover = scores.get("cover-teacher")!.prefill;
+    expect(guessPasses(cover), JSON.stringify(cover)).toBe(true);
+    for (const person of scenario.people.filter((p) => p.key !== "cover-teacher")) {
+      expect(guessPasses(scores.get(person.key)!.prefill), person.key).toBe(false);
+    }
+  });
+
+  it("passes neither for the people with no routine", () => {
+    for (const person of scenario.people.filter((p) => p.unpredictable)) {
+      const s = scores.get(person.key)!;
+      expect(guessPasses(s.prefill) || guessPasses(s.order), `${person.key}: ${JSON.stringify(s)}`).toBe(false);
+    }
+  });
+});
+
+describe("the pre-fill's guess, day by day", () => {
+  const REGISTER = "/sections/[sectionId]/attendance";
+  const sevenC = madeUpId("section:7-C");
+  const sixB = madeUpId("section:6-B");
+  const eightB = madeUpId("section:8-B");
+  const habit = (subjectId: string, weekday: number | null, hour: number): FoundHabit => ({
+    key: `${REGISTER}|${subjectId}|${weekday ?? "*"}|${hour}`,
+    screen: REGISTER,
+    subjectId,
+    weekday,
+    hour,
+    days: 4,
+    of: 4,
+  });
+  const visit = (subjectId: string, at: string): SimVisit => ({
+    person: "p",
+    screen: REGISTER,
+    subjectKind: "section",
+    subjectId,
+    fromScreen: "/",
+    at,
+  });
+
+  it("does not beat the last choice for someone who covers the same Section every week", () => {
+    // Tuesday 3 November 2026, 7-C again, as every Tuesday.
+    const found = [habit(sevenC, 2, 9)];
+    const visits = [visit(sevenC, "2026-10-27T09:05:00+05:30"), visit(sevenC, "2026-11-03T09:04:00+05:30")];
+    expect(prefillNight(found, visits, "2026-11-03")).toEqual({ right: 1, recency: 1 });
+  });
+
+  it("beats it for someone whose Section depends on the day", () => {
+    const found = [habit(sevenC, 2, 9), habit(sixB, 4, 11)];
+    const visits = [visit(sevenC, "2026-10-27T09:05:00+05:30"), visit(sixB, "2026-10-29T11:02:00+05:30"), visit(sevenC, "2026-11-03T09:04:00+05:30")];
+    expect(prefillNight(found, visits, "2026-11-03")).toEqual({ right: 1, recency: 0 });
+  });
+
+  it("leaves out the person's own Class, and a day with no guess or no other register", () => {
+    const found = [habit(eightB, null, 8), habit(sevenC, 2, 9)];
+    // Only her own register on Tuesday: no occasion.
+    expect(prefillNight(found, [visit(eightB, "2026-11-03T08:05:00+05:30")], "2026-11-03")).toBeNull();
+    // A Wednesday has no weekday habit: no guess, no occasion.
+    expect(prefillNight(found, [visit(sixB, "2026-11-04T10:00:00+05:30")], "2026-11-04")).toBeNull();
   });
 });

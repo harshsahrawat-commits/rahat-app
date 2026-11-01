@@ -10,8 +10,9 @@
 -- 90 days the raw visits are kept (docs/habits-plan.md, section 2, and
 -- decision 4, agreed with the owner on 20 October 2026; the habits brief of
 -- 31 October 2026). Nothing on screen uses a summary yet: the Quick links'
--- suggestions and the tie-break in "Waiting for you" read it from habits pull
--- request 5, once the simulated school year passes (Harsh's Q4).
+-- suggestions, the pre-fill by habit and the tie-break in "Waiting for you"
+-- read it from habits pull request 5, once the simulated school year passes
+-- (Harsh's Q4).
 --
 -- THE RULE, the plan's own, with no model (decision 5):
 --   - The person's window is their last 20 school days, a school day being a
@@ -41,6 +42,29 @@
 --     and on at least half the days they opened Rahat. Kept in scores.links
 --     for pull request 5 to choose from: a link is suggested only from a
 --     habit, so a person with no routine is never offered one.
+--   - The suggested Quick links themselves (decision 9; the brief's Q1 and
+--     Q2): the best-scoring link becomes a suggestion, a "change" row with
+--     its evidence in words, only into a place the person's pins leave empty
+--     among the four, at most one new suggestion a week, never a page put
+--     back in the last four weeks, and the bar rises from half the days to
+--     three quarters after two put back. The day's register is never
+--     suggested: a Class teacher's own waits for them every morning, and any
+--     other is a choice in "Take attendance for another class". A suggestion
+--     goes once no shown habit leads to its page (four weeks without it), once
+--     the person pins the page, or when a pin takes its place. Nothing while
+--     either exit is in force ("Stop changing my screens", "Forget
+--     everything").
+--   - The silent scores of the two guesses that need a pass mark before they
+--     show (decision 8, 80% over at least 20 occasions across three weeks,
+--     better than plain recency), carried from night to night in
+--     scores.prefill and scores.order, each night guessing from the habits
+--     the plain rule found the night before (kept in steady.found):
+--       the pre-fill: on a day the person opens another Section's register,
+--         would "Take attendance for another class" have opened on it, by
+--         their weekday habit, and would it by their last choice;
+--       the tie-break: of two pages the person usually opens on that day at
+--         different hours, would the earlier habit have come first, as they
+--         opened them, and would the one opened most recently.
 --   - The no-names counts (decision 12): the night's visits added to
 --     habit_counts by school, kind of account, month, weekday, hour and
 --     screen. Once per person and night, since a night is summarised once.
@@ -56,8 +80,8 @@
 -- still behind, so the clock can call again. Nobody signed in can run it.
 --
 -- WHAT IT CHANGES. One column, habit_summaries.steady (each night's count of
--- nights a habit has been found or missing, carried to the next night), and
--- functions. Nothing the deployed app reads changes.
+-- nights a habit has been found or missing, and the habits found, carried to
+-- the next night), and functions. Nothing the deployed app reads changes.
 --
 -- REVERSE: supabase/reverse/20261101120000_habits_nightly.sql.
 
@@ -70,7 +94,7 @@ alter table public.habit_summaries
   add constraint habit_summaries_steady_check check (jsonb_typeof(steady) = 'object');
 
 comment on column public.habit_summaries.steady is
-  'The steadiness the next night continues from: held, the habits found but not yet shown, with the nights in a row they have been found; missing, the shown habits not found, with the nights in a row they have been missing. A habit shows at 28 and goes at 28 (docs/habits-plan.md, section 2).';
+  'The steadiness the next night continues from: held, the habits found but not yet shown, with the nights in a row they have been found; missing, the shown habits not found, with the nights in a row they have been missing. A habit shows at 28 and goes at 28 (docs/habits-plan.md, section 2). found, the habits the plain rule found that night before steadiness, from which the next night scores the pre-fill and the tie-break.';
 
 -- ─── §2 the night's parts ───────────────────────────────────────────────────
 
@@ -230,6 +254,273 @@ revoke execute on function public.habits_link_scores(uuid, uuid, date, jsonb) fr
 comment on function public.habits_link_scores(uuid, uuid, date, jsonb) is
   'A suggested Quick link''s silent score for a member of staff on a night: of the screens their shown habits (p_habits) lead to, those they opened on at least 5 days in at least 3 weeks of the last three, and on at least half the days they opened Rahat in them (decision 8). Called only by the habits functions.';
 
+-- A guess's running score with one night's occasions added: how many there
+-- were, how many the habit got right, how many plain recency did, and the
+-- first and last night with one.
+create or replace function public.habits_tally(p_score jsonb, p_night date, p_occasions integer, p_right integer, p_recency integer)
+returns jsonb
+language sql immutable set search_path = '' as $$
+  select case
+    when p_occasions = 0 then coalesce(p_score, '{"occasions": 0, "right": 0, "recency": 0}'::jsonb)
+    else jsonb_build_object(
+      'occasions', coalesce((p_score ->> 'occasions')::integer, 0) + p_occasions,
+      'right', coalesce((p_score ->> 'right')::integer, 0) + p_right,
+      'recency', coalesce((p_score ->> 'recency')::integer, 0) + p_recency,
+      'first', coalesce(p_score ->> 'first', p_night::text),
+      'last', p_night::text
+    )
+  end;
+$$;
+revoke execute on function public.habits_tally(jsonb, date, integer, integer, integer) from public, anon, authenticated, service_role;
+comment on function public.habits_tally(jsonb, date, integer, integer, integer) is
+  'A silent score with one night''s occasions added (occasions, right, recency, first, last). Called only by the habits functions.';
+
+-- The silent scores of the pre-fill and the tie-break, one night further:
+-- each night's occasions guessed from p_found, the habits the plain rule
+-- found the night before, and compared with what the person did that day.
+-- The rules are lib/habits/plain-rule.ts's (prefillNight, orderNight), and
+-- the simulated school year holds the two to the same answers.
+create or replace function public.habits_guess_scores(p_user uuid, p_school uuid, p_night date, p_found jsonb, p_scores jsonb)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  c_register constant text := '/sections/[sectionId]/attendance';
+  v_from timestamptz := p_night::timestamp at time zone 'Asia/Kolkata';
+  v_to timestamptz := (p_night + 1)::timestamp at time zone 'Asia/Kolkata';
+  v_weekday integer := extract(isodow from p_night)::integer;
+  v_own uuid[];
+  v_guess uuid;
+  v_today uuid;
+  v_last uuid;
+  v_prefill jsonb := p_scores -> 'prefill';
+  v_occasions integer := 0;
+  v_right integer := 0;
+  v_recency integer := 0;
+  v_pair record;
+begin
+  -- The pre-fill. Sections whose register the person opens every day are
+  -- their own Class's, waiting for them; the guess is the Section their
+  -- habit for this weekday leads to.
+  select coalesce(array_agg((h ->> 'subject_id')::uuid), '{}') into v_own
+    from jsonb_array_elements(p_found) h
+   where h ->> 'screen' = c_register and h ? 'subject_id' and not h ? 'weekday';
+  select (h ->> 'subject_id')::uuid into v_guess
+    from jsonb_array_elements(p_found) h
+   where h ->> 'screen' = c_register and h ? 'subject_id'
+     and (h ->> 'weekday')::integer = v_weekday
+     and not (h ->> 'subject_id')::uuid = any (v_own)
+   order by (h ->> 'days')::integer desc, (h ->> 'hour')::integer, (h ->> 'subject_id')::uuid
+   limit 1;
+  if v_guess is not null then
+    select v.subject_id into v_today from public.habit_visits v
+     where v.user_id = p_user and v.school_id = p_school and v.screen = c_register
+       and v.subject_id is not null and not v.subject_id = any (v_own)
+       and v.visited_at >= v_from and v.visited_at < v_to
+     order by v.visited_at, v.subject_id
+     limit 1;
+    if v_today is not null then
+      -- The person's last choice: the other Section whose register they
+      -- opened last before today.
+      select v.subject_id into v_last from public.habit_visits v
+       where v.user_id = p_user and v.school_id = p_school and v.screen = c_register
+         and v.subject_id is not null and not v.subject_id = any (v_own)
+         and v.visited_at < v_from
+       order by v.visited_at desc, v.subject_id
+       limit 1;
+      v_prefill := public.habits_tally(
+        v_prefill, p_night, 1, (v_today = v_guess)::integer, (v_today is not distinct from v_last)::integer
+      );
+    end if;
+  end if;
+
+  -- The tie-break. Each page the person usually opens on this weekday, at
+  -- its earliest usual hour; every two of them opened today at different
+  -- usual hours are an occasion.
+  for v_pair in
+    with dest as (
+      select h ->> 'screen' as screen, (h ->> 'subject_id')::uuid as subject_id,
+             min((h ->> 'hour')::integer) as hour
+        from jsonb_array_elements(p_found) h
+       where not h ? 'weekday' or (h ->> 'weekday')::integer = v_weekday
+       group by 1, 2
+    ),
+    seen as (
+      select d.screen || '|' || coalesce(d.subject_id::text, '-') as k, d.hour,
+             (select min(v.visited_at) from public.habit_visits v
+               where v.user_id = p_user and v.school_id = p_school and v.screen = d.screen
+                 and v.subject_id is not distinct from d.subject_id
+                 and v.visited_at >= v_from and v.visited_at < v_to) as today,
+             (select max(v.visited_at) from public.habit_visits v
+               where v.user_id = p_user and v.school_id = p_school and v.screen = d.screen
+                 and v.subject_id is not distinct from d.subject_id
+                 and v.visited_at < v_from) as before
+        from dest d
+    )
+    select a.hour as a_hour, a.today as a_today, a.before as a_before,
+           b.hour as b_hour, b.today as b_today, b.before as b_before
+      from seen a join seen b on a.k < b.k
+     where a.today is not null and b.today is not null and a.hour <> b.hour
+  loop
+    v_occasions := v_occasions + 1;
+    -- Right when the earlier usual hour was opened first today; a tie in
+    -- time is right for neither.
+    if v_pair.a_today <> v_pair.b_today and (v_pair.a_hour < v_pair.b_hour) = (v_pair.a_today < v_pair.b_today) then
+      v_right := v_right + 1;
+    end if;
+    -- Plain recency puts first the page opened most recently before today;
+    -- with neither opened before, or both at once, it has no guess.
+    if v_pair.a_today <> v_pair.b_today
+       and coalesce(v_pair.a_before, '-infinity') <> coalesce(v_pair.b_before, '-infinity')
+       and (coalesce(v_pair.a_before, '-infinity') > coalesce(v_pair.b_before, '-infinity')) = (v_pair.a_today < v_pair.b_today) then
+      v_recency := v_recency + 1;
+    end if;
+  end loop;
+
+  return jsonb_build_object(
+    'prefill', public.habits_tally(v_prefill, p_night, 0, 0, 0),
+    'order', public.habits_tally(p_scores -> 'order', p_night, v_occasions, v_right, v_recency)
+  );
+end;
+$$;
+revoke execute on function public.habits_guess_scores(uuid, uuid, date, jsonb, jsonb) from public, anon, authenticated, service_role;
+comment on function public.habits_guess_scores(uuid, uuid, date, jsonb, jsonb) is
+  'The silent scores of the pre-fill by habit and of the tie-break in "Waiting for you", one night further (decision 8): occasions, right, recency (plain recency''s right), first and last. Guesses from the habits found the night before. Called only by the habits functions.';
+
+-- The suggested Quick links, after a night's summary: ended when their page
+-- is no longer a habit, is pinned, or has no place left; one new one at most
+-- a week, into an empty place.
+create or replace function public.habits_suggest_links(p_user uuid, p_school uuid, p_night date, p_habits jsonb, p_links jsonb)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  c_register constant text := '/sections/[sectionId]/attendance';
+  v_pins integer;
+  v_suggested integer;
+  v_strict boolean;
+  v_pick record;
+begin
+  -- Either exit stops every change; "Stop changing my screens" has already
+  -- put the suggestions back.
+  if exists (
+    select 1 from public.habit_arrangement a
+     where a.user_id = p_user and a.school_id = p_school and a.kind = 'exit' and a.ended_at is null
+  ) then
+    return;
+  end if;
+
+  -- A suggestion goes once the person pinned its page (kept), or once no
+  -- shown habit leads to it, four weeks after they stopped opening it.
+  update public.habit_arrangement a
+     set ended_at = now(), ended_by = 'rahat',
+         value = a.value || jsonb_build_object('ended', case when exists (
+           select 1 from public.habit_arrangement p
+            where p.user_id = a.user_id and p.school_id = a.school_id
+              and p.kind = 'pin' and p.ended_at is null and 'link:' || p.key = a.key
+         ) then 'kept' else 'gone' end)
+   where a.user_id = p_user and a.school_id = p_school
+     and a.kind = 'change' and a.ended_at is null and a.value ->> 'slot' = 'link'
+     and (
+       exists (
+         select 1 from public.habit_arrangement p
+          where p.user_id = a.user_id and p.school_id = a.school_id
+            and p.kind = 'pin' and p.ended_at is null and 'link:' || p.key = a.key
+       )
+       or not exists (
+         select 1 from jsonb_array_elements(p_habits) h
+          where h ->> 'screen' = a.value ->> 'screen'
+            and (h ->> 'subject_id') is not distinct from (a.value ->> 'subject_id')
+       )
+     );
+
+  -- A pin is never replaced: the suggestions keep only the places the pins
+  -- leave, and the newest gives way first.
+  select count(*) into v_pins from public.habit_arrangement a
+   where a.user_id = p_user and a.school_id = p_school and a.kind = 'pin' and a.ended_at is null;
+  update public.habit_arrangement a
+     set ended_at = now(), ended_by = 'rahat', value = a.value || '{"ended": "no place"}'::jsonb
+   where a.id in (
+     select s.id from public.habit_arrangement s
+      where s.user_id = p_user and s.school_id = p_school
+        and s.kind = 'change' and s.ended_at is null and s.value ->> 'slot' = 'link'
+      order by s.value ->> 'night', s.id
+     offset greatest(4 - v_pins, 0)
+   );
+
+  select count(*) into v_suggested from public.habit_arrangement a
+   where a.user_id = p_user and a.school_id = p_school
+     and a.kind = 'change' and a.ended_at is null and a.value ->> 'slot' = 'link';
+  if v_pins + v_suggested >= 4 then
+    return;
+  end if;
+  -- At most one new suggestion a week.
+  if exists (
+    select 1 from public.habit_arrangement a
+     where a.user_id = p_user and a.school_id = p_school
+       and a.kind = 'change' and a.value ->> 'slot' = 'link'
+       and (a.value ->> 'night')::date > p_night - 7
+  ) then
+    return;
+  end if;
+
+  -- After two suggestions put back, the bar rises from half the days to
+  -- three quarters.
+  v_strict := (
+    select count(*) from public.habit_arrangement a
+     where a.user_id = p_user and a.school_id = p_school
+       and a.kind = 'dismissed' and a.value ->> 'slot' = 'link'
+  ) >= 2;
+
+  select l.screen, l.subject_kind, l.subject_id, l.days, l."of",
+         l.screen || coalesce('|' || l.subject_kind || ':' || l.subject_id::text, '') as dest,
+         h.key as habit, h.hour, h.weekday
+    into v_pick
+    from jsonb_to_recordset(p_links) as l(screen text, subject_kind text, subject_id uuid, days integer, "of" integer)
+    cross join lateral (
+      select x ->> 'key' as key, (x ->> 'hour')::integer as hour, (x ->> 'weekday')::integer as weekday
+        from jsonb_array_elements(p_habits) x
+       where x ->> 'screen' = l.screen and (x ->> 'subject_id') is not distinct from l.subject_id::text
+       order by (x ->> 'days')::integer desc, x ->> 'key'
+       limit 1
+    ) h
+   where l.screen <> c_register
+     and (not v_strict or l.days * 4 >= l."of" * 3)
+     and not exists (
+       select 1 from public.habit_arrangement p
+        where p.user_id = p_user and p.school_id = p_school and p.kind = 'pin' and p.ended_at is null
+          and p.key = l.screen || coalesce('|' || l.subject_kind || ':' || l.subject_id::text, '')
+     )
+     and not exists (
+       select 1 from public.habit_arrangement c
+        where c.user_id = p_user and c.school_id = p_school and c.kind = 'change' and c.ended_at is null
+          and c.key = 'link:' || l.screen || coalesce('|' || l.subject_kind || ':' || l.subject_id::text, '')
+     )
+     and not exists (
+       select 1 from public.habit_arrangement d
+        where d.user_id = p_user and d.school_id = p_school and d.kind = 'dismissed'
+          and d.key = 'link:' || l.screen || coalesce('|' || l.subject_kind || ':' || l.subject_id::text, '')
+          and (d.started_at at time zone 'Asia/Kolkata')::date > p_night - 28
+     )
+   order by l.days desc, l.screen, l.subject_id
+   limit 1;
+  if not found then
+    return;
+  end if;
+
+  insert into public.habit_arrangement (school_id, user_id, kind, key, value, because)
+  values (
+    p_school, p_user, 'change', 'link:' || v_pick.dest,
+    jsonb_strip_nulls(jsonb_build_object(
+      'slot', 'link', 'screen', v_pick.screen, 'subject_kind', v_pick.subject_kind, 'subject_id', v_pick.subject_id,
+      'habit', v_pick.habit, 'hour', v_pick.hour, 'weekday', v_pick.weekday, 'night', p_night
+    )),
+    format('Suggested because you opened it on %s of the %s days you used Rahat in the last three weeks', v_pick.days, v_pick."of")
+  );
+end;
+$$;
+revoke execute on function public.habits_suggest_links(uuid, uuid, date, jsonb, jsonb) from public, anon, authenticated, service_role;
+comment on function public.habits_suggest_links(uuid, uuid, date, jsonb, jsonb) is
+  'The suggested Quick links of a member of staff after a night''s summary (decision 9): a suggestion ends once its page is pinned, is no longer a habit, or a pin needs its place; one new suggestion at most a week, into an empty place of the four, from the night''s link scores, never the register, never a page put back in the last four weeks, at three quarters of the days after two put back; nothing while an exit is in force. Called only by the habits functions.';
+
 -- ─── §3 one person's night ──────────────────────────────────────────────────
 
 -- Summarises one night for one member of staff at one school, continuing
@@ -246,6 +537,10 @@ declare
   v_shown jsonb := '{}'::jsonb;
   v_held jsonb := '{}'::jsonb;
   v_missing jsonb := '{}'::jsonb;
+  v_found_before jsonb := '[]'::jsonb;
+  v_scores_before jsonb := '{}'::jsonb;
+  v_guesses jsonb;
+  v_links jsonb;
   v_next_shown jsonb;
   v_next_held jsonb := '{}'::jsonb;
   v_next_missing jsonb := '{}'::jsonb;
@@ -271,6 +566,8 @@ begin
       from jsonb_array_elements(v_prev.habits) e;
     v_held := coalesce(v_prev.steady -> 'held', '{}'::jsonb);
     v_missing := coalesce(v_prev.steady -> 'missing', '{}'::jsonb);
+    v_found_before := coalesce(v_prev.steady -> 'found', '[]'::jsonb);
+    v_scores_before := v_prev.scores;
   end if;
 
   v_window := public.habits_window(p_user, p_school, p_night);
@@ -282,7 +579,14 @@ begin
     -- A holiday or an exam day: nothing counted, nothing changes.
     v_next_held := v_held;
     v_next_missing := v_missing;
+    v_found := v_found_before;
+    v_guesses := jsonb_build_object(
+      'prefill', public.habits_tally(v_scores_before -> 'prefill', p_night, 0, 0, 0),
+      'order', public.habits_tally(v_scores_before -> 'order', p_night, 0, 0, 0)
+    );
   else
+    -- Today's guesses score against what the rule found last night.
+    v_guesses := public.habits_guess_scores(p_user, p_school, p_night, v_found_before, v_scores_before);
     v_found := public.habits_found(p_user, p_school, v_window);
     for v_habit in select e from jsonb_array_elements(v_found) e loop
       v_key := v_habit ->> 'key';
@@ -310,6 +614,7 @@ begin
   end if;
 
   select coalesce(jsonb_agg(e.value order by e.key), '[]'::jsonb) into v_habits from jsonb_each(v_next_shown) e;
+  v_links := public.habits_link_scores(p_user, p_school, p_night, v_habits);
   insert into public.habit_summaries (school_id, user_id, summarised_on, school_days, first_seen_on, habits, scores, steady)
   values (
     p_school, p_user, p_night,
@@ -317,14 +622,16 @@ begin
     -- The record's first day, kept once the visits of that day are deleted.
     coalesce(v_prev.first_seen_on, v_first),
     v_habits,
-    jsonb_build_object('links', public.habits_link_scores(p_user, p_school, p_night, v_habits)),
-    jsonb_build_object('held', v_next_held, 'missing', v_next_missing)
+    jsonb_build_object('links', v_links) || v_guesses,
+    jsonb_build_object('held', v_next_held, 'missing', v_next_missing, 'found', v_found)
   )
   on conflict (user_id, school_id, summarised_on) do nothing;
   get diagnostics v_written = row_count;
   if v_written = 0 then
     return false;
   end if;
+
+  perform public.habits_suggest_links(p_user, p_school, p_night, v_habits, v_links);
 
   -- The night's visits, without names, for the Rahat team.
   insert into public.habit_counts as c (school_id, account_kind, month, weekday, hour, screen, visits)
@@ -345,7 +652,7 @@ end;
 $$;
 revoke execute on function public.habits_summarise(uuid, uuid, date) from public, anon, authenticated, service_role;
 comment on function public.habits_summarise(uuid, uuid, date) is
-  'Habits'' nightly summary for one member of staff at one school on one night: the habits found (habits_found), carried through the 28-night steadiness from their last summary (nothing changes on an away day), the Quick link scores, and the night''s visits added to the no-names counts. A night already summarised is left alone. Called only by habits_nightly().';
+  'Habits'' nightly summary for one member of staff at one school on one night: the habits found (habits_found), carried through the 28-night steadiness from their last summary (nothing changes on an away day), the Quick link scores and the suggested Quick links (habits_suggest_links), the silent scores of the pre-fill and the tie-break (habits_guess_scores), and the night''s visits added to the no-names counts. A night already summarised is left alone. Called only by habits_nightly().';
 
 -- ─── §4 the clock's call ────────────────────────────────────────────────────
 

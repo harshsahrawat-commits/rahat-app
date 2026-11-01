@@ -5440,6 +5440,11 @@ export type Database = {
       // Called only inside the habits functions (no grant to anyone).
       habits_found: { Args: { p_school: string; p_user: string; p_window: string[] }; Returns: Json }
       // Called only inside the habits functions (no grant to anyone).
+      habits_guess_scores: {
+        Args: { p_found: Json; p_night: string; p_school: string; p_scores: Json; p_user: string }
+        Returns: Json
+      }
+      // Called only inside the habits functions (no grant to anyone).
       habits_key_check: { Args: { p_key: string }; Returns: undefined }
       // Called only inside the habits functions (no grant to anyone).
       habits_link_scores: {
@@ -5477,7 +5482,17 @@ export type Database = {
       // Called only inside the habits functions (no grant to anyone).
       habits_subject_check: { Args: { p_id: string; p_kind: string; s: string }; Returns: undefined }
       // Called only inside the habits functions (no grant to anyone).
+      habits_suggest_links: {
+        Args: { p_habits: Json; p_links: Json; p_night: string; p_school: string; p_user: string }
+        Returns: undefined
+      }
+      // Called only inside the habits functions (no grant to anyone).
       habits_summarise: { Args: { p_night: string; p_school: string; p_user: string }; Returns: boolean }
+      // Called only inside the habits functions (no grant to anyone).
+      habits_tally: {
+        Args: { p_night: string; p_occasions: number; p_recency: number; p_right: number; p_score: Json }
+        Returns: Json
+      }
       // Called only inside the habits functions (no grant to anyone).
       habits_window: { Args: { p_night: string; p_school: string; p_user: string }; Returns: string[] }
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }

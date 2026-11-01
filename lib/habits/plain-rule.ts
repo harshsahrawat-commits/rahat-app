@@ -18,7 +18,9 @@
 //     away weeks that count for neither (the habits brief, "Taken without
 //     asking", 31 October 2026).
 // "Forget this" and the scoring of the Quick links are the nightly summary's
-// alone, and are checked on the database in the same test file.
+// alone, and are checked on the database in the same test file. The silent
+// scores of the pre-fill and the tie-break are written here too
+// (prefillNight, orderNight), and the database is held to them night by night.
 
 import type { SimVisit } from "./simulated-year";
 
@@ -135,4 +137,90 @@ export function stepNight(state: NightState, found: FoundHabit[], away: boolean)
     else next.missingFor.set(key, missing);
   }
   return next;
+}
+
+/** The register: the screen the pre-fill guesses a Section for. */
+export const REGISTER_SCREEN = "/sections/[sectionId]/attendance";
+
+const keyOf = (screen: string, subjectId: string | null) => `${screen}|${subjectId ?? "-"}`;
+const byTimeThenId = (a: SimVisit, b: SimVisit) => a.at.localeCompare(b.at) || (a.subjectId ?? "").localeCompare(b.subjectId ?? "");
+
+/**
+ * One day's occasion for the pre-fill by habit, as habits_guess_scores()
+ * counts it, or null when there is none. `found` is what the plain rule found
+ * the night before. The Sections whose register the person opens every day
+ * are their own Class's, waiting for them, and out of it; the guess is the
+ * Section their habit for the day's weekday leads to (most days, then the
+ * earliest hour); an occasion is a day with a guess on which they opened
+ * another Section's register, right when the first such was the guess, and
+ * right for plain recency when it was the last such before the day.
+ */
+export function prefillNight(found: FoundHabit[], visits: SimVisit[], night: string): { right: number; recency: number } | null {
+  const own = new Set(found.filter((h) => h.screen === REGISTER_SCREEN && h.subjectId && h.weekday === null).map((h) => h.subjectId!));
+  const weekday = indiaParts(`${night}T12:00:00+05:30`).weekday;
+  const guess = found
+    .filter((h) => h.screen === REGISTER_SCREEN && h.subjectId && h.weekday === weekday && !own.has(h.subjectId))
+    .sort((a, b) => b.days - a.days || a.hour - b.hour || a.subjectId!.localeCompare(b.subjectId!))[0]?.subjectId;
+  if (!guess) return null;
+  const others = visits.filter((v) => v.screen === REGISTER_SCREEN && v.subjectId && !own.has(v.subjectId));
+  const today = others.filter((v) => indiaParts(v.at).date === night).sort(byTimeThenId)[0];
+  if (!today) return null;
+  const before = others
+    .filter((v) => indiaParts(v.at).date < night)
+    .sort((a, b) => b.at.localeCompare(a.at) || (a.subjectId ?? "").localeCompare(b.subjectId ?? ""))[0];
+  return { right: today.subjectId === guess ? 1 : 0, recency: today.subjectId === before?.subjectId ? 1 : 0 };
+}
+
+/**
+ * One day's occasions for the tie-break in "Waiting for you", as
+ * habits_guess_scores() counts them. Each page the person usually opens on
+ * the day's weekday, at its earliest usual hour; every two of them opened
+ * that day at different usual hours are an occasion, right when the earlier
+ * usual hour was opened first, and right for plain recency when the page
+ * opened most recently before the day was. A tie in time is right for
+ * neither; plain recency has no guess when neither page was opened before, or
+ * both at the same moment.
+ */
+export function orderNight(found: FoundHabit[], visits: SimVisit[], night: string): { occasions: number; right: number; recency: number } {
+  const weekday = indiaParts(`${night}T12:00:00+05:30`).weekday;
+  const hourOf = new Map<string, number>();
+  for (const h of found) {
+    if (h.weekday !== null && h.weekday !== weekday) continue;
+    const k = keyOf(h.screen, h.subjectId);
+    hourOf.set(k, Math.min(hourOf.get(k) ?? 24, h.hour));
+  }
+  const today = new Map<string, string>();
+  const before = new Map<string, string>();
+  for (const v of visits) {
+    const k = keyOf(v.screen, v.subjectId);
+    if (!hourOf.has(k)) continue;
+    const date = indiaParts(v.at).date;
+    if (date === night) {
+      if (!today.has(k) || v.at < today.get(k)!) today.set(k, v.at);
+    } else if (date < night) {
+      if (!before.has(k) || v.at > before.get(k)!) before.set(k, v.at);
+    }
+  }
+  const opened = [...today.keys()];
+  let occasions = 0;
+  let right = 0;
+  let recency = 0;
+  for (let i = 0; i < opened.length; i += 1) {
+    for (let j = i + 1; j < opened.length; j += 1) {
+      const a = opened[i]!;
+      const b = opened[j]!;
+      const ha = hourOf.get(a)!;
+      const hb = hourOf.get(b)!;
+      if (ha === hb) continue;
+      occasions += 1;
+      const ta = today.get(a)!;
+      const tb = today.get(b)!;
+      if (ta === tb) continue;
+      if (ha < hb === ta < tb) right += 1;
+      const la = before.get(a) ?? "";
+      const lb = before.get(b) ?? "";
+      if (la !== lb && la > lb === ta < tb) recency += 1;
+    }
+  }
+  return { occasions, right, recency };
 }

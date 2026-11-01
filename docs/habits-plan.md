@@ -72,6 +72,20 @@ every write first (`20261101090000`), the nightly summary's function with the
 pull request that uses it. Where a line below still speaks of "the home lead"
 or "the lead block", read the suggested Quick link and the tie-break.
 
+**Settled while building, 1 November 2026** (habits pull request 3, the
+nightly summary). "Not already waiting" is read as: the register is never a
+suggested Quick link, since a Class teacher's own waits in "Waiting for you"
+every morning and any other is a choice in "Take attendance for another
+class", which the pre-fill by habit serves; a person may still pin one. The
+silent scores of the pre-fill and the tie-break guess from the habits the
+plain rule found the night before, ahead of the four steady weeks, so a
+weekday habit can gather its 20 occasions within a term; either guess still
+shows only once its habit is shown. The pre-fill beats the last choice only
+for someone whose Section depends on the day; for someone who covers the same
+Section every week the last choice already opens on it, so the pre-fill stays
+off for them, as decision 8 asks. The simulated school year's weekday teacher
+therefore covers 7-C on Tuesdays and 6-B on Thursdays.
+
 ## 1. What this is for a school in daily use
 
 A good staff room knows its people without being told. The Class teacher of
