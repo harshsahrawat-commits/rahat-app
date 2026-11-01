@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-10-31 at b095750
+verified: 2026-11-01 at ada2c23
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -37,7 +37,8 @@ migration `20261031200000` (`app/api/clock/route.ts`, `lib/memory/clock.ts`,
 `docs/operations.md`, "Rahat's clock"): each hour it sends the copies still
 waiting and, on the seventh day after a member of staff's last day, removes
 their diary and its Supermemory space; `clock_last_run()` is there for the
-admin's set-up gap, which is still to build. Nothing on screen yet. Supermemory
+admin's set-up gap, which is still to build. Then the gate's code (section 3,
+`npm run memory:gate`), written and not yet run. Nothing on screen yet. Supermemory
 reports no credit balance, so the clock notices a 402 but cannot warn before
 it (#452); a parent's diary after their children leave is an open question
 (#453).
@@ -207,7 +208,8 @@ call names its namespace first (`client.add(namespace, { content, id, date,
 metadata })`, `client.search(namespace, { query, filter })`,
 `client.list(namespace, "documents")`, `client.documents.delete(namespace, {
 ids })`); a caller's own document id replaces `customId`, and adding again
-with the same id appends to that document; metadata values are text, numbers,
+with the same id appends to that document, while `client.documents.update(namespace,
+id, { content })` replaces its words; metadata values are text, numbers,
 true or false, or lists of text; deleting a document "permanently" removes it
 "and their derived knowledge"; a namespace or id is at most 100 letters,
 digits, '-', '_' or '.'; and the SDK falls back to `SUPERMEMORY_API_KEY` when
@@ -247,6 +249,51 @@ entries for twenty NextGen staff and twenty parents, about real NextGen
 children, spread across a session with corrections and closures. It is not part
 of the NextGen package. The test needs a product Supermemory key, placed by the
 owner in the local environment.
+
+**How it runs** (built and first run 1 November 2026). The fixture is
+`lib/memory/gate/fixture.ts`: 2,000 diary entries and 500 notes on record,
+then 200 corrections, 100 closures and 100 deletions, the same every run
+(seed `memory-gate-v1`); the thirty facts the questions ask about are each
+written once and never changed. The run is `lib/memory/gate.live.test.ts`,
+skipped unless asked for: on the Mac, with NextGen's stack running and
+`SUPERMEMORY_PRODUCT_KEY` in `.env.local`, `npm run memory:gate`. It signs in
+the test bank's people (`scripts/nextgen/people.json`) and enough more from
+NextGen's register to make twenty staff and twenty parents
+(`memory-gate.staff-NN@nextgen.test`, `memory-gate.parent-NN@nextgen.test`).
+It writes as each of them through memory's operations, as the app does, and
+times the reads as the database runs them (`EXPLAIN ANALYZE`, as the person).
+It scores each question by re-reading Supermemory's hits through the rows'
+rules, as the screens will (`lib/memory/gate/score.ts`). It writes the report,
+each line against its pass mark, beside the stack folder
+(`memory-gate-report-<date>.md`). Then it removes its rows and spaces, unless
+`MEMORY_GATE_KEEP=1`. It is a test of its own rather than a bank
+(`docs/test-bank-format.md`): a bank compares what a person reads, and the gate
+also times things and talks to Supermemory. Three lines are reported from
+elsewhere. "Since you last looked" is timed with the home page's pull request,
+which builds its reads. The tenant-isolation suite is CI's RLS integration
+check. Supermemory from Vercel's Mumbai region needs a deployed probe. "No
+visible delay" is read as a save under 200 ms at the median.
+`npm run memory:gate:reads` runs the people, the rows and the reads alone,
+with no copy and no call to Supermemory, in minutes; with
+`MEMORY_GATE_TRY_SQL=<file>` it also times each read with a candidate
+migration applied inside the read's own transaction, rolled back, so the
+stack never changes.
+
+**The first run** (1 November 2026, on the Mac, 62 minutes): 30 of 30
+questions answered, before and after the questions' spaces were deleted and
+rebuilt from the rows; a save at 18 ms at the median; the save and every read
+kept working with no key, no credit and Supermemory down; rows and copy equal
+after the re-index; nothing found again after a delete. Three reads missed
+100 ms for a member of staff who reaches every child: "My memory" (about
+150 ms) and a child's story by date (about 360 ms), because the database
+worked out the reader's reach (`children_in_scope`, about 50 ms at NextGen's
+size) three and seven times instead of once. Migration
+`20261101140000_memory_reads_once.sql` makes it once. Two findings for the
+screens: a version sent again to Supermemory with the same id is added to the
+old words, not put in their place, so a version sent before (a closed entry, a
+commitment marked done) now replaces its document's words through Supermemory's
+update, and the gate's next run checks that against Supermemory itself; and
+the re-index command rebuilds about 57 copies a minute, one at a time.
 
 ## 4. Build order (a dependency order, no dates)
 
