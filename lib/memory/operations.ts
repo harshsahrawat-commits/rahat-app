@@ -19,8 +19,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
-import { createSupermemoryCopy, documentFor, namespaceFor, productKey, sharedNamespace } from "./copy.mjs";
-import type { MemoryCopy, MemoryRow, MemoryTable } from "./copy.mjs";
+import { createSupermemoryCopy, diaryNamespace, documentFor, namespaceFor, productKey, sharedNamespace } from "./copy.mjs";
+import type { CopyHit, MemoryCopy, MemoryRow, MemoryTable } from "./copy.mjs";
+import { likeness, relatedFrom } from "./related";
 
 export type { MemoryCopy, MemoryTable } from "./copy.mjs";
 
@@ -275,6 +276,122 @@ export async function childTimeline(db: Db, schoolId: string, studentId: string)
 /** Where a child was on a day: their Section and its Class teacher. */
 export async function placeAsOf(db: Db, schoolId: string, studentId: string, on: string) {
   return readData(await db.rpc("place_as_of", { s: schoolId, p_student: studentId, p_on: on }))?.[0] ?? null;
+}
+
+// ─── Searching by meaning (the memory plan, pull request 8) ────────────────
+// Supermemory answers which versions are alike; nothing it answers shows
+// unless the reader's own read returned that row (lib/memory/related.ts).
+// With no key, out of credit, down or slow, a search answers null and the
+// screen goes back to matching the words itself.
+
+/** How many versions one search asks for. */
+const SEARCH_LIMIT = 30;
+/** How alike an entry must be to count as related (0 to 1; Supermemory's v5 default is 0.3, broad). */
+const RELATED_THRESHOLD = 0.5;
+/** How long a page waits for Supermemory before it does without. */
+const SEARCH_WAIT_MS = 3000;
+
+function inTime<T>(work: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), SEARCH_WAIT_MS);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * What Supermemory finds for the words among the person's own diary on the
+ * staff side and the notes they put on the record; null when it cannot say.
+ */
+export async function searchOwnMemory(
+  copy: MemoryCopy | null,
+  who: { schoolId: string; userId: string; staffId: string },
+  words: string,
+): Promise<CopyHit[] | null> {
+  if (!copy || words.trim() === "") return null;
+  const [diary, record] = await inTime(
+    Promise.all([
+      copy.search(diaryNamespace(who.schoolId, "staff", who.userId), words, { limit: SEARCH_LIMIT }),
+      copy.search(sharedNamespace(who.schoolId), words, { writerStaffId: who.staffId, limit: SEARCH_LIMIT }),
+    ]),
+  ).then((answer) => answer ?? [null, null]);
+  if (diary === null || record === null) return null;
+  return [...diary, ...record];
+}
+
+/** A row "Related" may show, in the shape the note views read. */
+export type RelatedRow = {
+  entry_id: string;
+  chain_id: string;
+  on_record: boolean;
+  mine: boolean;
+  kind: string;
+  body: string;
+  about_on: string;
+  until_on: string | null;
+  due_on: string | null;
+  done_at: string | null;
+  noted_at: string;
+  corrected: boolean;
+  writer_name: string | null;
+};
+
+/**
+ * The entries related to one of the person's own on the staff side, the
+ * closest first: for an entry about a child, from what the reader may see
+ * about that child (memory_about: their own diary and the notes on record);
+ * about an application, from its notes (application_notes); otherwise from
+ * their own diary. Null when Supermemory cannot say; empty when the entry is
+ * not one this reader may see.
+ */
+export async function findRelated(
+  db: Db,
+  copy: MemoryCopy | null,
+  who: { schoolId: string; userId: string },
+  entry: { id: string; onRecord: boolean },
+): Promise<RelatedRow[] | null> {
+  if (!copy) return null;
+  const read = entry.onRecord
+    ? await db.from("record_notes").select("chain_id, body, student_id, application_id").eq("school_id", who.schoolId).eq("id", entry.id).is("replaced_at", null).maybeSingle()
+    : await db.from("personal_memory").select("chain_id, body, student_id, application_id").eq("school_id", who.schoolId).eq("side", "staff").eq("id", entry.id).is("replaced_at", null).maybeSingle();
+  const self = readData(read);
+  if (!self) return [];
+  const query = self.body.slice(0, 500);
+  const narrow = self.student_id ? { studentId: self.student_id } : self.application_id ? { applicationId: self.application_id } : {};
+  const searches = Promise.all([
+    copy.search(diaryNamespace(who.schoolId, "staff", who.userId), query, { ...narrow, limit: SEARCH_LIMIT, threshold: RELATED_THRESHOLD }),
+    self.student_id || self.application_id
+      ? copy.search(sharedNamespace(who.schoolId), query, { ...narrow, limit: SEARCH_LIMIT, threshold: RELATED_THRESHOLD })
+      : Promise.resolve([] as CopyHit[]),
+  ]);
+  const [hits, candidates] = await Promise.all([
+    inTime(searches),
+    self.student_id
+      ? aboutChild(db, who.schoolId, self.student_id)
+      : self.application_id
+        ? notesOnApplication(db, who.schoolId, self.application_id)
+        : listMyMemory(db, who.schoolId, "staff").then((rows) =>
+            rows
+              .filter((r) => !r.child_masked)
+              .map((r) => ({
+                entry_id: r.entry_id,
+                chain_id: r.chain_id,
+                on_record: false,
+                mine: true,
+                kind: r.kind,
+                body: r.body,
+                about_on: r.about_on,
+                until_on: r.until_on,
+                due_on: r.due_on,
+                done_at: r.done_at,
+                noted_at: r.noted_at,
+                corrected: r.corrected,
+                writer_name: null,
+              })),
+          ),
+  ]);
+  if (!hits || hits[0] === null || hits[1] === null) return null;
+  return relatedFrom(candidates as RelatedRow[], likeness(hits[0], hits[1]), { chainId: self.chain_id });
 }
 
 // ─── The copy ───────────────────────────────────────────────────────────────

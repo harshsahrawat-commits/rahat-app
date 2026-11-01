@@ -11,6 +11,9 @@
  * - the school's admin removes a note on record (decision 3); its writer
  *   only closes it, because colleagues relied on it.
  *
+ * On My memory a note can also show the notes related to it ("Related",
+ * ./RelatedNotes.tsx).
+ *
  * The database checks each of these again; a refusal arrives in words. The
  * page shows the change once the action has made it (the action revalidates
  * the school's pages); a redraw stuck in Next.js 15.5 is nudged (#252).
@@ -32,6 +35,7 @@ import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { MEMORY_MAX } from "@/lib/memory/limits";
 import { NOTES_COPY } from "./copy";
 import type { NoteView } from "./note-views";
+import RelatedNotes from "./RelatedNotes";
 
 const COPY = NOTES_COPY;
 
@@ -45,11 +49,13 @@ type Props = {
   isAdmin: boolean;
   /** Today in India, as YYYY-MM-DD: the day "No longer true" starts. */
   today: string;
+  /** On My memory, while Rahat has its Supermemory key: a "Related" button under the note (./RelatedNotes.tsx). */
+  related?: boolean;
 };
 
 type Done = { ok: true } | { ok: false; error: string };
 
-export default function NoteItem({ slug, note, isAdmin, today, heading, readers }: Props) {
+export default function NoteItem({ slug, note, isAdmin, today, heading, readers, related = false }: Props) {
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(note.body);
@@ -198,6 +204,7 @@ export default function NoteItem({ slug, note, isAdmin, today, heading, readers 
               onConfirm={() => run(() => removeNoteOnRecord(slug, note.entryId))}
             />
           ) : null}
+          {related && note.mine && !note.closed ? <RelatedNotes slug={slug} entryId={note.entryId} onRecord={note.onRecord} /> : null}
         </div>
       ) : null}
       {!editing ? <FormMessage error={error} /> : null}

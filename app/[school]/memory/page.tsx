@@ -17,6 +17,7 @@ import {
   PAGE_SIZE,
   preferences,
   readFilter,
+  searchItems,
   searchPool,
   type DiaryRow,
   type MemoryFilter,
@@ -24,7 +25,7 @@ import {
   type OwnRecordRow,
 } from "@/components/memory/my-memory";
 import { todayInIndia } from "@/lib/attendance/register";
-import { listMyMemory } from "@/lib/memory/operations";
+import { listMyMemory, memoryCopy, searchOwnMemory } from "@/lib/memory/operations";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isAdminRole } from "@/lib/roles";
 import { sectionLabel } from "@/lib/school/labels";
@@ -49,13 +50,17 @@ import MemoryFilterForm from "./MemoryFilterForm";
 // "How I like to work" (components/memory/my-memory.ts, memoryCards). A
 // child's card leads to the child's page; any other card opens its whole
 // list here (?about=), where Correct, No longer true, Done and Delete work
-// as on a child's page. Words to find (?q=) show what holds them as one list.
+// as on a child's page. Words to find (?q=) show what holds them as one
+// list: looked for by meaning in Supermemory, and "Related" under a note
+// finds the notes like it (pull request 8); with no key, or Supermemory
+// down, the words are matched here and "Related" is not offered.
 //
 // Every read is the database's own: my_memory_list answers only the
 // person's own diary while they are on the school's staff, and the row rule
 // on record_notes only the notes about children and applications they still
-// reach (migration 20261031120000). The [school] layout above has already
-// turned away anyone not of the school.
+// reach (migration 20261031120000). Supermemory only says which of those
+// rows are alike (lib/memory/related.ts). The [school] layout above has
+// already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${COPY.title} — Rahat` };
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
@@ -83,7 +88,10 @@ export default async function MyMemoryPage({
   } = await supabase.auth.getUser();
   if (!user) notFound();
 
-  const [settings, diaryRows, recordRows, classSections] = await Promise.all([
+  // The words are looked for by meaning in Supermemory (pull request 8)
+  // alongside the reads; null, and the plain match, when it cannot answer.
+  const copy = memoryCopy();
+  const [settings, diaryRows, recordRows, classSections, hits] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     listMyMemory(supabase, schoolId, "staff"),
     supabase
@@ -94,6 +102,7 @@ export default async function MyMemoryPage({
       .is("replaced_at", null)
       .order("noted_at", { ascending: false }),
     readMyClassSections(actor),
+    filter.words ? searchOwnMemory(copy, { schoolId, userId: user.id, staffId: actor.staffId }, filter.words) : Promise.resolve(null),
   ]);
   const terms = termsFor(settings);
 
@@ -142,7 +151,7 @@ export default async function MyMemoryPage({
   const items = memoryItems(diary, record, terms.Section);
   const ways = preferences(diary, terms.Section);
   // A search reaches the preferences too; the cards keep them on their own card.
-  const kept = filterItems(mode === "search" ? searchPool(items, ways) : items, filter);
+  const { items: kept, way } = searchItems(mode === "search" ? searchPool(items, ways) : items, filter, hits);
   const promises = comingUp(diary, today);
   const isAdmin = isAdminRole(actor.role);
   const filtered = filter.words !== "" || filter.about !== "" || filter.closed;
@@ -245,7 +254,7 @@ export default async function MyMemoryPage({
               </h2>
               <p className="mt-1 text-[15px] leading-[1.5] text-muted">{COPY.howIWorkLead}</p>
               <div className="mt-4 grid items-start gap-12 xl:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
-                <CardList slug={school} items={ways.current} closed={ways.closed} isAdmin={isAdmin} today={today} empty={COPY.howIWorkNone} />
+                <CardList slug={school} items={ways.current} closed={ways.closed} isAdmin={isAdmin} today={today} empty={COPY.howIWorkNone} related={false} />
                 <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
                   <PreferenceBox slug={school} today={today} />
                 </div>
@@ -265,6 +274,7 @@ export default async function MyMemoryPage({
                   today={today}
                   empty={focusHeading ? CARD_COPY.nothingHere : ""}
                   more={{ base, filter }}
+                  related={copy !== null}
                 />
               </div>
             </>
@@ -278,17 +288,28 @@ export default async function MyMemoryPage({
           {kept.length > 0 ? (
             <>
               <p className="mt-3 text-[15px] text-muted" role="status">
-                {COPY.shown(Math.min(filter.shown, kept.length), kept.length)}
+                {way === "meaning"
+                  ? COPY.found(Math.min(filter.shown, kept.length), kept.length)
+                  : COPY.shown(Math.min(filter.shown, kept.length), kept.length)}
               </p>
               <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
                 {kept.slice(0, filter.shown).map((item) => (
-                  <NoteItem key={item.view.entryId} slug={school} note={item.view} isAdmin={isAdmin} today={today} heading={item.heading} readers={item.readers} />
+                  <NoteItem
+                    key={item.view.entryId}
+                    slug={school}
+                    note={item.view}
+                    isAdmin={isAdmin}
+                    today={today}
+                    heading={item.heading}
+                    readers={item.readers}
+                    related={copy !== null && item.card !== "ways"}
+                  />
                 ))}
               </ul>
               {kept.length > filter.shown ? (
                 <p className="mt-4">
                   <a href={`${filterHref(base, { ...filter, shown: filter.shown + PAGE_SIZE })}#your-notes`} className={LINK}>
-                    {COPY.showOlder}
+                    {way === "meaning" ? COPY.showMore : COPY.showOlder}
                   </a>
                 </p>
               ) : null}
@@ -316,6 +337,7 @@ function CardList({
   today,
   empty,
   more,
+  related,
 }: {
   slug: string;
   items: readonly MemoryItem[];
@@ -325,6 +347,8 @@ function CardList({
   empty: string;
   /** For a list that can be long: where "Show older" leads. */
   more?: { base: string; filter: MemoryFilter };
+  /** While Rahat has its Supermemory key: "Related" under each of the person's own notes still true. */
+  related: boolean;
 }) {
   const shownAll = more?.filter.closed ?? false;
   const list = shownAll ? [...items, ...closed].sort((a, b) => (a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : 0)) : items;
@@ -334,7 +358,7 @@ function CardList({
       {list.length > 0 ? (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {list.slice(0, limit).map((item) => (
-            <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} />
+            <NoteItem key={item.view.entryId} slug={slug} note={item.view} isAdmin={isAdmin} today={today} readers={item.readers} related={related} />
           ))}
         </ul>
       ) : empty ? (

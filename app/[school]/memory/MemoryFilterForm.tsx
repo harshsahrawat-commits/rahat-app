@@ -4,8 +4,8 @@
  * plain form that puts its choices in the address (?q=&closed=1), so it
  * works without the browser running anything and a search can be kept as a
  * link; the page reads it (components/memory/my-memory.ts, readFilter).
- * "Clear" goes back to every card. Search through Supermemory comes later
- * (pull request 8).
+ * "Clear" goes back to every card. The page looks for the words by meaning
+ * in Supermemory (pull request 8), or matches them itself when it cannot.
  */
 
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";

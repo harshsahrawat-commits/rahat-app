@@ -20,14 +20,18 @@
  *
  * The filter (the words, the card, and whether to show what is no longer
  * true) travels in the address, so it works without the browser running
- * anything. Search through Supermemory comes later (pull request 8); until
- * then the words are matched in the person's own entries.
+ * anything. The words are looked for by meaning through Supermemory (pull
+ * request 8; searchItems): what it finds alike comes first, the closest
+ * first, then any other entry holding the words. When Supermemory cannot
+ * answer, the words are matched in the person's own entries alone.
  *
  * Kept out of the page so a test can read it: vitest here cannot render a
  * component.
  */
 
 import { todayInIndia } from "@/lib/attendance/register";
+import type { CopyHit } from "@/lib/memory/copy.mjs";
+import { likeness } from "@/lib/memory/related";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { addText, cardEntries, CARD_SHOWN, openText, type CardEntry, type MemoryCard } from "./cards";
 import { CARD_COPY, MY_MEMORY_COPY } from "./copy";
@@ -243,6 +247,29 @@ export function filterItems(items: readonly MemoryItem[], f: MemoryFilter): Memo
     const text = `${item.view.body} ${item.heading}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
+}
+
+/** How the words were looked for: by meaning through Supermemory, or matched in the person's own entries. */
+export type SearchWay = "meaning" | "words";
+
+/**
+ * The items a filter keeps once its words are looked for by meaning. `hits`
+ * is what Supermemory found alike (lib/memory/operations.ts,
+ * searchOwnMemory), or null when it could not answer. Only the person's own
+ * items can show: a hit that is not one of them is dropped. The entries found
+ * alike come first, the closest first; then any other entry holding the
+ * words, newest first, so one not yet copied to Supermemory is still found.
+ * Without hits, or without words, it is the plain filter.
+ */
+export function searchItems(items: readonly MemoryItem[], f: MemoryFilter, hits: readonly CopyHit[] | null): { items: MemoryItem[]; way: SearchWay } {
+  if (f.words === "" || hits === null) return { items: filterItems(items, f), way: "words" };
+  const alike = likeness(hits);
+  const rest = filterItems(items, { ...f, words: "" });
+  const found = rest
+    .filter((i) => alike.has(i.view.entryId))
+    .sort((a, b) => alike.get(b.view.entryId)! - alike.get(a.view.entryId)! || (a.notedAt < b.notedAt ? 1 : a.notedAt > b.notedAt ? -1 : 0));
+  const matched = filterItems(items, f).filter((i) => !alike.has(i.view.entryId));
+  return { items: [...found, ...matched], way: "meaning" };
 }
 
 /** What the page shows: every card, one card's whole list (?about=), or what the words found (?q=). */
