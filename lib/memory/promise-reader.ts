@@ -1,11 +1,11 @@
 /**
- * Rahat picking up a promise from a saved note (docs/memory-plan.md, pull
- * request 9; the owner's answer of 30 October 2026): when a member of staff
- * saves a note that says they will do something by a day ("I'll call Riya's
- * mother on Friday"), Rahat puts that promise on their own list of promises
- * and in "Waiting for you", marked as Rahat's, with "Not a promise" to take it
- * off. This module reads one note and answers whether it holds such a promise:
- * its words, copied from the note as written, and the day it is due.
+ * Rahat picking up a promise from a saved note (docs/memory.md, section 4; the
+ * plan's pull request 9; the owner's answer of 30 October 2026): when a member
+ * of staff saves a note that says they will do something by a day ("I'll call
+ * Riya's mother on Friday"), Rahat puts that promise on their own list of
+ * promises and in "Waiting for you", marked as Rahat's, with "Not a promise" to
+ * take it off. This module reads one note and answers whether it holds such a
+ * promise: its words, copied from the note as written, and the day it is due.
  *
  * JUDGEMENTS FROM JEV, DECISIONS IN CODE (TypeSafe's skill, version 0.6.2,
  * which the owner asked to be used on 31 October 2026).

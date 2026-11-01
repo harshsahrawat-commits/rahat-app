@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Memory on the staff side (docs/memory-plan.md; step 3 of docs/build-plan.md):
+ * Memory on the staff side (docs/memory.md; step 3 of docs/build-plan.md):
  * a member of staff keeps their own diary at the school (notes, preferences
  * and promises with a date), writes notes on record about a child or an
  * application, corrects and closes what they wrote, and deletes their own

@@ -1,5 +1,5 @@
 /**
- * Memory's gate fixture (docs/memory-plan.md, section 3): the made-up diary
+ * Memory's gate fixture (docs/memory.md, section 5): the made-up diary
  * entries and notes on record the gate writes into NextGen's own local stack,
  * the corrections, closures and deletions that follow, and the thirty
  * questions with known answers it then asks of Supermemory.
@@ -23,7 +23,7 @@ import type { MemoryKind, MemorySide, MemoryTable } from "@/lib/memory/operation
 
 export const GATE_SEED = "memory-gate-v1";
 
-/** The plan's sizes (docs/memory-plan.md, section 3). */
+/** The gate's sizes (docs/memory.md, section 5). */
 export const GATE_SIZE = { diary: 2000, shared: 500, corrections: 200, closures: 100, deletions: 100 } as const;
 
 /** A person the gate signs in as, and the children they reach today. */

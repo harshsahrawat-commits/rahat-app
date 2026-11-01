@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the five capability plans together, lists eve
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-01 at 891910b
+verified: 2026-11-01 at 4f28852
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -11,7 +11,7 @@ Agreed with the owner on 25 October 2026, eleven sub-points one at a time,
 after a fresh read of the five capability plans against `main` at `6340e86`.
 It puts together:
 
-1. [Memory](memory-plan.md): persistent, dated memory for every person.
+1. [Memory](memory.md): persistent, dated memory for every person (built).
 2. [The Rahat bar](agent-plan.md): each person asks Rahat in ordinary words
    (planned as "an agent for every user").
 3. [Requests](communication-plan.md): one person's Rahat carrying a message to
@@ -26,7 +26,7 @@ what they share, what the everyday school work under them is, what changed on
 a capability's decision, that plan file changed in the same pull request
 (section 9).
 
-**Most of this is not built yet.** Step 0 is done, and so is step 1, group 1's flows, apart from switching JEV on for notices (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader, and step 3, memory, are under way (sections 4.3 and 4.4).
+**Most of this is not built yet.** Step 0 is done, and so is step 1, group 1's flows, apart from switching JEV on for notices (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader, is under way (section 4.4); step 3, memory, is built (1 November 2026, [its document](memory.md)).
 
 ## 1. The picture
 
@@ -132,8 +132,8 @@ the parents' Remarks on each child's page (`app/[school]/remarks/`,
 | 6 | Notices | One tick, "Send notices to parents", whose reach follows responsibility: the whole school for the Principal kind (the Vice Principal included) and the office; a group for whoever is responsible for it (an in-charge's Classes, a Class teacher's Section, a subject teacher's teaching group, a club or house in-charge once those exist); one child's parents for anyone whose work reaches the child. The audience is a group Rahat records, with members and dates, never a hand-typed list. An "Ask for a reply" switch turns a one-child notice into a request. Staff receive notices too, with no tick, along the 19 October 2026 lines; school-wide parent notices also show to staff in "What's happening in school", which each person can hide; a notice is never edited, only withdrawn (the owner, 29 October 2026). Built so far, the database (migration `20261029180000`): the tick on the Principal, Teacher and Office kinds; the notices and who each reached, fixed at sending; who may write to whom (`notice_audiences()`), and how many a choice reaches before Send; sending, withdrawing, Done and the family's reply; JEV's level, recorded only by Rahat's server. Then writing and sending (`app/[school]/notices/`): Notices in the side menu for whoever may write one, "Write a notice" with how many a choice reaches today, the sender's own list, and each notice's page with Withdraw and "Withdraw and correct". Then staff receiving (`lib/notices/staff-items.ts`): a notice that needs them in "Waiting for you" and the bell until Done or "I know" on its page, entering the bell its days of work before the deadline; one for information in "For your information"; and "What's happening in school" on the staff home, with what the whole school's parents were told and who joins and who leaves the staff, and its Hide switch. Then parents receiving (`lib/notices/parent-items.ts`): a notice sent to one or more of the family's children is one item for the family, on each of those children's pages, on the family page and in the bell, until a parent presses Done or "I know" on its page (`/parent/notices/[noticeId]`), which counts for every child it reached and for the other parent too; one for information in "For your information" for 30 days (`/api/parent/notices/[noticeId]`). A "Notices" row in the parent's side menu opens every notice the family received in the last year, newest first, marked "Urgent", "Needs you" or "Withdrawn" (`/parent/notices`, `/api/parent/notices`; #448, the owner's choice (a), 31 October 2026). Then asking for a reply: "Ask for a reply" on a notice to one child's parents, a box on the parent's notice page (`/api/parent/notices/[noticeId]/reply`) whose first reply counts for the family and marks it done, replies closing seven days after sending or on the deadline when later, and the reply on the sender's page and in their "For your information", or that replies closed with none | `school-architecture.md`, `communication-plan.md` |
 | 6a | Notifications | Every notice and waiting item is a notification. One bell, beside the Rahat name in the side menu, staff and parent side, holds the same list as the home page's "Waiting for you", each item dated; its count also shows before the browser tab's title ("(2) Rahat"). The count holds an item once its start-by day has come: its deadline less the time the job takes, for now the same for every item, so today plus the next two days (due Thursday counts from Tuesday), school days once the session has a calendar (due Monday counts from Thursday when Saturday is off); an undated item a person sent counts from the day it arrived, and its card says how long it has waited ("Asked 3 days ago"); an urgent item always counts (the owner, 26 and 27 October 2026). How long a job takes comes later: an optional "About how many days does this take?" on a notice, then Rahat's own estimate (#398). Three levels: Urgent (a small deep-red dot and the word "Urgent", pinned on top), Due soon (the date bold in wine, with a clock and words), the rest (the date in grey); no amber (the owner, 27 October 2026). Built: the staff bell, its panel and its count, with today's register, the admissions work and the admin's set-up gaps; and the parent's bell, with each child marked absent today. JEV decides the level from the start, from the notice's summary, sender, date, deadline and the sender's own "Urgent" tick; a low-confidence answer falls back to For information; each notice is scored once, when it is sent | `rahat-product-architecture.md`, `communication-plan.md` |
 | 7 | Delivery | In-app only on the web app: the bell, the home page, the child's page and the tab title. Phone notifications come with the Android and iOS apps, Urgent first; there, each day's attendance mark goes to the parent's phone as a notification banner (the owner, 29 October 2026), with no email for it now. The event emails Rahat already sends stay; they are not reminders | `communication-plan.md` |
-| 8 | When a member of staff leaves | The rules already in the plans stand (memory decision 3, the helper's never-list and away switch, requests decision 14 and their re-routing on the handover date, the habits default, documents decision 19). Added: chats with Rahat and personal skills go with the diary; scheduled tasks and the cards still waiting for the person stop and are cancelled after the last day; notices they sent stay as sent; open deadline items pass, like requests, to whoever takes the responsibility. A grace period of about seven days after the last day, in which the personal pieces (diary and its Supermemory copy, habit summary, chats, skills) are hidden from everyone and the admin can restore them, never read them, in case the leaving date was wrong; then they are removed for good | `memory-plan.md`, `habits-plan.md`, `agent-plan.md` |
-| 9 | Which Supermemory account | The existing account, now on Supermemory's Scale plan through its startup programme (about $600 of credit a month for three months), holds school memory too, kept apart so it can be split out later. Guard rails in section 4.5 | `memory-plan.md` |
+| 8 | When a member of staff leaves | The rules already in the plans stand (memory decision 3, the helper's never-list and away switch, requests decision 14 and their re-routing on the handover date, the habits default, documents decision 19). Added: chats with Rahat and personal skills go with the diary; scheduled tasks and the cards still waiting for the person stop and are cancelled after the last day; notices they sent stay as sent; open deadline items pass, like requests, to whoever takes the responsibility. A grace period of about seven days after the last day, in which the personal pieces (diary and its Supermemory copy, habit summary, chats, skills) are hidden from everyone and the admin can restore them, never read them, in case the leaving date was wrong; then they are removed for good | `memory.md`, `habits-plan.md`, `agent-plan.md` |
+| 9 | Which Supermemory account | The existing account, now on Supermemory's Scale plan through its startup programme (about $600 of credit a month for three months), holds school memory too, kept apart so it can be split out later. Guard rails in section 4.5 | `memory.md` |
 | 10 | Pieces built once | Seven, in section 4.2 | All five |
 | 11 | Build order and the first step | Section 6 and section 7, agreed on 26 October 2026. Claude Code runs both lanes for now; the owner decides later whether Codex takes one (section 6.1) | This file |
 
@@ -151,7 +151,7 @@ not its design.
 | --- | --- | --- |
 | The side menu | The design system's left column, collapsible, icons with their labels on hover (#272 for the drift it settles); holds "Ask Rahat", Quick links, My memory and the Workspace as they arrive | None |
 | A home page for every kind of account | One home page for every member of staff (the owner, 26 October 2026): a common foundation that Rahat fills from what the person holds, their responsibilities, their teaching and their abilities, the same in every school; the admin only assigns responsibilities (habits decision 15). Its "Your responsibilities" lists everything the person holds today ("Class teacher of 8-B", "Subject teacher, Mathematics" with the Sections taught, "In charge of the Robotics Club") so they can ask the admin to put right anything missing. With the two sections of decision 3; the bell on every page | The one waiting list and the card (section 4.2); the per-person row and its "last looked" marker |
-| Marks and tests | Enter marks for a test, Publish, Share with parents; the parent's view | The tables and rules exist (`assessments`, `marks`, `test_published`, `share_needs_publish`, `parent_child_marks`); a release history so unpublishing no longer wipes the publish and share dates (memory plan); #330's two catalogue lines become true |
+| Marks and tests | Enter marks for a test, Publish, Share with parents; the parent's view | The tables and rules exist (`assessments`, `marks`, `test_published`, `share_needs_publish`, `parent_child_marks`); a release history so unpublishing no longer wipes the publish and share dates (memory); #330's two catalogue lines become true |
 | Remarks | Every teacher writes a remark about each child they teach, the Class teacher in more detail; parents review them at the parent-teacher meeting, not as each is written; permanent once shared (`docs/school-architecture.md`, "Remarks are permanent once shared"); beside the write box, a short picture of the child to jog the teacher's memory without biasing her: the child compared with themselves, never with classmates or a brother or sister (results in the subjects she teaches them over time, attendance, her own earlier remarks, brothers' and sisters' names). No AI writes a remark (the owner, 30 October 2026) | Built 30 October 2026 (migration `20261030130000`): `remarks` with that rule enforced by `remarks_guard`; the tick "Write remarks about children" in the catalogue, held by the Principal, Teacher and Counsellor kinds since `20261030150000`; the Class teacher's share after the meeting; `parent_child_remarks` for parents; the panel's `remark_child_results` and `remark_child_siblings`. The place-in-class check (`lib/remarks/place-in-class.ts`, #96). The staff screens (`app/[school]/remarks`): Remarks in the side menu with its picker, each class's list with "18 of 32 written", the write box beside "About the child", the Class teacher's list with Share, and the Remarks part of Your Class and of a child's page. The parents' side: on each child's page every meeting's shared remarks, the newest first, each under its subject with its teacher's name (`app/parent/RemarksSection.tsx`), and a line in "For your information" when a meeting's remarks are shared ("Aarav Sharma's remarks from the parent-teacher meeting"). Next: reminders before a meeting, once the calendar brings its dates |
 | Notices | Write a notice, choose the audience from recorded groups, the "Urgent" tick, "Ask for a reply" for one child; notices on the bell, the home page and the child's page | A notices table and its audience rows; the reach-by-responsibility tick in the catalogue; the "who is responsible" lookup and the JEV connection (section 4.2) |
 | The school calendar | The session's working days, holidays and exam weeks, set by the admin (the configuration model's F1, `docs/school-configuration-model.md`). The owner's answers (30 October 2026): Rahat reads the uploaded year planner and proposes every date for the admin to check; everyone sees a "School calendar" (staff the whole school, a parent their children's Classes), only the admin edits; for a change in the next 7 days the admin is asked "Tell staff and families?"; the examination in-charge or the principal sets each exam week's "Marks due by". School set-up's Calendar, by hand, built 30 October 2026 (`app/[school]/admin/calendar/`): the school's Saturdays, a Class's own, the days that break the week, the school days of each month and Class, and the admin's "Set up the calendar" item. The planner's upload and Rahat's reading of it, built 30 October 2026: one PDF or up to three photos, read in one bounded Claude call (`lib/calendar/planner-reader.ts`), checked in code (`lib/calendar/planner.ts`) and reviewed line by line by the admin before one save | Built 30 October 2026 (migration `20261030140000`): `calendar_weeks`, `calendar_days` with `calendar_day_classes`, `calendar_files`, `calendar_announcements`, history kept by `calendar_row_guard`, written only through the admin's functions, `set_exam_marks_due` for the examination in-charge and principal, `parent_child_calendar` for parents; the day rule in `lib/calendar/days.ts`. Rahat counts school days on staff pages, built 30 October 2026: no register waits on a day the school is closed for its Class, the register names a closed day on its button, the bell's two days before a deadline are school days, a test's marks are due on its exam week's date or a week after moved off a holiday, and the calendar's days show in "What's happening in school" (`lib/calendar/days.ts`, `app/[school]/calendar-reads.ts`). The School calendar page for staff (the whole school) and for parents (their children's Classes), the parent's line on a closed day ("Today: school is closed (Diwali break)") and "Tell staff and families?" for a change in the next seven days, built 30 October 2026 (`app/[school]/calendar/`, `app/parent/(family)/calendar/`, `GET /api/parent/calendar`, `lib/calendar/announce.ts`; migration `20261030160000` gives `parent_child_calendar` each day's id, whole-school flag and Classes). Still to come: the bring-back two school days before (the clock), habits' 20 school days, the helper's quiet periods |
@@ -201,31 +201,34 @@ card from the same Block Kit blocks.
 Each plan holds its own design, gate and steps; this is the list of what each
 builds, with what changed on 25 October.
 
-**1. Memory** ([plan](memory-plan.md); about nine pull requests, one migration)
+**1. Memory** ([its document](memory.md); built 30 October to 1 November 2026 in fifteen pull requests and five migrations)
 
-- Back end: the diary (`personal_memory`) and the shared file on a child
-  (`record_notes`), one row per version; the database functions the screens
-  ask (`my_memory_list`, `memory_about`, `child_timeline`, `place_as_of`); the
-  operations; the copy in Supermemory behind an interface with a stand-in for
-  tests; the clock, first used here. The test release history is built (step
-  1's marks flow). Built so far (30 October 2026): the tables, their writing
-  and reading functions and `children_i_may_read()` (#308), migration
-  `20261031120000`; then the operations, the staff actions, the parent routes,
-  the copy in Supermemory with its stand-in, and the re-index command; then
-  the clock, migration `20261031200000`: each hour it sends unsent copies and
-  removes a leaver's diary on the seventh day (`docs/operations.md`, "Rahat's
-  clock").
-- Front end: My memory (staff and parent); notes on the child's page and the
-  application; what changed, and the person's own commitments, which since
-  decision 3 have no block of their own on the home page (where they go was
-  put to the owner on 30 October 2026, #407); the search box and "Related".
-- Gate: the hypothesis test on NextGen (the memory plan, section 3). First
-  run 1 November 2026 (`npm run memory:gate`; the memory plan, "The first
-  run"): every line passed but three reads, which migration
-  `20261101140000_memory_reads_once.sql` makes fast; the reads are timed
-  again with `npm run memory:gate:reads`.
+- Built: the diary (`personal_memory`) and the notes for the record on a child
+  or an application (`record_notes`), one row per version, with their writing
+  and reading functions and `children_i_may_read()` (#308); the operations, the
+  staff actions and the parent routes; the copy in Supermemory with its
+  stand-in and the re-index command; the clock, first used here (each hour it
+  sends unsent copies and removes a leaver's diary on the seventh day); My
+  memory for staff and parents, a card per child; notes, "What changed" and
+  "as of" on the child's page, and notes on an application; promises in
+  "Waiting for you" and the bell; new notes for the record told to the child's
+  Class teacher and subject teachers; parents told when their child moves
+  Section or has a new Class teacher; search by meaning and "Related"; and
+  Rahat picking up dated promises from saved notes, through JEV, which switches
+  on in production once the TypeSafe key is in Vercel.
+- Gate: passed on NextGen on 1 November 2026 (`npm run memory:gate`; the
+  memory document, section 5), once `20261101140000_memory_reads_once.sql` made
+  three reads fast.
 - Changed: the grace period for a leaver (decision 8); the account and its guard
   rails (decision 9); the per-person row is built in group 1 and reused.
+- Later, from the owner's memory answers of 30 October 2026 (the memory
+  document, section 8): **Rahat deciding who should know about a note, and
+  telling the parent** (about four pull requests and one migration, with a test
+  bank of notes that must never reach a parent on Rahat's word) comes at step 5
+  with the Rahat bar's proposals and requests; **a page per person of
+  everything known and learned** (about seven pull requests and one or two
+  migrations, with who-may-read rules for each kind of viewer) comes at step 6
+  or later, after habits and the Rahat bar.
 
 **2. The Rahat bar** ([plan](agent-plan.md); two migrations)
 
@@ -354,7 +357,7 @@ a conversation or written to a file in the repository.
 1. **A product key of its own.** Rahat's server uses a key that is not the
    coding agents' key.
 2. **School spaces named as a unit.** Every school space starts `school-<id>-`
-   (the memory plan's names), apart from the coding agents' `repo_rahat_app_…`
+   (the memory document's names), apart from the coding agents' `repo_rahat_app_…`
    space, so all school memory can be exported, deleted or moved to an account
    of its own in one sweep. Supermemory's own advice is one organisation with a
    namespace per tenant: "A namespace is a hard boundary."
@@ -367,7 +370,7 @@ a conversation or written to a file in the repository.
    the reminder are #452.
 4. **The risk accepted.** On 29 September 2026 the credits ran out and saving
    failed for two days. With one account the coding agents and the schools stop
-   together. The memory plan limits the damage: every page keeps working, and
+   together. Memory limits the damage: every page keeps working, and
    only search and "Related" go quiet.
 
 Supermemory's pages on 25 October 2026: one account is one organisation with
@@ -415,7 +418,7 @@ A dependency order, with no dates.
 | 0. Clear the ground | The #294 and #284 fix (no migration); then one access fix with a migration: leavers shut out (#307) and the right school (#312). Leavers' open assignments (#323) and parents in the per-child functions (#308) moved out on 26 October 2026 (section 7) | Every later step relies on local checks telling the truth and on leavers being shut out |
 | 1. Group 1 | The side menu; home pages for every kind with the waiting list, the card, the bell and the per-person row; the school calendar; marks and tests; remarks; notices with "who is responsible" and the JEV connection | The five capabilities sit on this work; habits needs a fixed home page before most people have anything to adapt |
 | 2. The loader's first half | Section 4.4, with the test-bank format | Every gate runs on NextGen in the local database |
-| 3. Memory | The memory plan's steps, bringing the clock; its gate | The helper's one hard dependency |
+| 3. Memory | Built 1 November 2026, with the clock and its gate ([memory](memory.md)) | The helper's one hard dependency |
 | 4. Habits and documents' core | Beside step 3, in the other lane | Both stand alone; documents brings the file store |
 | 5. The Rahat bar, then requests | The typed bar after memory's gate; requests after the bar's interfaces, loop and tools | Requests stand on the bar's waiting list, tools and away switch |
 | 6. Group 2 and after | Group 2 flows with clubs and houses; the loader's second half flow by flow; the voice step; then the later-in-version-1 flows | Each new flow brings its NextGen family and its Rahat bar tools |
@@ -522,7 +525,7 @@ Made in this pull request, so no plan contradicts this one.
   for the combined session (section 6) marked settled.
 - **`habits-plan.md`:** the leaver default (the grace period), the nightly job on
   the one clock, the per-person row, the spoken door.
-- **`memory-plan.md`:** decisions 3 and 4, the copy's account.
+- **`memory-plan.md`** (now `memory.md`): decisions 3 and 4, the copy's account.
 - **`school-architecture.md`:** the notices rule.
 - **`school-onboarding-plan.md`:** the sign-ins rule for NextGen.
 - **`rahat-product-architecture.md`:** notification urgency as the owner's JEV

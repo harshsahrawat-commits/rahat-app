@@ -1,6 +1,6 @@
 /**
- * How memory's gate scores what it measured (docs/memory-plan.md, section
- * 3): timings as a median and a worst, a question as answered when every
+ * How memory's gate scores what it measured (docs/memory.md, section
+ * 5): timings as a median and a worst, a question as answered when every
  * entry it expects is in the top five that the asker may read, and the
  * report the owner reads, each line against its pass mark. Pure, so the
  * scoring is tested in CI while the gate itself runs only on the Mac

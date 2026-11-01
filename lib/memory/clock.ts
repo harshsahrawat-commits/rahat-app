@@ -1,5 +1,5 @@
 /**
- * Memory's work on Rahat's clock (migration 20261031200000; docs/memory-plan.md,
+ * Memory's work on Rahat's clock (migration 20261031200000; docs/memory.md,
  * decision 3): what /api/clock runs for memory each hour, as service_role.
  *
  *   1. Leavers. A member of staff's diary at a school goes on the seventh day

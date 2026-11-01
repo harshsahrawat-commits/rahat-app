@@ -16,7 +16,7 @@ Rahat) gets its own planning session, then all five plans are put together,
 their relations checked, gaps found, and only then is anything built, working
 backwards from the whole. So **nothing here is built**, and nothing is built
 from this plan alone. Three documents are given inputs and are not repeated:
-the [memory plan](memory-plan.md) (capability 1), the
+the [memory document](memory.md) (capability 1), the
 [agents plan](agents-memory-learning-proactive-plan.md) (the agents' memory,
 learning, proactive behaviour and the backbone) and the
 [agent plan](agent-plan.md) (capability 2, which plans the inbox, the saved
