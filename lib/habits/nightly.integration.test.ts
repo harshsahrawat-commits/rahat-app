@@ -627,6 +627,84 @@ dbDescribe("habits' nightly summary over the simulated school year", () => {
     expect(await switchedOn("order")).toContain(userOf("class-teacher-7-A"));
   });
 
+  it("changes nobody's screens on a holiday, even when four weeks after \"Put it back\" end that day", async () => {
+    // A one-day holiday for the whole school, three weeks after the year.
+    const holiday = addDays(lastDay, 20);
+    const session = (await db.query<{ id: string }>("select id from academic_sessions where school_id = $1", [SCHOOL])).rows[0]!.id;
+    await db.query(
+      `insert into calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school)
+       values ($1, $2, 'closed', 'A local holiday', $3, $3, true)`,
+      [SCHOOL, session, holiday],
+    );
+    const teacher = userOf("class-teacher-8-A");
+    const [suggestion] = inForce(await suggestionsOf(teacher));
+    expect(suggestion?.key).toBe("link:/your-class");
+    // The teacher keeps opening Your Class after the year, so the page still
+    // earns its place when the holiday comes.
+    for (const n of [1, 8, 15, 16, 17]) {
+      await db.query("insert into habit_visits (school_id, user_id, screen, visited_at) values ($1, $2, '/your-class', $3)", [
+        SCHOOL,
+        teacher,
+        `${addDays(lastDay, n)}T13:10:00+05:30`,
+      ]);
+    }
+    await asStaff(teacher, "select put_it_back($1)", [suggestion!.id]);
+    // Put back so that its four weeks run out on the holiday itself.
+    await db.query("update habit_arrangement set started_at = $2 where user_id = $1 and kind = 'dismissed'", [
+      teacher,
+      morningAfter(addDays(holiday, -29)),
+    ]);
+    const before = addDays(holiday, -1);
+    await nightly(before, morningAfter(before));
+    expect(inForce(await suggestionsOf(teacher))).toEqual([]);
+
+    const snapshot = async () =>
+      (
+        await db.query<{ id: string; ended: boolean }>(
+          "select id, ended_at is not null as ended from habit_arrangement where school_id = $1 order by id",
+          [SCHOOL],
+        )
+      ).rows;
+    const kept = await snapshot();
+    await nightly(holiday, morningAfter(holiday));
+    expect(await snapshot()).toEqual(kept);
+
+    // The next school day, it is offered again.
+    const after = addDays(holiday, 1);
+    await nightly(after, morningAfter(after));
+    expect(inForce(await suggestionsOf(teacher)).map((r) => r.key)).toEqual(["link:/your-class"]);
+  });
+
+  it("summarises a leaver's last day before their rows go, so its visits are counted, and no night after it", async () => {
+    const leaver = userOf("class-teacher-9-B");
+    const done = (await db.query<{ d: string }>("select max(summarised_on)::text as d from habit_summaries where school_id = $1", [SCHOOL]))
+      .rows[0]!.d;
+    const lastDayThere = addDays(done, 2);
+    await db.query("update staff set left_on = $2 where user_id = $1", [leaver, lastDayThere]);
+    // One visit on their last day, at an hour nobody else keeps.
+    await db.query(
+      `insert into habit_visits (school_id, user_id, screen, visited_at) values ($1, $2, '/calendar', $3)`,
+      [SCHOOL, leaver, `${lastDayThere}T21:30:00+05:30`],
+    );
+    const countedThatHour = async () =>
+      (
+        await db.query<{ n: number }>(
+          `select coalesce(sum(visits), 0)::int as n from habit_counts
+            where school_id = $1 and screen = '/calendar' and hour = 21 and month = date_trunc('month', $2::date)::date`,
+          [SCHOOL, lastDayThere],
+        )
+      ).rows[0]!.n;
+    const before = await countedThatHour();
+
+    // The morning after their last day, and two days later.
+    await nightly(lastDayThere, morningAfter(lastDayThere));
+    const later = addDays(lastDayThere, 2);
+    await nightly(later, morningAfter(later));
+    expect(await countedThatHour()).toBe(before + 1);
+    const last = await db.query<{ d: string }>("select max(summarised_on)::text as d from habit_summaries where user_id = $1", [leaver]);
+    expect(last.rows[0]!.d).toBe(lastDayThere);
+  });
+
   it("is the clock's alone: nobody signed in can run it, nor any of its parts", async () => {
     const grants = await db.query<{ fn: string; anon: boolean; authenticated: boolean; service: boolean }>(
       `select p.proname as fn,

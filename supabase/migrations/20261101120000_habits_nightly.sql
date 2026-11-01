@@ -33,7 +33,9 @@
 --     missing on 28 nights in a row before it goes; on a whole-school holiday
 --     or exam day in the school calendar nothing is counted and nothing
 --     changes, so a break or an exam week flips nothing (the brief, "Taken
---     without asking").
+--     without asking"): no habit shows or goes, and no suggestion or guess
+--     starts or ends, even one whose four weeks after "Put it back" run out
+--     on that day; it waits for the next school day.
 -- lib/habits/plain-rule.ts says the same in TypeScript; the simulated school
 -- year (lib/habits/nightly.integration.test.ts) holds this function to its
 -- answers night by night.
@@ -75,7 +77,9 @@
 --     is summarised (decision 4).
 --   - A leaver's visits, summaries and arrangement are deleted on the seventh
 --     day after their last day (the build plan, decision 8); hidden from the
---     day after it already (the first migration's read rules).
+--     day after it already (the first migration's read rules). Their nights
+--     up to their last day are still summarised in the days between, so the
+--     visits of their last day reach the no-names counts before they go.
 --
 -- WHO CALLS IT. Only Rahat's clock (app/api/clock/route.ts, as service_role),
 -- every hour: each call summarises the nights not yet done, oldest first, up
@@ -647,6 +651,7 @@ declare
   v_key text;
   v_n integer;
   v_written integer;
+  v_away boolean := public.habits_away_day(p_school, p_night);
 begin
   if exists (
     select 1 from public.habit_summaries s
@@ -673,7 +678,7 @@ begin
     from public.habit_visits v where v.user_id = p_user and v.school_id = p_school;
 
   v_next_shown := v_shown;
-  if public.habits_away_day(p_school, p_night) then
+  if v_away then
     -- A holiday or an exam day: nothing counted, nothing changes.
     v_next_held := v_held;
     v_next_missing := v_missing;
@@ -729,8 +734,12 @@ begin
     return false;
   end if;
 
-  perform public.habits_suggest_links(p_user, p_school, p_night, v_habits, v_links);
-  perform public.habits_switch_guesses(p_user, p_school, p_night, v_habits, v_guesses);
+  -- What Rahat changes on the person's screens changes only on a school
+  -- day: on an away day a suggestion or a guess neither starts nor ends.
+  if not v_away then
+    perform public.habits_suggest_links(p_user, p_school, p_night, v_habits, v_links);
+    perform public.habits_switch_guesses(p_user, p_school, p_night, v_habits, v_guesses);
+  end if;
 
   -- The night's visits, without names, for the Rahat team.
   insert into public.habit_counts as c (school_id, account_kind, month, weekday, hour, screen, visits)
@@ -757,7 +766,9 @@ comment on function public.habits_summarise(uuid, uuid, date) is
 
 -- Every night not yet summarised, for every current member of staff with a
 -- record, oldest first, up to p_max nights in one call; then, once nobody is
--- behind, the 90-day deletion; and a leaver's rows on their seventh day.
+-- behind, the 90-day deletion; and a leaver's rows on their seventh day. A
+-- leaver's nights up to their last day are summarised in the week between,
+-- so the visits of that day are counted before their rows go.
 -- p_until defaults to the night before the last 1 a.m. in India; p_now is the
 -- clock, which the simulated school year sets.
 create or replace function public.habits_nightly(
@@ -792,10 +803,12 @@ begin
   a as (delete from public.habit_arrangement x using due where x.user_id = due.user_id and x.school_id = due.school_id returning x.user_id, x.school_id)
   select count(*) into v_leavers from (select * from v union select * from s union select * from a) gone;
 
-  -- Each current member of staff with a record, from the night after their
-  -- last summary (or their first visit) to v_until.
+  -- Each member of staff with a record, from the night after their last
+  -- summary (or their first visit) to v_until; a leaver, whose rows stay
+  -- until their seventh day, only up to their last day.
   for v_person in
     select st.user_id, st.school_id,
+           least(v_until, coalesce(st.left_on, v_until)) as last_night,
            coalesce(
              (select max(h.summarised_on) + 1 from public.habit_summaries h
                where h.user_id = st.user_id and h.school_id = st.school_id),
@@ -805,22 +818,22 @@ begin
       from public.staff st
      where st.user_id is not null
        and st.role in ('admin', 'principal', 'teacher', 'office', 'counselor', 'custom')
-       and (st.left_on is null or st.left_on >= v_today)
-     order by 3 nulls last, st.school_id, st.user_id
+       and (st.left_on is null or st.left_on + 7 > v_today)
+     order by 4 nulls last, st.school_id, st.user_id
   loop
-    continue when v_person.next_night is null or v_person.next_night > v_until;
+    continue when v_person.next_night is null or v_person.next_night > v_person.last_night;
     if v_nights >= p_max then
       v_behind := v_behind + 1;
       continue;
     end if;
     v_people := v_people + 1;
     v_night := v_person.next_night;
-    while v_night <= v_until and v_nights < p_max loop
+    while v_night <= v_person.last_night and v_nights < p_max loop
       perform public.habits_summarise(v_person.user_id, v_person.school_id, v_night);
       v_nights := v_nights + 1;
       v_night := v_night + 1;
     end loop;
-    if v_night <= v_until then
+    if v_night <= v_person.last_night then
       v_behind := v_behind + 1;
     end if;
   end loop;
@@ -850,6 +863,6 @@ $$;
 revoke execute on function public.habits_nightly(date, integer, timestamptz) from public, anon, authenticated;
 grant execute on function public.habits_nightly(date, integer, timestamptz) to service_role;
 comment on function public.habits_nightly(date, integer, timestamptz) is
-  'For Rahat''s clock only: habits'' nightly summary for every current member of staff with a record, every night not yet done up to the night before the last 1 a.m. in India, at most p_max nights a call (behind says how many people wait for the next call); then the 90-day deletion of visits, 5,000 a call, once nobody is behind; and a leaver''s visits, summaries and arrangement on the seventh day after their last day. Answers counts only.';
+  'For Rahat''s clock only: habits'' nightly summary for every member of staff with a record, every night not yet done up to the night before the last 1 a.m. in India (a leaver''s only up to their last day, in the week before their rows go), at most p_max nights a call (behind says how many people wait for the next call); then the 90-day deletion of visits, 5,000 a call, once nobody is behind; and a leaver''s visits, summaries and arrangement on the seventh day after their last day. Answers counts only.';
 
 reset lock_timeout;
