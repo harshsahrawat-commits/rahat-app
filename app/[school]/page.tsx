@@ -43,6 +43,7 @@ import { sectionLabel } from "@/lib/school/labels";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
+import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import { noticesCopy } from "@/lib/notices/compose";
@@ -63,6 +64,12 @@ import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
 
 type ClassNames = { name: string; short_name: string } | null;
+
+/** A Section's register, the screen the chooser's Recent counts (lib/habits/screens.ts). */
+const REGISTER_SCREEN = "/sections/[sectionId]/attendance";
+/** How many registers the chooser's Recent holds: a short group above the long list. */
+const CHOOSER_RECENT = 5;
+
 type SectionNames = { name: string | null; class_levels: ClassNames } | null;
 
 function labelOf(section: SectionNames): string | null {
@@ -117,8 +124,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const held = responsibilityLines(mine, words.responsibilities, new Map(kinds.map((k, i) => [k.code, i] as const)), today, role);
 
   // Every Section of the current session, for "another class", in the
-  // school's order of Classes.
+  // school's order of Classes; and, first, the registers the person opened
+  // last (habits' Recent), of those Sections only.
   let choices: ClassChoice[] = [];
+  let recentChoices: ClassChoice[] = [];
   const currentSession = schoolRow ? readData(schoolRow)?.current_session_id : null;
   if (teacher && currentSession) {
     const sections =
@@ -137,6 +146,11 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }),
       )
       .map((s) => ({ id: s.id, label: labelOf(s)!, group: s.class_levels!.name }));
+    const recentIds = await readRecent(supabase, schoolId, "section", {
+      screens: [REGISTER_SCREEN],
+      limit: CHOOSER_RECENT,
+    });
+    recentChoices = inRecentOrder(recentIds, new Map(choices.map((c) => [c.id, c] as const)));
   }
 
   return (
@@ -171,7 +185,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 <div className="mt-1">
                   <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{words.another.hint}</p>
                   {choices.length > 0 ? (
-                    <AnotherClass slug={school} choices={choices} words={words.another} />
+                    <AnotherClass slug={school} choices={choices} recent={recentChoices} words={words.another} />
                   ) : (
                     <p className="mt-4 text-text text-[18px]">{words.another.none}</p>
                   )}

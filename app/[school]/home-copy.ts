@@ -10,6 +10,7 @@
  * Plain apostrophes, sentence case, no exclamation marks.
  */
 
+import { RECENT_COPY } from "@/lib/habits/copy";
 import type { Terms } from "@/lib/terms";
 
 export function homeCopy(t: Terms) {
@@ -20,6 +21,8 @@ export function homeCopy(t: Terms) {
       hint: "When a class's teacher is away, any teacher can take its attendance, such as the teacher who has the class in the first period. Rahat records who took it.",
       label: "Class",
       choose: "Choose a class",
+      /** The chooser's first group: the registers the person opened last (habits, lib/habits/copy.ts). */
+      recent: RECENT_COPY.heading,
       open: "Open the register",
       none: `No ${t.Sections} are set up for this session yet.`,
     },
