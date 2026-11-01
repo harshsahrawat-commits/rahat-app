@@ -8333,47 +8333,47 @@
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteBox.tsx:18",
+     "at": "components/memory/NoteBox.tsx:20",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteBox.tsx:18",
+     "at": "components/memory/NoteBox.tsx:20",
      "from": "screen"
     },
     {
      "action": "memory.closeMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.closeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.forgetMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.markCommitmentDone",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.removeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
@@ -18332,47 +18332,47 @@
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteBox.tsx:18",
+     "at": "components/memory/NoteBox.tsx:20",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteBox.tsx:18",
+     "at": "components/memory/NoteBox.tsx:20",
      "from": "screen"
     },
     {
      "action": "memory.closeMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.closeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.forgetMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.markCommitmentDone",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.removeNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteItem.tsx:20",
+     "at": "components/memory/NoteItem.tsx:21",
      "from": "screen"
     },
     {

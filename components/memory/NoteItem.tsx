@@ -13,10 +13,11 @@
  *
  * The database checks each of these again; a refusal arrives in words. The
  * page shows the change once the action has made it (the action revalidates
- * the school's pages).
+ * the school's pages); a redraw stuck in Next.js 15.5 is nudged (#252).
  */
 
 import { useId, useState, useTransition } from "react";
+import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 import {
   closeMemoryEntry,
   closeNoteOnRecord,
@@ -52,12 +53,16 @@ export default function NoteItem({ slug, note, isAdmin, today }: Props) {
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [answered, setAnswered] = useState(false);
+  useRedrawNudge(pending, answered);
 
   function run(action: () => Promise<Done | { ok: true; id: string }>, after?: () => void) {
     if (pending) return;
     setError(null);
+    setAnswered(false);
     startTransition(async () => {
       const result = await action();
+      setAnswered(true);
       if (!result.ok) {
         setError(result.error);
         return;

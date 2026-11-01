@@ -11,10 +11,12 @@
  * (saveNoteOnRecord); the database decides whether the person may write
  * either, and its refusal arrives in words. Each Save carries a fresh key, so
  * a double press writes one note. The page shows the new note once the
- * action has saved it (the action revalidates the school's pages).
+ * action has saved it (the action revalidates the school's pages); a redraw
+ * stuck in Next.js 15.5 is nudged (#252).
  */
 
 import { useEffect, useId, useState, useTransition } from "react";
+import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 import { saveMemoryEntry, saveNoteOnRecord } from "@/app/actions/memory";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup, FormMessage, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
@@ -47,6 +49,8 @@ export default function NoteBox({ slug, studentId, applicationId, label, recordH
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [answered, setAnswered] = useState(false);
+  useRedrawNudge(pending, answered);
 
   // "Saved" is quiet and goes after a few seconds (docs/product-look.md).
   useEffect(() => {
@@ -64,6 +68,7 @@ export default function NoteBox({ slug, studentId, applicationId, label, recordH
     }
     setError(null);
     setDone(null);
+    setAnswered(false);
     startTransition(async () => {
       const day = aboutOn || null;
       const result =
@@ -82,6 +87,7 @@ export default function NoteBox({ slug, studentId, applicationId, label, recordH
               staffId: null,
               sourcePlace,
             });
+      setAnswered(true);
       if (!result.ok) {
         setError(result.error);
         return;
