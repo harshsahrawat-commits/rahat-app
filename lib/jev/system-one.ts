@@ -13,12 +13,17 @@
  * labelled examples, and keeps its permission checks in code.
  *
  * The first caller is a notice's urgency, decided once when it is sent
- * (decision 6a, lib/notices/level.ts). Requests' standing answers and habits'
- * trial use it later.
+ * (decision 6a, lib/notices/level.ts), through `jevJudge`: one Choice
+ * question. Rahat picking up a promise from a saved note (the memory plan,
+ * pull request 9; lib/memory/promise-reader.ts) asks several questions about
+ * one note in one request, through `jevAsker`: Nouls (the probability, from 0
+ * to 1, that a statement is true) beside Choices, all read against the same
+ * state, which TypeSafe reads and charges for once ("Ask multiple questions
+ * together", read through Context7 on 1 November 2026).
  *
- * Plain fetch, no SDK: one endpoint, one question type, and no new package to
- * keep up to date. The key is read on the server only; without one there is no
- * judge and the caller falls back to its own rule.
+ * Plain fetch, no SDK: one endpoint and no new package to keep up to date.
+ * The key is read on the server only; without one there is no judge and the
+ * caller falls back to its own rule.
  */
 
 import { z } from "zod";
@@ -66,6 +71,19 @@ export class JevError extends Error {
   }
 }
 
+const ChoiceReply = z.object({
+  type: z.literal("choice"),
+  choice: z.string(),
+  probabilities: z.record(z.string(), z.number()),
+  confidence: z.number().min(0).max(1),
+});
+const NoulReply = z.object({ type: z.literal("noul"), noul: z.number().min(0).max(1) });
+const Replies = z.object({
+  model: z.string(),
+  answers: z.record(z.string(), z.union([ChoiceReply, NoulReply])),
+  usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).optional(),
+});
+
 const Answer = z.object({
   model: z.string(),
   answers: z.object({
@@ -84,13 +102,50 @@ export function jevKey(env: Env = process.env): string | null {
 }
 
 /**
+ * One request to TypeSafe, tried once more when it is busy, as JSON, with the
+ * request id TypeSafe gives every answer (for its support, and the log).
+ */
+async function post(
+  key: string,
+  body: string,
+  fetchImpl: typeof fetch,
+  wait: (ms: number) => Promise<void>,
+  timeoutMs: number,
+): Promise<{ json: unknown; status: number; requestId: string | null }> {
+  const send = () =>
+    fetchImpl(ENDPOINT, {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+  let res: Response;
+  try {
+    res = await send();
+    if (RETRY_STATUSES.has(res.status)) {
+      await wait(RETRY_DELAY_MS);
+      res = await send();
+    }
+  } catch (err) {
+    throw new JevError(`JEV did not answer: ${err instanceof Error ? err.message : String(err)}`, null, null);
+  }
+
+  const requestId = res.headers.get("x-typesafe-request-id");
+  if (!res.ok) throw new JevError(`JEV answered ${res.status}`, res.status, requestId);
+  return { json: await res.json().catch(() => null), status: res.status, requestId };
+}
+
+const realWait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
  * JEV, when the key is set; otherwise null, and the caller uses its own rule.
  * `fetchImpl` and `wait` are for tests.
  */
 export function jevJudge(
   env: Env = process.env,
   fetchImpl: typeof fetch = fetch,
-  wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  wait: (ms: number) => Promise<void> = realWait,
 ): Judge | null {
   const key = jevKey(env);
   if (!key) return null;
@@ -101,35 +156,86 @@ export function jevJudge(
         model: JEV_MODEL,
         questions: { answer: { type: "choice", instructions: question.instructions, criteria: question.criteria } },
       });
-      const ask = () =>
-        fetchImpl(ENDPOINT, {
-          method: "POST",
-          headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-          body,
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-
-      let res: Response;
-      try {
-        res = await ask();
-        if (RETRY_STATUSES.has(res.status)) {
-          await wait(RETRY_DELAY_MS);
-          res = await ask();
-        }
-      } catch (err) {
-        throw new JevError(`JEV did not answer: ${err instanceof Error ? err.message : String(err)}`, null, null);
-      }
-
-      const requestId = res.headers.get("x-typesafe-request-id");
-      if (!res.ok) throw new JevError(`JEV answered ${res.status}`, res.status, requestId);
-      const parsed = Answer.safeParse(await res.json().catch(() => null));
-      if (!parsed.success) throw new JevError("JEV's answer could not be read", res.status, requestId);
+      const { json, status, requestId } = await post(key, body, fetchImpl, wait, TIMEOUT_MS);
+      const parsed = Answer.safeParse(json);
+      if (!parsed.success) throw new JevError("JEV's answer could not be read", status, requestId);
 
       const { choice, probabilities, confidence } = parsed.data.answers.answer;
       const options = Object.keys(question.criteria) as K[];
-      if (!options.includes(choice as K)) throw new JevError(`JEV chose an option it was not offered: ${choice}`, res.status, requestId);
+      if (!options.includes(choice as K)) throw new JevError(`JEV chose an option it was not offered: ${choice}`, status, requestId);
       const byOption = Object.fromEntries(options.map((o) => [o, probabilities[o] ?? 0])) as Record<K, number>;
       return { choice: choice as K, probabilities: byOption, confidence, model: parsed.data.model };
+    },
+  };
+}
+
+/** A yes-or-no statement: JEV answers the probability that it is true. */
+export type NoulAsked = { type: "noul"; instructions: string; criteria?: { true: string; false: string } };
+/** A pick among named options; an option's description may be left out (null) when its name says it all. */
+export type ChoiceAsked = { type: "choice"; instructions: string; criteria: Record<string, string | null> };
+export type Asked = NoulAsked | ChoiceAsked;
+
+/** JEV's answer to one question of a request, under the question's own id. */
+export type Reply =
+  | { type: "noul"; noul: number }
+  | { type: "choice"; choice: string; probabilities: Record<string, number>; confidence: number };
+
+export type AskResult = {
+  model: string;
+  answers: Record<string, Reply>;
+  requestId: string | null;
+  /** The tokens TypeSafe counted, when it said (what a measurement reports as its cost). */
+  usage?: { inputTokens: number; outputTokens: number };
+};
+
+/** Anything that can answer several questions about one state at once: JEV, or a stand-in in a test. */
+export interface Asker {
+  ask(state: string | Record<string, unknown>, questions: Record<string, Asked>): Promise<AskResult>;
+}
+
+/**
+ * JEV for several questions about one state in one request, when the key is
+ * set; otherwise null. Every question comes back answered with its own type,
+ * a Choice with a probability for each option offered (0 when JEV left one
+ * out), or the whole answer fails: a missing or stray answer is not a "no".
+ * `timeoutMs` is longer for a caller nobody waits on.
+ */
+export function jevAsker(
+  env: Env = process.env,
+  fetchImpl: typeof fetch = fetch,
+  wait: (ms: number) => Promise<void> = realWait,
+  timeoutMs: number = TIMEOUT_MS,
+): Asker | null {
+  const key = jevKey(env);
+  if (!key) return null;
+  return {
+    async ask(state, questions) {
+      const body = JSON.stringify({ state, model: JEV_MODEL, questions });
+      const { json, status, requestId } = await post(key, body, fetchImpl, wait, timeoutMs);
+      const parsed = Replies.safeParse(json);
+      if (!parsed.success) throw new JevError("JEV's answer could not be read", status, requestId);
+
+      const answers: Record<string, Reply> = {};
+      for (const [id, question] of Object.entries(questions)) {
+        const reply = parsed.data.answers[id];
+        if (!reply || reply.type !== question.type) throw new JevError(`JEV did not answer question ${id}`, status, requestId);
+        if (reply.type === "noul") {
+          answers[id] = { type: "noul", noul: reply.noul };
+          continue;
+        }
+        const options = Object.keys((question as ChoiceAsked).criteria);
+        if (!options.includes(reply.choice)) {
+          throw new JevError(`JEV chose an option it was not offered: ${id} ${reply.choice}`, status, requestId);
+        }
+        answers[id] = {
+          type: "choice",
+          choice: reply.choice,
+          probabilities: Object.fromEntries(options.map((o) => [o, reply.probabilities[o] ?? 0])),
+          confidence: reply.confidence,
+        };
+      }
+      const usage = parsed.data.usage && { inputTokens: parsed.data.usage.input_tokens, outputTokens: parsed.data.usage.output_tokens };
+      return { model: parsed.data.model, answers, requestId, ...(usage ? { usage } : {}) };
     },
   };
 }

@@ -361,17 +361,21 @@ export function memoryCards(
   return cards;
 }
 
-export type ComingUp = { entryId: string; body: string; when: string; overdue: boolean };
+export type ComingUp = { entryId: string; body: string; when: string; overdue: boolean; byRahat: boolean };
 
-/** The promises still to keep, soonest first: not done and still true. */
-export function comingUp(diary: readonly DiaryRow[], today: string = todayInIndia()): ComingUp[] {
+/**
+ * The promises still to keep, soonest first: not done and still true.
+ * `byRahat` holds the ids of those Rahat picked up from the person's notes
+ * (the memory plan, pull request 9), which say so and carry "Not a promise".
+ */
+export function comingUp(diary: readonly DiaryRow[], today: string = todayInIndia(), byRahat: ReadonlySet<string> = new Set()): ComingUp[] {
   return diary
     .filter((r) => r.kind === "commitment" && r.due_on && !r.done_at && !r.until_on)
     .sort((a, b) => (a.due_on! < b.due_on! ? -1 : a.due_on! > b.due_on! ? 1 : a.noted_at.localeCompare(b.noted_at)))
     .map((r) => {
       const day = dayWithWeekday(r.due_on!) ?? r.due_on!;
       const overdue = r.due_on! < today;
-      return { entryId: r.entry_id, body: r.body, when: overdue ? COPY.wasDue(day) : COPY.dueBy(day), overdue };
+      return { entryId: r.entry_id, body: r.body, when: overdue ? COPY.wasDue(day) : COPY.dueBy(day), overdue, byRahat: byRahat.has(r.entry_id) };
     });
 }
 

@@ -22,6 +22,9 @@ import { readData } from "@/lib/supabase/read-guard";
 import { createSupermemoryCopy, diaryNamespace, documentFor, namespaceFor, productKey, sharedNamespace } from "./copy.mjs";
 import type { CopyHit, MemoryCopy, MemoryRow, MemoryTable } from "./copy.mjs";
 import { likeness, relatedFrom } from "./related";
+import { jevAsker, type Asker } from "@/lib/jev/system-one";
+import { todayInIndia } from "@/lib/attendance/register";
+import { readForPromise, type PromiseReading, type PromiseWriter } from "./promise-reader";
 
 export type { MemoryCopy, MemoryTable } from "./copy.mjs";
 
@@ -466,4 +469,83 @@ export async function removeCopies(copy: MemoryCopy | null, gone: CopiesToRemove
   if (!copy || gone.documentIds.length === 0) return;
   const ok = await copy.remove(gone.namespace, gone.documentIds);
   if (!ok) console.error(`[memory] ${gone.documentIds.length} copies left in Supermemory for the re-index command`);
+}
+
+// ─── Rahat picks up promises (the memory plan, pull request 9) ─────────────
+
+/**
+ * JEV for reading notes for promises, or null without TYPESAFE_API_KEY, when
+ * Rahat reads no note. Nobody waits on the read, so it may take longer than a
+ * notice's. Made once per process.
+ */
+let asking: { asker: Asker | null } | null = null;
+export function promiseAsker(): Asker | null {
+  if (!asking) asking = { asker: jevAsker(process.env, fetch, undefined, 15_000) };
+  return asking.asker;
+}
+
+/**
+ * After a staff note is saved and seen: Rahat reads it once for a dated
+ * promise of the writer's own (lib/memory/promise-reader.ts) and, when it
+ * finds one, adds it to the writer's diary as Rahat's (rahat_promise, as the
+ * writer), then copies it to Supermemory like any entry. Answers the
+ * promise's id, or null. Nothing is asked without a JEV key. A failed read is
+ * logged and is never taken as "no promise"; nothing is recorded, so the note
+ * is read again if it is corrected. What a note said is never logged.
+ */
+export async function pickUpPromise(
+  db: Db,
+  asker: Asker | null,
+  copy: MemoryCopy | null,
+  from: { table: MemoryTable; id: string; body: string; schoolId: string; writer?: PromiseWriter | null },
+  today: string = todayInIndia(),
+): Promise<string | null> {
+  if (!asker) return null;
+  let read: PromiseReading;
+  try {
+    read = await readForPromise(asker, from.body, today, from.writer ?? null);
+  } catch (error) {
+    console.error("[memory] reading a note for a promise failed:", error);
+    return null;
+  }
+  if (read.kind === "none") {
+    if (read.model) console.info(`[memory] no promise in a note (${read.why}; JEV request ${read.requestId ?? "unknown"})`);
+    return null;
+  }
+  // The generated types call every argument a string.
+  const { data, error } = await db.rpc("rahat_promise", {
+    p_from_table: from.table,
+    p_from_version: from.id,
+    p_body: read.body,
+    p_due_on: read.dueOn,
+    p_model: read.model as string,
+  });
+  if (error) {
+    console.error("[memory] rahat_promise refused:", error.hint ?? error.code, error.message);
+    return null;
+  }
+  if (!data) return null;
+  console.info(`[memory] Rahat picked up a promise (JEV request ${read.requestId ?? "unknown"})`);
+  await copyAfterWrite(db, copy, { table: "personal_memory", ids: [data], schoolId: from.schoolId });
+  return data;
+}
+
+/**
+ * "Not a promise": the owner takes a promise Rahat picked up off their list
+ * for good, every version, and its note is never picked up again. Answers
+ * where its copies are, for removeCopies.
+ */
+export async function notAPromise(db: Db, entryId: string): Promise<MemoryResult<CopiesToRemove>> {
+  const row = await db.from("personal_memory").select("school_id, side, owner_user_id").eq("id", entryId).maybeSingle();
+  if (row.error) return refused(row.error, "not_a_promise read");
+  if (!row.data) return { ok: false, refusal: "not_yours" };
+  const { data, error } = await db.rpc("not_a_promise", { p_entry: entryId });
+  if (error) return refused(error, "not_a_promise");
+  return {
+    ok: true,
+    value: {
+      namespace: namespaceFor("personal_memory", row.data as MemoryRow),
+      documentIds: (data ?? []).filter((id): id is string => typeof id === "string"),
+    },
+  };
 }

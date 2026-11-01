@@ -89,7 +89,7 @@ export default function Bell({
     clearFor ? (
       clearFor(item)
     ) : school && "promise" in item && item.promise ? (
-      <PromiseDoneButton school={school} entryId={item.promise} what={item.what} look="quiet" />
+      <PromiseDoneButton school={school} entryId={item.promise} what={item.what} byRahat={item.promiseByRahat} look="quiet" />
     ) : school ? (
       <ClearButton school={school} itemKey={item.key} what={item.what} />
     ) : null;

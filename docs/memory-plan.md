@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-11-01 at c380b65
+verified: 2026-11-01 at 891910b
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -61,6 +61,21 @@ parent's "What changed", mean what "For your information" shows; a new note on
 record is told there to the child's Class teacher and subject teachers, and
 never to its writer (built: `lib/memory/new-notes.ts`, read through the
 reader's own row rules, so it needs no database function).
+
+**Changed on 1 November 2026**: Rahat picks up promises (the owner's answer
+Q1 of 30 October, and answers 1 (a), 2 (a) and 3 (a) of 1 November). Just
+after a member of staff saves a note without a By date, in their diary or on
+record, Rahat reads it once (`lib/memory/promise-reader.ts`: JEV answers one
+yes-or-no question per sentence, "does it say the writer will do something
+themselves?", one on whether a day is given, and the parts of the day; code
+decides and works out the date). A promise goes on the writer's own Promises
+and "Waiting for you" in the note's own words, due from today to a year ahead,
+marked "Rahat picked this up from your note", with "Not a promise", which
+takes it off for good. When JEV is unsure, nothing is added. Once per note,
+corrections included (migration `20261101210000`: `rahat_promise`,
+`not_a_promise` and the table of reads, which holds no words). Only while
+Rahat has its TypeSafe key; it is measured on forty-two made-up notes before
+it is switched on (`npm run test:jev:promises`).
 
 ## 1. What capability 1 is, for a school in daily use
 

@@ -92,7 +92,7 @@ export default async function MyMemoryPage({
   // The words are looked for by meaning in Supermemory (pull request 8)
   // alongside the reads; null, and the plain match, when it cannot answer.
   const copy = memoryCopy();
-  const [settings, diaryRows, recordRows, classSections, hits] = await Promise.all([
+  const [settings, diaryRows, recordRows, classSections, hits, rahatRows] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     listMyMemory(supabase, schoolId, "staff"),
     supabase
@@ -104,6 +104,15 @@ export default async function MyMemoryPage({
       .order("noted_at", { ascending: false }),
     readMyClassSections(actor),
     filter.words ? searchOwnMemory(copy, { schoolId, userId: user.id, staffId: actor.staffId }, filter.words) : Promise.resolve(null),
+    // The promises Rahat picked up from the person's notes (pull request 9): their own diary only, by its row rule.
+    supabase
+      .from("personal_memory")
+      .select("id")
+      .eq("school_id", schoolId)
+      .eq("side", "staff")
+      .eq("kind", "commitment")
+      .eq("source", "rahat")
+      .is("replaced_at", null),
   ]);
   const terms = termsFor(settings);
 
@@ -153,7 +162,7 @@ export default async function MyMemoryPage({
   const ways = preferences(diary, terms.Section);
   // A search reaches the preferences too; the cards keep them on their own card.
   const { items: kept, way } = searchItems(mode === "search" ? searchPool(items, ways) : items, filter, hits);
-  const promises = comingUp(diary, today);
+  const promises = comingUp(diary, today, new Set((readData(rahatRows) ?? []).map((r) => r.id)));
   const isAdmin = isAdminRole(actor.role);
   const filtered = filter.words !== "" || filter.about !== "" || filter.closed;
   // The heading of the one card whose whole list shows; null when the person holds nothing on it.
@@ -221,7 +230,8 @@ export default async function MyMemoryPage({
                   <li key={p.entryId} className="flex min-w-0 flex-col rounded-xl border border-border px-5 py-4">
                     <p className="line-clamp-3 whitespace-pre-line text-[18px] leading-[1.45] text-text">{p.body}</p>
                     <p className={`mt-1 text-[15px] leading-[1.5] ${p.overdue ? "font-medium text-primary-hover" : "text-muted"}`}>{p.when}</p>
-                    <PromiseDone slug={school} entryId={p.entryId} what={p.body} />
+                    {p.byRahat ? <p className="text-[15px] leading-[1.5] text-muted">{COPY.byRahat}</p> : null}
+                    <PromiseDone slug={school} entryId={p.entryId} what={p.body} byRahat={p.byRahat} />
                   </li>
                 ))}
               </ul>

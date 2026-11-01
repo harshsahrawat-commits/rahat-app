@@ -85,6 +85,11 @@ export type WaitingItem = {
    * hands that button in, as it does "I know".
    */
   promise?: string;
+  /**
+   * The promise is one Rahat picked up from the person's note (the memory
+   * plan, pull request 9): beside Done it carries "Not a promise".
+   */
+  promiseByRahat?: boolean;
 };
 
 /** The day the work should start: the deadline less the bell's window, or less the item's own lead. */
