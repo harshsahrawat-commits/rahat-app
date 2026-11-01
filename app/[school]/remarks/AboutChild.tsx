@@ -6,11 +6,13 @@
  * this year and before (every subject for staff who already see them: the
  * Class teacher, the principal, the counsellor); attendance this year, with
  * any three or more days away in a row; what she wrote at earlier meetings;
- * and the child's brothers and sisters at the school, by name and Class only.
+ * the teacher's own notes about the child, read by nobody else (the memory
+ * plan's Q4, the owner, 30 October 2026); and the child's brothers and
+ * sisters at the school, by name and Class only.
  *
  * Never here: other subjects' marks for a subject teacher, the class average
- * or a rank, other teachers' remarks, a sibling's marks or remarks, and
- * family details. Achievements, dated illnesses and a photo join it as their
+ * or a rank, other teachers' remarks, the notes on the child's record, a
+ * sibling's marks or remarks, and family details. Achievements, dated illnesses and a photo join it as their
  * flows are built (step-1 remarks plan).
  *
  * No hooks: it renders on the server.
@@ -102,6 +104,24 @@ export default function AboutChild({ firstName, about }: { firstName: string; ab
                   {r.subject ? `, ${r.subject}` : ""}
                 </p>
                 <p className="mt-0.5 whitespace-pre-line text-[15px] leading-[1.55] text-text">{r.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label={COPY.notes} className="mt-6">
+        <h3 className={H3}>{COPY.notes}</h3>
+        <p className="mt-1 text-[15px] text-muted">{COPY.notesHint}</p>
+        {about.notes.length === 0 ? (
+          <p className="mt-2 text-[15px] text-muted">{COPY.noNotes(firstName)}</p>
+        ) : (
+          <ul className="mt-2 flex flex-col gap-3">
+            {about.notes.map((n) => (
+              <li key={n.entryId}>
+                {n.promise ? <p className="text-[15px] font-medium text-text">{n.promise}</p> : null}
+                <p className="whitespace-pre-line text-[15px] leading-[1.55] text-text">{n.body}</p>
+                <p className="mt-0.5 text-[15px] leading-[1.5] text-muted">{n.meta}</p>
               </li>
             ))}
           </ul>
