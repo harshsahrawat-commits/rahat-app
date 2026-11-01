@@ -1670,6 +1670,136 @@ export type Database = {
           },
         ]
       }
+      document_comments: {
+        Row: {
+          anchor: NonNullable<Json>
+          author_id: string | null
+          body: string
+          created_at: string
+          document_id: string
+          id: string
+          parent_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          school_id: string
+        }
+        Insert: {
+          anchor?: NonNullable<Json>
+          author_id?: string | null
+          body: string
+          created_at?: string
+          document_id: string
+          id?: string
+          parent_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          school_id: string
+        }
+        Update: {
+          anchor?: NonNullable<Json>
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+          parent_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_comments_document_id_school_id_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "document_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_layouts: {
+        Row: {
+          activated_at: string | null
+          activated_by: string | null
+          body: NonNullable<Json>
+          example_file_id: string | null
+          id: string
+          kind: string
+          made_at: string
+          made_by: string | null
+          name: string
+          replaces_id: string | null
+          retired_at: string | null
+          school_id: string
+          source: string
+          status: string
+          unplaced: NonNullable<Json>
+        }
+        Insert: {
+          activated_at?: string | null
+          activated_by?: string | null
+          body: NonNullable<Json>
+          example_file_id?: string | null
+          id?: string
+          kind: string
+          made_at?: string
+          made_by?: string | null
+          name: string
+          replaces_id?: string | null
+          retired_at?: string | null
+          school_id: string
+          source: string
+          status?: string
+          unplaced?: NonNullable<Json>
+        }
+        Update: {
+          activated_at?: string | null
+          activated_by?: string | null
+          body?: NonNullable<Json>
+          example_file_id?: string | null
+          id?: string
+          kind?: string
+          made_at?: string
+          made_by?: string | null
+          name?: string
+          replaces_id?: string | null
+          retired_at?: string | null
+          school_id?: string
+          source?: string
+          status?: string
+          unplaced?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_layouts_example_file_id_school_id_fkey"
+            columns: ["example_file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_layouts_replaces_id_fkey"
+            columns: ["replaces_id"]
+            isOneToOne: false
+            referencedRelation: "document_layouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_layouts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_links: {
         Row: {
           confidence: number | null
@@ -1718,6 +1848,130 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_settings: {
+        Row: {
+          font: string
+          letterhead: NonNullable<Json>
+          logo_file_id: string | null
+          number_prefix: string | null
+          school_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          font?: string
+          letterhead?: NonNullable<Json>
+          logo_file_id?: string | null
+          number_prefix?: string | null
+          school_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          font?: string
+          letterhead?: NonNullable<Json>
+          logo_file_id?: string | null
+          number_prefix?: string | null
+          school_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_settings_logo_file_id_school_id_fkey"
+            columns: ["logo_file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "document_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_shares: {
+        Row: {
+          access: string
+          document_id: string
+          school_id: string
+          shared_at: string
+          shared_by: string | null
+          user_id: string
+        }
+        Insert: {
+          access: string
+          document_id: string
+          school_id: string
+          shared_at?: string
+          shared_by?: string | null
+          user_id: string
+        }
+        Update: {
+          access?: string
+          document_id?: string
+          school_id?: string
+          shared_at?: string
+          shared_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_shares_document_id_school_id_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      document_versions: {
+        Row: {
+          body: NonNullable<Json>
+          document_id: string
+          fingerprint: string
+          id: string
+          name: string | null
+          saved_at: string
+          saved_by: string | null
+          school_id: string
+          version_no: number
+        }
+        Insert: {
+          body: NonNullable<Json>
+          document_id: string
+          fingerprint: string
+          id?: string
+          name?: string | null
+          saved_at?: string
+          saved_by?: string | null
+          school_id: string
+          version_no: number
+        }
+        Update: {
+          body?: NonNullable<Json>
+          document_id?: string
+          fingerprint?: string
+          id?: string
+          name?: string | null
+          saved_at?: string
+          saved_by?: string | null
+          school_id?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_versions_document_id_school_id_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -2645,6 +2899,56 @@ export type Database = {
           },
         ]
       }
+      files: {
+        Row: {
+          content_type: string
+          erased_at: string | null
+          erasing_since: string | null
+          id: string
+          original_name: string
+          school_id: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          content_type: string
+          erased_at?: string | null
+          erasing_since?: string | null
+          id?: string
+          original_name: string
+          school_id: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          content_type?: string
+          erased_at?: string | null
+          erasing_since?: string | null
+          id?: string
+          original_name?: string
+          school_id?: string
+          sha256?: string
+          size_bytes?: number
+          storage_path?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "files_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guardians: {
         Row: {
           confidence: number | null
@@ -2964,6 +3268,173 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      issue_requests: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          school_id: string
+          section_id: string
+          sent_at: string
+          sent_by: string | null
+          title: string
+        }
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          school_id: string
+          section_id: string
+          sent_at?: string
+          sent_by?: string | null
+          title: string
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          school_id?: string
+          section_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issue_requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issue_requests_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      issued_documents: {
+        Row: {
+          family_visible_from: string | null
+          id: string
+          issued_at: string
+          issued_by: string | null
+          issued_on: string
+          kind: string
+          layout_id: string | null
+          number: string
+          pdf_file_id: string | null
+          printed_at: string | null
+          replaces_id: string | null
+          school_id: string
+          seq: number
+          session_id: string
+          source_document_id: string | null
+          student_id: string | null
+          title: string
+          verification_hash: string
+        }
+        Insert: {
+          family_visible_from?: string | null
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          issued_on: string
+          kind: string
+          layout_id?: string | null
+          number: string
+          pdf_file_id?: string | null
+          printed_at?: string | null
+          replaces_id?: string | null
+          school_id: string
+          seq: number
+          session_id: string
+          source_document_id?: string | null
+          student_id?: string | null
+          title: string
+          verification_hash: string
+        }
+        Update: {
+          family_visible_from?: string | null
+          id?: string
+          issued_at?: string
+          issued_by?: string | null
+          issued_on?: string
+          kind?: string
+          layout_id?: string | null
+          number?: string
+          pdf_file_id?: string | null
+          printed_at?: string | null
+          replaces_id?: string | null
+          school_id?: string
+          seq?: number
+          session_id?: string
+          source_document_id?: string | null
+          student_id?: string | null
+          title?: string
+          verification_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issued_documents_layout_id_school_id_fkey"
+            columns: ["layout_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "document_layouts"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "issued_documents_pdf_file_id_school_id_fkey"
+            columns: ["pdf_file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "issued_documents_replaces_id_fkey"
+            columns: ["replaces_id"]
+            isOneToOne: true
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issued_documents_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issued_documents_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "issued_documents_source_document_id_school_id_fkey"
+            columns: ["source_document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "issued_documents_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -5061,6 +5532,72 @@ export type Database = {
         }
         Relationships: []
       }
+      workspace_documents: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          file_id: string | null
+          id: string
+          is_template: boolean
+          kind: string
+          locked_by: string | null
+          locked_until: string | null
+          owner_id: string
+          school_id: string
+          title: string
+          updated_at: string
+          version_no: number
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          file_id?: string | null
+          id?: string
+          is_template?: boolean
+          kind: string
+          locked_by?: string | null
+          locked_until?: string | null
+          owner_id: string
+          school_id: string
+          title: string
+          updated_at?: string
+          version_no?: number
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          file_id?: string | null
+          id?: string
+          is_template?: boolean
+          kind?: string
+          locked_by?: string | null
+          locked_until?: string | null
+          owner_id?: string
+          school_id?: string
+          title?: string
+          updated_at?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_documents_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "workspace_documents_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       class_roster: {
@@ -5113,6 +5650,7 @@ export type Database = {
         }
         Returns: Json
       }
+      activate_layout: { Args: { p_layout: string }; Returns: undefined }
       // Kept by hand: capacity, free, seats_offered, standard_level and streams
       // can be empty (see admission_seats). Called only by Rahat's own functions.
       admission_class_states: {
@@ -5272,6 +5810,10 @@ export type Database = {
       }
       // Called only inside the calendar's functions (no grant to anyone).
       calendar_started: { Args: { p_session: string }; Returns: boolean }
+      change_layout_draft: {
+        Args: { p_body: Json; p_layout: string; p_unplaced?: Json }
+        Returns: undefined
+      }
       change_remark: { Args: { p_body: string; p_remark: string }; Returns: undefined }
       check_entry_claims: { Args: { p_scheme_id: string }; Returns: Json }
       child_family_contacts: {
@@ -5319,10 +5861,15 @@ export type Database = {
         Args: { s: string }
         Returns: { last_ok_at: string | null; last_run_at: string | null }[]
       }
+      close_issue_request: { Args: { p_request: string }; Returns: undefined }
       close_memory: { Args: { p_entry: string; p_until: string }; Returns: undefined }
       close_record_note: { Args: { p_note: string; p_until: string }; Returns: undefined }
       codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
       codes_for_section: { Args: { p_section: string; s: string }; Returns: string[] }
+      comment_on_document: {
+        Args: { p_anchor?: Json; p_body: string; p_document: string; p_parent?: string }
+        Returns: string
+      }
       commit_document_identity: {
         Args: {
           p_admission_normalized: string
@@ -5346,6 +5893,17 @@ export type Database = {
         Args: { p_about_on?: string; p_body: string; p_key: string; p_note: string }
         Returns: string
       }
+      create_document: {
+        Args: {
+          p_body?: Json
+          p_file_id?: string
+          p_is_template?: boolean
+          p_kind: string
+          p_school_id: string
+          p_title: string
+        }
+        Returns: string
+      }
       decide_admission_application: {
         Args: { p_application_id: string; p_from: string; p_note?: string; p_to: string }
         Returns: string
@@ -5361,7 +5919,61 @@ export type Database = {
         }
         Returns: string
       }
+      delete_document: { Args: { p_document: string }; Returns: undefined }
       delete_remark: { Args: { p_remark: string }; Returns: undefined }
+      // Kept by hand as nullable: no access, or not current staff, gives no
+      // answer (migration 20261101200000).
+      document_access: { Args: { p_document: string }; Returns: string | null }
+      // Rahat's server only (the service role).
+      documents_claim_unused_uploads: {
+        Args: { p_limit?: number }
+        Returns: {
+          file_id: string
+          storage_path: string
+        }[]
+      }
+      // Called only inside the documents functions (no grant to anyone).
+      documents_file_in_use: { Args: { p_file: string }; Returns: boolean }
+      // Called only inside the documents functions (no grant to anyone).
+      documents_fingerprint: { Args: { p_body: Json }; Returns: string }
+      // Called only inside the documents functions (no grant to anyone).
+      documents_for_change: {
+        Args: { p_document: string; p_need: string }
+        Returns: {
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          file_id: string | null
+          id: string
+          is_template: boolean
+          kind: string
+          locked_by: string | null
+          locked_until: string | null
+          owner_id: string
+          school_id: string
+          title: string
+          updated_at: string
+          version_no: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "workspace_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      // Called only inside the documents functions (no grant to anyone).
+      documents_kind_code: { Args: { p_kind: string }; Returns: string }
+      // Called only inside the documents functions (no grant to anyone).
+      documents_layout_body_ok: { Args: { p_body: Json; p_unplaced: Json }; Returns: boolean }
+      // p_student kept by hand as nullable: empty asks about a school-wide document.
+      documents_may_issue: { Args: { p_student: string | null; s: string }; Returns: boolean }
+      // Rahat's server only (the service role).
+      documents_purge_deleted: { Args: { p_limit?: number }; Returns: number }
+      // Called only inside the documents functions (no grant to anyone).
+      documents_staff_check: { Args: { s: string }; Returns: string }
+      // Rahat's server only (the service role).
+      documents_uploads_erased: { Args: { p_files: string[] }; Returns: number }
       end_enrollment: {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
@@ -5424,6 +6036,9 @@ export type Database = {
           twin_set: string | null
         }[]
       }
+      file_readable: { Args: { p_file: string }; Returns: boolean }
+      // Rahat's server only (the service role).
+      finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
       forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }
@@ -5502,12 +6117,18 @@ export type Database = {
       }
       // Called only inside the habits functions (no grant to anyone).
       habits_window: { Args: { p_night: string; p_school: string; p_user: string }; Returns: string[] }
+      hand_over_documents: {
+        Args: { p_from_user: string; p_school_id: string; p_to_user: string }
+        Returns: number
+      }
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
       is_school_staff: { Args: { s: string }; Returns: boolean }
+      issued_document_readable: { Args: { p_issue: string }; Returns: boolean }
+      lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       memory_about: {
         Args: { p_student: string; s: string }
@@ -5772,6 +6393,18 @@ export type Database = {
           section_label: string | null
         }[]
       }
+      parent_child_documents: {
+        Args: { p_student: string }
+        Returns: {
+          id: string
+          issued_on: string
+          kind: string
+          number: string
+          replaced: boolean
+          storage_path: string
+          title: string
+        }[]
+      }
       // Kept by hand: a test can have no part of assessment and no date, and
       // an absent child has no mark; Postgres records no nullability for a
       // RETURNS TABLE column.
@@ -5977,6 +6610,24 @@ export type Database = {
             Args: { p_at: string; p_class_level_id: string; p_method: string; p_place: string; p_scheme_id: string }
             Returns: string[]
           }
+      // Rahat's server only (the service role).
+      record_server_file: {
+        Args: {
+          p_content_type: string
+          p_file_id: string
+          p_original_name: string
+          p_school_id: string
+          p_sha256: string
+          p_size_bytes: number
+          p_storage_path: string
+          p_uploaded_by: string
+        }
+        Returns: string
+      }
+      record_upload: {
+        Args: { p_file_id: string; p_original_name: string; p_school_id: string; p_sha256: string }
+        Returns: string
+      }
       record_visit: {
         Args: {
           p_from_screen?: string
@@ -5987,6 +6638,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      release_section_report_cards: { Args: { p_section: string }; Returns: number }
       // Kept by hand: a child marked absent has no mark, and a test may have
       // no date and no term; Postgres records no nullability for a RETURNS
       // TABLE column.
@@ -6038,10 +6690,13 @@ export type Database = {
         Returns: undefined
       }
       remove_record_note: { Args: { p_note: string }; Returns: string[] }
+      rename_document: { Args: { p_document: string; p_title: string }; Returns: undefined }
       reply_to_notice: {
         Args: { p_notice_id: string; p_student_id: string; p_text: string }
         Returns: undefined
       }
+      resolve_comment: { Args: { p_comment: string }; Returns: undefined }
+      restore_document: { Args: { p_document: string }; Returns: undefined }
       result_sections_i_see: { Args: { p_school_id: string }; Returns: string[] }
       save_calendar_days: {
         Args: { p_days: Json; p_file?: string; p_session: string }
@@ -6049,6 +6704,34 @@ export type Database = {
       }
       save_calendar_week: {
         Args: { p_class_level: string | null; p_saturdays: string; p_session: string }
+        Returns: string
+      }
+      save_document: {
+        Args: { p_body: Json; p_document: string; p_name?: string; p_seen_version: number }
+        Returns: number
+      }
+      // Called only inside the documents functions (no grant to anyone).
+      save_document_version_unchecked: {
+        Args: {
+          p_body: Json
+          p_by: string
+          p_document: string
+          p_name: string
+          p_school_id: string
+        }
+        Returns: number
+      }
+      save_layout_draft: {
+        Args: {
+          p_body: Json
+          p_example_file_id?: string
+          p_kind: string
+          p_name: string
+          p_replaces?: string
+          p_school_id: string
+          p_source: string
+          p_unplaced?: Json
+        }
         Returns: string
       }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
@@ -6068,6 +6751,10 @@ export type Database = {
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
+      send_for_issue: {
+        Args: { p_kind: string; p_note?: string; p_section: string; p_title: string }
+        Returns: string
+      }
       send_notice: {
         Args: {
           p_asks_reply?: boolean
@@ -6112,6 +6799,16 @@ export type Database = {
         Args: { p_code_hash: string; p_reference: string; p_replace: boolean; p_slug: string }
         Returns: Json
       }
+      set_document_settings: {
+        Args: {
+          p_font: string
+          p_letterhead?: Json
+          p_logo_file_id?: string
+          p_number_prefix: string
+          p_school_id: string
+        }
+        Returns: undefined
+      }
       set_exam_marks_due: { Args: { p_day: string; p_marks_due: string | null }; Returns: string }
       // Reachable only through the service-role client (Rahat's server records
       // JEV's level); a typed entry here is not a grant.
@@ -6123,6 +6820,10 @@ export type Database = {
           p_model: string
           p_notice_id: string
         }
+        Returns: undefined
+      }
+      share_document: {
+        Args: { p_access: string; p_document: string; p_user: string }
         Returns: undefined
       }
       // Kept by hand, for the same reason as parent_notices.
@@ -6149,6 +6850,26 @@ export type Database = {
       start_arranging_again: { Args: { p_school_id: string }; Returns: undefined }
       start_entry_list_notice: { Args: { p_list_id: string }; Returns: boolean }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }
+      start_issue: {
+        Args: {
+          p_code_hash: string
+          p_kind: string
+          // Kept by hand as nullable: a school-wide document has no child, and
+          // an issue need not name a layout, a working document or one it
+          // replaces (migration 20261101200000).
+          p_layout: string | null
+          p_replaces: string | null
+          p_school_id: string
+          p_source_document: string | null
+          p_student: string | null
+          p_title: string
+        }
+        Returns: {
+          id: string
+          issued_on: string
+          number: string
+        }[]
+      }
       stop_changing_my_screens: { Args: { p_school_id: string }; Returns: undefined }
       submit_admission_application: {
         Args: { p_application: Json; p_slug: string }
@@ -6167,7 +6888,22 @@ export type Database = {
       }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      unlock_document: { Args: { p_document: string }; Returns: undefined }
       unpin_page: { Args: { p_pin: string }; Returns: undefined }
+      unshare_document: { Args: { p_document: string; p_user: string }; Returns: undefined }
+      // Rahat's server only (the service role).
+      verify_document: {
+        Args: { p_code: string }
+        Returns: {
+          issued_on: string
+          kind: string
+          number: string
+          // Kept by hand as nullable: empty while no correction replaced it.
+          replaced_by: string | null
+          school_name: string
+          status: string
+        }[]
+      }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
       withdraw_student: {
         Args: { p_on: string; p_reason: string; p_student_id: string }
