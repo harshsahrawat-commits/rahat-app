@@ -38,6 +38,9 @@ const COPY = NOTES_COPY;
 type Props = {
   slug: string;
   note: NoteView;
+  /** On My memory: what the note is about ("Priya Singh") and who reads it ("Only you"). */
+  heading?: string;
+  readers?: string;
   /** The school's admin, who removes notes on record. */
   isAdmin: boolean;
   /** Today in India, as YYYY-MM-DD: the day "No longer true" starts. */
@@ -46,7 +49,7 @@ type Props = {
 
 type Done = { ok: true } | { ok: false; error: string };
 
-export default function NoteItem({ slug, note, isAdmin, today }: Props) {
+export default function NoteItem({ slug, note, isAdmin, today, heading, readers }: Props) {
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(note.body);
@@ -106,7 +109,13 @@ export default function NoteItem({ slug, note, isAdmin, today }: Props) {
 
   return (
     <li className="px-5 py-4">
-      {note.promise ? <p className="text-[15px] font-medium text-text">{note.promise}</p> : null}
+      {heading ? (
+        <p className="text-[15px] leading-[1.5]">
+          <span className="font-semibold text-text">{heading}</span>
+          {readers ? <span className="text-muted">{` · ${readers}`}</span> : null}
+        </p>
+      ) : null}
+      {note.promise ? <p className={`${heading ? "mt-1 " : ""}text-[15px] font-medium text-text`}>{note.promise}</p> : null}
       {editing ? (
         <form
           className="mt-1 flex flex-col gap-3"

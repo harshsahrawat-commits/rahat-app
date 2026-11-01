@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 1, persistent temporal memory for every 
 read_when: Planning the other four capabilities, combining the five plans, or building capability 1
 kind: plan
 delete_when: Capability 1 is built and its living document describes memory as it is
-verified: 2026-11-01 at ada2c23
+verified: 2026-11-01 at 89c112f
 ---
 # Capability 1: persistent temporal memory for every user
 
@@ -180,7 +180,7 @@ later the agent.
 **What existed** (checked at `e257c50`; since then the home page's "For your
 information" and `person_state` replaced "New in your classes", and the side
 menu's rows under the name hold My details and the switch between sides,
-`components/app/sign-out-copy.ts`, with no place yet for "My memory"): the register's dates (places,
+`components/app/sign-out-copy.ts`, where pull request 5 added "My memory"): the register's dates (places,
 responsibilities, abilities, admissions, attendance, tests); the ledger keeps old
 rows but signed-in people cannot read it and no screen does (`lib/events.ts:39`
 is the only use); no notes, remarks or preferences tables; no per-person state
