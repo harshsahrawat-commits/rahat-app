@@ -28,6 +28,7 @@ import {
   copyAfterWrite,
   correctEntry,
   correctRecordNote,
+  findRelated,
   forgetEntry,
   markDone,
   memoryCopy,
@@ -40,6 +41,7 @@ import {
   type MemoryTable,
 } from "@/lib/memory/operations";
 import { MEMORY_WORDS } from "@/lib/memory/words";
+import { noteView, type NoteView } from "@/components/memory/note-views";
 
 export type MemoryActionResult = { ok: true; id: string } | { ok: false; error: string };
 type Done = { ok: true } | { ok: false; error: string };
@@ -247,4 +249,28 @@ export async function removeNoteOnRecord(slug: string, noteId: string): Promise<
   after(() => removeCopies(memoryCopy(), gone));
   revalidatePath("/[school]", "layout");
   return { ok: true };
+}
+
+/**
+ * "Related" under one of the person's own entries on My memory (the memory
+ * plan, pull request 8): up to three entries Supermemory finds alike, each
+ * read again through the reader's own rules (lib/memory/operations.ts,
+ * findRelated). Nothing found, or Supermemory unable to say, answers an
+ * empty list: the screen says quietly that nothing related was found.
+ */
+export async function relatedNotes(slug: string, entryId: string, onRecord: boolean): Promise<{ ok: true; notes: NoteView[] } | { ok: false; error: string }> {
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!isUuid(entryId) || typeof onRecord !== "boolean") return { ok: false, error: words.refusals.not_yours };
+  const {
+    data: { user },
+  } = await g.actor.supabase.auth.getUser();
+  if (!user) return { ok: false, error: words.signIn };
+  try {
+    const rows = await findRelated(g.actor.supabase, memoryCopy(), { schoolId: g.actor.schoolId, userId: user.id }, { id: entryId, onRecord });
+    return { ok: true, notes: (rows ?? []).map(noteView) };
+  } catch (error) {
+    console.error("[memory] related failed:", error);
+    return { ok: false, error: words.refusals.try_again };
+  }
 }

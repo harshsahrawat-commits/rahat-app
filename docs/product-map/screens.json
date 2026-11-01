@@ -1150,11 +1150,11 @@
    "shows": [
     "The heading 'My memory' and 'What you noted in Rahat, child by child', with who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
     "'Write a note': the note box, about 'Nothing in particular' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
-    "'Search your memory' (words matched in the person's own notes), 'Show what is no longer true', Search, and Clear once something is searched",
+    "'Search your memory' (the words looked for by meaning; only the words matched when Supermemory cannot answer), 'Show what is no longer true', Search, and Clear once something is searched",
     "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due \u2026' and Done; each also waits in 'Waiting for you' on the home page and in the bell",
     "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, \u2026', 'Only you, promise, by \u2026') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
-    "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'",
-    "'Search results' (?q=): every entry holding the words, with what it is about and who reads it; '20 of 48 shown' and 'Show older'; 'Nothing matches. Try other words, or clear the search.'"
+    "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'; under each of the person's own notes still true, in a card's list or the search results, 'Related' (only while Rahat has its Supermemory key): up to three notes like it that the person may read, with 'Notes like this one that you may read:', or 'Nothing related found.'",
+    "'Search results' (?q=): what Rahat finds alike first, the closest first, '5 of 12 found, the closest first' and 'Show more'; then any other entry holding the words; each with what it is about and who reads it ('20 of 48 shown' and 'Show older' when only the words are matched); 'Nothing matches. Try other words, or clear the search.'"
    ],
    "actions": [
     {
@@ -1204,6 +1204,12 @@
      "does": "A preference in the person's own diary; nothing acts on it yet",
      "calls": "app/actions/memory.saveMemoryEntry",
      "at": "components/memory/PreferenceBox.tsx:47"
+    },
+    {
+     "label": "Related / Hide related (under a note)",
+     "does": "Asks once for up to three notes alike, each read again through the person's own rules (a colleague's note on record about a child they still reach included), then shows or hides them. Says 'Nothing related found.' when there are none or Supermemory cannot say",
+     "calls": "app/actions/memory.relatedNotes",
+     "at": "components/memory/RelatedNotes.tsx:52"
     }
    ],
    "leadsTo": [
@@ -1214,16 +1220,16 @@
      "at": "app/[school]/memory/MemoryFilterForm.tsx:36"
     },
     {
-     "label": "Show older",
+     "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:290"
+     "at": "app/[school]/memory/page.tsx:311"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:345"
+     "at": "app/[school]/memory/page.tsx:369"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -1259,7 +1265,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
-     "at": "app/[school]/memory/page.tsx:73",
+     "at": "app/[school]/memory/page.tsx:78",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -1282,7 +1288,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Search through Supermemory and 'Related' come later (the memory plan, pull request 8); until then the words are matched in the person's own notes. A promise with a By date also waits in 'Waiting for you' and the bell, with its own Done, until it is done or no longer true (the memory plan, Q1)."
+   "asBuilt": "Search and 'Related' read Supermemory (the memory plan, pull request 8), and nothing it answers shows unless the person's own reads returned that row; a page waits for it 3 seconds at most. With no key, out of credit, down or slow, the words are matched in the person's own notes and 'Related' is not offered (no key) or finds nothing. Only a note's current wording is shown, so a match on its older wording alone does not bring it up. A promise with a By date also waits in 'Waiting for you' and the bell, with its own Done, until it is done or no longer true (the memory plan, Q1)."
   },
   {
    "route": "/[school]/me",

@@ -235,6 +235,28 @@ describe("the copy over Supermemory's SDK", () => {
     expect(await copy.search("ns-1", "trip form")).toBeNull();
   });
 
+  it("narrows a search to one writer's notes, to a child and a writer together, and to a threshold", async () => {
+    const client = fakeClient();
+    client.search.mockResolvedValue({ results: [], searchTime: 3 });
+    const copy = createSupermemoryCopy("sm_product", { client: client as never, log: () => {} })!;
+    await copy.search("ns-1", "reading", { writerStaffId: id(5) });
+    await copy.search("ns-1", "reading", { studentId: CHILD, writerStaffId: id(5), threshold: 0.5 });
+    await copy.search("ns-1", "reading");
+    expect(client.search.mock.calls[0]![1]).toMatchObject({ filter: { field: "writer_staff_id", operator: "eq", value: id(5) } });
+    expect(client.search.mock.calls[1]![1]).toMatchObject({
+      threshold: 0.5,
+      filter: {
+        operator: "and",
+        operands: [
+          { field: "student_id", operator: "eq", value: CHILD },
+          { field: "writer_staff_id", operator: "eq", value: id(5) },
+        ],
+      },
+    });
+    expect(client.search.mock.calls[2]![1]).not.toHaveProperty("filter");
+    expect(client.search.mock.calls[2]![1]).not.toHaveProperty("threshold");
+  });
+
   it("lists every page of a namespace's documents with the version each copies, and a school's namespaces by prefix", async () => {
     const client = fakeClient();
     client.list
