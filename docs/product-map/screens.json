@@ -94,67 +94,73 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:108"
+     "at": "components/app/SideMenu.tsx:110"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:112"
+     "at": "components/app/SideMenu.tsx:114"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the principal, the office, the counsellor and the admin",
-     "at": "components/app/SideMenu.tsx:116"
+     "at": "components/app/SideMenu.tsx:118"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:121"
+     "at": "components/app/SideMenu.tsx:123"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:126"
+     "at": "components/app/SideMenu.tsx:128"
     },
     {
      "label": "School calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:131"
+     "at": "components/app/SideMenu.tsx:133"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:135"
+     "at": "components/app/SideMenu.tsx:137"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:140"
+     "at": "components/app/SideMenu.tsx:142"
+    },
+    {
+     "label": "My memory",
+     "to": "/[school]/memory",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:150"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:148"
+     "at": "components/app/SideMenu.tsx:153"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:153"
+     "at": "components/app/SideMenu.tsx:158"
     }
    ]
   },
@@ -313,43 +319,49 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:87"
+     "at": "app/parent/ParentSideMenu.tsx:88"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:92"
+     "at": "app/parent/ParentSideMenu.tsx:93"
     },
     {
      "label": "Notices",
      "to": "/parent/notices",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:102"
+     "at": "app/parent/ParentSideMenu.tsx:103"
     },
     {
      "label": "School calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:107"
+     "at": "app/parent/ParentSideMenu.tsx:108"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:112"
+     "at": "app/parent/ParentSideMenu.tsx:113"
+    },
+    {
+     "label": "My memory",
+     "to": "/parent/memory",
+     "when": "Once there is a confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:123"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:120"
+     "at": "app/parent/ParentSideMenu.tsx:127"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:124"
+     "at": "app/parent/ParentSideMenu.tsx:131"
     }
    ]
   },
@@ -1001,13 +1013,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:140"
+     "at": "components/app/SideMenu.tsx:142"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:112"
+     "at": "components/app/SideMenu.tsx:114"
     },
     {
      "label": "Sign out on this device",
@@ -1101,6 +1113,148 @@
    ],
    "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach, and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
    "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). A register waits only on a school day for the Section's Class by the school calendar (School set-up, Calendar); while the session has no calendar, on every day but Sunday, holidays included (the owner's choice, 28 October 2026). Once the session has a calendar, the bell's two days before a deadline are school days: an item due on a Monday enters on the Thursday before when Saturday is off; an item with its own lead (a notice's days of work, the next session's 30 days) keeps ordinary days. The calendar is read once per request with every session's weeks and days (app/[school]/calendar-reads.ts). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed. The calendar changes come from calendar_announcements (migration 20261030140000), every one of the last 30 days for every member of staff, whichever Classes the day is for."
+  },
+  {
+   "route": "/[school]/memory",
+   "name": "My memory",
+   "area": "Staff",
+   "purpose": "Everything a member of staff noted in Rahat, a card per child (layout B, the owner's choice of 1 November 2026): their own notes and promises (read by them alone) and the notes they put on the record, the promises still to keep, and how they like to work.",
+   "shows": [
+    "The heading 'My memory' and 'What you noted in Rahat, child by child', with who reads what: own notes by the person alone, notes on the record by the staff who teach that child",
+    "'Write a note': the note box, about 'Nothing in particular' or, for a Class teacher, their Section or one of its children; 'Only I see this' or (for a child) 'For the record'; By (makes it a promise); It is about",
+    "'Search your memory' (words matched in the person's own notes), 'Show what is no longer true', Search, and Clear once something is searched",
+    "'Promises': the promises not yet done, soonest first, each a card with 'By Friday, 6 November 2026' or 'Was due \u2026' and Done",
+    "'By child': a card for each child the person wrote about, newest first ('Priya Singh', '8-B, 3 notes'), then 'Section 8-B', a colleague, 'Admission applications', 'Children you no longer teach', 'Not about a child', and 'How I like to work'; each card shows its two newest entries with who reads it and when ('Only you, noted Tuesday, 20 October 2026.', 'On the record, \u2026', 'Only you, promise, by \u2026') and a link: 'Priya's page' or 'See all 3 on Priya's page' for a child, 'See it' or 'See all 2' for the rest, 'See all 3, or add one' for how they like to work",
+    "A card's whole list (?about=): 'Back to all of My memory', the card's heading, each entry with who reads it and Correct, No longer true, Done, Delete; what is no longer true under '1 note that is no longer true'; for 'How I like to work', 'Only you read these.' and 'Add how you like to work'",
+    "'Search results' (?q=): every entry holding the words, with what it is about and who reads it; '20 of 48 shown' and 'Show older'; 'Nothing matches. Try other words, or clear the search.'"
+   ],
+   "actions": [
+    {
+     "label": "Save note",
+     "does": "A note in the person's own diary (a promise with a By date), or with 'For the record' a note on the child's shared record",
+     "calls": "app/actions/memory.saveMemoryEntry",
+     "at": "components/memory/NoteBox.tsx:101"
+    },
+    {
+     "label": "Save note (For the record)",
+     "does": "A note on the chosen child's record, read by the staff who teach or look after the child",
+     "calls": "app/actions/memory.saveNoteOnRecord",
+     "at": "components/memory/NoteBox.tsx:100"
+    },
+    {
+     "label": "Done / Not done after all",
+     "does": "Marks a promise done, or not done, in a card's whole list or the search results",
+     "calls": "app/actions/memory.markCommitmentDone",
+     "at": "components/memory/NoteItem.tsx:163"
+    },
+    {
+     "label": "Done (on a card in Promises)",
+     "does": "Marks the promise done; it leaves Promises",
+     "calls": "app/actions/memory.markCommitmentDone",
+     "at": "components/memory/PromiseDone.tsx:24"
+    },
+    {
+     "label": "Correct (then 'Save correction')",
+     "does": "A new version of the note; the old wording stays, dated",
+     "calls": "app/actions/memory.saveMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:168"
+    },
+    {
+     "label": "No longer true / True again",
+     "does": "Closes a note from today, or opens it again",
+     "calls": "app/actions/memory.closeMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:173"
+    },
+    {
+     "label": "Delete (then 'Delete for good')",
+     "does": "Deletes one of the person's own notes for good, every version, in Rahat and in Supermemory",
+     "calls": "app/actions/memory.forgetMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:186"
+    },
+    {
+     "label": "Add (how you like to work)",
+     "does": "A preference in the person's own diary; nothing acts on it yet",
+     "calls": "app/actions/memory.saveMemoryEntry",
+     "at": "components/memory/PreferenceBox.tsx:47"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Clear",
+     "to": "/[school]/memory",
+     "when": "Something is searched, or what is no longer true is shown",
+     "at": "app/[school]/memory/MemoryFilterForm.tsx:36"
+    },
+    {
+     "label": "Show older",
+     "to": "/[school]/memory",
+     "when": "More found than are shown",
+     "at": "app/[school]/memory/page.tsx:290"
+    },
+    {
+     "label": "Show older",
+     "to": "/[school]/memory",
+     "when": "A card's whole list is longer than is shown",
+     "at": "app/[school]/memory/page.tsx:345"
+    },
+    {
+     "label": "Priya's page / See all 3 on Priya's page",
+     "to": "/[school]/students/[studentId]",
+     "when": "A child's card: the child's page, at its notes",
+     "at": "components/memory/MemoryCards.tsx:40"
+    },
+    {
+     "label": "See it / See all 2 / See all 3, or add one",
+     "to": "/[school]/memory",
+     "when": "Any other card: its whole list on this page",
+     "at": "components/memory/MemoryCards.tsx:40"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:194",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
+     "at": "app/[school]/memory/page.tsx:73",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own details are under their own school's address.",
+     "at": "app/[school]/layout.tsx:133",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Search through Supermemory and 'Related' come later (the memory plan, pull request 8); until then the words are matched in the person's own notes. Promises reach Waiting for you and the bell with pull request 7."
   },
   {
    "route": "/[school]/me",
@@ -1241,13 +1395,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -1481,13 +1635,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -1632,13 +1786,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -1871,13 +2025,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -2071,13 +2225,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -2289,13 +2443,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -2571,13 +2725,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:84"
+     "at": "components/app/SideMenu.tsx:86"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:73"
+     "at": "components/app/SideMenu.tsx:75"
     }
    ],
    "access": [
@@ -2757,13 +2911,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -2940,13 +3094,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -3271,13 +3425,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -3648,13 +3802,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -3858,13 +4012,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -4086,13 +4240,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     }
    ],
    "access": [
@@ -4239,7 +4393,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     },
     {
      "label": "Back to your home page",
@@ -6222,7 +6376,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Go to your Rahat home",
@@ -6392,13 +6546,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:93"
+     "at": "components/app/SideMenu.tsx:95"
     },
     {
      "label": "Go to your home",
@@ -6545,7 +6699,7 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:223"
+     "at": "app/[school]/students/[studentId]/page.tsx:227"
     },
     {
      "label": "A test in 'Marks'",
@@ -6575,7 +6729,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:103"
+     "at": "components/app/SideMenu.tsx:105"
     },
     {
      "label": "Back to your home page",
@@ -6629,7 +6783,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:122",
+     "at": "app/[school]/students/[studentId]/page.tsx:125",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -6643,7 +6797,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:135",
+     "at": "app/[school]/students/[studentId]/page.tsx:138",
      "text": "if (!student) notFound();"
     },
     {
@@ -6657,7 +6811,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:121",
+     "at": "app/[school]/students/[studentId]/page.tsx:124",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -9805,6 +9959,126 @@
    ],
    "differences": "A parent sees only the notices that reached one of their confirmed children, from the last 365 days; a notice that reached two of them shows once, naming both.",
    "asBuilt": "Everything comes from GET /api/parent/notices, which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds each notice's rows into one (lib/notices/parent-items.ts, familyNotices). 'Needs you' follows the same rule as 'Waiting for you' (needsFamily). The page is read-only; Done, 'I know' and the reply are on the notice's own page."
+  },
+  {
+   "route": "/parent/memory",
+   "name": "My memory (parent)",
+   "area": "Parents",
+   "purpose": "A parent's own notes and preferences at each school their children are at, a card per child (layout B, the owner's choice of 1 November 2026), read by nobody else: not the school, not the teachers (the memory plan, pull request 5; decision 5). From the side menu, once there is a child.",
+   "shows": [
+    "The heading 'My memory' and 'Notes for yourself about your children and the school, child by child. Only you read them: not the school, not the teachers.'",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the diary can't be read",
+    "For each school (under its name when there is more than one): 'Write a note', with About (Nothing in particular, or one of their children there) and It is about",
+    "'By child': a card for each of their children there ('Riya Sharma', '4-A, 3 notes'), even with 'Nothing noted yet.'; then 'Children no longer linked to you', 'Not about a child' and 'What I prefer'; each card shows its two newest notes with the day noted, and 'See it', 'See all 3' or 'See all 2, or add one'",
+    "A card's whole list, opened in place: 'Back to all of My memory', the card's heading, each note with Correct, No longer true and Delete; what is no longer true under '1 note that is no longer true'; for 'What I prefer', 'Only you read these: the school doesn't.' and 'Add something you prefer'",
+    "The parent side menu, with 'My memory' marked"
+   ],
+   "actions": [
+    {
+     "label": "Save note",
+     "does": "A note in the parent's own diary at that school, about one of their children there or nothing",
+     "calls": "POST /api/parent/memory",
+     "at": "app/parent/MemoryBox.tsx:59"
+    },
+    {
+     "label": "Correct (then 'Save correction')",
+     "does": "A new version of the note; the old wording stays, dated",
+     "calls": "PATCH /api/parent/memory/[entryId]",
+     "at": "app/parent/MemoryNote.tsx:122"
+    },
+    {
+     "label": "No longer true / True again",
+     "does": "Closes a note from today, or opens it again",
+     "calls": "PATCH /api/parent/memory/[entryId]",
+     "at": "app/parent/MemoryNote.tsx:126"
+    },
+    {
+     "label": "Delete (then 'Delete for good')",
+     "does": "Deletes the note for good, every version, in Rahat and in Supermemory",
+     "calls": "DELETE /api/parent/memory/[entryId]",
+     "at": "app/parent/MemoryNote.tsx:137"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "A card's link",
+     "to": "/parent/memory",
+     "when": "Never as an address on the parent side: there a card's link opens its whole list in place",
+     "at": "components/memory/MemoryCards.tsx:40"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:189",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own notes.",
+     "at": "app/parent/parent-view.ts:245",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only their own diary at each school where they have a confirmed child; never the school's notes on record about the child (decision 1).",
+   "asBuilt": "Everything comes from GET /api/parent/memory, which reads my_memory_list (migration 20261031120000) for the signed-in parent; writes go through POST /api/parent/memory and /api/parent/memory/[entryId]. Parents keep notes and preferences only: no promises with a date, nothing for the record."
   },
   {
    "route": "/parent/notices/[noticeId]",

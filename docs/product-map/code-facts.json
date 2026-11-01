@@ -1083,7 +1083,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1102,7 +1102,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -1112,7 +1112,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1122,7 +1122,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -1132,7 +1132,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -1142,7 +1142,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -1153,7 +1153,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -1164,7 +1164,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -1174,7 +1174,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1182,9 +1182,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -1195,7 +1206,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -1472,7 +1483,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1491,7 +1502,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -1501,7 +1512,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1511,7 +1522,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -1521,7 +1532,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -1531,7 +1542,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -1542,7 +1553,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -1553,7 +1564,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -1563,7 +1574,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -1571,9 +1582,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -1584,7 +1606,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -1948,7 +1970,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -1967,7 +1989,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -1977,7 +1999,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -1987,7 +2009,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -1997,7 +2019,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -2007,7 +2029,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -2018,7 +2040,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -2029,7 +2051,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -2039,7 +2061,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -2047,9 +2069,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -2060,7 +2093,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -2474,7 +2507,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -2493,7 +2526,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -2503,7 +2536,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -2513,7 +2546,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -2523,7 +2556,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -2533,7 +2566,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -2544,7 +2577,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -2555,7 +2588,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -2565,7 +2598,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -2573,9 +2606,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -2586,7 +2630,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -3002,7 +3046,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3021,7 +3065,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -3031,7 +3075,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3041,7 +3085,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -3051,7 +3095,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -3061,7 +3105,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -3072,7 +3116,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -3083,7 +3127,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -3093,7 +3137,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -3101,9 +3145,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -3114,7 +3169,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -3497,7 +3552,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -3516,7 +3571,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -3526,7 +3581,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -3536,7 +3591,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -3546,7 +3601,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -3556,7 +3611,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -3567,7 +3622,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -3578,7 +3633,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -3588,7 +3643,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -3596,9 +3651,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -3609,7 +3675,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -3996,7 +4062,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4015,7 +4081,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -4025,7 +4091,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4035,7 +4101,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -4045,7 +4111,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -4055,7 +4121,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -4066,7 +4132,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -4077,7 +4143,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -4087,7 +4153,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4095,9 +4161,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -4108,7 +4185,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -4438,7 +4515,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4457,7 +4534,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -4467,7 +4544,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4477,7 +4554,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -4487,7 +4564,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -4497,7 +4574,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -4508,7 +4585,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -4519,7 +4596,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -4529,7 +4606,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -4537,9 +4614,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -4550,7 +4638,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -4932,7 +5020,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -4951,7 +5039,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -4961,7 +5049,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -4971,7 +5059,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -4981,7 +5069,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -4991,7 +5079,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -5002,7 +5090,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -5013,7 +5101,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -5023,7 +5111,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -5031,9 +5119,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -5044,7 +5143,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -5441,7 +5540,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -5460,7 +5559,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -5470,7 +5569,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -5480,7 +5579,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -5490,7 +5589,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -5500,7 +5599,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -5511,7 +5610,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -5522,7 +5621,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -5532,7 +5631,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -5540,9 +5639,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -5553,7 +5663,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -6012,7 +6122,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -6031,7 +6141,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -6041,7 +6151,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -6051,7 +6161,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -6061,7 +6171,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -6071,7 +6181,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -6082,7 +6192,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -6093,7 +6203,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -6103,7 +6213,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -6111,9 +6221,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -6124,7 +6245,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -6634,7 +6755,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -6653,7 +6774,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -6663,7 +6784,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -6673,7 +6794,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -6683,7 +6804,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -6693,7 +6814,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -6704,7 +6825,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -6715,7 +6836,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -6725,7 +6846,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -6733,9 +6854,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -6746,7 +6878,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -7149,7 +7281,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -7168,7 +7300,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -7178,7 +7310,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -7188,7 +7320,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -7198,7 +7330,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -7208,7 +7340,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -7219,7 +7351,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -7230,7 +7362,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -7240,7 +7372,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -7248,9 +7380,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -7261,7 +7404,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -7679,7 +7822,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -7698,7 +7841,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -7708,7 +7851,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -7718,7 +7861,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -7728,7 +7871,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -7738,7 +7881,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -7749,7 +7892,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -7760,7 +7903,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -7770,7 +7913,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -7778,9 +7921,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -7791,7 +7945,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -8212,7 +8366,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -8231,7 +8385,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -8241,7 +8395,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -8251,7 +8405,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -8261,7 +8415,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -8271,7 +8425,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -8282,7 +8436,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -8293,7 +8447,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -8303,7 +8457,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -8311,9 +8465,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -8324,7 +8489,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -8686,7 +8851,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -8705,7 +8870,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -8715,7 +8880,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -8725,7 +8890,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -8735,7 +8900,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -8745,7 +8910,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -8756,7 +8921,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -8767,7 +8932,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -8777,7 +8942,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -8785,9 +8950,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -8798,7 +8974,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -8962,12 +9138,12 @@
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteBox.tsx:20",
+     "at": "components/memory/NoteBox.tsx:25",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteBox.tsx:20",
+     "at": "components/memory/NoteBox.tsx:25",
      "from": "screen"
     },
     {
@@ -9193,7 +9369,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -9212,7 +9388,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -9222,7 +9398,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -9232,7 +9408,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -9242,7 +9418,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -9252,7 +9428,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -9263,7 +9439,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -9274,7 +9450,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -9284,7 +9460,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -9292,9 +9468,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -9305,7 +9492,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -9618,7 +9805,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -9637,7 +9824,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -9647,7 +9834,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -9657,7 +9844,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -9667,7 +9854,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -9677,7 +9864,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -9688,7 +9875,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -9699,7 +9886,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -9709,7 +9896,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -9717,9 +9904,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -9730,7 +9928,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -10026,7 +10224,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -10045,7 +10243,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -10055,7 +10253,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -10065,7 +10263,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -10075,7 +10273,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -10085,7 +10283,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -10096,7 +10294,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -10107,7 +10305,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -10117,7 +10315,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -10125,9 +10323,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -10138,7 +10347,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -10433,7 +10642,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -10452,7 +10661,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -10462,7 +10671,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -10472,7 +10681,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -10482,7 +10691,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -10492,7 +10701,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -10503,7 +10712,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -10514,7 +10723,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -10524,7 +10733,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -10532,9 +10741,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -10545,7 +10765,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -10868,7 +11088,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -10887,7 +11107,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -10897,7 +11117,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -10907,7 +11127,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -10917,7 +11137,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -10927,7 +11147,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -10938,7 +11158,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -10949,7 +11169,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -10959,7 +11179,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -10967,9 +11187,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -10980,7 +11211,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -11330,7 +11561,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -11349,7 +11580,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -11359,7 +11590,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -11369,7 +11600,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -11379,7 +11610,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -11389,7 +11620,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -11400,7 +11631,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -11411,7 +11642,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -11421,7 +11652,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -11429,9 +11660,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -11442,7 +11684,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -11770,7 +12012,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -11789,7 +12031,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -11799,7 +12041,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -11809,7 +12051,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -11819,7 +12061,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -11829,7 +12071,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -11840,7 +12082,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -11851,7 +12093,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -11861,7 +12103,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -11869,9 +12111,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -11882,7 +12135,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -12214,7 +12467,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -12233,7 +12486,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -12243,7 +12496,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -12253,7 +12506,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -12263,7 +12516,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -12273,7 +12526,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -12284,7 +12537,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -12295,7 +12548,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -12305,7 +12558,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -12313,9 +12566,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -12326,7 +12590,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -12616,7 +12880,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -12635,7 +12899,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -12645,7 +12909,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -12655,7 +12919,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -12665,7 +12929,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -12675,7 +12939,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -12686,7 +12950,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -12697,7 +12961,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -12707,7 +12971,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -12715,9 +12979,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -12728,7 +13003,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -13043,7 +13318,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -13062,7 +13337,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -13072,7 +13347,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -13082,7 +13357,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -13092,7 +13367,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -13102,7 +13377,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -13113,7 +13388,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -13124,7 +13399,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -13134,7 +13409,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -13142,9 +13417,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -13155,7 +13441,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -13481,7 +13767,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -13500,7 +13786,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -13510,7 +13796,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -13520,7 +13806,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -13530,7 +13816,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -13540,7 +13826,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -13551,7 +13837,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -13562,7 +13848,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -13572,7 +13858,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -13580,9 +13866,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -13593,7 +13890,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -13893,7 +14190,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -13912,7 +14209,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -13922,7 +14219,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -13932,7 +14229,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -13942,7 +14239,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -13952,7 +14249,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -13963,7 +14260,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -13974,7 +14271,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -13984,7 +14281,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -13992,9 +14289,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -14005,7 +14313,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -14325,7 +14633,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -14344,7 +14652,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -14354,7 +14662,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -14364,7 +14672,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -14374,7 +14682,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -14384,7 +14692,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -14395,7 +14703,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -14406,7 +14714,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -14416,7 +14724,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -14424,9 +14732,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -14437,7 +14756,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -14743,7 +15062,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -14762,7 +15081,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -14772,7 +15091,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -14782,7 +15101,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -14792,7 +15111,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -14802,7 +15121,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -14813,7 +15132,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -14824,7 +15143,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -14834,7 +15153,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -14842,9 +15161,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -14855,7 +15185,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -15130,7 +15460,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -15149,7 +15479,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -15159,7 +15489,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -15169,7 +15499,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -15179,7 +15509,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -15189,7 +15519,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -15200,7 +15530,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -15211,7 +15541,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -15221,7 +15551,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -15229,9 +15559,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -15242,7 +15583,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -15561,7 +15902,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -15580,7 +15921,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -15590,7 +15931,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -15600,7 +15941,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -15610,7 +15951,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -15620,7 +15961,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -15631,7 +15972,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -15642,7 +15983,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -15652,7 +15993,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -15660,9 +16001,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -15673,7 +16025,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -15808,6 +16160,483 @@
     {
      "action": "my-details.updateMyDetails",
      "at": "components/app/MyDetailsForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/RefusalView.tsx:2",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    }
+   ],
+   "api": [
+    {
+     "route": "/api/habits/links",
+     "at": "components/app/QuickLinks.tsx:63",
+     "from": "layout"
+    },
+    {
+     "route": "/api/habits/visit",
+     "at": "components/app/VisitRecorder.tsx:47",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/memory",
+   "file": "app/[school]/memory/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/[school]/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "computed": "action",
+     "at": "app/[school]/memory/MemoryFilterForm.tsx:36",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "${filterHref(base, { ...filter, shown: filter.shown + PAGE_SIZE })}#your-notes",
+     "at": "app/[school]/memory/page.tsx:290",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "${filterHref(more.base, { ...more.filter, shown: more.filter.shown + PAGE_SIZE })}#your-notes",
+     "at": "app/[school]/memory/page.tsx:345",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "card.link.href",
+     "at": "components/memory/MemoryCards.tsx:40",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/[school]/layout.tsx:86",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:165",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:60",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:87",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/MenuFrame.tsx:119",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MenuFrame.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/QuickLinks.tsx:94",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "l.href",
+     "at": "components/app/QuickLinks.tsx:142",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/RefusalView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}",
+     "pattern": "/*",
+     "at": "components/app/SideMenu.tsx:105",
+     "from": "layout",
+     "targets": [
+      "/[school]",
+      "/app",
+      "/meet-rahat",
+      "/our-journey",
+      "/parent",
+      "/privacy",
+      "/sign-in",
+      "/sign-up",
+      "/terms",
+      "/trust"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/your-class",
+     "pattern": "/*/your-class",
+     "at": "components/app/SideMenu.tsx:110",
+     "from": "layout",
+     "targets": [
+      "/[school]/your-class"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/students",
+     "pattern": "/*/students",
+     "at": "components/app/SideMenu.tsx:114",
+     "from": "layout",
+     "targets": [
+      "/[school]/students"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/marks",
+     "pattern": "/*/marks",
+     "at": "components/app/SideMenu.tsx:118",
+     "from": "layout",
+     "targets": [
+      "/[school]/marks"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/remarks",
+     "pattern": "/*/remarks",
+     "at": "components/app/SideMenu.tsx:123",
+     "from": "layout",
+     "targets": [
+      "/[school]/remarks"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/notices",
+     "pattern": "/*/notices",
+     "at": "components/app/SideMenu.tsx:128",
+     "from": "layout",
+     "targets": [
+      "/[school]/notices",
+      "/parent/notices"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/calendar",
+     "pattern": "/*/calendar",
+     "at": "components/app/SideMenu.tsx:133",
+     "from": "layout",
+     "targets": [
+      "/[school]/calendar",
+      "/parent/calendar"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admissions",
+     "pattern": "/*/admissions",
+     "at": "components/app/SideMenu.tsx:137",
+     "from": "layout",
+     "targets": [
+      "/[school]/admissions"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/admin",
+     "pattern": "/*/admin",
+     "at": "components/app/SideMenu.tsx:142",
+     "from": "layout",
+     "targets": [
+      "/[school]/admin"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/me",
+     "pattern": "/*/me",
+     "at": "components/app/SideMenu.tsx:153",
+     "from": "layout",
+     "targets": [
+      "/[school]/me",
+      "/parent/me"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "components/app/SideMenu.tsx:158",
+     "from": "layout",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:63",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:86",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "notFound",
+     "at": "app/[school]/memory/page.tsx:74",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/memory/page.tsx:84",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/memory/page.tsx:73",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/memory/page.tsx:147",
+     "from": "screen"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/guesses.ts:50",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/information.ts:52",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/[school]/layout.tsx:86",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/layout.tsx:159",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:44",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "app/[school]/layout.tsx:111",
+     "from": "layout"
+    },
+    {
+     "gate": "staffRoleIn",
+     "at": "app/[school]/layout.tsx:158",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/notices/received.ts:23",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/notices/received.ts:80",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/quick-links.ts:129",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/quick-links.ts:202",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/waiting.ts:84",
+     "from": "layout"
+    },
+    {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:89",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:91",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "memory.saveMemoryEntry",
+     "at": "components/memory/NoteBox.tsx:25",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveNoteOnRecord",
+     "at": "components/memory/NoteBox.tsx:25",
+     "from": "screen"
+    },
+    {
+     "action": "memory.closeMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.closeNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.forgetMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.removeNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveMemoryEntry",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveNoteOnRecord",
+     "at": "components/memory/NoteItem.tsx:21",
+     "from": "screen"
+    },
+    {
+     "action": "memory.saveMemoryEntry",
+     "at": "components/memory/PreferenceBox.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/memory/PromiseDone.tsx:13",
      "from": "screen"
     },
     {
@@ -15988,7 +16817,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -16007,7 +16836,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -16017,7 +16846,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -16027,7 +16856,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -16037,7 +16866,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -16047,7 +16876,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -16058,7 +16887,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -16069,7 +16898,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -16079,7 +16908,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -16087,9 +16916,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -16100,7 +16940,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -16414,7 +17254,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -16433,7 +17273,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -16443,7 +17283,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -16453,7 +17293,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -16463,7 +17303,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -16473,7 +17313,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -16484,7 +17324,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -16495,7 +17335,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -16505,7 +17345,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -16513,9 +17353,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -16526,7 +17377,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -16823,7 +17674,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -16842,7 +17693,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -16852,7 +17703,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -16862,7 +17713,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -16872,7 +17723,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -16882,7 +17733,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -16893,7 +17744,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -16904,7 +17755,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -16914,7 +17765,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -16922,9 +17773,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -16935,7 +17797,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -17238,7 +18100,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -17257,7 +18119,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -17267,7 +18129,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -17277,7 +18139,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -17287,7 +18149,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -17297,7 +18159,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -17308,7 +18170,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -17319,7 +18181,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -17329,7 +18191,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -17337,9 +18199,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -17350,7 +18223,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -17651,7 +18524,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -17670,7 +18543,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -17680,7 +18553,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -17690,7 +18563,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -17700,7 +18573,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -17710,7 +18583,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -17721,7 +18594,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -17732,7 +18605,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -17742,7 +18615,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -17750,9 +18623,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -17763,7 +18647,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -18065,7 +18949,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -18084,7 +18968,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -18094,7 +18978,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -18104,7 +18988,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -18114,7 +18998,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -18124,7 +19008,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -18135,7 +19019,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -18146,7 +19030,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -18156,7 +19040,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -18164,9 +19048,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -18177,7 +19072,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -18482,7 +19377,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -18501,7 +19396,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -18511,7 +19406,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -18521,7 +19416,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -18531,7 +19426,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -18541,7 +19436,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -18552,7 +19447,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -18563,7 +19458,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -18573,7 +19468,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -18581,9 +19476,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -18594,7 +19500,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -18896,7 +19802,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -18915,7 +19821,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -18925,7 +19831,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -18935,7 +19841,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -18945,7 +19851,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -18955,7 +19861,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -18966,7 +19872,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -18977,7 +19883,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -18987,7 +19893,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -18995,9 +19901,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -19008,7 +19925,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -19297,7 +20214,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -19316,7 +20233,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -19326,7 +20243,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -19336,7 +20253,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -19346,7 +20263,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -19356,7 +20273,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -19367,7 +20284,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -19378,7 +20295,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -19388,7 +20305,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -19396,9 +20313,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -19409,7 +20337,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -19619,7 +20547,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:223",
+     "at": "app/[school]/students/[studentId]/page.tsx:227",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -19731,7 +20659,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -19750,7 +20678,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -19760,7 +20688,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -19770,7 +20698,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -19780,7 +20708,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -19790,7 +20718,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -19801,7 +20729,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -19812,7 +20740,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -19822,7 +20750,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -19830,9 +20758,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -19843,7 +20782,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -19865,27 +20804,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:121",
+     "at": "app/[school]/students/[studentId]/page.tsx:124",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:123",
+     "at": "app/[school]/students/[studentId]/page.tsx:126",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:135",
+     "at": "app/[school]/students/[studentId]/page.tsx:138",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:122",
+     "at": "app/[school]/students/[studentId]/page.tsx:125",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:137",
+     "at": "app/[school]/students/[studentId]/page.tsx:140",
      "from": "screen"
     },
     {
@@ -19987,12 +20926,12 @@
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "components/memory/NoteBox.tsx:20",
+     "at": "components/memory/NoteBox.tsx:25",
      "from": "screen"
     },
     {
      "action": "memory.saveNoteOnRecord",
-     "at": "components/memory/NoteBox.tsx:20",
+     "at": "components/memory/NoteBox.tsx:25",
      "from": "screen"
     },
     {
@@ -20209,7 +21148,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -20228,7 +21167,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -20238,7 +21177,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -20248,7 +21187,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -20258,7 +21197,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -20268,7 +21207,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -20279,7 +21218,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -20290,7 +21229,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -20300,7 +21239,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -20308,9 +21247,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -20321,7 +21271,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -20628,7 +21578,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -20647,7 +21597,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -20657,7 +21607,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -20667,7 +21617,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -20677,7 +21627,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -20687,7 +21637,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -20698,7 +21648,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -20709,7 +21659,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -20719,7 +21669,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -20727,9 +21677,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -20740,7 +21701,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -21073,7 +22034,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "components/app/SideMenu.tsx:103",
+     "at": "components/app/SideMenu.tsx:105",
      "from": "layout",
      "targets": [
       "/[school]",
@@ -21092,7 +22053,7 @@
      "kind": "link",
      "written": "/${school}/your-class",
      "pattern": "/*/your-class",
-     "at": "components/app/SideMenu.tsx:108",
+     "at": "components/app/SideMenu.tsx:110",
      "from": "layout",
      "targets": [
       "/[school]/your-class"
@@ -21102,7 +22063,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "components/app/SideMenu.tsx:112",
+     "at": "components/app/SideMenu.tsx:114",
      "from": "layout",
      "targets": [
       "/[school]/students"
@@ -21112,7 +22073,7 @@
      "kind": "link",
      "written": "/${school}/marks",
      "pattern": "/*/marks",
-     "at": "components/app/SideMenu.tsx:116",
+     "at": "components/app/SideMenu.tsx:118",
      "from": "layout",
      "targets": [
       "/[school]/marks"
@@ -21122,7 +22083,7 @@
      "kind": "link",
      "written": "/${school}/remarks",
      "pattern": "/*/remarks",
-     "at": "components/app/SideMenu.tsx:121",
+     "at": "components/app/SideMenu.tsx:123",
      "from": "layout",
      "targets": [
       "/[school]/remarks"
@@ -21132,7 +22093,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "components/app/SideMenu.tsx:126",
+     "at": "components/app/SideMenu.tsx:128",
      "from": "layout",
      "targets": [
       "/[school]/notices",
@@ -21143,7 +22104,7 @@
      "kind": "link",
      "written": "/${school}/calendar",
      "pattern": "/*/calendar",
-     "at": "components/app/SideMenu.tsx:131",
+     "at": "components/app/SideMenu.tsx:133",
      "from": "layout",
      "targets": [
       "/[school]/calendar",
@@ -21154,7 +22115,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "components/app/SideMenu.tsx:135",
+     "at": "components/app/SideMenu.tsx:137",
      "from": "layout",
      "targets": [
       "/[school]/admissions"
@@ -21164,7 +22125,7 @@
      "kind": "link",
      "written": "/${school}/admin",
      "pattern": "/*/admin",
-     "at": "components/app/SideMenu.tsx:140",
+     "at": "components/app/SideMenu.tsx:142",
      "from": "layout",
      "targets": [
       "/[school]/admin"
@@ -21172,9 +22133,20 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/memory",
+     "pattern": "/*/memory",
+     "at": "components/app/SideMenu.tsx:150",
+     "from": "layout",
+     "targets": [
+      "/[school]/memory",
+      "/parent/memory"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/me",
      "pattern": "/*/me",
-     "at": "components/app/SideMenu.tsx:148",
+     "at": "components/app/SideMenu.tsx:153",
      "from": "layout",
      "targets": [
       "/[school]/me",
@@ -21185,7 +22157,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "components/app/SideMenu.tsx:153",
+     "at": "components/app/SideMenu.tsx:158",
      "from": "layout",
      "targets": [
       "/parent"
@@ -21595,7 +22567,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:87",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -21605,7 +22577,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:120",
+     "at": "app/parent/ParentSideMenu.tsx:127",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -21615,7 +22587,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:131",
      "from": "layout",
      "targets": [
       "/app"
@@ -21624,19 +22596,25 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:102",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:107",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:112",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:123",
      "from": "layout"
     },
     {
@@ -21806,7 +22784,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:87",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -21816,7 +22794,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:120",
+     "at": "app/parent/ParentSideMenu.tsx:127",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -21826,7 +22804,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:131",
      "from": "layout",
      "targets": [
       "/app"
@@ -21835,19 +22813,25 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:102",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:107",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:112",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:123",
      "from": "layout"
     },
     {
@@ -21965,7 +22949,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:87",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -21975,7 +22959,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:120",
+     "at": "app/parent/ParentSideMenu.tsx:127",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -21985,7 +22969,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:131",
      "from": "layout",
      "targets": [
       "/app"
@@ -21994,19 +22978,214 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:102",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:107",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:112",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:123",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/parent/layout.tsx:45",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:165",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:60",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:87",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/MenuFrame.tsx:119",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MenuFrame.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:63",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:86",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/parent/layout.tsx:45",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:94",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:23",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
+   "route": "/parent/memory",
+   "file": "app/parent/(family)/memory/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/parent/layout.tsx",
+    "app/parent/(family)/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "computed": "card.link.href",
+     "at": "components/memory/MemoryCards.tsx:40",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "push",
+     "computed": "leaveFor",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "app/parent/ParentSideMenu.tsx:88",
+     "from": "layout",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/parent/me",
+     "pattern": "/parent/me",
+     "at": "app/parent/ParentSideMenu.tsx:127",
+     "from": "layout",
+     "targets": [
+      "/parent/me"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "app/parent/ParentSideMenu.tsx:131",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:103",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "CALENDAR_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:108",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "GUIDE_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:123",
      "from": "layout"
     },
     {
@@ -22152,7 +23331,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:87",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -22162,7 +23341,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:120",
+     "at": "app/parent/ParentSideMenu.tsx:127",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -22172,7 +23351,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:131",
      "from": "layout",
      "targets": [
       "/app"
@@ -22181,19 +23360,25 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:102",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:107",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:112",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:123",
      "from": "layout"
     },
     {
@@ -22335,7 +23520,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:87",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -22345,7 +23530,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:120",
+     "at": "app/parent/ParentSideMenu.tsx:127",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -22355,7 +23540,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:131",
      "from": "layout",
      "targets": [
       "/app"
@@ -22364,19 +23549,25 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:102",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:107",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:112",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:123",
      "from": "layout"
     },
     {
@@ -22515,7 +23706,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:87",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -22525,7 +23716,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:120",
+     "at": "app/parent/ParentSideMenu.tsx:127",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -22535,7 +23726,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:131",
      "from": "layout",
      "targets": [
       "/app"
@@ -22544,19 +23735,25 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:102",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:107",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:112",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:123",
      "from": "layout"
     },
     {
@@ -22751,7 +23948,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:87",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -22761,7 +23958,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:120",
+     "at": "app/parent/ParentSideMenu.tsx:127",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -22771,7 +23968,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:131",
      "from": "layout",
      "targets": [
       "/app"
@@ -22780,19 +23977,25 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:102",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:107",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:112",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:123",
      "from": "layout"
     },
     {

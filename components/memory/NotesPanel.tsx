@@ -66,7 +66,9 @@ export default function NotesPanel({ slug, rows, studentId, applicationId, boxLa
   const notes = splitNotes(rows);
   const hasYours = notes.yours.length + notes.yoursClosed.length > 0;
   return (
-    <section aria-labelledby="notes-heading" className="min-w-0">
+    // id="notes": where a child's card on My memory leads
+    // (components/memory/my-memory.ts, memoryCards).
+    <section id="notes" aria-labelledby="notes-heading" className="min-w-0 scroll-mt-8">
       <h2 id="notes-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {COPY.heading}
       </h2>

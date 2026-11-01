@@ -21,6 +21,7 @@ import { readChildRemarks } from "../../remarks/read";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
 import WhatChanged from "./WhatChanged";
 import NotesPanel from "@/components/memory/NotesPanel";
+import ScrollToHash from "@/components/app/ScrollToHash";
 import { NOTES_COPY } from "@/components/memory/copy";
 import { aboutChild, childTimeline, placeAsOf } from "@/lib/memory/operations";
 import { timelineLines } from "@/lib/memory/timeline";
@@ -80,6 +81,8 @@ export const metadata = { title: "Student — Rahat" };
  * the child as of" a day. The admin reads the notes on record and removes
  * one. Both answers come from the database's own reads (memory_about,
  * child_timeline, place_as_of), which answer only what this reader may see.
+ * A child's card on My memory opens the page at its notes (#notes), brought
+ * into view once the page has streamed in (ScrollToHash).
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -218,6 +221,7 @@ export default async function StudentRecordPage({
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+      <ScrollToHash />
       <div>
         <Link
           href={`/${school}/students`}
